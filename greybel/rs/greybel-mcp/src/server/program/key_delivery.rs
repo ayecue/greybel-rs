@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use greybel_io::Key;
 
-/// A key the program read: when it first read it and how many consecutive keyboard-reading polls returned it.
 struct KeyDelivery {
     key: Key,
     time: Duration,
@@ -12,7 +11,6 @@ struct KeyDelivery {
     frame: Option<usize>,
 }
 
-/// The keys the program read, in order, for the run's result.
 #[derive(Default)]
 pub struct KeyDeliveryLog {
     deliveries: Vec<KeyDelivery>,
@@ -21,7 +19,6 @@ pub struct KeyDeliveryLog {
 impl KeyDeliveryLog {
     const LIMIT: usize = 40;
 
-    /// Records a key a keyboard-reading `poll_input` call returned; consecutive polls of one key count as one entry.
     pub fn record_poll(&mut self, key: Key, time: Duration, poll: u32, frame: Option<usize>) {
         if let Some(last) = self.deliveries.last_mut()
             && last.key == key
@@ -43,7 +40,6 @@ impl KeyDeliveryLog {
         });
     }
 
-    /// Records a key an any-key `user_input` call returned.
     pub fn record_read(&mut self, key: Key, time: Duration, frame: Option<usize>) {
         self.deliveries.push(KeyDelivery {
             key,
@@ -54,7 +50,6 @@ impl KeyDeliveryLog {
         });
     }
 
-    /// One line per key read, such as "`w` at 1.25 s (frame 6), polls 5 to 9".
     pub fn format(&self) -> Option<String> {
         if self.deliveries.is_empty() {
             return None;

@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProjectEditor } from '../editor/view.js';
 import { Archive } from '../files/archive.js';
 import { LocalFolder } from '../files/local-folder.js';
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import type { ProjectContent } from '../project/content.js';
 import { useServices } from './services.js';
 
 const STORE_DELAY = 500;
 
 export interface FolderControlsConfiguration {
-  readonly files: ProjectFiles;
+  readonly files: ProjectFileManager;
   readonly editor: ProjectEditor | undefined;
   readonly folder: LocalFolder | undefined;
   readonly onOpen: (content: ProjectContent, folder: LocalFolder | undefined) => void;
@@ -25,7 +25,6 @@ function listPaths(paths: readonly string[]): string {
   return paths.length <= 5 ? paths.join(', ') : `${paths.slice(0, 5).join(', ')} and ${paths.length - 5} more`;
 }
 
-/** Browsers without folder access open folders read-only through `<input webkitdirectory>`. */
 export function FolderControls({ files, editor, folder, onOpen, onNotice }: FolderControlsConfiguration) {
   const { paths, folders } = useServices();
   const input = useRef<HTMLInputElement>(null);

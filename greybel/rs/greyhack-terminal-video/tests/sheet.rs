@@ -1,18 +1,17 @@
 use greyhack_terminal_text::RgbaImage;
 use greyhack_terminal_video::ContactSheet;
 
-fn create_image(value: u8) -> RgbaImage {
-    RgbaImage {
-        width: 100,
-        height: 60,
-        rgba: [value, value, value, 255].repeat(100 * 60),
-    }
-}
+use crate::support::comparison::create_image;
 
 #[test]
 fn should_place_frames_in_rows_with_labels() {
     let cells: Vec<(String, RgbaImage)> = (1..=3)
-        .map(|number| (format!("#{number} 0.{number}0 s"), create_image(200)))
+        .map(|number| {
+            (
+                format!("#{number} 0.{number}0 s"),
+                create_image(100, 60, [200, 200, 200, 255]),
+            )
+        })
         .collect();
 
     let sheet = ContactSheet::new(&cells).compose();

@@ -133,8 +133,8 @@ impl Stdout for TerminalOutput {
         self.stdout.flush_if_due();
     }
 
-    fn has_shown_output(&self) -> bool {
-        self.stdout.has_shown_output()
+    fn has_output_batch(&self) -> bool {
+        self.stdout.has_output_batch()
     }
 
     fn start_wait(&self) {
@@ -145,8 +145,8 @@ impl Stdout for TerminalOutput {
         self.stdout.finish_wait();
     }
 
-    fn use_reported_work(&self) {
-        self.stdout.use_reported_work();
+    fn use_external_work(&self) {
+        self.stdout.use_external_work();
     }
 
     fn report_work(&self, work: std::time::Duration) {

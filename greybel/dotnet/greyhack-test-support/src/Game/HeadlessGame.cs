@@ -12,7 +12,7 @@ internal sealed class HeadlessGame : IDisposable
         this.process = process;
     }
 
-    /// <summary>Terminal captures read Unity's frame, which needs a graphics device; a window has this size.</summary>
+    /// <summary>Terminal captures require Unity frame access and therefore a graphics device.</summary>
     private const string WindowWidth = "1280";
     private const string WindowHeight = "800";
 

@@ -5,8 +5,6 @@ use greybel_core::PositionEncoding;
 
 use super::Text;
 
-/// Positions of a non-ASCII text in its encoding's units: the unit count and, for every `STEP` units, the byte
-/// offset and unit position of the character there, so a position is found from the nearest checkpoint.
 #[derive(Debug)]
 pub struct UnitIndex {
     len: usize,
@@ -19,7 +17,6 @@ struct Checkpoint {
     unit: u32,
 }
 
-/// A character boundary: its byte offset and its position in units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnitPosition {
     pub byte: usize,
@@ -79,7 +76,6 @@ impl UnitIndex {
         }
     }
 
-    /// The number of units before the character boundary at `byte`.
     pub fn count_units_before(&self, text: &str, encoding: PositionEncoding, byte: usize) -> usize {
         let index = self
             .checkpoints
@@ -95,8 +91,7 @@ impl UnitIndex {
     }
 }
 
-/// Unit indexes of the long non-ASCII texts a program indexed most recently. An entry retains its `Text`, so the
-/// allocation that identifies it can't be reused while it is cached.
+/// Entries retain their `Text` allocations so pointer identities cannot be reused while cached.
 #[derive(Debug, Default)]
 pub struct UnitIndexCache {
     entries: RefCell<Vec<(Text, Rc<UnitIndex>)>>,

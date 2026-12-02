@@ -17,7 +17,7 @@ it('should show the GreyScript reference first', async () => {
   );
 });
 
-it('should keep the selected tab in the address', async () => {
+it('should retain the selected tab in the address', async () => {
   const page = await openSite();
 
   await page.locator('.tab', { hasText: 'Guide' }).click();

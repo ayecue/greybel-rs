@@ -81,11 +81,11 @@ impl Vm {
         }
     }
 
-    /// Starts the per-frame part of the profile once the program has shown output.
+    /// Starts measuring calls after the program's first output flush.
     pub(super) fn mark_profile_output(&mut self) {
         if let Some(profiler) = &mut self.profiler
             && !profiler.has_output_mark()
-            && self.host.stdout.has_shown_output()
+            && self.host.stdout.has_output_batch()
         {
             profiler.mark_output();
         }
@@ -101,7 +101,6 @@ impl Vm {
         }
     }
 
-    /// The profile of the run, once: the functions and lines `VmOptions::profile` requests.
     pub fn take_profile(&mut self) -> Option<Profile> {
         let functions = self.profiler.take().map(CallProfiler::take);
         let lines = self.line_profiler.take().map(LineProfiler::take);
@@ -117,7 +116,6 @@ impl Vm {
     }
 }
 
-/// What a run profiles, as bits: function calls, source lines, or both.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ProfileFlags(u8);
 
@@ -159,7 +157,6 @@ impl std::ops::BitOr for ProfileFlags {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     pub functions: Vec<FunctionProfile>,
-    /// Empty unless line profiling was enabled.
     pub lines: Vec<LineProfile>,
 }
 
@@ -167,7 +164,7 @@ pub struct Profile {
 pub enum ProfileCodeKind<'a> {
     TopLevel,
     AnonymousFunction,
-    EvaluatedCode,
+    Evaluation,
     NamedFunction(&'a str),
     Native(Option<&'a str>),
 }
@@ -177,7 +174,7 @@ impl ProfileCodeKind<'_> {
         match self {
             Self::TopLevel => "top level".to_owned(),
             Self::AnonymousFunction => "anonymous function".to_owned(),
-            Self::EvaluatedCode => "evaluated code".to_owned(),
+            Self::Evaluation => "evaluated code".to_owned(),
             Self::NamedFunction(name) => name.to_owned(),
             Self::Native(label) => format!("native {}", label.unwrap_or("anonymous")),
         }
@@ -226,7 +223,6 @@ impl CallMeasurement {
 }
 
 impl Profile {
-    /// Sorts the functions by descending self time, then by name and location.
     #[must_use]
     pub fn new(mut functions: Vec<FunctionProfile>) -> Self {
         functions.sort_by(|left, right| {

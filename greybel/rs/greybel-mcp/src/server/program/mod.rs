@@ -25,7 +25,7 @@ use std::time::Duration;
 pub use environment::RuntimeEnvironment;
 pub use extension_use::ExtensionUse;
 pub use frame_sheet::{FrameSheet, FrameSheetConfig};
-pub use function_profile::FunctionProfileTable;
+pub use function_profile::{FrameWork, FunctionProfileTable};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
@@ -58,7 +58,6 @@ pub struct KeyPress {
     pub key: Key,
 }
 
-/// A key that `poll_input` returns on numbered calls that read the keyboard, independent of time.
 #[derive(Debug, Clone, Copy)]
 pub struct PollKeyPress {
     /// From 1.
@@ -80,13 +79,11 @@ pub struct KeySchedule {
     pub clock_start: KeyClockStart,
 }
 
-/// When the times of key presses start counting.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum KeyClockStart {
     #[default]
     ProgramStart,
     FirstOutput,
-    /// The first output after which the terminal shows this text.
     OutputText(String),
 }
 

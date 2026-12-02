@@ -14,7 +14,7 @@ pub(super) trait GameKey {
 /// since the game drops input that arrives before the program's terminal is registered.
 pub(super) struct PollKeyRelay {
     current: String,
-    unsent_time: Duration,
+    time_since_send: Duration,
 }
 
 impl PollKeyRelay {
@@ -24,7 +24,7 @@ impl PollKeyRelay {
     pub const fn new() -> Self {
         Self {
             current: String::new(),
-            unsent_time: Duration::ZERO,
+            time_since_send: Duration::ZERO,
         }
     }
 
@@ -37,15 +37,15 @@ impl PollKeyRelay {
             .and_then(Self::create_poll_name)
             .unwrap_or_default();
 
-        self.unsent_time += Self::INTERVAL;
+        self.time_since_send += Self::INTERVAL;
 
-        let is_repeat = !name.is_empty() && self.unsent_time >= Self::REPEAT_INTERVAL;
+        let is_repeat = !name.is_empty() && self.time_since_send >= Self::REPEAT_INTERVAL;
 
         if name != self.current || is_repeat {
             let _ = context.send_input(&name).await;
 
             self.current = name;
-            self.unsent_time = Duration::ZERO;
+            self.time_since_send = Duration::ZERO;
         }
     }
 

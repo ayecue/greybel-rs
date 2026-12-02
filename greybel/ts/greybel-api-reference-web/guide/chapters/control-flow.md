@@ -73,7 +73,7 @@ entries.sort
 print entries.join(",") // a=1,b=2
 ```
 
-Inside the loop, `__name_idx` holds the current position, where `name` is the loop variable's name.
+Inside the loop, `__name_idx` contains the current position, where `name` is the loop variable's name.
 
 ```
 for item in ["a", "b"]

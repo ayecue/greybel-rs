@@ -17,8 +17,7 @@ pub trait Stdin {
         Box::pin(async { Ok(None) })
     }
 
-    /// Input text the terminal sent before any key, such as a terminal extension response; read by `poll_input` and
-    /// `user_input` first.
+    /// Terminal-extension responses take precedence over keys in `poll_input` and `user_input`.
     fn take_response(&self) -> Option<String> {
         None
     }

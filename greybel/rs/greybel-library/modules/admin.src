@@ -1,6 +1,10 @@
 // Greybel's administration of the simulated world: the admin object that sets the clock, creates networks and
 // computers and inspects them, or null when the host turns it off. Only Greybel's simulator has it; builds and runs in
-// Grey Hack refuse this module.
-let admin: admin|null = __get_internal_greybel
+// Grey Hack refuse this module, and a program that imports it elsewhere exits with
+// "Runtime error: greybel:admin is only available in the simulator."
+let admin = function(): admin|null
+	if globals.hasIndex("IS_GREYBEL") then return __get_internal_greybel
+	exit("Runtime error: greybel:admin is only available in the simulator.")
+end function
 
 module.exports = admin

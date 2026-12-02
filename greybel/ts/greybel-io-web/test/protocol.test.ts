@@ -4,7 +4,7 @@ import { KeyboardInput, KeyMap } from '../src/index.js';
 import { Echo, ReadKey, ReadLine } from '../src/program.generated.js';
 import {
   connect,
-  FixtureInputs,
+  FixtureInputRouter,
   createKeydownEvent,
   keys,
   messages,
@@ -26,14 +26,14 @@ describe('the Io protocol', () => {
   });
 
   it('should reply to the line input of the fixture', async () => {
-    const program = connect(new FixtureInputs());
+    const program = connect(new FixtureInputRouter());
     const line = program.send(messages.readLine);
 
     await expect(line).resolves.toBe(messages.line);
   });
 
   it('should reply to the key input of the fixture', async () => {
-    const program = connect(new FixtureInputs());
+    const program = connect(new FixtureInputRouter());
     const key = program.send(messages.readKey);
 
     await expect(key).resolves.toEqual(keys.up);

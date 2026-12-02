@@ -54,6 +54,7 @@ import { ErrorReporter } from '../runtime/error-message';
 import { Configuration, Environment } from '../settings';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { GameSetupOffer } from '../setup/offer';
+import { LibraryUri } from '../language-server/library-uri';
 
 const THREAD = 1;
 const CONFIGURATION_TIMEOUT = 2000;
@@ -205,7 +206,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const stopListener = job.cancellation.onCancellationRequested(
       () => void this.#connection.runtime.send(new Terminate())
     );
-    const terminalSize = await this.#preview.waitForTerminalSize();
+    const terminalSize = await this.#preview.awaitTerminalSize();
     const resizeListener = this.#preview.onDidResizeTerminal(
       (size) => void this.#connection.runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
     );
@@ -261,7 +262,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
           logMessage: breakpoint.logMessage || undefined
         })
     );
-    const uri = parseUri(args.source.path ?? '').toString();
+    const uri = LibraryUri.toProtocol(parseUri(args.source.path ?? '')).toString();
     const sendUnverifiedBreakpoints = (): void => {
       response.body = {
         breakpoints: sourceBreakpoints.map(
@@ -559,7 +560,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   }
 
   #createSource(uri: string): Source {
-    const location = Uri.parse(uri);
+    const location = LibraryUri.parseProtocol(uri);
     const name = location.path.split('/').pop() ?? uri;
 
     return new Source(name, location.scheme === 'file' ? location.fsPath : location.toString());

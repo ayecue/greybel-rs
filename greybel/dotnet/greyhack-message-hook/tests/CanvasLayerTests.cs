@@ -8,7 +8,7 @@ namespace GreyHackMessageHook.Tests;
 public class CanvasLayerTests
 {
     [Fact]
-    public void MatchSharedDrawingFixtures()
+    public void MatchSharedCanvasFixtures()
     {
         foreach (JObject fixture in ReadFixture("drawing.json"))
         {
@@ -27,13 +27,13 @@ public class CanvasLayerTests
                 }
             }
 
-            var expectedErrors =
+            var fixtureErrors =
                 fixture["errors"]
                     ?.Cast<JObject>()
                     .Select(error => (error.Value<int>("index"), error.Value<string>("message")!))
                     .ToList()
                 ?? new List<(int, string)>();
-            Assert.Equal(expectedErrors, errors);
+            Assert.Equal(fixtureErrors, errors);
             Assert.True(
                 JToken.DeepEquals(fixture["placements"], CanvasFixture.Describe(layer.GetScene())),
                 $"{fixture.Value<string>("name")}: {CanvasFixture.Describe(layer.GetScene())}"
@@ -99,7 +99,7 @@ public class CanvasLayerTests
     }
 
     [Fact]
-    public void ComposeScaledScene()
+    public void ComposeSceneAtScale()
     {
         CanvasLayer layer = CanvasFixture.Draw(
             new Command.Palette(new uint[] { 0xff0000ff, 0x00000000 }),

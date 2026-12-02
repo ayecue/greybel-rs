@@ -6,6 +6,7 @@ import type { LanguageServerHost } from '../launcher';
 import { LanguageServerConfiguration } from './configuration';
 import { LanguageServerWorker } from './worker';
 import { BrowserWorkerFactory, WorkerLauncher } from '../launcher/web-assembly/worker';
+import { LibraryUri } from './library-uri';
 
 class WorkerLanguageClient extends BaseLanguageClient {
   readonly #startWorker: () => WorkerLike;
@@ -49,6 +50,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ language: 'greyscript' }],
       diagnosticCollectionName: 'greyscript',
+      uriConverters: LibraryUri.createConverters(),
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
       initializationOptions: { dialect: 'greyscript' },
       middleware: {

@@ -1,11 +1,8 @@
 use greyhack_terminal_text::RgbaImage;
 
-/// Mean colors of a reference picture and a terminal image over a grid of tiles, and how alike their color
-/// distributions are, for tuning a palette rather than matching pixel positions.
 pub struct ColorComparison {
     pub reference_mean: [u8; 3],
     pub image_mean: [u8; 3],
-    /// Share of the two images' pixels that fall into the same color bins (4 levels per channel), from 0 to 1.
     pub histogram_overlap: f64,
     /// Row by row, `columns` tiles per row.
     pub tiles: Vec<TileColorPair>,
@@ -21,7 +18,7 @@ pub struct TileColorPair {
 }
 
 impl TileColorPair {
-    /// Relative luma of the image tile against the reference tile, in percent: negative when darker.
+    /// In percent; negative when darker.
     #[must_use]
     pub fn compute_luma_change(&self) -> f64 {
         let reference = ColorComparison::compute_luma(self.reference);

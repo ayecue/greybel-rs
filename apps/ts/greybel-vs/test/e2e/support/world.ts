@@ -12,7 +12,7 @@ export async function run(path: string): Promise<void> {
 
   try {
     await recorder.start(fixture(path), false);
-    await recorder.terminated();
+    await recorder.awaitEnd();
   } finally {
     recorder.dispose();
   }
@@ -27,7 +27,7 @@ export async function readContent(): Promise<string> {
   try {
     await recorder.start(program, true);
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const session = recorder.session();
     const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
     const { scopes } = await session.customRequest('scopes', { frameId: stackFrames[0].id });
@@ -36,7 +36,7 @@ export async function readContent(): Promise<string> {
     });
 
     await session.customRequest('continue', { threadId: stop.threadId });
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     return variables.find((variable: { name: string }) => variable.name === 'content').value;
   } finally {

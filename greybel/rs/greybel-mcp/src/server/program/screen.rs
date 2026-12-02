@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use greybel_io::{
-    BatchSummary, Echo, InputFuture, Key, PrintOptions, PrintedLineTable, ShownChange, Stdin,
-    Stdout, TextScreen,
+    BatchSummary, Echo, InputFuture, Key, LineChange, OutputLineTable, PrintOptions, Stdin, Stdout,
+    TextScreen,
 };
 use greybel_runtime::protocol::GameFrame;
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
@@ -18,7 +18,7 @@ use super::extension_use::ExtensionUse;
 use super::input::{InputKind, InputReply, ProgramInput};
 
 pub struct ScreenCapture {
-    pub plain: PrintedLineTable,
+    pub plain: OutputLineTable,
     pub rich: TextScreen,
     split_rule: LineSplitRule,
     pub excess_units: usize,
@@ -56,7 +56,7 @@ impl ScreenCapture {
 
     pub fn new(split_rule: LineSplitRule) -> Self {
         Self {
-            plain: PrintedLineTable::default(),
+            plain: OutputLineTable::default(),
             rich: TextScreen::default(),
             split_rule,
             excess_units: 0,
@@ -86,7 +86,6 @@ impl ScreenCapture {
         self
     }
 
-    /// The number of the latest recorded frame, when frames are recorded.
     pub fn find_frame_number(&self) -> Option<usize> {
         self.frames
             .as_ref()
@@ -108,7 +107,6 @@ impl ScreenCapture {
         self.start = Instant::now();
     }
 
-    /// Ends the stream after the frames sent so far.
     pub fn detach_feed(&mut self) {
         self.feed = None;
     }
@@ -291,7 +289,7 @@ impl ScreenCapture {
         if options.replace
             || changes
                 .iter()
-                .any(|change| !matches!(change, ShownChange::Text { .. }))
+                .any(|change| !matches!(change, LineChange::Text { .. }))
         {
             self.revision += 1;
         }
@@ -354,7 +352,7 @@ impl Stdout for ScreenStdout {
     fn flush(&self) {
         self.screen.borrow_mut().record_frame();
         self.input
-            .report_output(|| self.screen.borrow().plain.text());
+            .start_clock_on_output(|| self.screen.borrow().plain.text());
     }
 
     fn clear(&self) {
@@ -462,7 +460,7 @@ impl Stdin for ScreenStdin {
 
     /// Matches Grey Hack's terminal: returns the latest key press since the previous poll, or the key that remains down.
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
-        if !self.input.is_clock_running() {
+        if !self.input.is_clock_active() {
             return Box::pin(std::future::ready(Ok(None)));
         }
 

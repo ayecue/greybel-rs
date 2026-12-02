@@ -5,16 +5,13 @@ using BepInEx.Logging;
 
 namespace GreyHackBrowser.Native
 {
-    /// <summary>
-    /// The Rust bridge to Ultralight: starts it on the first page, and passes its events to the views on the main
-    /// thread.
-    /// </summary>
+    /// <summary>Dispatch Ultralight events on Unity's main thread.</summary>
     internal static unsafe class BrowserBridge
     {
         private static readonly Dictionary<uint, BrowserView> Views =
             new Dictionary<uint, BrowserView>();
         private static bool unavailable;
-        private static int polledFrame = -1;
+        private static int lastPollFrame = -1;
 
         public static bool IsActive
         {
@@ -31,7 +28,6 @@ namespace GreyHackBrowser.Native
             }
         }
 
-        /// <summary>Starts the bridge if needed; false if Ultralight can't run, after which the game's renderer stays.</summary>
         public static bool TryStart()
         {
             if (unavailable)
@@ -86,13 +82,13 @@ namespace GreyHackBrowser.Native
 
         public static void Remove(BrowserView view) => Views.Remove(view.Id);
 
-        /// <summary>Passes the bridge's events to their views, once per Unity frame.</summary>
+        /// <summary>Dispatch events once per Unity frame.</summary>
         public static void PollEvents()
         {
-            if (polledFrame == UnityEngine.Time.frameCount)
+            if (lastPollFrame == UnityEngine.Time.frameCount)
                 return;
 
-            polledFrame = UnityEngine.Time.frameCount;
+            lastPollFrame = UnityEngine.Time.frameCount;
 
             BrowserEvent browserEvent;
 

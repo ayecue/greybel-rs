@@ -65,8 +65,8 @@ fn should_read_the_commands_before_an_invalid_encoding() {
 }
 
 #[test]
-fn should_leave_other_lines_as_text() {
-    for line in CommandFixture::read().not_lines() {
+fn should_ignore_non_command_lines() {
+    for line in CommandFixture::read().non_command_lines() {
         assert_eq!(CommandLine::read_commands(line), None, "{line:?}");
         assert!(!CommandLine::is_line(line));
     }

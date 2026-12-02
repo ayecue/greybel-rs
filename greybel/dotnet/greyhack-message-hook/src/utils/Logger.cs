@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>Unity log output of Debug builds; release builds remove the calls and their arguments.</summary>
+    /// <summary>Release builds remove calls and argument evaluation.</summary>
     static class Logger
     {
         private const int MessageLimit = 512;
@@ -20,7 +20,6 @@ namespace GreyHackMessageHook
             UnityEngine.Debug.LogError(message);
         }
 
-        /// <summary>Logs a network message, shortened when it's long such as a terminal frame.</summary>
         [Conditional("DEBUG")]
         public static void LogMessage(string prefix, string message)
         {

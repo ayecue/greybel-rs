@@ -54,10 +54,7 @@ namespace GreyHackMessageHook.TerminalExtension
             });
         }
 
-        /// <summary>
-        /// Null when the line is terminal text. Otherwise returns each decoded command; an encoding failure follows
-        /// the commands before it and ends the batch.
-        /// </summary>
+        /// <summary>Null for terminal text. An encoding failure ends the batch after an error result.</summary>
         public static List<Result>? ReadCommands(string line)
         {
             return ReadCommands(line, 0, line.Length);
@@ -120,7 +117,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return CreateLine(response.Write);
         }
 
-        /// <summary>Null when the line is terminal text.</summary>
         public static Response? ReadResponse(string line)
         {
             if (!FindBody(line, 0, line.Length, out int bodyStart, out int bodyEnd))

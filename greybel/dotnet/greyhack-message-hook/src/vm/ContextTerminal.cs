@@ -34,11 +34,11 @@ namespace GreyHackMessageHook
         private int mirrorWidth;
         private int mirrorHeight;
         private Vector2Int programSize;
-        private Vector2Int? restoredSize;
+        private Vector2Int? restoreSize;
         private bool frames;
-        private bool framePending;
+        private bool hasFrameRequest;
         private int printCount;
-        private bool isScrollLocked;
+        private bool hasScrollLock;
         private CanvasScene canvasScene = CanvasScene.Empty;
 
         public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
@@ -59,7 +59,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        public void ResumeFailedDownload(long size, int multSpeedDisk, int processes)
+        public void ResumeDownloadFailure(long size, int multSpeedDisk, int processes)
         {
             if (download == null)
             {
@@ -77,7 +77,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        public void ResumeFailedProcess(float seconds, int typeError)
+        public void ResumeProcessFailure(float seconds, int typeError)
         {
             decipher = Start(RunDecipher(seconds, typeError));
         }
@@ -282,7 +282,6 @@ namespace GreyHackMessageHook
             RequestFrame();
         }
 
-        /// <summary>Counts a print the terminal extension handled, with or without text, as one frame.</summary>
         public void CountPrint()
         {
             System.Threading.Interlocked.Increment(ref printCount);
@@ -307,13 +306,12 @@ namespace GreyHackMessageHook
             RequestFrame();
         }
 
-        public void SetScrollLock(bool isLocked)
+        public void SetScrollLock(bool lockScroll)
         {
-            isScrollLocked = isLocked;
-            mirror?.SetScrollLock(isLocked);
+            hasScrollLock = lockScroll;
+            mirror?.SetScrollLock(lockScroll);
         }
 
-        /// <summary>The size images use, or a new player window's before any image was requested.</summary>
         public Vector2Int GetSize()
         {
             if (mirrorWidth == 0 || mirrorHeight == 0)
@@ -330,12 +328,10 @@ namespace GreyHackMessageHook
             return new Vector2Int(size.x, Math.Max(0, size.y - regionHeight));
         }
 
-        /// <summary>
-        /// Sets the text area the program requests; images then use it instead of the size their request names.
-        /// </summary>
+        /// <summary>Images use this size instead of the size in their requests.</summary>
         public void Resize(int width, int height)
         {
-            restoredSize = null;
+            restoreSize = null;
             ApplyProgramSize(
                 new Vector2Int(
                     Math.Max(1, Math.Min(width, 4000)),
@@ -344,25 +340,29 @@ namespace GreyHackMessageHook
             );
         }
 
-        /// <summary>Uses the text area of a maximised player window; restoring returns to the previous size.</summary>
-        public void SetMaximized(bool isMaximized)
+        public void SetMaximization(bool maximize)
         {
-            if (isMaximized && restoredSize == null)
+            if (maximize && restoreSize == null)
             {
                 Vector2Int area = Vector2Int.RoundToInt(TerminalArea.MeasureMaximumArea());
                 if (area == Vector2Int.zero)
                 {
                     return;
                 }
-                restoredSize = GetSize();
+                restoreSize = GetSize();
                 ApplyProgramSize(area);
             }
-            else if (!isMaximized && restoredSize != null)
+            else if (!maximize && restoreSize != null)
             {
-                Vector2Int previous = restoredSize.Value;
-                restoredSize = null;
+                Vector2Int previous = restoreSize.Value;
+                restoreSize = null;
                 ApplyProgramSize(previous);
             }
+        }
+
+        public bool IsMaximizationPending()
+        {
+            return false;
         }
 
         public void Move(int x, int y) { }
@@ -408,10 +408,10 @@ namespace GreyHackMessageHook
             RequestFrame();
         }
 
-        public byte[] ConfigureFrames(int width, int height, bool enabled)
+        public byte[] ConfigureFrames(int width, int height, bool enableFrames)
         {
             byte[] png = Capture(width, height);
-            frames = enabled;
+            frames = enableFrames;
             return png;
         }
 
@@ -447,14 +447,14 @@ namespace GreyHackMessageHook
 
             try
             {
-                int capturedPrints = System.Threading.Volatile.Read(ref printCount);
+                int printSnapshot = System.Threading.Volatile.Read(ref printCount);
                 byte[] png = mirror.Capture(canvasScene);
 
-                if (frames && framePending)
+                if (frames && hasFrameRequest)
                 {
-                    framePending = false;
+                    hasFrameRequest = false;
                     Proxy.Publish(
-                        new TerminalFrameRpc(contextId, GetTimeMicroseconds(), png, capturedPrints)
+                        new TerminalFrameRpc(contextId, GetTimeMicroseconds(), png, printSnapshot)
                     );
                 }
                 Proxy.Publish(new TerminalImageRpc(contextId, GetTimeMicroseconds(), png, ""));
@@ -524,7 +524,7 @@ namespace GreyHackMessageHook
 
             mirror?.Dispose();
             mirror = new TerminalMirror(width, height, false);
-            mirror.SetScrollLock(isScrollLocked);
+            mirror.SetScrollLock(hasScrollLock);
             mirrorWidth = width;
             mirrorHeight = height;
             foreach (OutputEvent item in output)
@@ -546,19 +546,19 @@ namespace GreyHackMessageHook
 
         private void RequestFrame()
         {
-            if (!frames || framePending || mirror == null)
+            if (!frames || hasFrameRequest || mirror == null)
             {
                 return;
             }
 
-            framePending = true;
+            hasFrameRequest = true;
             Start(CaptureFrame());
         }
 
         private IEnumerator CaptureFrame()
         {
             yield return new WaitForEndOfFrame();
-            framePending = false;
+            hasFrameRequest = false;
             if (!frames || mirror == null)
             {
                 yield break;
@@ -566,14 +566,14 @@ namespace GreyHackMessageHook
 
             try
             {
-                int capturedPrints = System.Threading.Volatile.Read(ref printCount);
+                int printSnapshot = System.Threading.Volatile.Read(ref printCount);
 
                 Proxy.Publish(
                     new TerminalFrameRpc(
                         contextId,
                         GetTimeMicroseconds(),
                         mirror.Capture(canvasScene),
-                        capturedPrints
+                        printSnapshot
                     )
                 );
             }

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>
-    /// The game's images its web pages show, registered with Ultralight so <c>bank.imgsrc</c> shows the
-    /// <c>bank</c> resource.
-    /// </summary>
     internal static unsafe class GameImageTable
     {
         private static readonly string[] Ids =
@@ -32,15 +28,15 @@ namespace GreyHackBrowser.GameBrowser
             "university",
         };
 
-        private static bool isRegistered;
+        private static bool isRegistrationComplete;
 
         /// <summary>Registers the images once per game session; Ultralight retains them while the browser pauses.</summary>
         public static void Register()
         {
-            if (isRegistered)
+            if (isRegistrationComplete)
                 return;
 
-            isRegistered = true;
+            isRegistrationComplete = true;
 
             foreach (var id in Ids)
             {
@@ -82,7 +78,7 @@ namespace GreyHackBrowser.GameBrowser
             }
         }
 
-        /// <summary>Unity's bottom-up rows as premultiplied BGRA rows from the top down.</summary>
+        /// <summary>Unity rows are bottom-up; Ultralight rows are top-down.</summary>
         private static byte[] ToPremultipliedBgra(Color32[] pixels, int width, int height)
         {
             var result = new byte[width * height * 4];
@@ -108,7 +104,7 @@ namespace GreyHackBrowser.GameBrowser
             return result;
         }
 
-        /// <summary>The texture's pixels, through a render texture when the texture isn't readable.</summary>
+        /// <summary>Use a render texture when the texture isn't readable.</summary>
         private static Color32[] ReadPixels(Texture2D texture)
         {
             if (texture.isReadable)

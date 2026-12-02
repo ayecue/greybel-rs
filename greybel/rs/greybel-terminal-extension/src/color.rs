@@ -16,7 +16,6 @@ impl Rgba {
         a: 0,
     };
 
-    /// `0xRRGGBBAA`.
     #[must_use]
     pub const fn from_rgba(value: u32) -> Self {
         let [r, g, b, a] = value.to_be_bytes();
@@ -24,7 +23,6 @@ impl Rgba {
         Self { r, g, b, a }
     }
 
-    /// `rrggbb` or `rrggbbaa`.
     #[must_use]
     pub fn parse_hex(hex: &str) -> Option<Self> {
         if !matches!(hex.len(), 6 | 8) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
@@ -41,7 +39,6 @@ impl Rgba {
         })
     }
 
-    /// Source-over compositing of `self` on `below`.
     #[must_use]
     pub fn blend_over(self, below: Self) -> Self {
         let alpha = u32::from(self.a);
@@ -66,7 +63,6 @@ impl Rgba {
         }
     }
 
-    /// Multiplies the color channels by `shade / 255`.
     #[must_use]
     pub fn darken(self, shade: u8) -> Self {
         let scale = |channel: u8| {

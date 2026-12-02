@@ -32,10 +32,10 @@ fn should_report_work_time_without_waits_since_the_previous_batch() {
 }
 
 #[test]
-fn should_report_only_reported_work_once_switched() {
+fn should_report_only_external_work_after_source_change() {
     let (stdout, time) = create_stdout();
 
-    stdout.use_reported_work();
+    stdout.use_external_work();
     time.advance(Duration::from_millis(40));
     print(&stdout, "first");
     stdout.flush();
@@ -144,7 +144,7 @@ fn should_drop_what_a_clear_would_wipe() {
 }
 
 #[test]
-fn should_show_output_queued_for_the_interval_before_a_clear() {
+fn should_flush_pre_clear_output_after_interval() {
     let (stdout, time) = create_stdout();
 
     print(&stdout, "start");

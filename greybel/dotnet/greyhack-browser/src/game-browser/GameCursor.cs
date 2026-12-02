@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Shows the game's cursor for Ultralight's cursors.</summary>
     internal static class GameCursor
     {
         /// <summary>Ultralight's <c>ULCursor</c> values the game has a cursor for.</summary>
@@ -13,7 +12,7 @@ namespace GreyHackBrowser.GameBrowser
         private const int VerticalTextCursor = 30;
         private const int ProgressCursor = 34;
         private const int GrabCursor = 41;
-        private const int GrabbingCursor = 42;
+        private const int ActiveGrabCursor = 42;
 
         /// <summary>Indices in <see cref="MouseCursor.hardwareCursors"/>: the game's <c>CursorID</c>.</summary>
         private const int TextIndex = 0;
@@ -36,7 +35,7 @@ namespace GreyHackBrowser.GameBrowser
                         break;
                     case HandCursor:
                     case GrabCursor:
-                    case GrabbingCursor:
+                    case ActiveGrabCursor:
                         ShowHardwareCursor(mouseCursor, HandIndex);
                         break;
                     case WaitCursor:
@@ -54,10 +53,7 @@ namespace GreyHackBrowser.GameBrowser
             }
         }
 
-        /// <summary>
-        /// Sets the cursor texture by index: looking it up by sprite name fails. The text cursor's hotspot is its
-        /// center, the hand's its fingertip at the top left.
-        /// </summary>
+        /// <summary>Sprite-name lookup fails. The text cursor's hotspot is its center, the hand's its fingertip at the top left.</summary>
         private static void ShowHardwareCursor(MouseCursor mouseCursor, int index)
         {
             var cursors = mouseCursor.hardwareCursors;

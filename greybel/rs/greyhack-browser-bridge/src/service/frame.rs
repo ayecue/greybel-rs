@@ -10,13 +10,13 @@ struct Frame {
     fresh: bool,
 }
 
-/// What [`FrameTable::copy`] did.
+/// The result of [`FrameTable::copy`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameCopy {
     /// No image was rendered since the last copy.
     NoNewFrame,
     NewFrame,
-    /// The frame has another size than the destination; the frame remains fresh.
+    /// The frame size differs from the destination; the frame stays fresh.
     SizeMismatch,
     UnknownView,
 }

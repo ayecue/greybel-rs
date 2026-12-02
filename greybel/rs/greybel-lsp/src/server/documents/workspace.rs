@@ -2,6 +2,7 @@ use gen_lsp_types as lsp;
 #[cfg(not(target_family = "wasm"))]
 use greybel_documents::ResourceProvider;
 use greybel_documents::{FilePattern, Uri};
+use greybel_library::Library;
 use rustc_hash::FxHashSet;
 
 use crate::client_requests::{FileSearch, FindFilesRequest};
@@ -14,7 +15,7 @@ impl Server {
         self.watch_files();
 
         if !self.projects.has_discovery_response {
-            if !self.projects.has_search_started {
+            if !self.projects.has_search_request {
                 self.find_projects();
             }
 
@@ -55,6 +56,12 @@ impl Server {
     }
 
     pub(in crate::server) fn read_file(&mut self, uri: &Uri) {
+        if let Some(source) = Library::read(uri) {
+            self.handle_file_read(uri, Some(source.to_owned()));
+
+            return;
+        }
+
         match &self.access {
             FileAccess::Client(_) => self.files.read(uri, &mut self.outbound),
             #[cfg(not(target_family = "wasm"))]

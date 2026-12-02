@@ -6,7 +6,6 @@ using Typedef.Core.Tags;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>The game the player is in when a request arrives.</summary>
     public enum GameMode
     {
         None,
@@ -14,7 +13,6 @@ namespace GreyHackMessageHook
         Multiplayer,
     }
 
-    /// <summary>The game modes a request works in.</summary>
     public enum RequestRequirement
     {
         AnyMode,
@@ -23,10 +21,8 @@ namespace GreyHackMessageHook
     }
 
     /// <summary>
-    /// Classifies every Greybel request by the game modes it works in. In single-player the game's server runs in
-    /// the player's process; in multiplayer it doesn't, so requests that reach server objects are refused there.
-    /// Builds, imports and the game's own client messages work in both. A Greybel request missing from the table is
-    /// refused.
+    /// In single-player the game's server runs in the player's process; in multiplayer it doesn't, so requests that
+    /// reach server objects are refused there. Builds, imports and the game's own client messages work in both.
     /// </summary>
     public static class RequestPolicy
     {
@@ -73,16 +69,12 @@ namespace GreyHackMessageHook
                 [DisposeContextRpc.MessageType] = RequestRequirement.SinglePlayer,
             };
 
-        public static IReadOnlyCollection<MessageType> GetClassifiedRequests()
+        public static IReadOnlyCollection<MessageType> GetRequestTypes()
         {
             return Requirements.Keys;
         }
 
-        /// <summary>
-        /// The requirement of a request: its table entry, single-player for a command on the internal bash (which
-        /// runs on the server), the player client for the game's own messages, and none for an unknown Greybel
-        /// request.
-        /// </summary>
+        /// <summary>Internal-bash commands require single-player because they run on the server.</summary>
         public static RequestRequirement? FindRequirement(Message message, bool isExtension)
         {
             if (
@@ -106,7 +98,6 @@ namespace GreyHackMessageHook
             return isExtension ? (RequestRequirement?)null : RequestRequirement.PlayerClient;
         }
 
-        /// <summary>Why the request can't run in <paramref name="mode"/>; null when it can.</summary>
         public static string FindRefusalReason(Message message, bool isExtension, GameMode mode)
         {
             RequestRequirement? requirement = FindRequirement(message, isExtension);

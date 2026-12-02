@@ -19,7 +19,6 @@ namespace GreyHackMessageHook.TerminalExtension
             A = a;
         }
 
-        /// <summary>Converts a schema color in <c>0xRRGGBBAA</c> order.</summary>
         public static Rgba FromRgba(uint color)
         {
             return new Rgba(
@@ -30,7 +29,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary><c>rrggbb</c> or <c>rrggbbaa</c>.</summary>
         public static bool TryParseHex(string text, int start, int length, out Rgba color)
         {
             color = default;
@@ -53,7 +51,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>Source-over compositing over <paramref name="below"/>.</summary>
         public Rgba BlendOver(Rgba below)
         {
             int alpha = A;
@@ -71,7 +68,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary>Multiplies the color channels by <c>shade / 255</c>.</summary>
         public Rgba Darken(int shade)
         {
             if (shade == byte.MaxValue)

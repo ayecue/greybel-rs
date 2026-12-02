@@ -14,7 +14,7 @@ use tokio::task::{JoinHandle, JoinSet};
 
 use crate::{Frame, FrameRenderer};
 
-/// Sends frames to a [`StreamServer`]; dropping it ends the streams after the last frame.
+/// Dropping it ends the streams after the last frame.
 #[derive(Clone)]
 pub struct FrameFeed {
     sender: watch::Sender<Option<Arc<Frame>>>,
@@ -46,7 +46,6 @@ impl FrameFeed {
 }
 
 impl StreamServer {
-    /// Listens on 127.0.0.1 at `port`, or a free port when it is 0.
     pub async fn start(renderer: FrameRenderer, port: u16) -> std::io::Result<(Self, FrameFeed)> {
         let listener = TcpListener::bind(("127.0.0.1", port)).await?;
         let address = listener.local_addr()?;
@@ -98,7 +97,6 @@ impl StreamServer {
         ))
     }
 
-    /// After the feed was dropped: waits until the last frame is drawn and each stream sent it, at most `timeout`.
     pub async fn finish(mut self, timeout: Duration) {
         let drain = async {
             let _ = (&mut self.encoder).await;

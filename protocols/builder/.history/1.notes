@@ -28,7 +28,7 @@
 + message client.DeployProgress
 + message settings client.DeployProgress
 + field client.DeployProgress.stage
-+ field client.DeployProgress.done
++ field client.DeployProgress.count
 + field client.DeployProgress.total
 + field client.DeployProgress.path
 + enum DeployStage

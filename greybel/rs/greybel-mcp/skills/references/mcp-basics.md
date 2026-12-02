@@ -16,13 +16,13 @@ Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`
 
 - `code`: GreyScript source as text. It runs as the file `code.src` in the folder the MCP server was started in, so its imports resolve from that folder.
 - `path`: a file on disk. Its imports resolve from the file, and its project is found from it.
-- `project`: a project folder (or its `greybel.json`) with `entry`, one of its `entries` as listed (`src/main.src`) or by file name (`main.src`). `entry` may be left out when the project has one entry; `build` then builds all of them.
+- `project`: a project folder (or its `greybel.json`) with `entry`, one of its `entries` as listed (`src/main.src`) or by file name (`main.src`). omit `entry` when the project has one entry; `build` then builds all of them.
 
 ```json
 { "project": "/home/me/tools", "entry": "scanner.src" }
 ```
 
-Leave the others out. An empty or blank optional text field counts as absent, so `"path": ""` next to `code` is fine, but don't put source code into `path`.
+Omit the others. An empty or blank optional text field counts as absent, so `"path": ""` next to `code` is fine, but don't put source code into `path`.
 
 `build` takes no `code`; `quick_fixes`, `apply_fix`, `document_symbols` and the game tools take files only.
 
@@ -30,7 +30,7 @@ Leave the others out. An empty or blank optional text field counts as absent, so
 
 A file's project is the folder of the nearest `greybel.json` at or above it; code uses the server's folder. The project supplies the entries, import extensions, build mode, `run.seed`, `run.params`, `run.user`, `#envar` values, diagnostic levels (`diagnostics`), `strictMode` and the `syntax` features that are turned off. A new project is created with `greybel init` in a terminal. Read the `tools` chapter of the guide (`guide_read` with `chapter: "tools"`) for every setting.
 
-- `profile` selects a named profile of `greybel.json`; leave it out for the base settings.
+- `profile` selects a named profile of `greybel.json`; omit it for the base settings.
 - `variables` overrides `#envar` values, such as `{"MODE": "debug"}`.
 - `params` replaces the project's `run.params` for that run.
 
@@ -42,4 +42,4 @@ Runs time out after `timeout_seconds`: 10 by default, at most 120.
 
 ## Game tools
 
-`import_into_game`, `game_setup` and `run` or `session_start` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't ask the user to enable it unless the task needs the real game.
+`import_into_game`, `game_setup` and `run` or `session_start` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't request that the user enable it unless the task needs the real game.

@@ -156,8 +156,6 @@ impl Client {
         }
     }
 
-    /// The terminal's text area in the player's game; an older hook doesn't respond, so this waits at most the
-    /// capability timeout.
     pub async fn terminal_size(&self) -> Result<TerminalSizeReportRpc, ClientError> {
         let notification = self
             .request(
@@ -218,8 +216,6 @@ impl Client {
         .await
     }
 
-    /// Writes text files below `folder` on the player's computer, as a build that compiles nothing; paths are
-    /// relative to `folder`.
     pub async fn write_files<'a>(
         &self,
         folder: &str,
@@ -251,8 +247,7 @@ impl Client {
         outcome
     }
 
-    /// A text file of the player's computer; `None` when it is missing or a folder. An older hook doesn't respond, so
-    /// this waits at most the capability timeout.
+    /// `None` when the file is missing or a folder.
     pub async fn read_file(&self, path: &str) -> Result<Option<String>, ClientError> {
         let requested_path = path.to_owned();
         let notification = self
@@ -273,7 +268,7 @@ impl Client {
         }
     }
 
-    /// Deletes a file of the player's computer; a missing file counts as deleted.
+    /// A missing file is not an error.
     pub async fn delete_file(&self, path: &str) -> Result<(), ClientError> {
         let requested_path = path.to_owned();
         let notification = self

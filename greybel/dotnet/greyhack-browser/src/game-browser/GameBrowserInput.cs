@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Passes the pointer, wheel and keyboard input of a browser window's image to its view.</summary>
     internal class GameBrowserInput
         : MonoBehaviour,
             IPointerDownHandler,
@@ -21,8 +20,8 @@ namespace GreyHackBrowser.GameBrowser
         private GameBrowserView view;
         private RectTransform rectangle;
         private Camera canvasCamera;
-        private bool isDragging;
-        private bool isFocused;
+        private bool isDragActive;
+        private bool hasFocus;
 
         public void Initialize(GameBrowserView browserView)
         {
@@ -48,14 +47,14 @@ namespace GreyHackBrowser.GameBrowser
                 return;
 
             view.SetFocus(true);
-            isFocused = true;
+            hasFocus = true;
             EventSystem.current.SetSelectedGameObject(gameObject);
             view.FireMouse(
                 ToPagePosition(eventData),
                 BrowserMouseAction.Press,
                 ToButton(eventData.button)
             );
-            isDragging = true;
+            isDragActive = true;
         }
 
         public void OnPointerUp(PointerEventData eventData)
@@ -68,12 +67,12 @@ namespace GreyHackBrowser.GameBrowser
                 BrowserMouseAction.Release,
                 ToButton(eventData.button)
             );
-            isDragging = false;
+            isDragActive = false;
         }
 
         public void OnPointerMove(PointerEventData eventData)
         {
-            if (view == null || isDragging)
+            if (view == null || isDragActive)
                 return;
 
             view.FireMouse(
@@ -95,19 +94,19 @@ namespace GreyHackBrowser.GameBrowser
 
         public void OnSelect(BaseEventData eventData)
         {
-            isFocused = true;
+            hasFocus = true;
             view?.SetFocus(true);
         }
 
         public void OnDeselect(BaseEventData eventData)
         {
-            isFocused = false;
+            hasFocus = false;
             view?.SetFocus(false);
         }
 
         private void Update()
         {
-            if (view == null || view.IsDisposed)
+            if (view == null || view.IsDisposalComplete)
                 return;
 
             float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -127,7 +126,7 @@ namespace GreyHackBrowser.GameBrowser
 
         private void OnGUI()
         {
-            if (view == null || !isFocused)
+            if (view == null || !hasFocus)
                 return;
 
             var keyEvent = Event.current;
@@ -152,7 +151,7 @@ namespace GreyHackBrowser.GameBrowser
             view = null;
         }
 
-        /// <summary>The pointer's position in page pixels from the image's top left corner.</summary>
+        /// <summary>Page pixels from the image's top left corner.</summary>
         private Vector2 ToPagePosition(PointerEventData eventData)
         {
             RectTransformUtility.ScreenPointToLocalPointInRectangle(

@@ -18,7 +18,6 @@ namespace GreyHackMessageHook
     {
         private static PlayerClient Current => Proxy.GetPlayerClient();
 
-        /// <summary>Runs <paramref name="check"/>; publishes the refusal of <paramref name="request"/> when it refuses.</summary>
         private static bool PublishRefusal(Message request, Action check)
         {
             try

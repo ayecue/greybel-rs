@@ -73,8 +73,7 @@ pub enum Event {
     },
 }
 
-/// Events from the render thread for the game's main thread. The oldest events go first once the plugin stops
-/// reading them.
+/// Events from the render thread for the game's main thread. A full queue discards the oldest event.
 pub struct EventQueue {
     events: Mutex<VecDeque<Event>>,
 }

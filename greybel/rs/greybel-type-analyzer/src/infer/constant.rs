@@ -463,15 +463,12 @@ impl<'a> Inference<'a> {
         }
     }
 
-    /// The key `node` always evaluates to.
     pub(crate) fn constant_key(&self, node: NodeId) -> Option<ConstantKey<'a>> {
         let mut keys = self.constant_keys(node)?;
 
         (keys.len() == 1).then(|| keys.remove(0))
     }
 
-    /// Every key `node` can evaluate to, when they are known: such as the variable of a `for` loop over a list of
-    /// literals.
     pub(crate) fn constant_keys(&self, node: NodeId) -> Option<Vec<ConstantKey<'a>>> {
         self.constant_keys_at(
             self.site(node),
@@ -591,7 +588,6 @@ impl<'a> Inference<'a> {
         }
     }
 
-    /// The keys of a list literal's elements, each of which must have known keys.
     fn collect_element_keys(
         &self,
         sequence: Site,

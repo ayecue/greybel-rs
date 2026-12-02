@@ -221,7 +221,7 @@ impl Harness {
         self.wait_on_io(stop_wait, limit).await;
     }
 
-    pub fn wait_for_stops(&mut self, count: usize) {
+    pub fn await_stops(&mut self, count: usize) {
         let stop_wait = self.create_stop_wait(count);
 
         self.wait(stop_wait);

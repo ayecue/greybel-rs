@@ -41,7 +41,7 @@ describe('function profiling', function () {
 
     recorder = new DebugRecorder();
     await recorder.start(program, false, true);
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     const extension = await features();
     const job = extension.jobs.records.find((record) => record.profile !== undefined);

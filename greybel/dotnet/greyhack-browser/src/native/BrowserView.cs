@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace GreyHackBrowser.Native
 {
-    /// <summary>An Ultralight view: a page, its input and the texture it renders to.</summary>
     internal sealed unsafe class BrowserView : IDisposable
     {
         public readonly uint Id;
@@ -14,7 +13,7 @@ namespace GreyHackBrowser.Native
         public readonly string Token;
 
         public Texture2D Texture { get; private set; }
-        public bool IsDisposed { get; private set; }
+        public bool IsDisposalComplete { get; private set; }
 
         /// <summary>A script called <c>__ulb_nc__</c> with the token: the command's name and argument.</summary>
         public event Action<string, string> Command;
@@ -31,7 +30,6 @@ namespace GreyHackBrowser.Native
             Texture = new Texture2D(width, height, TextureFormat.BGRA32, false);
         }
 
-        /// <summary>Creates a view, or returns null if the bridge isn't active.</summary>
         public static BrowserView Create(int width, int height)
         {
             byte* token = stackalloc byte[32];
@@ -86,13 +84,9 @@ namespace GreyHackBrowser.Native
                 character
             );
 
-        public void SetFocus(bool focused) =>
-            NativeMethods.greyhack_browser_view_set_focus(Id, focused);
+        public void SetFocus(bool hasFocus) =>
+            NativeMethods.greyhack_browser_view_set_focus(Id, hasFocus);
 
-        /// <summary>
-        /// Copies the newest frame into <see cref="Texture"/>, replacing it when the frame's size differs; false if
-        /// nothing new was rendered.
-        /// </summary>
         public bool UpdateTexture()
         {
             BrowserFrame frame;
@@ -157,10 +151,10 @@ namespace GreyHackBrowser.Native
 
         public void Dispose()
         {
-            if (IsDisposed)
+            if (IsDisposalComplete)
                 return;
 
-            IsDisposed = true;
+            IsDisposalComplete = true;
             BrowserBridge.Remove(this);
             NativeMethods.greyhack_browser_view_destroy(Id);
             UnityEngine.Object.Destroy(Texture);

@@ -103,8 +103,7 @@ impl ProgramRun {
         (&mut self.exit).await
     }
 
-    /// Runs the program to its end or until `timeout` after the program started; preparing the world and writing assets
-    /// before that may take up to `PREPARATION_TIME` more.
+    /// World and asset preparation may take up to `PREPARATION_TIME` beyond `timeout`.
     pub async fn finish(mut self, timeout: Duration) -> Outcome {
         let preparation_deadline = Instant::now() + timeout + PREPARATION_TIME;
 
@@ -185,7 +184,6 @@ impl ProgramRun {
         outcome
     }
 
-    /// Removes and returns the messages about one source line.
     pub fn take_line_messages(&self, uri: &str, line: u32) -> Vec<String> {
         let mut notices = self.notices.borrow_mut();
         let (selection, others) = std::mem::take(&mut notices.line_messages)
@@ -227,7 +225,7 @@ impl ProgramRun {
             canvas_scene: screen.rich.canvas_layer().scene(),
             excess_units: screen.excess_units,
             extension_use: ExtensionUse {
-                memory: screen.rich.canvas_layer().memory(),
+                memory_bytes: screen.rich.canvas_layer().memory(),
                 ..screen.extension_use.clone()
             },
             exit,

@@ -18,7 +18,7 @@ pub struct Game {
     pub(crate) custom_object: Rc<RefCell<Option<Value>>>,
     pub(crate) custom_pin: Rc<RefCell<Option<(Value, Pin)>>>,
     pub(crate) launches: Rc<RefCell<Vec<ProgramId>>>,
-    pub(crate) missing_paths: Rc<RefCell<Vec<String>>>,
+    pub(crate) absent_paths: Rc<RefCell<Vec<String>>>,
     pub(crate) login_encryption: bool,
     pub(crate) output: Rc<TerminalOutput>,
     pub(crate) launcher_folder: Option<Rc<RefCell<Option<String>>>>,
@@ -26,7 +26,7 @@ pub struct Game {
 }
 
 impl Game {
-    const MISSING_PATH_LIMIT: usize = 64;
+    const ABSENT_PATH_LIMIT: usize = 64;
 
     #[must_use]
     pub fn new(
@@ -48,7 +48,7 @@ impl Game {
             custom_object: Rc::new(RefCell::new(None)),
             custom_pin: Rc::default(),
             launches: Rc::default(),
-            missing_paths: Rc::default(),
+            absent_paths: Rc::default(),
             login_encryption: false,
             output,
             launcher_folder: None,
@@ -56,11 +56,10 @@ impl Game {
         }
     }
 
-    /// Records a path `File` found nothing at, once each, up to a limit.
-    pub(crate) fn add_missing_path(&self, path: &str) {
-        let mut paths = self.missing_paths.borrow_mut();
+    pub(crate) fn add_absent_path(&self, path: &str) {
+        let mut paths = self.absent_paths.borrow_mut();
 
-        if paths.len() < Self::MISSING_PATH_LIMIT && !paths.iter().any(|entry| entry == path) {
+        if paths.len() < Self::ABSENT_PATH_LIMIT && !paths.iter().any(|entry| entry == path) {
             paths.push(path.to_owned());
         }
     }
@@ -75,7 +74,7 @@ impl Game {
             custom_object: Rc::clone(&self.custom_object),
             custom_pin: Rc::clone(&self.custom_pin),
             launches: Rc::clone(&self.launches),
-            missing_paths: Rc::clone(&self.missing_paths),
+            absent_paths: Rc::clone(&self.absent_paths),
             login_encryption: self.login_encryption,
             output: Rc::clone(&self.output),
             launcher_folder: None,

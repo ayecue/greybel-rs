@@ -6,7 +6,6 @@ using JsonWriter = Typecast.Json.Write.JsonWriter;
 
 namespace GreyHackMessageHook.Tests.Support;
 
-/// <summary>Converts generated terminal values to and from the shared fixtures' JSON form.</summary>
 internal static class CommandJson
 {
     public static Command Read(JToken json)

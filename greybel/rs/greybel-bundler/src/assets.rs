@@ -8,7 +8,7 @@ use crate::destination::Destination;
 use crate::game_text::GameText;
 use crate::output::{BuildOutput, OutputFile};
 
-/// Which project files a build copies into the game unchanged, and the in-game folder they go to.
+/// Copied into the game unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetSelection {
     pub files: Vec<String>,
@@ -60,7 +60,7 @@ pub enum AssetError {
 }
 
 impl AssetSelection {
-    /// Reads every matched file within `root`; each pattern must match at least one file.
+    /// Each pattern must match at least one file.
     pub async fn collect(
         &self,
         root: &Uri,
@@ -151,7 +151,6 @@ impl AssetBundle {
         format!("{}/{}", self.ingame_folder, file.path)
     }
 
-    /// Fails when an asset lands on the in-game path of a build file.
     pub fn check_collisions(&self, output: &BuildOutput) -> Result<(), AssetError> {
         for file in &self.files {
             let ingame_path = self.ingame_path(file);
@@ -172,7 +171,6 @@ impl AssetBundle {
         Ok(())
     }
 
-    /// The written assets of `upload` and the new record as a plain file import into the in-game folder.
     #[must_use]
     pub fn to_output(&self, root: &Uri, upload: &AssetUpload<'_>) -> BuildOutput {
         let sources: Vec<Uri> = self.files.iter().map(|file| file.source.clone()).collect();
@@ -194,6 +192,7 @@ impl AssetBundle {
                     code: file.content.clone(),
                     source_map: SourceMap::default(),
                 })
+                // Last, so an interrupted upload retains the previous record and the next run repeats it.
                 .chain([record])
                 .collect(),
             entries: Vec::new(),
@@ -203,8 +202,6 @@ impl AssetBundle {
         }
     }
 
-    /// Where an asset goes in the build output folder: its in-game path below `ingame_directory`, or the in-game
-    /// path without its leading `/` when the asset folder is elsewhere.
     #[must_use]
     pub fn output_path(&self, file: &AssetFile, ingame_directory: &str) -> String {
         let ingame_path = self.ingame_path(file);
@@ -217,21 +214,17 @@ impl AssetBundle {
     }
 }
 
-/// The assets an asset folder contains, by path, with a hash of each one's content: `.greybel-assets` in the folder.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AssetRecord {
     hashes: BTreeMap<String, u64>,
 }
 
-/// What an upload into an asset folder writes and deletes, given the folder's previous record.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetUpload<'a> {
     pub writes: Vec<&'a AssetFile>,
-    /// Paths within the asset folder that the previous record lists and the project no longer has.
     pub deletions: Vec<String>,
     pub unchanged_count: usize,
     pub record: AssetRecord,
-    /// The folder's record already lists the bundle's assets with their content.
     pub is_record_current: bool,
 }
 
@@ -294,8 +287,6 @@ impl AssetUpload<'_> {
 impl AssetBundle {
     const MISPLACEMENT_LIMIT: usize = 5;
 
-    /// The upload's counts with the folder and the in-game path of the first asset, since each asset has its
-    /// project-relative path below the folder.
     #[must_use]
     pub fn summarize(&self, upload: &AssetUpload<'_>) -> String {
         match self.files.first() {
@@ -337,8 +328,6 @@ impl AssetBundle {
         format!("{}/{}", self.ingame_folder, AssetRecord::FILE_NAME)
     }
 
-    /// Writes the assets whose content differs from `previous`, or all of them without one, and deletes what
-    /// `previous` lists that the bundle no longer has.
     #[must_use]
     pub fn plan_upload(&self, previous: Option<&AssetRecord>) -> AssetUpload<'_> {
         let record = AssetRecord {

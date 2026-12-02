@@ -18,10 +18,17 @@ public sealed record Message(
 {
     public IReadOnlyList<string>? Senders { get; init; }
 
+    public string? Doc { get; init; }
+
     public bool HasFields => Fields != null;
 }
 
-public sealed record Field(string Name, FieldType FieldType, bool Optional = false);
+public sealed record Field(string Name, FieldType FieldType, bool Optional = false)
+{
+    public string? Doc { get; init; }
+
+    public string? Default { get; init; }
+}
 
 public sealed record Direction(string Name, string IdEnum, IReadOnlyList<Message> Messages)
 {
@@ -148,7 +155,11 @@ public sealed class ContractSet
                         $"{message.Name}.{f.Name}: unknown field type {f.FieldType}"
                     ),
                 f.Optional
-            ))
+            )
+            {
+                Doc = f.Doc,
+                Default = f.Default?.GetRawText(),
+            })
             .ToList();
         Field? window = null;
         if (message.Window != null)
@@ -171,6 +182,7 @@ public sealed class ContractSet
         return new Message(origin, message.Name, message.Id, message.Handler, window, fields)
         {
             Senders = message.Senders,
+            Doc = message.Doc,
         };
     }
 }

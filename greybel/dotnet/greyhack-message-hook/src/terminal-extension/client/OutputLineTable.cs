@@ -9,7 +9,7 @@ namespace GreyHackMessageHook.TerminalExtension
     /// tag characters into several line models, while <c>remove_lines</c> and <c>replace_line</c> count printed
     /// lines.
     /// </summary>
-    public sealed class PrintedLineTable
+    public sealed class OutputLineTable
     {
         private const int VisibleLimit = 256;
         private const int TagLimit = 2048;
@@ -23,10 +23,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return modelCounts.Count;
         }
 
-        /// <summary>
-        /// Records a print that changed the adapter from <paramref name="previousModelCount"/> to
-        /// <paramref name="modelCount"/> models; a print that continues the open line merges with it.
-        /// </summary>
+        /// <summary>A print that continues the open line merges with it.</summary>
         public void Add(string text, bool replace, int previousModelCount, int modelCount)
         {
             var counts = new List<int>();
@@ -64,10 +61,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return new ModelRange(modelCount - models, models);
         }
 
-        /// <summary>
-        /// Replaces the printed line <paramref name="index"/> from the end with one of
-        /// <paramref name="replacementCount"/> models and returns its previous models; empty when out of range.
-        /// </summary>
+        /// <summary><paramref name="index"/> counts from the end.</summary>
         public ModelRange Replace(int index, int replacementCount, int modelCount)
         {
             if (index < 0 || index >= modelCounts.Count)
@@ -90,7 +84,7 @@ namespace GreyHackMessageHook.TerminalExtension
             modelCounts.Clear();
         }
 
-        /// <summary>The line models Grey Hack creates for a print; mirrors Assembly-CSharp/TerminalPoolSystem/TerminalListAdapter.cs:212-255.</summary>
+        /// <summary>Mirrors Assembly-CSharp/TerminalPoolSystem/TerminalListAdapter.cs:212-255.</summary>
         public static List<string> SplitModels(string text)
         {
             var models = new List<string>();
@@ -125,7 +119,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return chunk == 0 ? 1 : (line.Length + chunk - 1) / chunk;
         }
 
-        /// <summary>The chunk length Grey Hack cuts the line into, or 0 when the line stays one model.</summary>
         private static int GetChunkLength(string line)
         {
             if (line.Length <= VisibleLimit)

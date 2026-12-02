@@ -26,7 +26,6 @@ pub struct Element {
 }
 
 impl Element {
-    /// The element draws no pixels: its color is fully transparent, and it has no highlight or a transparent one.
     #[must_use]
     pub fn is_transparent(&self) -> bool {
         let color = match self.kind {

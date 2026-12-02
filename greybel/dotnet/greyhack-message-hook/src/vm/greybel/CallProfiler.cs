@@ -90,17 +90,16 @@ namespace GreyHackMessageHook.Greybel
 
         internal int IntrinsicLineNum { get; private set; }
 
-        /// <summary>The program's line profile, when it was requested.</summary>
         public LineProfiler Lines { get; }
 
-        public CallProfiler(bool isLineProfileEnabled = false)
-            : this(GetTimeMicroseconds, isLineProfileEnabled) { }
+        public CallProfiler(bool enableLineProfile = false)
+            : this(GetTimeMicroseconds, enableLineProfile) { }
 
-        public CallProfiler(Func<long> clock, bool isLineProfileEnabled = false)
+        public CallProfiler(Func<long> clock, bool enableLineProfile = false)
         {
             this.clock = clock;
             start = clock();
-            Lines = isLineProfileEnabled ? new LineProfiler(clock) : null;
+            Lines = enableLineProfile ? new LineProfiler(clock) : null;
         }
 
         public void PushScript(string source, int lineNum, int columnNum = 1)
@@ -160,8 +159,7 @@ namespace GreyHackMessageHook.Greybel
                 .ToArray();
         }
 
-        /// Called before every interpreter step: reads the clock only when the call stack changed since the previous
-        /// step, charging the elapsed time to the function that was on top.
+        /// Read the clock only when the call stack changes, charging the elapsed time to the function on top.
         internal void Step(Stack<TAC.Context> contexts)
         {
             Lines?.Step(contexts);
@@ -329,18 +327,18 @@ namespace GreyHackMessageHook.Greybel
             long start = waitStart.Value;
             waitStart = null;
             Lines?.Resume(now);
-            ulong elapsed = GetDuration(now, start);
+            ulong duration = GetDuration(now, start);
             ActiveCall native = stack.LastOrDefault(call => call.Key.IsNative);
             ActiveCall script = stack.LastOrDefault(call => !call.Key.IsNative);
             if (native != null && native == stack[stack.Count - 1])
             {
                 FunctionState profile = functions[native.Key];
-                profile.Wait = Add(profile.Wait, elapsed);
+                profile.Wait = Add(profile.Wait, duration);
             }
             if (script != null)
             {
                 FunctionState profile = functions[script.Key];
-                profile.Wait = Add(profile.Wait, elapsed);
+                profile.Wait = Add(profile.Wait, duration);
             }
             if (stack.Count > 0)
             {
@@ -356,10 +354,10 @@ namespace GreyHackMessageHook.Greybel
             }
 
             ActiveCall call = stack[stack.Count - 1];
-            ulong elapsed = GetDuration(now, call.ResumeTime);
+            ulong duration = GetDuration(now, call.ResumeTime);
             call.ResumeTime = now;
             FunctionState profile = functions[call.Key];
-            profile.Self = Add(profile.Self, elapsed);
+            profile.Self = Add(profile.Self, duration);
         }
 
         private void UpdateContexts(Stack<TAC.Context> gameContexts, long now)
@@ -408,9 +406,9 @@ namespace GreyHackMessageHook.Greybel
             return (ulong)Math.Max(0, end - start);
         }
 
-        private static ulong Add(ulong value, ulong elapsed)
+        private static ulong Add(ulong value, ulong duration)
         {
-            return ulong.MaxValue - value < elapsed ? ulong.MaxValue : value + elapsed;
+            return ulong.MaxValue - value < duration ? ulong.MaxValue : value + duration;
         }
     }
 
@@ -481,13 +479,13 @@ namespace GreyHackMessageHook.Greybel
 
         // Each program runs on its own thread, so the last machine and its profiler are cached per thread.
         [ThreadStatic]
-        private static TAC.Machine cachedMachine;
+        private static TAC.Machine lastMachine;
 
         [ThreadStatic]
-        private static CallProfiler cachedProfiler;
+        private static CallProfiler lastProfiler;
 
         [ThreadStatic]
-        private static int cachedGeneration;
+        private static int lastGeneration;
 
         [HarmonyPrefix]
         [HarmonyPatch("Step")]
@@ -499,14 +497,14 @@ namespace GreyHackMessageHook.Greybel
             }
 
             int generation = CallProfilerRegistry.Generation;
-            if (!ReferenceEquals(cachedMachine, __instance) || cachedGeneration != generation)
+            if (!ReferenceEquals(lastMachine, __instance) || lastGeneration != generation)
             {
-                cachedMachine = __instance;
-                cachedGeneration = generation;
-                cachedProfiler = CallProfilerRegistry.Get(__instance);
+                lastMachine = __instance;
+                lastGeneration = generation;
+                lastProfiler = CallProfilerRegistry.Get(__instance);
             }
 
-            cachedProfiler?.Step(StackField(__instance));
+            lastProfiler?.Step(StackField(__instance));
         }
     }
 }

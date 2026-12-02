@@ -9,7 +9,6 @@ interface AssetPattern {
   readonly excludes: (path: string) => boolean;
 }
 
-/** Asset patterns come from each `greybel.json`'s `build.assets` and apply to paths within its folder. */
 export class PathResolver {
   readonly #root = URI.file('/');
   readonly #assetPatterns = new Map<string, AssetPattern>();
@@ -79,7 +78,6 @@ export class PathResolver {
     return false;
   }
 
-  /** An unreadable manifest retains the previous patterns; `text` undefined removes them. */
   updateAssetPatterns(manifestPath: string, text: string | undefined): void {
     const folder = manifestPath.slice(0, manifestPath.length - MANIFEST_PATH.length);
 
@@ -109,7 +107,6 @@ export class PathResolver {
     });
   }
 
-  /** Also matches the `greybel.json` of a nested folder. */
   isManifest(path: string): boolean {
     return path === MANIFEST_PATH || path.endsWith(`/${MANIFEST_PATH}`);
   }

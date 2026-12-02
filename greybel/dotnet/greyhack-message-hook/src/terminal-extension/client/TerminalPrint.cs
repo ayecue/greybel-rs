@@ -7,17 +7,17 @@ namespace GreyHackMessageHook.TerminalExtension
     /// A received print unzipped and split once on the network reader thread, shared by the terminal extension and
     /// the hook's program contexts, which handle the same message one after another.
     /// </summary>
-    public sealed class ReceivedPrint
+    public sealed class TerminalPrint
     {
         [System.ThreadStatic]
-        private static ReceivedPrint last;
+        private static TerminalPrint last;
 
         private readonly PrintSentClientRpc message;
         private TerminalOutput output;
 
         public readonly string Text;
 
-        private ReceivedPrint(PrintSentClientRpc message)
+        private TerminalPrint(PrintSentClientRpc message)
         {
             this.message = message;
             Text =
@@ -26,11 +26,11 @@ namespace GreyHackMessageHook.TerminalExtension
                     : StringCompressor.Unzip(message.ZipOutput);
         }
 
-        public static ReceivedPrint Read(PrintSentClientRpc message)
+        public static TerminalPrint Read(PrintSentClientRpc message)
         {
             if (last == null || !ReferenceEquals(last.message, message))
             {
-                last = new ReceivedPrint(message);
+                last = new TerminalPrint(message);
             }
             return last;
         }

@@ -4,9 +4,8 @@ using System.Collections.Generic;
 namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
-    /// The palette, canvas entries and images of one terminal, changed by the drawing commands in print order.
-    /// Drawing goes to each canvas's hidden buffer; <c>present</c> shows it. Mirrors <c>CanvasLayer</c> of the Rust
-    /// crate greybel-terminal-extension, tested against its fixtures.
+    /// Drawing uses a hidden buffer; <c>present</c> publishes it. Mirrors the Rust greybel-terminal-extension
+    /// <c>CanvasLayer</c>.
     /// </summary>
     public sealed class CanvasLayer
     {
@@ -25,15 +24,14 @@ namespace GreyHackMessageHook.TerminalExtension
         private DockSide dock = DockSide.Top;
         private long memoryUsage;
 
-        /// <summary>Executes a drawing command; true when the shown scene changed.</summary>
         public bool Apply(Command command)
         {
             switch (command)
             {
                 case Command.Dock change:
-                    bool isMoved = dock != change.Side;
+                    bool hasDockChange = dock != change.Side;
                     dock = change.Side;
-                    return isMoved && HasFront();
+                    return hasDockChange && HasFront();
                 case Command.Palette set:
                     SetPalette(set.Colors);
                     return false;
@@ -383,7 +381,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 : (int)sum;
         }
 
-        /// <summary>The source offset that destination offset <paramref name="offset"/> of <paramref name="target"/> samples, nearest neighbour.</summary>
+        /// <summary>Nearest-neighbour sampling.</summary>
         private static int ScaleOffset(long offset, long source, long target)
         {
             ulong value = (ulong)offset * (ulong)source / (ulong)Math.Max(target, 1);
@@ -404,7 +402,6 @@ namespace GreyHackMessageHook.TerminalExtension
                 Buffer = buffer;
             }
 
-            /// <summary>The hidden and the shown buffer.</summary>
             public static long GetMemory(int pixelCount)
             {
                 return (long)pixelCount * 2 * 4;
@@ -425,7 +422,6 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
             }
 
-            /// <summary>Draws a shaded image pixel; a transparent image pixel skips the canvas pixel.</summary>
             public void Draw(int x, int y, Rgba color, int shade)
             {
                 if (color.A == 0)
@@ -487,7 +483,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 else
                 {
-                    long ValueAt(long step)
+                    long GetValueAt(long step)
                     {
                         (long count, _) = AdvanceBresenham(
                             step,
@@ -500,12 +496,12 @@ namespace GreyHackMessageHook.TerminalExtension
                     }
                     long firstTarget = minorStep < 0 ? 1 - minorLimit : 0;
                     long endTarget = minorStep < 0 ? 1 : minorLimit;
-                    first = FindMinorStep(first, last, firstTarget, ValueAt);
+                    first = FindMinorStep(first, last, firstTarget, GetValueAt);
                     if (first > last)
                     {
                         return;
                     }
-                    last = FindMinorStep(first, last, endTarget, ValueAt) - 1;
+                    last = FindMinorStep(first, last, endTarget, GetValueAt) - 1;
                     if (first > last)
                     {
                         return;
@@ -684,7 +680,6 @@ namespace GreyHackMessageHook.TerminalExtension
                 return true;
             }
 
-            /// <summary>Samples the texel at the floor of each coordinate after wrapping it into the image.</summary>
             public bool ReadModulo(double x, double y, out Rgba color)
             {
                 if (

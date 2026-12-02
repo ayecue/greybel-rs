@@ -29,7 +29,7 @@ describe('the parts of the page', () => {
     expect(await getWidth(files)).toBe(200);
   });
 
-  it('should keep both neighbours of a splitter at their least size', async () => {
+  it('should retain both neighbours of a splitter at their least size', async () => {
     const editor = await EditorPage.open('print(1)');
     const { page } = editor;
 

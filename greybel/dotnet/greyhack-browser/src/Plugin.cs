@@ -17,7 +17,6 @@ namespace GreyHackBrowser
         public static ConfigEntry<bool> Active;
         public static ManualLogSource Log;
 
-        /// <summary>The folder of the plugin's assembly, Ultralight's libraries and <c>resources</c>.</summary>
         public static string Folder => Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
 
         void Awake()

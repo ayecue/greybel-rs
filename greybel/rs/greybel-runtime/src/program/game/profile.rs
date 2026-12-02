@@ -111,8 +111,8 @@ impl GameProfile {
         profile
     }
 
-    /// The original file and line of a script entry. A hook that names the file has already mapped the line through
-    /// the source map; an older hook reports the compiled line.
+    /// A hook that names the file has already mapped the line through the source map; an older hook reports the
+    /// compiled line.
     fn locate(&self, entry: &ProfileEntry) -> Option<(String, u32)> {
         let line = u32::try_from(entry.line_num).unwrap_or(0);
 

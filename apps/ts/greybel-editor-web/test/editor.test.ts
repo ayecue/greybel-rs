@@ -159,7 +159,7 @@ describe('the editor', () => {
     await expect.poll(() => editor.getTerminalText()).toContain('hi Ada');
   });
 
-  it('should give poll_input the key pressed, and a held key on every poll, as the game does', async () => {
+  it('should give poll_input the key pressed, and repeat it on every poll while it is down, as the game does', async () => {
     const editor = await EditorPage.open(
       'print("ready")\nkey = ""\nwhile key != "q"\n  key = poll_input\n  if key != "" then print("got " + key)\n  wait(0.3)\nend while'
     );

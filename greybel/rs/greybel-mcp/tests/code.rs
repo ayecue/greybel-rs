@@ -32,7 +32,7 @@ fn should_find_symbols_by_part_of_their_name_path() {
 
     run(async {
         let mut client = Client::connect(create_options()).await;
-        let (found_text, _) = client
+        let (symbol_text, _) = client
             .call(
                 "find_symbol",
                 json!({ "query": "utils.form", "path": folder.display().to_string(), "include_code": true }),
@@ -46,18 +46,18 @@ fn should_find_symbols_by_part_of_their_name_path() {
             .await;
 
         assert!(
-            found_text
+            symbol_text
                 .starts_with("function App.utils.format: function(value: string): string at "),
-            "{found_text}"
+            "{symbol_text}"
         );
-        assert!(found_text.contains("lib.src:6:"), "{found_text}");
+        assert!(symbol_text.contains("lib.src:6:"), "{symbol_text}");
         assert!(
-            found_text.contains("\n  Wraps a value in brackets.\n"),
-            "{found_text}"
+            symbol_text.contains("\n  Wraps a value in brackets.\n"),
+            "{symbol_text}"
         );
         assert!(
-            found_text.contains("return \"[\" + value + \"]\""),
-            "{found_text}"
+            symbol_text.contains("return \"[\" + value + \"]\""),
+            "{symbol_text}"
         );
         assert_eq!(no_match_text, "No symbol matches \"nothing\".");
     });
@@ -69,7 +69,7 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
 
     run(async {
         let mut client = Client::connect(create_options()).await;
-        let (found_text, is_error) = client
+        let (symbol_text, is_error) = client
             .call(
                 "find_symbol",
                 json!({ "query": "gfx.blit", "path": folder.display().to_string(), "include_code": true }),
@@ -78,18 +78,29 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
         let (symbols, is_symbols_error) = client
             .call("document_symbols", json!({ "path": "greybel:canvas" }))
             .await;
+        let (module_text, is_module_error) = client
+            .call(
+                "find_symbol",
+                json!({ "query": "columns", "path": "greybel:canvas" }),
+            )
+            .await;
 
-        assert!(!is_error, "{found_text}");
-        assert!(found_text.contains("gfx.blit"), "{found_text}");
-        assert!(found_text.contains("greybel:canvas:"), "{found_text}");
-        assert!(found_text.contains("termbase.encode_blit("), "{found_text}");
+        assert!(!is_error, "{symbol_text}");
+        assert!(symbol_text.contains("gfx.blit"), "{symbol_text}");
+        assert!(symbol_text.contains("greybel:canvas:"), "{symbol_text}");
+        assert!(
+            symbol_text.contains("termbase.encode_blit("),
+            "{symbol_text}"
+        );
         assert!(!is_symbols_error, "{symbols}");
         assert!(symbols.contains("columns"), "{symbols}");
+        assert!(!is_module_error, "{module_text}");
+        assert!(module_text.contains("gfx.columns"), "{module_text}");
     });
 }
 
 #[test]
-fn should_find_symbols_in_files_imported_by_the_requested_file() {
+fn should_find_symbols_in_the_request_file_imports() {
     let folder = create_project("find-imports");
     let main = format_path(&folder, "main.src");
 
@@ -153,7 +164,7 @@ fn should_find_references_describe_and_list_calls_by_symbol_name() {
 }
 
 #[test]
-fn should_find_references_of_a_symbol_in_a_file_the_requested_file_includes() {
+fn should_find_references_through_the_request_file_includes() {
     let folder = create_project_from_files(
         "include-references",
         &[
@@ -314,7 +325,7 @@ fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
-        let (found_text, _) = client
+        let (symbol_text, _) = client
             .call("find_symbol", json!({ "query": "shoot", "path": root }))
             .await;
         let (callers, is_error) = client
@@ -324,8 +335,8 @@ fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
             )
             .await;
 
-        assert!(!found_text.contains("build"), "{found_text}");
-        assert!(found_text.contains("game.src:1:8"), "{found_text}");
+        assert!(!symbol_text.contains("build"), "{symbol_text}");
+        assert!(symbol_text.contains("game.src:1:8"), "{symbol_text}");
         assert!(!is_error, "{callers}");
         assert!(
             callers.contains("Called by:\n  function update at ")

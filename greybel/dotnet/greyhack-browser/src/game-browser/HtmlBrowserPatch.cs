@@ -6,10 +6,7 @@ using UnityEngine;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>
-    /// Renders the pages of the game's <see cref="HtmlBrowser"/> windows with Ultralight instead of PowerUI. A window
-    /// whose view can't be created falls back to PowerUI.
-    /// </summary>
+    /// <summary>Fall back to PowerUI when a view can't be created.</summary>
     [HarmonyPatch(typeof(HtmlBrowser))]
     internal static class HtmlBrowserPatch
     {
@@ -35,7 +32,7 @@ namespace GreyHackBrowser.GameBrowser
             }
             catch (Exception exception)
             {
-                Plugin.Log.LogError($"The page was left to PowerUI: {exception}");
+                Plugin.Log.LogError($"PowerUI handles the page after a browser error: {exception}");
                 return true;
             }
         }
@@ -87,7 +84,7 @@ namespace GreyHackBrowser.GameBrowser
         static void ShowPanelPrefix(HtmlBrowser __instance, int panel)
         {
             if (panel == 0 && Views.TryGetValue(__instance.GetInstanceID(), out var view))
-                view.ShowLoadingScreen();
+                view.ShowProgressScreen();
         }
 
         private static GameBrowserView FindOrCreateView(HtmlBrowser htmlBrowser)

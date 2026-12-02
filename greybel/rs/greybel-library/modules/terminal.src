@@ -1,4 +1,20 @@
-// Controls the program's terminal window and its printed lines. Use after greybel.is_available.
+// Controls the program's terminal window and edits its printed lines: the window's size, position and title, the
+// side the canvas region docks to, and lines replaced or removed without clearing the screen. Use it only after
+// greybel.is_available returns 1: a vanilla terminal doesn't execute these commands, and term.size and
+// term.text_size return null there.
+// @example
+// #import greybel from "greybel:util"
+// #import term from "greybel:terminal"
+//
+// if greybel.is_available then
+// 	term.title("Downloads")
+// 	term.resize(800, 400)
+// end if
+// print("Downloading 0%")
+// for percent in range(10, 100, 10)
+// 	wait(0.2)
+// 	if greybel.is_available then term.replace_line(0, "Downloading " + percent + "%") else print("Downloading " + percent + "%")
+// end for
 #import greybel from "greybel:util"
 #import termbase from "greybel:codec"
 
@@ -11,7 +27,11 @@ end type
 
 term = {}
 
-// The whole usable terminal size, or null when the terminal doesn't respond.
+// The size of the window's text area, including the canvas region, in pixels; null when the terminal doesn't
+// respond. A new Grey Hack terminal window is about 640 × 358, a maximized one about 1793 × 993.
+// @example
+// size = term.size
+// if size != null then print("Terminal: " + size.width + " × " + size.height + " px")
 term.size = function(): TerminalSize|null
 	id = greybel.create_request_id
 	response = greybel.request(id, termbase.encode_size(id), greybel.TIMEOUT)
@@ -19,7 +39,11 @@ term.size = function(): TerminalSize|null
 	return {"width": response.width, "height": response.height}
 end function
 
-// The text area left after the docked region, or null when the terminal doesn't respond.
+// The size of the text area that the canvas region leaves for printed lines, in pixels; null when the terminal
+// doesn't respond. Without a canvas it equals term.size.
+// @example
+// size = term.text_size
+// if size != null then print("Room for about " + floor(size.height / 24) + " printed lines")
 term.text_size = function(): TerminalSize|null
 	id = greybel.create_request_id
 	response = greybel.request(id, termbase.encode_text_size(id), greybel.TIMEOUT)
@@ -28,45 +52,80 @@ term.text_size = function(): TerminalSize|null
 end function
 
 // Resizes the window so its text area is width × height pixels, limited to the screen.
+// @example
+// term.resize(1200, 700)
 term.resize = function(width: number, height: number): null
 	greybel.send(termbase.encode_resize(width, height))
 end function
 
-// Maximizes the window as its maximize button does.
+// Maximizes the window as its maximize button does. Grey Hack animates the change for about 0.3 seconds;
+// term.size and term.text_size called afterwards respond with the size it ends at.
+// @example
+// term.maximize
+// wait(3)
+// term.restore
 term.maximize = function(): null
 	greybel.send(termbase.encode_maximize)
 end function
 
-// Restores a maximized window.
+// Restores a maximized window to its previous size, which term.size reports once the animation ends, as
+// for term.maximize.
 term.restore = function(): null
 	greybel.send(termbase.encode_restore)
 end function
 
 // Moves the window to x, y pixels from the desktop's top left.
+// @example
+// term.move(40, 40)
 term.move = function(x: number, y: number): null
 	greybel.send(termbase.encode_move(x, y))
 end function
 
+// Sets the window's title.
+// @example
+// term.title("Grey Doom")
 term.title = function(text: string): null
 	greybel.send(termbase.encode_title(text))
 end function
 
-// Docks the region at the top or bottom of the terminal: "top" or "bottom".
+// Docks the canvas region at the "top" (the default) or "bottom" of the terminal; printed lines use the space the
+// region leaves.
+// @example
+// term.dock("bottom")
 term.dock = function(side: string): null
 	greybel.send(termbase.encode_dock(side))
 end function
 
-// Removes the last `count` printed lines.
+// Removes the last `count` printed lines without clearing the screen.
+// @example
+// print("Scanning ports...")
+// print("Port 22 open")
+// term.remove_lines(2)
+// print("Scan done")
 term.remove_lines = function(count: number): null
 	greybel.send(termbase.encode_remove_lines(count))
 end function
 
-// Replaces a printed line counted from the end: 0 is the last line.
+// Replaces a printed line counted from the end: 0 is the last line. Grey Hack's own wrapping of a long line
+// doesn't change the count.
+// @example
+// print("Progress: 0%")
+// for percent in range(25, 100, 25)
+// 	wait(0.5)
+// 	term.replace_line(0, "Progress: " + percent + "%")
+// end for
 term.replace_line = function(index: number, text: string): null
 	greybel.send(termbase.encode_replace_line(index, text))
 end function
 
-// 1 keeps the scroll position, 0 follows new output.
+// 1 locks the scroll position so the player can read earlier lines while output continues; 0 follows new output
+// again.
+// @example
+// term.scroll_lock(1)
+// for i in range(1, 50)
+// 	print("Log entry " + i)
+// end for
+// term.scroll_lock(0)
 term.scroll_lock = function(is_locked: number): null
 	greybel.send(termbase.encode_scroll_lock(is_locked))
 end function

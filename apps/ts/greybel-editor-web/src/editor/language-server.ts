@@ -4,7 +4,7 @@ import { ClientChannel } from 'greybel-lsp-web';
 import serverScript from 'greybel-lsp-web/worker.js?url';
 import serverWasm from 'greybel-lsp-web/greybel-lsp-web.wasm?url';
 
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import type { FileChange } from '../project/event.js';
 import type { WasmLoader } from '../wasm.js';
 import { ProjectWorkspace } from './project-workspace.js';
@@ -25,7 +25,7 @@ export class LanguageServer {
 
   #isInactive = false;
 
-  constructor(files: ProjectFiles, wasm: WasmLoader, highlighter: TooltipHighlighter) {
+  constructor(files: ProjectFileManager, wasm: WasmLoader, highlighter: TooltipHighlighter) {
     this.client = new LSPClient({
       rootUri: files.paths.rootUri,
       timeout: REQUEST_TIMEOUT,

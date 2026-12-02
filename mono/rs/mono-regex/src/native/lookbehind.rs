@@ -313,7 +313,7 @@ impl Session<'_> {
                 matcher,
                 ignores_case,
             } => self.eval_matcher(node, matcher, *ignores_case, state),
-            Node::Assertion(assertion) => Ok(if self.assertion(*assertion, &state) {
+            Node::Assertion(assertion) => Ok(if self.matches_assertion(*assertion, &state) {
                 vec![state]
             } else {
                 Vec::new()
@@ -379,7 +379,7 @@ impl Session<'_> {
             if ignores_case {
                 let value = self.input[start..end].to_owned();
 
-                return self.literal(&value, state);
+                return self.match_literal(&value, state);
             }
 
             let value = &self.input[start..end];
@@ -418,7 +418,7 @@ impl Session<'_> {
         Ok(Vec::new())
     }
 
-    fn literal(&self, value: &str, mut state: State) -> Result<Vec<State>, RegexError> {
+    fn match_literal(&self, value: &str, mut state: State) -> Result<Vec<State>, RegexError> {
         let nodes = value
             .chars()
             .map(|character| Node::Match {
@@ -620,7 +620,7 @@ impl Session<'_> {
         }
     }
 
-    fn assertion(&self, assertion: Assertion, state: &State) -> bool {
+    fn matches_assertion(&self, assertion: Assertion, state: &State) -> bool {
         let position = state.position;
         let previous = self.input[..position].chars().next_back();
         let next = self.input[position..].chars().next();

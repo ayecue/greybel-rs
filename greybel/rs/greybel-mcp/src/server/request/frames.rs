@@ -47,15 +47,13 @@ pub struct FramesRequest {
 impl FramesRequest {
     const COUNT: usize = 6;
 
-    /// With `images: "saved"` the frames exist only as files or change figures, so a folder, a sheet path or
-    /// `changes` is required.
     pub fn resolve_config(&self, images: ImageDetail) -> Result<FrameSheetConfig, RequestError> {
-        if images == ImageDetail::Saved
+        if images == ImageDetail::Files
             && self.folder.is_none()
             && self.sheet_path.is_none()
             && !self.changes
         {
-            return Err(RequestError::SavedFramesWithoutFile);
+            return Err(RequestError::FrameFileRequirement);
         }
 
         Ok(FrameSheetConfig {

@@ -40,7 +40,6 @@ export class TerminalPage {
     this.#requestDraw();
   };
 
-  /** @throws {RenderError} The canvas has neither a WebGL2 nor a 2D context. */
   constructor(canvas: HTMLCanvasElement, worker: WorkerLike, program: Transport) {
     this.#canvas = canvas;
     this.#host = new WorkerHost(
@@ -82,19 +81,18 @@ export class TerminalPage {
     );
   }
 
-  /** Calls `listener` with the shown text after each output batch, without the terminal extension's command lines. */
+  /** Without the terminal extension's command lines. */
   addTextListener(listener: (text: string) => void): void {
     this.#textListeners.push(listener);
   }
 
-  /** Resolves with the next draw that starts after this call, so it shows everything shown so far. */
-  waitForDraw(): Promise<Scene | Image> {
+  /** Resolves with the next draw that starts after this call. */
+  awaitDraw(): Promise<Scene | Image> {
     return new Promise((resolve) => this.#drawListeners.push(resolve));
   }
 
-  /** Draws the current screen now rather than on its next change, and resolves with that draw. */
   redraw(): Promise<Scene | Image> {
-    const draw = this.waitForDraw();
+    const draw = this.awaitDraw();
 
     this.#requestDraw();
 

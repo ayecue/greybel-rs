@@ -1,3 +1,5 @@
+use indexmap::IndexSet;
+
 use crate::catalog::ApiCatalog;
 use crate::protocol::{Entry, Overview};
 
@@ -5,10 +7,12 @@ impl Overview {
     pub(crate) fn from_catalog(catalog: &ApiCatalog) -> Self {
         Self {
             tags: catalog
-                .container()
-                .available_tags()
+                .reference_types()
+                .iter()
+                .flat_map(|signature| signature.public_definitions())
+                .flat_map(|(_, definition)| definition.tags().iter().cloned())
+                .collect::<IndexSet<String>>()
                 .into_iter()
-                .map(str::to_owned)
                 .collect(),
             contents: catalog
                 .reference_types()

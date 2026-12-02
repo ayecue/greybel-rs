@@ -7,6 +7,7 @@ import { LanguageServerWorker } from './worker';
 import { GreybelProgram } from '../launcher/greybel-program';
 
 import { WorkerLauncher, type WorkerFactory } from '../launcher/web-assembly/worker';
+import { LibraryUri } from './library-uri';
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
@@ -41,6 +42,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
         { scheme: 'greybel', language: 'greyscript' }
       ],
       diagnosticCollectionName: 'greyscript',
+      uriConverters: LibraryUri.createConverters(),
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
       initializationOptions: { dialect: 'greyscript' },
       middleware: {

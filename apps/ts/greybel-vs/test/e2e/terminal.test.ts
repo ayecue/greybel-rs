@@ -6,7 +6,7 @@ import commands from '../../../../../greybel/rs/greybel-terminal-extension/fixtu
 import { RecordedTerminal } from './support/terminal';
 import { TIMEOUT, fixture } from './support/workspace';
 
-function batchLine(name: string): string {
+function getBatchLine(name: string): string {
   const batch = commands.batches.find((candidate) => candidate.name === name);
 
   assert.ok(batch, name);
@@ -40,9 +40,9 @@ describe("the program's terminal", function () {
     );
     terminal.page.printError('failure');
 
-    await terminal.sent('failure');
+    await terminal.awaitOutput('failure');
     assert.strictEqual(
-      terminal.written.join(''),
+      terminal.output.join(''),
       '\x1b[38;2;255;0;0mred\x1b[0m\r\n\x1b[1mbold\x1b[0m\r\n\x1b[31mfailure\x1b[0m\r\n'
     );
   });
@@ -55,7 +55,7 @@ describe("the program's terminal", function () {
       new OutputBatch({
         entries: [
           new Output.Print({
-            text: `${batchLine('an empty canvas')}\n${batchLine('replace the last line with done')}`,
+            text: `${getBatchLine('an empty canvas')}\n${getBatchLine('replace the last line with done')}`,
             newLine: true,
             replace: false
           })
@@ -63,9 +63,9 @@ describe("the program's terminal", function () {
       })
     );
 
-    await terminal.sent('done');
+    await terminal.awaitOutput('done');
 
-    const output = terminal.written.join('');
+    const output = terminal.output.join('');
 
     assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
     assert.ok(output.endsWith('one\r\ndone\r\n'), JSON.stringify(output));
@@ -76,7 +76,7 @@ describe("the program's terminal", function () {
       new OutputBatch({
         entries: [
           new Output.Print({
-            text: `before\n${batchLine('present the missing canvas 3')}\nafter`,
+            text: `before\n${getBatchLine('present the missing canvas 3')}\nafter`,
             newLine: true,
             replace: false
           })
@@ -84,9 +84,9 @@ describe("the program's terminal", function () {
       })
     );
 
-    await terminal.sent('after');
+    await terminal.awaitOutput('after');
 
-    const output = terminal.written.join('');
+    const output = terminal.output.join('');
 
     assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
     assert.strictEqual(output.split(MISSING_CANVAS_ERROR).length, 2, JSON.stringify(output));
@@ -113,11 +113,11 @@ describe("the program's terminal", function () {
   it("should give a running program's poll_input the latest key typed into VS Code's terminal", async () => {
     const exit = terminal.run(fixture('keys/poll.src'));
 
-    await terminal.sent('polling');
+    await terminal.awaitOutput('polling');
     await terminal.type('abc');
-    await terminal.sent('key 1: c');
+    await terminal.awaitOutput('key 1: c');
     await terminal.type('\x1b[A\x1b[A');
-    await terminal.sent('key 2: UpArrow');
+    await terminal.awaitOutput('key 2: UpArrow');
 
     assert.ok((await exit) instanceof Exit.Completion, String(await exit));
   });

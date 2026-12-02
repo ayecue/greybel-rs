@@ -1,18 +1,17 @@
 use greybel_terminal_extension::{CanvasLayer, Command, CommandError, CommandLine, TerminalSize};
 
-use crate::printed_line_table::{PrintedLineTable, ShownChange};
+use crate::output_line_table::{LineChange, OutputLineTable};
 use crate::types::{Output, PrintOptions};
 
 const NEW_LINE: char = '\n';
 
-/// The printed lines of a terminal, plus what Greybel's terminal extension commands set: the canvas layer, the requested
-/// text area size and scroll lock. Clearing the screen removes only the lines.
+/// Clearing removes output lines but retains the terminal-extension state.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TextScreen {
-    line_table: PrintedLineTable,
+    line_table: OutputLineTable,
     canvas_layer: CanvasLayer,
     size: Option<TerminalSize>,
-    is_scroll_locked: bool,
+    is_scroll_lock_active: bool,
 }
 
 impl TextScreen {
@@ -31,15 +30,14 @@ impl TextScreen {
         &self.canvas_layer
     }
 
-    /// The text area size the program last requested with `resize`.
     #[must_use]
     pub const fn size(&self) -> Option<TerminalSize> {
         self.size
     }
 
     #[must_use]
-    pub const fn is_scroll_locked(&self) -> bool {
-        self.is_scroll_locked
+    pub const fn is_scroll_lock_active(&self) -> bool {
+        self.is_scroll_lock_active
     }
 
     pub fn apply(&mut self, batch: &[Output]) {
@@ -65,14 +63,13 @@ impl TextScreen {
         text.split(NEW_LINE).any(CommandLine::is_line)
     }
 
-    /// Command lines of the terminal extension are executed in order with the visible text instead of shown; a
-    /// command that fails shows its error as a line. Returns the changes to the shown lines in the order they were made.
-    pub fn print(&mut self, text: &str, options: PrintOptions) -> Vec<ShownChange> {
+    /// Terminal-extension command failures become visible lines.
+    pub fn print(&mut self, text: &str, options: PrintOptions) -> Vec<LineChange> {
         let mut changes = Vec::new();
 
         if !Self::has_command_lines(text) {
             self.show(
-                ShownChange::Text {
+                LineChange::Text {
                     text: text.to_owned(),
                     options,
                 },
@@ -83,7 +80,7 @@ impl TextScreen {
         }
 
         let mut visible: Vec<String> = Vec::new();
-        let mut has_printed = false;
+        let mut has_visible_text = false;
 
         for part in text.split(NEW_LINE) {
             let Some(commands) = CommandLine::read_commands(part) else {
@@ -104,13 +101,13 @@ impl TextScreen {
                     self.show(
                         Self::create_visible_change(
                             &visible,
-                            options.replace && !has_printed,
+                            options.replace && !has_visible_text,
                             true,
                         ),
                         &mut changes,
                     );
                     visible.clear();
-                    has_printed = true;
+                    has_visible_text = true;
                 }
 
                 if let Err(error) = self.execute(&command, &mut changes) {
@@ -119,11 +116,11 @@ impl TextScreen {
             }
         }
 
-        if !visible.is_empty() || (options.replace && !has_printed) {
+        if !visible.is_empty() || (options.replace && !has_visible_text) {
             self.show(
                 Self::create_visible_change(
                     &visible,
-                    options.replace && !has_printed,
+                    options.replace && !has_visible_text,
                     options.new_line,
                 ),
                 &mut changes,
@@ -134,14 +131,14 @@ impl TextScreen {
     }
 
     /// Visible lines before a command that changes lines end their line, so the command counts them.
-    fn create_visible_change(visible: &[String], replace: bool, new_line: bool) -> ShownChange {
-        ShownChange::Text {
+    fn create_visible_change(visible: &[String], replace: bool, new_line: bool) -> LineChange {
+        LineChange::Text {
             text: visible.join("\n"),
             options: PrintOptions { new_line, replace },
         }
     }
 
-    fn show(&mut self, change: ShownChange, changes: &mut Vec<ShownChange>) {
+    fn show(&mut self, change: LineChange, changes: &mut Vec<LineChange>) {
         self.line_table.apply(&change, str::to_owned);
         changes.push(change);
     }
@@ -149,23 +146,23 @@ impl TextScreen {
     fn execute(
         &mut self,
         command: &Command,
-        changes: &mut Vec<ShownChange>,
+        changes: &mut Vec<LineChange>,
     ) -> Result<(), CommandError> {
         match command {
             Command::RemoveLines { count } => self.show(
-                ShownChange::RemoveLines {
+                LineChange::RemoveLines {
                     count: *count as usize,
                 },
                 changes,
             ),
             Command::ReplaceLine { index, text } => self.show(
-                ShownChange::ReplaceLine {
+                LineChange::ReplaceLine {
                     index: *index as usize,
                     text: text.clone(),
                 },
                 changes,
             ),
-            Command::ScrollLock { is_locked } => self.is_scroll_locked = *is_locked,
+            Command::ScrollLock { is_locked } => self.is_scroll_lock_active = *is_locked,
             Command::Resize { width, height } => {
                 self.size = Some(TerminalSize::new(*width, *height));
             }

@@ -68,8 +68,14 @@ impl FrameSheet {
                 .select(&frames)
                 .into_iter()
                 .map(|(number, frame)| {
+                    let blank = if self.renderer.is_blank(frame) {
+                        " (empty)"
+                    } else {
+                        ""
+                    };
+
                     (
-                        format!("#{number} {:.2}s", frame.time.as_secs_f64()),
+                        format!("#{number} {:.2}s{blank}", frame.time.as_secs_f64()),
                         frame.clone(),
                     )
                 })
@@ -121,6 +127,13 @@ impl FrameSheet {
             let _ = write!(text, "\n{note}");
         }
 
+        if cells.iter().any(|(label, _)| label.ends_with(" (empty)")) {
+            text.push_str(
+                "\nFrames marked empty show no text and no canvas: the program had printed nothing visible yet or had \
+                 cleared the terminal.",
+            );
+        }
+
         let renderer = self.renderer;
         let image_transform = self.image_transform;
         let is_separate = self.config.is_separate;
@@ -161,7 +174,7 @@ impl FrameSheet {
                 notes.push(Self::save_sheet(path, sheet));
             }
 
-            let images = if image_detail == ImageDetail::Saved {
+            let images = if image_detail == ImageDetail::Files {
                 Vec::new()
             } else if is_separate {
                 cells
@@ -194,8 +207,8 @@ impl FrameSheet {
         let is_file = self.config.folder.is_some() || self.config.sheet_path.is_some();
 
         match image_detail {
-            ImageDetail::Saved if is_file => ", saved as PNG files",
-            ImageDetail::Saved => ", without images",
+            ImageDetail::Files if is_file => ", saved as PNG files",
+            ImageDetail::Files => ", without images",
             ImageDetail::Inline if self.config.is_separate => ", one image each",
             ImageDetail::Inline => ", in one contact sheet, row by row",
         }

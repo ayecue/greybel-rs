@@ -8,8 +8,7 @@ use greyscript_intrinsics::ProgramBinary;
 use crate::protocol::{Launch, LaunchFailure, MultilineStringStyle};
 use crate::uri::EditorUri as _;
 
-/// Where a program binary runs: the game retains `debugger` statements for its debugger, and only the simulator has
-/// modules such as `greybel:admin`.
+/// Game binaries retain `debugger` statements; only simulator binaries have modules such as `greybel:admin`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BinaryTarget {
     Simulator,

@@ -68,7 +68,7 @@ impl Server {
 
         let source_map = output.index.find_source_map(&file);
         let Some(location) = source_map.as_ref().and_then(|map| map.locate(params.line)) else {
-            if let Some(part) = output.find_generated_import(&file, params.line) {
+            if let Some(part) = output.find_split_import(&file, params.line) {
                 return Ok(format!(
                     "Line {} of {file} is a generated import of part {part}.",
                     params.line
@@ -151,7 +151,7 @@ impl OutputFolder {
         Some(PathBuf::from(project.output()?.fs_path()))
     }
 
-    fn find_generated_import(&self, file: &str, line: u32) -> Option<u32> {
+    fn find_split_import(&self, file: &str, line: u32) -> Option<u32> {
         let text = std::fs::read_to_string(self.folder.join(file)).ok()?;
         let code = text.lines().nth(line.saturating_sub(1) as usize)?;
         let (stem, extension) = file.rsplit_once('.')?;

@@ -49,6 +49,26 @@ term.dock("top")
 gfx.destroy(1)
 step("destroyed")
 "#;
+const MAXIMIZE_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import term from "greybel:terminal"
+
+step = function(name)
+	size = term.size
+	text = term.text_size
+	term.title(name + ";" + greybel.is_available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	while greybel.poll_input != "n"
+		wait(0.05)
+	end while
+end function
+
+greybel.is_available
+term.resize(640, 360)
+step("initial")
+term.maximize
+step("maximize")
+term.restore
+step("restore")
+"#;
 const PALETTE: [[u8; 4]; 4] = [
     [255, 0, 0, 255],
     [0, 255, 0, 255],
@@ -71,7 +91,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         .await
         .expect("the test-support client connects");
         let pid = client
-            .run_in_player_terminal(&WindowProgram::build(), PROGRAM_NAME)
+            .run_in_player_terminal(&WindowProgram::build(SOURCE), PROGRAM_NAME)
             .await
             .expect("the program runs in a Terminal window")
             .pid;
@@ -98,64 +118,104 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
             "printed text moves above the region: {bottom_rows:?}"
         );
 
-        let edited = WindowStep::capture(&client, pid, "edited").await;
-        let edited_rows = edited.measure_text_rows(0, 0, 360 - REGION_HEIGHT);
+        let edit_step = WindowStep::capture(&client, pid, "edited").await;
+        let edit_rows = edit_step.measure_text_rows(0, 0, 360 - REGION_HEIGHT);
 
         assert_eq!(
-            edited_rows.len(),
+            edit_rows.len(),
             bottom_rows.len() - 1,
-            "remove_lines removes the last line: {edited_rows:?}"
+            "remove_lines removes the last line: {edit_rows:?}"
         );
 
-        let replaced = edited_rows.last().expect("a replaced row");
+        let replacement = edit_rows.last().expect("a replacement row");
 
         assert!(
-            replaced.color[0] > 200 && replaced.color[1] < 80 && replaced.color[2] > 200,
-            "replace_line(1) makes the second-to-last line the magenta last line: {edited_rows:?}"
+            replacement.color[0] > 200 && replacement.color[1] < 80 && replacement.color[2] > 200,
+            "replace_line(1) makes the second-to-last line the magenta last line: {edit_rows:?}"
         );
         // Capitals and the lowercase ascenders start a pixel apart.
         assert!(
-            replaced
+            replacement
                 .top
                 .abs_diff(bottom_rows[bottom_rows.len() - 2].top)
                 <= 2,
-            "the replaced line keeps its place: {edited_rows:?}"
+            "the replacement line retains its position: {edit_rows:?}"
         );
 
-        let resized = WindowStep::capture(&client, pid, "resized").await;
+        let resize_step = WindowStep::capture(&client, pid, "resized").await;
 
-        resized.assert_sizes(720, 400, 400 - REGION_HEIGHT);
+        resize_step.assert_sizes(720, 400, 400 - REGION_HEIGHT);
         assert_eq!(
             (
-                resized.image.width - edited.image.width,
-                resized.image.height - edited.image.height
+                resize_step.image.width - edit_step.image.width,
+                resize_step.image.height - edit_step.image.height
             ),
             (80, 40),
             "the window grows with its text area"
         );
-        resized.assert_canvas(400 - REGION_HEIGHT);
+        resize_step.assert_canvas(400 - REGION_HEIGHT);
 
-        let destroyed = WindowStep::capture(&client, pid, "destroyed").await;
+        let destroy_step = WindowStep::capture(&client, pid, "destroyed").await;
 
         assert_eq!(
-            destroyed.text_size, "720x400",
+            destroy_step.text_size, "720x400",
             "the text area gets its height back: {}",
-            destroyed.title
+            destroy_step.title
         );
         assert_ne!(
-            destroyed.read_content_pixel(4, 4),
+            destroy_step.read_content_pixel(4, 4),
             PALETTE[0],
             "gfx.destroy removes the canvas"
         );
 
-        let destroyed_rows = destroyed.measure_text_rows(0, 0, 400);
+        let destroy_rows = destroy_step.measure_text_rows(0, 0, 400);
 
         assert!(
-            destroyed_rows
+            destroy_rows
                 .first()
                 .is_some_and(|row| row.top < REGION_HEIGHT),
-            "the text moves into the region's place: {destroyed_rows:?}"
+            "the text moves into the region's place: {destroy_rows:?}"
         );
+
+        client
+            .close_player_terminal(pid)
+            .await
+            .expect("the window closes");
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_report_maximize_and_restore_sizes_in_a_player_terminal_window() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = TestClient::connect(TestClientOptions {
+            request_timeout: REQUEST_TIME,
+            ..TestClientOptions::with_port(port)
+        })
+        .await
+        .expect("the test-support client connects");
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(MAXIMIZE_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+
+        let initial = WindowStep::capture(&client, pid, "initial").await;
+
+        initial.assert_sizes(640, 360, 360);
+
+        let maximize_step = WindowStep::capture(&client, pid, "maximize").await;
+
+        maximize_step.assert_image_size();
+        assert!(
+            maximize_step.content.width > 640 && maximize_step.content.height > 360,
+            "maximize grows the content area: {}",
+            maximize_step.title
+        );
+
+        let restore_step = WindowStep::capture(&client, pid, "restore").await;
+
+        restore_step.assert_sizes(640, 360, 360);
 
         client
             .close_player_terminal(pid)
@@ -169,10 +229,10 @@ struct WindowProgram;
 
 impl WindowProgram {
     /// The program with its `greybel:` modules inlined, as the runtime builds it for the game.
-    fn build() -> String {
+    fn build(source: &str) -> String {
         let mut provider = MemoryProvider::new();
 
-        provider.insert(PROGRAM, SOURCE);
+        provider.insert(PROGRAM, source);
 
         let options = TranspileOptions {
             dialect: Dialect::GreyScript,
@@ -242,7 +302,6 @@ impl WindowStep {
         }
     }
 
-    /// The program's `term.size` and `term.text_size` and the content area in the image.
     fn assert_sizes(&self, width: u32, height: u32, text_height: u32) {
         assert_eq!(self.available, "1", "greybel.is_available: {}", self.title);
         assert_eq!(
@@ -265,12 +324,25 @@ impl WindowStep {
         );
     }
 
+    fn assert_image_size(&self) {
+        assert_eq!(self.available, "1", "greybel.is_available: {}", self.title);
+        assert_eq!(
+            self.size,
+            format!("{}x{}", self.content.width, self.content.height),
+            "term.size matches the maximized content area: {}",
+            self.title
+        );
+        assert_eq!(
+            self.text_size, self.size,
+            "term.text_size matches term.size without a canvas region: {}",
+            self.title
+        );
+    }
+
     fn read_content_pixel(&self, x: u32, y: u32) -> [u8; 4] {
         pixel(&self.image, self.content.x + x, self.content.y + y)
     }
 
-    /// Every canvas pixel is `CANVAS_SCALE` pixels from the region's top left, `region_top` pixels below the content
-    /// area's top.
     fn assert_canvas(&self, region_top: u32) {
         for (index, digit) in FRAME.bytes().enumerate() {
             let index = u32::try_from(index).expect("a small frame");
@@ -301,8 +373,6 @@ impl WindowStep {
         );
     }
 
-    /// The ink rows of the content area from column `left` and between rows `top` and `bottom`, left of the scroll
-    /// bar.
     fn measure_text_rows(&self, left: u32, top: u32, bottom: u32) -> Vec<InkRow> {
         let width = self.content.width - left;
         let rgba = (top..bottom)

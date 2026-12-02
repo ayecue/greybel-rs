@@ -56,7 +56,7 @@ fn should_capture_screenshots_and_frames_from_the_game() {
 }
 
 #[test]
-fn should_report_how_long_the_terminal_took_to_draw_each_output_batch() {
+fn should_measure_terminal_draw_time_for_each_output_batch() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(
             MAIN,

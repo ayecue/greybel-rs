@@ -25,7 +25,6 @@ import { type PreviewSource, PreviewSourceList, type SourceListObserver } from '
 import { WebviewTarget } from '../webview/target';
 
 export class Preview extends Feature implements SourceListObserver {
-  /** How long a launch waits for an open preview's first measurement before the runtime's default size. */
   static readonly SIZE_WAIT = 2000;
 
   readonly #extensionUri: Uri;
@@ -37,7 +36,6 @@ export class Preview extends Feature implements SourceListObserver {
   #visibleSource: PreviewSource | null = null;
   #terminalSize: TerminalArea.Fields | undefined;
   readonly #resizeEmitter = new vscode.EventEmitter<TerminalArea.Fields>();
-  /** The text area was measured at a new size. */
   readonly onDidResizeTerminal = this.#resizeEmitter.event;
 
   constructor(extensionUri: Uri, jobs: JobList) {
@@ -107,16 +105,11 @@ export class Preview extends Feature implements SourceListObserver {
     return this.#sources.sources;
   }
 
-  /** The text area's last measured size; `undefined` before an open preview measures it. */
   getTerminalSize(): TerminalArea.Fields | undefined {
     return this.#terminalSize;
   }
 
-  /**
-   * The measured size, waiting up to {@link Preview.SIZE_WAIT} ms for an open preview to measure its text area;
-   * `undefined` without one, so the runtime uses its default size instead of an unmeasured one.
-   */
-  async waitForTerminalSize(): Promise<TerminalArea.Fields | undefined> {
+  async awaitTerminalSize(): Promise<TerminalArea.Fields | undefined> {
     if (this.#terminalSize !== undefined || this.#panel === null) return this.#terminalSize;
 
     return new Promise((resolve) => {
@@ -132,14 +125,13 @@ export class Preview extends Feature implements SourceListObserver {
     });
   }
 
-  /** Draws the page's current screen and describes that drawing. */
+  /** Also draws the page's current screen. */
   async readFrame(): Promise<FrameDescription> {
     if (this.#page === null) throw new Error('the preview is not open');
 
     return this.#page.send(new ReadFrame());
   }
 
-  /** The page measured its terminal's text area at a new size. */
   resizeTerminal(size: TerminalArea.Fields): void {
     this.#terminalSize = size;
     this.#resizeEmitter.fire(size);

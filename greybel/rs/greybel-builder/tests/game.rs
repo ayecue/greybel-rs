@@ -27,10 +27,10 @@ fn should_deploy_a_build_into_the_game_and_run_it_there() {
         let check = format!(
             "computer = get_shell.host_computer\nprint(typeof(computer.File(\"{folder}/main\")))\nprint(typeof(computer.File(\"{folder}/main.src\")))"
         );
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
 
         assert!(build_result.is_ok(), "{build_result:?}");
-        assert!(completed);
+        assert!(complete);
         assert_eq!(print_log.join("\n"), "file\nnull");
     });
 }
@@ -59,10 +59,10 @@ fn should_deploy_assets_that_auto_compile_retains() {
         let check = format!(
             "print(get_shell.host_computer.File(\"{folder}/assets/maps/e1m1.txt\").get_content)"
         );
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
 
         assert!(build_result.is_ok(), "{build_result:?}");
-        assert!(completed);
+        assert!(complete);
         assert_eq!(print_log.join("\n"), "#..#");
     });
 }
@@ -92,7 +92,7 @@ fn should_run_a_split_build_and_locate_an_error_inside_a_part() {
 
         let build_result = harness.request_on_io(&deployment).await;
         let check = format!("result = get_shell.launch(\"{folder}/main\")\nprint result");
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
         let output = print_log.join("\n");
 
         assert!(build_result.is_ok(), "{build_result:?}");
@@ -100,7 +100,7 @@ fn should_run_a_split_build_and_locate_an_error_inside_a_part() {
             build_result.ok().and_then(|result| result.split_parts),
             Some(3)
         );
-        assert!(completed);
+        assert!(complete);
         assert!(output.contains("split-done"), "{output}");
         assert!(output.contains("main.3.src"), "{output}");
     });
@@ -134,7 +134,7 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
 
         main.push_str("]\nprint \"split-total=\" + total(values)");
 
-        let expected: i64 = (1..=150)
+        let target_total: i64 = (1..=150)
             .map(|value| match value {
                 value if value % 2 == 0 => value,
                 value if value % 3 == 0 => -1,
@@ -154,7 +154,7 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
 
         let build_result = harness.request_on_io(&deployment).await;
         let check = format!("result = get_shell.launch(\"{folder}/main\")\nprint result");
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
         let output = print_log.join("\n");
 
         assert!(build_result.is_ok(), "{build_result:?}");
@@ -164,9 +164,9 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
                 .and_then(|result| result.split_parts)
                 .is_some_and(|parts| parts > 3)
         );
-        assert!(completed);
+        assert!(complete);
         assert!(
-            output.contains(&format!("split-total={expected}")),
+            output.contains(&format!("split-total={target_total}")),
             "{output}"
         );
     });
@@ -187,10 +187,10 @@ fn should_import_files_into_the_game_as_they_are() {
         let import_result = harness.request_on_io(&import).await;
         let check =
             format!("print(get_shell.host_computer.File(\"{folder}/lib.src\").get_content)");
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
 
         assert_eq!(import_result, Ok(2));
-        assert!(completed);
+        assert!(complete);
         assert_eq!(print_log, ["x = 2"]);
     });
 }
@@ -220,7 +220,7 @@ fn should_report_each_stage_and_file_of_an_import() {
         let check = format!(
             "for index in range(1, 12)\n  print(get_shell.host_computer.File(\"{folder}/lib/f\" + index + \".src\").get_content)\nend for"
         );
-        let (completed, print_log) = run_in_game(port, &check).await;
+        let (complete, print_log) = run_in_game(port, &check).await;
         let progress = harness.progress.borrow();
         let stages: Vec<DeployStage> =
             progress
@@ -233,27 +233,27 @@ fn should_report_each_stage_and_file_of_an_import() {
 
                     stages
                 });
-        let created_reports: Vec<ProgressReport> = progress
+        let creation_reports: Vec<ProgressReport> = progress
             .iter()
             .filter(|report| report.stage == DeployStage::FileCreation)
             .cloned()
             .collect();
-        let expected_created_reports: Vec<ProgressReport> = std::iter::once(ProgressReport {
+        let target_creation_reports: Vec<ProgressReport> = std::iter::once(ProgressReport {
             stage: DeployStage::FileCreation,
-            done: 0,
+            count: 0,
             total: 12,
             path: None,
         })
         .chain((1..=12).map(|index| ProgressReport {
             stage: DeployStage::FileCreation,
-            done: index,
+            count: index,
             total: 12,
             path: Some(format!("{folder}/lib/f{index}.src")),
         }))
         .collect();
 
         assert_eq!(import_result, Ok(12));
-        assert!(completed);
+        assert!(complete);
         assert_eq!(print_log.join("\n"), contents.join("\n"));
         assert_eq!(
             stages,
@@ -268,9 +268,9 @@ fn should_report_each_stage_and_file_of_an_import() {
             progress
                 .iter()
                 .rfind(|report| report.stage == DeployStage::Upload)
-                .map(|report| report.done),
+                .map(|report| report.count),
             Some(12)
         );
-        assert_eq!(created_reports, expected_created_reports);
+        assert_eq!(creation_reports, target_creation_reports);
     });
 }

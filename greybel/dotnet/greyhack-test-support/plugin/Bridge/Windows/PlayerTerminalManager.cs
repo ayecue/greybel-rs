@@ -12,10 +12,6 @@ using GameProtocol = GreyHackMessageHook.Protocol;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Windows;
 
-/// <summary>
-/// Terminal windows on the player's desktop, driven through the game's own UI: the start menu's Terminal entry, the
-/// code editor's build, the input line and the poll-input keys.
-/// </summary>
 internal sealed class PlayerTerminalManager(MainThread main)
 {
     private static readonly TimeSpan OpenTime = TimeSpan.FromSeconds(30);

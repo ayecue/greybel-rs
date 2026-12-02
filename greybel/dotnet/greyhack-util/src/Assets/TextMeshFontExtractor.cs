@@ -76,7 +76,7 @@ internal sealed class TextMeshFontExtractor(
             }
             Visit(font);
         }
-        var bundledFonts = new List<JsonObject>();
+        var additionalFonts = new List<JsonObject>();
         foreach (var (path, asset) in game.Resources)
         {
             if (
@@ -94,16 +94,16 @@ internal sealed class TextMeshFontExtractor(
                 );
             if (
                 !specs.ContainsKey(font.Name)
-                && bundledFonts.All(spec => (string?)spec["name"] != font.Name)
+                && additionalFonts.All(spec => (string?)spec["name"] != font.Name)
             )
             {
-                bundledFonts.Add(ExtractFontSpec(font));
+                additionalFonts.Add(ExtractFontSpec(font));
             }
         }
         yield return ("terminal", order[0]);
         yield return (
             "bundled",
-            new JsonArray(bundledFonts.Select(spec => (JsonNode?)spec).ToArray())
+            new JsonArray(additionalFonts.Select(spec => (JsonNode?)spec).ToArray())
         );
         yield return ("globalFallbacks", globalFallbacks);
         yield return ("unavailableCharacterRanges", ToCharacterRanges(unavailableCharacters));

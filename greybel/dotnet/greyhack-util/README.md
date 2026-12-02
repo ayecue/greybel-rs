@@ -106,7 +106,7 @@ generation and require a new major; select it with, for example,
 `make generate PROTOCOL_VERSION=2.0`.
 
 See the [contracts README](../../contracts/README.md) and
-[wire-format guide](../../../docs/greyhack-integration.md#message-proxy-and-wire-format).
+[message format guide](../../../docs/greyhack-integration.md#message-proxy-and-message-format).
 
 ## Asset extraction
 

@@ -117,7 +117,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         };
 
         if let Some(assets) = &assets {
-            for misplacement in assets.find_misplacements(&game.missing_paths()) {
+            for misplacement in assets.find_misplacements(&game.absent_paths()) {
                 state.host.report_log(&LogMessage {
                     text: misplacement.into(),
                     location: None,
@@ -141,7 +141,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
         Ok(exit)
     }
 
-    /// Writes the project's assets into the world; returns them when the project has any.
     async fn write_assets(
         &self,
         launch: &Launch<'static>,
@@ -171,8 +170,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
         Ok(Some(assets))
     }
 
-    /// Writes the assets the folder's record lists with other content, deletes those the project no longer has, and
-    /// writes the new record; returns the summary.
     async fn upload_assets(
         writer: &WorldFileWriter,
         assets: &AssetBundle,
@@ -338,7 +335,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         loop {
             let result = {
                 let resume = pin!(self.state.run_with_yields(game.resume()));
-                let editor = pin!(self.commands.wait_for_termination(pause));
+                let editor = pin!(self.commands.await_termination(pause));
 
                 match select(editor, resume).await {
                     Either::Left(_) => return (Exit::Termination, ClientEnd::Stopped),

@@ -8,9 +8,7 @@ use serde_json::{Map, Value};
 /// (`Expected ImageDetail`). Each value's description moves into the field's description.
 pub(crate) struct EnumSchema {
     values: Vec<Value>,
-    /// The type's own description, used where the field has none.
     description: Option<String>,
-    /// The values' descriptions, such as "`inline`: Returns images inline.".
     value_descriptions: String,
 }
 
@@ -39,7 +37,6 @@ impl EnumSchema {
         }
     }
 
-    /// An enum of `oneOf` alternatives that are all string constants.
     fn read(schema: &JsonObject) -> Option<Self> {
         let alternatives = schema.get("oneOf")?.as_array()?;
         let mut values = Vec::new();
@@ -65,7 +62,6 @@ impl EnumSchema {
         })
     }
 
-    /// Writes the enum into `schema`, after the field's own description or else the type's.
     fn apply(&self, schema: &mut JsonObject) {
         let description = schema
             .get("description")

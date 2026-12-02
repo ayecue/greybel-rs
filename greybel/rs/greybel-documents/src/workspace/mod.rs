@@ -90,7 +90,6 @@ impl<DB: Db> Workspace<DB> {
         }
     }
 
-    /// Sets a file's options; a `greybel:` module takes them with its own parser options.
     pub fn set_file_options(&mut self, uri: &Uri, options: DocumentOptions) {
         let options = if Library::is_module(uri) {
             Self::create_library_options(options)

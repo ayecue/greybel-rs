@@ -34,7 +34,6 @@ impl<'a> Installer<'a> {
         }
     }
 
-    /// The installer also writes these assets to their in-game paths.
     #[must_use]
     pub const fn with_assets(mut self, assets: &'a AssetBundle) -> Self {
         self.assets = Some(assets);

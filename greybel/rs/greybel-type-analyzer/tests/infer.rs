@@ -1325,8 +1325,8 @@ fn should_write_each_key_of_a_loop_over_literals() {
     assert_eq!(global(analysis, "read"), "list<unknown>");
     assert!(reference_messages.is_empty(), "{reference_messages:?}");
 
-    let reassigned = "for other in [\"c\"]\n  other = \"d\"\n  globals[other] = 2\nend for";
-    let workspace = with_document(Dialect::MiniScript, reassigned);
+    let reassign_source = "for other in [\"c\"]\n  other = \"d\"\n  globals[other] = 2\nend for";
+    let workspace = with_document(Dialect::MiniScript, reassign_source);
     let analysis = Analyzer::new(&workspace)
         .analysis(&uri(PATH))
         .expect("added");

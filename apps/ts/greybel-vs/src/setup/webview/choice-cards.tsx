@@ -27,7 +27,7 @@ export function BepInExCard({
       {status.bepinex === null ? null : (
         <Option
           group="bepinex"
-          label="Keep the installed BepInEx"
+          label="Retain the installed BepInEx"
           isCurrentChoice={form.bepinex.kind === 'retain'}
           isInactive={isInactive}
           onSelect={() => select({ kind: 'retain' })}
@@ -95,7 +95,7 @@ export function HookCard({
       {status.hook === null ? null : (
         <Option
           group="hook"
-          label="Keep the installed message hook"
+          label="Retain the installed message hook"
           isCurrentChoice={form.hook.kind === 'retain'}
           isInactive={isInactive}
           onSelect={() => select({ kind: 'retain' })}

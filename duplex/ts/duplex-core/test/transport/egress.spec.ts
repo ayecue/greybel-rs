@@ -97,7 +97,7 @@ describe('the egress of a transport', () => {
     expect(collectPayloads(sentBatches, ROUTE.channel)).toEqual([large, after]);
   });
 
-  it('should compact after committing whole frames and a fragment', () => {
+  it('should compact complete frames and a fragment after commit', () => {
     const egress = new Egress();
     const payloads = [
       new Uint8Array(40_000).fill(1),
@@ -108,12 +108,12 @@ describe('the egress of a transport', () => {
 
     for (const payload of payloads) write(egress, ROUTE, payload);
 
-    const sentBatches: Uint8Array[] = [];
+    const batches: Uint8Array[] = [];
 
-    for (let count = 0; !egress.isEmpty && count < 10; count++) egress.flush((batch) => sentBatches.push(batch));
+    for (let count = 0; !egress.isEmpty && count < 10; count++) egress.flush((batch) => batches.push(batch));
 
     expect(egress.isEmpty).toBe(true);
-    expect(collectPayloads(sentBatches, ROUTE.channel)).toEqual(payloads);
+    expect(collectPayloads(batches, ROUTE.channel)).toEqual(payloads);
   });
 
   it('should send a batch of each bundle in one flush, in the order written', () => {

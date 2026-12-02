@@ -25,7 +25,6 @@ struct NoSchemaEntryExtension;
 
 impl SchemaEntryExtension for NoSchemaEntryExtension {}
 
-/// Constructs a schema directly from replayed entries and newest-version metadata.
 pub struct SchemaEntryReader<'e> {
     entries: &'e [Entry],
     footer: &'e MajorFooter,
@@ -536,8 +535,9 @@ impl<'e> SchemaEntryReader<'e> {
 
     fn read_position(entry: &Entry, index: usize, fallback: u32) -> Result<u32, HistoryError> {
         match entry.attribute(index).as_u64() {
-            Some(value) => u32::try_from(value)
-                .map_err(|_| HistoryError::reject_entry(&entry.path, "a recorded position exceeds u32")),
+            Some(value) => u32::try_from(value).map_err(|_| {
+                HistoryError::reject_entry(&entry.path, "a recorded position exceeds u32")
+            }),
             None => Ok(fallback),
         }
     }

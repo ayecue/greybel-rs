@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Downloads and decrypts the game assemblies upload-game-assemblies.sh stored, with GREY_HACK_ASSEMBLY_KEY.
 # Usage: download-game-assemblies.sh <folder>
 set -euo pipefail
 

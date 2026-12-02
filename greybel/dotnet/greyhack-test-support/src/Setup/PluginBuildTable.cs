@@ -27,9 +27,7 @@ internal static class PluginBuildTable
 
     private static readonly string[] SourceExtensions = [".cs", ".csproj", ".props", ".targets"];
 
-    /// <summary>
-    /// A hash of the .NET sources the plugins build from, so a game session started from older sources restarts.
-    /// </summary>
+    /// <summary>Restart a game session when its .NET plugin sources change.</summary>
     public static string ComputeSourceHash()
     {
         var files = Directory

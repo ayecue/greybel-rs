@@ -3,7 +3,6 @@ rs/greybel-project: major
 rs/greybel-mcp: none
 rs/greybel-cli: none
 rs/greybel-lsp: major
-rs/mono-regex: none
 rs/duplex-cs: none
 rs/duplex-driver-memory: none
 rs/duplex-driver-web: none

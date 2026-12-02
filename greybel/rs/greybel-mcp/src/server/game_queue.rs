@@ -15,7 +15,6 @@ pub struct GameQueue {
     last_contact: Rc<RefCell<Option<GameContact>>>,
 }
 
-/// The last in-game call the message hook responded to.
 struct GameContact {
     time: Instant,
     tool: String,
@@ -29,12 +28,12 @@ pub struct GameTurn<'a> {
 }
 
 impl GameQueue {
-    const MEASURED_TOOLS: [&str; 3] = ["run", "benchmark", "run_tests"];
-    const REPORTED_WAIT: Duration = Duration::from_millis(50);
+    const SERIAL_TOOLS: [&str; 3] = ["run", "benchmark", "run_tests"];
     const UNREACHABLE_HOOK: &str = "Grey Hack's message hook doesn't respond on port";
+    const WAIT_NOTICE_THRESHOLD: Duration = Duration::from_millis(50);
 
-    pub fn is_queued(tool: &str, arguments: Option<&Map<String, Value>>) -> bool {
-        Self::MEASURED_TOOLS.contains(&tool)
+    pub fn requires_queue(tool: &str, arguments: Option<&Map<String, Value>>) -> bool {
+        Self::SERIAL_TOOLS.contains(&tool)
             && arguments.and_then(|arguments| arguments.get("in_game")) == Some(&Value::Bool(true))
     }
 
@@ -52,8 +51,6 @@ impl GameQueue {
 }
 
 impl GameTurn<'_> {
-    /// Notes the wait for an earlier call, and without a hook response, when the hook last responded; otherwise
-    /// records this call as the hook's last response.
     pub fn complete(&self, response: &mut CallToolResponse) {
         let CallToolResponse::Complete(result) = response else {
             return;
@@ -64,7 +61,7 @@ impl GameTurn<'_> {
                 .is_some_and(|text| text.text.contains(GameQueue::UNREACHABLE_HOOK))
         });
 
-        if self.wait_time >= GameQueue::REPORTED_WAIT {
+        if self.wait_time >= GameQueue::WAIT_NOTICE_THRESHOLD {
             result.content.push(ContentBlock::text(format!(
                 "Waited {:.1} s for an earlier in-game call to finish: in-game runs take turns so their timings \
                  don't overlap.",

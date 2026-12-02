@@ -5,7 +5,7 @@ use crate::{Command, CommandError, Response};
 
 /// One printed line of Greybel's terminal extension: `ESC ] gb ;`, the minor of `schemas/terminal-extension` the line
 /// is written with, a value in the termbase codec, then BEL. A program prints its commands in batches, one line each;
-/// the extension answers a request with a response line through the terminal's input.
+/// the extension responds to a request with a response line through the terminal's input.
 pub struct CommandLine;
 
 impl CommandLine {
@@ -27,8 +27,6 @@ impl CommandLine {
         Self::write(commands)
     }
 
-    /// `None` when `line` isn't a command line, so it stays terminal text. Otherwise the commands in order; a line
-    /// whose encoding is invalid ends with that error after the commands before it.
     #[must_use]
     pub fn read_commands(line: &str) -> Option<Vec<Result<Command, CommandError>>> {
         let body = Self::strip(line)?;
@@ -65,7 +63,6 @@ impl CommandLine {
         Self::write(response)
     }
 
-    /// `None` when `line` isn't a response line.
     #[must_use]
     pub fn read_response(line: &str) -> Option<Result<Response, CommandError>> {
         let body = Self::strip(line)?;
@@ -82,8 +79,6 @@ impl CommandLine {
         }))
     }
 
-    /// What a terminal shows for a command it can't execute, so the mistake is visible: `index` counts the commands
-    /// of the line from 0.
     #[must_use]
     pub fn describe_failure(
         index: usize,
@@ -130,7 +125,6 @@ impl CommandLine {
         Ok(reader.with_minor(u16::try_from(minor).unwrap_or(Self::MINOR)))
     }
 
-    /// The decoding failure itself, such as `no variant 99 of \`Command\``, as the message hook words it.
     fn create_encoding_error(error: &typecast_termbase::Error) -> CommandError {
         CommandError::Encoding(match error {
             typecast_termbase::Error::Decode(failure) => failure.to_string(),

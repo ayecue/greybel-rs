@@ -29,8 +29,6 @@ impl SourceDocument {
         })
     }
 
-    /// Whether a `path` value contains GreyScript rather than a file path: several lines or characters a path rarely
-    /// has.
     fn is_code(value: &str) -> bool {
         value.contains(['\n', '(', '"', '='])
     }

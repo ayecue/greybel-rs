@@ -72,12 +72,12 @@ async fn compare_layout(
     let game_rows = measure_rows(&game);
     let simulator_rows = measure_rows(&simulator);
     let differences = compare_rows(&game_rows, &simulator_rows);
-    let unknown_differences: Vec<&Difference> = differences
+    let parity_failures: Vec<&Difference> = differences
         .iter()
-        .filter(|difference| !layout.known_differences.contains(&difference.key.as_str()))
+        .filter(|difference| !layout.parity_exclusions.contains(&difference.key.as_str()))
         .collect();
     let stale_keys: Vec<&str> = layout
-        .known_differences
+        .parity_exclusions
         .iter()
         .copied()
         .filter(|key| !differences.iter().any(|difference| difference.key == *key))
@@ -102,12 +102,12 @@ async fn compare_layout(
         .expect("measurements write");
     }
 
-    if !unknown_differences.is_empty() {
+    if !parity_failures.is_empty() {
         mismatches.push(format!(
-            "{}: unknown differences (images in target/game-parity/{}):\n{}",
+            "{}: parity failures (images in target/game-parity/{}):\n{}",
             layout.name,
             layout.name,
-            unknown_differences
+            parity_failures
                 .iter()
                 .map(|difference| difference.to_string())
                 .collect::<Vec<_>>()
@@ -117,7 +117,7 @@ async fn compare_layout(
 
     if !stale_keys.is_empty() {
         mismatches.push(format!(
-            "{}: known differences that now match, remove them from the layout: {}",
+            "{}: parity exclusions that now match; remove them from the layout: {}",
             layout.name,
             stale_keys.join(", ")
         ));

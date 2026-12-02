@@ -2378,6 +2378,7 @@ dependencies = [
  "greybel-library",
  "greybel-type-analyzer",
  "greyscript-meta",
+ "indexmap",
  "meta-utils",
  "pulldown-cmark",
  "tokio",

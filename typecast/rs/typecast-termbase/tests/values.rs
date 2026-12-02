@@ -34,7 +34,7 @@ fn should_zigzag_signed_integers() {
 }
 
 #[test]
-fn should_keep_the_text_of_a_string_after_its_utf16_length() {
+fn should_preserve_string_text_after_its_utf16_length() {
     let text = "a;b\u{1b}\u{7}\u{1f600}";
 
     assert_eq!(encode(text), format!("{}{text}", create_text(&[7])));
@@ -98,7 +98,7 @@ fn should_reject_characters_outside_the_units() {
 }
 
 #[test]
-fn should_reject_trailing_input_a_short_string_and_a_varuint_beyond_64_bits() {
+fn should_reject_input_remainder_short_string_and_varuint_overflow() {
     assert_eq!(
         decode::<u8>(&create_text(&[1, 2])),
         Err(Error::Decode(DecodeFailure::InputRemainder))

@@ -347,7 +347,6 @@ impl Inference<'_> {
         }
     }
 
-    /// Every value slot a computed key can reach in the maps of `base`: its entries and its computed-key value.
     fn collect_entry_slots(&self, base: TypeId) -> Vec<SlotId> {
         self.types
             .object_maps(base)

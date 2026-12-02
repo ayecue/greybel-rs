@@ -7,7 +7,6 @@ import type { GreybelProgram } from '../greybel-program';
 export interface NativeWorldSettings {
   readonly port: number;
   readonly idleTimeout: number;
-  /** Empty uses `GREYBEL_WORLDS`, else `greybel/worlds` in the data folder. */
   readonly folder: string;
 }
 

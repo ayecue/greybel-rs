@@ -88,7 +88,6 @@ impl BreakpointTable {
         set
     }
 
-    /// Resolves every rule against the compiled program and returns each file's resolution.
     pub(crate) fn attach(&mut self, stop_lines: StopLineIndex) -> Vec<(String, Vec<Breakpoint>)> {
         let resolutions = self
             .files

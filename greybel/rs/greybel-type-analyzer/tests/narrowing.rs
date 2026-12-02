@@ -349,11 +349,11 @@ fn should_narrow_to_the_class_named_by_typeof() {
         known = get_shell
         if rnd then known = get_shell.host_computer
         if typeof(known) == \"computer\" then picked = known
-        if typeof(known) != \"computer\" then rest = known";
+        if typeof(known) != \"computer\" then other = known";
 
     let types = greyscript_globals(
         source,
-        &["shell", "computer", "file", "known", "picked", "rest"],
+        &["shell", "computer", "file", "known", "picked", "other"],
     );
 
     assert_eq!(types[..3], ["shell", "computer", "file"]);
@@ -374,9 +374,9 @@ fn should_narrow_to_the_custom_type_named_by_typeof() {
         maybe = new HelloWorld
         if rnd then maybe = 1
         if typeof(maybe) == "HelloWorld" then picked = maybe
-        if typeof(maybe) != "HelloWorld" then rest = maybe"#;
+        if typeof(maybe) != "HelloWorld" then other = maybe"#;
 
-    let types = greyscript_globals(source, &["hello", "picked", "rest"]);
+    let types = greyscript_globals(source, &["hello", "picked", "other"]);
 
     assert_eq!(types[0], "HelloWorld");
     assert_eq!(types[2], "number");

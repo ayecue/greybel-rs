@@ -91,7 +91,18 @@ impl TerminalInspection {
             return (Self::format_sections(&diagnostics, &notes), Vec::new());
         }
 
-        let report = TerminalReport::new(rich_lines, split_rule, self.width, self.height)
+        let game_size = Self::measure_game_image(game_image);
+        let (width, height) = game_size.unwrap_or((self.width, self.height));
+
+        if let Some((width, height)) = game_size
+            && self.report.is_some()
+        {
+            notes.push(format!(
+                "Report laid out in Grey Hack's terminal of {width} × {height} px, the size of its screenshot."
+            ));
+        }
+
+        let report = TerminalReport::new(rich_lines, split_rule, width, height)
             .with_overlap_exemption(self.overlap_exemption.clone())
             .with_overlap_glyphs(self.overlap_glyphs.clone());
         let mut text = String::new();
@@ -178,6 +189,16 @@ impl TerminalInspection {
         (text, images)
     }
 
+    /// Grey Hack's screenshot has the size of the game's terminal, which `term.maximize` or the player can change.
+    fn measure_game_image(game_image: Option<&Result<Vec<u8>, String>>) -> Option<(f32, f32)> {
+        let image = RgbaImage::decode_png(game_image?.as_ref().ok()?).ok()?;
+
+        Some((
+            f32::from(u16::try_from(image.width).ok()?),
+            f32::from(u16::try_from(image.height).ok()?),
+        ))
+    }
+
     fn compare_images(
         comparison: &ImageComparisonRequest,
         screenshot: &RgbaImage,
@@ -190,7 +211,7 @@ impl TerminalInspection {
                 notes.extend(
                     comparison
                         .region
-                        .and_then(|region| Self::describe_clipped_region(region, &reference)),
+                        .and_then(|region| Self::describe_region_clip(region, &reference)),
                 );
 
                 (
@@ -298,7 +319,7 @@ impl TerminalInspection {
         text
     }
 
-    fn describe_clipped_region(region: ImageRegion, reference: &RgbaImage) -> Option<String> {
+    fn describe_region_clip(region: ImageRegion, reference: &RgbaImage) -> Option<String> {
         let right = u64::from(region.x) + u64::from(region.width);
         let bottom = u64::from(region.y) + u64::from(region.height);
 
@@ -342,7 +363,6 @@ impl TerminalInspection {
         }
     }
 
-    /// Diagnostics are problems of the output; notes say where images came from and what was saved.
     fn format_sections(diagnostics: &[String], notes: &[String]) -> String {
         let mut text = String::new();
 

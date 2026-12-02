@@ -19,7 +19,7 @@ namespace GreyHackBrowser.Native
 
 
         /// <summary>
-        ///  Loads Ultralight's libraries from `folder`, the plugin folder with them and `resources/`, and starts rendering.
+        ///  `folder` is the plugin folder with Ultralight's libraries and `resources/`.
         ///
         ///  # Safety
         ///  `folder` points to `folder_length` bytes.
@@ -28,7 +28,7 @@ namespace GreyHackBrowser.Native
         internal static extern BrowserStartStatus greyhack_browser_start(byte* folder, nuint folder_length);
 
         /// <summary>
-        ///  Destroys every view and pauses rendering; Ultralight's renderer remains for a later start.
+        ///  Ultralight's renderer stays loaded for a later start.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_stop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_stop();
@@ -71,7 +71,7 @@ namespace GreyHackBrowser.Native
         internal static extern void greyhack_browser_view_load_html(uint view, byte* html, nuint html_length);
 
         /// <summary>
-        ///  Runs `script` in the page once its DOM is ready.
+        ///  Runs once the page's DOM is ready.
         ///
         ///  # Safety
         ///  `script` points to `script_length` bytes.
@@ -103,7 +103,7 @@ namespace GreyHackBrowser.Native
         internal static extern void greyhack_browser_view_key_event(uint view, uint action, int virtual_key_code, uint modifiers, uint character);
 
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_set_focus", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        internal static extern void greyhack_browser_view_set_focus(uint view, [MarshalAs(UnmanagedType.U1)] bool focused);
+        internal static extern void greyhack_browser_view_set_focus(uint view, [MarshalAs(UnmanagedType.U1)] bool focus);
 
         /// <summary>
         ///  Copies the view's newest frame into `destination`, an image of `width` by `height` pixels in [`BrowserFrame`]'s
@@ -173,9 +173,6 @@ namespace GreyHackBrowser.Native
     {
         Success = 0,
         AlreadyActive = 1,
-        /// <summary>
-        ///  Ultralight's libraries are missing or incomplete; a log event says why.
-        /// </summary>
         LibraryFailure = 2,
         RendererFailure = 3,
         InvalidFolder = 4,
@@ -215,7 +212,7 @@ namespace GreyHackBrowser.Native
     }
 
     /// <summary>
-    ///  Severity of a page's console message, Ultralight's `ULMessageLevel`.
+    ///  Ultralight's `ULMessageLevel`.
     /// </summary>
     internal enum BrowserMessageLevel : uint
     {
@@ -237,13 +234,10 @@ namespace GreyHackBrowser.Native
 
     internal enum BrowserFrameStatus : uint
     {
-        /// <summary>
-        ///  Nothing was rendered since the last copy.
-        /// </summary>
         NoNewFrame = 0,
         NewFrame = 1,
         /// <summary>
-        ///  The frame has another size than the destination; `frame` has its size.
+        ///  `frame` carries the frame's size.
         /// </summary>
         SizeMismatch = 2,
         UnknownView = 3,

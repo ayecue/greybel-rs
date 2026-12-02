@@ -56,7 +56,8 @@ pub struct DocumentSymbolsRequest {
 pub struct FindSymbolRequest {
     /// Part of a symbol's name, ignoring case: `form` finds `App.utils.format`. With a dot it matches the name path: `utils.form`.
     pub query: String,
-    /// File and its imports to search in, or a folder of the project to search; the current folder when absent.
+    /// File and its imports to search in, a Greybel library module such as `greybel:canvas`, or a folder of the
+    /// project to search; the current folder when absent.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// Include each symbol's source code.
@@ -146,9 +147,10 @@ impl Server {
         &self,
         Parameters(params): Parameters<FindSymbolRequest>,
     ) -> Result<String, CodeError> {
-        let project = CodeProject::open(params.path.as_deref())?;
+        let library = params.path.as_deref().and_then(Library::resolve);
+        let project = CodeProject::open(params.path.as_deref().filter(|_| library.is_none()))?;
         let scope = match params.path.as_deref() {
-            Some(path) if std::path::Path::new(path).is_file() => {
+            Some(path) if library.is_some() || std::path::Path::new(path).is_file() => {
                 let uri = project.resolve_file(path)?;
 
                 SymbolScope::File(project.module_files(&uri))

@@ -13,8 +13,7 @@ pub struct TaskReporter<D: Driver> {
     stop: Rc<RefCell<Option<oneshot::Receiver<()>>>>,
 }
 
-/// Signals a stop request once: the daemon's `Stop`, or the end of the connection to the daemon, since no task runs
-/// without its supervisor.
+/// Stop requests come from the daemon's `Stop` or connection loss; a task cannot run without its supervisor.
 #[derive(Clone)]
 struct StopSignal(Rc<RefCell<Option<oneshot::Sender<()>>>>);
 

@@ -6,7 +6,6 @@ impl Command {
     /// `u`, `v`, `du` and `dv` of a span in image pixels times this.
     pub const TEXTURE_UNIT: f64 = 65536.0;
 
-    /// The command's name in errors, such as `blit`.
     #[must_use]
     pub const fn name(&self) -> &'static str {
         match self {
@@ -37,13 +36,12 @@ impl Command {
         }
     }
 
-    /// Whether the command changes printed lines, so the text printed before it must be on screen first.
+    /// The text printed before it must be on screen first.
     #[must_use]
     pub const fn is_text_change(&self) -> bool {
         matches!(self, Self::RemoveLines { .. } | Self::ReplaceLine { .. })
     }
 
-    /// The request id of a command that expects a response.
     #[must_use]
     pub const fn request(&self) -> Option<u32> {
         match self {

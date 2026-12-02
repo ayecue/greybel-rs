@@ -13,7 +13,6 @@ use crate::ultralight::types::*;
 use crate::ultralight::{Functions, Ultralight};
 
 thread_local! {
-    /// The view and token of each page's command function, by the function's address.
     static COMMAND_FUNCTIONS: RefCell<HashMap<usize, (u32, ViewToken)>> = RefCell::new(HashMap::new());
 }
 
@@ -24,7 +23,7 @@ pub struct Page {
     pub view: UlView,
     token: ViewToken,
     ready: Cell<bool>,
-    pending_scripts: RefCell<Vec<String>>,
+    script_queue: RefCell<Vec<String>>,
     command_function: Cell<usize>,
 }
 
@@ -40,7 +39,7 @@ impl Page {
             view,
             token,
             ready: Cell::new(false),
-            pending_scripts: RefCell::new(Vec::new()),
+            script_queue: RefCell::new(Vec::new()),
             command_function: Cell::new(0),
         })
     }
@@ -68,7 +67,7 @@ impl Page {
                 data,
                 None,
             );
-            (functions.view_set_dom_ready_callback)(view, run_pending_scripts, data, None);
+            (functions.view_set_dom_ready_callback)(view, run_script_queue, data, None);
             (functions.view_set_create_child_view_callback)(view, refuse_child_view, data, None);
             (functions.view_set_download_request_callback)(view, refuse_download, data, None);
         }
@@ -84,16 +83,14 @@ impl Page {
         unsafe { (functions.view_load_html_with_params)(self.view, html.handle, url.handle, false) }
     }
 
-    /// Runs `script` now if the DOM is ready, otherwise once it is.
     pub fn evaluate_script(&self, functions: &Functions, script: String) {
         if self.ready.get() {
             self.run_script(functions, &script);
         } else {
-            self.pending_scripts.borrow_mut().push(script);
+            self.script_queue.borrow_mut().push(script);
         }
     }
 
-    /// Destroys the view and forgets the command function.
     pub fn destroy(&self, functions: &Functions) {
         self.unregister_command_function();
 
@@ -162,10 +159,10 @@ impl Page {
         }
     }
 
-    fn flush_pending_scripts(&self, functions: &Functions) {
+    fn flush_script_queue(&self, functions: &Functions) {
         self.ready.set(true);
 
-        let scripts = self.pending_scripts.take();
+        let scripts = self.script_queue.take();
 
         for script in scripts {
             self.run_script(functions, &script);
@@ -325,7 +322,7 @@ unsafe extern "C" fn prepare_window_object(
     page.push_load(LoadStage::WindowObjectReady, read(functions, url), None);
 }
 
-unsafe extern "C" fn run_pending_scripts(
+unsafe extern "C" fn run_script_queue(
     data: *mut c_void,
     _view: UlView,
     _frame: u64,
@@ -338,7 +335,7 @@ unsafe extern "C" fn run_pending_scripts(
     // SAFETY: `data` is the registered page.
     let page = unsafe { page(data) };
 
-    page.flush_pending_scripts(functions);
+    page.flush_script_queue(functions);
     page.push_load(LoadStage::DomReady, read(functions, url), None);
 }
 

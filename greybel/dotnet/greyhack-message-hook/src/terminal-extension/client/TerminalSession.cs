@@ -1,21 +1,36 @@
+using System.Collections;
 using System.Collections.Generic;
+using BepInEx;
 using UnityEngine;
+#if BEPINEX6
+using BepInEx.Unity.Mono;
+#endif
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// The terminal extension state of one program pid and the displays that show it. A session exists from the
-    /// network thread on, so later prints of its pid queue behind it; its displays are found on Unity's main thread.
-    /// </summary>
+    /// <summary>Created on the network thread so prints queue in order; displays are resolved on Unity's main thread.</summary>
     public sealed class TerminalSession
     {
         private readonly System.Func<List<ITerminalDisplay>> findDisplays;
         private readonly CanvasLayer layer = new CanvasLayer();
+        private readonly Queue<IEnumerator> showQueue = new Queue<IEnumerator>();
         private List<ITerminalDisplay> displays;
+        private bool showActive;
 
         public TerminalSession(System.Func<List<ITerminalDisplay>> findDisplays)
         {
             this.findDisplays = findDisplays;
+        }
+
+        public void EnqueueShow(IEnumerator show)
+        {
+            showQueue.Enqueue(show);
+            if (showActive)
+            {
+                return;
+            }
+            showActive = true;
+            ThreadingHelper.Instance.StartCoroutine(DrainShowQueue());
         }
 
         public void AddText(string text, bool replace)
@@ -36,7 +51,18 @@ namespace GreyHackMessageHook.TerminalExtension
             return FindSize(display => display.GetTextSize());
         }
 
-        /// <exception cref="CommandException">The command can't be executed.</exception>
+        public bool IsMaximizationPending()
+        {
+            foreach (ITerminalDisplay display in GetDisplays())
+            {
+                if (display.IsMaximizationPending())
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public void Execute(Command command)
         {
             switch (command)
@@ -45,10 +71,10 @@ namespace GreyHackMessageHook.TerminalExtension
                     Apply(display => display.Resize(ToInt(resize.Width), ToInt(resize.Height)));
                     break;
                 case Command.Maximize _:
-                    Apply(display => display.SetMaximized(true));
+                    Apply(display => display.SetMaximization(true));
                     break;
                 case Command.Restore _:
-                    Apply(display => display.SetMaximized(false));
+                    Apply(display => display.SetMaximization(false));
                     break;
                 case Command.Move move:
                     Apply(display => display.Move(move.X, move.Y));
@@ -91,6 +117,21 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 display.Release();
             }
+        }
+
+        private IEnumerator DrainShowQueue()
+        {
+            while (showQueue.Count > 0)
+            {
+                IEnumerator show = showQueue.Dequeue();
+                // Stepping each show directly, not as a nested coroutine, runs a print that never waits within
+                // the frame it arrives in.
+                while (show.MoveNext())
+                {
+                    yield return show.Current;
+                }
+            }
+            showActive = false;
         }
 
         private Vector2Int FindSize(System.Func<ITerminalDisplay, Vector2Int> measure)

@@ -13,7 +13,7 @@ impl Server {
     }
 
     pub(in crate::server) fn find_projects(&mut self) {
-        self.projects.has_search_started = true;
+        self.projects.has_search_request = true;
 
         let params = FindFilesRequest {
             include: format!("**/{}", greybel_project::Project::FILE_NAME),
@@ -97,7 +97,6 @@ impl Server {
         }
     }
 
-    /// Options for parsing `uri`: its project's settings and build variables.
     pub(in crate::server) fn create_document_options_for(&self, uri: &Uri) -> DocumentOptions {
         let mut options = self.settings_for(uri).create_document_options(self.dialect);
 

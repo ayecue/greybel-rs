@@ -3,7 +3,6 @@ using HtmlAgilityPack;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Points image references at <c>.imgsrc</c> files, which show the images registered with Ultralight.</summary>
     internal static class HtmlImagePreprocessor
     {
         private static readonly string[] ImageExtensions =
@@ -27,7 +26,7 @@ namespace GreyHackBrowser.GameBrowser
 
                 document.LoadHtml(html);
 
-                bool isModified = false;
+                bool hasChanges = false;
 
                 foreach (var attribute in ImageAttributes)
                 {
@@ -44,12 +43,12 @@ namespace GreyHackBrowser.GameBrowser
                         if (imageSource != source)
                         {
                             node.SetAttributeValue(attribute, imageSource);
-                            isModified = true;
+                            hasChanges = true;
                         }
                     }
                 }
 
-                return isModified ? document.DocumentNode.OuterHtml : html;
+                return hasChanges ? document.DocumentNode.OuterHtml : html;
             }
             catch (Exception exception)
             {

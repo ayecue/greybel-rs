@@ -186,7 +186,6 @@ impl<D: VersionedDefinition> MigrationSurvey<'_, D> {
         Ok(())
     }
 
-    /// `None` when the response makes the type manual or unavailable.
     fn query_map(
         &mut self,
         direction: Direction,

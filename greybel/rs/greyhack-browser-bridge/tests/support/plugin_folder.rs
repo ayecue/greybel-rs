@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-/// A temporary folder, removed when dropped.
+/// A temporary folder; `Drop` removes it.
 pub struct PluginFolder {
     path: PathBuf,
 }

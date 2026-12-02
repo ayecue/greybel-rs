@@ -100,7 +100,7 @@ fn should_run_without_a_profile_when_the_hook_has_no_profile_capability() {
 }
 
 #[test]
-fn should_report_the_reason_of_a_refused_request() {
+fn should_report_request_refusal_reason() {
     let setup = create_setup("print(1)", Vec::new());
     let hook = MockMessageHook::start(
         Arc::new(|request| match request {

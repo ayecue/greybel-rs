@@ -12,8 +12,6 @@ use crate::types::{Output, PrintOptions};
 pub const DEFAULT_INTERVAL: Duration = Duration::from_millis(16);
 pub const DEFAULT_CAPACITY: usize = 64 * 1024;
 
-/// Where an update's work time comes from: this buffer's clock without waits, or work measured outside and given
-/// to `report_work` since the previous update.
 #[derive(Debug, Clone, Copy)]
 enum WorkSource {
     Clock,
@@ -189,7 +187,7 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.screen.report_output_limit(excess_units);
     }
 
-    fn has_shown_output(&self) -> bool {
+    fn has_output_batch(&self) -> bool {
         self.last_batch.get().is_some()
     }
 
@@ -206,7 +204,7 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         }
     }
 
-    fn use_reported_work(&self) {
+    fn use_external_work(&self) {
         self.work_source.set(WorkSource::External(None));
     }
 

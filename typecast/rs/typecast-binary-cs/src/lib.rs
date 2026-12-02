@@ -1,7 +1,6 @@
 use typecast_binary_layout::FlagWidth;
 use typecast_binary_layout_cs::BinaryLayoutCodec;
 
-/// The binary codec of .NET's `Typecast.Binary`: flags in bytes.
 pub struct Binary;
 
 impl BinaryLayoutCodec for Binary {

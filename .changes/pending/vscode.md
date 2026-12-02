@@ -19,8 +19,7 @@ rs/greyhack-world-operations-web: patch
 - **Run history and profiling:** expandable job details, run/debug/build again actions, per-run daemon titles, a sortable profile pane with source links, and optional CodeLens for self time and calls. Launch configurations accept `profile: true`. **Open output** selects a run's source, restoring its read-only final screen after eviction or reload.
 - **Output preview:** the terminal in a window like Grey Hack's Terminal, titled after its source, with the output of the last runs. Jobs retain up to 2,000 entries after the last clear.
 - **Builds:** a build or import started while one runs cancels the running one; the latest 20 per workspace are listed.
-- **Native programs:** one universal VSIX without native programs replaces the nine platform packages. The extension asks once to install the native toolchain of its version (**Greybel: Install the native programs**); until then, and where native programs can't run (VSCodroid), the WebAssembly programs run, with an unsaved world and without Grey Hack.
+- **Native programs:** one universal VSIX without native programs replaces the nine platform packages. The extension prompts once to install the native toolchain of its version (**Greybel: Install the native programs**); until then, and where native programs can't run (VSCodroid), the WebAssembly programs run, with an unsaved world and without Grey Hack.
 - Builds and debug sessions are tasks of the machine's daemon; `greybel.world.port` is replaced by `greybel.daemon.port`.
 - **Create greybel.json** and `greybel init` write the entry and the default seed.
-- Settings changed right after the extension wrote `greybel.json` are no longer reverted, and writing a setting back keeps what it doesn't show, such as the entries after the first.
-- `poll_input` reads an arrow or function key correctly when the terminal hands over several keys at once, such as a held arrow key's repeats.
+- `poll_input` reads an arrow or function key correctly when the terminal hands over several keys at once, such as an arrow key's automatic repeats.

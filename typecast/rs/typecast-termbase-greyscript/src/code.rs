@@ -1,4 +1,3 @@
-/// `GreyScript` source built line by line, indented with tabs.
 #[derive(Default)]
 pub struct GreyScriptCode {
     text: String,

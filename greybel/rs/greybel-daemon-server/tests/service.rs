@@ -281,7 +281,7 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
 }
 
 #[test]
-fn should_end_a_task_and_its_services_when_the_requesting_connection_closes_during_startup() {
+fn should_end_task_and_services_on_requester_disconnect_at_startup() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;

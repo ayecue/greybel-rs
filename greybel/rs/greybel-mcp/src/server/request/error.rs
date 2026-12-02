@@ -74,7 +74,7 @@ pub(crate) enum RequestError {
     #[error(
         "`images: \"saved\"` returns no frame images, so `frames` needs `folder` or `sheet_path` to save them to, or `changes: true` for only the change figures."
     )]
-    SavedFramesWithoutFile,
+    FrameFileRequirement,
 }
 
 macro_rules! into_tool_contents {

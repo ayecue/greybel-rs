@@ -30,11 +30,8 @@ const WORLD_HOST = 'greyhack-world-host';
 const ENDPOINT_ARGUMENT = '--world';
 
 export interface WorldServiceOptions {
-  /** None for the daemon's own folder or worker table. */
   readonly programFolder?: string;
-  /** Instead of `programFolder`. */
   readonly toolchain?: ToolchainRequest;
-  /** None for the world server's default. */
   readonly worlds?: string;
   /** 0 never stops it. */
   readonly idleTimeout: number;
@@ -59,9 +56,7 @@ export class WorldServiceDescription {
     this.#options = options;
   }
 
-  /**
-   * `world:` plus the JSON array of the `seed` and worlds folder, so no seed or folder text can produce another's key.
-   */
+  /** JSON-encoded so no seed or folder text can produce another's key. */
   getKey(seed: string): string {
     const { worlds } = this.#options;
 
@@ -72,7 +67,6 @@ export class WorldServiceDescription {
     return this.#createScopedServiceUse(seed, ServiceScope.Shared);
   }
 
-  /** In memory for one task alone; the daemon stops it when the task ends. */
   createPrivateServiceUse(seed: string): ServiceUse {
     return this.#createScopedServiceUse(seed, ServiceScope.Task);
   }
@@ -108,7 +102,6 @@ export class WorldServiceDescription {
     await this.#runAdministration(session, ['worlds', 'delete', '--seed', seed]);
   }
 
-  /** Interrupts the programs running in the world; rejects with a `WorldResetFailure`. */
   async reset(session: DaemonSession, seed: string): Promise<void> {
     const key = this.getKey(seed);
 

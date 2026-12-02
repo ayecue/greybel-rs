@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Downloads and extracts the free Ultralight SDK the browser plugin ships and its tests use.
 # Usage: download-ultralight.sh <windows-x64|linux-x64|macos-x64|macos-arm64> <folder>
 set -euo pipefail
 

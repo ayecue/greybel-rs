@@ -138,7 +138,7 @@ fn should_read_a_section_without_its_chapter() {
 }
 
 #[test]
-fn should_read_a_section_named_as_guide_search_lists_it() {
+fn should_read_a_section_by_guide_search_path() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let (section, is_error) = client

@@ -6,7 +6,7 @@ use scheduler::Clock;
 
 use crate::bytecode::{CodeId, FileId, Location, Program};
 
-/// Time spent executing one source line, without awaited calls such as `wait`.
+/// Source-line execution time; awaited calls such as `wait` are excluded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineProfile {
     pub location: Location,
@@ -17,8 +17,7 @@ pub struct LineProfile {
 
 type LineKey = (FileId, u32);
 
-/// Charges elapsed time to the source line being executed, reading the clock only when execution moves to
-/// another line.
+/// Reads the clock only when execution changes source lines.
 pub(crate) struct LineProfiler {
     clock: Rc<dyn Clock>,
     lines: FxHashMap<LineKey, LineProfile>,
@@ -26,7 +25,7 @@ pub(crate) struct LineProfiler {
     current_code: Option<(CodeId, Rc<[Option<LineKey>]>)>,
     current_line: Option<LineKey>,
     resume_time: Duration,
-    is_waiting: bool,
+    is_wait_active: bool,
 }
 
 impl LineProfiler {
@@ -40,7 +39,7 @@ impl LineProfiler {
             current_code: None,
             current_line: None,
             resume_time,
-            is_waiting: false,
+            is_wait_active: false,
         }
     }
 
@@ -103,7 +102,7 @@ impl LineProfiler {
     }
 
     fn charge_current_line(&mut self, now: Duration) {
-        if self.is_waiting {
+        if self.is_wait_active {
             return;
         }
 
@@ -118,11 +117,11 @@ impl LineProfiler {
         let now = self.clock.now();
 
         self.charge_current_line(now);
-        self.is_waiting = true;
+        self.is_wait_active = true;
     }
 
     pub fn finish_wait(&mut self) {
-        self.is_waiting = false;
+        self.is_wait_active = false;
         self.resume_time = self.clock.now();
     }
 

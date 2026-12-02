@@ -107,7 +107,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>The game message as a protocol message; null when it doesn't convert.</summary>
         public static Message Decode(RawMessage raw)
         {
             try

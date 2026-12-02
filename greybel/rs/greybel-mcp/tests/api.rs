@@ -76,7 +76,7 @@ fn should_rank_api_names_and_say_when_none_equals_the_query() {
 }
 
 #[test]
-fn should_leave_internal_globals_out_of_the_api_reference() {
+fn should_omit_internal_globals_from_the_api_reference() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 

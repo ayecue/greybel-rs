@@ -3,18 +3,17 @@ using TerminalPoolSystem;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>The line models of a terminal list grouped into printed lines, so line commands edit whole printed lines.</summary>
-    public sealed class TerminalLines
+    public sealed class TerminalLineTable
     {
         private readonly TerminalListAdapter adapter;
-        private readonly PrintedLineTable table = new PrintedLineTable();
+        private readonly OutputLineTable table = new OutputLineTable();
 
-        public TerminalLines(TerminalListAdapter adapter)
+        public TerminalLineTable(TerminalListAdapter adapter)
         {
             this.adapter = adapter;
         }
 
-        /// <summary>Records a print after <paramref name="previousModelCount"/> models; the adapter already shows it.</summary>
+        /// <summary>The adapter already shows the print.</summary>
         public void Add(string text, bool replace, int previousModelCount)
         {
             table.Add(text, replace, previousModelCount, adapter.Data.Count);
@@ -31,7 +30,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Replace(int index, string text)
         {
-            List<string> lines = PrintedLineTable.SplitModels(text);
+            List<string> lines = OutputLineTable.SplitModels(text);
             ModelRange range = table.Replace(index, lines.Count, adapter.Data.Count);
             if (range.Count == 0)
             {

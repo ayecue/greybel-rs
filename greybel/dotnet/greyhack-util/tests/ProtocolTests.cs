@@ -30,6 +30,22 @@ public class ProtocolTests
         Assert.Contains("MissingRpc", error.Message);
     }
 
+    [Fact]
+    public void ShouldWrapDocsWithinTheWidth()
+    {
+        var writer = new CodeWriter();
+
+        using (writer.OpenBlock("message Rpc {", "}"))
+        {
+            writer.WriteDoc("one two three four\nfive", 18);
+        }
+
+        Assert.Equal(
+            "message Rpc {\n    /// one two\n    /// three four\n    /// five\n}\n",
+            writer.ToString()
+        );
+    }
+
     [Theory]
     [InlineData("ssh", "Ssh")]
     [InlineData("bank_account", "BankAccount")]

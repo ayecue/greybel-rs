@@ -22,9 +22,7 @@ pub struct Outcome {
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,
     pub function_profile: Option<FunctionProfileTable>,
     pub line_profile: Option<LineProfileTable>,
-    /// Grey Hack's drawing times of in-game output batches.
     pub layout_times: LayoutTimeList,
-    /// The keys the program read, when the run sent keys.
     pub key_deliveries: Option<String>,
 }
 
@@ -37,7 +35,7 @@ impl Outcome {
             excess_units: 0,
             extension_use: ExtensionUse {
                 has_command_lines: false,
-                memory: 0,
+                memory_bytes: 0,
                 overfull_update_count: 0,
                 command_log: CommandLog::new(),
             },

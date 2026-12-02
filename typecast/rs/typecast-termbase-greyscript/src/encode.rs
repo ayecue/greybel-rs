@@ -4,22 +4,18 @@ use typedef_schema::{NumberKind, TypeShape};
 use crate::code::GreyScriptCode;
 use crate::codec::{GreyScriptCodec, UnsupportedItem};
 
-/// How an encoder reaches a value: a parameter, or for a struct a prefix of its fields' parameters; or an expression,
-/// for a struct one evaluating to the list of its fields.
 #[derive(Clone)]
 enum Access {
     Parameter(String),
     Expression(String),
 }
 
-/// Where an encoder appends the characters it writes: the encoded text `_t`, or a list joined later.
 #[derive(Clone, Copy)]
 enum Sink<'s> {
     Text,
     Parts(&'s str),
 }
 
-/// A value encoded as one expression: the range checks that select it and the characters it concatenates.
 #[derive(Default)]
 struct Concatenation {
     conditions: Vec<String>,
@@ -52,7 +48,6 @@ impl Sink<'_> {
 }
 
 impl<'a> GreyScriptCodec<'a> {
-    /// `<UNION>_VARIANTS`, variant name to index, and `encode_<variant>` for each variant.
     pub(crate) fn write_encoders(
         &self,
         code: &mut GreyScriptCode,
@@ -274,7 +269,7 @@ impl<'a> GreyScriptCodec<'a> {
             }
 
             for (unit, mask) in block.flags.iter().enumerate() {
-                let character = if u32::from(*mask) < Self::SINGLE_UNIT_VALUES {
+                let character = if u32::from(*mask) < Self::SINGLE_UNIT_VALUE_COUNT {
                     format!("_U[_flags{depth}_{unit}]")
                 } else {
                     format!("char({} + _flags{depth}_{unit})", Self::FIRST_CHARACTER)
@@ -441,7 +436,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(())
     }
 
-    /// Whether every field of `fields` encodes as part of one expression, collecting it into `concatenation`.
     fn collect_field_concatenation(
         &self,
         fields: &FieldsPlan<'a>,
@@ -486,7 +480,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(true)
     }
 
-    /// Whether `shape` encodes as part of one expression, collecting its range checks and characters.
     fn collect_concatenation(
         &self,
         shape: &TypeShape<'a>,

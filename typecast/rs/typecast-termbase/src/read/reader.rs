@@ -8,7 +8,6 @@ const U64_BITS: u32 = u64::BITS;
 #[derive(Debug, Clone)]
 pub struct TermbaseReader<'a> {
     text: &'a str,
-    /// Byte offset into `text`.
     position: usize,
     minor: u16,
     validates: bool,
@@ -27,7 +26,6 @@ impl<'a> TermbaseReader<'a> {
         }
     }
 
-    /// A reader whose every read fails, for input that isn't text.
     #[must_use]
     pub fn from_failure(failure: DecodeFailure) -> Self {
         Self {
@@ -112,7 +110,6 @@ impl<'a> TermbaseReader<'a> {
         Ok(unit)
     }
 
-    /// A unit of byte size.
     fn read_byte(&mut self) -> Result<u8, Error> {
         u8::try_from(self.read_unit()?)
             .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
@@ -177,7 +174,6 @@ impl<'a> TermbaseReader<'a> {
         Ok((length, length.min(self.unread_len())))
     }
 
-    /// A string: its length in UTF-16 units, then its text.
     pub fn read_str(&mut self) -> Result<&'a str, Error> {
         let length = self.read_length()?;
 
@@ -272,7 +268,6 @@ impl<'a> TermbaseReader<'a> {
         self.read_bits(64)
     }
 
-    /// Bytes: their count, then one unit per byte.
     pub fn read_bytes(&mut self) -> Result<Vec<u8>, Error> {
         let (length, capacity) = self.read_length_and_capacity()?;
         let mut bytes = Vec::with_capacity(capacity);

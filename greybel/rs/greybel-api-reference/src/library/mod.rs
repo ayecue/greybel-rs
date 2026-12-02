@@ -14,20 +14,19 @@ pub(crate) use page::LibraryPage;
 
 use crate::protocol::TypeText;
 
-/// A `greybel:` module as the type analyzer reads it from its source: the doc comment that starts the file, the
-/// exported functions with their written types and doc comments, and its `type` statements.
 pub(crate) struct LibraryModule {
     pub(crate) name: String,
     /// The name the module's code gives its exported value, such as `gfx`.
     pub(crate) binding: Option<String>,
     pub(crate) description: Option<String>,
+    pub(crate) examples: Vec<String>,
     pub(crate) functions: Vec<LibraryFunction>,
     /// The exported value's type when it has no functions of its own, such as `admin | null`.
     pub(crate) exports: Vec<TypeText>,
     pub(crate) types: Vec<TypeDefinition>,
 }
 
-/// Greybel's library modules, analyzed as a program that imports every one of them.
+/// Analyzed as a program that imports every module.
 pub(crate) struct LibraryCatalog {
     modules: Vec<LibraryModule>,
 }
@@ -122,9 +121,12 @@ impl ModuleReader<'_> {
             Vec::new()
         };
 
+        let documentation = self.analyzer.file_documentation(&uri).unwrap_or_default();
+
         Some(LibraryModule {
             binding: self.find_binding(file, exports),
-            description: self.analyzer.file_description(&uri),
+            description: documentation.description,
+            examples: documentation.examples,
             exports: exported_types,
             types: self
                 .analysis
@@ -156,7 +158,6 @@ impl ModuleReader<'_> {
             .collect()
     }
 
-    /// The module's top-level variable that stores the exported value.
     fn find_binding(&self, file: SourceFile, exports: TypeId) -> Option<String> {
         let db = self.workspace.db();
         let parse = file.parse(db);

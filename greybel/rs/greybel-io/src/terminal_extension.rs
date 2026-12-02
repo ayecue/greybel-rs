@@ -7,9 +7,7 @@ use greybel_terminal_extension::{CanvasLayer, Command, CommandLine, Response, Te
 
 use crate::{BatchSummary, Echo, InputFuture, Io, Key, PrintOptions, Stdin, Stdout};
 
-/// Greybel's terminal extension for a simulated program: requests it prints get responses that `poll_input` and
-/// `user_input` return before any key, as Grey Hack delivers the hook's responses through the terminal's input.
-/// `size` reports the text area, which `resize` and the editor's terminal window change.
+/// Grey Hack delivers terminal-extension responses through input; `poll_input` and `user_input` read them before keys.
 pub struct TerminalExtension {
     responses: RefCell<VecDeque<String>>,
     size: Cell<TerminalSize>,
@@ -41,7 +39,6 @@ impl TerminalExtension {
         })
     }
 
-    /// The program's IO through this extension.
     #[must_use]
     pub fn wrap(self: Rc<Self>, io: Io) -> Io {
         let extension = self;
@@ -58,8 +55,6 @@ impl TerminalExtension {
         }
     }
 
-    /// The terminal window changed size, as when the player resizes Grey Hack's terminal; later `size` and
-    /// `text_size` requests report it.
     pub fn resize(&self, size: TerminalSize) {
         self.size.set(size);
     }
@@ -147,8 +142,8 @@ impl Stdout for ExtensionStdout {
         self.inner.flush_if_due();
     }
 
-    fn has_shown_output(&self) -> bool {
-        self.inner.has_shown_output()
+    fn has_output_batch(&self) -> bool {
+        self.inner.has_output_batch()
     }
 
     fn report_output_batch(&self, summary: BatchSummary) {
@@ -163,16 +158,16 @@ impl Stdout for ExtensionStdout {
         self.inner.finish_wait();
     }
 
-    fn use_reported_work(&self) {
-        self.inner.use_reported_work();
+    fn use_external_work(&self) {
+        self.inner.use_external_work();
     }
 
     fn report_work(&self, work: Duration) {
         self.inner.report_work(work);
     }
 
-    fn report_output_limit(&self, discarded_units: usize) {
-        self.inner.report_output_limit(discarded_units);
+    fn report_output_limit(&self, excess_units: usize) {
+        self.inner.report_output_limit(excess_units);
     }
 }
 

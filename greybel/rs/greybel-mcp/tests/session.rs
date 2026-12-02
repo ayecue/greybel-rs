@@ -250,7 +250,7 @@ fn should_show_only_watch_values_in_a_debug_session() {
 }
 
 #[test]
-fn should_leave_terminal_text_out_of_every_session_reply() {
+fn should_omit_terminal_text_from_every_session_reply() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = "print(\"secret-output\")\nname = user_input(\"Name: \")\nwhile true\n  count = 1\nend while";
@@ -275,7 +275,7 @@ fn should_leave_terminal_text_out_of_every_session_reply() {
         let (wait, _) = client
             .call("session_wait", json!({ "session": 1, "terminal": "none" }))
             .await;
-        let (continued, _) = client
+        let (resume_reply, _) = client
             .call(
                 "session_continue",
                 json!({ "session": 1, "wait_seconds": 0, "terminal": "none" }),
@@ -296,7 +296,7 @@ fn should_leave_terminal_text_out_of_every_session_reply() {
             .call("session_end", json!({ "session": 1, "terminal": "none" }))
             .await;
 
-        for reply in [&start, &input, &pause, &wait, &continued, &step, &end] {
+        for reply in [&start, &input, &pause, &wait, &resume_reply, &step, &end] {
             assert!(!reply.contains("secret-output"), "{reply}");
             assert!(!reply.contains("Terminal:\n"), "{reply}");
             assert!(!reply.contains("Printed:\n"), "{reply}");
@@ -308,7 +308,7 @@ fn should_leave_terminal_text_out_of_every_session_reply() {
 }
 
 #[test]
-fn should_pause_a_running_debug_session() {
+fn should_pause_an_active_debug_session() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
@@ -319,7 +319,7 @@ fn should_pause_a_running_debug_session() {
             )
             .await;
 
-        let (paused_text, _) = client.call("session_pause", json!({ "session": 1 })).await;
+        let (pause_text, _) = client.call("session_pause", json!({ "session": 1 })).await;
         let (count, _) = client
             .call(
                 "session_evaluate",
@@ -329,10 +329,10 @@ fn should_pause_a_running_debug_session() {
         let (error, is_error) = client.call("session_step", json!({ "session": 2 })).await;
 
         assert!(
-            paused_text.starts_with("Session 1 is stopped at code.src:"),
-            "{paused_text}"
+            pause_text.starts_with("Session 1 is stopped at code.src:"),
+            "{pause_text}"
         );
-        assert!(paused_text.contains("(pause)"), "{paused_text}");
+        assert!(pause_text.contains("(pause)"), "{pause_text}");
         assert_eq!(
             (count.as_str(), error.as_str(), is_error),
             (
@@ -595,20 +595,20 @@ fn should_coordinate_a_group_of_sessions_in_the_world_of_their_seed() {
                 json!({ "group": "net", "until_output": "listening", "wait_seconds": 10 }),
             )
             .await;
-        let (sent_text, _) = client
+        let (send_reply, _) = client
             .call(
                 "session_start",
                 json!({ "code": CLIENT_SOURCE, "group": "net", "wait_seconds": 10 }),
             )
             .await;
         let (list, _) = client.call("session_list", json!({})).await;
-        let (received_text, _) = client
+        let (input_reply, _) = client
             .call(
                 "session_wait",
                 json!({ "session": 1, "until_output": "got", "wait_seconds": 10 }),
             )
             .await;
-        let (ended_text, _) = client
+        let (end_reply, _) = client
             .call("session_wait", json!({ "session": 1, "wait_seconds": 10 }))
             .await;
         let (empty_list, _) = client.call("session_list", json!({ "group": "net" })).await;
@@ -616,10 +616,10 @@ fn should_coordinate_a_group_of_sessions_in_the_world_of_their_seed() {
         assert_eq!(
             (
                 ready_reply.as_str(),
-                sent_text.as_str(),
+                send_reply.as_str(),
                 list.as_str(),
-                received_text.as_str(),
-                ended_text.as_str(),
+                input_reply.as_str(),
+                end_reply.as_str(),
                 empty_list.as_str()
             ),
             (

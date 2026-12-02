@@ -14,7 +14,7 @@ export interface SourceListObserver {
 }
 
 export class PreviewSource implements PreviewOutput {
-  /** Older entries are dropped, as the game drops old lines. */
+  /** The game drops old lines. */
   static readonly MAX_ENTRIES = 10_000;
   static readonly MAX_STORED_ENTRIES = 2_000;
 

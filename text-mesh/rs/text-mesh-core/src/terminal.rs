@@ -75,7 +75,6 @@ impl<'a> TerminalOutput<'a> {
         lines
     }
 
-    /// Each line of the text before Grey Hack splits it.
     #[must_use]
     pub fn measure_lines(&self) -> Vec<LineUnitCount> {
         self.text

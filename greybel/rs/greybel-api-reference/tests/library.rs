@@ -66,11 +66,9 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
         .any(|part| matches!(part, TypePart::Name { name } if name == "CanvasColumn"));
 
     assert_eq!(canvas.binding.as_deref(), Some("gfx"));
-    assert_eq!(
-        format_code(&canvas.example),
-        "#import gfx from \"greybel:canvas\""
-    );
-    assert!(format_text(&canvas.description).starts_with("Canvas drawing in a region"));
+    assert!(format_code(&canvas.example).contains("#import gfx from \"greybel:canvas\""));
+    assert!(format_code(&canvas.example).contains("\tgfx.present(1)"));
+    assert!(format_text(&canvas.description).starts_with("Pixel graphics in a canvas region"));
     assert_eq!(arguments[2].name, "columns");
     assert_eq!(column_types, ["list<CanvasColumn>", "list<string>"]);
     assert!(is_named);
@@ -78,10 +76,10 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
         returns.iter().map(format_type_text).collect::<Vec<_>>(),
         ["null"]
     );
-    assert_eq!(
-        format_text(&columns.description),
+    assert!(format_text(&columns.description).starts_with(
         "Draws vertical strips of an image in one command, such as a raycaster's walls."
-    );
+    ));
+    assert!(format_code(&columns.example).contains("gfx.columns(1, 10, columns)"));
 }
 
 #[test]
@@ -128,6 +126,7 @@ fn should_move_greybel_classes_from_the_api_to_the_admin_module() {
         );
     }
 
+    assert!(!overview.tags.contains(&"greybel".to_owned()));
     assert_eq!(exports, ["admin", "null"]);
     assert!(
         find_member(find_section(&sections, "admin"), "tick")

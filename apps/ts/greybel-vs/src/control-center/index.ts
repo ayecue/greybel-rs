@@ -11,6 +11,7 @@ import type { SetupTool } from '../setup/tool';
 import { GameMonitor } from './game-monitor';
 import type { ActionCommand, ControlCenterEvent, ControlCenterRequest, ControlCenterState } from './messages';
 import { createControlCenterPage } from './page';
+import { LibraryUri } from '../language-server/library-uri';
 
 export interface SetupHost {
   receive(request: PageRequest): Promise<void>;
@@ -180,7 +181,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
   }
 
   async #openSource(location: { uri: string; line: number; character: number }): Promise<void> {
-    const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(location.uri));
+    const document = await vscode.workspace.openTextDocument(LibraryUri.parseProtocol(location.uri));
     const position = new vscode.Position(Math.max(0, location.line - 1), Math.max(0, location.character - 1));
 
     await vscode.window.showTextDocument(document, { selection: new vscode.Range(position, position) });

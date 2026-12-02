@@ -1,8 +1,8 @@
 namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
-    /// A shown canvas: <see cref="Area"/> is its position in UI pixels from the text area's top left and its size in
-    /// canvas pixels, each drawn as <see cref="Scale"/> × <see cref="Scale"/> UI pixels.
+    /// <see cref="Area"/> uses UI pixels from the text area's top left and canvas-pixel dimensions; each canvas pixel
+    /// is <see cref="Scale"/> × <see cref="Scale"/> UI pixels.
     /// </summary>
     public sealed class CanvasPlacement
     {

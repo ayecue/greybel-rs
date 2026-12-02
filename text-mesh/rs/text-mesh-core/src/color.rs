@@ -51,7 +51,6 @@ impl Color {
         )
     }
 
-    /// Accepts `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` (case-insensitive hex) or a lowercase color name.
     #[must_use]
     pub fn from_tag_value(value: &str) -> Option<Self> {
         let Some(digits) = value.strip_prefix('#') else {

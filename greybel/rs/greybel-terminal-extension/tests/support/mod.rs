@@ -1,12 +1,11 @@
 use greybel_terminal_extension::{CanvasScene, Command};
 use serde_json::{Value, json};
 
+pub mod canvas;
 mod command_fixture;
 
 pub use command_fixture::CommandFixture;
 
-/// A case of `fixtures/drawing.json`, shared with the message hook's tests: commands, the errors of the ones that
-/// fail by command index, and the shown canvas placements afterwards with their pixels as `rrggbbaa`.
 pub struct CanvasFixture {
     pub name: String,
     pub commands: Vec<Command>,
@@ -70,7 +69,6 @@ impl CanvasFixture {
     }
 }
 
-/// Commands from their JSON form, such as `[{"Present": {"canvas": 1}}]`.
 pub fn create_commands(values: &Value) -> Vec<Command> {
     CommandFixture::decode_json(values)
 }

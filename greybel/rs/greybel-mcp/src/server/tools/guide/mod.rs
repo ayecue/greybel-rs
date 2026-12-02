@@ -52,7 +52,6 @@ pub struct GuideReadRequest {
 impl GuideReadRequest {
     const PATH_SEPARATOR: &str = " > ";
 
-    /// Reads guide_search's `chapter > section` form from either field.
     fn split_section_path(self) -> Self {
         let path = match (&self.chapter, &self.section) {
             (None, Some(path)) | (Some(path), None) => path.split_once(Self::PATH_SEPARATOR),

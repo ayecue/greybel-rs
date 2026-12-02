@@ -7,8 +7,7 @@ use crate::protocol::{
     ProgramId, ProgramSession, StartProgram,
 };
 
-/// Writes text files into a simulated world through a program session of its own, like Grey Hack's message hook
-/// writes build files on the player's computer.
+/// Uses a dedicated program session, as Grey Hack's message hook does for build files.
 pub struct WorldFileWriter {
     server: ServerConnection,
     program: ProgramId,
@@ -33,7 +32,6 @@ impl WorldFileWriter {
         })
     }
 
-    /// Creates missing folders and the file, then replaces its content.
     pub async fn write(&self, file_path: &str, content: &str) -> Result<(), GreyHackError> {
         let mut folder = String::from("/");
 
@@ -61,7 +59,7 @@ impl WorldFileWriter {
                         })?
                         .await?;
 
-                    Self::check_outcome(outcome)?;
+                    self.check_creation(outcome, &folder_path).await?;
                 }
             }
 
@@ -82,7 +80,7 @@ impl WorldFileWriter {
                     })?
                     .await?;
 
-                Self::check_outcome(outcome)?;
+                self.check_creation(outcome, file_path).await?;
 
                 self.find_file(file_path)
                     .await?
@@ -132,7 +130,7 @@ impl WorldFileWriter {
         })
     }
 
-    /// Deletes a file; a missing file counts as deleted.
+    /// A missing file counts as deleted.
     pub async fn delete(&self, file_path: &str) -> Result<(), GreyHackError> {
         let Some(file) = self.find_file(file_path).await? else {
             return Ok(());
@@ -183,6 +181,15 @@ impl WorldFileWriter {
             })?
             .await?
             .unwrap_or(false))
+    }
+
+    /// A failure counts as success when the file exists after all: another launch into the same world can create it
+    /// at the same time.
+    async fn check_creation(&self, outcome: Outcome, file_path: &str) -> Result<(), GreyHackError> {
+        match Self::check_outcome(outcome) {
+            Err(error) if self.find_file(file_path).await?.is_none() => Err(error),
+            _ => Ok(()),
+        }
     }
 
     fn check_outcome(outcome: Outcome) -> Result<(), GreyHackError> {

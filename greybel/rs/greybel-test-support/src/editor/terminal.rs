@@ -11,6 +11,8 @@ use crate::editor::io::PrintLog;
 #[derive(Default)]
 pub struct TerminalRecorder {
     pub batches: RefCell<Vec<Vec<Output>>>,
+    /// The interpreter work each batch reports, in microseconds.
+    pub work: RefCell<Vec<Option<u64>>>,
     pub print_log: PrintLog,
     pub lines: RefCell<VecDeque<String>>,
     pub keys: RefCell<VecDeque<Key>>,
@@ -24,7 +26,11 @@ impl TerminalRecorder {
             let terminal = Rc::clone(&terminal);
 
             move |batch, _next| {
-                let entries = batch.into_owned().entries.into_owned();
+                let batch = batch.into_owned();
+
+                terminal.work.borrow_mut().push(batch.work_microseconds);
+
+                let entries = batch.entries.into_owned();
 
                 for entry in &entries {
                     if let Output::Print { text, .. } = entry {

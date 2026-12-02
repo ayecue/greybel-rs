@@ -13,7 +13,6 @@ import ApiReferenceWorker from './worker.ts?worker&inline';
 const STYLE_ID = 'api-reference-styles';
 
 export interface ApiReferenceOptions {
-  /** The package's `greybel-api-reference-web.wasm`. */
   readonly wasm: WasmSource | PromiseLike<WasmSource>;
 
   readonly editor?: MessageTarget;
@@ -26,10 +25,8 @@ export interface ApiReferenceOptions {
 
   readonly onExcludedTagsChange?: (tags: readonly string[]) => void;
 
-  /** Shown first, e.g. `guide-values-lists`. */
   readonly anchor?: string;
 
-  /** The API tab by default. */
   readonly tab?: ReferenceTab;
 
   readonly onTabChange?: (tab: ReferenceTab) => void;

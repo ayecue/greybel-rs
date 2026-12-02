@@ -36,13 +36,12 @@ impl Terminal {
         &self.view
     }
 
-    /// Returns the shown text.
     pub fn show(&mut self, output: &[Output]) -> String {
-        let was_locked = self.screen.is_scroll_locked();
+        let was_locked = self.screen.is_scroll_lock_active();
 
         self.screen.apply(output);
 
-        let is_locked = self.screen.is_scroll_locked();
+        let is_locked = self.screen.is_scroll_lock_active();
 
         if is_locked {
             self.view.set_follow(false);

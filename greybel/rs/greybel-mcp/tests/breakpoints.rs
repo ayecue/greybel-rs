@@ -3,7 +3,7 @@ use serde_json::json;
 use crate::support::{Client, create_options, run};
 
 #[test]
-fn should_use_runtime_resolution_for_imported_and_multiline_statements() {
+fn should_use_runtime_resolution_for_module_and_multiline_statements() {
     let folder =
         std::env::temp_dir().join(format!("greybel-mcp-breakpoints-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
@@ -102,7 +102,7 @@ fn should_report_variables_and_watch_values_at_each_stop() {
 }
 
 #[test]
-fn should_report_only_watch_values_when_requested() {
+fn should_report_only_watch_values_on_request() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let (text, is_error) = client
@@ -124,7 +124,7 @@ fn should_report_only_watch_values_when_requested() {
 }
 
 #[test]
-fn should_show_a_failed_breakpoint_condition_with_its_stop() {
+fn should_show_a_breakpoint_condition_error_with_its_stop() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let (text, is_error) = client

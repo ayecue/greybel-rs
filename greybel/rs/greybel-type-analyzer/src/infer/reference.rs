@@ -270,7 +270,6 @@ impl<'a> Inference<'a> {
         }
     }
 
-    /// A name with no assignment that only an entry under a computed key can supply.
     fn report_dynamic_reference(&mut self, node: NodeId, name: &str, scope: ScopeId, ty: TypeId) {
         let Some(site) = self
             .model

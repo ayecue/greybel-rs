@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Packages the browser plugin for one platform: one zip per BepInEx major, to extract into the game folder.
 # Usage: package-browser-plugin.sh <version> <platform> <native-folder> <output-folder>
 #   native-folder: the bridge and Ultralight's libraries, resources/ and ultralight-licenses/ (see release.yml).
 # The plugin's Release builds for BepInEx 5 and 6 must exist below greybel/dotnet/greyhack-browser/src/bin.

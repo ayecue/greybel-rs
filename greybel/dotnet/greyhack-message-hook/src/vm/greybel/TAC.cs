@@ -57,11 +57,15 @@ namespace GreyHackMessageHook.Greybel
         )
         {
             __state = null;
-            if (CallProfilerRegistry.Active && __instance.op == TAC.Line.Op.CallIntrinsicA)
+            if (__instance.op == TAC.Line.Op.CallIntrinsicA)
             {
                 int id = __instance.rhsA.Val(context).IntValue();
-                __state = CallProfilerRegistry.Get(context.vm);
-                __state?.StartIntrinsic(Intrinsic.GetByID(id).name, context.lineNum);
+                AwaitClock.Start(id);
+                if (CallProfilerRegistry.Active)
+                {
+                    __state = CallProfilerRegistry.Get(context.vm);
+                    __state?.StartIntrinsic(Intrinsic.GetByID(id).name, context.lineNum);
+                }
             }
 
             if ((int)__instance.op < 1000)
@@ -217,10 +221,46 @@ namespace GreyHackMessageHook.Greybel
         [HarmonyPatch("Evaluate")]
         static void EvaluatePostfix(TAC.Context context, CallProfiler __state)
         {
+            AwaitClock.Finish(context);
             if (__state != null)
             {
                 __state.FinishIntrinsic(context.lineNum < __state.IntrinsicLineNum);
             }
+        }
+    }
+
+    /// <summary>
+    /// Times the intrinsics that block the script thread until the game or the player responds, so program work
+    /// excludes them. gh-src/Miniscript/Intrinsics.cs: <c>wait</c> blocks on <c>Task.Delay</c>;
+    /// gh-src/PlayerIntrinsics.cs: <c>user_input</c> blocks in <c>GreyInterpreter.WaitInput</c>.
+    /// </summary>
+    public static class AwaitClock
+    {
+        private static int waitId = -1;
+        private static int inputId = -1;
+
+        [ThreadStatic]
+        private static long start;
+
+        public static void Start(int id)
+        {
+            if (waitId < 0)
+            {
+                waitId = Intrinsic.GetByName("wait").id;
+                inputId = Intrinsic.GetByName("user_input").id;
+            }
+            start = id == waitId || id == inputId ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        }
+
+        public static void Finish(TAC.Context context)
+        {
+            if (start == 0)
+            {
+                return;
+            }
+            long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+            start = 0;
+            (context.interpreter as Interpreter)?.AddAwaitTicks(ticks);
         }
     }
 

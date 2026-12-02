@@ -61,7 +61,7 @@ fn should_send_commands_only_with_the_view_token() {
     browser.show(view, "<p>commands</p>");
     browser.evaluate_script(view, "__ulb_nc__('wrong', 'button', 'Main')");
     browser.evaluate_script(view, &format!("__ulb_nc__('{token}', 'button', 'Main')"));
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
     browser.idle(Duration::from_millis(200));
 
     assert_eq!(
@@ -84,7 +84,7 @@ fn should_define_the_command_function_before_the_page_scripts() {
         </script>",
     );
     browser.evaluate_script(view, &format!("__ulb_nc__('{token}', 'selection', 'text')"));
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
 
     assert_eq!(
         browser.commands(),
@@ -99,7 +99,7 @@ fn should_define_the_command_function_before_the_page_scripts() {
 }
 
 #[test]
-fn should_run_scripts_sent_before_the_dom_is_ready() {
+fn should_defer_scripts_until_dom_ready() {
     let mut browser = Browser::start();
     let (view, token) = browser.create_view(200, 100);
 
@@ -108,7 +108,7 @@ fn should_run_scripts_sent_before_the_dom_is_ready() {
         view,
         &format!("__ulb_nc__('{token}', 'text', document.getElementById('text').textContent)"),
     );
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
 
     assert_eq!(
         browser.commands(),
@@ -122,7 +122,7 @@ fn should_report_the_load_stages_of_the_main_frame() {
     let (view, _) = browser.create_view(200, 100);
 
     browser.load_html(view, "<p>stages</p>");
-    browser.wait_for_load(view, BrowserLoadStage::Finish);
+    browser.await_load(view, BrowserLoadStage::Finish);
 
     let stages = browser
         .events
@@ -153,7 +153,7 @@ fn should_render_frames_from_the_bottom_row_up() {
          <div style='height: 10px; background: #0000ff'></div>",
     );
 
-    let frame = browser.frame(view);
+    let frame = browser.await_frame(view);
 
     assert_eq!((frame.width, frame.height), (40, 20));
     assert_eq!(frame.pixel(5, 2), [0, 0, 255, 255], "red at the top");
@@ -173,7 +173,7 @@ fn should_show_registered_images() {
     );
     browser.idle(Duration::from_millis(300));
 
-    let frame = browser.frame(view);
+    let frame = browser.await_frame(view);
 
     assert_eq!(frame.pixel(10, 10), [0, 255, 0, 255]);
 }
@@ -195,7 +195,7 @@ fn should_not_serve_files_outside_the_resources() {
              image.src = 'file:///secret.html';"
         ),
     );
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
 
     assert_eq!(
         browser.commands(),
@@ -204,7 +204,7 @@ fn should_not_serve_files_outside_the_resources() {
 }
 
 #[test]
-fn should_start_again_after_stopping() {
+fn should_restart_after_stop() {
     let mut browser = Browser::start();
     let (first, _) = browser.create_view(20, 20);
 
@@ -258,7 +258,7 @@ fn should_scroll_with_arrow_keys() {
         view,
         &format!("__ulb_nc__('{token}', 'scroll', String(window.scrollY))"),
     );
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command && event.name == "scroll");
+    browser.await_event(|event| event.kind == BrowserEventKind::Command && event.name == "scroll");
 
     assert_eq!(
         browser.commands(),
@@ -287,7 +287,7 @@ fn should_type_into_inputs() {
         view,
         &format!("__ulb_nc__('{token}', 'value', document.getElementById('field').value)"),
     );
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
 
     assert_eq!(
         browser.commands(),
@@ -309,7 +309,7 @@ fn should_select_all_with_the_shortcut() {
         view,
         &format!("__ulb_nc__('{token}', 'selection', window.getSelection().toString().trim())"),
     );
-    browser.wait_for(|event| event.kind == BrowserEventKind::Command);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command);
 
     assert_eq!(
         browser.commands(),

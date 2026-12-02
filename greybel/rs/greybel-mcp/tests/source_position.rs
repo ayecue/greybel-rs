@@ -75,7 +75,7 @@ fn should_name_the_source_line_of_a_built_line() {
 }
 
 #[test]
-fn should_describe_generated_entry_imports_and_unmapped_lines() {
+fn should_describe_entry_imports_and_lines_without_sources() {
     run(async {
         let folder = create_project_from_files(
             "source-position-split",
@@ -106,7 +106,7 @@ fn should_describe_generated_entry_imports_and_unmapped_lines() {
                 json!({ "file": "/root/main.1.src", "line": 1, "output": output.display().to_string() }),
             )
             .await;
-        let (unmapped, _) = client
+        let (no_source_line, _) = client
             .call(
                 "source_position",
                 json!({ "file": "/root/main.1.src", "line": 99, "output": output.display().to_string() }),
@@ -120,14 +120,14 @@ fn should_describe_generated_entry_imports_and_unmapped_lines() {
             format!("Line 1 of main.1.src comes from {main}:1.\n\nprint 1")
         );
         assert_eq!(
-            unmapped,
+            no_source_line,
             "Line 99 of main.1.src has no source line: Greybel generated it, such as an import header or a lowered syntax feature, or the file has fewer lines."
         );
     });
 }
 
 #[test]
-fn should_skip_the_source_map_index_when_importing() {
+fn should_skip_the_source_map_index_for_imports() {
     assert!(greybel_builder::SourceMapIndex::is_index_file(
         "file:///home/me/out/.greybel-source-maps.json"
     ));

@@ -367,7 +367,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    /// Returns local names in class property order.
+    /// Class property order.
     pub fn read_fields(
         &self,
         code: &mut CsCode,
@@ -670,7 +670,6 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    /// Returns `None` when decoding `shape` requires statements.
     pub fn read_expression(&self, shape: &TypeShape<'_>) -> Option<String> {
         Some(match shape {
             TypeShape::Bool => format!("{READER}.ReadBool()"),

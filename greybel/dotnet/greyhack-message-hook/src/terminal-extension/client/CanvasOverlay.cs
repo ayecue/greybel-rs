@@ -6,13 +6,10 @@ using Object = UnityEngine.Object;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// The canvas region of a terminal window: a full-width strip at the docked edge with one point-filtered image
-    /// per shown canvas, in canvas id order.
-    /// </summary>
+    /// <summary>One point-filtered image per canvas, in canvas id order.</summary>
     public sealed class CanvasOverlay : MonoBehaviour
     {
-        private static readonly Rect FlippedRows = new Rect(0f, 1f, 1f, -1f);
+        private static readonly Rect RowFlip = new Rect(0f, 1f, 1f, -1f);
 
         private readonly Dictionary<uint, CanvasImage> images = new Dictionary<uint, CanvasImage>();
         private readonly List<uint> removals = new List<uint>();
@@ -101,10 +98,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
-        /// <summary>
-        /// A <c>RawImage</c> with a texture of the canvas's size; canvas rows are top first and textures bottom first,
-        /// so the image flips its rows instead of the upload reordering them.
-        /// </summary>
+        /// <summary>Canvas rows are top-first and textures bottom-first, so presentation flips the rows.</summary>
         private sealed class CanvasImage
         {
             private readonly GameObject owner;
@@ -128,7 +122,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 root.localScale = Vector3.one;
                 image = owner.GetComponent<RawImage>();
                 image.raycastTarget = false;
-                image.uvRect = FlippedRows;
+                image.uvRect = RowFlip;
             }
 
             public void Show(CanvasPlacement placement)

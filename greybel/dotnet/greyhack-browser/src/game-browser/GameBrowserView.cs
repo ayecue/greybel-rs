@@ -6,7 +6,6 @@ using UnityEngine.UI;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Shows the pages of one of the game's <see cref="HtmlBrowser"/> windows in an Ultralight view.</summary>
     internal sealed class GameBrowserView : IDisposable
     {
         private const float ResizeDelay = 0.15f;
@@ -72,7 +71,6 @@ html, body { height: 100%; background: #0a0a0f; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style></head><body><div class=""container""><div class=""spinner""></div><div class=""text"">LOADING</div></div></body></html>";
 
-        /// <summary>Sends clicks on the page's buttons to the game and tracks the selected text.</summary>
         private const string ListenerScript =
             @"(function (token) {
     document.querySelectorAll('.btn.btn-primary').forEach(function (button) {
@@ -94,7 +92,7 @@ html, body { height: 100%; background: #0a0a0f; }
         private float resizeDelay;
         private string selection = string.Empty;
 
-        public bool IsDisposed => view.IsDisposed;
+        public bool IsDisposalComplete => view.IsDisposalComplete;
 
         private GameBrowserView(
             HtmlBrowser htmlBrowser,
@@ -115,7 +113,6 @@ html, body { height: 100%; background: #0a0a0f; }
             view.LoadProgress += ReceiveLoad;
         }
 
-        /// <summary>Creates the view, or returns null when Ultralight can't run.</summary>
         public static GameBrowserView Create(HtmlBrowser htmlBrowser)
         {
             if (!BrowserBridge.TryStart())
@@ -134,7 +131,7 @@ html, body { height: 100%; background: #0a0a0f; }
 
         public void LoadHtml(string html) => view.LoadHtml(ToRenderableHtml(html));
 
-        public void ShowLoadingScreen()
+        public void ShowProgressScreen()
         {
             MouseCursor.Singleton?.SetNormalCursor();
             view.LoadHtml(ProgressHtml);
@@ -146,7 +143,7 @@ html, body { height: 100%; background: #0a0a0f; }
                 GUIUtility.systemCopyBuffer = selection;
         }
 
-        public void SetFocus(bool focused) => view.SetFocus(focused);
+        public void SetFocus(bool hasFocus) => view.SetFocus(hasFocus);
 
         public void FireMouse(
             Vector2 position,
@@ -160,12 +157,11 @@ html, body { height: 100%; background: #0a0a0f; }
 
         public void FireKey(Event keyEvent) => KeyCodeTable.Fire(view, keyEvent);
 
-        /// <summary>Follows the window's size and shows the newest frame; called on every frame of the window.</summary>
         public void Update()
         {
             BrowserBridge.PollEvents();
 
-            if (IsDisposed || image == null)
+            if (IsDisposalComplete || image == null)
                 return;
 
             var (currentWidth, currentHeight) = MeasureImage(image);
@@ -321,7 +317,6 @@ html, body { height: 100%; background: #0a0a0f; }
             }
         }
 
-        /// <summary>Shows one of the window's <c>SubPanelWebs</c> panels.</summary>
         private void ShowPanel(string panel)
         {
             var panelType = typeof(HtmlBrowser).GetNestedType(

@@ -48,7 +48,6 @@ namespace GreyHackMessageHook
             );
         }
 
-        /// <summary>The text area of a new window. Measured once.</summary>
         public static Vector2 MeasureDefaultArea()
         {
             if (defaultArea == Vector2.zero)
@@ -59,7 +58,6 @@ namespace GreyHackMessageHook
             return defaultArea;
         }
 
-        /// <summary>The text area of a maximised window; zero without a desktop. Measured once.</summary>
         public static Vector2 MeasureMaximumArea()
         {
             if (maximizedArea != Vector2.zero)

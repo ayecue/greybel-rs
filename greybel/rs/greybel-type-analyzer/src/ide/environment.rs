@@ -40,7 +40,6 @@ impl<'w> Analyzer<'w> {
         })
     }
 
-    /// Branches of `#if` the project's variables exclude, and `#envar`/`#if` names the project doesn't set.
     pub(crate) fn collect_environment_diagnostics(
         self,
         file: SourceFile,

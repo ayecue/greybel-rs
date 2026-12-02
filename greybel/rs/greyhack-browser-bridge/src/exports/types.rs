@@ -11,7 +11,6 @@ pub struct BrowserText {
 pub enum BrowserStartStatus {
     Success = 0,
     AlreadyActive = 1,
-    /// Ultralight's libraries are missing or incomplete; a log event says why.
     LibraryFailure = 2,
     RendererFailure = 3,
     InvalidFolder = 4,
@@ -42,7 +41,7 @@ pub enum BrowserLoadStage {
     WindowObjectReady = 4,
 }
 
-/// Severity of a page's console message, Ultralight's `ULMessageLevel`.
+/// Ultralight's `ULMessageLevel`.
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrowserMessageLevel {
@@ -86,10 +85,9 @@ pub struct BrowserEvent {
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrowserFrameStatus {
-    /// Nothing was rendered since the last copy.
     NoNewFrame = 0,
     NewFrame = 1,
-    /// The frame has another size than the destination; `frame` has its size.
+    /// `frame` carries the frame's size.
     SizeMismatch = 2,
     UnknownView = 3,
 }

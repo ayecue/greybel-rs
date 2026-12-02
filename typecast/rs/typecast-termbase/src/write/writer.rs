@@ -87,7 +87,6 @@ impl TermbaseWriter {
         }
     }
 
-    /// Bytes: their count, then one unit per byte.
     pub fn write_bytes(&mut self, value: &[u8]) -> Result<(), Error> {
         self.write_length(value.len())?;
 
@@ -125,7 +124,6 @@ impl TermbaseWriter {
         Ok(())
     }
 
-    /// A string: its length in UTF-16 units, then its text.
     pub fn write_string(&mut self, value: &str) -> Result<(), Error> {
         self.write_length(value.encode_utf16().count())?;
         self.text.push_str(value);

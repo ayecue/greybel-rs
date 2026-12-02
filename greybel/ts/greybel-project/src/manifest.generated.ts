@@ -1124,7 +1124,7 @@ export class AssetSettings {
       name: "ingame_folder",
       property: "ingameFolder",
       type: { kind: "string" },
-      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative\nto the project within it.",
+      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset retains its path relative\nto the project within it.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.transpiler.assets.ingameFolder"
@@ -1149,7 +1149,7 @@ export class AssetSettings {
     return this[BODY].exclude;
   }
   /**
-  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset retains its path relative
   * to the project within it.
   */
   get ingameFolder(): string {
@@ -3160,7 +3160,7 @@ export class AssetSettingsOverlay {
       name: "ingame_folder",
       property: "ingameFolder",
       type: { kind: "string" },
-      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative\nto the project within it.",
+      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset retains its path relative\nto the project within it.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.transpiler.assets.ingameFolder"
@@ -3180,7 +3180,7 @@ export class AssetSettingsOverlay {
     return this[BODY].exclude;
   }
   /**
-  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset retains its path relative
   * to the project within it.
   */
   get ingameFolder(): string | undefined {

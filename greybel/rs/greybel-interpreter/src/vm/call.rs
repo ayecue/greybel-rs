@@ -314,7 +314,7 @@ impl Vm {
             Some(label) => Box::pin(async move { future.await.with_label(label) }),
             None => future,
         });
-        self.has_pending_native_profile = self.profiler.is_some();
+        self.is_native_profile_active = self.profiler.is_some();
         self.start_profile_wait();
         if self.state == State::Active {
             self.state = State::Await { discard };

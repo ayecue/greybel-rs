@@ -20,7 +20,6 @@ pub struct GenericInstance {
     pub arguments: Vec<TypeId>,
 }
 
-/// A `type` statement as written, with the doc comments above it and its members.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypeDefinition {
     pub name: String,

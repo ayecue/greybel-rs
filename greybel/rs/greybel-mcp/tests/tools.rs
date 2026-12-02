@@ -13,7 +13,7 @@ fn should_report_the_program_version() {
 }
 
 #[test]
-fn should_list_the_game_tools_only_when_allowed() {
+fn should_list_the_game_tools_only_with_game_access() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let mut game_client = Client::connect(ServerOptions {

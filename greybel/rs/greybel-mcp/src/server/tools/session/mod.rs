@@ -46,7 +46,7 @@ enum SessionError {
     #[error("{0}")]
     Session(String),
     #[error(
-        "`stream_port` is for one session; leave it out with `all_entries` to give each a free port."
+        "`stream_port` is for one session; omit it with `all_entries` to give each a free port."
     )]
     StreamPort,
     #[error("The stream can't start: {message}")]
@@ -131,7 +131,7 @@ impl Server {
         }
 
         self.sessions
-            .wait_for_every_session(&ids, SessionWait::resolve_duration(params.wait_seconds))
+            .await_all_sessions(&ids, SessionWait::resolve_duration(params.wait_seconds))
             .await;
 
         let mut result = self.sessions.report(&ids, params.terminal.terminal).await;
@@ -185,7 +185,7 @@ impl Server {
             .resolve_ids(|group| self.sessions.find_member_ids(group))?;
 
         self.sessions
-            .wait_for_sessions(
+            .await_sessions(
                 &ids,
                 params.until_output.as_deref(),
                 SessionWait::resolve_duration(params.wait_seconds),
@@ -293,7 +293,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns a session's terminal as it is now, with `terminal: \"none\"` to leave out its text, with `report`, `screenshot`, `screenshot_path` and `images` as for `run`, and with `frames` images of the frames since the previous call, without letting the program run."
+        description = "Returns a session's terminal as it is now, with `terminal: \"none\"` to omit its text, with `report`, `screenshot`, `screenshot_path` and `images` as for `run`, and with `frames` images of the frames since the previous call, without letting the program run."
     )]
     async fn session_screen(
         &self,

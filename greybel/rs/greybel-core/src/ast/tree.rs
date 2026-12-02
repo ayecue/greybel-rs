@@ -26,7 +26,6 @@ pub struct Ast {
     pub injects: Vec<NodeId>,
     pub native_imports: Vec<NodeId>,
     pub debuggers: Vec<NodeId>,
-    /// Every `#ifenv` directive, including the branches the parser dropped.
     pub env_conditions: Vec<EnvConditionSite>,
     pub expansions: ValueExpansions,
     pub type_syntax: TypeSyntax,
@@ -165,7 +164,7 @@ impl Ast {
 
         loop {
             let mut boundary_child = None;
-            let mut containing_child = None;
+            let mut inner_child = None;
 
             for child in self.nodes.children(current) {
                 let span = self.span(child);
@@ -175,14 +174,14 @@ impl Ast {
                 }
 
                 if offset < span.end {
-                    containing_child = Some(child);
+                    inner_child = Some(child);
                     break;
                 }
 
                 boundary_child.get_or_insert(child);
             }
 
-            if let Some(child) = containing_child.or(boundary_child) {
+            if let Some(child) = inner_child.or(boundary_child) {
                 path.push(child);
                 current = child;
 

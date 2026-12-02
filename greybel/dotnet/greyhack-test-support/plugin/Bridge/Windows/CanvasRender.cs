@@ -5,9 +5,8 @@ using Object = UnityEngine.Object;
 namespace GreyHackTestSupport.Plugin.Bridge.Windows;
 
 /// <summary>
-/// A frame of the game's own UI canvas at one image pixel per UI pixel. A screen overlay canvas draws in no camera and
-/// a batch-mode game has no screen to read, so the canvas draws through a camera into a texture; the texture and the
-/// canvas's scale grow together, so the layout doesn't change. Disposing restores the canvas.
+/// Screen-overlay canvases have no camera and batch-mode games have no screen, so render through a camera into a
+/// texture. Match the texture and canvas scales to preserve layout.
 /// </summary>
 internal sealed class CanvasRender : IDisposable
 {
@@ -66,8 +65,7 @@ internal sealed class CanvasRender : IDisposable
     }
 
     /// <summary>
-    /// The rectangle's texture pixels, from the bottom left as Unity's screen space counts them. A window can sit at
-    /// half pixels, so the size rounds on its own and matches the rectangle's UI size.
+    /// Unity screen space starts at the bottom left. Round sizes independently because windows can sit at half pixels.
     /// </summary>
     public RectInt GetScreenArea(RectTransform rect)
     {

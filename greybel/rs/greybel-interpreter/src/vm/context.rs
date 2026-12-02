@@ -92,7 +92,7 @@ impl Vm {
         loop {
             self.pending_call = None;
             self.finish_profile_wait();
-            if std::mem::take(&mut self.has_pending_native_profile) {
+            if std::mem::take(&mut self.is_native_profile_active) {
                 self.pop_native_profile();
             }
 
@@ -137,7 +137,7 @@ impl Vm {
         context_stack.stack_frame_count += parent.calls.frames.len();
         context_stack.contexts.push(parent);
         self.pending_call = None;
-        self.has_pending_native_profile = false;
+        self.is_native_profile_active = false;
         self.failure = None;
         self.state = State::Active;
         self.push_profile_frame(entry.address, ProfileCodeKind::TopLevel);
@@ -164,7 +164,7 @@ impl Vm {
         let end = (parent.on_child_end)(self, exit);
 
         self.pending_call = Some(end);
-        self.has_pending_native_profile = false;
+        self.is_native_profile_active = false;
         self.state = State::Await {
             discard: parent.discard,
         };

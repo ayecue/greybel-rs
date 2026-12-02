@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using BepInEx;
@@ -19,6 +20,8 @@ namespace GreyHackMessageHook.TerminalExtension
     /// </summary>
     public static class TerminalExtensionHost
     {
+        private const float SizeRequestTimeout = 2f;
+
         private static readonly ConcurrentDictionary<int, TerminalSession> Sessions =
             new ConcurrentDictionary<int, TerminalSession>();
 
@@ -26,7 +29,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public static bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             int pid = print.WindowPid;
-            ReceivedPrint terminalPrint = ReceivedPrint.Read(print);
+            TerminalPrint terminalPrint = TerminalPrint.Read(print);
             if (!Sessions.TryGetValue(pid, out TerminalSession session))
             {
                 if (
@@ -41,7 +44,9 @@ namespace GreyHackMessageHook.TerminalExtension
 
             TerminalOutput output = terminalPrint.GetOutput();
             bool replace = print.ReplaceText;
-            ThreadingHelper.Instance.StartSyncInvoke(() => Show(session, output, replace, pid));
+            ThreadingHelper.Instance.StartSyncInvoke(() =>
+                session.EnqueueShow(Show(session, output, replace, pid))
+            );
             return true;
         }
 
@@ -102,7 +107,7 @@ namespace GreyHackMessageHook.TerminalExtension
             });
         }
 
-        private static void Show(
+        private static IEnumerator Show(
             TerminalSession session,
             TerminalOutput output,
             bool replace,
@@ -121,6 +126,15 @@ namespace GreyHackMessageHook.TerminalExtension
                     session.AddText(segment.Text, replace);
                     replace = false;
                     continue;
+                }
+                if (segment.Command is Command.Size || segment.Command is Command.TextSize)
+                {
+                    float deadline = Time.realtimeSinceStartup + SizeRequestTimeout;
+                    while (session.IsMaximizationPending() && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return null;
+                    }
+                    Canvas.ForceUpdateCanvases();
                 }
                 try
                 {

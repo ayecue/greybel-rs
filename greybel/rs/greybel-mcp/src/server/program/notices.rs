@@ -10,9 +10,6 @@ pub struct NoticeContainer {
     pub line_profile: Option<LineProfileTable>,
     pub breakpoint_resolutions: Vec<BreakpointResolution<'static>>,
     pub layout_times: LayoutTimeList,
-    /// The runtime's messages about the launch, such as uploaded assets.
     pub messages: Vec<String>,
-    /// Messages about a source line, such as a failed breakpoint condition, by file and line; a stop at that line
-    /// shows them.
     pub line_messages: Vec<(String, u32, String)>,
 }

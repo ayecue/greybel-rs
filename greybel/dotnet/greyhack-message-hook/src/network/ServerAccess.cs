@@ -18,7 +18,6 @@ namespace GreyHackMessageHook
             return Util.Networking.IsSinglePlayer() ? GameMode.SinglePlayer : GameMode.Multiplayer;
         }
 
-        /// <summary>Throws <see cref="ModeRefusal"/> unless the player is in single-player.</summary>
         public static void Require()
         {
             switch (ReadMode())

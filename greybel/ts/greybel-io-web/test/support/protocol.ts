@@ -70,7 +70,7 @@ export function createRenderObserver(lines: string[]): {
   return { render, shownPromise };
 }
 
-export class FixtureInputs extends PageRouter {
+export class FixtureInputRouter extends PageRouter {
   override handleReadLine(request: ReadLine): string {
     return request.prompt === 'password: ' && request.echo === Echo.Masked ? messages.line : '';
   }

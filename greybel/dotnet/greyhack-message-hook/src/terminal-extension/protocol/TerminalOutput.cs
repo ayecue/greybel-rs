@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>One part of a terminal update: text to show, or a command to execute.</summary>
     public readonly struct TerminalSegment
     {
         public readonly string Text;
@@ -18,10 +17,6 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
-    /// <summary>
-    /// A terminal update split at its command lines, in order; consecutive text lines stay one segment. Every command
-    /// of a batch gets its own segment, and an encoding failure becomes a text segment with its batch index.
-    /// </summary>
     public sealed class TerminalOutput
     {
         public readonly List<TerminalSegment> Segments = new List<TerminalSegment>();

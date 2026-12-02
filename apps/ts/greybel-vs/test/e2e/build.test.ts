@@ -31,7 +31,7 @@ describe('building and transforming in the builder', function () {
 
   it("should beautify the editor's code", async () => {
     const editor = await editorWith('a=1\nif a==1 then print("one")');
-    const changed = new Promise<void>((resolve) => {
+    const edit = new Promise<void>((resolve) => {
       const listener = vscode.workspace.onDidChangeTextDocument(({ document }) => {
         if (document !== editor.document) return;
         listener.dispose();
@@ -40,7 +40,7 @@ describe('building and transforming in the builder', function () {
     });
 
     await vscode.commands.executeCommand('greybel.beautify.write');
-    await changed;
+    await edit;
 
     assert.strictEqual(editor.document.getText(), 'a = 1\nif a == 1 then print("one")');
   });

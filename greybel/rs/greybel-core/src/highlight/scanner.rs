@@ -1,17 +1,17 @@
-use super::roles::IdentifierRoles;
+use super::roles::IdentifierRoleTable;
 use super::{HighlightKind, HighlightToken};
 use crate::lexer::{AnyToken, TemplateScan};
 use crate::{Lexer, Punct, Span, TokenKind, TokenStream};
 
 pub(super) struct TokenScanner<'a> {
-    roles: &'a IdentifierRoles<'a>,
+    roles: &'a IdentifierRoleTable<'a>,
     library: Option<&'a dyn Fn(&str) -> bool>,
     tokens: Vec<HighlightToken>,
 }
 
 impl<'a> TokenScanner<'a> {
     pub(super) fn new(
-        roles: &'a IdentifierRoles<'a>,
+        roles: &'a IdentifierRoleTable<'a>,
         library: Option<&'a dyn Fn(&str) -> bool>,
     ) -> Self {
         Self {

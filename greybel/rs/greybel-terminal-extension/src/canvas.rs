@@ -3,8 +3,7 @@ use std::sync::Arc;
 
 use crate::{Area, Column, Command, CommandError, DockSide, Line, Rgba, Span, TerminalSize};
 
-/// The canvas entries, images and palette of one terminal, changed by the drawing commands in the order a program prints
-/// them. Drawing goes to each canvas's hidden buffer; `present` makes it the shown one.
+/// Drawing writes to each canvas's back buffer; `present` copies it to the front buffer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CanvasLayer {
     palette: Vec<Rgba>,
@@ -29,14 +28,13 @@ struct SourceImage {
     pixels: Vec<Rgba>,
 }
 
-/// The shown canvas placements at one moment, in id order, cheap to clone and store per frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CanvasScene {
     pub placements: Vec<CanvasPlacement>,
     pub dock: DockSide,
 }
 
-/// The full-width region and the text rectangle left in one terminal window, in UI pixels.
+/// In UI pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasRegion {
     pub y: f32,
@@ -46,7 +44,7 @@ pub struct CanvasRegion {
     pub text_height: f32,
 }
 
-/// A shown canvas: `area` is its position in UI pixels from the region's top left and its size in canvas pixels,
+/// A visible canvas: `area` is its position in UI pixels from the region's top left and its size in canvas pixels,
 /// each drawn as `scale` × `scale` UI pixels.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CanvasPlacement {
@@ -78,7 +76,6 @@ impl Default for CanvasScene {
 }
 
 impl CanvasLayer {
-    /// Bytes of canvas buffers and images one terminal may use.
     pub const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
     pub const PALETTE_LIMIT: usize = 4096;
     pub const SCALE_LIMIT: u32 = 16 * Command::SCALE_UNIT;
@@ -89,7 +86,6 @@ impl CanvasLayer {
         self.entries.is_empty()
     }
 
-    /// Executes a drawing command; other commands change nothing.
     pub fn apply(&mut self, command: &Command) -> Result<(), CommandError> {
         match command {
             Command::Dock { side } => {
@@ -152,7 +148,6 @@ impl CanvasLayer {
         *self = Self::default();
     }
 
-    /// Bytes the canvas buffers and images use, counted against `MEMORY_LIMIT`.
     #[must_use]
     pub fn memory(&self) -> usize {
         self.entries
@@ -498,7 +493,6 @@ impl CanvasLayer {
         i32::try_from(value).unwrap_or(i32::MAX)
     }
 
-    /// The source offset that destination offset `offset` of `target` samples from `source`, nearest neighbour.
     fn scale_offset(offset: u32, source: u32, target: u32) -> i32 {
         let source_offset = u64::from(offset) * u64::from(source) / u64::from(target.max(1));
 
@@ -524,7 +518,6 @@ impl CanvasEntry {
         }
     }
 
-    /// Draws a shaded image pixel; transparent image pixels skip the canvas pixel.
     fn draw(&mut self, x: i32, y: i32, color: Rgba, shade: u8) {
         if color.a == 0 {
             return;
@@ -634,7 +627,6 @@ impl CanvasEntry {
         }
     }
 
-    /// The inclusive major-axis step range whose coordinates are inside `0..limit`.
     fn find_axis_steps(start: i32, step: i32, delta: i64, limit: i64) -> Option<(i64, i64)> {
         let start = i64::from(start);
         let (first, last) = match step.cmp(&0) {
@@ -652,7 +644,6 @@ impl CanvasEntry {
         (first <= last).then_some((first, last))
     }
 
-    /// Narrows a major-axis range to steps whose monotonic minor coordinate is visible.
     fn find_minor_steps(
         mut first: i64,
         mut last: i64,
@@ -686,7 +677,6 @@ impl CanvasEntry {
         (first <= last).then_some((first, last))
     }
 
-    /// The first step in the inclusive range whose monotonic value is at least `target`.
     fn find_minor_step(mut first: i64, last: i64, target: i64, value: &impl Fn(i64) -> i64) -> i64 {
         let mut end = last + 1;
 
@@ -703,7 +693,6 @@ impl CanvasEntry {
         first
     }
 
-    /// Minor advances and error at a major step, from `ceil((step * minor_delta - error) / major_delta)`.
     fn advance_bresenham(
         step: i64,
         major_delta: i64,
@@ -718,7 +707,7 @@ impl CanvasEntry {
         (count, error)
     }
 
-    /// Quotient and remainder of `value * factor / divisor`, with 32 fixed iterations and no overflowing product.
+    /// Avoids overflowing `value * factor`.
     fn divide_product(value: i64, factor: i64, divisor: i64) -> (i64, i64) {
         let mut quotient = 0;
         let mut addend_quotient = value / divisor;
@@ -770,7 +759,6 @@ impl SourceImage {
         Some(self.pixels[y as usize * self.width as usize + x as usize])
     }
 
-    /// Samples the texel at the floor of each coordinate after wrapping it into the image.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -851,8 +839,7 @@ impl CanvasScene {
         }
     }
 
-    /// Draws the docked region over an RGBA terminal image at `pixel_ratio` image pixels per UI pixel, nearest
-    /// neighbour, blending pixels that aren't opaque.
+    /// `pixel_ratio` is image pixels per UI pixel.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use greybel_runtime::protocol::GameLayout;
 
-/// How long Grey Hack's terminal took to draw each output batch of an in-game run.
 #[derive(Default)]
 pub struct LayoutTimeList {
     layouts: Vec<GameLayout>,
@@ -19,7 +18,6 @@ impl LayoutTimeList {
         self.layouts.push(layout);
     }
 
-    /// The median, 90th percentile and longest drawing time, or `None` without measurements.
     pub fn format(&self) -> Option<String> {
         let longest = self
             .layouts

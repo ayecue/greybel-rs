@@ -4,7 +4,6 @@ use meta_utils::Signature;
 use super::{LibraryCatalog, LibraryModule};
 use crate::protocol::{Entry, TypePart};
 
-/// One section of the libraries tab, in the tab's order: each module, the types it declares, then Greybel's classes.
 pub(crate) enum LibraryPage<'a> {
     Module(&'a LibraryModule),
     Type {
@@ -67,7 +66,6 @@ impl LibraryPage<'_> {
         }
     }
 
-    /// The module whose page shows this type.
     pub(crate) fn module(&self) -> Option<&LibraryModule> {
         match self {
             Self::Module(_) => None,
@@ -76,7 +74,6 @@ impl LibraryPage<'_> {
         }
     }
 
-    /// Sorted, as the section lists them.
     pub(crate) fn member_names(&self) -> Vec<String> {
         let mut names: Vec<String> = match self {
             Self::Module(module) => module

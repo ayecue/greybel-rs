@@ -58,19 +58,14 @@ describe('the API reference', () => {
   it('should hide a type whose members all have an excluded tag', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
-    const admin = reference.getSection('admin');
-    const contentsEntry = page.locator('#panel-libraries nav.contents .declared-types > li', {
-      hasText: /^adminComputer/
-    });
+    const general = reference.getSection('general');
 
-    await reference.openLibraries();
-    expect(await admin.isVisible()).toBe(true);
-    await page.locator('.tag-filter button', { hasText: /^greybel$/ }).click();
+    expect(await general.isVisible()).toBe(true);
+    expect(await page.locator('.tag-filter button', { hasText: /^greybel$/ }).count()).toBe(0);
+    await page.locator('.tag-filter button', { hasText: /^function$/ }).click();
 
-    await expect.poll(() => admin.isVisible()).toBe(false);
-    expect(await reference.getSection('adminNetwork').isVisible()).toBe(false);
-    expect(await contentsEntry.isVisible()).toBe(false);
-    expect(await reference.getSection('greybel:canvas').isVisible()).toBe(true);
+    await expect.poll(() => general.isVisible()).toBe(false);
+    expect(await reference.getSection('shell').isVisible()).toBe(true);
   });
 
   it('should scroll to the member a description links to', async () => {
@@ -359,7 +354,7 @@ describe('the API reference', () => {
     expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Guide');
   });
 
-  it('should keep where each tab was scrolled to', async () => {
+  it('should retain where each tab was scrolled to', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
 

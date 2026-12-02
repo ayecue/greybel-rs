@@ -6,7 +6,7 @@ namespace Typecast.Termbase.Tests;
 public class DeclarationTest
 {
     [Fact]
-    public void ShouldReadAStructBackAsItWasWritten()
+    public void ShouldRoundTripStruct()
     {
         var settings = new Settings(
             level: Level.Warning,

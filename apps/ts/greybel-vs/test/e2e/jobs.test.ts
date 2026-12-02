@@ -87,7 +87,7 @@ describe('the job list', () => {
     assert.strictEqual(third, 'third');
   });
 
-  it('should leave a job of another group running', async () => {
+  it('should not cancel a job of another group', async () => {
     const jobs = new JobList(new MemoryState());
     const run = jobs.start({ kind: 'run', title: 'program' });
 
@@ -118,7 +118,7 @@ describe('the job list', () => {
     );
   });
 
-  it('should keep the latest ended jobs across restarts', async () => {
+  it('should retain the latest ended jobs across restarts', async () => {
     const state = new MemoryState();
     const jobs = new JobList(state);
 

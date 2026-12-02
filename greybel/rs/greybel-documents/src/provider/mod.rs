@@ -22,7 +22,6 @@ pub trait AsyncResourceProvider {
 
     fn read(&self, uri: &Uri) -> impl Future<Output = io::Result<Option<String>>>;
 
-    /// Files within `folder` whose path relative to it matches `include` and not `exclude`.
     fn find_files(
         &self,
         folder: &Uri,

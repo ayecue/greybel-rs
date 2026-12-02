@@ -12,7 +12,7 @@ Confirm in the real game what the simulated world can't: the game's own compiler
 ## Workflow
 
 1. **Make sure the game is reachable.** `game_setup_status`: `readinessText` must say the hook connects, and `mcpGameAccessText` must be absent. Otherwise use the `greyhack-assistant` workflow first.
-2. **Test in the simulation first** (`greyscript-qa`): it is faster, repeatable and can't damage a save. Keep the cases you ran there.
+2. **Test in the simulation first** (`greyscript-qa`): it is faster, repeatable and can't damage a save. Reuse the cases you ran there.
 3. **Run the same cases in the game** with `run` and `in_game: true`, with the same `params` and `input`, and compare the terminal text of both runs.
 4. **Compare** the results case by case. For each difference, find the smallest program that shows it and run it both ways; the cause is usually an API detail the simulation models differently, a permission, or state of the save (files, users, network).
 5. **Debug a difference in the game** with `run`, `breakpoints` and `in_game: true`, or a session of kind `debug` with `in_game: true` to stop, step and evaluate in the game's own interpreter. A `repl` session evaluates calls in persistent state. Sessions also respond to the game's prompts one at a time.

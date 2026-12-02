@@ -229,7 +229,7 @@ impl Drop for Game {
 /// A working copy of the game, locked so concurrent test processes take different copies.
 struct GameCopy {
     folder: PathBuf,
-    #[expect(dead_code, reason = "held open to keep the copy locked")]
+    #[expect(dead_code, reason = "retains the copy's file lock")]
     lock: File,
 }
 
@@ -401,7 +401,6 @@ impl Tool {
         })
     }
 
-    /// Hashes the paths and contents of the files below `folder`, in name order.
     fn hash_folder(folder: &Path) -> u64 {
         let mut hasher = DefaultHasher::new();
         let mut entries: Vec<_> = std::fs::read_dir(folder)

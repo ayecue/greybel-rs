@@ -5,7 +5,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { MANIFEST_PATH } from '../project/content.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
 import type { PathResolver } from '../project/paths.js';
@@ -16,7 +16,7 @@ import { SemanticTokenHighlighter } from './semantic-tokens.js';
 import { editorHighlightStyle, editorTheme } from './theme.js';
 
 export interface ProjectEditorOptions {
-  readonly files: ProjectFiles;
+  readonly files: ProjectFileManager;
   readonly client: LSPClient;
   readonly manifestLanguageSupport: ManifestLanguageSupport;
   readonly onBreakpointsChange: (path: string, lines: number[]) => void;
@@ -28,7 +28,6 @@ export interface SourcePosition {
   readonly line: number;
 }
 
-/** Modules Greybel ships, such as `greybel:util`, open read-only in tabs named by their URI. */
 const LIBRARY_SCHEME = 'greybel:';
 
 export class ProjectEditor implements FileDisplay {
@@ -102,7 +101,6 @@ export class ProjectEditor implements FileDisplay {
     this.view.focus();
   }
 
-  /** Shows a project file or a module Greybel ships that the language server points to. */
   async display(uri: string): Promise<EditorView | null> {
     if (uri.startsWith(LIBRARY_SCHEME) && !this.#libraryModules.has(uri)) {
       const source = await this.#options.client.request<{ uri: string }, string | null>('custom/library-module', {
@@ -203,7 +201,7 @@ export class ProjectEditor implements FileDisplay {
     return undefined;
   }
 
-  /** One-based lines keyed by file URI. */
+  /** One-based lines. */
   getBreakpoints(): Map<string, number[]> {
     const states = new Map(this.#states);
 

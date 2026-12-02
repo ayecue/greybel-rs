@@ -199,10 +199,10 @@ fn should_attach_a_game_image_to_the_latest_frame_and_show_only_frames_with_imag
     assert_eq!(
         log.describe_image_coverage().as_deref(),
         Some(
-            "Grey Hack drew images of 1 of 5 frames: it draws once per game frame, and the program printed 4 frames \
-             while Grey Hack was still drawing the previous one, so it showed only the later frame. Large frames \
-             lengthen Grey Hack's drawing. Frame times and output cover every frame; images show only frames with \
-             one."
+            "Grey Hack's screenshots cover 1 of 5 frames, which is not a frame rate: the terminal draws once per game \
+             frame, and the program printed 4 frames while it was still drawing the previous one, so only the later \
+             frame was drawn and captured. Large frames lengthen Grey Hack's drawing. Frame times and output cover \
+             every frame."
         )
     );
     assert_eq!(log.list_images_from(1).len(), 1);

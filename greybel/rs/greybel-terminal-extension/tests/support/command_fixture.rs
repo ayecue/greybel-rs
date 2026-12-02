@@ -4,9 +4,6 @@ use serde_json::Value;
 use typecast_core::{Codec, Decode};
 use typecast_json::Json;
 
-/// `fixtures/commands.json`, shared with the message hook's tests: command batches and responses in their JSON form
-/// with the line each is written as, invalid lines with the number of commands read before their error and its
-/// message, and lines that aren't command lines. `UPDATE_FIXTURES=1` writes the lines and messages.
 pub struct CommandFixture {
     value: Value,
     is_stale: bool,
@@ -41,7 +38,7 @@ impl CommandFixture {
             .expect("invalid lines")
     }
 
-    pub fn not_lines(&self) -> Vec<&str> {
+    pub fn non_command_lines(&self) -> Vec<&str> {
         self.value["not_lines"]
             .as_array()
             .expect("other lines")
@@ -50,7 +47,6 @@ impl CommandFixture {
             .collect()
     }
 
-    /// `ESC ] gb ;`, the case's `text` or its `units` as termbase characters, then BEL.
     pub fn create_invalid_line(case: &Value) -> String {
         let body = case["text"].as_str().map_or_else(
             || {
@@ -72,7 +68,6 @@ impl CommandFixture {
         format!("\u{1b}]gb;{body}\u{7}")
     }
 
-    /// Sets `field` of each case of `section`, such as the `line` a batch is written as.
     pub fn set_values(&mut self, section: &str, field: &str, values: Vec<Value>) {
         for (case, value) in self.value[section]
             .as_array_mut()

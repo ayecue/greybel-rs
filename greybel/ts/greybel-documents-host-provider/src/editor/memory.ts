@@ -14,7 +14,6 @@ export class MemoryEditor extends EditorRouter {
     return this.files.get(request.uri) ?? null;
   }
 
-  /** Patterns match paths relative to `request.folder`, or to the memory root without one. */
   override handleFindFiles(request: FindFiles): string[] {
     const matchesInclude = picomatch(request.include);
     const matchesExclude = request.exclude == null ? () => false : picomatch(request.exclude);

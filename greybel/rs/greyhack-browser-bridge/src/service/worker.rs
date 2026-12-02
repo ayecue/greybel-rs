@@ -36,7 +36,6 @@ pub struct Worker {
 impl Worker {
     const FRAME_DURATION: Duration = Duration::from_micros(1_000_000 / 60);
 
-    /// Sets up Ultralight's platform and creates the renderer.
     pub fn create(
         ultralight: &'static Ultralight,
         folder: std::path::PathBuf,
@@ -98,7 +97,6 @@ impl Worker {
         !self.renderer.is_null()
     }
 
-    /// Runs commands, and renders at 60 frames per second while there are views, until the sender is gone.
     pub fn run(mut self, commands: &Receiver<Command>) {
         let mut next_frame = Instant::now();
 
@@ -174,11 +172,11 @@ impl Worker {
                 virtual_key_code,
                 modifiers,
             } => self.fire_key(view, action, virtual_key_code, modifiers),
-            Command::Focus { view, focused } => {
+            Command::Focus { view, focus } => {
                 if let Some(page) = self.pages.get(&view) {
                     // SAFETY: the view is alive.
                     unsafe {
-                        if focused {
+                        if focus {
                             (functions.view_focus)(page.view);
                         } else {
                             (functions.view_unfocus)(page.view);

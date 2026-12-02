@@ -160,10 +160,10 @@ fn should_use_lookbehind_captures_in_backreferences() {
         ("aXbX", "(?<=a[^X]*)X", "aQbX"),
     ];
 
-    for (input, pattern, expected) in cases {
+    for (input, pattern, expectation) in cases {
         assert_eq!(
             engine.replace(input, pattern, "Q", NONE),
-            Ok(expected.to_owned())
+            Ok(expectation.to_owned())
         );
     }
 }

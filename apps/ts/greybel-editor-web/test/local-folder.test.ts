@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LocalFolder } from '../src/files/local-folder.js';
 import type { FolderStore } from '../src/files/folder-store.js';
-import { ProjectFiles } from '../src/project-files.js';
+import { ProjectFileManager } from '../src/project-file-manager.js';
 import { PathResolver } from '../src/project/paths.js';
 
 class SourceFileHandle {
@@ -61,7 +61,7 @@ describe('local folder changes', () => {
       store,
       paths
     );
-    const project = new ProjectFiles(await folder.read(), paths);
+    const project = new ProjectFileManager(await folder.read(), paths);
 
     library.rewrite('print("first")');
 

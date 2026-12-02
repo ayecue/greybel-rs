@@ -28,7 +28,6 @@ pub enum LoadError {
 
 macro_rules! functions {
     ($($name:ident = $symbol:literal: fn($($argument:ty),*) $(-> $output:ty)?;)*) => {
-        /// The functions of Ultralight's and JavaScriptCore's C APIs the bridge calls.
         #[allow(non_snake_case)]
         pub struct Functions {
             $(pub $name: unsafe extern "C" fn($($argument),*) $(-> $output)?,)*
@@ -170,7 +169,6 @@ pub struct Ultralight {
 }
 
 impl Ultralight {
-    /// Loads Ultralight from `folder`, or returns the instance already loaded from it.
     pub fn load(folder: &Path) -> Result<&'static Self, LoadError> {
         if let Some(ultralight) = ULTRALIGHT.get() {
             return if ultralight.folder == folder {
@@ -198,7 +196,6 @@ impl Ultralight {
         }))
     }
 
-    /// The instance [`Ultralight::load`] loaded.
     pub fn get() -> Option<&'static Self> {
         ULTRALIGHT.get()
     }

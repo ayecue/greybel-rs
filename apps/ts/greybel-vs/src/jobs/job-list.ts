@@ -16,7 +16,6 @@ import {
 export interface JobOptions {
   readonly kind: JobKind;
   readonly title: string;
-  /** A job of the same group cancels the running one and starts once it has ended. */
   readonly group?: string;
   readonly notification?: boolean;
   readonly details?: readonly JobDetail[];
@@ -64,7 +63,6 @@ export class JobList implements vscode.Disposable {
     return [...[...this.#activeJobs.values()].map((job) => job.record).reverse(), ...this.#history];
   }
 
-  /** Rejects with `JobReplacement` when a newer job of its group replaces it. */
   async run<T>(options: JobOptions, runTask: (control: JobControl) => Promise<T>): Promise<T> {
     const job = this.#add(options);
     const control: JobControl = {

@@ -19,6 +19,7 @@ greybel-documents.workspace = true
 greybel-documents-memory-provider.workspace = true
 greybel-library.workspace = true
 greybel-type-analyzer.workspace = true
+indexmap.workspace = true
 greyscript-meta.workspace = true
 meta-utils.workspace = true
 pulldown-cmark.workspace = true

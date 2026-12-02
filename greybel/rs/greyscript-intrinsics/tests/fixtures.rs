@@ -9,8 +9,8 @@ use greyhack_world_operations::WorldServer;
 
 use crate::support::create_world_options;
 use crate::support::scripts::{
-    CHANGES, CHECKS, ERRORS, GAME_ERRORS, capture_output, report_errors, run_generated,
-    run_on_host, run_opened,
+    CHANGES, CHECKS, ERRORS, GAME_ERRORS, capture_output, report_errors, run_from_database,
+    run_in_new_world, run_on_host,
 };
 
 #[test]
@@ -50,7 +50,7 @@ fn should_print_nothing_while_changing_the_world() {
     block_on(async {
         let options = create_world_options(9, 2);
         let database = Database::open_in_memory().await.expect("database");
-        let output = run_generated(&options, &database, CHANGES);
+        let output = run_in_new_world(&options, &database, CHANGES);
 
         assert_eq!(output, String::new());
     });
@@ -62,9 +62,9 @@ fn should_continue_the_saved_world_in_a_fresh_interpreter() {
         let options = create_world_options(9, 2);
         let database = Database::open_in_memory().await.expect("database");
 
-        run_generated(&options, &database, CHANGES);
+        run_in_new_world(&options, &database, CHANGES);
 
-        let output = run_opened(&database, CHECKS);
+        let output = run_from_database(&database, CHECKS);
 
         assert_eq!(output, "1\n1\n4");
     });
@@ -76,10 +76,10 @@ fn should_not_see_the_saved_changes_in_a_fresh_world() {
         let options = create_world_options(9, 2);
         let database = Database::open_in_memory().await.expect("database");
 
-        run_generated(&options, &database, CHANGES);
-        run_opened(&database, CHECKS);
+        run_in_new_world(&options, &database, CHANGES);
+        run_from_database(&database, CHECKS);
 
-        let output = run_generated(
+        let output = run_in_new_world(
             &options,
             &database,
             r#"
@@ -98,7 +98,7 @@ fn should_print_success_of_an_admin_snapshot() {
     block_on(async {
         let options = create_world_options(4, 2);
         let database = Database::open_in_memory().await.expect("database");
-        let output = run_generated(
+        let output = run_in_new_world(
             &options,
             &database,
             "print __get_internal_greybel().snapshot",

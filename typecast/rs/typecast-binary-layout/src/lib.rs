@@ -37,7 +37,6 @@ impl<'s> BinaryLayout<'s> {
         Self::at_revision(schema, additions, 0).expect("revision 0 is supported")
     }
 
-    /// With binary's flag bytes.
     pub fn at_revision(
         schema: &'s Schema,
         additions: &'s AdditionTable,
@@ -46,7 +45,6 @@ impl<'s> BinaryLayout<'s> {
         Self::with_flag_width(schema, additions, revision, FlagWidth::BYTE)
     }
 
-    /// With flag units of `flag_width` bits, such as termbase's 15-bit units.
     pub fn with_flag_width(
         schema: &'s Schema,
         additions: &'s AdditionTable,

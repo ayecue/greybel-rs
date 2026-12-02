@@ -9,7 +9,6 @@ use zune_jpeg::JpegDecoder;
 use crate::ColorComparison;
 use crate::placement::Placement;
 
-/// A reference picture and a terminal image, compared side by side or as a difference image.
 pub struct ImageComparison<'a> {
     reference: &'a RgbaImage,
     image: &'a RgbaImage,
@@ -31,7 +30,6 @@ impl<'a> ImageComparison<'a> {
         Self { reference, image }
     }
 
-    /// Reads a PNG or JPEG file.
     pub fn read_image(path: &Path) -> Result<RgbaImage, String> {
         let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
 
@@ -55,7 +53,6 @@ impl<'a> ImageComparison<'a> {
         })
     }
 
-    /// The reference on the left and the image on the right, both at the image's height.
     #[must_use]
     pub fn compose_side_by_side(&self) -> RgbaImage {
         let height = self.image.height.max(1);
@@ -90,7 +87,6 @@ impl<'a> ImageComparison<'a> {
         sheet
     }
 
-    /// The reference resampled to the image's size; each pixel shows the channel difference, amplified.
     #[must_use]
     pub fn compose_difference(&self) -> ImageDifference {
         let (width, height) = (self.image.width, self.image.height);
@@ -136,8 +132,6 @@ impl<'a> ImageComparison<'a> {
         }
     }
 
-    /// Mean colors per tile and the overlap of the color distributions, with the reference resampled to the image's
-    /// size.
     #[must_use]
     pub fn compare_colors(&self) -> ColorComparison {
         ColorComparison::new(&self.resample_reference(), self.image)

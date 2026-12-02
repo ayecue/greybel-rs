@@ -4,7 +4,6 @@ use typedef_schema::{NumberKind, TypeShape};
 use crate::code::GreyScriptCode;
 use crate::codec::{GreyScriptCodec, UnsupportedItem};
 
-/// Where a decoder puts a value it reads: a key of a map, or the end of a list.
 enum Target<'t> {
     Key { map: &'t str, key: &'t str },
     Push(&'t str),
@@ -20,8 +19,6 @@ impl Target<'_> {
 }
 
 impl<'a> GreyScriptCodec<'a> {
-    /// `decode_<union>(text)`: a map with `kind`, the variant's `snake_case` name, and its fields, or null when `text`
-    /// isn't exactly one value.
     pub(crate) fn write_decoder(
         &self,
         code: &mut GreyScriptCode,

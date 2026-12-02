@@ -85,7 +85,6 @@ impl Project {
         Ok(project)
     }
 
-    /// The project of a manifest already read at `location`, reading the variable files it names with `read`.
     #[must_use]
     pub fn from_manifest(
         location: &Uri,

@@ -39,7 +39,7 @@ fn should_generate_the_binary_codec_of_the_fixture() {
 }
 
 #[test]
-fn should_generate_the_binary_codec_of_a_schema_importing_another_at_other_minors() {
+fn should_generate_the_binary_codec_of_a_schema_with_cross_minor_imports() {
     let fixtures = Path::new(env!("TYPEDEF")).join("fixtures");
     let mut library = SchemaLibrary::new([fixtures.clone()]);
     let namespaces = CsNamespaceTable::new([("ruler", "Typecast.Binary.Tests.RulerSchema")]);

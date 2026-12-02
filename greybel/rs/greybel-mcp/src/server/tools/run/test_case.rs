@@ -2,11 +2,14 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::Exit;
+use greyhack_terminal_text::{ImageTransform, OverlapExemption};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::server::program::Outcome;
-use crate::server::request::{KeyClock, KeyInput, OptionalText, TerminalDetail};
+use crate::server::program::{ImageComparisonRequest, Outcome, TerminalInspection};
+use crate::server::request::{
+    ComparisonDetail, ImageDetail, KeyClock, KeyInput, OptionalText, TerminalDetail,
+};
 
 /// One run of `run_tests` and what its terminal and exit must be.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -16,7 +19,8 @@ pub struct TestCase {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub name: Option<String>,
     /// The GreyScript file this case runs instead of the request's program, so one cases file can test several
-    /// programs; the `greybel.json` in its folder or above applies.
+    /// programs; the `greybel.json` in its folder or above applies. Relative to the cases file for a case of
+    /// `cases_path`, else to the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// Program `params`; defaults to the project values.
@@ -41,11 +45,70 @@ pub struct TestCase {
     /// Texts the terminal must not contain at exit.
     #[serde(default)]
     pub excludes: Vec<String>,
+    /// Numbers the terminal must show within a range, each the number after a text, such as
+    /// `{"after": "walked ", "min": 32}` for a terminal ending with `walked 40.5`.
+    #[serde(default)]
+    pub numbers: Vec<NumberCheck>,
     /// How the program must end: `completion` (default), `crash`, or `any`.
     #[serde(default)]
     pub expected_exit: ExitExpectation,
     /// This case's terminal text in the results, overriding the request's `terminal`: `full`, `text` or `none`.
     pub terminal: Option<TerminalDetail>,
+    /// Saves the terminal at exit as a PNG file, drawn by Grey Hack in an in-game run, so the cases of one call
+    /// can capture several views, such as one camera position per case's `params`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub screenshot_path: Option<String>,
+    /// A PNG or JPEG picture to compare with the terminal at exit; the result lists how close they are.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub compare_image: Option<String>,
+    /// With `compare_image`: where to save the picture beside the screenshot as a PNG file.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub compare_path: Option<String>,
+}
+
+/// A number in the terminal at exit and the range it must be in.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NumberCheck {
+    /// The text right before the number; its last occurrence in the terminal counts.
+    pub after: String,
+    /// Smallest value allowed, inclusive.
+    pub min: Option<f64>,
+    /// Largest value allowed, inclusive.
+    pub max: Option<f64>,
+}
+
+impl NumberCheck {
+    fn find_problem(&self, screen: &str) -> Option<String> {
+        let Some(start) = screen.rfind(self.after.as_str()) else {
+            return Some(format!("The terminal doesn't contain {:?}.", self.after));
+        };
+        let tail = &screen[start + self.after.len()..];
+        let length = tail
+            .char_indices()
+            .take_while(|&(index, character)| {
+                character.is_ascii_digit() || character == '.' || (index == 0 && character == '-')
+            })
+            .count();
+        let Ok(value) = tail[..length].parse::<f64>() else {
+            return Some(format!(
+                "The terminal has no number after {:?}.",
+                self.after
+            ));
+        };
+
+        match (self.min, self.max) {
+            (Some(min), _) if value < min => Some(format!(
+                "The number after {:?} is {value}, below the minimum {min}.",
+                self.after
+            )),
+            (_, Some(max)) if value > max => Some(format!(
+                "The number after {:?} is {value}, above the maximum {max}.",
+                self.after
+            )),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
@@ -60,8 +123,17 @@ pub enum ExitExpectation {
 pub struct CaseResult {
     label: String,
     problems: Vec<String>,
+    capture: String,
     screen: String,
     terminal: Option<TerminalDetail>,
+}
+
+impl CaseResult {
+    pub fn with_capture(mut self, capture: String) -> Self {
+        self.capture = capture;
+
+        self
+    }
 }
 
 #[derive(Deserialize)]
@@ -79,12 +151,33 @@ impl TestCase {
         let value: serde_json::Value =
             serde_json::from_str(&text).map_err(|error| error.to_string())?;
 
-        if value.is_array() {
+        let mut cases: Vec<Self> = if value.is_array() {
             serde_json::from_value(value)
         } else {
             serde_json::from_value::<CaseFile>(value).map(|file| file.cases)
         }
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+        let folder = std::path::Path::new(path)
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new(""));
+
+        for case in &mut cases {
+            for path in [
+                &mut case.path,
+                &mut case.screenshot_path,
+                &mut case.compare_image,
+                &mut case.compare_path,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if std::path::Path::new(path.as_str()).is_relative() {
+                    *path = folder.join(&*path).display().to_string();
+                }
+            }
+        }
+
+        Ok(cases)
     }
 
     pub fn check(&self, index: usize, outcome: &Outcome, timeout: Duration) -> CaseResult {
@@ -93,14 +186,14 @@ impl TestCase {
             None => (index + 1).to_string(),
         };
         let mut problems = Vec::new();
-        let is_exit_expected = matches!(
+        let exit_matches = matches!(
             (self.expected_exit, &outcome.exit),
             (ExitExpectation::Any, Ok(_))
                 | (ExitExpectation::Completion, Ok(Exit::Completion))
                 | (ExitExpectation::Crash, Ok(Exit::Crash { .. }))
         );
 
-        if !is_exit_expected {
+        if !exit_matches {
             problems.push(match outcome.format_summary(timeout) {
                 Ok(summary) => summary,
                 Err(failure) => format!("The program didn't start: {failure}"),
@@ -123,12 +216,51 @@ impl TestCase {
             }
         }
 
+        problems.extend(
+            self.numbers
+                .iter()
+                .filter_map(|check| check.find_problem(&outcome.screen)),
+        );
+
         CaseResult {
             label,
             problems,
+            capture: String::new(),
             screen: outcome.screen.clone(),
             terminal: self.terminal,
         }
+    }
+
+    /// The screenshot and comparison the case requests, if any.
+    pub fn create_inspection(&self) -> Option<TerminalInspection> {
+        if self.screenshot_path.is_none() && self.compare_image.is_none() {
+            return None;
+        }
+
+        let (width, height) = TerminalInspection::compute_window_size(None, None);
+
+        Some(TerminalInspection {
+            terminal: TerminalDetail::None,
+            report: None,
+            screenshot: true,
+            screenshot_path: self.screenshot_path.clone().map(Into::into),
+            text_path: None,
+            images: ImageDetail::Files,
+            image_transform: ImageTransform::new(None, 1.0),
+            comparison: self
+                .compare_image
+                .clone()
+                .map(|path| ImageComparisonRequest {
+                    path: path.into(),
+                    detail: ComparisonDetail::default(),
+                    region: None,
+                    output_path: self.compare_path.clone().map(Into::into),
+                }),
+            overlap_exemption: OverlapExemption::default(),
+            overlap_glyphs: Vec::new(),
+            width,
+            height,
+        })
     }
 
     pub fn format_summary(
@@ -156,6 +288,14 @@ impl TestCase {
                 let _ = write!(text, "\n  {}", problem.replace('\n', "\n  "));
             }
 
+            for line in result
+                .capture
+                .lines()
+                .filter(|line| !line.is_empty() && *line != "Notes:")
+            {
+                let _ = write!(text, "\n  {line}");
+            }
+
             if !is_pass || terminal_on_pass {
                 text.push_str(&Self::format_screen(
                     &result.screen,
@@ -172,20 +312,20 @@ impl TestCase {
             return String::new();
         };
         let lines: Vec<&str> = screen.lines().collect();
-        let omitted_lines = lines.len().saturating_sub(Self::SCREEN_LINE_LIMIT);
-        let tail = lines[omitted_lines..].join("\n");
-        let omitted_characters = tail.chars().count().saturating_sub(Self::SCREEN_LIMIT);
-        let screen: String = tail.chars().skip(omitted_characters).collect();
+        let excess_lines = lines.len().saturating_sub(Self::SCREEN_LINE_LIMIT);
+        let tail = lines[excess_lines..].join("\n");
+        let excess_characters = tail.chars().count().saturating_sub(Self::SCREEN_LIMIT);
+        let screen: String = tail.chars().skip(excess_characters).collect();
         let mut text = "\n  Terminal:".to_owned();
 
-        if omitted_lines > 0 {
-            let _ = write!(text, "\n  ... {omitted_lines} earlier lines omitted");
+        if excess_lines > 0 {
+            let _ = write!(text, "\n  ... {excess_lines} earlier lines omitted");
         }
 
-        if omitted_characters > 0 {
+        if excess_characters > 0 {
             let _ = write!(
                 text,
-                "\n  ... {omitted_characters} earlier characters omitted"
+                "\n  ... {excess_characters} earlier characters omitted"
             );
         }
 

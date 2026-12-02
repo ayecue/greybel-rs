@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// A local server that records every connection and the first line of what each sends, and answers 404.
+/// A local server that records every connection and the first line of each request, and responds with 404.
 pub struct RequestCounter {
     pub address: String,
     connections: Arc<AtomicUsize>,

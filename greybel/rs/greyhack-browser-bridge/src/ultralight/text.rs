@@ -3,7 +3,7 @@ use std::ffi::c_char;
 use super::library::Functions;
 use super::types::UlString;
 
-/// A `ULString` the bridge created and destroys when dropped.
+/// A `ULString` the bridge owns and destroys on drop.
 pub struct OwnedString<'a> {
     functions: &'a Functions,
     pub handle: UlString,

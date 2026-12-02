@@ -9,7 +9,6 @@ pub fn decode<T: Decode<Termbase>>(text: &str) -> Result<T, Error> {
     Termbase::from_bytes(text.as_bytes())
 }
 
-/// The text of these unit values.
 pub fn create_text(units: &[u16]) -> String {
     units.iter().map(|unit| Unit::to_char(*unit)).collect()
 }

@@ -10,7 +10,6 @@ use crate::service::{
     Service, StartError,
 };
 
-/// The event whose text the plugin reads.
 static CURRENT_EVENT: Mutex<Option<Event>> = Mutex::new(None);
 
 /// # Safety
@@ -32,7 +31,7 @@ fn send(command: Command) {
     let _ = Service::send(command);
 }
 
-/// Loads Ultralight's libraries from `folder`, the plugin folder with them and `resources/`, and starts rendering.
+/// `folder` is the plugin folder with Ultralight's libraries and `resources/`.
 ///
 /// # Safety
 /// `folder` points to `folder_length` bytes.
@@ -63,7 +62,7 @@ pub unsafe extern "C" fn greyhack_browser_start(
     }
 }
 
-/// Destroys every view and pauses rendering; Ultralight's renderer remains for a later start.
+/// Ultralight's renderer stays loaded for a later start.
 #[unsafe(no_mangle)]
 pub extern "C" fn greyhack_browser_stop() {
     Service::stop();
@@ -159,7 +158,7 @@ pub unsafe extern "C" fn greyhack_browser_view_load_html(
     }
 }
 
-/// Runs `script` in the page once its DOM is ready.
+/// Runs once the page's DOM is ready.
 ///
 /// # Safety
 /// `script` points to `script_length` bytes.
@@ -275,8 +274,8 @@ pub extern "C" fn greyhack_browser_view_key_event(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn greyhack_browser_view_set_focus(view: u32, focused: bool) {
-    send(Command::Focus { view, focused });
+pub extern "C" fn greyhack_browser_view_set_focus(view: u32, focus: bool) {
+    send(Command::Focus { view, focus });
 }
 
 /// Copies the view's newest frame into `destination`, an image of `width` by `height` pixels in [`BrowserFrame`]'s

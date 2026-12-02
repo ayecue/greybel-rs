@@ -5,7 +5,6 @@ use crate::protocol::{Launch, LaunchFailure};
 use crate::uri::EditorUri as _;
 
 impl Launch<'_> {
-    /// The launch's assets, read through `provider` within its root folder; `None` when it has none.
     pub(crate) async fn collect_assets(
         &self,
         provider: &impl AsyncResourceProvider,

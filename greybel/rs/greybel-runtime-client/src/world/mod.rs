@@ -135,7 +135,7 @@ impl fmt::Display for WorldSize {
 #[derive(Clone, Debug)]
 pub struct WorldDescription {
     pub entry: WorldListEntry,
-    pub is_running: bool,
+    pub is_active: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -239,11 +239,11 @@ impl WorldService {
             .into_iter()
             .map(|entry| {
                 let key = self.format_service_key(&entry.seed);
-                let is_running = tasks
+                let is_active = tasks
                     .iter()
                     .any(|task| task.service.as_deref() == Some(&key) && task.end.is_none());
 
-                WorldDescription { entry, is_running }
+                WorldDescription { entry, is_active }
             })
             .collect())
     }
@@ -257,17 +257,17 @@ impl WorldService {
             .map_err(|failure| WorldServiceFailure::Administration {
                 message: failure.to_string(),
             })?;
-        let is_running = tasks
+        let is_active = tasks
             .iter()
             .any(|task| task.service.as_deref() == Some(&key) && task.end.is_none());
 
-        if is_running && !stop {
+        if is_active && !stop {
             return Err(WorldServiceFailure::WorldServerActive {
                 seed: seed.to_owned(),
             });
         }
 
-        if is_running {
+        if is_active {
             client.stop_service(&key).await.map_err(|failure| {
                 WorldServiceFailure::Administration {
                     message: failure.to_string(),

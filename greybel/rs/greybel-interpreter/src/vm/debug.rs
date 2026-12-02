@@ -10,7 +10,7 @@ use crate::value::Value;
 #[derive(Debug, Default)]
 pub struct DebugControl {
     breakpoints: RefCell<FxHashMap<Rc<str>, FxHashSet<u32>>>,
-    is_pause_requested: Cell<bool>,
+    pause_request: Cell<bool>,
     stop_depth: Cell<Option<usize>>,
     stop_reason: Cell<StopReason>,
 }
@@ -47,12 +47,12 @@ impl DebugControl {
     }
 
     pub fn pause(&self) {
-        self.is_pause_requested.set(true);
+        self.pause_request.set(true);
         self.stop_depth.set(Some(usize::MAX));
     }
 
     pub fn step(&self, mode: StepMode, depth: usize) {
-        self.is_pause_requested.set(false);
+        self.pause_request.set(false);
         self.stop_depth.set(Some(match mode {
             StepMode::Into => usize::MAX,
             StepMode::Over => depth,
@@ -61,7 +61,7 @@ impl DebugControl {
     }
 
     pub fn resume(&self) {
-        self.is_pause_requested.set(false);
+        self.pause_request.set(false);
         self.stop_depth.set(None);
     }
 
@@ -71,14 +71,14 @@ impl DebugControl {
     }
 
     fn check_pause(&self) -> bool {
-        let is_pause_requested = self.is_pause_requested.replace(false);
+        let pause_request = self.pause_request.replace(false);
 
-        if is_pause_requested {
+        if pause_request {
             self.stop_depth.set(None);
             self.stop_reason.set(StopReason::Step);
         }
 
-        is_pause_requested
+        pause_request
     }
 
     fn check_stop(&self, depth: usize, location: impl FnOnce() -> Option<Location>) -> bool {
@@ -87,7 +87,7 @@ impl DebugControl {
             .get()
             .is_some_and(|stop_depth| depth <= stop_depth)
         {
-            self.is_pause_requested.set(false);
+            self.pause_request.set(false);
             self.stop_depth.set(None);
             self.stop_reason.set(StopReason::Step);
 

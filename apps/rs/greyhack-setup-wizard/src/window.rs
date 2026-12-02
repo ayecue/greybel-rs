@@ -551,7 +551,7 @@ impl SetupWindow {
                     && Self::show_option(
                         ui,
                         self.bepinex == BepInExChoice::Retain,
-                        "Keep the installed BepInEx",
+                        "Retain the installed BepInEx",
                         |_| {},
                     )
                     .clicked()
@@ -641,7 +641,7 @@ impl SetupWindow {
                     && Self::show_option(
                         ui,
                         self.hook == HookChoice::Retain,
-                        "Keep the installed message hook",
+                        "Retain the installed message hook",
                         |_| {},
                     )
                     .clicked()

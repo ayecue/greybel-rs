@@ -14,12 +14,11 @@ import type { TerminalPage } from '../../../src/runtime/terminal-page';
 import { RUNS_WEB_ASSEMBLY } from './programs';
 import { extensionUnderTest } from './webview';
 
-/** A seed for the world service, so programs can run; the terminal tests don't depend on its content. */
 const SEED = 'terminal-test';
 
 export class RecordedTerminal {
   readonly page: TerminalPage;
-  readonly written: string[] = [];
+  readonly output: string[] = [];
   readonly #connection: RuntimeConnection;
   readonly #programs: ProgramSuite;
 
@@ -27,7 +26,7 @@ export class RecordedTerminal {
     this.#programs = programs;
     this.#connection = new RuntimeConnection(peer, new (class extends EditorRouter {})(), { show: () => undefined });
     this.page = this.#connection.page;
-    this.page.terminal.outputEmitter.event((data) => this.written.push(data));
+    this.page.terminal.outputEmitter.event((data) => this.output.push(data));
   }
 
   static async start(): Promise<RecordedTerminal> {
@@ -56,8 +55,8 @@ export class RecordedTerminal {
     return new NativeProgramSuite(extensionUri, GreybelProgram.createForExtension(extensionUri));
   }
 
-  async sent(data: string): Promise<void> {
-    while (!this.written.join('').includes(data)) await new Promise((resolve) => setTimeout(resolve, 50));
+  async awaitOutput(data: string): Promise<void> {
+    while (!this.output.join('').includes(data)) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
   async run(program: vscode.Uri): Promise<Exit> {
@@ -70,13 +69,12 @@ export class RecordedTerminal {
     return this.#connection.runtime.send(project.createLaunch(URI.from(program), project.createEnvironment()));
   }
 
-  /** Types into VS Code's terminal and returns once the terminal handed all of it to the page. */
   type(text: string): Promise<void> {
     return new Promise((resolve) => {
-      let received = '';
-      const listener = this.page.terminal.onInput((input) => {
-        received += input;
-        if (received.length < text.length) return;
+      let input = '';
+      const listener = this.page.terminal.onInput((chunk) => {
+        input += chunk;
+        if (input.length < text.length) return;
         listener.dispose();
         resolve();
       });

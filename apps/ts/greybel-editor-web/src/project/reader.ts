@@ -2,23 +2,18 @@ import type { LSPClient } from '@codemirror/lsp-client';
 import { LanguageServerSection, LanguageServerSettings, Manifest, Project } from 'greybel-project';
 import { URI } from 'vscode-uri';
 
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { MANIFEST_PATH } from './content.js';
 import type { ProjectEvent } from './event.js';
 import { ManifestProblem } from './manifest-problem.js';
 
 const DELAY = 300;
 
-/**
- * `currentProject` is the last valid project while `greybel.json` has an error. A `greybel.json` or non-script file
- * change, possibly of an `#envar` file, clears the cached projects.
- */
 export class ProjectReader {
-  /** Resolves after the first read, valid or not. */
   readonly firstRead: Promise<void>;
 
   readonly #client: LSPClient;
-  readonly #files: ProjectFiles;
+  readonly #files: ProjectFileManager;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: () => void;
   readonly #reads = new Map<string, Promise<Project>>();
@@ -28,7 +23,7 @@ export class ProjectReader {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #refreshGeneration = 0;
 
-  constructor(client: LSPClient, files: ProjectFiles) {
+  constructor(client: LSPClient, files: ProjectFileManager) {
     this.#client = client;
     this.#files = files;
     this.#unsubscribe = files.subscribe((event) => {

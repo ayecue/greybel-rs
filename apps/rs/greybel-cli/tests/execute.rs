@@ -31,7 +31,7 @@ fn should_run_a_program_with_its_params_imports_and_variables() {
 }
 
 #[test]
-fn should_execute_terminal_extension_lines_instead_of_printing_them() {
+fn should_interpret_terminal_extension_lines() {
     let project = Project::new(&[(
         "main.src",
         "#import term from \"greybel:terminal\"\n#import gfx from \"greybel:canvas\"\nprint(\"one\")\nprint(\"two\")\nterm.replace_line(0, \"done\")\ngfx.canvas(1, 0, 0, 1, 1)\ngfx.flush",

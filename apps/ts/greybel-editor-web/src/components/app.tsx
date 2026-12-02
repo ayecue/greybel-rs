@@ -3,7 +3,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { Builder } from '../builder.js';
 import { LanguageServer } from '../editor/language-server.js';
 import { ProjectEditor } from '../editor/view.js';
-import { ProjectFiles } from '../project-files.js';
+import { ProjectFileManager } from '../project-file-manager.js';
 import type { LocalFolder } from '../files/local-folder.js';
 import type { ProjectContent } from '../project/content.js';
 import { ProjectReader } from '../project/reader.js';
@@ -43,7 +43,7 @@ export function App({ content, folder, onOpen, onClear }: AppConfiguration) {
   const breakpointChanges = useRef<((path: string, lines: number[]) => void) | undefined>(undefined);
   const services = useServices();
   const { storage } = services;
-  const files = useMemo(() => new ProjectFiles(content, services.paths), []);
+  const files = useMemo(() => new ProjectFileManager(content, services.paths), []);
   const [editor, setEditor] = useState<ProjectEditor>();
   const [projects, setProjects] = useState<ProjectReader>();
   const [, refresh] = useReducer((count: number) => count + 1, 0);

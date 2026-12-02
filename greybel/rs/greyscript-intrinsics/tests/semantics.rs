@@ -493,7 +493,7 @@ fn should_throttle_poll_input_to_one_key_per_interval() {
 }
 
 #[test]
-fn should_not_restart_the_poll_input_interval_for_suppressed_calls() {
+fn should_not_restart_poll_input_interval_for_empty_polls() {
     let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
     let clock = Rc::new(ManualClock::advance_on_sleep());
     let code = "print poll_input\nfor i in range(1, 10)\n  print \"[\" + poll_input + \"]\"\n  wait(0.01)\nend for\nwait(0.2)\nprint poll_input";
@@ -652,7 +652,7 @@ print get_shell.build(home_dir + "/code.src", home_dir + "/missing")
 }
 
 #[test]
-fn should_reject_multiline_strings_when_building_in_the_world() {
+fn should_reject_multiline_strings_for_world_builds() {
     let code = r#"
 sh = get_shell
 pc = sh.host_computer

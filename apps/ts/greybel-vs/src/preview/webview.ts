@@ -97,7 +97,6 @@ const editor = new PageChannel(transport).use(new EditorRequestRouter());
 
 sourceSelect.addEventListener('change', () => void editor.send(new SelectSource({ id: Number(sourceSelect.value) })));
 
-/** Reports measured sizes only: before layout, or while hidden, the canvas measures 0. */
 function reportTerminalSize(): void {
   if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
   void editor.send(new ResizeTerminal({ width: canvas.clientWidth, height: canvas.clientHeight }));

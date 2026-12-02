@@ -8,7 +8,6 @@ import { useServices } from './services.js';
 interface OpenProject {
   readonly content: ProjectContent;
   readonly folder: LocalFolder | undefined;
-  /** Distinguishes each opened project, so opening one starts a new `App`. */
   readonly generation: number;
 }
 

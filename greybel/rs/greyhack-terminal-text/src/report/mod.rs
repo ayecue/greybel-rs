@@ -27,7 +27,7 @@ pub struct TerminalReport {
 }
 
 struct LineMeasurement {
-    drawn_height: f32,
+    glyph_height: f32,
     visible_characters: usize,
     tag_characters: usize,
 }
@@ -35,15 +35,15 @@ struct LineMeasurement {
 struct RowMeasurement {
     top: f32,
     baseline: f32,
-    drawn_top: Option<f32>,
-    drawn_bottom: Option<f32>,
+    glyph_top: Option<f32>,
+    glyph_bottom: Option<f32>,
 }
 
 impl RowMeasurement {
     fn new(line: &ViewLine, row: usize, offset: f32) -> Self {
         let metrics = line.layout().lines.get(row);
-        let mut drawn_top: Option<f32> = None;
-        let mut drawn_bottom: Option<f32> = None;
+        let mut glyph_top: Option<f32> = None;
+        let mut glyph_bottom: Option<f32> = None;
 
         for element in line
             .layout()
@@ -51,16 +51,16 @@ impl RowMeasurement {
             .iter()
             .filter(|element| element.visible && element.line == row)
         {
-            drawn_top = Some(drawn_top.map_or(element.top, |top| top.min(element.top)));
-            drawn_bottom =
-                Some(drawn_bottom.map_or(element.bottom, |bottom| bottom.max(element.bottom)));
+            glyph_top = Some(glyph_top.map_or(element.top, |top| top.min(element.top)));
+            glyph_bottom =
+                Some(glyph_bottom.map_or(element.bottom, |bottom| bottom.max(element.bottom)));
         }
 
         Self {
             top: offset + metrics.map_or(0.0, |row| row.ascender),
             baseline: offset + metrics.map_or(0.0, |row| row.baseline),
-            drawn_top: drawn_top.map(|top| top + offset),
-            drawn_bottom: drawn_bottom.map(|bottom| bottom + offset),
+            glyph_top: glyph_top.map(|top| top + offset),
+            glyph_bottom: glyph_bottom.map(|bottom| bottom + offset),
         }
     }
 }
@@ -79,7 +79,7 @@ impl LineMeasurement {
             .sum::<usize>();
 
         Self {
-            drawn_height: line.drawn_height(),
+            glyph_height: line.glyph_height(),
             visible_characters,
             tag_characters: line
                 .text()
@@ -93,7 +93,6 @@ impl LineMeasurement {
 impl TerminalReport {
     const DIAGNOSTIC_LIMIT: usize = 60;
     const GEOMETRY_LINE_LIMIT: usize = 80;
-    /// Explains once why glyphs over another terminal line are a problem, before the lines that have them.
     const LINE_OVERLAP_EXPLANATION: &str = "Glyphs over another terminal line: Grey Hack stacks separate terminal \
                                             lines in the order its terminal list created or reused them, which \
                                             changes between frames, so either line can be on top; put overlapping \
@@ -155,7 +154,7 @@ impl TerminalReport {
                 StyleList::format_number(line.top() - self.view.scroll()),
                 StyleList::format_number(line.layout().height),
                 line.layout().lines.len().max(1),
-                StyleList::format_number(measurement.drawn_height),
+                StyleList::format_number(measurement.glyph_height),
                 measurement.visible_characters,
                 measurement.tag_characters
             );
@@ -181,7 +180,7 @@ impl TerminalReport {
                     StyleList::format_number(measurement.baseline)
                 );
 
-                match (measurement.drawn_top, measurement.drawn_bottom) {
+                match (measurement.glyph_top, measurement.glyph_bottom) {
                     (Some(top), Some(bottom)) => {
                         let _ = write!(
                             text,
@@ -217,8 +216,6 @@ impl TerminalReport {
         text
     }
 
-    /// One row per printed line, before Grey Hack splits it: its characters against the split limits, the terminal
-    /// lines it becomes, their rows and height.
     #[must_use]
     pub fn line_table(&self) -> String {
         let mut view_lines = self.view.lines().iter();
@@ -372,19 +369,19 @@ impl TerminalReport {
                 let layout = line.layout();
                 let rows = u16::try_from(layout.lines.len().max(1)).unwrap_or(u16::MAX);
                 let row_count = f32::from(rows);
-                let drawn_height = LineMeasurement::new(line, component).drawn_height;
+                let glyph_height = LineMeasurement::new(line, component).glyph_height;
                 let content_height = Self::resolve_fixed_line_height(component, line.text())
                     .map_or(layout.preferred_height, |height| height * row_count);
                 let row_height = content_height / row_count;
 
-                if drawn_height + 0.05 >= minimum_height || row_height <= 0.0 {
+                if glyph_height + 0.05 >= minimum_height || row_height <= 0.0 {
                     return None;
                 }
 
                 Some(LineDiagnostic::new(
                     index + 1,
                     DiagnosticKind::ShortHeight {
-                        drawn_height,
+                        glyph_height,
                         rows,
                         row_height,
                         minimum_height,

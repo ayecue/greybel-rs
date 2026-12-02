@@ -20,14 +20,14 @@ fn should_point_definitions_into_a_library_module_and_read_its_source() {
         panic!("a definition: {definition:?}");
     };
     let source = client.request::<LibraryModuleRead>(json!({ "uri": locations[0].uri.0 }));
-    let missing = client.request::<LibraryModuleRead>(json!({ "uri": create_uri("main.src") }));
+    let absent = client.request::<LibraryModuleRead>(json!({ "uri": create_uri("main.src") }));
 
     assert_eq!(locations[0].uri.0, "greybel:util");
     assert!(
         source.is_some_and(|text| text.contains("greybel.is_available = function")),
         "the module's source"
     );
-    assert_eq!(missing, None);
+    assert_eq!(absent, None);
 }
 
 #[test]
@@ -55,6 +55,36 @@ fn should_hover_inside_an_open_library_module() {
     };
 
     assert!(content.value.contains("is_available"), "{}", content.value);
+}
+
+#[test]
+fn should_still_type_a_library_module_after_its_editor_closes() {
+    let mut client = Client::start(&[("main.src", PROGRAM)]);
+    let source = client
+        .request::<LibraryModuleRead>(json!({ "uri": "greybel:util" }))
+        .expect("the module's source");
+
+    client.open("main.src", PROGRAM);
+    client.notify_value(
+        lsp::DidOpenTextDocumentNotification::METHOD.as_str(),
+        json!({ "textDocument": { "uri": "greybel:util", "languageId": "greyscript", "version": 1, "text": source } }),
+    );
+    client.notify_value(
+        lsp::DidCloseTextDocumentNotification::METHOD.as_str(),
+        json!({ "textDocument": { "uri": "greybel:util" } }),
+    );
+
+    let hover =
+        client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 1, 15));
+    let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
+        panic!("markup");
+    };
+
+    assert!(
+        content.value.contains("function(): number"),
+        "{}",
+        content.value
+    );
 }
 
 #[test]

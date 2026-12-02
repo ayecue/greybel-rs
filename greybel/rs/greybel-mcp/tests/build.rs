@@ -245,7 +245,7 @@ fn should_write_a_large_build_without_output_to_a_temporary_folder() {
 }
 
 #[test]
-fn should_sum_up_assets_and_installers_unless_asked_to_list_them() {
+fn should_summarize_assets_and_installers_without_a_file_list() {
     let folder =
         std::env::temp_dir().join(format!("greybel-mcp-asset-summary-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
@@ -283,8 +283,8 @@ fn should_sum_up_assets_and_installers_unless_asked_to_list_them() {
 
         assert!(
             summary.contains(
-                "Assets: 2 file(s), 8 characters, copied unchanged to /root/assets/, keeping their paths relative to \
-                 the project. For example data/a.txt is /root/assets/data/a.txt"
+                "Assets: 2 file(s), 8 characters, copied unchanged to /root/assets/, with paths relative to the \
+                 project. For example data/a.txt is /root/assets/data/a.txt"
             ),
             "{summary}"
         );

@@ -1,5 +1,3 @@
-//! The declarations of major 2 of `typedef/fixtures/migration` with every codec, and with the JSON codec only.
-
 use std::collections::BTreeMap;
 
 pub mod both {

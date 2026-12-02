@@ -18,7 +18,6 @@ pub struct Frame {
     pub work_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
     pub image: Option<RgbaImage>,
-    /// The canvas scene of Greybel's terminal extension, docked beside the text.
     pub canvas_scene: CanvasScene,
 }
 
@@ -37,7 +36,6 @@ impl Frame {
     }
 }
 
-/// The recorded frames of a run, numbered from 1; the oldest are drop_count past `FRAME_LIMIT`.
 #[derive(Debug, Default)]
 pub struct FrameLog {
     frames: Vec<Frame>,
@@ -54,7 +52,6 @@ pub enum FrameSelection {
     Times(Vec<Duration>),
 }
 
-/// Frames recorded between `from` and `to`, both inclusive and measured since the program started.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FrameWindow {
     pub from: Option<Duration>,
@@ -94,7 +91,6 @@ impl FrameWindow {
 impl FrameLog {
     const BATCH_LIMIT: usize = 160_000;
     pub const FRAME_LIMIT: usize = 2000;
-    /// Notes how many frames have Grey Hack images when only some do.
     /// Tag characters below Grey Hack's per-line limit at which a printed line counts as close to it.
     const TAG_MARGIN: usize = 32;
 
@@ -111,7 +107,6 @@ impl FrameLog {
         &self.frames
     }
 
-    /// Sets the image of the frame numbered `number`, if the log still has it.
     pub fn attach_image(&mut self, number: usize, image: RgbaImage) {
         if let Some(frame) = number
             .checked_sub(self.drop_count + 1)
@@ -145,10 +140,10 @@ impl FrameLog {
 
         (image_count > 0 && image_count < self.frames.len()).then(|| {
             format!(
-                "Grey Hack drew images of {image_count} of {} frames: it draws once per game frame, and the program \
-                 printed {} frames while Grey Hack was still drawing the previous one, so it showed only the later \
-                 frame. Large frames lengthen Grey Hack's drawing. Frame times and output cover every frame; images \
-                 show only frames with one.",
+                "Grey Hack's screenshots cover {image_count} of {} frames, which is not a frame rate: the terminal \
+                 draws once per game frame, and the program printed {} frames while it was still drawing the previous \
+                 one, so only the later frame was drawn and captured. Large frames lengthen Grey Hack's drawing. Frame \
+                 times and output cover every frame.",
                 self.frames.len(),
                 self.frames.len() - image_count
             )
@@ -168,8 +163,6 @@ impl FrameLog {
             .collect()
     }
 
-    /// The widest printed line and the one with the most tag characters across all frames, against the limits past
-    /// which Grey Hack splits a printed line.
     fn format_line_limits(&self) -> String {
         let first = self.drop_count + 1;
         let mut widest = (0, first, 1);
@@ -323,7 +316,6 @@ impl FrameSelection {
     pub const FRAME_LIMIT: usize = 24;
     const MIN_INTERVAL: Duration = Duration::from_millis(10);
 
-    /// Selects at most `FRAME_LIMIT` of `frames`, which are in recording order.
     pub fn select<'a>(&self, frames: &[(usize, &'a Frame)]) -> Vec<(usize, &'a Frame)> {
         if frames.is_empty() {
             return Vec::new();
@@ -352,8 +344,6 @@ impl FrameSelection {
         indexes[skip..].iter().map(|&index| frames[index]).collect()
     }
 
-    /// Notes on `Times` requests that don't show one frame each: times on the same frame, and times before the
-    /// first frame.
     pub fn describe_time_matches(&self, frames: &[(usize, &Frame)]) -> Vec<String> {
         let Self::Times(times) = self else {
             return Vec::new();

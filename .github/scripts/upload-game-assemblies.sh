@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Uploads the game assemblies the plugins compile against, encrypted with GREY_HACK_ASSEMBLY_KEY, for the release
-# workflow. SPACES_KEY, SPACES_SECRET and the key come from the environment or .env.local.
 # Usage: upload-game-assemblies.sh [managed-folder]
 set -euo pipefail
 

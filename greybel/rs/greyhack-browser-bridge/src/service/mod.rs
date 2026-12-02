@@ -66,7 +66,7 @@ impl Service {
         }
     }
 
-    /// Destroys every view and pauses rendering; returns once the views are gone.
+    /// Destroys every view and pauses rendering; returns after the render thread destroys the views.
     pub fn stop() {
         let mut service = Self::lock();
         let Some(service) = service.as_mut().filter(|service| service.active) else {

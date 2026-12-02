@@ -3,7 +3,7 @@ import type { ProjectEvent } from './project/event.js';
 import { BaseManifest } from 'greybel-project';
 import type { PathResolver } from './project/paths.js';
 
-export class ProjectFiles {
+export class ProjectFileManager {
   readonly paths: PathResolver;
   readonly #files: Map<string, string>;
   readonly #listeners = new Set<(event: ProjectEvent) => void>();
@@ -79,7 +79,7 @@ export class ProjectFiles {
 
     if (code === undefined) return `There is no file ${oldPath}.`;
     if (oldPath === newPath) return undefined;
-    if (oldPath === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and keeps its name.`;
+    if (oldPath === MANIFEST_PATH) return `${MANIFEST_PATH} contains the project's settings and cannot be renamed.`;
     if (newPath === MANIFEST_PATH) return `${MANIFEST_PATH} is the name of the project's settings file.`;
 
     const problem = this.#findNewPathProblem(newPath);
@@ -104,7 +104,7 @@ export class ProjectFiles {
 
   delete(path: string): string | undefined {
     if (!this.#files.has(path)) return `There is no file ${path}.`;
-    if (path === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and can't be deleted.`;
+    if (path === MANIFEST_PATH) return `${MANIFEST_PATH} contains the project's settings and cannot be deleted.`;
     if (this.scripts.length === 1) return 'A project has at least one file.';
     this.#files.delete(path);
     if (this.paths.isManifest(path)) this.paths.updateAssetPatterns(path, undefined);

@@ -30,9 +30,11 @@ impl<'w> Analyzer<'w> {
         };
         let mut description = FileSummary::new(self, target).text();
 
-        if let Some(header) = self.file_header(target) {
+        let header = self.file_header(target).unwrap_or_default();
+
+        if let Some(header_description) = &header.description {
             description.push_str("\n\n");
-            description.push_str(&header);
+            description.push_str(header_description);
         }
 
         Some(Hover {
@@ -44,7 +46,7 @@ impl<'w> Analyzer<'w> {
             kind: HoverKind::Sentence,
             documentation: Some(Documentation {
                 description: Some(description),
-                examples: Vec::new(),
+                examples: header.examples,
             }),
         })
     }
@@ -130,21 +132,21 @@ impl<'w> Analyzer<'w> {
         Some(path.span())
     }
 
-    /// The description of the doc comment that starts the file, such as a module's summary.
     #[must_use]
-    pub fn file_description(&self, uri: &Uri) -> Option<String> {
+    pub fn file_documentation(&self, uri: &Uri) -> Option<Documentation> {
         self.file_header(self.workspace().file(uri)?)
     }
 
-    fn file_header(self, target: SourceFile) -> Option<String> {
+    fn file_header(self, target: SourceFile) -> Option<Documentation> {
         let db = self.workspace().db();
         let ast = target.parse(db).ast()?;
         let block = target.comments(db).blocks.first()?;
         let is_file_start = ast.lines().line(block.spans.first()?.start) == 1;
 
-        is_file_start
-            .then(|| block.doc.description.clone())
-            .flatten()
+        is_file_start.then(|| Documentation {
+            description: block.doc.description.clone(),
+            examples: block.doc.examples.clone(),
+        })
     }
 
     fn relative_label(file: &Uri, target: &Uri) -> String {

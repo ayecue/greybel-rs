@@ -1,4 +1,3 @@
-// Replaces termbase.U and termbase.Z with their tables.
 create_tables = function()
 	units = []
 	for value in range(0, 16383)
@@ -45,13 +44,11 @@ termbase.int = function(value)
 	return termbase.uint(2 * value)
 end function
 
-// Text: its length in characters, then the text unchanged.
 termbase.text = function(value)
 	return termbase.uint(value.len) + value
 end function
 
-// A reader over `text` from character 0; is_valid becomes false when a read runs past the end or meets a character
-// outside the alphabet.
+// Reads set is_valid to false past the input end or on a character outside the alphabet.
 termbase.reader = function(text)
 	return {"text": text, "position": 0, "is_valid": true}
 end function

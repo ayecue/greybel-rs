@@ -27,16 +27,13 @@ export class ProgramTerminal {
   readonly canvas: HTMLCanvasElement;
   readonly terminal: Terminal;
 
-  /** Undefined runs the project's entry file. */
   script: string | undefined;
-  /** Undefined uses the top-level settings. */
   profile: string | undefined;
   isProfileActive = false;
   profileReport: ProfileReport | undefined;
 
   state: ProgramState = 'idle';
   stopPosition: SourcePosition | undefined;
-  /** The caller frame selected in the debugger; undefined for the innermost frame. */
   framePosition: SourcePosition | undefined;
   readonly debug = new DebugState();
   output = '';
@@ -46,7 +43,6 @@ export class ProgramTerminal {
   readonly #daemon: PageDaemon;
   readonly #paths: PathResolver;
 
-  /** Throws when the canvas cannot be drawn. */
   constructor(
     name: string,
     world: WorldService,

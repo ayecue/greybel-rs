@@ -42,7 +42,7 @@ pub(crate) struct GameProgram<'r, H: Host> {
     provider: H::Provider,
     io: Io,
     inspection: Option<GameInspection>,
-    is_profile_enabled: bool,
+    has_function_profile: bool,
     profile: Option<GameProfile>,
     sources: GameSourceTable,
     error: Option<(String, SourceLocation)>,
@@ -70,13 +70,13 @@ impl<'r, H: Host> GameProgram<'r, H> {
             provider: state.provider(launch),
             io: state.host.io(),
             inspection: None,
-            is_profile_enabled: false,
+            has_function_profile: false,
             profile: None,
             sources: GameSourceTable::default(),
             error: None,
         };
 
-        program.io.stdout.use_reported_work();
+        program.io.stdout.use_external_work();
 
         let outcome = program.start(&client, program_name).await;
 
@@ -162,12 +162,12 @@ impl<'r, H: Host> GameProgram<'r, H> {
             return;
         }
 
-        self.is_profile_enabled = match client.profile_capability().await {
+        self.has_function_profile = match client.profile_capability().await {
             Ok(capability) => capability.version >= PROFILE_CAPABILITY_VERSION,
             Err(_) => false,
         };
 
-        if !self.is_profile_enabled {
+        if !self.has_function_profile {
             self.report_message(format!(
                 "In-game profiling needs message hook profile support version {PROFILE_CAPABILITY_VERSION}; update it. The program will run without a profile."
             ));
@@ -222,8 +222,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
         result
     }
 
-    /// Stores an image or capture error; an error after the program ended, such as a late configuration request,
-    /// doesn't replace the final image.
+    /// A late capture error does not replace the final image.
     fn store_result(&self, result: Result<Vec<u8>, String>) {
         let mut image = self.state.game_image.borrow_mut();
 
@@ -330,7 +329,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
         self.sources = GameSourceTable::new(&binary.source_map);
 
-        if self.is_profile_enabled {
+        if self.has_function_profile {
             self.profile = Some(
                 GameProfile::new(
                     binary.source_map.clone(),
@@ -363,7 +362,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             program_name: program_name.to_owned(),
             debug_mode: launch.debug,
             breakpoints: self.breakpoints(),
-            is_profile_enabled: self.is_profile_enabled,
+            is_profile_enabled: self.has_function_profile,
             is_line_profile_enabled: ProfileFlags::from_bits(launch.profile.unwrap_or(0))
                 .contains(ProfileFlags::LINES),
             capture: launch
@@ -504,7 +503,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     }
                 };
                 let read = pin!(read);
-                let termination = pin!(self.commands.wait_for_termination(|| {}));
+                let termination = pin!(self.commands.await_termination(|| {}));
 
                 match select(read, termination).await {
                     Either::Left((line, _)) => {

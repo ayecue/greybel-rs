@@ -1,7 +1,7 @@
 use crate::support::Project;
 
 #[test]
-fn should_list_and_delete_saved_worlds_through_the_daemon() {
+fn should_list_and_delete_worlds_through_the_daemon() {
     let project = Project::new(&[]);
     let worlds = project.path("worlds");
     let empty = project.run_in_machine_world(&["world", "list", "--json"], &worlds);
@@ -9,16 +9,17 @@ fn should_list_and_delete_saved_worlds_through_the_daemon() {
     assert!(empty.success(), "{empty:?}");
     assert_eq!(empty.stdout().trim(), "[]");
 
-    let located = project.run_in_machine_world(&["world", "locate", "--seed", "alpha"], &worlds);
+    let locate_result =
+        project.run_in_machine_world(&["world", "locate", "--seed", "alpha"], &worlds);
 
-    assert!(located.success(), "{located:?}");
+    assert!(locate_result.success(), "{locate_result:?}");
 
-    let listed = project.run_in_machine_world(&["world", "list", "--json"], &worlds);
+    let list_result = project.run_in_machine_world(&["world", "list", "--json"], &worlds);
 
-    assert!(listed.success(), "{listed:?}");
+    assert!(list_result.success(), "{list_result:?}");
 
     let entries: serde_json::Value =
-        serde_json::from_str(listed.stdout().trim()).expect("the world list is JSON");
+        serde_json::from_str(list_result.stdout().trim()).expect("the world list is JSON");
 
     assert_eq!(entries.as_array().expect("an array").len(), 1);
     assert_eq!(entries[0]["seed"], "alpha");
@@ -37,10 +38,14 @@ fn should_list_and_delete_saved_worlds_through_the_daemon() {
             > 0
     );
 
-    let refused = project.run_in_machine_world(&["world", "delete", "--seed", "alpha"], &worlds);
+    let delete_failure =
+        project.run_in_machine_world(&["world", "delete", "--seed", "alpha"], &worlds);
 
-    assert!(!refused.success(), "{refused:?}");
-    assert!(refused.stderr().contains("--stop"), "{refused:?}");
+    assert!(!delete_failure.success(), "{delete_failure:?}");
+    assert!(
+        delete_failure.stderr().contains("--stop"),
+        "{delete_failure:?}"
+    );
 
     let table = project.run_in_machine_world(&["world", "list"], &worlds);
 
@@ -48,10 +53,10 @@ fn should_list_and_delete_saved_worlds_through_the_daemon() {
     assert!(table.stdout().contains("alpha"), "{table:?}");
     assert!(table.stdout().contains("yes"), "{table:?}");
 
-    let deleted =
+    let delete_result =
         project.run_in_machine_world(&["world", "delete", "--seed", "alpha", "--stop"], &worlds);
 
-    assert!(deleted.success(), "{deleted:?}");
+    assert!(delete_result.success(), "{delete_result:?}");
 
     let empty = project.run_in_machine_world(&["world", "list", "--json"], &worlds);
 

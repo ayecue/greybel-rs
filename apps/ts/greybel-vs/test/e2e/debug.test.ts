@@ -35,7 +35,7 @@ describe('debugging in the runtime', function () {
   it('should run a program to its end', async () => {
     await recorder.start(fixture(PROGRAM), false);
 
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     assert.deepStrictEqual(recorder.stops, []);
 
@@ -52,7 +52,7 @@ describe('debugging in the runtime', function () {
 
   it('should rerun the stored launch configuration', async () => {
     await recorder.start(fixture(PROGRAM), false);
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     const features = (await extensionUnderTest().activate()) as FeatureContainer;
     const first = features.jobs.records[0]!;
@@ -60,7 +60,7 @@ describe('debugging in the runtime', function () {
     recorder.dispose();
     recorder = new DebugRecorder();
     await features.controlCenter.rerun(first.id);
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     const second = features.jobs.records[0]!;
 
@@ -73,7 +73,7 @@ describe('debugging in the runtime', function () {
     const program = fixture(PROGRAM);
 
     await recorder.start(program, true);
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     const { breakpoints } = await recorder.session().customRequest('setBreakpoints', {
       source: { path: program.scheme === 'file' ? program.fsPath : program.toString() },
@@ -92,7 +92,7 @@ describe('debugging in the runtime', function () {
     vscode.debug.addBreakpoints([new vscode.SourceBreakpoint(new vscode.Location(program, new vscode.Position(2, 0)))]);
     await recorder.start(program, true);
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const session = recorder.session();
     const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
     const { scopes } = await session.customRequest('scopes', { frameId: stackFrames[0].id });
@@ -101,7 +101,7 @@ describe('debugging in the runtime', function () {
     });
 
     await session.customRequest('continue', { threadId: stop.threadId });
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     assert.strictEqual(stop.reason, 'breakpoint');
     assert.deepStrictEqual(
@@ -126,21 +126,21 @@ describe('debugging in the runtime', function () {
     vscode.debug.addBreakpoints([new vscode.SourceBreakpoint(new vscode.Location(program, new vscode.Position(5, 0)))]);
     await recorder.start(program, true);
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const session = recorder.session();
 
     await session.customRequest('stepIn', { threadId: stop.threadId });
 
-    const into = await recorder.stopped();
+    const into = await recorder.awaitStop();
     const intoFrames = await session.customRequest('stackTrace', { threadId: stop.threadId });
 
     await session.customRequest('stepOut', { threadId: stop.threadId });
 
-    const out = await recorder.stopped();
+    const out = await recorder.awaitStop();
     const outFrames = await session.customRequest('stackTrace', { threadId: stop.threadId });
 
     await session.customRequest('continue', { threadId: stop.threadId });
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     assert.deepStrictEqual([into.reason, out.reason], ['step', 'step']);
     assert.strictEqual(intoFrames.stackFrames[0].line, 2);
@@ -153,19 +153,19 @@ describe('debugging in the runtime', function () {
     vscode.debug.addBreakpoints([new vscode.SourceBreakpoint(new vscode.Location(program, new vscode.Position(2, 0)))]);
     await recorder.start(program, true);
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const session = recorder.session();
     const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
-    const evaluated = await session.customRequest('evaluate', {
+    const evaluation = await session.customRequest('evaluate', {
       expression: 'y * 21',
       frameId: stackFrames[0].id,
       context: 'repl'
     });
 
     await session.customRequest('continue', { threadId: stop.threadId });
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
-    assert.strictEqual(evaluated.result, '42');
+    assert.strictEqual(evaluation.result, '42');
   });
 
   it('should pause a program running a loop, and terminate it', async () => {
@@ -175,11 +175,11 @@ describe('debugging in the runtime', function () {
 
     await session.customRequest('pause', { threadId: 1 });
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
 
     await vscode.debug.stopDebugging(session);
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     assert.strictEqual(stop.reason, 'pause');
     assert.ok([1, 2, 3, 4].includes(stackFrames[0].line), `stopped at line ${stackFrames[0].line}`);
@@ -196,7 +196,7 @@ describe('debugging in the runtime', function () {
     ]);
     await recorder.start(program, true);
 
-    const stop = await recorder.stopped();
+    const stop = await recorder.awaitStop();
     const session = recorder.session();
     const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
     const { scopes } = await session.customRequest('scopes', { frameId: stackFrames[0].id });
@@ -205,17 +205,17 @@ describe('debugging in the runtime', function () {
       name: 'b',
       value: 'b * 10'
     });
-    const evaluated = await session.customRequest('evaluate', {
+    const evaluation = await session.customRequest('evaluate', {
       expression: '[a, b]',
       frameId: stackFrames[0].id,
       context: 'repl'
     });
     const { variables: items } = await session.customRequest('variables', {
-      variablesReference: evaluated.variablesReference
+      variablesReference: evaluation.variablesReference
     });
 
     await session.customRequest('continue', { threadId: stop.threadId });
-    await recorder.terminated();
+    await recorder.awaitEnd();
 
     assert.strictEqual(stackFrames[0].line, 7);
     assert.deepStrictEqual(recorder.stops.length, 1);

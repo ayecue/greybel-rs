@@ -1,4 +1,3 @@
-/// The fills of a minor's added mandatory fields, or a response that makes the change a major.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FillResolution {
     Minor(VersionMigration),

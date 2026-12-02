@@ -3,7 +3,7 @@ use super::greyhack::BuildProgressRpc;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuildProgress {
     pub state: BuildState,
-    pub done: u32,
+    pub current: u32,
     pub total: u32,
     pub location: String,
 }
@@ -12,7 +12,7 @@ impl From<&BuildProgressRpc<'_>> for BuildProgress {
     fn from(message: &BuildProgressRpc<'_>) -> Self {
         Self {
             state: BuildState::from(message.state),
-            done: u32::try_from(message.done).unwrap_or_default(),
+            current: u32::try_from(message.done).unwrap_or_default(),
             total: u32::try_from(message.total).unwrap_or_default(),
             location: message.location.to_string(),
         }

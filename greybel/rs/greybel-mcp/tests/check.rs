@@ -46,7 +46,7 @@ fn should_resolve_absolute_imports_from_the_project_folder() {
 }
 
 #[test]
-fn should_check_an_imported_file_within_the_programs_that_import_it() {
+fn should_check_a_module_within_the_programs_that_import_it() {
     let folder =
         std::env::temp_dir().join(format!("greybel-mcp-check-program-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
@@ -142,7 +142,7 @@ fn should_check_with_the_project_build_variables_and_list_them() {
 }
 
 #[test]
-fn should_count_hints_unless_asked_to_list_them() {
+fn should_count_hints_without_a_hint_list() {
     let folder = crate::support::code::create_project_from_files(
         "hints",
         &[
@@ -158,18 +158,18 @@ fn should_count_hints_unless_asked_to_list_them() {
 
     run(async {
         let mut client = Client::connect(create_options()).await;
-        let (counted, _) = client.call("check", json!({ "path": path })).await;
-        let (listed, _) = client
+        let (summary, _) = client.call("check", json!({ "path": path })).await;
+        let (hint_list, _) = client
             .call("check", json!({ "path": path, "hints": true }))
             .await;
 
         assert!(
-            counted.starts_with("No problems found.\n1 hints left out"),
-            "{counted}"
+            summary.starts_with("No problems found.\n1 hints omitted"),
+            "{summary}"
         );
         assert!(
-            listed.contains("hint: \"lines\" shadows the variable from"),
-            "{listed}"
+            hint_list.contains("hint: \"lines\" shadows the variable from"),
+            "{hint_list}"
         );
     });
 }

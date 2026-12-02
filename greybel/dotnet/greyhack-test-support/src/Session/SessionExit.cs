@@ -4,8 +4,8 @@ using GreyHackTestSupport.Game;
 namespace GreyHackTestSupport.Session;
 
 /// <summary>
-/// How a game session ended, written to the work folder's <c>headless-exit.json</c> so a vanished game copy can be
-/// explained afterwards. On macOS and Linux an exit code of 128 + N means the game ended by signal N.
+/// How a game session ended, written to the work folder's <c>headless-exit.json</c> for diagnosis after process
+/// termination. On macOS and Linux an exit code of 128 + N means the game ended by signal N.
 /// </summary>
 internal sealed record SessionExit(
     DateTimeOffset Time,

@@ -9,9 +9,9 @@ using UnityEngine.UI;
 namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
-    /// The player's terminal window of a program. Text goes through the game's own print handling; without a window
-    /// the game still receives the text and the other commands do nothing. The canvas region is a sibling of the
-    /// text list ("Scroll View", stretched over its parent with zero offsets), which shrinks by the region's height.
+    /// Text goes through the game's own print handling; without a window the game still receives the text and the
+    /// other commands do nothing. The canvas region is a sibling of the text list ("Scroll View", stretched over
+    /// its parent with zero offsets), which shrinks by the region's height.
     /// </summary>
     public sealed class PlayerTerminal : ITerminalDisplay
     {
@@ -20,11 +20,12 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly Terminal terminal;
         private readonly TerminalListAdapter adapter;
         private readonly uDialog dialog;
-        private readonly TerminalLines lines;
+        private readonly TerminalLineTable lines;
         private readonly Action close;
         private CanvasOverlay overlay;
         private CanvasScene scene = CanvasScene.Empty;
-        private bool isScrollLocked;
+        private bool hasScrollLock;
+        private bool? maximizeRequest;
 
         public PlayerTerminal(int pid, PlayerClient playerClient, Terminal terminal, Action close)
         {
@@ -35,7 +36,7 @@ namespace GreyHackMessageHook.TerminalExtension
             adapter =
                 terminal == null ? null : terminal.GetComponentInChildren<TerminalListAdapter>();
             dialog = terminal == null ? null : terminal.GetComponentInParent<uDialog>();
-            lines = adapter == null ? null : new TerminalLines(adapter);
+            lines = adapter == null ? null : new TerminalLineTable(adapter);
         }
 
         public void AddText(string text, bool replace)
@@ -81,9 +82,9 @@ namespace GreyHackMessageHook.TerminalExtension
             lines?.Clear();
         }
 
-        public void SetScrollLock(bool isLocked)
+        public void SetScrollLock(bool lockScroll)
         {
-            isScrollLocked = isLocked;
+            hasScrollLock = lockScroll;
         }
 
         public void ShowScene(CanvasScene scene)
@@ -134,7 +135,7 @@ namespace GreyHackMessageHook.TerminalExtension
             PlaceRegion();
         }
 
-        public void SetMaximized(bool isMaximized)
+        public void SetMaximization(bool maximize)
         {
             if (dialog == null)
             {
@@ -143,11 +144,31 @@ namespace GreyHackMessageHook.TerminalExtension
             bool current =
                 RelevantGameMemberTable.DialogMaximizeState != null
                 && (bool)RelevantGameMemberTable.DialogMaximizeState.GetValue(dialog);
-            if (current != isMaximized)
+            if (current != maximize)
             {
+                maximizeRequest = maximize;
                 dialog.Maximize();
                 PlaceRegion();
             }
+        }
+
+        public bool IsMaximizationPending()
+        {
+            if (
+                !maximizeRequest.HasValue
+                || dialog == null
+                || RelevantGameMemberTable.DialogMaximizeState == null
+            )
+            {
+                return false;
+            }
+            bool current = (bool)RelevantGameMemberTable.DialogMaximizeState.GetValue(dialog);
+            if (current != maximizeRequest.Value)
+            {
+                return true;
+            }
+            maximizeRequest = null;
+            return false;
         }
 
         public void Move(int x, int y)
@@ -215,7 +236,7 @@ namespace GreyHackMessageHook.TerminalExtension
             text.offsetMin = offsetMin;
             text.offsetMax = offsetMax;
             Canvas.ForceUpdateCanvases();
-            if (!isScrollLocked && adapter.Data.Count > 0)
+            if (!hasScrollLock && adapter.Data.Count > 0)
             {
                 adapter.ScrollTo(adapter.Data.Count - 1, 1f, 1f);
             }
@@ -236,7 +257,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private void RestoreScroll(double position)
         {
-            if (isScrollLocked)
+            if (hasScrollLock)
             {
                 adapter.SetNormalizedPosition(position);
             }

@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::path::Path;
 
 use greyhack_setup::bepinex::BepInExMajor;
@@ -27,7 +28,6 @@ impl GameTarget {
         Ok(Self { platform, layout })
     }
 
-    /// The setup report; with game access, `probe` is the message hook that in-game runs use.
     pub fn report(&self, probe: Option<GameProbeReport>) -> String {
         let mut value = self.read_status();
 
@@ -37,7 +37,24 @@ impl GameTarget {
                     fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
                 }
                 Some(probe) => {
-                    fields.insert("mcpGameText".to_owned(), probe.connection_text.into());
+                    let installed_port = fields
+                        .get("status")
+                        .and_then(|status| status.get("port"))
+                        .and_then(serde_json::Value::as_u64);
+                    let mut text = probe.connection_text;
+
+                    if let Some(installed_port) =
+                        installed_port.filter(|port| *port != u64::from(probe.port))
+                    {
+                        let _ = write!(
+                            text,
+                            " The installation above listens on port {installed_port}; in-game runs of this server use \
+                             the game on port {} instead, such as a test copy started with its own port.",
+                            probe.port
+                        );
+                    }
+
+                    fields.insert("mcpGameText".to_owned(), text.into());
 
                     if let Some(text) = probe.terminal_area_text {
                         fields.insert("terminalAreaText".to_owned(), text.into());

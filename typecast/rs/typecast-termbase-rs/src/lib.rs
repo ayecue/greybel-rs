@@ -3,7 +3,6 @@ use quote::quote;
 use typecast_binary_layout::FlagWidth;
 use typecast_binary_layout_rs::BinaryLayoutCodec;
 
-/// The termbase codec of `typecast-termbase`: flags in 15-bit units, one character each.
 pub struct Termbase;
 
 impl Termbase {

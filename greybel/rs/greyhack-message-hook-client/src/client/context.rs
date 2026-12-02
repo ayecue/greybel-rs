@@ -30,7 +30,6 @@ pub struct ContextOptions {
     pub debug_mode: bool,
     pub breakpoints: Vec<Breakpoint>,
     pub is_profile_enabled: bool,
-    /// With `is_profile_enabled`, also times each source line.
     pub is_line_profile_enabled: bool,
     /// Terminal images to draw from the program's first output, so a program that ends at once still has one.
     pub capture: Option<CaptureOptions>,

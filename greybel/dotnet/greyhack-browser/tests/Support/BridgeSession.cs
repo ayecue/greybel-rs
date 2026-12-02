@@ -5,12 +5,11 @@ using GreyHackBrowser.Native;
 
 namespace GreyHackBrowser.Tests.Support;
 
-/// <summary>The bridge started on a plugin folder made of the SDK in <c>ULTRALIGHT_SDK</c>; stops when disposed.</summary>
 internal sealed unsafe class BridgeSession : IDisposable
 {
     private readonly string folder;
 
-    public List<ReceivedEvent> Events { get; } = [];
+    public List<BridgeEventRecord> Events { get; } = [];
 
     static BridgeSession()
     {
@@ -75,8 +74,7 @@ internal sealed unsafe class BridgeSession : IDisposable
             NativeMethods.greyhack_browser_view_evaluate_script(view, data, (nuint)bytes.Length);
     }
 
-    /// <summary>Reads events until one matches; fails after ten seconds.</summary>
-    public void WaitFor(Func<ReceivedEvent, bool> predicate)
+    public void WaitFor(Func<BridgeEventRecord, bool> predicate)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
 
@@ -88,7 +86,6 @@ internal sealed unsafe class BridgeSession : IDisposable
         }
     }
 
-    /// <summary>Waits for a frame and returns its size and BGRA pixels from the bottom row up.</summary>
     public (uint Width, uint Height, byte[] Pixels) WaitForFrame(uint view)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
@@ -141,7 +138,7 @@ internal sealed unsafe class BridgeSession : IDisposable
         while (NativeMethods.greyhack_browser_next_event(&browserEvent))
         {
             Events.Add(
-                new ReceivedEvent(
+                new BridgeEventRecord(
                     browserEvent.kind,
                     browserEvent.view,
                     browserEvent.stage,
@@ -156,7 +153,6 @@ internal sealed unsafe class BridgeSession : IDisposable
     private static string Read(BrowserText text) =>
         text.length == 0 ? "" : Encoding.UTF8.GetString(text.data, (int)text.length);
 
-    /// <summary>The bridge Cargo built for the tests in the repository's target folder.</summary>
     private static IntPtr ResolveBridge(
         string name,
         Assembly assembly,

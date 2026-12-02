@@ -5,7 +5,6 @@ import { SectionView } from './section.js';
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** A page of the libraries tab: a module, or one of Greybel's classes, with the types it lists after itself. */
 export class LibraryPage {
   readonly entry: Entry;
 
@@ -16,7 +15,6 @@ export class LibraryPage {
     this.types = types;
   }
 
-  /** The overview's library entries grouped by the module that lists them. */
   static group(entries: readonly Entry[]): LibraryPage[] {
     const pages = entries.filter((entry) => entry.module === undefined);
 

@@ -5,7 +5,6 @@ use crate::code_highlighter::CodeHighlighter;
 use crate::library::{LibraryFunction, LibraryModule, LibraryPage};
 use crate::protocol::{Argument, Block, Member, MemberKind, Section, TypeText};
 
-/// Writes the libraries tab's sections from what the type analyzer reads in the modules' code.
 pub(super) struct LibraryWriter<'a> {
     sections: &'a SectionWriter<'a>,
     highlighter: &'a CodeHighlighter,
@@ -42,8 +41,13 @@ impl<'a> LibraryWriter<'a> {
                 .binding
                 .as_ref()
                 .map(|binding| {
-                    self.highlighter
-                        .highlight_code(&format!("#import {binding} from \"{}\"", module.name))
+                    let import = format!("#import {binding} from \"{}\"", module.name);
+
+                    if module.examples.is_empty() {
+                        self.highlighter.highlight_code(&import)
+                    } else {
+                        self.highlighter.highlight_code(&module.examples.join("\n"))
+                    }
                 })
                 .unwrap_or_default(),
             members: module

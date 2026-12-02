@@ -6,7 +6,6 @@ pub struct AssetFolder {
     folder: PathBuf,
 }
 
-/// A file [`AssetFolder::resolve`] found.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Asset {
     /// The `IMGSRC-V1` text naming a registered image.
@@ -20,7 +19,6 @@ impl AssetFolder {
     /// prefix Ultralight requests them with.
     pub const RESOURCES: &str = "resources";
 
-    /// The assets of the plugin folder `folder`.
     pub fn new(folder: PathBuf) -> Self {
         Self { folder }
     }

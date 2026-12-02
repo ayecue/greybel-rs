@@ -65,7 +65,7 @@ public class SessionFileTests
     }
 
     [Fact]
-    public void ShouldReadBackHowTheSessionEnded()
+    public void ShouldRoundTripSessionExit()
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));

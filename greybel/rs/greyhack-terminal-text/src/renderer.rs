@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use duplex_core::{Channel, ChannelOptions, Driver, NextMessage, Responder, Transport};
-use greybel_io::{PrintOptions, ShownChange, TextScreen};
+use greybel_io::{LineChange, PrintOptions, TextScreen};
 use text_mesh_core::LineSplitRule;
 
 use crate::protocol::{
@@ -28,7 +28,6 @@ impl<D: Driver> Renderer<D> {
     }
 }
 
-/// One terminal screen per connection.
 #[derive(Default)]
 struct RenderHandler {
     screen: RefCell<TextScreen>,
@@ -55,14 +54,14 @@ impl RenderHandler {
                         },
                     ) {
                         match change {
-                            ShownChange::Text { text, options } => {
+                            LineChange::Text { text, options } => {
                                 changes.push(ScreenOutput::Print {
                                     text,
                                     new_line: options.new_line,
                                     replace: options.replace,
                                 });
                             }
-                            ShownChange::RemoveLines { .. } | ShownChange::ReplaceLine { .. } => {
+                            LineChange::RemoveLines { .. } | LineChange::ReplaceLine { .. } => {
                                 has_line_edits = true;
                             }
                         }

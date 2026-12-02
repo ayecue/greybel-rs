@@ -81,8 +81,6 @@ impl GameDeployment<'_> {
         }
     }
 
-    /// Writes the assets whose content the asset folder's record lists differently, deletes those the project no
-    /// longer has, and writes the new record.
     #[cfg_attr(
         not(feature = "game"),
         expect(
@@ -172,7 +170,7 @@ impl GameDeployment<'_> {
 
                 observer.handle_progress(&DeployProgress {
                     stage: DeployStage::Upload,
-                    done: 0,
+                    count: 0,
                     total,
                     path: None,
                 });
@@ -187,7 +185,7 @@ impl GameDeployment<'_> {
                         |count| {
                             observer.handle_progress(&DeployProgress {
                                 stage: DeployStage::Upload,
-                                done: count,
+                                count,
                                 total,
                                 path: None,
                             });
@@ -313,7 +311,7 @@ impl DeployProgress<'static> {
 
         Some(Self {
             stage,
-            done: progress.done,
+            count: progress.current,
             total: progress.total,
             path: (!progress.location.is_empty()).then(|| progress.location.clone().into()),
         })

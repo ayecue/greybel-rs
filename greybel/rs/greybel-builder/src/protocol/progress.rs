@@ -14,7 +14,7 @@ impl fmt::Display for DeployProgress<'_> {
         })?;
 
         if self.total > 0 {
-            write!(formatter, ": {} of {}", self.done, self.total)?;
+            write!(formatter, ": {} of {}", self.count, self.total)?;
         }
 
         if let Some(path) = &self.path {

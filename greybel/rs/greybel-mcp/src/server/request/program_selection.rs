@@ -38,7 +38,6 @@ impl ProgramSelection {
         self.code.is_none() && self.path.is_none() && self.project.is_none() && self.entry.is_none()
     }
 
-    /// With no `code`, `path` or `project`, the project of the `greybel.json` in the current folder, if there is one.
     fn select_current_project(mut self) -> Self {
         if self.code.is_none() && self.path.is_none() && self.project.is_none() {
             self.project = std::env::current_dir()

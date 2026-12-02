@@ -44,10 +44,7 @@ internal static class GameSession
         return 0;
     }
 
-    /// <summary>
-    /// Reports how the previous session ended; a session file of a host that is gone means the host was killed
-    /// without cleanup, such as by SIGKILL.
-    /// </summary>
+    /// <summary>A session file without an active host process indicates termination without cleanup, such as SIGKILL.</summary>
     private static void ReportPreviousEnd(SessionFile session)
     {
         if (session.Read() is { } stale && !SessionFile.IsProcessActive(stale.Pid))

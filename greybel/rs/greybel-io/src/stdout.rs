@@ -38,11 +38,10 @@ pub trait Stdout {
 
     fn flush_if_due(&self) {}
 
-    fn has_shown_output(&self) -> bool {
+    fn has_output_batch(&self) -> bool {
         false
     }
 
-    /// Describes the terminal update carried by the following flush.
     fn report_output_batch(&self, _summary: BatchSummary) {}
 
     /// The interpreter starts awaiting a call; the time until `finish_wait` isn't work time.
@@ -50,11 +49,9 @@ pub trait Stdout {
 
     fn finish_wait(&self) {}
 
-    /// From now on, updates carry only the work given to `report_work` instead of the time measured here, such as
-    /// for a program Grey Hack runs.
-    fn use_reported_work(&self) {}
+    fn use_external_work(&self) {}
 
-    /// Work measured elsewhere for the next update; see `use_reported_work`.
+    /// Adds external work to the next update.
     fn report_work(&self, _work: Duration) {}
 
     /// Grey Hack's output limit discards a batch's oldest UTF-16 units before display.

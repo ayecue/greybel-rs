@@ -81,7 +81,7 @@ impl<H: Host> Controller<H> {
         self.queue(Command::Pause);
     }
 
-    /// Resizes the running simulated program's terminal; nothing happens without one.
+    /// Does nothing without a running simulated program.
     pub fn resize_terminal(&self, size: TerminalSize) {
         if let Some(terminal) = self.state.terminal.borrow().as_ref() {
             terminal.resize(size);

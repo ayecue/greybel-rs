@@ -5,7 +5,7 @@ Unity, BepInEx or game-assembly dependency; the plugin compiles these sources
 and the duplex core into its own assembly. The test-support tool can also run
 it with standard streams as a fake game.
 
-See the [integration guide](../../../docs/greyhack-integration.md#message-proxy-and-wire-format)
+See the [integration guide](../../../docs/greyhack-integration.md#message-proxy-and-message-format)
 and [proxy test guide](../../../docs/game-testing.md#proxy-bridge-without-grey-hack).
 
 ## Behavior and API

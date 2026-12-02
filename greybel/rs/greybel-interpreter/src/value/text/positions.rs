@@ -74,7 +74,6 @@ impl<'t> TextUnitView<'t> {
         Text::new(self.slice_unicode(range))
     }
 
-    /// The slice by byte offsets when both ends fall on character boundaries.
     fn slice_by_index(&self, range: &Range<usize>) -> Option<&str> {
         let index = self.index.as_ref()?;
         let start = index.seek(self.text, self.encoding, range.start);

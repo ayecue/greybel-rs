@@ -110,7 +110,7 @@ impl Vm {
         self.finish_profile_wait();
         self.mark_profile_output();
 
-        let has_native_profile = std::mem::take(&mut self.has_pending_native_profile);
+        let has_native_profile = std::mem::take(&mut self.is_native_profile_active);
         let result = output.finish(self);
 
         if has_native_profile {
@@ -152,7 +152,7 @@ impl Vm {
         }
 
         let program = Rc::clone(&self.program);
-        let is_line_profiled = self.line_profiler.is_some();
+        let has_line_profile = self.line_profiler.is_some();
 
         for op_count in 0..budget {
             if !matches!(self.state, State::Active) {
@@ -177,7 +177,7 @@ impl Vm {
             frame.ip = ip + 1;
             frame.current = ip;
 
-            if is_line_profiled {
+            if has_line_profile {
                 self.step_line_profile(&program, code_id, ip);
             }
 

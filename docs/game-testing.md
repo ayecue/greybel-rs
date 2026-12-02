@@ -147,7 +147,7 @@ cargo nextest run -p greyhack-message-hook-client --features dotnet
 ```
 
 See the [proxy README](../greybel/dotnet/greyhack-message-hook-proxy/README.md)
-for conversion semantics and the [wire-format overview](greyhack-integration.md#message-proxy-and-wire-format).
+for conversion semantics and the [message format overview](greyhack-integration.md#message-proxy-and-message-format).
 
 ## Rust test-support client
 

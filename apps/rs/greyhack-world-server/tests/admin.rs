@@ -3,7 +3,7 @@ use std::process::{Command, Stdio};
 use crate::support::{GameServerProcess, create_worlds_folder};
 
 #[test]
-fn should_list_and_delete_saved_worlds() {
+fn should_list_and_delete_world_records() {
     let folder = create_worlds_folder("admin");
     let folder_text = folder.to_str().expect("a path");
     let server = GameServerProcess::start_with(
@@ -43,7 +43,7 @@ fn should_list_and_delete_saved_worlds() {
     );
     drop(server);
 
-    let deleted = Command::new(env!("CARGO_BIN_EXE_greyhack-world-server"))
+    let delete_result = Command::new(env!("CARGO_BIN_EXE_greyhack-world-server"))
         .args([
             "worlds",
             "delete",
@@ -55,7 +55,7 @@ fn should_list_and_delete_saved_worlds() {
         .output()
         .expect("the delete command runs");
 
-    assert!(deleted.status.success(), "{deleted:?}");
+    assert!(delete_result.status.success(), "{delete_result:?}");
 
     let list = Command::new(env!("CARGO_BIN_EXE_greyhack-world-server"))
         .args(["worlds", "list", "--json", "--worlds", folder_text])

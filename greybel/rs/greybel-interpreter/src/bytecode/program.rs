@@ -108,7 +108,6 @@ impl Program {
     }
 }
 
-/// The source lines of the `Breakpoint` ops of a program compiled for debugging, by file URI.
 #[derive(Debug, Default)]
 pub struct StopLineIndex {
     files: FxHashMap<Rc<str>, BTreeSet<u32>>,

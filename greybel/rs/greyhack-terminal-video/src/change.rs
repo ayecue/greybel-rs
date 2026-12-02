@@ -1,6 +1,5 @@
 use greyhack_terminal_text::RgbaImage;
 
-/// The pixels that differ between two frame images of the same size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FrameChange {
     pub pixel_count: u64,

@@ -3,8 +3,6 @@ use std::time::Duration;
 
 use greyhack_terminal_video::FrameLog;
 
-/// Interpreter work per frame of a run: in a simulated run with the Grey Hack time it suggests per measured
-/// workload, in a game run as Grey Hack measured it.
 #[derive(Debug, Clone, Copy)]
 pub struct GameEstimate {
     median: Duration,
@@ -57,7 +55,7 @@ impl GameEstimate {
                                  slicing cost relatively less in Grey Hack, so a program dominated by them runs faster \
                                  than these lines (one raycaster measured 8×). `in_game: true` measures the real time.";
 
-    /// The program's first frame is left out: it also carries compilation and setup before the first output.
+    /// The program's first frame is excluded: it also carries compilation and setup before the first output.
     pub fn new(frames: &FrameLog) -> Option<Self> {
         let mut work_times: Vec<(Duration, usize, Duration)> = frames
             .list_from(2)
@@ -154,7 +152,6 @@ impl GameEstimate {
         text
     }
 
-    /// Grey Hack time of `time` in the simulator, one line per measured workload, in microseconds.
     pub fn format_time_estimates(time: Duration) -> String {
         let microseconds = time.as_secs_f64() * 1_000_000.0;
         let mut text = Self::format_build_note().to_owned();
@@ -174,7 +171,6 @@ impl GameEstimate {
         text
     }
 
-    /// The factors compare Grey Hack with an optimized simulator; unoptimized builds run about 16 times slower.
     fn format_build_note() -> &'static str {
         if cfg!(debug_assertions) {
             "\n  This is a debug build of Greybel: its simulated times are about 16 times those of a release build, \

@@ -247,7 +247,7 @@ jobs:
           Release-BepInEx5/BepInEx5/netstandard2.1/GreyHackMessageHook5.dll
           Release-BepInEx6/BepInEx6/netstandard2.1/GreyHackMessageHook.dll
 
-  # Ultralight's libraries and the bridge per platform; the macOS libraries are universal.
+  # The macOS libraries are universal.
   browser-native:
     needs: publish
     if: needs.publish.outputs.browser != ''

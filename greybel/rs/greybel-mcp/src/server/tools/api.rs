@@ -119,7 +119,6 @@ impl<'a> ApiNameIndex<'a> {
         })
     }
 
-    /// A section, and for a library module the types its page shows, such as `CanvasColumn` for `greybel:canvas`.
     fn write_page(section: &Section) -> String {
         let mut text = section.to_markdown(LANGUAGE);
 
@@ -131,7 +130,6 @@ impl<'a> ApiNameIndex<'a> {
         text
     }
 
-    /// A section by name, or a library module by the name its code gives it, such as `gfx` for `greybel:canvas`.
     fn section(&self, owner: &str) -> Result<&Section, ApiError> {
         self.sections
             .iter()
@@ -228,8 +226,6 @@ pub struct ApiReferenceRequest {
     pub name: String,
 }
 
-/// Orders search results: names equal to the query, then names starting with it or with it as a separate word,
-/// then other matches.
 struct NameRank {
     query: String,
 }

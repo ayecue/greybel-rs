@@ -92,7 +92,6 @@ impl<'a> TerminalLayout<'a> {
         )
     }
 
-    /// The preferred height of a parsed line, before the terminal's minimum item height applies.
     #[must_use]
     pub fn measure_line_height(&self, text: &Text, width: f32) -> f32 {
         self.text

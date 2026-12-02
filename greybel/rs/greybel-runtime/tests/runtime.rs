@@ -108,7 +108,7 @@ fn should_stop_at_a_breakpoint_and_continue() {
     let launch = harness.launch(true, false);
     let mut launch = Box::pin(launch);
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let printed_at_stop = harness.terminal.print_log.borrow().clone();
 
@@ -140,7 +140,7 @@ fn should_stop_on_entry() {
     let mut harness = Harness::new(&[(MAIN, PROGRAM)]);
     let _launch = Box::pin(harness.launch(true, true));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     assert_eq!(harness.last_stop(), create_stop(StopReason::Entry, 1));
 }
@@ -153,14 +153,14 @@ fn should_step_over_into_and_out_of_calls() {
 
     let _launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     harness.step(StepMode::Over);
-    harness.wait_for_stops(2);
+    harness.await_stops(2);
     harness.step(StepMode::Into);
-    harness.wait_for_stops(3);
+    harness.await_stops(3);
     harness.step(StepMode::Out);
-    harness.wait_for_stops(4);
+    harness.await_stops(4);
 
     assert_eq!(
         *harness.stops.borrow(),
@@ -181,7 +181,7 @@ fn should_show_the_stack_and_its_variables() {
 
     let _launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let frames = harness.request(&StackTrace {}).expect("a stack");
     let scopes = harness
@@ -236,7 +236,7 @@ fn should_expand_lists_and_maps() {
 
     let _launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let globals = harness.request_globals(0);
     let data = find_variable(&globals, "data");
@@ -278,7 +278,7 @@ fn should_evaluate_expressions_and_statements_where_it_stopped() {
 
     let mut launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let value = harness.request(&Evaluate {
         code: "y + 40".into(),
@@ -337,7 +337,7 @@ fn should_pause_a_running_program() {
     harness.run_for(20);
 
     harness.editor.send(&Pause {}).expect("sent");
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let stop = harness.last_stop();
 
@@ -346,7 +346,7 @@ fn should_pause_a_running_program() {
 }
 
 #[test]
-fn should_pause_and_resume_without_compiling_debug_statements() {
+fn should_pause_and_resume_without_debug_statement_compilation() {
     let mut harness = Harness::new(&[(MAIN, "i = 0\nwhile true\n  i = i + 1\nend while")]);
     let launch = Launch {
         pausable: Some(true),
@@ -357,7 +357,7 @@ fn should_pause_and_resume_without_compiling_debug_statements() {
     harness.run_for(20);
 
     harness.editor.send(&Pause {}).expect("sent");
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let stop = harness.last_stop();
 
@@ -376,7 +376,7 @@ fn should_pause_a_program_paused_before_it_started() {
     let _launch = Box::pin(harness.launch(true, false));
 
     harness.editor.send(&Pause {}).expect("sent");
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     assert_eq!(harness.last_stop(), create_stop(StopReason::Pause, 1));
 }
@@ -424,7 +424,7 @@ fn should_wait_on_its_host_when_a_running_program_yields() {
     harness.run_for(50);
 
     harness.editor.send(&Pause {}).expect("sent");
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     assert!(yields.get() > 0);
     assert_eq!(harness.last_stop().reason, StopReason::Pause);
@@ -449,7 +449,7 @@ fn should_terminate_a_stopped_program() {
     let mut harness = Harness::new(&[(MAIN, PROGRAM)]);
     let mut launch = Box::pin(harness.launch(true, true));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     harness.editor.send(&Terminate {}).expect("sent");
 
@@ -469,7 +469,7 @@ fn should_stop_in_a_file_the_program_imports() {
 
     let mut launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let frames = harness.request(&StackTrace {}).expect("a stack");
 
@@ -573,7 +573,7 @@ fn should_read_environment_variables_the_editor_gives() {
 }
 
 #[test]
-fn should_write_assets_into_the_simulated_world_before_the_program_starts() {
+fn should_write_assets_into_the_simulator_before_the_program_starts() {
     let mut harness = Harness::new(&[
         (
             MAIN,
@@ -706,11 +706,11 @@ fn should_refuse_a_hit_count_that_is_no_number() {
 }
 
 #[test]
-fn should_resolve_breakpoints_against_the_compiled_program() {
+fn should_resolve_breakpoints_against_program_bytecode() {
     let main = "import_code(\"/lib.src\")\nprint(\"first\")\n// comment\nprint(\"multi\" +\n  \"line\")\nprint(double(2))";
     let library = "double = function(n)\n\n  return n * 2\nend function";
-    let unused = "file:///project/unused.src";
-    let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library), (unused, "print(1)")]);
+    let other_file = "file:///project/unused.src";
+    let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library), (other_file, "print(1)")]);
 
     let set = set_source_breakpoints(
         &mut harness,
@@ -719,12 +719,12 @@ fn should_resolve_breakpoints_against_the_compiled_program() {
     );
 
     set_breakpoints(&mut harness, LIBRARY, &[2]);
-    set_breakpoints(&mut harness, unused, &[1]);
+    set_breakpoints(&mut harness, other_file, &[1]);
 
     let mut launch = Box::pin(harness.launch(true, false));
 
     for count in 1..=3 {
-        harness.wait_for_stops(count);
+        harness.await_stops(count);
         harness.editor.send(&Continue {}).expect("sent");
     }
 
@@ -775,7 +775,7 @@ fn should_resolve_breakpoints_against_the_compiled_program() {
                 ]
             ),
             (
-                unused.to_owned(),
+                other_file.to_owned(),
                 vec![(
                     Some(1),
                     None,
@@ -832,10 +832,10 @@ fn should_finish_a_step_over_a_call_with_a_breakpoint_that_passes() {
 
     let _launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     harness.step(StepMode::Over);
-    harness.wait_for_stops(2);
+    harness.await_stops(2);
 
     assert_eq!(
         *harness.stops.borrow(),
@@ -857,7 +857,7 @@ fn should_set_a_variable_and_a_maps_entry() {
 
     let mut launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let scopes = harness.request(&Scopes { frame: 0 }).expect("scopes");
     let globals = harness
@@ -903,7 +903,7 @@ fn should_expand_an_evaluated_list() {
 
     let _launch = Box::pin(harness.launch(true, false));
 
-    harness.wait_for_stops(1);
+    harness.await_stops(1);
 
     let list = harness
         .request(&Evaluate {

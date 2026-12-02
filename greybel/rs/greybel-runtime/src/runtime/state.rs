@@ -18,7 +18,6 @@ pub(crate) struct RuntimeState<H: Host> {
     pub stop_reason: Cell<Option<StopReason>>,
     pub yielder: RefCell<Option<Yielder>>,
     pub game_image: RefCell<Option<Result<Vec<u8>, String>>>,
-    /// The running simulated program's terminal, which the editor's window resizes.
     pub terminal: RefCell<Option<Rc<TerminalExtension>>>,
 }
 

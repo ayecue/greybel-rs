@@ -47,7 +47,7 @@ function bundlePage(): Promise<string> {
   return pageScript;
 }
 
-/** Without `webgl` the browser has no WebGL, as on machines whose graphics it blocklists. */
+/** Simulates machines whose graphics the browser blocklists. */
 export async function openPage(width: number, height: number, { webgl = true, pixelRatio = 1 } = {}): Promise<Page> {
   const browser = await chromium.launch({
     args: webgl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-webgl', '--disable-3d-apis']

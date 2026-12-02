@@ -61,7 +61,7 @@ impl Server {
         if !params.hints && !hints.is_empty() {
             let _ = write!(
                 text,
-                "\n{} hints left out, such as function locals named like a global of another file; `hints: true` \
+                "\n{} hints omitted, such as function locals named like a global of another file; `hints: true` \
                  lists them.",
                 hints.len()
             );

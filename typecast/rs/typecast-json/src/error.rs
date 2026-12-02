@@ -6,7 +6,6 @@ use typedef_core::ValidationError;
 pub enum EncodeFailure {
     #[error("a number is NaN or infinite, which JSON can't represent")]
     NonFinite,
-    /// The value's variant or member is newer than the writer's minor.
     #[error("the minor written does not declare the value")]
     Unavailable,
     #[error("a value of an uninhabited type")]

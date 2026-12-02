@@ -52,7 +52,6 @@ impl<'w> Analyzer<'w> {
         self.collect_diagnostics(uri, None)
     }
 
-    /// The diagnostics of a file in the given programs that run it, rather than in every program of the workspace.
     #[must_use]
     pub fn all_program_diagnostics(&self, uri: &Uri, programs: &[Uri]) -> Vec<Diagnostic> {
         self.collect_diagnostics(uri, Some(programs))

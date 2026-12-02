@@ -12,7 +12,6 @@ pub(in crate::server) struct ProjectSettings {
     pub(in crate::server) settings: LanguageServerSettings,
     resolution: PathResolution,
     manifest: Manifest,
-    /// The build's `#envar` and `#if` values, which the analysis parses with.
     pub(in crate::server) build_variables: BTreeMap<String, String>,
     /// The variable files the manifest names, read through the client.
     variable_files: Vec<Uri>,
@@ -54,10 +53,10 @@ impl ProjectSettings {
 pub(in crate::server) struct ProjectTable {
     entries: FxHashMap<Uri, ProjectSettings>,
     reads: FxHashSet<Uri>,
-    /// Contents of the projects' variable files; `None` for a file that can't be read.
+    /// `None` for a file that can't be read.
     variable_contents: FxHashMap<Uri, Option<String>>,
     pub(in crate::server) has_discovery_response: bool,
-    pub(in crate::server) has_search_started: bool,
+    pub(in crate::server) has_search_request: bool,
 }
 
 impl ProjectTable {
@@ -116,7 +115,6 @@ impl ProjectTable {
         true
     }
 
-    /// Variable files a project names that haven't been read yet.
     pub(in crate::server) fn collect_unread_variable_files(&self) -> Vec<Uri> {
         let mut files: Vec<Uri> = self
             .entries
@@ -138,7 +136,6 @@ impl ProjectTable {
             .any(|project| project.variable_files.contains(uri))
     }
 
-    /// The base names of every variable file, for the file watcher.
     pub(in crate::server) fn list_variable_file_names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .entries
@@ -153,7 +150,6 @@ impl ProjectTable {
         names
     }
 
-    /// Stores a variable file's content and recomputes the projects naming it; reports whether one changed.
     pub(in crate::server) fn store_variable_file(
         &mut self,
         uri: &Uri,

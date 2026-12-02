@@ -4,7 +4,7 @@ import { useEffect, useReducer, useState } from 'preact/hooks';
 import type { Builder } from '../builder.js';
 import type { ProjectEditor } from '../editor/view.js';
 import { Archive } from '../files/archive.js';
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { MANIFEST_PATH } from '../project/content.js';
 import { BuildMode } from '../project/manifest.js';
 import type { ProjectReader } from '../project/reader.js';
@@ -14,7 +14,7 @@ import { usePartChanges } from './wasm-status.js';
 export interface TransformPanelConfiguration {
   readonly builder: Builder;
   readonly editor: ProjectEditor;
-  readonly files: ProjectFiles;
+  readonly files: ProjectFileManager;
   readonly projects: ProjectReader;
   readonly onFailure: (message: string) => void;
 }

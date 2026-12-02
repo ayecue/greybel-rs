@@ -119,7 +119,7 @@ enum State {
     Failure,
 }
 
-struct Keys {
+struct KeyTable {
     self_key: Key,
     super_key: Key,
     isa: Key,
@@ -140,11 +140,11 @@ pub struct Vm {
     state: State,
     breakpoints: bool,
     debug: Option<Rc<DebugControl>>,
-    keys: Keys,
+    keys: KeyTable,
     collector: Collector,
     native_depth: u32,
     pending_call: Option<NativeFuture>,
-    has_pending_native_profile: bool,
+    is_native_profile_active: bool,
     profiler: Option<CallProfiler>,
     line_profiler: Option<LineProfiler>,
     host: HostContext,
@@ -215,11 +215,11 @@ impl Vm {
             collector: Collector::new(options.collection_threshold, options.memory_limit),
             native_depth: 0,
             pending_call: None,
-            has_pending_native_profile: false,
+            is_native_profile_active: false,
             profiler,
             line_profiler,
             host: HostContext::new(options.stdout, options.stdin, options.clock),
-            keys: Keys {
+            keys: KeyTable {
                 self_key: Key::new(SELF),
                 super_key: Key::new(SUPER),
                 isa: Key::new(ISA),

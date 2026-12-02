@@ -54,7 +54,6 @@ impl Library {
     ];
     pub const SCHEME: &str = "greybel";
 
-    /// The module an import target such as `greybel:canvas` names; other targets are files.
     #[must_use]
     pub fn resolve(target: &str) -> Option<Uri> {
         let name = target.strip_prefix(Self::SCHEME)?.strip_prefix(':')?;
@@ -74,8 +73,6 @@ impl Library {
         uri.scheme() == Self::SCHEME
     }
 
-    /// Whether the module exists only in Greybel's simulator, such as `greybel:admin`, so a build for Grey Hack or a
-    /// run in the game can't include it.
     #[must_use]
     pub fn is_simulator_only(uri: &Uri) -> bool {
         Self::is_module(uri)
@@ -88,7 +85,6 @@ impl Library {
         Self::MODULES.iter().map(|module| module.name)
     }
 
-    /// The modules programs import themselves, without internal ones such as `codec`.
     pub fn public_names() -> impl Iterator<Item = &'static str> {
         Self::MODULES
             .iter()

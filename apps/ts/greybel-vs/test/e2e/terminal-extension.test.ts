@@ -41,7 +41,7 @@ describe('the preview terminal extension', function () {
 
     try {
       await recorder.start(fixture('terminal-extension.src'), false);
-      await recorder.terminated();
+      await recorder.awaitEnd();
     } finally {
       recorder.dispose();
     }

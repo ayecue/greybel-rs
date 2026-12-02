@@ -1,5 +1,7 @@
 use greybel_terminal_extension::CanvasScene;
-use greyhack_terminal_text::{LineSplitRule, RgbaImage, TerminalImage, TerminalReport};
+use greyhack_terminal_text::{
+    LineSplitRule, RgbaImage, TerminalImage, TerminalReport, render_plain_text,
+};
 
 use crate::Frame;
 
@@ -26,6 +28,16 @@ impl FrameRenderer {
             .image
             .clone()
             .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.canvas_scene))
+    }
+
+    /// Whether the frame shows no character and no canvas, such as before a program's first visible print.
+    #[must_use]
+    pub fn is_blank(&self, frame: &Frame) -> bool {
+        frame.canvas_scene.is_empty()
+            && frame
+                .rich_lines
+                .iter()
+                .all(|line| render_plain_text(line, self.split_rule).trim().is_empty())
     }
 
     #[must_use]

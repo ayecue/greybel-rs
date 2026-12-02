@@ -58,7 +58,7 @@ fn should_list_the_files_below_a_folder_of_the_players_computer() {
 }
 
 #[test]
-fn should_list_and_delete_saved_worlds() {
+fn should_list_and_delete_world_save_files() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let (empty, is_error) = client.call("world", json!({ "action": "list" })).await;
@@ -66,34 +66,37 @@ fn should_list_and_delete_saved_worlds() {
         assert!(!is_error, "{empty}");
         assert!(!empty.contains("mcp-world"), "{empty}");
 
-        let (inspected, is_error) = client
+        let (inspection, is_error) = client
             .call("world", json!({ "seed": "mcp-world", "limit": 1 }))
             .await;
 
-        assert!(!is_error, "{inspected}");
+        assert!(!is_error, "{inspection}");
 
-        let (listed, is_error) = client.call("world", json!({ "action": "list" })).await;
+        let (list_result, is_error) = client.call("world", json!({ "action": "list" })).await;
 
-        assert!(!is_error, "{listed}");
-        assert!(listed.contains("mcp-world"), "{listed}");
-        assert!(listed.contains("yes"), "{listed}");
+        assert!(!is_error, "{list_result}");
+        assert!(list_result.contains("mcp-world"), "{list_result}");
+        assert!(list_result.contains("yes"), "{list_result}");
 
-        let (refused, is_error) = client
+        let (delete_rejection, is_error) = client
             .call("world", json!({ "action": "delete", "seed": "mcp-world" }))
             .await;
 
-        assert!(is_error, "{refused}");
-        assert!(refused.contains("is running"), "{refused}");
+        assert!(is_error, "{delete_rejection}");
+        assert!(
+            delete_rejection.contains("is running"),
+            "{delete_rejection}"
+        );
 
-        let (deleted, is_error) = client
+        let (delete_result, is_error) = client
             .call(
                 "world",
                 json!({ "action": "delete", "seed": "mcp-world", "stop": true }),
             )
             .await;
 
-        assert!(!is_error, "{deleted}");
-        assert!(deleted.contains("mcp-world"), "{deleted}");
+        assert!(!is_error, "{delete_result}");
+        assert!(delete_result.contains("mcp-world"), "{delete_result}");
 
         let (empty, is_error) = client.call("world", json!({ "action": "list" })).await;
 

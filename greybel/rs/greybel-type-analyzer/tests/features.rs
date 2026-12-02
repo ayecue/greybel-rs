@@ -460,7 +460,7 @@ fn should_complete_what_is_in_scope() {
 }
 
 #[test]
-fn should_leave_internal_globals_out_of_completion() {
+fn should_exclude_internal_globals_from_completion() {
     let workspace = with_document(Dialect::GreyScript, "x = ");
 
     let labels = completion_labels(&workspace, PATH, Position::new(1, 5));

@@ -462,7 +462,7 @@ mod tests {
     }
 
     #[test]
-    fn should_list_saved_worlds_and_refuse_to_delete_a_locked_one() {
+    fn should_list_world_records_and_refuse_deletion_with_a_lock() {
         let store = create_store("locked");
         let seed = "a seed";
         let file = "world.db";

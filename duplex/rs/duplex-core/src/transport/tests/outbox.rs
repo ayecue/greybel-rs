@@ -243,7 +243,7 @@ fn should_send_what_a_channel_wrote_after_another_bundle_in_the_next_pass() {
 }
 
 #[test]
-fn should_compact_after_committing_whole_frames_and_a_fragment() {
+fn should_compact_complete_frames_and_a_fragment_after_commit() {
     let mut outboxes = OutboxContainer::default();
     let payloads = [
         vec![1; 40_000],

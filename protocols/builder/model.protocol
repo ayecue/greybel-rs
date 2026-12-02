@@ -50,7 +50,7 @@ protocol Builds = "greybel-builder" {
         }
         message DeployProgress {
             stage: DeployStage,
-            done: u32,
+            count: u32,
             /// 0 for a stage without files.
             total: u32,
             path?: string,
@@ -133,7 +133,7 @@ struct AssetSettings {
     /// Glob patterns relative to the build's root folder.
     files: list<string>,
     exclude: list<string>,
-    /// Absolute in-game folder; each asset keeps its path relative to the root folder within it.
+    /// Absolute in-game folder; each asset retains its path relative to the root folder within it.
     ingame_folder: string,
 }
 

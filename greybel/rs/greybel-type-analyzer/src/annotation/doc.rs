@@ -105,6 +105,12 @@ impl DocComment {
 
         for (index, line) in lines.iter().enumerate() {
             reader.line_start = line.len() - line.trim_start().len();
+            let indentation = &line[..reader.line_start];
+
+            reader.example_indentation.clear();
+            reader
+                .example_indentation
+                .push_str(indentation.strip_prefix(' ').unwrap_or(indentation));
             reader.read_line(index, line.trim());
         }
 
@@ -128,6 +134,8 @@ enum Section {
 struct Reader {
     doc: DocComment,
     line_start: usize,
+    /// The comment's indentation after the space that follows `//`, which example code retains.
+    example_indentation: String,
     description: Vec<String>,
     section: Section,
     mutations: Vec<(usize, Option<(usize, usize)>)>,
@@ -138,6 +146,7 @@ impl Default for Reader {
         Self {
             doc: DocComment::default(),
             line_start: 0,
+            example_indentation: String::new(),
             description: Vec::new(),
             section: Section::Description,
             mutations: Vec::new(),
@@ -199,7 +208,10 @@ impl Reader {
     fn read_continuation(&mut self, line: &str) {
         match self.section {
             Section::Description => self.description.push(line.to_owned()),
-            Section::Example => self.doc.examples.push(line.to_owned()),
+            Section::Example => self
+                .doc
+                .examples
+                .push(format!("{}{line}", self.example_indentation)),
             Section::Param(index) => {
                 Self::append_line(&mut self.doc.params[index].description, line)
             }
@@ -223,7 +235,7 @@ impl Reader {
             Section::FunctionExample(ty, function) => {
                 self.doc.types[ty].functions[function]
                     .examples
-                    .push(line.to_owned());
+                    .push(format!("{}{line}", self.example_indentation));
             }
             Section::Other => {}
         }

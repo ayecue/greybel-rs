@@ -25,20 +25,14 @@ pub struct BuildOutput<'a> {
     pub has_auto_compile: bool,
     pub assets: &'a [BuiltFile],
     pub asset_folder: Option<String>,
-    /// The project's in-game build folder, which asset output paths are relative to when the asset folder is below
-    /// it.
     pub build_directory: String,
-    /// The build values of `#envar` and `#if`.
     pub environment: Option<String>,
-    /// Lists every asset and installer script instead of a summary of them.
     pub is_file_list_complete: bool,
 }
 
 impl BuildOutput<'_> {
-    /// Characters of code returned inline when no output folder is given; larger builds go to a temporary folder.
     const INLINE_LIMIT: usize = 20_000;
 
-    /// Returns the code of a small build, or writes a larger one to a temporary folder and lists its files.
     pub fn present_without_folder(&self, project: &Uri) -> Result<String, WriteError> {
         let size: usize = self
             .files
@@ -139,7 +133,7 @@ impl BuildOutput<'_> {
     pub fn destination_note(&self) -> String {
         if self.has_auto_compile {
             format!(
-                "In-game folder: {} (a generated resource folder for auto-compile). `import_code` paths use it; local output files keep their relative paths.\n",
+                "In-game folder: {} (a generated resource folder for auto-compile). `import_code` paths use it; local output files retain their relative paths.\n",
                 self.ingame_directory
             )
         } else {
@@ -156,7 +150,7 @@ impl BuildOutput<'_> {
         };
         let total: usize = self.assets.iter().map(Self::count_characters).sum();
         let mut text = format!(
-            "Assets: {} file(s), {total} characters, copied unchanged to {folder}/, keeping their paths relative to the \
+            "Assets: {} file(s), {total} characters, copied unchanged to {folder}/, with paths relative to the \
              project.",
             self.assets.len()
         );
@@ -197,8 +191,6 @@ impl BuildOutput<'_> {
         text
     }
 
-    /// An asset's path relative to the project, from its output path: below the build folder when the asset folder
-    /// is there, else the in-game path without its leading `/`.
     fn find_project_path<'b>(&self, asset: &'b BuiltFile, folder: &str) -> &'b str {
         let prefix = format!("{folder}/");
         let below_build = format!("{}/", self.build_directory.trim_end_matches('/'));

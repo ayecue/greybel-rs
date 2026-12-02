@@ -2,6 +2,7 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::{CallMeasurement, ProfileReport};
+use greyhack_terminal_video::FrameLog;
 
 use crate::server::request::Location;
 
@@ -11,6 +12,24 @@ struct FunctionProfileRow {
     totals: CallMeasurement,
     after_first_output: Option<CallMeasurement>,
     last_call: Duration,
+}
+
+/// The frames after the first and their interpreter work, which `per_frame` divides function times by.
+#[derive(Debug, Clone, Copy)]
+pub struct FrameWork {
+    pub count: usize,
+    pub work: Duration,
+}
+
+impl FrameWork {
+    pub fn new(frames: &FrameLog) -> Self {
+        let frames = frames.list_from(2);
+
+        Self {
+            count: frames.len(),
+            work: frames.iter().filter_map(|(_, frame)| frame.work_time).sum(),
+        }
+    }
 }
 
 pub struct FunctionProfileTable {
@@ -54,13 +73,12 @@ impl FunctionProfileTable {
         Self { rows }
     }
 
-    /// With `is_per_frame` the table counts only the calls after the first frame; a game profile has no such split,
-    /// so it lists the functions called after the first frame with their totals for the run.
     pub fn format(
         &self,
         limit: Option<u32>,
         is_per_frame: bool,
         first_frame: Option<Duration>,
+        frame_work: Option<FrameWork>,
     ) -> String {
         let has_frame_totals = self.rows.iter().any(|row| row.after_first_output.is_some());
         let mut rows: Vec<(&FunctionProfileRow, &CallMeasurement)> = self
@@ -95,7 +113,14 @@ impl FunctionProfileTable {
             rows.len()
         );
 
+        let frame_work =
+            frame_work.filter(|frames| is_per_frame && has_frame_totals && frames.count > 0);
+
         match (is_per_frame, has_frame_totals) {
+            (true, true) if frame_work.is_some() => text.push_str(
+                "\nCalls and times after the first frame; \"per frame\" divides self time by the frames after the \
+                 first, and the percentage is its share of their interpreter work.",
+            ),
             (true, true) => text.push_str("\nCalls and times after the first frame."),
             (true, false) => text.push_str(
                 "\nOnly functions called after the first frame are shown; their numbers include the calls before it.",
@@ -114,6 +139,22 @@ impl FunctionProfileTable {
                 Self::format_microseconds(totals.total_microseconds),
                 Self::format_microseconds(totals.wait_microseconds)
             );
+
+            if let Some(frames) = frame_work {
+                let self_time = Duration::from_micros(totals.self_microseconds);
+                let share = if frames.work.is_zero() {
+                    0.0
+                } else {
+                    self_time.as_secs_f64() / frames.work.as_secs_f64() * 100.0
+                };
+
+                let _ = write!(
+                    text,
+                    ", {:.2} ms per frame ({share:.0}% of frame work)",
+                    self_time.as_secs_f64() * 1000.0
+                        / f64::from(u32::try_from(frames.count).unwrap_or(u32::MAX))
+                );
+            }
         }
 
         text

@@ -69,7 +69,6 @@ pub enum Literal {
     Text(String),
     Null,
     Name(String),
-    /// `[item, ...]`.
     List(Vec<Literal>),
     /// `{ key: value, ... }`, keyed by texts or enumeration members.
     Map(Vec<(Literal, Literal)>),

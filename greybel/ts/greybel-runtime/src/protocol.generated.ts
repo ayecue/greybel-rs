@@ -996,7 +996,7 @@ export class AssetSettings {
       name: "ingame_folder",
       property: "ingameFolder",
       type: { kind: "string" },
-      docs: "Absolute in-game folder; each asset keeps its path relative to the root folder within it.",
+      docs: "Absolute in-game folder; each asset retains its path relative to the root folder within it.",
       tags: []
     }
   ];
@@ -1011,7 +1011,7 @@ export class AssetSettings {
   get exclude(): string[] {
     return this[BODY].exclude;
   }
-  /** Absolute in-game folder; each asset keeps its path relative to the root folder within it. */
+  /** Absolute in-game folder; each asset retains its path relative to the root folder within it. */
   get ingameFolder(): string {
     return this[BODY].ingameFolder;
   }

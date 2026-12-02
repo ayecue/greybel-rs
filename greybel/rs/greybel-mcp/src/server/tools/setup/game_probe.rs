@@ -3,12 +3,12 @@ use std::fmt::Write as _;
 use greyhack_message_hook_client::protocol::greyhack::TerminalSizeReportRpc;
 use greyhack_message_hook_client::{Client, ClientOptions};
 
-/// The message hook that in-game runs use, and Grey Hack's terminal text area it measures.
 pub struct GameProbe {
     pub port: u16,
 }
 
 pub struct GameProbeReport {
+    pub port: u16,
     pub connection_text: String,
     pub terminal_area_text: Option<String>,
 }
@@ -24,9 +24,10 @@ impl GameProbe {
             Ok(client) => client,
             Err(error) => {
                 return GameProbeReport {
+                    port: self.port,
                     connection_text: format!(
                         "In-game runs connect to the message hook on port {}, the port this server was started with \
-                         (`--port`); nothing answers there: {error}. Start Grey Hack's single-player game with the \
+                         (`--port`); nothing responds there: {error}. Start Grey Hack's single-player game with the \
                          hook on that port.",
                         self.port
                     ),
@@ -39,9 +40,10 @@ impl GameProbe {
         client.shutdown().await;
 
         GameProbeReport {
+            port: self.port,
             connection_text: format!(
                 "In-game runs connect to the message hook on port {}, the port this server was started with \
-                 (`--port`); it answers.",
+                 (`--port`); it responds.",
                 self.port
             ),
             terminal_area_text: report

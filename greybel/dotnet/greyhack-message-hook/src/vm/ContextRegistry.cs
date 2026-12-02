@@ -205,7 +205,7 @@ namespace GreyHackMessageHook
 
             public string BinaryPath => $"{Home}/{ProgramName}";
 
-            private bool hasWrittenBinary;
+            private bool hasProgramBinary;
 
             public void WriteBinary(GreyInterpreter interpreter)
             {
@@ -253,7 +253,7 @@ namespace GreyHackMessageHook
                     return;
                 }
 
-                hasWrittenBinary = true;
+                hasProgramBinary = true;
                 ProgramBinaryTable.Register(Source, new ProgramBinary(SourceMap, StrictMode));
             }
 
@@ -394,11 +394,11 @@ namespace GreyHackMessageHook
                 {
                     RuntimeMetadataRegistry.Dispose(interpreter);
                 }
-                if (hasWrittenBinary)
+                if (hasProgramBinary)
                 {
                     ProgramBinaryTable.Unregister(Source);
                     RemoveBinary();
-                    hasWrittenBinary = false;
+                    hasProgramBinary = false;
                 }
                 Pid = -1;
             }
@@ -493,7 +493,7 @@ namespace GreyHackMessageHook
                         action = terminal => terminal.CountPrint();
                         break;
                     }
-                    string text = TerminalExtension.ReceivedPrint.Read(print).Text;
+                    string text = TerminalExtension.TerminalPrint.Read(print).Text;
                     bool replace = print.ReplaceText;
                     action = terminal => terminal.AddOutput(text, replace);
                     break;

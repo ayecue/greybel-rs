@@ -54,7 +54,6 @@ pub struct Heap {
     string_encoding: PositionEncoding,
 }
 
-/// Heap data most programs never use: host objects and unit indexes of long non-ASCII texts.
 #[derive(Debug, Default)]
 struct ColdHeapStorage {
     hosts: HashMap<u32, Rc<dyn Any>>,
@@ -91,8 +90,7 @@ impl Heap {
         self.string_encoding.count(text)
     }
 
-    /// Positions in `text`, through a cached unit index for long non-ASCII texts so indexing them doesn't scan
-    /// from the start, as Grey Hack's UTF-16 strings don't.
+    /// Long non-ASCII texts use a unit index to avoid repeated scans from the start.
     #[must_use]
     pub fn text_units<'t>(&self, text: &'t Text) -> TextUnitView<'t> {
         if !UnitIndexCache::is_indexable(text) {

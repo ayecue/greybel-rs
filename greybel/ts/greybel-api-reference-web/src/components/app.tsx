@@ -30,14 +30,12 @@ export interface AppConfiguration extends Pick<ReferenceContextValue, 'openExamp
 
   readonly tab: ReferenceTab;
 
-  /** Shown first, once rendered. */
   readonly anchor?: string;
 
   readonly onExcludedTagsChange?: (tags: readonly string[]) => void;
 
   readonly onTabChange?: (tab: ReferenceTab) => void;
 
-  /** `tab` is the tab that shows what `link` leads to. */
   readonly copyLink?: (link: Link, tab: ReferenceTab) => void;
 
   readonly repositoryUrl?: string;
@@ -57,7 +55,6 @@ export function App(props: AppConfiguration) {
   const [query, setQuery] = useState(props.query);
   const [guideQuery, setGuideQuery] = useState('');
   const [excludedTags, setExcludedTags] = useState(props.excludedTags);
-  /** Scrolled to once its tab, search and tags show it. */
   const [pendingId, setPendingId] = useState(props.anchor);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const result = useSearch(reader, query, excludedTags);
@@ -65,7 +62,6 @@ export function App(props: AppConfiguration) {
   const toolbar = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const currentTab = useRef(tab);
-  /** Restored when the tab is selected again. */
   const scrollPositions = useRef(new Map<ReferenceTab, number>());
   const sectionNames = useMemo(
     () => new Set([...(overview?.contents ?? []), ...(overview?.libraries ?? [])].map((entry) => entry.name)),
@@ -385,7 +381,6 @@ function getLinkedTab(link: Link, isLibrary: (name: string) => boolean): Referen
   return ReferenceTab.Api;
 }
 
-/** Whether search or tags hide it, not just its tab. */
 function isFilteredOut(element: HTMLElement): boolean {
   return element.closest('[hidden]:not(.tab-panel)') !== null;
 }

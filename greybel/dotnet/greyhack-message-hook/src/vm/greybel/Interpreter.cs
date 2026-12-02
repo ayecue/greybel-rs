@@ -535,6 +535,9 @@ namespace GreyHackMessageHook.Greybel
 
         private CallProfiler profiler;
         private long workTicks;
+        private long awaitTicks;
+        private long sliceStart;
+        private bool isSliceActive;
 
         public Interpreter(
             string contextId,
@@ -565,14 +568,30 @@ namespace GreyHackMessageHook.Greybel
             this.ContextId = contextId;
         }
 
+        public void AddAwaitTicks(long ticks)
+        {
+            awaitTicks += ticks;
+        }
+
         /// <summary>
-        /// Publishes the time the program ran since its previous terminal update: the slices it executed, which end at
-        /// a waiting call such as <c>wait</c>, so waiting isn't counted.
+        /// Publishes the time the program ran since its previous terminal update. <c>wait</c> and <c>user_input</c>
+        /// block inside a slice, so their time is subtracted; a print can come in the middle of a slice.
         /// </summary>
         public void PublishWork()
         {
-            long ticks = workTicks;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            long ticks = workTicks - awaitTicks;
+            if (isSliceActive)
+            {
+                ticks += now - sliceStart;
+                sliceStart = now;
+            }
             workTicks = 0;
+            awaitTicks = 0;
+            if (ticks < 0)
+            {
+                ticks = 0;
+            }
             if (ContextId != null)
             {
                 Proxy.Publish(
@@ -608,16 +627,26 @@ namespace GreyHackMessageHook.Greybel
                 vm.yielding = false;
                 profiler = CallProfilerRegistry.Active ? CallProfilerRegistry.Get(vm) : null;
                 profiler?.ResumeSlice();
-                long sliceStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                while (!vm.done && !vm.yielding && !vm.pause && !(vm.runTime - runTime > timeLimit))
+                sliceStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                isSliceActive = true;
+                try
                 {
-                    vm.Step();
-                    if (returnEarly && vm.GetTopContext().partialResult != null)
+                    while (
+                        !vm.done && !vm.yielding && !vm.pause && !(vm.runTime - runTime > timeLimit)
+                    )
                     {
-                        break;
+                        vm.Step();
+                        if (returnEarly && vm.GetTopContext().partialResult != null)
+                        {
+                            break;
+                        }
                     }
                 }
-                workTicks += System.Diagnostics.Stopwatch.GetTimestamp() - sliceStart;
+                finally
+                {
+                    workTicks += System.Diagnostics.Stopwatch.GetTimestamp() - sliceStart;
+                    isSliceActive = false;
+                }
                 profiler?.PauseSlice();
             }
             catch (Exception ex)

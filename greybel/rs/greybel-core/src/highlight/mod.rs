@@ -3,7 +3,7 @@ mod roles;
 mod scanner;
 
 pub use self::kind::HighlightKind;
-use self::roles::IdentifierRoles;
+use self::roles::IdentifierRoleTable;
 use self::scanner::TokenScanner;
 use crate::{Ast, Dialect, Lexer, Span, TokenStream};
 
@@ -16,7 +16,7 @@ pub struct HighlightToken {
 
 pub struct Highlighter<'a> {
     ast: &'a Ast,
-    roles: IdentifierRoles<'a>,
+    roles: IdentifierRoleTable<'a>,
     library: Option<&'a dyn Fn(&str) -> bool>,
 }
 
@@ -25,7 +25,7 @@ impl<'a> Highlighter<'a> {
     pub fn new(ast: &'a Ast) -> Self {
         Self {
             ast,
-            roles: IdentifierRoles::from_ast(ast),
+            roles: IdentifierRoleTable::from_ast(ast),
             library: None,
         }
     }

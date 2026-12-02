@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>A terminal that shows a program's text and canvas scene: the player's window or a hook context's mirror.</summary>
     public interface ITerminalDisplay
     {
         void AddText(string text, bool replace);
@@ -13,7 +12,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         void ClearLines();
 
-        void SetScrollLock(bool isLocked);
+        void SetScrollLock(bool lockScroll);
 
         void ShowScene(CanvasScene scene);
 
@@ -25,7 +24,9 @@ namespace GreyHackMessageHook.TerminalExtension
 
         void Resize(int width, int height);
 
-        void SetMaximized(bool isMaximized);
+        void SetMaximization(bool maximize);
+
+        bool IsMaximizationPending();
 
         void Move(int x, int y);
 

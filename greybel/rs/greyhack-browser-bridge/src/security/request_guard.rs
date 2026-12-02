@@ -40,7 +40,6 @@ impl RequestGuard {
         page
     }
 
-    /// Whether a main frame may load `url`.
     pub fn allows_navigation(url: &str) -> bool {
         let url = url.trim_start();
 
@@ -50,8 +49,6 @@ impl RequestGuard {
         })
     }
 
-    /// The offset after a byte order mark, whitespace, comments and a doctype that start `html`, or 0 without a
-    /// doctype.
     fn content_start(html: &str) -> usize {
         let mut position = html
             .strip_prefix('\u{feff}')

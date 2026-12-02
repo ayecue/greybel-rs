@@ -2,7 +2,7 @@ import type { Transport } from '@codemirror/lsp-client';
 import { ClientMessage, ClientRouter, type ClientChannel, type ServerMessage } from 'greybel-lsp-web';
 import picomatch from 'picomatch';
 
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 
 interface JsonRpcMessage {
   readonly id?: number | string;
@@ -21,10 +21,10 @@ interface FilePattern {
 
 export class ServerTransport extends ClientRouter implements Transport {
   readonly #channel: ClientChannel;
-  readonly #files: ProjectFiles;
+  readonly #files: ProjectFileManager;
   readonly #handlers = new Set<(message: string) => void>();
 
-  constructor(channel: ClientChannel, files: ProjectFiles) {
+  constructor(channel: ClientChannel, files: ProjectFileManager) {
     super();
     this.#channel = channel.use(this);
     this.#files = files;

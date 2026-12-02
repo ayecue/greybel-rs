@@ -1,6 +1,6 @@
 # The real game
 
-Greybel reaches a running Grey Hack through the message hook, a BepInEx plugin installed in the game. Only single-player works.
+Greybel reaches a running Grey Hack through the message hook, a BepInEx plugin installed in the game. Running and debugging programs need single-player; builds and imports also work in multiplayer.
 
 ## Setup
 
@@ -8,7 +8,7 @@ Greybel reaches a running Grey Hack through the message hook, a BepInEx plugin i
 2. `game_setup` makes one change per call with `action`: `install_bepinex` (with `bepinex` 5, recommended, or 6), `install_hook`, `set_port` (with `port`; the hook's default is 7777), `remove_bepinex`, `remove_hook` or `remove_duplicate_steam_api`. Downloads are checked against pinned hashes.
 3. The user restarts Grey Hack afterwards, and on macOS and Linux sets the Steam launch option the status names. Then `game_setup_status` again: `readinessText` says whether it connects.
 
-Ask the user before installing or removing anything: it changes their game folder. `game_setup` exists only on a server started with `greybel mcp --allow-game`; without it, guide the user through `greybel setup` in a terminal instead.
+Get the user's approval before installing or removing anything: it changes their game folder. `game_setup` exists only on a server started with `greybel mcp --allow-game`; without it, guide the user through `greybel setup` in a terminal instead.
 
 ## Running and importing
 

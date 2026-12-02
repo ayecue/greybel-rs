@@ -14,8 +14,8 @@ fn should_format_world_sizes_with_binary_units() {
         (1_288_490_189, "1.2 GB"),
     ];
 
-    for (bytes, expected) in cases {
-        assert_eq!(WorldSize::new(bytes).to_string(), expected);
+    for (bytes, reference) in cases {
+        assert_eq!(WorldSize::new(bytes).to_string(), reference);
     }
 }
 

@@ -71,7 +71,6 @@ impl CodeProject {
         })
     }
 
-    /// The project's source files below `root`, without `source.exclude` matches and build folders.
     pub fn find_source_files(provider: &FsProvider, root: &Uri, manifest: &Manifest) -> Vec<Uri> {
         let pattern = match manifest.source.extensions.as_slice() {
             [extension] => format!("**/*.{extension}"),
@@ -117,7 +116,6 @@ impl CodeProject {
         &self.files
     }
 
-    /// Greybel's `greybel:` modules, which every project can import.
     pub fn library_files(&self) -> &[Uri] {
         &self.library_files
     }
@@ -133,7 +131,6 @@ impl CodeProject {
         FsProvider::create_uri(Path::new(path))
     }
 
-    /// A project file, or a `greybel:` module such as `greybel:canvas`.
     pub fn resolve_file(&self, path: &str) -> Result<Uri, CodeError> {
         let uri = Library::resolve(path).unwrap_or_else(|| FsProvider::create_uri(Path::new(path)));
 
@@ -177,8 +174,6 @@ impl CodeProject {
     }
 }
 
-/// Folders a build wrote, found by the `.greybel-source-maps.json` every build writes beside its files, so code
-/// tools skip builds into folders other than the project's output.
 #[derive(Default)]
 struct BuildFolderTable {
     folders: HashMap<PathBuf, bool>,

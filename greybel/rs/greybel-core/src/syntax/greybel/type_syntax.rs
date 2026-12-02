@@ -180,11 +180,11 @@ impl<'s> TypeScan<'s> {
         }
     }
 
-    fn list(&mut self, closing_byte: u8) -> Option<()> {
+    fn list(&mut self, close_byte: u8) -> Option<()> {
         loop {
             self.union()?;
 
-            if self.consume(&[closing_byte]) {
+            if self.consume(&[close_byte]) {
                 return Some(());
             }
 

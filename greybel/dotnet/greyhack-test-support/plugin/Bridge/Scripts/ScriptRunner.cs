@@ -333,7 +333,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         execution.OwnedTerminal = NoTerminal;
     }
 
-    private void FinishCapture(Execution execution, bool failed)
+    private void FinishCapture(Execution execution, bool isFailure)
     {
         CloseOwnedTerminal(execution);
         try
@@ -365,13 +365,18 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                 {
                     long start = Stopwatch.GetTimestamp();
                     png = mirror.Capture();
-                    long elapsed = Stopwatch.GetTimestamp() - start;
-                    timings.Add((ulong)Math.Max(0L, elapsed * 1000000L / Stopwatch.Frequency));
+                    long duration = Stopwatch.GetTimestamp() - start;
+                    timings.Add((ulong)Math.Max(0L, duration * 1000000L / Stopwatch.Frequency));
                 }
 
                 execution.Requester.Reply(
                     new Reply.ExecutionResult(
-                        new ExecutionResultReply(execution.Output.ToString(), failed, png, timings)
+                        new ExecutionResultReply(
+                            execution.Output.ToString(),
+                            isFailure,
+                            png,
+                            timings
+                        )
                     )
                 );
             }

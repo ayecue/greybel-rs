@@ -3,34 +3,40 @@ use std::time::Duration;
 
 use super::GameEstimate;
 
-/// Work-per-frame figures of repeated runs of one program: each figure's median across the runs and its range.
 pub struct WorkSpread {
     estimates: Vec<GameEstimate>,
     run_count: usize,
+    is_game: bool,
 }
 
 impl WorkSpread {
     pub const MAX_RUN_COUNT: u8 = 10;
     pub const MIN_RUN_COUNT: u8 = 2;
 
-    pub fn new(estimates: Vec<GameEstimate>, run_count: usize) -> Self {
+    pub fn new(estimates: Vec<GameEstimate>, run_count: usize, is_game: bool) -> Self {
         Self {
             estimates,
             run_count,
+            is_game,
         }
     }
 
     pub fn format(&self) -> String {
+        let (measure, unit) = if self.is_game {
+            ("Work per terminal update measured in Grey Hack", "updates")
+        } else {
+            ("Work per frame", "frames")
+        };
+
         if self.estimates.is_empty() {
             return format!(
-                "\nWork per frame over {} runs: none; the runs had no frames after the first.",
+                "\n{measure} over {} runs: none; the runs had no {unit} after the first.",
                 self.run_count
             );
         }
 
         let mut text = format!(
-            "\nWork per frame over {} runs ({} with frames after the first), as the median across runs \
-             (lowest–highest):",
+            "\n{measure} over {} runs ({} with {unit} after the first), as the median across runs (lowest–highest):",
             self.run_count,
             self.estimates.len()
         );

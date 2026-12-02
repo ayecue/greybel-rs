@@ -1,7 +1,8 @@
 # Grey Hack integration
 
-Greybel talks to a running Grey Hack single-player game through the
-`greyhack-message-hook` BepInEx plugin. The setup tool installs BepInEx and
+Greybel talks to a running Grey Hack game through the
+`greyhack-message-hook` BepInEx plugin. Running and debugging programs need
+single-player; builds and imports also work in multiplayer. The setup tool installs BepInEx and
 the plugin; the message proxy carries builds, imports, script contexts and the
 debugger between the game and Greybel's CLI or editor.
 
@@ -142,7 +143,7 @@ creates a script context through the hook and supports output, input,
 breakpoints, stepping and evaluation. Project defaults in `greybel.json` and
 `--profile` apply to these commands as they do to local builds and runs.
 
-## Message proxy and wire format
+## Message proxy and message format
 
 The plugin contains the game-independent `greyhack-message-hook-proxy` and the
 duplex core. Each TCP client gets a duplex channel using
@@ -158,7 +159,7 @@ handlers. Game notifications are broadcast, so clients correlate events by
 fields such as `build_id` and `context_id` rather than assuming a response is
 theirs.
 
-The game's JSON wire message is an object with a numeric `method` and an
+The game's JSON message is an object with a numeric `method` and an
 ordered `params` array:
 
 ```json
@@ -189,7 +190,7 @@ its API and tests.
 | Symptom | Check |
 |---|---|
 | Connection refused or repeated connect attempts | Confirm the game reached the BIOS/single-player menu, BepInEx loaded `GreyHackMessageHook`, and the CLI/editor port matches `GreyHackMessageHook.cfg`. Only one process can listen on that loopback port. |
-| Connected but no player, or a build cannot open its windows | Enter single player and wait for the desktop to finish booting. Reconnect after returning to the menu. |
+| Connected but no player, or a build cannot open its windows | Enter a game and wait for the desktop to finish booting; runs and debugging need single-player. Reconnect after returning to the menu. |
 | Plugin missing or immediately fails | Match `GreyHackMessageHook5.dll` to BepInEx 5 and `GreyHackMessageHook.dll` to BepInEx 6. Remove the other major's hook build and any duplicate Newtonsoft.Json copied manually. Inspect BepInEx's `LogOutput.log`. |
 | Game-version or missing-member warning | Re-extract contracts and rebuild against the installed game. Reflection/Harmony changes may also require plugin changes; run `make test-message-hook`. |
 | BepInEx 6 does not start on Apple Silicon | Install BepInEx 6 with the setup, which makes the launcher run the game under Rosetta, or choose BepInEx 5. |

@@ -46,7 +46,7 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
         harness.editor.send(&Pause {}).expect("sent");
         harness.stops_on_io(1, RUN_TIME).await;
 
-        let paused_value = harness
+        let pause_value = harness
             .request_on_io(&Evaluate { code: "n".into() })
             .await
             .expect("evaluated")
@@ -60,7 +60,7 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
             )
             .await;
 
-        let later_paused_value = harness
+        let later_pause_value = harness
             .request_on_io(&Evaluate { code: "n".into() })
             .await
             .expect("evaluated")
@@ -68,7 +68,7 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
             .value;
 
         assert_eq!(harness.last_stop().reason, StopReason::Pause);
-        assert_eq!(later_paused_value, paused_value);
+        assert_eq!(later_pause_value, pause_value);
 
         harness.editor.send(&Continue {}).expect("sent");
         harness
@@ -80,18 +80,18 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
         harness.editor.send(&Pause {}).expect("sent");
         harness.stops_on_io(2, RUN_TIME).await;
 
-        let resumed_value = harness
+        let resume_value = harness
             .request_on_io(&Evaluate { code: "n".into() })
             .await
             .expect("evaluated")
             .expect("a counter")
             .value;
-        let paused_count = paused_value.parse::<u32>().expect("a number");
-        let resumed_count = resumed_value.parse::<u32>().expect("a number");
+        let pause_count = pause_value.parse::<u32>().expect("a number");
+        let resume_count = resume_value.parse::<u32>().expect("a number");
 
         assert!(
-            resumed_count > paused_count,
-            "{paused_value} then {resumed_value}"
+            resume_count > pause_count,
+            "{pause_value} then {resume_value}"
         );
 
         harness.editor.send(&Continue {}).expect("sent");
@@ -105,7 +105,7 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
 }
 
 #[test]
-fn should_report_the_error_and_location_that_ended_a_program_in_the_game() {
+fn should_report_the_error_and_source_location_of_a_game_failure() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "import_code(\"/lib.src\")\nprint(1)\npause(0.001)";
         let library = "// helpers\npause = function(seconds)\n  wait(seconds)\nend function";
@@ -157,7 +157,7 @@ fn should_write_assets_into_the_game_before_the_program_starts() {
 }
 
 #[test]
-fn should_upload_only_changed_assets_into_the_game_and_delete_removed_ones() {
+fn should_upload_only_asset_changes_and_delete_exclusions() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/greybel-asset-record-{}", std::process::id());
         let check = format!(
@@ -281,7 +281,7 @@ fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
 }
 
 #[test]
-fn should_stop_on_debugger_statements_in_the_game_including_a_final_one() {
+fn should_stop_on_debugger_statements_in_the_game_and_a_final_one() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(MAIN, "x = 41\ndebugger\nprint(x)\ndebugger")]);
         let mut launch = Box::pin(harness.launch_in_game(port, true));
@@ -605,7 +605,7 @@ fn should_stop_in_the_files_a_program_includes_and_imports_in_the_game() {
 }
 
 #[test]
-fn should_profile_functions_of_imported_files_at_their_own_lines_in_the_game() {
+fn should_profile_functions_of_imports_at_their_source_lines_in_the_game() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "A = 1\nB = 2\nC = 3\nD = 4\nE = 5\nimport_code(\"/lib.src\")\nfor i in range(1, 20)\n  double(i)\nend for";
         let library = "// helpers\n\ndouble = function(n)\n  return n * 2\nend function";
@@ -689,6 +689,31 @@ fn should_profile_source_lines_in_the_game_without_waits() {
         assert!(line(3).hits >= 2000, "{lines:?}");
         assert!(line(5).self_microseconds < 150_000, "{lines:?}");
         assert!(line(3).self_microseconds > 0, "{lines:?}");
+    });
+}
+
+#[test]
+fn should_report_work_per_update_without_waits_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = "for frame in range(1, 4)\n  print(frame)\n  wait(0.25)\nend for";
+        let mut harness = Harness::new(&[(MAIN, source)]);
+
+        let launch = harness.launch_in_game(port, false);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let work: Vec<u64> = harness
+            .terminal
+            .work
+            .borrow()
+            .iter()
+            .flatten()
+            .copied()
+            .collect();
+
+        assert!(!work.is_empty(), "{work:?}");
+        assert!(work.iter().sum::<u64>() < 50_000, "{work:?}");
     });
 }
 

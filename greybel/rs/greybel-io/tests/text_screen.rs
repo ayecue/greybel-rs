@@ -1,4 +1,4 @@
-use greybel_io::{Output, PrintOptions, PrintedLineTable, ShownChange, TextScreen};
+use greybel_io::{LineChange, Output, OutputLineTable, PrintOptions, TextScreen};
 use greybel_terminal_extension::{Area, Command, CommandLine, TerminalSize};
 
 use crate::support::text_screen::print;
@@ -129,7 +129,7 @@ fn should_execute_extension_commands_in_order_with_the_text() {
 }
 
 #[test]
-fn should_change_lines_printed_before_the_command_in_the_same_print() {
+fn should_change_prior_lines_from_the_same_print() {
     let mut screen = TextScreen::default();
 
     print(
@@ -160,11 +160,11 @@ fn should_print_nothing_for_a_print_of_only_commands() {
     );
 
     assert_eq!(screen.lines(), ["a", ""]);
-    assert!(screen.is_scroll_locked());
+    assert!(screen.is_scroll_lock_active());
 }
 
 #[test]
-fn should_show_the_error_of_a_failing_command_as_a_line() {
+fn should_display_command_failure_as_a_line() {
     let mut screen = TextScreen::default();
 
     print(
@@ -189,7 +189,7 @@ fn should_show_the_error_of_a_failing_command_as_a_line() {
 }
 
 #[test]
-fn should_keep_the_canvas_layer_and_the_requested_size_when_the_screen_is_cleared() {
+fn should_retain_canvas_layer_and_size_request_after_clear() {
     let mut screen = TextScreen::default();
 
     print(
@@ -227,7 +227,7 @@ fn should_keep_the_canvas_layer_and_the_requested_size_when_the_screen_is_cleare
 }
 
 #[test]
-fn should_report_the_shown_changes_of_a_print_in_order() {
+fn should_report_line_changes_of_a_print_in_order() {
     let mut screen = TextScreen::default();
 
     print(&mut screen, "one\ntwo\nthree", false);
@@ -250,19 +250,19 @@ fn should_report_the_shown_changes_of_a_print_in_order() {
     assert_eq!(
         changes,
         [
-            ShownChange::RemoveLines { count: 2 },
-            ShownChange::Text {
+            LineChange::RemoveLines { count: 2 },
+            LineChange::Text {
                 text: "four".into(),
                 options: PrintOptions {
                     new_line: true,
                     replace: false,
                 },
             },
-            ShownChange::ReplaceLine {
+            LineChange::ReplaceLine {
                 index: 1,
                 text: "ONE".into(),
             },
-            ShownChange::Text {
+            LineChange::Text {
                 text: "terminal extension: command 0: the line isn't valid termbase text: no variant 99 of `Command`".into(),
                 options: PrintOptions {
                     new_line: true,
@@ -274,9 +274,9 @@ fn should_report_the_shown_changes_of_a_print_in_order() {
 }
 
 #[test]
-fn should_keep_a_converted_printed_line_as_one_line_when_lines_are_replaced_or_removed() {
+fn should_preserve_output_line_conversion_through_line_replacement_or_removal() {
     let mut screen = TextScreen::default();
-    let mut plain = PrintedLineTable::default();
+    let mut plain = OutputLineTable::default();
     let mut show = |text: &str| {
         for change in screen.print(text, PrintOptions::default()) {
             plain.apply(&change, |line| line.replace('|', "\n"));

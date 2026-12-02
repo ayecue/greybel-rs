@@ -251,7 +251,7 @@ internal sealed class Egress
         }
         foreach (var outbox in outboxes)
         {
-            outbox.TrimSentFrames();
+            outbox.TrimFramePrefix();
         }
         slices.Clear();
         Aliases.Reclaim();
@@ -279,7 +279,7 @@ internal sealed class Egress
         );
         pendingBytes -= run.End - start;
         outbox.AdvanceSendPosition(run.End);
-        outbox.TrimSentFrames();
+        outbox.TrimFramePrefix();
         Aliases.Reclaim();
         send(batchWriter.ToArray());
         return true;
@@ -422,7 +422,7 @@ internal sealed class Egress
             }
         }
 
-        public void TrimSentFrames()
+        public void TrimFramePrefix()
         {
             if (FirstRunIndex == Runs.Count)
             {

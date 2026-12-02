@@ -6,7 +6,7 @@ import type { Project } from 'greybel-project';
 import { URI } from 'vscode-uri';
 
 import type { PageDaemon } from './daemon.js';
-import type { ProjectFiles } from './project-files.js';
+import type { ProjectFileManager } from './project-file-manager.js';
 
 class SilentEditor extends EditorRouter {}
 
@@ -43,7 +43,7 @@ export class Builder {
     return builder.send(new Transform({ code, transpile: project.createTranspileSettings() }));
   }
 
-  async build(files: ProjectFiles, entries: readonly string[], project: Project): Promise<BuildResult> {
+  async build(files: ProjectFileManager, entries: readonly string[], project: Project): Promise<BuildResult> {
     const { builder } = await this.#connection;
 
     this.#documents.files.clear();

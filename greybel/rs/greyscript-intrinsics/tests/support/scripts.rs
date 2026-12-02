@@ -192,7 +192,7 @@ pub const CHECKS: &str = r#"
             print __get_internal_greybel().networks.len
         "#;
 
-pub fn run_generated(options: &WorldOptions, database: &Database, code: &str) -> String {
+pub fn run_in_new_world(options: &WorldOptions, database: &Database, code: &str) -> String {
     run_local(async {
         let server = WorldServer::with_database(
             World::generate(options).await.expect("a generated world"),
@@ -206,7 +206,7 @@ pub fn run_generated(options: &WorldOptions, database: &Database, code: &str) ->
     })
 }
 
-pub fn run_opened(database: &Database, code: &str) -> String {
+pub fn run_from_database(database: &Database, code: &str) -> String {
     run_local(async {
         let server = WorldServer::open(database.clone(), create_constant_clock())
             .await

@@ -6,10 +6,7 @@ using Miniscript;
 
 namespace GreyHackMessageHook.Greybel
 {
-    /// <summary>
-    /// Times each source line of a program: reads the clock only when the running line changes, and omits waits
-    /// and the pauses between Grey Hack's execution slices.
-    /// </summary>
+    /// <summary>Read the clock only when the source line changes; omit waits and Grey Hack execution-slice pauses.</summary>
     public sealed class LineProfiler
     {
         private sealed class LineState
@@ -24,7 +21,7 @@ namespace GreyHackMessageHook.Greybel
         private SourceLoc location;
         private LineState current;
         private long lineStart;
-        private bool isPaused;
+        private bool isPauseActive;
 
         public LineProfiler(Func<long> clock)
         {
@@ -70,17 +67,17 @@ namespace GreyHackMessageHook.Greybel
 
         internal void Pause(long now)
         {
-            if (isPaused)
+            if (isPauseActive)
             {
                 return;
             }
             AddSelfTime(now);
-            isPaused = true;
+            isPauseActive = true;
         }
 
         internal void Resume(long now)
         {
-            isPaused = false;
+            isPauseActive = false;
             lineStart = now;
         }
 
@@ -102,7 +99,7 @@ namespace GreyHackMessageHook.Greybel
 
         private void AddSelfTime(long now)
         {
-            if (current == null || isPaused)
+            if (current == null || isPauseActive)
             {
                 return;
             }

@@ -80,7 +80,7 @@ pub enum Command {
     },
     Focus {
         view: u32,
-        focused: bool,
+        focus: bool,
     },
     /// Premultiplied BGRA rows from the top down, `width * 4` bytes each.
     RegisterImage {

@@ -17,32 +17,32 @@ fn should_index_like_a_scan_at_every_position() {
     let cache = UnitIndexCache::default();
 
     for encoding in ENCODINGS {
-        let scanned = TextUnitView::new(&text, encoding);
+        let scan_view = TextUnitView::new(&text, encoding);
         let index = cache
             .find_index(&text, encoding)
             .expect("a long non-ASCII text");
-        let indexed = TextUnitView::with_index(&text, encoding, index);
+        let index_view = TextUnitView::with_index(&text, encoding, index);
 
-        assert_eq!(indexed.len(), scanned.len());
+        assert_eq!(index_view.len(), scan_view.len());
 
-        for start in 0..=scanned.len() {
+        for start in 0..=scan_view.len() {
             assert_eq!(
-                indexed.find("b", start),
-                scanned.find("b", start),
+                index_view.find("b", start),
+                scan_view.find("b", start),
                 "{start}"
             );
 
-            for end in start..=scanned.len().min(start + 70) {
+            for end in start..=scan_view.len().min(start + 70) {
                 assert_eq!(
-                    indexed.slice(start..end).to_string(),
-                    scanned.slice(start..end).to_string(),
+                    index_view.slice(start..end).to_string(),
+                    scan_view.slice(start..end).to_string(),
                     "{encoding:?} {start}..{end}"
                 );
             }
         }
 
         for (byte, _) in text.char_indices() {
-            assert_eq!(indexed.units_before(byte), scanned.units_before(byte));
+            assert_eq!(index_view.units_before(byte), scan_view.units_before(byte));
         }
 
         cache.entries.borrow_mut().clear();
@@ -50,7 +50,7 @@ fn should_index_like_a_scan_at_every_position() {
 }
 
 #[test]
-fn should_reuse_the_index_of_a_cached_text() {
+fn should_reuse_the_index_of_a_text_in_cache() {
     let text = Text::new(SAMPLE.repeat(40) + "end");
     let cache = UnitIndexCache::default();
 

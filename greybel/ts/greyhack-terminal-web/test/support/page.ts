@@ -40,9 +40,9 @@ function showsText(frame: Scene | Image): boolean {
   return false;
 }
 
-async function waitForTextDraw(): Promise<Scene | Image> {
+async function awaitTextDraw(): Promise<Scene | Image> {
   for (;;) {
-    const frame = await getConnection().terminal.waitForDraw();
+    const frame = await getConnection().terminal.awaitDraw();
 
     if (showsText(frame)) return frame;
   }
@@ -101,7 +101,7 @@ export function readPixel(x: number, y: number): number[] {
 }
 
 export function expectDraw(): void {
-  expectedDraw = getConnection().terminal.waitForDraw();
+  expectedDraw = getConnection().terminal.awaitDraw();
 }
 
 export async function awaitDraw(): Promise<void> {
@@ -109,14 +109,13 @@ export async function awaitDraw(): Promise<void> {
   await awaitFrame();
 }
 
-/** `wasm` is base64-encoded WebAssembly. */
 export async function open(wasm: string): Promise<void> {
   const { port1, port2 } = new MessageChannel();
   const bytes = Uint8Array.from(atob(wasm), (character) => character.charCodeAt(0));
 
   const page = greyhackTerminalWeb.openTerminal(document.getElementById('terminal') as HTMLCanvasElement, port1, bytes);
   const recordDraws = (): void => {
-    void page.waitForDraw().then((frame) => {
+    void page.awaitDraw().then((frame) => {
       lastFrame = frame;
       if ('meshes' in frame) lastScene = frame;
       recordDraws();
@@ -132,7 +131,7 @@ export async function open(wasm: string): Promise<void> {
 }
 
 export async function print(text: string): Promise<void> {
-  const textDraw = waitForTextDraw();
+  const textDraw = awaitTextDraw();
 
   await getConnection().program.send(
     new OutputBatch({ entries: [new Output.Print({ text, newLine: false, replace: false })] })
@@ -142,7 +141,7 @@ export async function print(text: string): Promise<void> {
 }
 
 export async function drawOutput(text: string): Promise<void> {
-  const draw = getConnection().terminal.waitForDraw();
+  const draw = getConnection().terminal.awaitDraw();
 
   await getConnection().program.send(
     new OutputBatch({ entries: [new Output.Print({ text, newLine: false, replace: false })] })

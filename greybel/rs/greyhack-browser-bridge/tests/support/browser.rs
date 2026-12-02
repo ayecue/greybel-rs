@@ -12,9 +12,9 @@ use greyhack_browser_bridge::exports::{
     greyhack_browser_view_load_html, greyhack_browser_view_set_focus,
 };
 
-/// An event with its text copied.
+/// An event with owned text.
 #[derive(Clone, Debug)]
-pub struct ReceivedEvent {
+pub struct EventRecord {
     pub kind: BrowserEventKind,
     pub view: u32,
     pub stage: BrowserLoadStage,
@@ -41,13 +41,13 @@ impl Frame {
     }
 }
 
-/// The browser started on a plugin folder made of the Ultralight SDK in `ULTRALIGHT_SDK`; stops when dropped.
+/// A browser on a plugin folder of the Ultralight SDK from `ULTRALIGHT_SDK`; stops on drop.
 pub struct Browser {
     folder: PathBuf,
-    pub events: Vec<ReceivedEvent>,
+    pub events: Vec<EventRecord>,
 }
 
-// The methods take `self` so they only run on a started browser.
+// The methods take `self` so they only run after `start`.
 #[allow(clippy::unused_self)]
 impl Browser {
     pub fn start() -> Self {
@@ -72,7 +72,7 @@ impl Browser {
 
     pub fn create_view(&self, width: u32, height: u32) -> (u32, String) {
         let mut token = [0_u8; 32];
-        // SAFETY: the token buffer holds 32 bytes.
+        // SAFETY: the token buffer is 32 bytes.
         let view = unsafe { greyhack_browser_view_create(width, height, token.as_mut_ptr()) };
 
         assert_ne!(view, 0, "the view is created");
@@ -136,17 +136,17 @@ impl Browser {
     /// Loads `html` and waits for its DOM.
     pub fn show(&mut self, view: u32, html: &str) {
         self.load_html(view, html);
-        self.wait_for_load(view, BrowserLoadStage::DomReady);
+        self.await_load(view, BrowserLoadStage::DomReady);
     }
 
-    pub fn wait_for_load(&mut self, view: u32, stage: BrowserLoadStage) {
-        self.wait_for(|event| {
+    pub fn await_load(&mut self, view: u32, stage: BrowserLoadStage) {
+        self.await_event(|event| {
             event.kind == BrowserEventKind::Load && event.view == view && event.stage == stage
         });
     }
 
     /// Reads events until one matches `predicate`; panics after ten seconds.
-    pub fn wait_for(&mut self, predicate: impl Fn(&ReceivedEvent) -> bool) -> ReceivedEvent {
+    pub fn await_event(&mut self, predicate: impl Fn(&EventRecord) -> bool) -> EventRecord {
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut start = 0;
 
@@ -177,8 +177,8 @@ impl Browser {
         }
     }
 
-    /// Waits for a frame rendered after this call.
-    pub fn frame(&mut self, view: u32) -> Frame {
+    /// Waits for the view's next frame.
+    pub fn await_frame(&mut self, view: u32) -> Frame {
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut image = Frame {
             width: 0,
@@ -201,7 +201,7 @@ impl Browser {
         }
     }
 
-    /// Commands the pages sent.
+    /// The commands from page scripts.
     pub fn commands(&self) -> Vec<(u32, String, String)> {
         self.events
             .iter()
@@ -210,7 +210,7 @@ impl Browser {
             .collect()
     }
 
-    /// Copies the view's frame into `image`, resized to the frame's size on a mismatch.
+    /// Copies the view's frame into `image`; on a size mismatch, resizes `image` to the frame.
     fn copy_frame(view: u32, image: &mut Frame) -> BrowserFrameStatus {
         let mut size = BrowserFrame {
             width: 0,
@@ -245,7 +245,7 @@ impl Browser {
         while unsafe { greyhack_browser_next_event(event.as_mut_ptr()) } {
             let event = unsafe { event.assume_init_ref() };
 
-            self.events.push(ReceivedEvent {
+            self.events.push(EventRecord {
                 kind: event.kind,
                 view: event.view,
                 stage: event.stage,

@@ -32,7 +32,7 @@ print 1 / 3                       // 0.333333
 print 1e-7                        // 1.000000E-07
 ```
 
-[rnd](#GENERAL_RND) returns a number from `0` up to but excluding `1`. Called with a seed, it starts a repeatable sequence, which suits tests and generated content. `floor(rnd * (max - min + 1)) + min` gives a whole number from `min` to `max`.
+[rnd](#GENERAL_RND) returns a number from `0` up to but excluding `1`. Called with a seed, it starts a repeatable sequence, which suits tests and generated content. `floor(rnd * (max - min + 1)) + min` gives an integer from `min` to `max`.
 
 ```
 print rnd(42) == rnd(42) // 1
@@ -170,7 +170,7 @@ print numbers       // [2, 3]
 
 Use `push` with `pop` for stack behavior and `push` with `pull` for queue behavior. The `join` delimiter defaults to one space, so `numbers.join` is equivalent to `numbers.join(" ")`.
 
-`values` on a list returns the same list, not a copy; use a full slice for a copy. `sort` changes the list itself. Its key sorts a list of maps by the value under that key, or a list of lists by the element at that index; sort a copy to keep the original order.
+`values` on a list returns the same list, not a copy; use a full slice for a copy. `sort` changes the list itself. Its key sorts a list of maps by the value under that key, or a list of lists by the element at that index; sort a copy to preserve the original order.
 
 ```
 items = [1, 2]
@@ -278,10 +278,10 @@ Test for `null` explicitly when `0` or an empty collection is a valid result.
 A function is a first-class value of type `function`. Evaluating a function reference normally invokes it; prefix the reference with `@` to store, pass, return, or inspect the function itself.
 
 ```
-answer = function()
+response = function()
     return 42
 end function
-callback = @answer
+callback = @response
 print typeof(@callback) // function
 print callback()        // 42
 ```

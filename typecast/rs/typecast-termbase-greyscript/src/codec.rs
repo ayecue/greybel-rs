@@ -16,7 +16,6 @@ pub struct GreyScriptCodec<'a> {
     minor: u16,
 }
 
-/// A schema item the `GreyScript` codec doesn't encode or decode, such as a float or an optional field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnsupportedItem(pub String);
 
@@ -29,9 +28,7 @@ impl fmt::Display for UnsupportedItem {
 impl std::error::Error for UnsupportedItem {}
 
 impl<'a> GreyScriptCodec<'a> {
-    /// The character of unit 0.
     pub(crate) const FIRST_CHARACTER: u32 = 16_384;
-    /// Termbase's flag units, which the layout must have.
     pub const FLAG_WIDTH: FlagWidth = FlagWidth::new(15);
     pub(crate) const MODULE: &str = "termbase";
     const RESERVED_NAMES: &[&str] = &[
@@ -40,11 +37,8 @@ impl<'a> GreyScriptCodec<'a> {
         "super", "then", "true", "while",
     ];
     const RUNTIME: &str = include_str!("runtime.src");
-    /// The number of unsigned integers whose varuint encoding is one unit.
-    pub(crate) const SINGLE_UNIT_VALUES: u32 = 16_384;
+    pub(crate) const SINGLE_UNIT_VALUE_COUNT: u32 = 16_384;
 
-    /// `minor` is the schema minor the encoders write, which `termbase.MINOR` states.
-    ///
     /// # Panics
     ///
     /// When `layout` has another flag width than [`Self::FLAG_WIDTH`].
@@ -101,7 +95,6 @@ impl<'a> GreyScriptCodec<'a> {
             .expect("the schema declares the types its fields name")
     }
 
-    /// The `snake_case` form of a schema name, refused when `GreyScript` reserves it.
     pub(crate) fn to_snake(name: &str) -> Result<String, UnsupportedItem> {
         let snake = if name.chars().next().is_some_and(char::is_uppercase) {
             Name::from_pascal(name).to_snake()
@@ -132,8 +125,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// `<ENUM>_MEMBERS`, member name to value, and `<ENUM>_NAMES`, value to member name, of every enumeration the
-    /// unions use.
     fn write_enumerations<'n>(
         &self,
         code: &mut GreyScriptCode,

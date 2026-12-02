@@ -10,7 +10,7 @@ use crate::support::{Harness, MAIN, create_mock_launch};
 fn should_encode_commands_in_greyscript_like_rust() {
     let batches = create_batches();
     let mut code = String::from(
-        "#import greybel from \"greybel:util\"\n#import termbase from \"greybel:codec\"\ntermbase.prepare\n",
+        "#import greybel from \"greybel:util\"\n#import termbase from \"greybel:codec\"\n",
     );
 
     for batch in &batches {
@@ -43,7 +43,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
 #[test]
 fn should_decode_responses_in_greyscript() {
     let code = format!(
-        "#import termbase from \"greybel:codec\"\ntermbase.prepare\nfor text in [\"{}\", \"{}\", \"x\"]\n\tresponse = termbase.decode_response(text[6:-1])\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"version\" then print(\"version \" + response.request + \" \" + response.version)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\nend for",
+        "#import termbase from \"greybel:codec\"\nfor text in [\"{}\", \"{}\", \"x\"]\n\tresponse = termbase.decode_response(text[6:-1])\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"version\" then print(\"version \" + response.request + \" \" + response.version)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\nend for",
         escape(&CommandLine::write_response(
             &greybel_terminal_extension::Response::Version {
                 request: 3,
@@ -69,7 +69,6 @@ fn should_decode_responses_in_greyscript() {
     assert!(output.contains("null"), "{output:?}");
 }
 
-/// Commands of every kind, with values that need more than one character.
 #[expect(clippy::too_many_lines, reason = "one literal per command kind")]
 fn create_batches() -> Vec<Vec<Command>> {
     let area = |x, y, width, height| Area {
@@ -185,7 +184,6 @@ fn create_batches() -> Vec<Vec<Command>> {
     ]
 }
 
-/// The termbase.encode_ call of `command`: a struct field is one argument per field, a struct in a list a list.
 #[expect(clippy::too_many_lines, reason = "one call per command kind")]
 fn create_call(command: &Command) -> String {
     let area = |area: &Area| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
@@ -338,7 +336,6 @@ fn create_call(command: &Command) -> String {
     }
 }
 
-/// `text` inside a GreyScript string literal: quotes doubled, ESC as `" + char(27) + "`.
 fn escape(text: &str) -> String {
     text.replace('"', "\"\"")
         .replace('\u{1b}', "\" + char(27) + \"")
@@ -346,7 +343,7 @@ fn escape(text: &str) -> String {
 }
 
 #[test]
-fn should_report_the_size_the_editor_resized_the_terminal_to() {
+fn should_report_terminal_size_after_editor_resize() {
     let mut harness = Harness::new(&[(
         MAIN,
         "#import term from \"greybel:terminal\"\nsize = term.size\nprint(\"before \" + size.width + \"x\" + size.height)\nwait(1)\nsize = term.size\nprint(\"after \" + size.width + \"x\" + size.height)",
@@ -359,7 +356,7 @@ fn should_report_the_size_the_editor_resized_the_terminal_to() {
         ..create_mock_launch(false, false)
     });
 
-    let shown = |harness: &Harness| -> Vec<String> {
+    let visible_lines = |harness: &Harness| -> Vec<String> {
         harness
             .terminal
             .print_log
@@ -370,12 +367,12 @@ fn should_report_the_size_the_editor_resized_the_terminal_to() {
             .collect()
     };
 
-    while shown(&harness).is_empty() {
+    while visible_lines(&harness).is_empty() {
         harness.advance(Duration::from_millis(10));
         harness.run_for(10);
     }
 
-    assert_eq!(shown(&harness), ["before 400x120"]);
+    assert_eq!(visible_lines(&harness), ["before 400x120"]);
 
     harness
         .editor
@@ -390,5 +387,5 @@ fn should_report_the_size_the_editor_resized_the_terminal_to() {
     let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
 
     assert_eq!(exit, Ok(EditorExit::Completion));
-    assert_eq!(shown(&harness), ["before 400x120", "after 800x500"]);
+    assert_eq!(visible_lines(&harness), ["before 400x120", "after 800x500"]);
 }

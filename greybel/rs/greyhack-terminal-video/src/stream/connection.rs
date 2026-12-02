@@ -6,7 +6,6 @@ use tokio::sync::watch;
 
 use super::encoder::FrameState;
 
-/// One HTTP request: a page, an image or a stream until the program ends or the client disconnects.
 pub(super) struct Connection {
     stream: TcpStream,
     frame_state: watch::Receiver<FrameState>,

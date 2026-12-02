@@ -1,7 +1,5 @@
 use greyhack_terminal_text::RgbaImage;
 
-/// A rectangle of a target image that a source image is resampled into, averaging the source pixels each target
-/// pixel covers.
 pub(crate) struct Placement {
     pub left: u32,
     pub top: u32,

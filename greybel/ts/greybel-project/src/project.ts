@@ -46,7 +46,6 @@ const LAUNCHED_USERS: Readonly<Record<RunUser, LaunchedUser>> = {
   [RunUser.Root]: LaunchedUser.Root
 };
 
-/** undefined when the file doesn't exist. */
 export type FileRead = (uri: URI) => Promise<string | undefined>;
 
 /** line and column are 1-based. */
@@ -66,7 +65,6 @@ export class ProjectError extends Error {
   }
 }
 
-/** The terminals' form of `run.lineLimits`. */
 export interface TerminalLineLimits {
   readonly textPerLine: number;
   readonly tagsPerLine?: number;
@@ -77,27 +75,23 @@ export interface OpenOptions {
   readonly folder: URI;
   readonly read: FileRead;
   readonly profile?: string;
-  /** The defaults when omitted. */
   readonly fallback?: Manifest;
 }
 
 export interface LaunchOptions {
   readonly debug?: boolean;
   readonly stopOnEntry?: boolean;
-  /** `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits of `greybel-runtime`; absent profiles nothing. */
+  /** `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits of `greybel-runtime`. */
   readonly profileFlags?: number;
-  /** Instead of `run.params`. */
   readonly params?: readonly string[];
   /** The simulated terminal's text area in UI pixels. */
   readonly terminalSize?: TerminalArea.Fields;
 }
 
 export interface BuildOptions {
-  /** Instead of `build.ingameDirectory`. */
   readonly ingameDirectory?: string;
   /** Deploys into the game through the message hook on this port. */
   readonly deployPort?: number;
-  /** Instead of `build.mode`. */
   readonly mode?: BuildMode;
 }
 
@@ -105,9 +99,7 @@ export class Project {
   static readonly FILE_NAME = 'greybel.json';
   static readonly ASSET_FOLDER_VARIABLE = 'ASSET_FOLDER';
 
-  /** undefined without `greybel.json`. */
   readonly root: URI | undefined;
-  /** `root`, or the options' folder without one. */
   readonly folder: URI;
   readonly manifest: Manifest;
   readonly buildVariables: Readonly<Record<string, string>>;
@@ -142,7 +134,6 @@ export class Project {
     }
   }
 
-  /** Uses the nearest `greybel.json` above `document`, or the fallback; throws a `ProjectError`. */
   static async open(document: URI, options: OpenOptions): Promise<Project> {
     const { root, manifest } = await Project.#discover(document, options);
     const location =
@@ -234,7 +225,6 @@ export class Project {
     return this.resolve(this.manifest.build.output);
   }
 
-  /** The absolute in-game folder of the assets; undefined when the project has none. */
   getAssetFolder(): string | undefined {
     return Project.#resolveAssetFolder(this.manifest);
   }
@@ -249,7 +239,6 @@ export class Project {
     return { files: [...files], exclude: [...exclude], ingameFolder };
   }
 
-  /** undefined when every feature is on. */
   get disabledSyntax(): string[] | undefined {
     const names = [...this.manifest.syntax]
       .filter(([, active]) => !active)
@@ -281,7 +270,6 @@ export class Project {
     });
   }
 
-  /** The in-game output folder and import permission depend on `options.deployPort`. */
   createBuild(entries: readonly URI[], options: BuildOptions = {}): Build {
     const { build, extensions } = this.manifest;
     const allowImport = options.deployPort === undefined ? build.installer.allowImport : build.deploy.allowImport;
@@ -301,7 +289,6 @@ export class Project {
     });
   }
 
-  /** The simulated world of `run`, with `seed` instead of `run.seed`; the game on message-hook `port`. */
   createEnvironment(port?: number, seed = this.manifest.run.seed): Environment {
     const { run } = this.manifest;
 

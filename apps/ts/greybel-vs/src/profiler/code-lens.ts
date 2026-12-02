@@ -3,6 +3,7 @@ import vscode from 'vscode';
 
 import { Feature } from '../feature';
 import type { JobList } from '../jobs/job-list';
+import { LibraryUri } from '../language-server/library-uri';
 
 export class ProfileLensProvider extends Feature implements vscode.CodeLensProvider {
   readonly #jobs: JobList;
@@ -44,7 +45,7 @@ export class ProfileLensProvider extends Feature implements vscode.CodeLensProvi
     return job.profile.functions.flatMap((item) => {
       if (item.location === undefined) return [];
 
-      const uri = vscode.Uri.parse(item.location.uri);
+      const uri = LibraryUri.parseProtocol(item.location.uri);
 
       if (uri.toString() !== document.uri.toString()) return [];
 

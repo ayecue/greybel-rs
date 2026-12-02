@@ -1,6 +1,6 @@
 # Syntax features
 
-Outside strict mode, Greybel accepts the syntax in this chapter in addition to GreyScript. A build writes each feature as plain GreyScript, so the built program runs in Grey Hack; the formatter keeps the source as written. Strict mode rejects all of them.
+Outside strict mode, Greybel accepts the syntax in this chapter in addition to GreyScript. A build writes each feature as plain GreyScript, so the built program runs in Grey Hack; the formatter preserves the source as written. Strict mode rejects all of them.
 
 Each feature can be turned off in `greybel.json`. A feature that isn't listed stays on:
 
@@ -66,7 +66,7 @@ print Color.Blue   // 10
 print Color.Custom // custom
 ```
 
-With `const enum`, a build also writes the value in place of every `Name.Entry` read in the files of the build. A file that uses the enum's name as a variable or parameter keeps its reads. The map is still written, so `Name[key]` keeps working.
+With `const enum`, a build also writes the value in place of every `Name.Entry` read in the files of the build. A file that uses the enum's name as a variable or parameter retains its reads. The map is still written, so `Name[key]` still works.
 
 ## Spread and map shorthand
 
@@ -85,7 +85,7 @@ service = {name, port}
 print service.name    // web
 ```
 
-A key written as a plain name in GreyScript, such as `{name: 1}`, keeps its meaning: the key is the value of `name`. Shorthand only applies to an entry without `:`.
+A key written as a plain name in GreyScript, such as `{name: 1}`, retains its meaning: the key is the value of `name`. Shorthand only applies to an entry without `:`.
 
 ## Destructuring
 
@@ -148,7 +148,7 @@ In call arguments only the one-line form is accepted. A build writes it as the f
 
 ## switch
 
-`switch subject` compares the subject with each `case`, which can list several values, and runs the first matching case; `case is Type` checks the subject with `isa`, and `else` runs when no case matches. The statement ends with `end switch`. There is no fall-through, and `break` keeps its meaning for an enclosing loop.
+`switch subject` compares the subject with each `case`, which can list several values, and runs the first matching case; `case is Type` checks the subject with `isa`, and `else` runs when no case matches. The statement ends with `end switch`. There is no fall-through, and `break` retains its meaning for an enclosing loop.
 
 ```
 describe = function(value)
@@ -170,7 +170,7 @@ A build writes an `if`/`else if` chain.
 
 ## Ternary, ?? and optional chains
 
-`condition ? a : b` is `a` when the condition is true and `b` otherwise; only one of the two is evaluated. `a ?? b` is `a` unless `a` is `null`, and `b` is only evaluated in that case. An optional chain `a?.b`, `a?.[i]` or `f?.(x)` is `null` for the whole chain when the value before `?.` is `null`.
+`condition ? a : b` is `a` when the condition is true and `b` otherwise; only one of the two is evaluated. `a ?? b` is `a` unless `a` is `null`, and `b` is only evaluated in that case. An optional chain `a?.b`, `a?.[i]` or `f?.(x)` is `null` for the entire chain when the value before `?.` is `null`.
 
 ```
 enabled = 1
@@ -185,7 +185,7 @@ callback = null
 print callback?.(1) == null       // 1
 ```
 
-A `?.` only checks for `null`: reading a key that doesn't exist still raises `Key Not Found`. A build computes these values in temporaries before the statement that uses them, keeping the order in which the statement evaluates its parts. On the right side of `and`/`or`, in a parameter default and in an `assert` message they are a build error, because there the value is only evaluated sometimes.
+A `?.` only checks for `null`: reading a key that doesn't exist still raises `Key Not Found`. A build computes these values in temporaries before the statement that uses them, preserving the order in which the statement evaluates its parts. On the right side of `and`/`or`, in a parameter default and in an `assert` message they are a build error, because there the value is only evaluated sometimes.
 
 ## assert
 
@@ -286,10 +286,10 @@ print retries       // 3
 
 - **Annotations:** `name: Type` on parameters and `let` variables, `): Type` for the return type and `function<T>` for type parameters. They count like `@param`, `@returns`, `@template` and `@define` in doc comments; a type written both ways is reported.
 - **Assertions:** `value as Type` tells the analyzer the value's type, and `value!` that it isn't `null`.
-- **Type statements:** `type Id = string|number` and `type Pair<T> = [T, T]` declare aliases. `type Repository extends map` up to `end type` declares a type with members, like `@vtype`: `name: string`, an optional member `timeout?: number`, a `readonly id: Id` and methods such as `find(id: Id, limit?: number): map|null`, where `limit?` may be left out or `null`. Reading a member a declared type doesn't have, such as `repo.nmae`, is reported with close names; members the program assigns on its values count as its members. A type statement writes no code.
+- **Type statements:** `type Id = string|number` and `type Pair<T> = [T, T]` declare aliases. `type Repository extends map` up to `end type` declares a type with members, like `@vtype`: `name: string`, an optional member `timeout?: number`, a `readonly id: Id` and methods such as `find(id: Id, limit?: number): map|null`, where `limit?` may be omitted or `null`. Reading a member a declared type doesn't have, such as `repo.nmae`, is reported with close names; members the program assigns on its values count as its members. A type statement writes no code.
 - **Literal types:** `"tcp"|"udp"` or `22|80` accept only those values; comparisons and `switch` cases narrow them, and a `switch` that misses one of them without `else` is reported.
 - **Tuple types:** `[string, number]` is a list with those item types.
-- **Function types:** `(name: string, count?: number) => string`, where `count?` may be left out or `null`.
+- **Function types:** `(name: string, count?: number) => string`, where `count?` may be omitted or `null`.
 - **Type guards:** a function with the return type `value is Dog` narrows its argument where it's called in a condition, such as `if isDog(pet) then`.
 
 An `enum` name used as a type means the union of its values.

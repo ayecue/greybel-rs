@@ -2,7 +2,7 @@ import { EditorService, Workspace } from 'greybel-editor-service-client';
 
 import { ProjectContent } from './content.js';
 
-/** greybel-js storage key; read when no project is stored. */
+/** greybel-js's storage key. */
 const LEGACY_STORAGE_KEY = 'ide-content';
 const STORAGE_KEY = 'greybel-editor-project';
 /** Same parameter as greybel-js links. */
@@ -80,7 +80,7 @@ export class ProjectStorage {
     history.replaceState(history.state, '', url);
   }
 
-  /** greybel-js link format: Base64 of the URI-encoded text. */
+  /** greybel-js link format. */
   createShareLink(content: ProjectContent): string {
     const url = new URL(this.#location.href);
 

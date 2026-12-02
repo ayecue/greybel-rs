@@ -30,7 +30,7 @@ pub fn file(vm: &mut Vm, this: &Value, path: &Value) -> Result<NativeFuture, Int
         server(vm)?.send_computer_file(&message),
         move |vm, file| {
             let Some(file) = file else {
-                game(vm)?.add_missing_path(&path);
+                game(vm)?.add_absent_path(&path);
 
                 return Ok(Value::Null);
             };

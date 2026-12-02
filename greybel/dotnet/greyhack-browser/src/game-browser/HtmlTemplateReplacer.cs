@@ -14,21 +14,20 @@ namespace GreyHackBrowser.GameBrowser
 
             /// <summary>Text that only this page contains.</summary>
             public string DetectionPattern { get; set; }
-            public string FixedHtml { get; set; }
+            public string ReplacementHtml { get; set; }
 
-            /// <summary>Whether the repaired page shows the original page's message in place of the placeholder.</summary>
             public bool HasDynamicContent { get; set; }
         }
 
         private static readonly List<TemplateDefinition> Templates = new List<TemplateDefinition>
         {
-            // NetServices (ISP) - has font: 18; and <div padding:11px;">
+            // PowerUI tolerates font: 18; and <div padding:11px;">.
             new TemplateDefinition
             {
                 Name = "NetServices",
                 DetectionPattern = "isp.jpg",
                 HasDynamicContent = true,
-                FixedHtml =
+                ReplacementHtml =
                     @"<!doctype html>
 <html>
 <head>
@@ -87,13 +86,13 @@ namespace GreyHackBrowser.GameBrowser
 </body>
 </html>",
             },
-            // CurrencyCreation - has font: 18; and <div padding:11px;">
+            // PowerUI tolerates font: 18; and <div padding:11px;">.
             new TemplateDefinition
             {
                 Name = "CurrencyCreation",
                 DetectionPattern = "Currency.jpg",
                 HasDynamicContent = true,
-                FixedHtml =
+                ReplacementHtml =
                     @"<!doctype html>
 <html>
 <head>
@@ -152,13 +151,13 @@ namespace GreyHackBrowser.GameBrowser
 </body>
 </html>",
             },
-            // HardwareManufacturer - has <div padding:11px;">
+            // PowerUI tolerates <div padding:11px;">.
             new TemplateDefinition
             {
                 Name = "HardwareManufacturer",
                 DetectionPattern = "manufacturer.jpg",
                 HasDynamicContent = true,
-                FixedHtml =
+                ReplacementHtml =
                     @"<!doctype html>
 <html>
 <head>
@@ -211,13 +210,13 @@ namespace GreyHackBrowser.GameBrowser
 </body>
 </html>",
             },
-            // HotelMission - has mismatched <h1></p> tags
+            // PowerUI tolerates mismatched <h1></p> tags.
             new TemplateDefinition
             {
                 Name = "HotelMission",
                 DetectionPattern = "hotel.jpg",
                 HasDynamicContent = false,
-                FixedHtml =
+                ReplacementHtml =
                     @"<!doctype html>
 <html>
 <head>
@@ -271,7 +270,6 @@ namespace GreyHackBrowser.GameBrowser
             },
         };
 
-        /// <summary>Replaces a known broken page with its repaired version, filled with the page's message.</summary>
         public static string Process(string html)
         {
             if (string.IsNullOrEmpty(html))
@@ -283,14 +281,16 @@ namespace GreyHackBrowser.GameBrowser
                     continue;
 
                 return template.HasDynamicContent
-                    ? template.FixedHtml.Replace(ContentPlaceholder, ExtractDynamicContent(html))
-                    : template.FixedHtml;
+                    ? template.ReplacementHtml.Replace(
+                        ContentPlaceholder,
+                        ExtractDynamicContent(html)
+                    )
+                    : template.ReplacementHtml;
             }
 
             return html;
         }
 
-        /// <summary>The page's message: the text of its first <c>&lt;p&gt;&lt;i&gt;</c>, or of its first paragraph.</summary>
         private static string ExtractDynamicContent(string html)
         {
             var match = Regex.Match(

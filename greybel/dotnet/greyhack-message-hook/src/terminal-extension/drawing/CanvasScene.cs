@@ -31,10 +31,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return Placements.Count == 0;
         }
 
-        /// <summary>
-        /// The height in UI pixels the region takes from a text area of <paramref name="windowHeight"/>: the lowest
-        /// placement bottom, with at least <see cref="MinTextHeight"/> retained for text.
-        /// </summary>
+        /// <summary>UI pixels; at least <see cref="MinTextHeight"/> remains for text.</summary>
         public float GetRegionHeight(float windowHeight)
         {
             float bottom = 0f;
@@ -49,10 +46,8 @@ namespace GreyHackMessageHook.TerminalExtension
         }
 
         /// <summary>
-        /// Draws the placements over an RGBA image of the window at <paramref name="pixelRatio"/> image pixels per UI
-        /// pixel, nearest neighbour, blending pixels that aren't opaque, and clipped to the region. Matches the Rust
-        /// crate's composition; <paramref name="isBottomUp"/> takes the image's rows bottom first, as Unity textures
-        /// store them.
+        /// <paramref name="pixelRatio"/> is image pixels per UI pixel. Matches the Rust crate's composition;
+        /// <paramref name="isBottomUp"/> selects Unity's bottom-first texture rows.
         /// </summary>
         public void Compose(byte[] rgba, int width, int height, float pixelRatio, bool isBottomUp)
         {

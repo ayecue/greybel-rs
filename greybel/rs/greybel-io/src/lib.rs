@@ -1,7 +1,7 @@
 mod batch_summary;
 mod io;
 mod null_io;
-mod printed_line_table;
+mod output_line_table;
 mod screen;
 mod stdin;
 mod stdout;
@@ -13,7 +13,7 @@ mod types;
 pub use batch_summary::BatchSummary;
 pub use io::Io;
 pub use null_io::NullIo;
-pub use printed_line_table::{LineCursor, PrintedLineTable, ShownChange};
+pub use output_line_table::{LineChange, LineCursor, OutputLineTable};
 pub use screen::Screen;
 pub use stdin::{InputFuture, Stdin};
 pub use stdout::Stdout;

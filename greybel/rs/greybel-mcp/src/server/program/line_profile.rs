@@ -72,7 +72,6 @@ impl LineProfileTable {
         text
     }
 
-    /// The display path of `uri` and the trimmed text of its `line`, empty when the file can't be read.
     fn read_line(uri: &str, line: u32) -> (String, String) {
         let Ok(file) = Uri::parse(uri) else {
             return (uri.to_owned(), String::new());

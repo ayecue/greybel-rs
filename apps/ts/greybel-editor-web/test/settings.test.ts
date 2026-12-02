@@ -18,7 +18,7 @@ describe("the project's greybel.json", () => {
     await expect.poll(() => page.locator('.transform-mode').textContent()).toBe('Beautify');
   });
 
-  it("should show the language server's problem with it on its line and keep the last valid settings", async () => {
+  it("should show the language server's problem with it on its line and retain the last valid settings", async () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', {
         'main.src': 'print(1)',

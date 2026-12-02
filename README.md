@@ -88,7 +88,7 @@ Each language workspace builds independently. Path dependencies connect the work
 | [`common/`](common) | Shared utilities. |
 | [`tools/`](tools) | Repository tooling, including the reman release and task manager. |
 
-Library dependencies point toward the supporting workspaces. The VS Code extension also packages the Rust application binaries it needs. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
+Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and offers to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
 
 ## Documentation
 

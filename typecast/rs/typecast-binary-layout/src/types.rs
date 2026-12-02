@@ -21,7 +21,6 @@ pub enum TypeContent<'d> {
 pub struct VariantPlan<'d> {
     pub variant: &'d Variant,
     pub index: u32,
-    /// Writers before this minor cannot encode the variant.
     pub since: u16,
     pub payload: PayloadPlan<'d>,
 }
@@ -37,7 +36,6 @@ pub enum PayloadPlan<'d> {
 pub struct MemberPlan<'d> {
     pub member: &'d Member,
     pub value: u32,
-    /// Writers before this minor cannot encode the member.
     pub since: u16,
 }
 

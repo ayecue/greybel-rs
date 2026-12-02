@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// The terminal's usable window size in UI pixels, the unit of canvas positions and of `size` and `resize`.
+/// In UI pixels, the unit of canvas positions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct TerminalSize {
     pub width: u32,
@@ -8,7 +8,6 @@ pub struct TerminalSize {
 }
 
 impl TerminalSize {
-    /// The simulated terminal's text area when nothing sets one.
     pub const DEFAULT: Self = Self::new(1000, 600);
     pub const LIMIT: u32 = 4000;
 
@@ -21,7 +20,6 @@ impl TerminalSize {
         }
     }
 
-    /// The `size` response, such as `1000x600`.
     #[must_use]
     pub fn format(self) -> String {
         format!("{}x{}", self.width, self.height)

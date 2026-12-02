@@ -776,9 +776,9 @@ fn should_declare_variables_through_scope_values() {
         H = G
         H.third = 1
         print(third)
-        poisoned = globals
-        poisoned = {}
-        poisoned.fourth = 1
+        alias = globals
+        alias = {}
+        alias.fourth = 1
         print(fourth)";
     let workspace = with_document(Dialect::GreyScript, source);
 
@@ -795,12 +795,12 @@ fn should_declare_variables_through_returned_outer_and_indexed_scopes() {
     let source = "getGlobals = function
             return globals
         end function
-        holder = {}
-        holder.G = getGlobals()
-        holder.G.fromReturn = 1
+        container = {}
+        container.G = getGlobals()
+        container.G.fromReturn = 1
         topOuter = outer
         topOuter.fromOuter = 2
-        holder.G[\"indexed\"] = 3
+        container.G[\"indexed\"] = 3
         print(fromReturn + fromOuter + indexed)
         f = function
             localValue = \"before\"

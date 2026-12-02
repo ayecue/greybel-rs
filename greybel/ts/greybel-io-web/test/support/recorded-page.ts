@@ -10,7 +10,6 @@ import {
   type ReadLine
 } from '../../src/index.js';
 
-/** Shows printed text, prompts and echoed lines as lines of plain text, for the protocol tests. */
 export class RecordedPage extends PageRouter {
   readonly #lines: string[] = [''];
   readonly #render: (lines: readonly string[]) => void;

@@ -135,9 +135,9 @@ impl Client {
         let mut queue = VecDeque::from([message]);
 
         while let Some(message) = queue.pop_front() {
-            let outgoing = self.server.receive(message);
+            let replies = self.server.receive(message);
 
-            for message in outgoing {
+            for message in replies {
                 if let Some(reply) = self.handle(message) {
                     queue.push_back(reply);
                 }
@@ -465,9 +465,9 @@ pub fn create_client_with_edit_during_read() -> Client {
 
     client.open("main.src", MAIN);
 
-    let edited_text = format!("{MAIN}print greet(\"again\")\n");
+    let new_text = format!("{MAIN}print greet(\"again\")\n");
 
-    client.change("main.src", 2, &json!([{ "text": edited_text }]));
+    client.change("main.src", 2, &json!([{ "text": new_text }]));
     client.automatic_read_responses = true;
 
     client

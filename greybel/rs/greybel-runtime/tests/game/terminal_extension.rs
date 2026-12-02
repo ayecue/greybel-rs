@@ -58,7 +58,7 @@ term.scroll_lock(0)
             .expect("a game screenshot");
         let image = decode_png(&screenshot.png.0);
 
-        let expected = [
+        let samples = [
             ([0, 255, 0, 255], 320, 120),
             ([0, 0, 255, 255], 322, 120),
             ([255, 0, 0, 255], 324, 120),
@@ -70,7 +70,7 @@ term.scroll_lock(0)
             ([0, 255, 0, 255], 324, 126),
         ];
 
-        for (color, x, y) in expected {
+        for (color, x, y) in samples {
             assert_eq!(pixel(&image, x, y), color, "canvas pixel {x},{y}");
         }
 
@@ -88,11 +88,11 @@ term.scroll_lock(0)
         assert!(rows[2].color[2] > 200, "replacement is magenta: {rows:?}");
         assert!(rows[2].color[1] < 80, "replacement is magenta: {rows:?}");
 
-        let printed = harness.terminal.print_log.borrow().join("\n");
+        let output_text = harness.terminal.print_log.borrow().join("\n");
 
         assert!(
-            printed.contains(&format!("text {WIDTH}x{}", HEIGHT - REGION_HEIGHT)),
-            "text_size is the window minus the region: {printed}"
+            output_text.contains(&format!("text {WIDTH}x{}", HEIGHT - REGION_HEIGHT)),
+            "text_size is the window minus the region: {output_text}"
         );
 
         let frames = harness.game_frames.borrow();
@@ -133,9 +133,9 @@ gfx.present(9)
 
         assert_eq!(exit, Ok(Exit::Completion));
 
-        let printed = harness.terminal.print_log.borrow().join("\n");
+        let output_text = harness.terminal.print_log.borrow().join("\n");
 
-        assert!(printed.contains("available 1"), "{printed}");
+        assert!(output_text.contains("available 1"), "{output_text}");
 
         let screenshot = harness
             .request_on_io(&CaptureGameTerminal {
@@ -145,7 +145,7 @@ gfx.present(9)
             .await
             .expect("a game screenshot");
         let image = decode_png(&screenshot.png.0);
-        let expected = [
+        let samples = [
             ([255, 255, 255, 255], 0, 0),
             ([255, 255, 0, 255], 1, 0),
             ([255, 0, 255, 255], 2, 0),
@@ -160,7 +160,7 @@ gfx.present(9)
             ([0, 0, 255, 255], 0, 7),
         ];
 
-        for (color, x, y) in expected {
+        for (color, x, y) in samples {
             let screen_x = 100 + x * 4;
             let screen_y = 80 + y * 4;
 
@@ -209,10 +209,10 @@ end for
 
         assert_eq!(exit, Ok(Exit::Completion));
 
-        let printed = harness.terminal.print_log.borrow().join("\n");
+        let output_text = harness.terminal.print_log.borrow().join("\n");
 
-        assert!(printed.contains("maximized 1"), "{printed}");
-        assert!(printed.contains("resized 800x400"), "{printed}");
+        assert!(output_text.contains("maximized 1"), "{output_text}");
+        assert!(output_text.contains("resized 800x400"), "{output_text}");
 
         let screenshot = harness
             .request_on_io(&CaptureGameTerminal {
@@ -316,7 +316,6 @@ const SPAN_AND_LINE_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import gfx from "greybel:canvas"
 #import termbase from "greybel:codec"
 greybel.is_available
-termbase.prepare
 gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
 gfx.canvas(1, 0, 0, 320, 200, 1)
 flat = []

@@ -2,7 +2,6 @@ import { type LSPClient, LSPPlugin, Workspace, type WorkspaceFile } from '@codem
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
-/** Shows a file the language server points to, such as a definition in another file. */
 export interface FileDisplay {
   display(uri: string): Promise<EditorView | null>;
 }
@@ -21,10 +20,6 @@ class OpenFile implements WorkspaceFile {
   }
 }
 
-/**
- * The open files of the one editor view, as the client's default workspace tracks them, plus showing other project
- * files and the modules Greybel ships when a definition or reference points into them.
- */
 export class ProjectWorkspace extends Workspace {
   files: OpenFile[] = [];
 

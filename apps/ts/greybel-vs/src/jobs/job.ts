@@ -24,11 +24,11 @@ export class JobProgress {
   ) {}
 
   static createFromDeploy(progress: DeployProgress): JobProgress {
-    const count = progress.total > 0 ? `: ${progress.done} of ${progress.total}` : '';
+    const count = progress.total > 0 ? `: ${progress.count} of ${progress.total}` : '';
     const path = progress.path !== undefined ? ` (${progress.path})` : '';
     const text = `${STAGE_TEXTS[progress.stage]}${count}${path}`;
 
-    return progress.total > 0 ? new JobProgress(text, progress.done, progress.total) : new JobProgress(text);
+    return progress.total > 0 ? new JobProgress(text, progress.count, progress.total) : new JobProgress(text);
   }
 }
 
@@ -84,7 +84,6 @@ export interface JobRecord {
   readonly start: number;
   end?: number;
   outcome?: JobOutcome;
-  /** Failure message, or the text of the last progress report. */
   message?: string;
   progress?: JobProgress;
   details: JobDetail[];

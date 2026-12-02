@@ -111,18 +111,15 @@ namespace GreyHackBrowser.GameBrowser
             { KeyCode.RightAlt, 0x12 },
         };
 
-        /// <summary>
-        /// Sends a Unity key event to the view: a raw key-down or key-up for mapped keys, which Ultralight recommends for
-        /// physical keys, and a character event for text, including Enter and Tab.
-        /// </summary>
+        /// <summary>Ultralight recommends raw key events for physical keys and character events for text.</summary>
         public static void Fire(BrowserView view, Event keyEvent)
         {
             var modifiers = ToModifiers(keyEvent);
-            bool isMapped = VirtualKeyCodes.TryGetValue(keyEvent.keyCode, out int virtualKeyCode);
+            bool hasMapping = VirtualKeyCodes.TryGetValue(keyEvent.keyCode, out int virtualKeyCode);
 
             if (keyEvent.type == EventType.KeyUp)
             {
-                if (isMapped)
+                if (hasMapping)
                     view.FireKey(BrowserKeyAction.Up, virtualKeyCode, modifiers, '\0');
 
                 return;
@@ -131,7 +128,7 @@ namespace GreyHackBrowser.GameBrowser
             if (keyEvent.type != EventType.KeyDown)
                 return;
 
-            if (isMapped)
+            if (hasMapping)
                 view.FireKey(BrowserKeyAction.RawDown, virtualKeyCode, modifiers, '\0');
 
             char character = keyEvent.character;

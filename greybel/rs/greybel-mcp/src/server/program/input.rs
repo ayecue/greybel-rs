@@ -16,7 +16,7 @@ pub struct ProgramInput {
     poll_number: Cell<u32>,
     start: Cell<Instant>,
     program_start: Cell<Option<Instant>>,
-    is_clock_running: Cell<bool>,
+    is_clock_active: Cell<bool>,
     clock_start_text: Option<String>,
     output_start: tokio::sync::Notify,
     requests: Option<mpsc::UnboundedSender<InputRequest>>,
@@ -67,7 +67,7 @@ impl ProgramInput {
             poll_number: Cell::new(0),
             start: Cell::new(Instant::now()),
             program_start: Cell::new(None),
-            is_clock_running: Cell::new(keys.clock_start == KeyClockStart::ProgramStart),
+            is_clock_active: Cell::new(keys.clock_start == KeyClockStart::ProgramStart),
             clock_start_text: match keys.clock_start {
                 KeyClockStart::OutputText(text) => Some(text),
                 KeyClockStart::ProgramStart | KeyClockStart::FirstOutput => None,
@@ -78,7 +78,6 @@ impl ProgramInput {
         }
     }
 
-    /// Records a key a keyboard-reading `poll_input` call returned, at the current poll number.
     pub fn record_poll_key(&self, key: Key, frame: Option<usize>) {
         self.deliveries.borrow_mut().record_poll(
             key,
@@ -88,7 +87,6 @@ impl ProgramInput {
         );
     }
 
-    /// Records a key an any-key `user_input` call returned.
     pub fn record_read_key(&self, key: Key, frame: Option<usize>) {
         self.deliveries
             .borrow_mut()
@@ -107,7 +105,7 @@ impl ProgramInput {
         self.start.get()
     }
 
-    /// Records that the runtime started the program, after it prepared the world and wrote the assets.
+    /// Program execution starts after world and asset preparation.
     pub fn report_program_start(&self) {
         self.program_start.set(Some(Instant::now()));
         self.start_now();
@@ -117,10 +115,8 @@ impl ProgramInput {
         self.program_start.get()
     }
 
-    /// Starts the key clock at the program's first output, or the first after which `terminal_text` contains the
-    /// start text, when key times count from it.
-    pub fn report_output(&self, terminal_text: impl FnOnce() -> String) {
-        if self.is_clock_running.get() {
+    pub fn start_clock_on_output(&self, terminal_text: impl FnOnce() -> String) {
+        if self.is_clock_active.get() {
             return;
         }
 
@@ -130,17 +126,17 @@ impl ProgramInput {
             return;
         }
 
-        self.is_clock_running.set(true);
+        self.is_clock_active.set(true);
         self.start_now();
         self.output_start.notify_waiters();
     }
 
-    pub fn is_clock_running(&self) -> bool {
-        self.is_clock_running.get()
+    pub fn is_clock_active(&self) -> bool {
+        self.is_clock_active.get()
     }
 
     pub async fn await_clock_start(&self) {
-        if !self.is_clock_running.get() {
+        if !self.is_clock_active.get() {
             self.output_start.notified().await;
         }
     }
@@ -165,8 +161,6 @@ impl ProgramInput {
         self.keys.borrow_mut().pop_front()
     }
 
-    /// Counts a `poll_input` call that reads the keyboard and returns the key scheduled for it by poll number; a later
-    /// entry wins when several cover the same poll.
     pub fn read_poll_key(&self) -> Option<Key> {
         let poll = self.poll_number.get() + 1;
 

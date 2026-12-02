@@ -60,8 +60,6 @@ impl RequestProject {
         Ok(Self(Project::open(uri, options)?))
     }
 
-    /// The values of `#envar` and `#if`, such as `Environment (build values of #envar and #if): ASSET_FOLDER =
-    /// "/root/assets/"`; `None` when there are none.
     pub fn describe_variables(
         variables: &BTreeMap<String, String>,
         purpose: &str,
@@ -87,13 +85,12 @@ impl RequestProject {
         }
     }
 
-    /// Drops the project's `build.assets` for `code` runs, unless requested, so a snippet doesn't write them.
     pub fn select_assets(
         &mut self,
         (entry, memory): &(Uri, BTreeMap<Uri, String>),
-        is_requested: bool,
+        include_assets: bool,
     ) {
-        if memory.contains_key(entry) && !is_requested {
+        if memory.contains_key(entry) && !include_assets {
             self.0.manifest.build.assets.files.clear();
         }
     }

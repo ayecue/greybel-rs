@@ -14,7 +14,6 @@ use crate::server::request::TerminalDetail;
 
 type CommandSender = mpsc::UnboundedSender<(SessionCommand, oneshot::Sender<SessionReply>)>;
 
-/// A session no call reaches for [`Self::IDLE_LIMIT`] ends.
 #[derive(Clone, Default)]
 pub struct SessionTable {
     state: Arc<Mutex<SessionTableState>>,
@@ -143,20 +142,20 @@ impl SessionTable {
             .collect()
     }
 
-    pub async fn wait_for_sessions(&self, ids: &[u32], until_output: Option<&str>, wait: Duration) {
-        self.wait_for_sessions_on(ids, until_output, false, wait)
+    pub async fn await_sessions(&self, ids: &[u32], until_output: Option<&str>, wait: Duration) {
+        self.await_session_status(ids, until_output, false, wait)
             .await;
     }
 
-    pub async fn wait_for_every_session(&self, ids: &[u32], wait: Duration) {
-        self.wait_for_sessions_on(ids, None, true, wait).await;
+    pub async fn await_all_sessions(&self, ids: &[u32], wait: Duration) {
+        self.await_session_status(ids, None, true, wait).await;
     }
 
-    async fn wait_for_sessions_on(
+    async fn await_session_status(
         &self,
         ids: &[u32],
         until_output: Option<&str>,
-        is_every_session: bool,
+        requires_all: bool,
         wait: Duration,
     ) {
         let deadline = Instant::now() + wait;
@@ -190,7 +189,7 @@ impl SessionTable {
                         || phases.contains(&SessionPhase::Exit)
                         || phases.iter().all(|phase| *phase != SessionPhase::Execution)
                 }
-                None if is_every_session => {
+                None if requires_all => {
                     phases.iter().all(|phase| *phase != SessionPhase::Execution)
                 }
                 None => phases.iter().any(|phase| *phase != SessionPhase::Execution),
@@ -225,7 +224,7 @@ impl SessionTable {
             }
         }
 
-        self.wait_for_sessions(ids, None, SessionWait::resolve_duration(wait_seconds))
+        self.await_sessions(ids, None, SessionWait::resolve_duration(wait_seconds))
             .await;
 
         Ok(self.report(ids, terminal).await)

@@ -3,7 +3,6 @@ use quote::quote;
 use typecast_binary_layout::FlagWidth;
 use typecast_binary_layout_rs::BinaryLayoutCodec;
 
-/// The binary codec of `typecast-binary`: flags in bytes.
 pub struct Binary;
 
 impl BinaryLayoutCodec for Binary {

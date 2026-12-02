@@ -27,7 +27,6 @@ export class BreakpointGutter {
   readonly #toggleBreakpoint = StateEffect.define<number>();
   readonly #setStopLine = StateEffect.define<number | undefined>();
   readonly #setFrameLine = StateEffect.define<number | undefined>();
-  /** Keyed by line start position. */
   readonly #field = StateField.define<RangeSet<GutterMarker>>({
     create: () => RangeSet.empty,
     update: (breakpoints, transaction) => {

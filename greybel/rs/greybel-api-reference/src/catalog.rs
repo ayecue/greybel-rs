@@ -44,12 +44,10 @@ impl ApiCatalog {
         self.container
     }
 
-    /// The game's types, for the API tab.
     pub(crate) fn reference_types(&self) -> &[&'static Signature] {
         &self.reference_types
     }
 
-    /// Classes of Greybel's interpreter, such as `admin`, for the libraries tab.
     pub(crate) fn library_classes(&self) -> &[&'static Signature] {
         &self.library_classes
     }

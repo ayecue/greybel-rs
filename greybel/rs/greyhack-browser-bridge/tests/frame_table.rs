@@ -32,7 +32,7 @@ fn should_copy_each_frame_once() {
 }
 
 #[test]
-fn should_report_the_size_when_the_destination_has_another_size() {
+fn should_report_the_size_on_a_size_mismatch() {
     let frames = FrameTable::new();
     let mut small = [0_u8; 4];
     let mut transposed = [0_u8; 16];

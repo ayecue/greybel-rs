@@ -143,7 +143,7 @@ struct AssetSettings {
     /// Project-relative glob patterns removed from the matches of `files`.
     @vscode_setting("greybel.transpiler.assets.exclude")
     exclude: list<string> = [],
-    /// In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+    /// In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset retains its path relative
     /// to the project within it.
     @vscode_setting("greybel.transpiler.assets.ingameFolder")
     ingame_folder: string = "assets",

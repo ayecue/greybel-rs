@@ -114,7 +114,6 @@ impl SymbolIndex {
             .collect()
     }
 
-    /// Resolves a symbol among the symbols of `files`, or of every project file when absent.
     pub fn resolve(&self, name: &str, files: Option<&[Uri]>) -> Result<&IndexedSymbol, CodeError> {
         let is_in_file =
             |symbol: &&IndexedSymbol| files.is_none_or(|files| files.contains(&symbol.uri));

@@ -196,8 +196,6 @@ impl TestClient {
         }
     }
 
-    /// Opens a Terminal window, builds `source` into `program_name` in its home folder and types the program's path
-    /// into it.
     pub async fn run_in_player_terminal(
         &self,
         source: &str,
@@ -215,7 +213,6 @@ impl TestClient {
         }
     }
 
-    /// The window as the game's UI renders it once its title is `title`.
     pub async fn capture_player_terminal(
         &self,
         pid: i32,

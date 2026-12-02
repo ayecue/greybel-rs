@@ -679,7 +679,7 @@ export class AssetSettings {
       name: "ingame_folder",
       property: "ingameFolder",
       type: { kind: "string" },
-      docs: "Absolute in-game folder; each asset keeps its path relative to the root folder within it.",
+      docs: "Absolute in-game folder; each asset retains its path relative to the root folder within it.",
       tags: []
     }
   ];
@@ -694,7 +694,7 @@ export class AssetSettings {
   get exclude(): string[] {
     return this[BODY].exclude;
   }
-  /** Absolute in-game folder; each asset keeps its path relative to the root folder within it. */
+  /** Absolute in-game folder; each asset retains its path relative to the root folder within it. */
   get ingameFolder(): string {
     return this[BODY].ingameFolder;
   }
@@ -1577,8 +1577,8 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
       tags: []
     },
     {
-      name: "done",
-      property: "done",
+      name: "count",
+      property: "count",
       type: { kind: "number" },
       tags: []
     },
@@ -1599,8 +1599,8 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
   get stage(): DeployStage {
     return this[BODY].stage;
   }
-  get done(): number {
-    return this[BODY].done;
+  get count(): number {
+    return this[BODY].count;
   }
   /** 0 for a stage without files. */
   get total(): number {
@@ -1613,7 +1613,7 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
     const body = this[BODY];
     writer.writeByte(body.path !== undefined ? 1 : 0);
     DeployStage.write(writer, body.stage);
-    writer.writeU32(body.done);
+    writer.writeU32(body.count);
     writer.writeU32(body.total);
     if (body.path !== undefined) {
       writer.writeString(body.path);
@@ -1622,12 +1622,12 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
   static read(reader: BinaryReader): DeployProgress {
     const flags0 = reader.readFlags(1);
     const fieldStage = DeployStage.read(reader);
-    const fieldDone = reader.readU32();
+    const fieldCount = reader.readU32();
     const fieldTotal = reader.readU32();
     const fieldPath = (flags0 & 1) !== 0 ? reader.readString() : undefined;
     return new DeployProgress({
       stage: fieldStage,
-      done: fieldDone,
+      count: fieldCount,
       total: fieldTotal,
       path: fieldPath
     });
@@ -1636,7 +1636,7 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
 export namespace DeployProgress {
   export interface Fields {
     stage: DeployStage;
-    done: number;
+    count: number;
     total: number;
     path?: string;
   }

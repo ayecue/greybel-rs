@@ -13,7 +13,6 @@ impl TypeText {
         Self { parts }
     }
 
-    /// Converts a type written in GreyScript code, such as `list<CanvasColumn>` or `[number, number]`.
     pub(crate) fn from_type_expr(expr: &TypeExpr) -> Self {
         let mut parts = Vec::new();
 
@@ -22,7 +21,6 @@ impl TypeText {
         Self { parts }
     }
 
-    /// Converts the type analyzer's text of a type, such as `list<number>`, with every word as a name.
     pub(crate) fn from_display(text: &str) -> Self {
         let mut parts = Vec::new();
         let mut remainder = text;

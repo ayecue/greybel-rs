@@ -20,7 +20,6 @@ pub(crate) struct Fact {
     pub kinds: KindSet,
     pub isa: IsaTest,
     pub literal: VariantTest,
-    /// The class or custom type `typeof` compares with.
     pub type_name: VariantTest,
 }
 

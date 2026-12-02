@@ -95,7 +95,7 @@ impl Vm {
         let debug = self.take_debug_control();
 
         self.calls.frames.push(frame);
-        self.push_profile_frame(entry, ProfileCodeKind::EvaluatedCode);
+        self.push_profile_frame(entry, ProfileCodeKind::Evaluation);
 
         let result = loop {
             if let Err(error) = self.await_pending_native().await {

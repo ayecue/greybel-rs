@@ -19,7 +19,6 @@ use crate::binary::ref_ident::RefIdent;
 pub enum Form {
     Value,
     Reference,
-    /// Input-borrowed value for notification handlers.
     Ref,
 }
 

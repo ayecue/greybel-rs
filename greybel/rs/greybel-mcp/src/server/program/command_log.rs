@@ -3,26 +3,23 @@ use std::fmt::Write as _;
 
 use greybel_terminal_extension::{Command, CommandLine};
 
-/// The terminal-extension commands a run printed, decoded from their command lines, for `run`'s `commands`.
 #[derive(Debug, Clone, Default)]
 pub struct CommandLog {
     line_count: usize,
-    /// Characters of the command lines, counted as Grey Hack counts terminal output.
-    unit_count: usize,
+    utf16_count: usize,
     kind_counts: BTreeMap<&'static str, usize>,
     invalid_count: usize,
     samples: Vec<String>,
 }
 
 impl CommandLog {
-    /// Lists of up to this many items are shown in full, longer ones as their length.
     const LIST_LIMIT: usize = 8;
     const SAMPLE_LIMIT: usize = 12;
 
     pub const fn new() -> Self {
         Self {
             line_count: 0,
-            unit_count: 0,
+            utf16_count: 0,
             kind_counts: BTreeMap::new(),
             invalid_count: 0,
             samples: Vec::new(),
@@ -36,7 +33,7 @@ impl CommandLog {
             };
 
             self.line_count += 1;
-            self.unit_count += line.encode_utf16().count();
+            self.utf16_count += line.encode_utf16().count();
 
             for command in commands {
                 match command {
@@ -77,7 +74,7 @@ impl CommandLog {
             } else {
                 "lines"
             },
-            self.unit_count,
+            self.utf16_count,
             kinds.join(", ")
         );
 
@@ -103,7 +100,6 @@ impl CommandLog {
         text
     }
 
-    /// `kind field=value ...`, with long lists as their length.
     fn describe(command: &Command) -> String {
         let list = |items: &[String]| {
             if items.len() > Self::LIST_LIMIT {

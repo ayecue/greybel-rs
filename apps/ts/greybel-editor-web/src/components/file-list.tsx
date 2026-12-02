@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 
 import type { ProjectEditor } from '../editor/view.js';
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { MANIFEST_PATH } from '../project/content.js';
 
 export interface FileListConfiguration {
-  readonly files: ProjectFiles;
+  readonly files: ProjectFileManager;
   readonly editor: ProjectEditor;
   readonly path: string | undefined;
   readonly onFailure: (message: string) => void;

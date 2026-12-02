@@ -11,6 +11,7 @@ public static partial class ProtocolWriter
     public const string Client = "Greybel";
     private const string Limit = "16MiB";
     private const int DefaultPort = 7777;
+    private const int DocWidth = 119;
 
     private static readonly string[] Tags =
     [
@@ -112,6 +113,10 @@ public static partial class ProtocolWriter
                 {
                     writer.WriteLine(handler);
                 }
+                if (message.Doc != null)
+                {
+                    writer.WriteDoc(message.Doc, DocWidth);
+                }
                 writer.WriteLine(
                     message.Origin == Origin.Game
                         ? $"@game_message_id({message.Id})"
@@ -129,8 +134,13 @@ public static partial class ProtocolWriter
                     {
                         string pid = field == message.Window ? " @pid" : "";
                         string optional = field.Optional ? " @game_param_optional" : "";
+                        string value = field.Default != null ? $" = {field.Default}" : "";
+                        if (field.Doc != null)
+                        {
+                            writer.WriteDoc(field.Doc, DocWidth);
+                        }
                         writer.WriteLine(
-                            $"@game_param_type(\"{field.FieldType.ClrType}\"){optional}{pid} {name}: {ToProtocolType(field)},"
+                            $"@game_param_type(\"{field.FieldType.ClrType}\"){optional}{pid} {name}: {ToProtocolType(field)}{value},"
                         );
                     }
                 }

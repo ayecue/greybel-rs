@@ -7,7 +7,7 @@ Short programs that read the game's state and change nothing. Run one with `run`
 ```greyscript
 ip = "12.12.12.12"
 router = get_router(ip)
-if router == null then exit("No router answers at " + ip + ".")
+if router == null then exit("No router responds at " + ip + ".")
 print("Router " + router.public_ip + " (LAN " + router.local_ip + "), ESSID " + router.essid_name + ", kernel " + router.kernel_version)
 for port in router.used_ports
   state = "open"
@@ -22,7 +22,7 @@ end for
 
 ```greyscript
 router = get_router("12.12.12.12")
-if router == null then exit("No router answers.")
+if router == null then exit("No router responds.")
 print("Devices: " + router.devices_lan_ip.join(", "))
 print("Firewall rules: " + router.firewall_rules.len)
 for rule in router.firewall_rules
@@ -44,7 +44,7 @@ print(whois(ip))
 
 ```greyscript
 router = get_router("12.12.12.12")
-if router == null then exit("No router answers.")
+if router == null then exit("No router responds.")
 ports = router.device_ports("192.168.0.2")
 if typeof(ports) != "list" then exit("The computer can't be reached: " + str(ports))
 for port in ports
@@ -77,6 +77,6 @@ end for
 
 ## Rules
 
-- Read only by default. Ask the user before anything that changes the save: deleting or writing files, changing passwords, starting or killing processes, attacking a network, or spending money.
+- Read only by default. Get the user's approval before anything that changes the save: deleting or writing files, changing passwords, starting or killing processes, attacking a network, or spending money.
 - Report what the program printed, then explain it: which ports are open and what they serve, who owns an address, what changed since an earlier query.
 - A query the game rejects usually names a value the user should check: a wrong address, a computer that is off, or missing permissions.

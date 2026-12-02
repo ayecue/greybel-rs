@@ -4,7 +4,7 @@ use greybel_io::{Io, NullIo, PrintOptions, TerminalExtension};
 use greybel_terminal_extension::{Area, Command, CommandLine, Response, TerminalSize};
 
 #[test]
-fn should_report_the_text_size_left_by_the_region() {
+fn should_subtract_region_from_text_size() {
     let io = TerminalExtension::attach(
         Io {
             stdout: Rc::new(NullIo),

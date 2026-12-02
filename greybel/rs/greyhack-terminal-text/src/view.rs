@@ -181,7 +181,6 @@ impl TerminalView {
             .collect()
     }
 
-    /// The height the terminal gives `line` with its vertical offsets removed, minimum item height included.
     #[must_use]
     pub fn measure_height_without_vertical_offsets(&self, line: &ViewLine) -> f32 {
         let terminal = Self::create_terminal();
@@ -240,7 +239,7 @@ impl ViewLine {
     }
 
     #[must_use]
-    pub fn drawn_height(&self) -> f32 {
+    pub fn glyph_height(&self) -> f32 {
         self.layout
             .elements
             .iter()

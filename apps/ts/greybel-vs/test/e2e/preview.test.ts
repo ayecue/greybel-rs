@@ -42,7 +42,7 @@ describe('output preview', function () {
 
       try {
         await recorder.start(fixture('debug/main.src'), false);
-        await recorder.terminated();
+        await recorder.awaitEnd();
       } finally {
         recorder.dispose();
       }

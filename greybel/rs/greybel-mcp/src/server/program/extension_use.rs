@@ -4,13 +4,10 @@ use greybel_terminal_extension::CanvasLayer;
 
 use super::command_log::CommandLog;
 
-/// How a run used Greybel's terminal extension, for `performance` and `commands`.
 #[derive(Debug, Clone, Default)]
 pub struct ExtensionUse {
     pub has_command_lines: bool,
-    /// Bytes of canvas buffers and images at the end of the run.
-    pub memory: usize,
-    /// Terminal updates over Grey Hack's 160,000 characters that contained command lines.
+    pub memory_bytes: usize,
     pub overfull_update_count: usize,
     pub command_log: CommandLog,
 }
@@ -30,7 +27,7 @@ impl ExtensionUse {
         let mut text = format!(
             "\nCanvas and image buffers: {:.1} MB of {:.1} MB at the end (images use 4 bytes per pixel, a canvas 8 for \
              its hidden and shown buffer; Grey Hack's message hook has the same limit).",
-            self.memory as f64 / Self::BYTES_PER_MEGABYTE,
+            self.memory_bytes as f64 / Self::BYTES_PER_MEGABYTE,
             CanvasLayer::MEMORY_LIMIT as f64 / Self::BYTES_PER_MEGABYTE
         );
 

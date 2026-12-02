@@ -52,7 +52,6 @@ impl SymbolTarget {
         }
     }
 
-    /// Resolves `name` in `file`, then in the files it includes or imports, directly or through others.
     fn resolve_from_file<'a>(
         index: &'a SymbolIndex,
         project: &CodeProject,

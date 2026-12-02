@@ -1,6 +1,5 @@
 use typedef_schema::{AdditionTable, Field, Schema, TypeRef, TypeShape, Value};
 
-/// How many presence and Boolean bits a codec packs into one flag unit: 8 in a binary flag byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FlagWidth {
     bits: u8,
@@ -25,7 +24,6 @@ impl FlagWidth {
     }
 }
 
-/// A flag bit: the flag unit of its block and the bit's mask in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bit {
     pub unit: usize,
@@ -79,7 +77,6 @@ impl Presence {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldValue<'d> {
-    /// Boolean in a flag bit.
     Flag(Bit),
     /// Non-Boolean value after the flag units.
     Value(TypeShape<'d>),

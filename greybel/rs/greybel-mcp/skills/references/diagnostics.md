@@ -24,7 +24,7 @@ Numbers change once a file changes, so call `quick_fixes` again after every `app
 
 ## Ignoring a diagnostic
 
-Fix the code rather than hiding a diagnostic. When a diagnostic is wrong for a good reason, `// @ignore <code>` on the line above (or at the end of the line) silences it, and `// @ignore-file <code>` silences it in the whole file. `quick_fixes` offers these comments with the right code. `diagnostics` in `greybel.json` changes a code's severity or turns it off for the project; change it only when the user asks.
+Fix the code rather than hiding a diagnostic. When a diagnostic is wrong for a good reason, `// @ignore <code>` on the line above (or at the end of the line) silences it, and `// @ignore-file <code>` silences it in the file. `quick_fixes` offers these comments with the right code. `diagnostics` in `greybel.json` changes a code's severity or turns it off for the project; change it only on the user's request.
 
 ## Strict mode and syntax features
 

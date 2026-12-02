@@ -2,14 +2,14 @@ using GreyHackMessageHook.TerminalExtension;
 
 namespace GreyHackMessageHook.Tests;
 
-public class PrintedLineTableTests
+public class OutputLineTableTests
 {
     [Fact]
     public void GroupSplitLineModels()
     {
         string longLine = new string('x', 300);
-        var table = new PrintedLineTable();
-        int modelCount = PrintedLineTable.SplitModels($"first\n{longLine}\nlast").Count;
+        var table = new OutputLineTable();
+        int modelCount = OutputLineTable.SplitModels($"first\n{longLine}\nlast").Count;
 
         table.Add($"first\n{longLine}\nlast", false, 0, modelCount);
         ModelRange range = table.Replace(1, 1, modelCount);
@@ -24,7 +24,7 @@ public class PrintedLineTableTests
     public void RemoveLinesByModelCount()
     {
         string longLine = new string('x', 300);
-        var table = new PrintedLineTable();
+        var table = new OutputLineTable();
         table.Add($"first\n{longLine}\nlast", false, 0, 4);
 
         ModelRange range = table.Remove(2, 4);
@@ -37,7 +37,7 @@ public class PrintedLineTableTests
     [Fact]
     public void MergeContinuedLine()
     {
-        var table = new PrintedLineTable();
+        var table = new OutputLineTable();
         table.Add("a\nb", false, 0, 2);
 
         table.Add("c", false, 2, 2);
@@ -48,7 +48,7 @@ public class PrintedLineTableTests
     [Fact]
     public void IgnoreReplacementOutsideLines()
     {
-        var table = new PrintedLineTable();
+        var table = new OutputLineTable();
         table.Add("only", false, 0, 1);
 
         ModelRange range = table.Replace(1, 1, 1);
@@ -62,9 +62,9 @@ public class PrintedLineTableTests
     {
         string tags = "<color=red>" + new string('x', 200) + "</color>";
 
-        Assert.Single(PrintedLineTable.SplitModels(new string('x', 256)));
-        Assert.Equal(2, PrintedLineTable.SplitModels(new string('x', 300)).Count);
-        Assert.Single(PrintedLineTable.SplitModels(tags));
-        Assert.Equal(new[] { "a", "b" }, PrintedLineTable.SplitModels("a\r\nb"));
+        Assert.Single(OutputLineTable.SplitModels(new string('x', 256)));
+        Assert.Equal(2, OutputLineTable.SplitModels(new string('x', 300)).Count);
+        Assert.Single(OutputLineTable.SplitModels(tags));
+        Assert.Equal(new[] { "a", "b" }, OutputLineTable.SplitModels("a\r\nb"));
     }
 }

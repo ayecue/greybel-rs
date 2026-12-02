@@ -1,6 +1,5 @@
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>A range of the terminal's line models.</summary>
     public readonly struct ModelRange
     {
         public readonly int Start;

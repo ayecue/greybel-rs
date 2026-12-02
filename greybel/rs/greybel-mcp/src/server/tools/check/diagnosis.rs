@@ -7,14 +7,12 @@ use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, D
 use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
 use crate::server::tools::code::CodeProject;
 
-/// Diagnostics of a program and its imports. A file of a project is analyzed with the project's other source files
-/// loaded, so a file other programs import is checked as part of those programs, as in the language server.
+/// Project sources are analyzed with their entry programs, as in the language server.
 pub struct Diagnosis {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
     programs: Vec<Uri>,
     options: DiagnosticOptions,
-    /// The project's build values of `#envar` and `#if`, which the analysis uses.
     environment: Option<String>,
 }
 

@@ -8,7 +8,7 @@ namespace Typecast.Termbase.Tests;
 public class ImportMinorTest
 {
     [Fact]
-    public void ShouldWriteAndReadTheImportedTypesAtTheMinorOfTheirSchemaThatTheMinorImports()
+    public void ShouldUseSchemaMinorsForImports()
     {
         var gauge = new Gauge(
             new Ruler(3, 7),

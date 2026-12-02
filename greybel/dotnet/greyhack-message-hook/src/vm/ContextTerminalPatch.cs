@@ -40,7 +40,7 @@ namespace GreyHackMessageHook
                 return true;
             }
 
-            terminal.ResumeFailedDownload(fileSize, multSpeedDisk, numProcesos);
+            terminal.ResumeDownloadFailure(fileSize, multSpeedDisk, numProcesos);
 
             return false;
         }
@@ -72,7 +72,7 @@ namespace GreyHackMessageHook
                 return true;
             }
 
-            terminal.ResumeFailedProcess(info, typeError);
+            terminal.ResumeProcessFailure(info, typeError);
 
             return false;
         }

@@ -13,7 +13,6 @@ use typedef_schema::TypeDeclaration;
 
 use crate::type_mapper::{BinaryTypeMapper, Form};
 
-/// Duplex also uses this codec for message structs.
 pub struct BinaryCodec<'a> {
     types: &'a BinaryTypeMapper<'a>,
     declares_reference_types: bool,
@@ -27,8 +26,6 @@ impl<'a> BinaryCodec<'a> {
         }
     }
 
-    /// Generates only this codec's decoding of the borrowed reference types, which another codec of the
-    /// same layout declares.
     #[must_use]
     pub fn without_reference_types(mut self) -> Self {
         self.declares_reference_types = false;

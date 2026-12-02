@@ -47,7 +47,7 @@ describe("the machine's daemon", function () {
 
     try {
       await recorder.start(fixture(PROGRAM), false);
-      await recorder.terminated();
+      await recorder.awaitEnd();
 
       const port = config.get<number>('daemon.port')!;
       const connection = await DaemonConnection.open(DaemonAccess.createForPort(port));

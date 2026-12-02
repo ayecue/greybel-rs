@@ -2,7 +2,6 @@ use typecast_core::Codec;
 
 use crate::{DecodeFailure, Error, TermbaseReader, TermbaseWriter};
 
-/// Typedef values as 15-bit characters in the binary codec's layout.
 pub struct Termbase;
 
 impl Codec for Termbase {

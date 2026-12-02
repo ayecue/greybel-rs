@@ -76,7 +76,7 @@ impl WorldCommand {
                             entry.seed,
                             WorldSize::new(entry.size),
                             entry.last_used,
-                            if description.is_running { "yes" } else { "no" },
+                            if description.is_active { "yes" } else { "no" },
                             entry.file
                         );
                     }

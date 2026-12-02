@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 
 import type { ProjectEditor } from '../editor/view.js';
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { MANIFEST_PATH } from '../project/content.js';
 import { DEFAULT_SEED } from '../project/manifest.js';
 import type { ProjectReader } from '../project/reader.js';
@@ -17,7 +17,7 @@ const WAIT_TITLE = 'Loading the runtime...';
 
 export interface ExecutePanelConfiguration {
   readonly editor: ProjectEditor;
-  readonly files: ProjectFiles;
+  readonly files: ProjectFileManager;
   readonly projects: ProjectReader;
   readonly breakpointChanges: { current: ((path: string, lines: number[]) => void) | undefined };
   readonly onFailure: (message: string) => void;

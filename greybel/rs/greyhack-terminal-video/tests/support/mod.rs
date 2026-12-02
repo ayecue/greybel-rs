@@ -30,7 +30,6 @@ pub fn create_log(times: &[u64]) -> FrameLog {
     log
 }
 
-/// Sends a GET request and reads the response until the server closes the connection.
 pub async fn request(address: std::net::SocketAddr, path: &str) -> Vec<u8> {
     let mut stream = TcpStream::connect(address).await.expect("connects");
     let mut response = Vec::new();
@@ -44,7 +43,6 @@ pub async fn request(address: std::net::SocketAddr, path: &str) -> Vec<u8> {
     response
 }
 
-/// The head, and the body with chunked transfer encoding removed when the head names it.
 pub fn split_head(response: &[u8]) -> (String, Vec<u8>) {
     let end = response
         .windows(4)

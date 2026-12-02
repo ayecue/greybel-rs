@@ -12,13 +12,13 @@ The modules are written with Greybel's type syntax, so hover, completion and che
 
 ## Terminal extension
 
-The modules print commands in batches, one line each: `char(27)` + `]gb;`, the batch encoded as characters U+4000 to U+BFFF, then `char(7)`. Every number below 16,384 is one character and text keeps its characters, so a batch is much shorter than the same commands as decimal text. A terminal with the extension executes the line instead of showing it. A request carries a number, and the terminal sends the response through its input as a line framed the same way, which the next `poll_input` returns once. A terminal without the extension shows command lines as text, so a program sends commands only after [greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returned 1.
+The modules print commands in batches, one line each: `char(27)` + `]gb;`, the batch encoded as characters U+4000 to U+BFFF, then `char(7)`. Every number below 16,384 is one character and text retains its characters, so a batch is much shorter than the same commands as decimal text. A terminal with the extension executes the line instead of showing it. A request carries a number, and the terminal sends the response through its input as a line framed the same way, which the next `poll_input` returns once. A terminal without the extension shows command lines as text, so a program sends commands only after [greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returned 1.
 
 The simulator and message hook execute the full command set. A command that fails shows as a line naming its position in the batch and its kind, such as `terminal extension: command 3 (blit): there is no image 7`; the other commands of the batch still run.
 
 ## Availability
 
-[greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returns 1 when the terminal has the extension and 0 otherwise. The first call prints an invisible request and waits up to [greybel.TIMEOUT](#GREYBELUTIL_TIMEOUT) seconds (2) for the response, so without the extension it costs that time and one empty line; in Grey Hack the response usually takes about 0.25 s but has taken over 0.6 s, so set a lower `greybel.TIMEOUT` before the first call only if a slower start without the extension matters more than a wrong answer; later calls return the stored result. Select the renderer once at start:
+[greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returns 1 when the terminal has the extension and 0 otherwise. The first call prints an invisible request and waits up to [greybel.TIMEOUT](#GREYBELUTIL_TIMEOUT) seconds (2) for the response, so without the extension it costs that time and one empty line; in Grey Hack the response usually takes about 0.25 s but has taken over 0.6 s, so set a lower `greybel.TIMEOUT` before the first call only if a slower start without the extension matters more than a wrong result; later calls return the stored result. Select the renderer once at start:
 
 ```
 #import greybel from "greybel:util"
@@ -50,8 +50,8 @@ Keys pressed while a request waits are stored. [greybel.poll_input](#GREYBEL:UTI
 `greybel:terminal` and `greybel:canvas` queue their commands through `greybel:util`; programs use their functions rather than building commands.
 ## greybel:terminal
 
-- [term.size](#GREYBEL:TERMINAL_SIZE)`(): TerminalSize|null`: the whole usable window's `width` and `height` in pixels, a [TerminalSize](#TERMINALSIZE).
-- [term.text_size](#GREYBEL:TERMINAL_TEXT_SIZE)`(): TerminalSize|null`: the text area left after the docked region.
+- [term.size](#GREYBEL:TERMINAL_SIZE)`(): TerminalSize|null`: the entire usable window's `width` and `height` in pixels, a [TerminalSize](#TERMINALSIZE).
+- [term.text_size](#GREYBEL:TERMINAL_TEXT_SIZE)`(): TerminalSize|null`: the text area remaining after the docked region.
 - [term.resize](#GREYBEL:TERMINAL_RESIZE)`(width, height)`: resizes the window so its text area has that size, limited to the screen.
 - [term.maximize](#GREYBEL:TERMINAL_MAXIMIZE)`()` and [term.restore](#GREYBEL:TERMINAL_RESTORE)`()`: maximize the window or restore it.
 - [term.move](#GREYBEL:TERMINAL_MOVE)`(x, y)`: moves the window to that position on the desktop.
@@ -59,29 +59,27 @@ Keys pressed while a request waits are stored. [greybel.poll_input](#GREYBEL:UTI
 - [term.dock](#GREYBEL:TERMINAL_DOCK)`(side)`: docks the region at `"top"` (the default) or `"bottom"`.
 - [term.remove_lines](#GREYBEL:TERMINAL_REMOVE_LINES)`(count)`: removes the last `count` printed lines.
 - [term.replace_line](#GREYBEL:TERMINAL_REPLACE_LINE)`(index, text)`: replaces a printed line counted from the end, 0 being the last.
-- [term.scroll_lock](#GREYBEL:TERMINAL_SCROLL_LOCK)`(is_locked)`: 1 holds the scroll position, 0 follows new output.
+- [term.scroll_lock](#GREYBEL:TERMINAL_SCROLL_LOCK)`(is_locked)`: 1 locks the scroll position, 0 follows new output.
 
-Printed lines are counted as Grey Hack's terminal counts them: a line longer than 256 visible characters or 2,048 tag characters is several lines.
+Lines are counted as printed: Grey Hack shows a printed line longer than 256 visible characters or 2,048 tag characters as several terminal lines, but `term.remove_lines` and `term.replace_line` still count it as one.
 
 ## greybel:canvas
 
-A canvas is a pixel picture in a docked, full-width region separate from the text area. The region's height is the lowest shown canvas bottom, capped to leave one 24-pixel text line; `term.dock` selects its side. Colors are indices into a palette. Pixels are a list of color indices, row by row, or the string `gfx.encode` makes of such a list, one character per pixel, which is cheaper to keep and send again. Drawing goes to a hidden buffer that `gfx.present` shows, so a frame appears at once.
+A canvas is a pixel picture in a docked, full-width region separate from the text area. The region's height is the lowest shown canvas bottom, capped to preserve one 24-pixel text line; `term.dock` selects its side. Colors are indices into a palette. Pixels are a list of color indices, row by row, or the string `gfx.encode` makes of such a list, one character per pixel, which is cheaper to store and send again. Drawing goes to a hidden buffer that `gfx.present` shows, so a frame appears at once.
 
 - [gfx.palette](#GREYBEL:CANVAS_PALETTE)`(colors)`: up to 4,096 colors as `"rrggbb"` or `"rrggbbaa"`; alpha `00` is transparent.
 - [gfx.canvas](#GREYBEL:CANVAS_CANVAS)`(id, x, y, width, height, scale = 1)`: creates or replaces canvas `id` at `x`, `y` pixels from the region's top left, each canvas pixel drawn as `scale` × `scale` screen pixels (1/256 to 16, in steps of 1/256).
 - [gfx.frame](#GREYBEL:CANVAS_FRAME)`(id, pixels)` replaces every pixel; [gfx.patch](#GREYBEL:CANVAS_PATCH)`(id, x, y, width, height, pixels)` replaces a rectangle; [gfx.fill](#GREYBEL:CANVAS_FILL)`(id, x, y, width, height, color)` fills one.
-- [gfx.image](#GREYBEL:CANVAS_IMAGE)`(id, width, height, pixels)`: uploads an image once, such as a texture or a sprite. Images and canvases are at most 4,096 pixels per side. An image keeps the colors it had at upload; later `gfx.palette` changes do not recolor it.
+- [gfx.image](#GREYBEL:CANVAS_IMAGE)`(id, width, height, pixels)`: uploads an image once, such as a texture or a sprite. Images and canvases are at most 4,096 pixels per side. An image retains the colors it had at upload; later `gfx.palette` changes do not recolor it.
 - [gfx.blit](#GREYBEL:CANVAS_BLIT)`(canvas, image, x, y, width, height, sx, sy, sw, sh, shade = 255)`: draws an image area scaled into the canvas, colors multiplied by `shade` / 255, skipping transparent pixels.
 - [gfx.columns](#GREYBEL:CANVAS_COLUMNS)`(canvas, image, columns)`: draws vertical image strips in one command, each a [CanvasColumn](#CANVASCOLUMN) `[x, top, height, source_x, shade]`, such as a raycaster's walls.
 - [gfx.spans](#GREYBEL:CANVAS_SPANS)`(canvas, image, spans)`: draws affine horizontal image spans in one command, each a [CanvasSpan](#CANVASSPAN) `[y, x1, x2, u, v, du, dv, shade]` with `u`, `v`, `du` and `dv` in 1/65,536 image pixels (65,536 is one pixel). It draws canvas pixels `x1` through `x2 - 1`, clipped to the canvas, sampling at `u + du * (x - x1)`, `v + dv * (x - x1)`. Each coordinate wraps modulo the image size, including negative values, then floors to select the texel. Transparent texels are skipped and colors are multiplied by `shade` / 255.
-- [gfx.lines](#GREYBEL:CANVAS_LINES)`(canvas, lines)`: draws palette-colored lines in one command, each a [CanvasLine](#CANVASLINE) `[x0, y0, x1, y1, color]`. Bresenham includes both endpoints and clipping leaves only canvas pixels.
+- [gfx.lines](#GREYBEL:CANVAS_LINES)`(canvas, lines)`: draws palette-colored lines in one command, each a [CanvasLine](#CANVASLINE) `[x0, y0, x1, y1, color]`. Bresenham includes both endpoints and clipping retains only canvas pixels.
 - [gfx.present](#GREYBEL:CANVAS_PRESENT)`(id)` shows the drawn buffer; [gfx.destroy](#GREYBEL:CANVAS_DESTROY)`(id)` removes the canvas; [gfx.flush](#GREYBEL:CANVAS_FLUSH)`()` prints queued commands without showing anything, such as after uploading images.
 
 The drawing commands are queued and printed together, so a frame is one line: `gfx.present`, `gfx.destroy`, `gfx.flush`, any `greybel:terminal` command and every request print the queue.
 
-In a loop that builds hundreds of entries, an entry can be a string instead of a list, built from two tables of characters: after `#import termbase from "greybel:codec"` and `termbase.prepare`, `termbase.Z[v]` is the character of a signed number from -8,192 to 8,191 and `termbase.U[v]` that of an unsigned one below 16,384. A column is `Z[x] + Z[top] + U[height] + U[source_x] + U[shade]`; a span `Z[y] + Z[x1] + Z[x2]`, then `u`, `v`, `du` and `dv` each through `termbase.int`, then `U[shade]`; a line `Z[x0] + Z[y0] + Z[x1] + Z[y1] + U[color]`. All entries of one call are lists or all are strings.
-
-Entries cost far less as prebuilt strings than as lists in Grey Hack, since a list entry is encoded value by value in GreyScript on every call. In one 10-frame Grey Hack measurement, a 320 × 200 floor sent as 100 spans took 0.51 ms of script work per frame with prebuilt entry strings and 10.4 ms with list entries, against 12.5 ms for the same 100 rows as `gfx.blit` calls. An automap of 300 lines took 0.57 ms as strings and 15.0 ms as lists, against 3.0 ms for a full 320 × 200 `gfx.frame` from a `gfx.encode` string and 290 ms from a list of 64,000 indices. Build entry strings once with `termbase.U`, `termbase.Z`, `termbase.int` and `termbase.uint` where they repeat between frames, and pass pixels as a `gfx.encode` string. These are averages of the time to build, queue and print each frame with function profiling on, without waits; they do not include client rasterization. `gfx.spans` also removes the need to prebuild rotated texture rows for Doom-style floors and ceilings, while `gfx.lines` removes GreyScript's per-pixel line loop and the full pixel string.
+Pass pixels as a `gfx.encode` string and encode an image once: in Grey Hack a full 320 × 200 `gfx.frame` took about 3 ms of script work from a `gfx.encode` string and 290 ms from a list of 64,000 indices. `gfx.spans` removes the need to prebuild rotated texture rows for Doom-style floors and ceilings, and `gfx.lines` removes GreyScript's per-pixel line loop and the full pixel string.
 
 Uploading textures once and drawing walls with `gfx.columns` moves the per-pixel work out of GreyScript: a frame sends a few entries per column instead of a rich-text cell per pixel.
 

@@ -23,7 +23,7 @@ use test_case::TestCase;
 use work_spread::WorkSpread;
 
 use crate::server::Server;
-use crate::server::program::{FrameSheet, Program};
+use crate::server::program::{FrameSheet, FrameWork, Program};
 use crate::server::request::{
     BreakpointRequest, FramesRequest, InspectionRequest, KeyClock, KeyInput, LaunchFailureText,
     OptionalText, ProgramSelection, RequestError, RequestProject, SourceDocument, TerminalDetail,
@@ -52,8 +52,8 @@ enum RunError {
     #[error("`{field}` takes one program, not `programs`.")]
     SingleProgramField { field: &'static str },
     #[error(
-        "`repeat` takes {} to {} runs of a simulated program without `breakpoints`, `watch` or `max_stops`, and \
-         requires `performance`.",
+        "`repeat` takes {} to {} runs of a program without `breakpoints`, `watch` or `max_stops`, and requires \
+         `performance`.",
         WorkSpread::MIN_RUN_COUNT,
         WorkSpread::MAX_RUN_COUNT
     )]
@@ -132,8 +132,9 @@ pub struct RunRequest {
     /// Number of functions in the performance table, by descending self time: default 15; 0 lists all. Requires
     /// `performance`.
     pub function_limit: Option<u32>,
-    /// Counts only the calls and times after the first frame in the performance table, omitting start-up work;
-    /// an in-game profile lists the functions called after the first frame with their totals. Requires `performance`.
+    /// Counts only the calls and times after the first frame in the performance table, omitting start-up work, and
+    /// adds each function's self time per frame and share of the frames' work; an in-game profile lists the functions
+    /// called after the first frame with their totals. Requires `performance`.
     #[serde(default)]
     pub per_frame: bool,
     /// Adds a table of source lines by self time: hits, self time, share and the line's text, to find the costly
@@ -153,9 +154,10 @@ pub struct RunRequest {
     /// `blit canvas: 1, image: 5, ...`.
     #[serde(default)]
     pub commands: bool,
-    /// Runs the program this many times, 2 to 10, and reports each work-per-frame figure as the median across the
-    /// runs with its lowest and highest value, for comparisons that are robust to timing noise; the other figures
-    /// are the first run's. Simulated runs without breakpoints only; requires `performance`.
+    /// Runs the program this many times, 2 to 10, and reports each work figure (per frame in the simulator, per
+    /// terminal update in the game) as the median across the runs with its lowest and highest value, for
+    /// comparisons that are robust to timing noise; the other figures are the first run's. Runs without breakpoints
+    /// only; requires `performance`.
     pub repeat: Option<u8>,
 }
 
@@ -254,7 +256,7 @@ impl RunRequest {
             ("watch", !self.watch.is_empty()),
             ("locals", self.locals.is_some()),
             ("max_stops", self.max_stops.is_some()),
-            ("report` or `screenshot", self.inspection.is_requested()),
+            ("report` or `screenshot", self.inspection.has_request()),
             (
                 "terminal",
                 self.inspection.terminal.terminal != TerminalDetail::Auto,
@@ -269,11 +271,11 @@ impl RunRequest {
             ("frames", self.frames.is_some()),
         ];
 
-        if let Some((field, _)) = program_fields.into_iter().find(|(_, is_given)| *is_given) {
+        if let Some((field, _)) = program_fields.into_iter().find(|(_, has_value)| *has_value) {
             return Err(RunError::ProgramField { field });
         }
 
-        if let Some((field, _)) = single_fields.into_iter().find(|(_, is_given)| *is_given) {
+        if let Some((field, _)) = single_fields.into_iter().find(|(_, has_value)| *has_value) {
             return Err(RunError::SingleProgramField { field });
         }
 
@@ -284,7 +286,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. A project's `build.assets` files are written into the world or game first; `code` runs write them only with `assets: true`. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` leaves out the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures; `commands` lists the terminal-extension commands the program printed. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. A project's `build.assets` files are written into the world or game first; `code` runs write them only with `assets: true`. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures; `commands` lists the terminal-extension commands the program printed. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
@@ -305,7 +307,6 @@ impl Server {
 
         if let Some(count) = params.repeat
             && (!params.performance
-                || params.in_game
                 || is_debug
                 || !(WorkSpread::MIN_RUN_COUNT..=WorkSpread::MAX_RUN_COUNT).contains(&count))
         {
@@ -408,7 +409,7 @@ impl Server {
                 estimates.extend(outcome.frames.as_ref().and_then(GameEstimate::new));
             }
 
-            WorkSpread::new(estimates, run_count).format()
+            WorkSpread::new(estimates, run_count, params.in_game).format()
         };
         let performance = outcome
             .frames
@@ -423,7 +424,12 @@ impl Server {
 
                         format!(
                             "\n{}",
-                            table.format(params.function_limit, params.per_frame, first_frame)
+                            table.format(
+                                params.function_limit,
+                                params.per_frame,
+                                first_frame,
+                                Some(FrameWork::new(frames)),
+                            )
                         )
                     })
                     .unwrap_or_default();
@@ -456,7 +462,7 @@ impl Server {
                         .map(|estimate| estimate.format_game_work())
                         .unwrap_or_default()
                 } else if params.line_profile {
-                    "\nGrey Hack estimate left out: line profiling slows the simulated run."
+                    "\nGrey Hack estimate omitted: line profiling slows the simulated run."
                         .to_owned()
                 } else {
                     GameEstimate::new(frames)
@@ -600,13 +606,39 @@ impl Server {
                 case.keys_from.clone(),
             )?);
 
+            let inspection = case.create_inspection();
+            let program = match &inspection {
+                Some(inspection) => {
+                    let (width, height) = inspection.pixel_size();
+
+                    program
+                        .with_terminal_size(width, height)
+                        .with_game_capture(width, height, false)
+                }
+                None => program,
+            };
+
             if world.is_empty() {
                 world = program.format_world(&self.runtime);
             }
 
+            let split_rule = program.split_rule;
             let outcome = program.run(&self.runtime, timeout).await;
+            let capture = inspection
+                .map(|inspection| {
+                    inspection
+                        .create_contents(
+                            &outcome.rich_lines,
+                            &outcome.canvas_scene,
+                            split_rule,
+                            outcome.excess_units,
+                            outcome.game_image.as_deref(),
+                        )
+                        .0
+                })
+                .unwrap_or_default();
 
-            results.push(case.check(index, &outcome, timeout));
+            results.push(case.check(index, &outcome, timeout).with_capture(capture));
         }
 
         Ok(CallToolResult::success(vec![

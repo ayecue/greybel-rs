@@ -28,15 +28,11 @@ pub struct ScriptExit {
     pub is_provider_failure: bool,
 }
 
-/// Runs the guest's scripts.
 pub trait GuestShell {
-    /// Starts or resumes the machine unless it runs.
     fn start(&self) -> Result<()>;
 
-    /// Shares the repository with the guest and returns where the guest sees it.
     fn share_repository(&self, root: &Path) -> Result<String>;
 
-    /// Runs `script` with the guest path of a request file.
     fn run_script(&self, script: &str, request: &str, privilege: Privilege) -> Result<ScriptExit>;
 }
 
@@ -107,7 +103,6 @@ impl Parallels {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
-    /// The Windows guest's `launch.ps1`, next to its other scripts.
     fn locate_launcher(script: &str) -> String {
         let folder = script.rsplit_once('\\').map_or("", |(folder, _)| folder);
 

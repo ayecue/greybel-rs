@@ -1,7 +1,6 @@
 use typecast_binary_layout::FlagWidth;
 use typecast_binary_layout_cs::BinaryLayoutCodec;
 
-/// The termbase codec of .NET's `Typecast.Termbase`: flags in 15-bit units, one character each.
 pub struct Termbase;
 
 impl Termbase {

@@ -13,7 +13,22 @@
         { "name": "sourceMap", "fieldType": "System.Byte[]" },
         { "name": "strictMode", "fieldType": "System.Boolean" },
         { "name": "debugMode", "fieldType": "System.Boolean" },
-        { "name": "breakpoints", "fieldType": "System.Byte[]" }
+        { "name": "breakpoints", "fieldType": "System.Byte[]" },
+        { "name": "profile", "fieldType": "System.Boolean", "default": false },
+        {
+          "name": "profileLines",
+          "fieldType": "System.Boolean",
+          "doc": "Also times each source line, sending the result in `ContextProfileRpc.lines`.",
+          "default": false
+        },
+        {
+          "name": "captureWidth",
+          "fieldType": "System.Int32",
+          "doc": "Width of the terminal images to draw from the program's first output; 0 draws none until `TerminalFrameConfigRpc`, which misses a program that ends before it arrives.",
+          "default": 0
+        },
+        { "name": "captureHeight", "fieldType": "System.Int32", "default": 0 },
+        { "name": "captureFrames", "fieldType": "System.Boolean", "default": false }
       ]
     },
     {
@@ -146,7 +161,30 @@
         { "name": "enabled", "fieldType": "System.Boolean" }
       ]
     },
-    { "name": "TerminalImageCapabilityRpc", "id": 1203, "fields": [] }
+    { "name": "TerminalImageCapabilityRpc", "id": 1203, "fields": [] },
+    { "name": "ProfileCapabilityRpc", "id": 1204, "fields": [] },
+    {
+      "name": "ReadFileRpc",
+      "id": 1205,
+      "doc": "Reads a text file of the player's computer; answered by `FileContentRpc`. In multiplayer, where the files live on a server the player doesn't run, the file is reported as missing.",
+      "fields": [
+        { "name": "path", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "DeleteFileRpc",
+      "id": 1206,
+      "doc": "Deletes a file of the player's computer; answered by `DeletedFileRpc`. Refused in multiplayer.",
+      "fields": [
+        { "name": "path", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "TerminalSizeRpc",
+      "id": 1207,
+      "doc": "Measures the terminal's text area in the player's game; answered by `TerminalSizeReportRpc`.",
+      "fields": []
+    }
   ],
   "client": [
     {
@@ -264,17 +302,6 @@
       ]
     },
     {
-      "name": "BuildProgressRpc",
-      "id": 1105,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "state", "fieldType": "System.Int32" },
-        { "name": "done", "fieldType": "System.Int32" },
-        { "name": "total", "fieldType": "System.Int32" },
-        { "name": "location", "fieldType": "System.String" }
-      ]
-    },
-    {
       "name": "DisposedBuildRpc",
       "id": 1110,
       "fields": [
@@ -298,6 +325,17 @@
     },
     { "name": "InvalidAction", "id": 1300, "fields": [] },
     {
+      "name": "BuildProgressRpc",
+      "id": 1105,
+      "fields": [
+        { "name": "buildID", "fieldType": "System.String" },
+        { "name": "state", "fieldType": "System.Int32" },
+        { "name": "done", "fieldType": "System.Int32" },
+        { "name": "total", "fieldType": "System.Int32" },
+        { "name": "location", "fieldType": "System.String" }
+      ]
+    },
+    {
       "name": "TerminalImageRpc",
       "id": 1201,
       "fields": [
@@ -313,7 +351,13 @@
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
         { "name": "timeMicroseconds", "fieldType": "System.Int64" },
-        { "name": "png", "fieldType": "System.Byte[]" }
+        { "name": "png", "fieldType": "System.Byte[]" },
+        {
+          "name": "printCount",
+          "fieldType": "System.Int32",
+          "optional": true,
+          "doc": "Prints of the program the image shows."
+        }
       ]
     },
     {
@@ -322,6 +366,107 @@
       "fields": [
         { "name": "version", "fieldType": "System.Int32" },
         { "name": "graphicsAvailable", "fieldType": "System.Boolean" }
+      ]
+    },
+    {
+      "name": "ProfileSupportRpc",
+      "id": 1204,
+      "fields": [
+        { "name": "version", "fieldType": "System.Int32" }
+      ]
+    },
+    {
+      "name": "FileContentRpc",
+      "id": 1205,
+      "fields": [
+        { "name": "path", "fieldType": "System.String" },
+        { "name": "found", "fieldType": "System.Boolean" },
+        { "name": "content", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "DeletedFileRpc",
+      "id": 1206,
+      "doc": "An empty `error_message` reports a deleted or already missing file.",
+      "fields": [
+        { "name": "path", "fieldType": "System.String" },
+        { "name": "errorMessage", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "TerminalSizeReportRpc",
+      "id": 1207,
+      "doc": "The terminal's text area in UI pixels, the unit of terminal images: a new terminal window, a maximised one on the current screen, and the largest open terminal window (0 when none is open).",
+      "fields": [
+        { "name": "defaultWidth", "fieldType": "System.Int32" },
+        { "name": "defaultHeight", "fieldType": "System.Int32" },
+        { "name": "maximizedWidth", "fieldType": "System.Int32" },
+        { "name": "maximizedHeight", "fieldType": "System.Int32" },
+        { "name": "openWidth", "fieldType": "System.Int32" },
+        { "name": "openHeight", "fieldType": "System.Int32" }
+      ]
+    },
+    {
+      "name": "TerminalLayoutRpc",
+      "id": 1209,
+      "doc": "Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch of a context: the time Grey Hack's terminal spends drawing that output.",
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "timeMicroseconds", "fieldType": "System.Int64" },
+        { "name": "layoutMicroseconds", "fieldType": "System.Int64" },
+        { "name": "characterCount", "fieldType": "System.Int32" }
+      ]
+    },
+    {
+      "name": "ContextProfileRpc",
+      "id": 1021,
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "entries", "fieldType": "System.Byte[]" },
+        {
+          "name": "lines",
+          "fieldType": "System.Byte[]",
+          "optional": true,
+          "doc": "Line profile entries when the context was created with `profile_lines`."
+        }
+      ]
+    },
+    {
+      "name": "ContextWorkRpc",
+      "id": 1023,
+      "doc": "Interpreter time of a context since its previous terminal update, without time spent in waiting calls such as `wait` and input; sent before the update's `PrintSentClientRpc`.",
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "workMicroseconds", "fieldType": "System.Int64" }
+      ]
+    },
+    {
+      "name": "ContextErrorRpc",
+      "id": 1022,
+      "doc": "The error that ended a context, at its original file and line; sent before `FinishedContextRpc`.",
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "message", "fieldType": "System.String" },
+        { "name": "filepath", "fieldType": "System.String" },
+        { "name": "lineNum", "fieldType": "System.Int32" }
+      ]
+    },
+    {
+      "name": "RefusedRequestRpc",
+      "id": 1208,
+      "doc": "A request the hook doesn't carry out in the current game mode, such as running a program while the player is in multiplayer, where programs run on a server the player doesn't control.",
+      "fields": [
+        {
+          "name": "request",
+          "fieldType": "System.Int32",
+          "doc": "The refused request's duplex message id."
+        },
+        {
+          "name": "key",
+          "fieldType": "System.String",
+          "doc": "The request's context id, build id or path; empty when it has none."
+        },
+        { "name": "reason", "fieldType": "System.String" }
       ]
     }
   ]

@@ -79,7 +79,6 @@ impl Inference<'_> {
         docs
     }
 
-    /// The description of the doc comment right above the code at `span`.
     fn describe_line(ast: &Ast, comments: &CommentTable, span: Span) -> Option<String> {
         comments
             .doc_at(ast.lines().line(span.start))
@@ -150,7 +149,7 @@ impl Inference<'_> {
     pub(super) fn alias_type(&mut self, name: &str, arguments: &[TypeId]) -> Option<TypeId> {
         let alias = self.type_aliases.get(name)?.clone();
 
-        if self.resolving_aliases.iter().any(|alias| alias == name) {
+        if self.alias_stack.iter().any(|alias| alias == name) {
             return Some(TypeId::UNKNOWN);
         }
 
@@ -163,11 +162,11 @@ impl Inference<'_> {
                 .push((parameter.clone(), argument));
         }
 
-        self.resolving_aliases.push(name.to_owned());
+        self.alias_stack.push(name.to_owned());
 
         let ty = self.resolve_type(&alias.ty);
 
-        self.resolving_aliases.pop();
+        self.alias_stack.pop();
         self.type_parameters_in_scope.truncate(depth);
 
         Some(ty)

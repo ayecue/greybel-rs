@@ -135,19 +135,19 @@ Use `Tag.find`, `Tag.findAll` and `FieldMetadata.findByTag` from `typedef-core` 
 
 ```ts
 import { WorkerHost } from 'duplex-driver-worker';
-import { KeyboardInput, PageChannel, ScreenOutput } from 'greybel-io-web';
+import { KeyboardInput, PageChannel } from 'greybel-io-web';
 
 const host = new WorkerHost(new Worker(url, { type: 'module' }), {
   io: {
     channelClass: PageChannel,
-    routers: [new ScreenOutput((screen) => render(screen.lines)), new KeyboardInput(window)]
+    routers: [new OutputRouter(render), new KeyboardInput(window)]
   }
 });
 host.channels.io.subscribeHealth((health) => showHealth(health));
 host.channels.io.closeEvent.then((reason) => showFailure(reason));
 ```
 
-The host sends its own `MessagePort` first, followed by ports for relays declared with `{ relays: [{ transport, protocol, peer }] }`. The message data is a `Uint32Array` of relayed channel ids. `host.transport` can also carry channels not listed in the declarations. Closing the host or a worker failure closes declared and relayed connections with the host's reason.
+`OutputRouter` stands for the page's own router of the io protocol's output messages. The host sends its own `MessagePort` first, followed by ports for relays declared with `{ relays: [{ transport, protocol, peer }] }`. The message data is a `Uint32Array` of relayed channel ids. `host.transport` can also carry channels not listed in the declarations. Closing the host or a worker failure closes declared and relayed connections with the host's reason.
 
 In the worker, call `await WorkerScope.accept(self)` while the script starts. Open a channel over `scope.transportOf(protocol)` to select its relayed transport or fall back to `scope.transport`. Rust workers use the equivalent `duplex-driver-web::WorkerScope::accept()` API.
 

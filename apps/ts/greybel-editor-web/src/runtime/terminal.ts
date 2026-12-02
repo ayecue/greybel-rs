@@ -32,7 +32,6 @@ export class Terminal extends PageRouter {
   readonly #screen: Promise<{ readonly page: TerminalPage; readonly channel: ProgramChannel }>;
 
   #pendingRead: PendingRead | undefined;
-  /** Set by the program's first `poll_input` until its input ends; key presses count for polls only then. */
   #isPollActive = false;
   readonly #keyPoll = new KeyPoll();
 
@@ -83,14 +82,12 @@ export class Terminal extends PageRouter {
     return this.#pendingRead !== undefined;
   }
 
-  /** The canvas's size; `undefined` while it measures 0, before layout or while hidden. */
   getSize(): TerminalArea.Fields | undefined {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
 
     return width === 0 || height === 0 ? undefined : { width, height };
   }
 
-  /** Calls `listener` with each new measured size until the returned function is called. */
   onResize(listener: (size: TerminalArea.Fields) => void): () => void {
     const observer = new ResizeObserver(() => {
       const size = this.getSize();

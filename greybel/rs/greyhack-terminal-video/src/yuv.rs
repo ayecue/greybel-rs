@@ -8,7 +8,6 @@ pub(crate) struct YuvImage {
 }
 
 impl YuvImage {
-    /// Rounds odd sizes up to even ones by repeating the last row or column.
     pub(crate) fn from_rgba(image: &RgbaImage) -> Self {
         let width = image.width.next_multiple_of(2);
         let height = image.height.next_multiple_of(2);

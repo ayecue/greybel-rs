@@ -58,6 +58,20 @@ pub enum ReportDetail {
     Lines,
 }
 
+impl ReportDetail {
+    fn deserialize_option<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Self>, D::Error> {
+        match serde_json::Value::deserialize(deserializer)? {
+            serde_json::Value::Bool(true) => Ok(Some(Self::Summary)),
+            serde_json::Value::Bool(false) | serde_json::Value::Null => Ok(None),
+            value => Self::deserialize(value)
+                .map(Some)
+                .map_err(serde::de::Error::custom),
+        }
+    }
+}
+
 /// How screenshot and frame images appear in a result.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -66,7 +80,8 @@ pub enum ImageDetail {
     #[default]
     Inline,
     /// Omits inline images. `screenshot_path`, `compare_path` and `frames.folder` still save them and list their paths.
-    Saved,
+    #[serde(rename = "saved")]
+    Files,
 }
 
 /// How `compare_image` is shown.
@@ -96,14 +111,18 @@ pub enum TerminalDetail {
     /// The full terminal text.
     Full,
     /// Only the lines that contain a letter or digit, without lines drawn only with block, box or punctuation
-    /// characters, and a count of the omitted lines.
+    /// characters or the remnants of terminal-extension commands Grey Hack cut, and a count of the omitted lines.
     Text,
     /// No terminal text; reports, screenshots, frames and performance still appear.
     None,
 }
 
 impl TerminalDetail {
-    const AUTO_DRAWN_LINE_LIMIT: usize = 8;
+    const AUTO_GRAPHIC_LINE_LIMIT: usize = 8;
+    /// The characters the terminal extension encodes its commands in.
+    const COMMAND_CHARACTERS: std::ops::RangeInclusive<char> = '\u{4000}'..='\u{BFFF}';
+    /// Shorter runs of those characters are taken for text, such as Chinese.
+    const COMMAND_REMNANT_LENGTH: usize = 64;
 
     pub fn select_text(self, screen: &str) -> Option<String> {
         match self {
@@ -111,9 +130,10 @@ impl TerminalDetail {
             Self::None => None,
             Self::Text => Some(Self::select_readable_lines(screen, "")),
             Self::Auto => {
-                let drawn_count = screen.lines().filter(|line| Self::is_drawn(line)).count();
+                let graphic_line_count =
+                    screen.lines().filter(|line| Self::is_graphic(line)).count();
 
-                if drawn_count > Self::AUTO_DRAWN_LINE_LIMIT {
+                if graphic_line_count > Self::AUTO_GRAPHIC_LINE_LIMIT {
                     Some(Self::select_readable_lines(
                         screen,
                         "; `terminal: \"full\"` shows them",
@@ -125,19 +145,46 @@ impl TerminalDetail {
         }
     }
 
-    fn is_drawn(line: &str) -> bool {
-        !line.trim().is_empty() && !line.chars().any(char::is_alphanumeric)
+    fn is_graphic(line: &str) -> bool {
+        !line.trim().is_empty()
+            && (!line.chars().any(char::is_alphanumeric) || Self::is_command_remnant(line))
+    }
+
+    /// A terminal-extension command line whose start Grey Hack cut, so the terminal shows its encoded characters.
+    fn is_command_remnant(line: &str) -> bool {
+        line.chars().count() >= Self::COMMAND_REMNANT_LENGTH
+            && line.chars().all(|character| {
+                Self::COMMAND_CHARACTERS.contains(&character) || character == '\u{7}'
+            })
     }
 
     fn select_readable_lines(screen: &str, hint: &str) -> String {
-        let omitted_count = screen.lines().filter(|line| Self::is_drawn(line)).count();
+        let remnant_count = screen
+            .lines()
+            .filter(|line| Self::is_command_remnant(line))
+            .count();
+        let exclusion_count =
+            screen.lines().filter(|line| Self::is_graphic(line)).count() - remnant_count;
         let mut lines: Vec<&str> = screen
             .lines()
-            .filter(|line| line.chars().any(char::is_alphanumeric))
+            .filter(|line| !line.trim().is_empty() && !Self::is_graphic(line))
             .collect();
-        let note = format!("({omitted_count} lines without letters or digits left out{hint})");
+        let mut parts = Vec::new();
 
-        if omitted_count > 0 {
+        if exclusion_count > 0 {
+            parts.push(format!("{exclusion_count} lines without letters or digits"));
+        }
+
+        if remnant_count > 0 {
+            parts.push(format!(
+                "{remnant_count} lines of terminal-extension commands Grey Hack cut at an update over 160,000 \
+                 characters"
+            ));
+        }
+
+        let note = format!("({} excluded{hint})", parts.join(" and "));
+
+        if !parts.is_empty() {
             lines.push(&note);
         }
 
@@ -183,7 +230,8 @@ impl From<ImageRegionRequest> for ImageRegion {
 pub struct InspectionRequest {
     #[serde(flatten)]
     pub terminal: TerminalRequest,
-    /// Adds a report of the terminal: `summary`, `styles` or `geometry`.
+    /// Adds a report of the terminal: `summary`, `styles`, `geometry` or `lines`; `true` is `summary`.
+    #[serde(default, deserialize_with = "ReportDetail::deserialize_option")]
     pub report: Option<ReportDetail>,
     /// Adds a PNG image of the terminal window, drawn with Grey Hack's fonts, colors and text rendering.
     #[serde(default)]
@@ -236,7 +284,7 @@ pub struct InspectionRequest {
 }
 
 impl InspectionRequest {
-    pub fn is_requested(&self) -> bool {
+    pub fn has_request(&self) -> bool {
         self.report.is_some()
             || self.screenshot
             || self.screenshot_path.is_some()

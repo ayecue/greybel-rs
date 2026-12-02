@@ -66,7 +66,7 @@ impl JsonCodec<'_> {
         }
     }
 
-    /// Returns constructor arguments in property order; missing required fields fail at the object.
+    /// Property order.
     pub(super) fn read_fields(
         &self,
         code: &mut CsCode,

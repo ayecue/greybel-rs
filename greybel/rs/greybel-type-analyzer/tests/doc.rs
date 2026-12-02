@@ -37,6 +37,32 @@ fn should_read_tags_and_text() {
 }
 
 #[test]
+fn should_retain_the_indentation_of_example_code() {
+    let lines = [
+        " Prints the even numbers.",
+        " @example",
+        " for i in range(1, 4)",
+        " \tif i % 2 == 0 then",
+        " \t\tprint(i)",
+        " \tend if",
+        " end for",
+    ];
+
+    let doc = DocComment::parse(&lines);
+
+    assert_eq!(
+        doc.examples,
+        [
+            "for i in range(1, 4)",
+            "\tif i % 2 == 0 then",
+            "\t\tprint(i)",
+            "\tend if",
+            "end for"
+        ]
+    );
+}
+
+#[test]
 fn should_keep_unknown_tags_in_the_description() {
     let lines = [
         " @public",

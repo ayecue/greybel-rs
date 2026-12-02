@@ -56,7 +56,6 @@ impl TerminalImage {
         Rasterizer::new(&TERMINAL_TEXT.font_set, &TEXTURES).draw(&frame, &view.meshes())
     }
 
-    /// The terminal with its docked region and reduced text area.
     #[must_use]
     pub fn draw_with_scene(
         view: &TerminalView,

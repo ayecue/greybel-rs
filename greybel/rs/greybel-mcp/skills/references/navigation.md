@@ -5,7 +5,7 @@ These tools analyse every script of the project (the folder of the nearest `grey
 ## Finding code
 
 - `document_symbols` with a file `path`: the file's functions, variables, member assignments (`App.utils.format`), classes, enums and types as a tree, with types and lines. Start here to learn a file.
-- `find_symbol` with `query`: symbols whose name contains it across the project, with kind, full name, type, location and description; `include_code: true` adds each one's code. `utils.form` matches name paths. It also finds the functions of Greybel's library modules, such as `gfx.blit` in `greybel:canvas`, and `include_code` shows the command line each one prints; `document_symbols` with `path: "greybel:canvas"` lists a module's symbols.
+- `find_symbol` with `query`: symbols whose name contains it across the project, with kind, full name, type, location and description; `include_code: true` adds each one's code. `utils.form` matches name paths. It also finds the functions of Greybel's library modules, such as `gfx.blit` in `greybel:canvas`, and `include_code` shows the command line each one prints; `document_symbols` with `path: "greybel:canvas"` lists a module's symbols, and `find_symbol` with that `path` searches only that module.
 - `describe`: a symbol's type or signature, documentation and definition, as the editor's hover shows it.
 - `find_references`: every use of a symbol across the project, with its line.
 - `call_hierarchy` with `direction: "callers"` or `"callees"`: the functions that directly call a function, or that it directly calls, with the call sites.

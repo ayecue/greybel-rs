@@ -5,7 +5,7 @@ namespace Duplex.Tests;
 public class EgressTest
 {
     [Fact]
-    public void Should_compact_after_committing_complete_frames_and_a_fragment()
+    public void Should_compact_complete_frames_and_a_fragment()
     {
         var egress = new Egress();
         var payloads = new[]

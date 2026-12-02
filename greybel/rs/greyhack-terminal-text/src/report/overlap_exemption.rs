@@ -1,7 +1,6 @@
 use std::ops::RangeInclusive;
 
-/// Terminal lines whose overlap diagnostics and overlay gap hints a report omits, for layouts that overlap on
-/// purpose. Line numbers start at 1, as in the report.
+/// Line numbers start at 1, as in the report.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum OverlapExemption {
     #[default]

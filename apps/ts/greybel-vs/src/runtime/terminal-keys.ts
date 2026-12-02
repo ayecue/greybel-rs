@@ -37,7 +37,7 @@ export class KeyDecoder {
   /** Longest first, so `\x1b[1~` is read before `\x1b`. */
   readonly #sequenceTexts = [...this.#sequences.keys()].sort((left, right) => right.length - left.length);
 
-  /** VS Code hands over several typed keys in one input, for example the auto-repeats of an arrow key. */
+  /** VS Code delivers several typed keys in one input, for example the auto-repeats of an arrow key. */
   decodeKeys(input: string): Key[] {
     const keys: Key[] = [];
     let index = 0;

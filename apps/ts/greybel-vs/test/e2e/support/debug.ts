@@ -19,8 +19,8 @@ export class DebugRecorder {
   readonly logs: string[] = [];
   readonly #unread: Stop[] = [];
   #session: vscode.DebugSession | undefined;
-  #waitingForStop: ((stop: Stop) => void) | undefined;
-  #waitingForEnd: (() => void) | undefined;
+  #stopResolve: ((stop: Stop) => void) | undefined;
+  #endResolve: (() => void) | undefined;
   #ended = false;
   readonly #disposables: vscode.Disposable[] = [];
 
@@ -44,16 +44,16 @@ export class DebugRecorder {
               if (message.event === 'stopped' && message.body) {
                 this.stops.push(message.body);
 
-                const waiting = this.#waitingForStop;
+                const resolve = this.#stopResolve;
 
-                this.#waitingForStop = undefined;
-                if (waiting) waiting(message.body);
+                this.#stopResolve = undefined;
+                if (resolve) resolve(message.body);
                 else this.#unread.push(message.body);
               }
 
               if (message.event !== 'terminated') return;
               this.#ended = true;
-              this.#waitingForEnd?.();
+              this.#endResolve?.();
             }
           };
         }
@@ -62,15 +62,15 @@ export class DebugRecorder {
   }
 
   async start(program: vscode.Uri, debug: boolean, profile = false): Promise<void> {
-    const unsaved = findUnsavedUntitled();
+    const untitledDocuments = findUnsavedUntitled();
 
-    if (unsaved.length > 0) {
+    if (untitledDocuments.length > 0) {
       throw new Error(
-        `debug.saveBeforeStart would ask where to save ${unsaved.map((document) => document.uri.toString()).join(', ')}; a test left it open`
+        `debug.saveBeforeStart would prompt to save ${untitledDocuments.map((document) => document.uri.toString()).join(', ')}; a test did not close it`
       );
     }
 
-    const started = await vscode.debug.startDebugging(
+    const isStarted = await vscode.debug.startDebugging(
       vscode.workspace.getWorkspaceFolder(program),
       {
         type: TYPE,
@@ -83,7 +83,7 @@ export class DebugRecorder {
       { noDebug: !debug }
     );
 
-    if (!started) throw new Error("the debug session didn't start");
+    if (!isStarted) throw new Error("the debug session didn't start");
   }
 
   session(): vscode.DebugSession {
@@ -92,21 +92,21 @@ export class DebugRecorder {
     return this.#session;
   }
 
-  stopped(): Promise<Stop> {
+  awaitStop(): Promise<Stop> {
     const unread = this.#unread.shift();
 
     if (unread) return Promise.resolve(unread);
 
     return new Promise((resolve) => {
-      this.#waitingForStop = resolve;
+      this.#stopResolve = resolve;
     });
   }
 
-  terminated(): Promise<void> {
+  awaitEnd(): Promise<void> {
     if (this.#ended) return Promise.resolve();
 
     return new Promise((resolve) => {
-      this.#waitingForEnd = resolve;
+      this.#endResolve = resolve;
     });
   }
 

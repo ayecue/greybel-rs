@@ -1,5 +1,6 @@
 ---
 rs/greybel-type-analyzer: major
+rs/mono-regex: minor
 rs/greybel-core: minor
 rs/greybel-project: minor
 rs/greybel-lsp: patch
@@ -59,9 +60,9 @@ rs/greyscript-intrinsics: patch
 - The language server and MCP `check` analyse with the project's build values of `#envar` and `#if` (`build.variables` and its variable files, plus `ASSET_FOLDER`). Hovering `#envar NAME` shows its value, the excluded `#if` branch is faded (`inactive-code`, a hint), and names the project doesn't set are reported (`unknown-envar`, a warning). Variable files are watched.
 - A function local named like a global of another included or imported file is a hint (`shadowing-across-files`) instead of a `shadowing` warning, since a local never changes the global; the same name in one file stays a warning.
 - The type analyzer widens a list stored under a computed key when an element is assigned through that key (`fr[frame][r] = value`), so a list created as `[null, null]` and filled later is no longer reported as `Cannot index a value of type null`.
-- The guide explains that overlapping printed lines flicker in Grey Hack, that spaces at the end of a printed line aren't highlighted by `<mark>`, and that a key pressed while another is held stops `poll_input` from repeating the held key.
+- The guide explains that overlapping printed lines flicker in Grey Hack, that spaces at the end of a printed line aren't highlighted by `<mark>`, and that a key pressed while another is down stops `poll_input` from repeating that key.
 - The simulator's native regex engine matches .NET variable-length lookbehind with captures and later backreferences, including `replace`, `matches`, `split` and `is_match`; unsupported lookbehind features report an error instead of a non-match. Fixed-width patterns retain the existing engine path.
-- Values of declared types (`type` statements, `@type` and `@vtype` comments) report reading a member the type doesn't have as `unknown-member`, such as `Cannot find "is_avaliable" in "GreybelUtil"; did you mean `is_available`?`. Members the program assigns on the type's values count as members; `extends map<K, V>` with a value type keeps the keys open.
+- Values of declared types (`type` statements, `@type` and `@vtype` comments) report reading a member the type doesn't have as `unknown-member`, such as `Cannot find "is_avaliable" in "GreybelUtil"; did you mean `is_available`?`. Members the program assigns on the type's values count as members; `extends map<K, V>` with a value type permits arbitrary keys.
 - Method parameters in type statements and parameters of function types can be optional, `put(id: number, count?: number): null`; an optional parameter accepts `null`.
-- An error inside a type statement no longer drops the whole statement, so its other members stay known and the line is not reported again as code.
+- An error inside a type statement no longer drops the statement, so its other members stay known and the line is not reported again as code.
 - `call-signature-mismatch` is on by default, not only in strict mode: a call passing a value that an annotated parameter (inline `name: Type` or `@param`) doesn't accept is a warning. Set it to `off` in `diagnostics` to restore the old behaviour.

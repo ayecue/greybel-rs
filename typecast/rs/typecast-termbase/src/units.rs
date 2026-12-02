@@ -1,4 +1,3 @@
-/// One character of the encoding and the 15 bits it carries.
 pub struct Unit;
 
 impl Unit {
@@ -6,7 +5,6 @@ impl Unit {
     /// Set on every varuint unit but the last.
     pub const CONTINUATION: u16 = 0x4000;
     pub const COUNT: u32 = 0x8000;
-    /// The character of value 0.
     pub const FIRST: u32 = 0x4000;
     pub const PAYLOAD: u16 = 0x3fff;
     pub const PAYLOAD_BITS: u32 = 14;

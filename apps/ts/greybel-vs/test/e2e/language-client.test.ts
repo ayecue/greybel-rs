@@ -67,7 +67,7 @@ describe('language client', function () {
       );
       const target = definition instanceof vscode.Location ? definition.uri : definition?.targetUri;
 
-      assert.strictEqual(target?.toString(), 'greybel:util');
+      assert.strictEqual(target?.toString(), 'greybel:util.src');
 
       const module = await vscode.workspace.openTextDocument(target);
 
@@ -87,6 +87,44 @@ describe('language client', function () {
         async () => JSON.stringify(await hoverAt(module, new vscode.Position(line, 10)))
       );
     } finally {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.workspace.fs.delete(main);
+    }
+  });
+
+  it('should open a library definition as GreyScript without reopening it', async () => {
+    const main = fixture('library-definition.src');
+
+    await vscode.workspace.fs.writeFile(main, Buffer.from('#import gfx from "greybel:canvas"\nc = gfx.canvas\n'));
+
+    const events: string[] = [];
+    const listeners = [
+      vscode.workspace.onDidOpenTextDocument((document) => events.push(`open ${document.uri} ${document.languageId}`)),
+      vscode.workspace.onDidCloseTextDocument((document) => events.push(`close ${document.uri}`))
+    ];
+
+    try {
+      const document = await vscode.workspace.openTextDocument(main);
+      const editor = await vscode.window.showTextDocument(document);
+
+      await waitFor(
+        'the type of gfx.canvas',
+        async () => (await hoverAt(document, new vscode.Position(1, 9))).length > 0
+      );
+      events.length = 0;
+      editor.selection = new vscode.Selection(1, 9, 1, 9);
+      await vscode.commands.executeCommand('editor.action.revealDefinition');
+      await waitFor(
+        'the module in the active editor',
+        () => vscode.window.activeTextEditor?.document.uri.toString() === 'greybel:canvas.src'
+      );
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
+      const libraryEvents = events.filter((event) => event.includes('greybel:canvas'));
+
+      assert.deepStrictEqual(libraryEvents, ['open greybel:canvas.src greyscript'], events.join('\n'));
+    } finally {
+      for (const listener of listeners) listener.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await vscode.workspace.fs.delete(main);
     }

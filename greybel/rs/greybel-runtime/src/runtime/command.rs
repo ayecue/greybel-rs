@@ -59,7 +59,7 @@ impl CommandQueue {
         self.0.recv().await
     }
 
-    pub(crate) async fn wait_for_termination(&mut self, pause: impl Fn()) {
+    pub(crate) async fn await_termination(&mut self, pause: impl Fn()) {
         loop {
             match self.recv().await {
                 None | Some(Command::Terminate) => return,

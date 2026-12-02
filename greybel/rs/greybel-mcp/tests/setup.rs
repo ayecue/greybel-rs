@@ -38,7 +38,7 @@ fn should_report_the_setup_of_a_game_without_changing_it() {
 }
 
 #[test]
-fn should_name_the_port_in_game_runs_use_and_whether_it_answers() {
+fn should_name_the_port_in_game_runs_use_and_whether_it_responds() {
     let game = FakeGame::new(&["BepInEx/core/BepInEx.dll"]);
     let port = find_available_port();
 
@@ -61,7 +61,7 @@ fn should_name_the_port_in_game_runs_use_and_whether_it_answers() {
         assert!(
             game_text.starts_with(&format!(
                 "In-game runs connect to the message hook on port {port}, the port this server was started with \
-                 (`--port`); nothing answers there:"
+                 (`--port`); nothing responds there:"
             )),
             "{text}"
         );

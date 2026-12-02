@@ -45,6 +45,8 @@ pub struct BenchmarkRequest {
     /// takes at least 0.2 s (1 s in the game) or reaches the maximum.
     pub iterations: Option<u64>,
     /// Times the snippet in Grey Hack through the message hook instead of the simulator; needs `--allow-game`.
+    /// Results below a few microseconds per iteration are noise in the game; compare statements that small with
+    /// `run`'s `line_profile` on the real program instead.
     #[serde(default)]
     pub in_game: bool,
     /// Execution timeout in seconds: default 60, maximum 120.
@@ -58,7 +60,7 @@ impl BenchmarkRequest {
     const TIMEOUT: Duration = Duration::from_secs(60);
 
     fn generate_code(&self) -> Result<String, BenchmarkError> {
-        let (start, is_fixed) = match self.iterations {
+        let (start, has_iteration_count) = match self.iterations {
             Some(count) if (1..=Self::MAX_ITERATIONS).contains(&count) => (count, 1),
             Some(_) => return Err(BenchmarkError::Iterations),
             None => (Self::START_ITERATIONS, 0),
@@ -82,7 +84,7 @@ impl BenchmarkRequest {
              {body}\n\
              end while\n\
              __benchmark_body = time - __benchmark_t\n\
-             if {is_fixed} or __benchmark_body >= {target} or __benchmark_n >= {max} then break\n\
+             if {has_iteration_count} or __benchmark_body >= {target} or __benchmark_n >= {max} then break\n\
              __benchmark_n = __benchmark_n * 10\n\
              end while\n\
              print(\"{marker}\" + __benchmark_n + \" \" + __benchmark_empty + \" \" + __benchmark_body)",
@@ -94,7 +96,6 @@ impl BenchmarkRequest {
     }
 }
 
-/// Where `setup` and `body` sit in the generated program, to name their own lines in errors.
 struct SnippetLayout {
     setup_count: usize,
     body_start: usize,
@@ -126,7 +127,6 @@ impl SnippetLayout {
         }
     }
 
-    /// Replaces each position in the generated program, such as `/folder/code.src:33:1`, with the snippet line.
     fn relabel(&self, text: &str) -> String {
         let mut result = String::new();
         let mut remainder = text;
@@ -159,7 +159,6 @@ impl SnippetLayout {
     }
 }
 
-/// Seconds of the empty and the timed loop for a count of iterations.
 struct Measurement {
     iterations: u64,
     empty: f64,

@@ -68,7 +68,7 @@ impl LibraryFunction {
             .collect()
     }
 
-    /// A default written as a number or string literal; other defaults are expressions the reference doesn't show.
+    /// Other defaults are expressions the reference doesn't show.
     fn parse_literal(text: &str) -> Option<Literal> {
         if let Ok(value) = text.parse::<f64>() {
             return Some(Literal::Number { value });
@@ -83,7 +83,6 @@ impl LibraryFunction {
 }
 
 impl TypeText {
-    /// The alternatives of a written type: `a|b` is `a` and `b`.
     pub(crate) fn from_alternatives(expr: &TypeExpr) -> Vec<Self> {
         match expr {
             TypeExpr::Union(variants) => variants.iter().map(Self::from_type_expr).collect(),

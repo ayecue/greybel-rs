@@ -22,7 +22,6 @@ namespace GreyHackBrowser.GameBrowser
             RegexOptions.IgnoreCase
         );
 
-        /// <summary>Converts <c>&lt;font&gt;</c> to styled spans and <c>&lt;center&gt;</c> to centered divs.</summary>
         public static string Convert(string html)
         {
             if (string.IsNullOrEmpty(html))
@@ -34,9 +33,9 @@ namespace GreyHackBrowser.GameBrowser
 
                 document.LoadHtml(html);
 
-                bool isModified = ConvertFontTags(document) | ConvertCenterTags(document);
+                bool hasChanges = ConvertFontTags(document) | ConvertCenterTags(document);
 
-                return isModified ? document.DocumentNode.OuterHtml : html;
+                return hasChanges ? document.DocumentNode.OuterHtml : html;
             }
             catch (Exception exception)
             {
@@ -153,7 +152,6 @@ namespace GreyHackBrowser.GameBrowser
             return true;
         }
 
-        /// <summary>Moves the children of <paramref name="node"/> into <paramref name="replacement"/> and swaps them.</summary>
         private static void Replace(HtmlNode node, HtmlNode replacement)
         {
             foreach (var child in node.ChildNodes.ToList())

@@ -4,7 +4,7 @@ use greybel_builder::protocol::{DeployProgress, DeployStage};
 fn should_describe_a_stage_with_its_file_count_and_last_file() {
     let progress = DeployProgress {
         stage: DeployStage::FileCreation,
-        done: 120,
+        count: 120,
         total: 250,
         path: Some("/root/app/lib.src".into()),
     };
@@ -19,7 +19,7 @@ fn should_describe_a_stage_with_its_file_count_and_last_file() {
 fn should_describe_a_stage_without_files_by_its_name() {
     let progress = DeployProgress {
         stage: DeployStage::Allocation,
-        done: 0,
+        count: 0,
         total: 0,
         path: None,
     };

@@ -17,9 +17,9 @@ namespace GreyHackMessageHook
         private readonly RenderTexture target;
         private readonly Texture2D pixels;
         private readonly TerminalListAdapter adapter;
-        private readonly TerminalLines lines;
+        private readonly TerminalLineTable lines;
         private readonly bool defaultTheme;
-        private bool isScrollLocked;
+        private bool hasScrollLock;
 
         public TerminalMirror(int width, int height, bool defaultTheme)
         {
@@ -41,7 +41,7 @@ namespace GreyHackMessageHook
             camera = CreateCamera(owner, width, height, defaultTheme);
             canvas.worldCamera = camera;
             adapter = CreateAdapter(canvas, defaultTheme);
-            lines = new TerminalLines(adapter);
+            lines = new TerminalLineTable(adapter);
             Canvas.ForceUpdateCanvases();
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
@@ -61,7 +61,7 @@ namespace GreyHackMessageHook
             double position = adapter.GetNormalizedPosition();
             adapter.AddText(text, false, false, false, -1, replace, true);
             lines.Add(text, replace, previous);
-            if (isScrollLocked)
+            if (hasScrollLock)
             {
                 Canvas.ForceUpdateCanvases();
                 adapter.SetNormalizedPosition(position);
@@ -94,9 +94,9 @@ namespace GreyHackMessageHook
             UpdateAfterEdit(position);
         }
 
-        public void SetScrollLock(bool isLocked)
+        public void SetScrollLock(bool lockScroll)
         {
-            isScrollLocked = isLocked;
+            hasScrollLock = lockScroll;
         }
 
         public byte[] Capture()
@@ -271,7 +271,7 @@ namespace GreyHackMessageHook
         private void UpdateAfterEdit(double position)
         {
             Canvas.ForceUpdateCanvases();
-            if (isScrollLocked)
+            if (hasScrollLock)
             {
                 adapter.SetNormalizedPosition(position);
             }

@@ -6,13 +6,13 @@ use super::HighlightKind;
 use crate::syntax::greybel::TypeBody;
 use crate::{Ast, IdentifierKind, Node, NodeId, NodeKind, Span, Visitor};
 
-pub(super) struct IdentifierRoles<'a> {
+pub(super) struct IdentifierRoleTable<'a> {
     type_spans: Vec<Span>,
     ast: &'a Ast,
     kinds: HashMap<u32, HighlightKind>,
 }
 
-impl<'a> IdentifierRoles<'a> {
+impl<'a> IdentifierRoleTable<'a> {
     pub(super) fn from_ast(ast: &'a Ast) -> Self {
         let mut type_spans = ast.type_spans();
 
@@ -59,7 +59,7 @@ impl<'a> IdentifierRoles<'a> {
     }
 }
 
-impl Visitor for IdentifierRoles<'_> {
+impl Visitor for IdentifierRoleTable<'_> {
     fn enter(&mut self, _id: NodeId, node: &Node) -> bool {
         match &node.kind {
             NodeKind::Identifier(identifier) => {

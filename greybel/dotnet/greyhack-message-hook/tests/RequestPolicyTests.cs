@@ -29,9 +29,9 @@ public class RequestPolicyTests
                 && Tag.Find(message.Tags, Converter.PluginMessageIdTag) != null
             )
             .Select(message => message.Name);
-        var classified = RequestPolicy.GetClassifiedRequests().Select(message => message.Name);
+        var requestTypes = RequestPolicy.GetRequestTypes().Select(message => message.Name);
 
-        Assert.Empty(requests.Except(classified));
+        Assert.Empty(requests.Except(requestTypes));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class RequestPolicyTests
     }
 
     [Fact]
-    public void ShouldNameTheRefusedRequestAndItsKey()
+    public void ShouldNameRefusalRequestAndKey()
     {
         RefusedRequestRpc refusal = RequestPolicy.CreateRefusal(Context, "reason");
 

@@ -4,7 +4,6 @@ use typecast_binary_layout_ts::BinaryLayoutCodec;
 pub const WRITER_TYPE: &str = "BinaryWriter";
 pub const READER_TYPE: &str = "BinaryReader";
 
-/// The binary codec of the `typecast-binary` package: flags in bytes.
 pub struct Binary;
 
 impl BinaryLayoutCodec for Binary {

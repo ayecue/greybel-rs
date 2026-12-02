@@ -113,7 +113,7 @@ impl Harness {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgressReport {
     pub stage: DeployStage,
-    pub done: u32,
+    pub count: u32,
     pub total: u32,
     pub path: Option<String>,
 }
@@ -142,7 +142,7 @@ impl EditorRouter for EditorRecorder {
     ) {
         self.progress.borrow_mut().push(ProgressReport {
             stage: message.stage,
-            done: message.done,
+            count: message.count,
             total: message.total,
             path: message.path.map(ToOwned::to_owned),
         });

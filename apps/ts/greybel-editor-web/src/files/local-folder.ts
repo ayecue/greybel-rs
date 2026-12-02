@@ -1,4 +1,4 @@
-import type { ProjectFiles } from '../project-files.js';
+import type { ProjectFileManager } from '../project-file-manager.js';
 import { ProjectContent } from '../project/content.js';
 import type { PathResolver } from '../project/paths.js';
 import type { FileStamp, FolderRecord, FolderStore } from './folder-store.js';
@@ -14,11 +14,8 @@ export interface SavePlan {
 }
 
 export interface DiskChangeSet {
-  /** Changed or created on disk while unchanged in the project. */
   readonly updates: ReadonlyMap<string, string>;
-  /** Changed on disk and changed or deleted in the project; saving overwrites or deletes them. */
   readonly conflicts: readonly string[];
-  /** Deleted on disk; saving writes them again. */
   readonly deletions: readonly string[];
 }
 
@@ -139,7 +136,7 @@ export class LocalFolder {
     return content;
   }
 
-  async planSave(project: ProjectFiles): Promise<SavePlan> {
+  async planSave(project: ProjectFileManager): Promise<SavePlan> {
     const { files } = project.content;
     const writes = [...files]
       .filter(([path, code]) => this.#stamps.get(path)?.hash !== LocalFolder.#hash(code))
@@ -161,7 +158,7 @@ export class LocalFolder {
     return { writes, deletions, conflicts };
   }
 
-  async save(project: ProjectFiles, plan: SavePlan): Promise<void> {
+  async save(project: ProjectFileManager, plan: SavePlan): Promise<void> {
     for (const path of plan.writes) {
       const code = project.read(path);
 
@@ -191,7 +188,7 @@ export class LocalFolder {
     await this.store(project.content);
   }
 
-  async findChanges(project: ProjectFiles): Promise<DiskChangeSet> {
+  async findChanges(project: ProjectFileManager): Promise<DiskChangeSet> {
     const files = await this.#listFiles();
     const updates = new Map<string, string>();
     const conflicts: string[] = [];

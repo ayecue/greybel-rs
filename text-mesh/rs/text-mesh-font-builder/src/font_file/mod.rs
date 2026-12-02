@@ -96,7 +96,6 @@ impl<'a> FontFile<'a> {
         i64::from(self.face.units_per_em())
     }
 
-    /// Missing no-break spaces and hyphens fall back to the plain space and hyphen-minus.
     #[must_use]
     pub fn glyph_index(&self, character: char) -> Option<u16> {
         let own = self.face.glyph_index(character).map(|glyph| glyph.0);

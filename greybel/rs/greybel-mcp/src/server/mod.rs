@@ -35,12 +35,12 @@ name (document_symbols, find_symbol, find_references, describe, call_hierarchy),
 code (transform), build projects with what they import (build) and translate lines of built files back to their source \
 (source_position), run programs in a simulated Grey Hack world (run, also at breakpoints and for programs \
 that share a world; run_tests for several cases), drive \
-programs interactively in sessions that answer input as it is asked for, pause, step and evaluate code (session_start \
+programs interactively in sessions that accept input on request, pause, step and evaluate code (session_start \
 with kind run, debug or repl, then session_input, session_wait, session_evaluate and session_end), look at the simulated world's networks and computers (world) \
 and read Grey Hack's setup for Greybel (game_setup_status). In the simulated world, `get_shell(\"root\", \"test\")` is \
 the local root shell. Workflows for these tools are skills, readable as resources: greyscript-coder (writing code), \
 greyscript-reviewer (reviewing), greyscript-qa (testing and debugging), greyscript-architect (project structure and \
-builds), greyhack-assistant (answering questions about the player's game by running code in it, and game setup) and greyhack-qa (testing in the game), each at \
+builds), greyhack-assistant (responding to questions about the player's game by running code in it, and game setup) and greyhack-qa (testing in the game), each at \
 `skill://<name>/SKILL.md`.";
 
 #[derive(Debug, Clone)]
@@ -173,7 +173,7 @@ impl ServerHandler for Server {
                 .map_err(|message| ErrorData::invalid_params(message, None))?;
         }
 
-        let turn = if GameQueue::is_queued(&request.name, request.arguments.as_ref()) {
+        let turn = if GameQueue::requires_queue(&request.name, request.arguments.as_ref()) {
             Some(self.game_queue.enter(&request.name).await)
         } else {
             None

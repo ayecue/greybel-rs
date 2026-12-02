@@ -19,7 +19,6 @@ pub(super) struct FrameState {
     pub is_final: bool,
 }
 
-/// Encodes each new frame of the feed, skipping those that arrive while one is in progress, until the feed closes.
 pub(super) struct FrameEncoder {
     pub renderer: FrameRenderer,
     pub frames: watch::Receiver<Option<Arc<Frame>>>,
