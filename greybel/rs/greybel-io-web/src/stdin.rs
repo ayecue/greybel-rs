@@ -85,12 +85,14 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
             Ok(match result.presses {
                 Some(presses) => KeyPoll {
+                    key: result.key,
                     presses,
-                    pressed_key: result.pressed_key,
+                    pressed_keys: result.pressed_keys.unwrap_or_default(),
                 },
                 None => KeyPoll {
+                    key: result.key,
                     presses: result.key.into_iter().collect(),
-                    pressed_key: None,
+                    pressed_keys: result.pressed_keys.unwrap_or_default(),
                 },
             })
         })

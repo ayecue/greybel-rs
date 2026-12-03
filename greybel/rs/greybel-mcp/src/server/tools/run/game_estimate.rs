@@ -19,6 +19,11 @@ struct Workload {
 }
 
 impl GameEstimate {
+    /// Measured in Grey Hack with program-timed frames: a Doom-style canvas game took 115 ms unprofiled, 150 ms with
+    /// function profiling and 166 ms with line profiling too; a canvas column loop took 40, 57 and 60 ms.
+    pub const PROFILE_COST_NOTE: &str = "\nProfiling makes this run about 30–40% slower than without `performance` (45–50% \
+                                      with `line_profile`), as measured in Grey Hack on canvas programs; measure frame \
+                                      times without it.";
     const WORKLOADS: [Workload; 6] = [
         Workload {
             name: "String building",
@@ -96,6 +101,67 @@ impl GameEstimate {
             Self::to_milliseconds(self.max),
             max_time.as_secs_f64(),
         )
+    }
+
+    /// The full estimate's work line and one estimate line, for a server that can run the program in the game.
+    pub fn format_brief(&self) -> String {
+        let (max_number, max_time) = self.max_frame;
+        let median = Self::to_milliseconds(self.median);
+        let (min_factor, max_factor) = Self::factor_range();
+
+        format!(
+            "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
+             first: median {median:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_number}, shown at \
+             {:.2} s).\nGrey Hack estimate per frame: median {:.1}–{:.1} ms (simulated work × {min_factor}–{max_factor} \
+             by workload{}); the game is available, so `in_game: true` measures it.",
+            self.frame_count,
+            Self::to_milliseconds(self.percentile_90),
+            Self::to_milliseconds(self.max),
+            max_time.as_secs_f64(),
+            median * min_factor,
+            median * max_factor,
+            Self::format_brief_build_note()
+        )
+    }
+
+    pub fn format_multipliers_brief() -> String {
+        let (min_factor, max_factor) = Self::factor_range();
+
+        format!(
+            "\nGrey Hack runs this about {min_factor}–{max_factor} times slower than the simulator, by workload{}; the \
+             game is available, so `in_game: true` measures it.",
+            Self::format_brief_build_note()
+        )
+    }
+
+    pub fn format_time_estimate_brief(time: Duration) -> String {
+        let microseconds = time.as_secs_f64() * 1_000_000.0;
+        let (min_factor, max_factor) = Self::factor_range();
+
+        format!(
+            "\nGrey Hack estimate per iteration: {:.2}–{:.2} µs (simulated time × {min_factor}–{max_factor} by \
+             workload{}); the game is available, so `in_game: true` measures it.",
+            microseconds * min_factor,
+            microseconds * max_factor,
+            Self::format_brief_build_note()
+        )
+    }
+
+    /// The lowest and highest slowdown of any workload.
+    fn factor_range() -> (f64, f64) {
+        Self::WORKLOADS
+            .iter()
+            .fold((f64::MAX, 0.0), |(low, high), workload| {
+                (low.min(workload.min_factor), high.max(workload.max_factor))
+            })
+    }
+
+    fn format_brief_build_note() -> &'static str {
+        if cfg!(debug_assertions) {
+            "; this debug build of Greybel overstates it about 16 times"
+        } else {
+            ""
+        }
     }
 
     pub fn format_multipliers() -> String {

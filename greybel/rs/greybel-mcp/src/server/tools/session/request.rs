@@ -51,7 +51,8 @@ pub struct SessionStartRequest {
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
     /// Greybel features the session enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
-    /// Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them. Use this to
+    /// Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines print as text, and
+    /// nothing executes them. Use this to
     /// test a program's fallback when the terminal extension is unavailable.
     pub features: Option<Vec<Feature>>,
     /// Input lines read before the session waits for more.

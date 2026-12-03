@@ -176,7 +176,7 @@ impl ProgramSession {
             });
 
             (
-                match inspection.terminal.select_text(&screen.plain.text()) {
+                match inspection.terminal.select_text(&screen.text()) {
                     Some(screen) => format!("Terminal{offset}:\n{screen}{sections}"),
                     None => sections,
                 },

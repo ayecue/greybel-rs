@@ -145,6 +145,54 @@ export namespace FindFiles {
     folder?: string;
   }
 }
+/** The file's bytes, such as a PNG image of a `build.pack` entry; absent when there is no file. */
+export class ReadBinaryFile extends Message<DocumentsPeer.Server, ReadBinaryFile.Fields, ValueResponse<Uint8Array | null>> {
+  static readonly id = 2;
+  static readonly since = 1;
+  static readonly sender = DocumentsPeer.Server;
+  constructor(body: ReadBinaryFile.Fields) {
+    super(body);
+  }
+  static override readonly limit = 16777216;
+  static override readonly docs: string = "The file's bytes, such as a PNG image of a `build.pack` entry; absent when there is no file.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "uri",
+    property: "uri",
+    type: { kind: "string" },
+    tags: []
+  }];
+  get uri(): string {
+    return this[BODY].uri;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.uri);
+  }
+  static read(reader: BinaryReader): ReadBinaryFile {
+    const fieldUri = reader.readString();
+    return new ReadBinaryFile({ uri: fieldUri });
+  }
+  static override readonly hasResponse = true;
+  static writeResponseEnd(writer: BinaryWriter, value: Uint8Array | null): void {
+    const value0 = value;
+    if (value0 === null) {
+      writer.writeByte(0);
+    } else {
+      writer.writeByte(1);
+      writer.writeBytes(value0);
+    }
+  }
+  static readResponseEnd(reader: BinaryReader): Uint8Array | null {
+    const value = reader.readBool() ? reader.readBytes() : null;
+    return value;
+  }
+}
+export namespace ReadBinaryFile {
+  export interface Fields {
+    uri: string;
+  }
+}
 export const Documents = {
   channel: "greybel-documents",
   channelId: 1898193894,
@@ -156,8 +204,12 @@ export const Documents = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1080597822 }, { fingerprint: 3497681049 }],
+  versions: [{ fingerprint: 1080597822 }, { fingerprint: 1015425479 }],
   peers: [DocumentsPeer.Server, DocumentsPeer.Editor],
-  messages: [[], [ReadFile, FindFiles]],
+  messages: [[], [
+    ReadFile,
+    FindFiles,
+    ReadBinaryFile
+  ]],
   tags: []
 } as const;

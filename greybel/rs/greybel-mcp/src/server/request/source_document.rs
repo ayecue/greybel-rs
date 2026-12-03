@@ -8,6 +8,7 @@ use super::RequestError;
 
 pub(crate) enum SourceDocument {
     Code(String),
+    ProjectCode { code: String, folder: Uri },
     File(Uri),
 }
 
@@ -56,10 +57,21 @@ impl SourceDocument {
         start
     }
 
+    pub fn has_project(&self) -> bool {
+        matches!(self, Self::ProjectCode { .. })
+    }
+
     pub fn into_documents(self) -> (Uri, BTreeMap<Uri, String>) {
         match self {
             Self::Code(code) => {
                 let entry = FsProvider::create_uri(Path::new(Self::CODE_FILE));
+
+                (entry.clone(), BTreeMap::from([(entry, code)]))
+            }
+            Self::ProjectCode { code, folder } => {
+                let entry = folder
+                    .join_path(&[Self::CODE_FILE])
+                    .expect("a project folder and code.src form a URI");
 
                 (entry.clone(), BTreeMap::from([(entry, code)]))
             }

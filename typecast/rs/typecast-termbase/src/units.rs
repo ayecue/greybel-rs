@@ -24,11 +24,17 @@ impl Unit {
             .and_then(|value| u16::try_from(value).ok())
     }
 
-    pub(crate) fn zigzag(value: i64) -> u64 {
-        ((value << 1) ^ (value >> 63)).cast_unsigned()
+    /// `value` as a varuint: 14-bit groups, low first, bit 14 set on every unit but the last.
+    pub fn push_varuint(text: &mut String, mut value: u64) {
+        while value > u64::from(Self::PAYLOAD) {
+            text.push(Self::to_char(Self::to_payload(value) | Self::CONTINUATION));
+            value >>= Self::PAYLOAD_BITS;
+        }
+
+        text.push(Self::to_char(Self::to_payload(value)));
     }
 
-    pub(crate) fn unzigzag(value: u64) -> i64 {
-        (value >> 1).cast_signed() ^ -((value & 1).cast_signed())
+    fn to_payload(value: u64) -> u16 {
+        u16::try_from(value & u64::from(Self::PAYLOAD)).expect("a payload carries 14 bits")
     }
 }

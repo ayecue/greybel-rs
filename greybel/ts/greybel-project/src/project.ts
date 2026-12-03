@@ -3,6 +3,8 @@ import {
   AutoCompile,
   Build,
   MultilineStringStyle as BuiltStyle,
+  PackEntry,
+  PackSettings,
   SplitSettings,
   TranspileMode,
   TranspileSettings
@@ -13,6 +15,8 @@ import {
   Feature as LaunchedFeature,
   Launch,
   MultilineStringStyle as LaunchedStyle,
+  PackEntry as LaunchedPackEntry,
+  PackSettings as LaunchedPackSettings,
   RunUser as LaunchedUser,
   TerminalArea
 } from 'greybel-runtime';
@@ -176,9 +180,9 @@ export class Project {
   }
 
   static #resolveAssetFolder(manifest: Manifest): string | undefined {
-    const { assets, ingameDirectory } = manifest.build;
+    const { assets, ingameDirectory, pack } = manifest.build;
 
-    if (assets.files.length === 0) return undefined;
+    if (assets.files.length === 0 && pack.length === 0) return undefined;
 
     const folder = assets.ingameFolder.replace(/\/+$/, '');
 
@@ -292,7 +296,46 @@ export class Project {
       installerLength: build.installer.active ? build.installer.maxChars : undefined,
       deployPort: options.deployPort,
       split: build.split.active ? new SplitSettings({ maxChars: build.split.maxChars }) : undefined,
-      assets: this.#mapAssets((body) => new BuiltAssetSettings(body))
+      assets: this.#mapAssets((body) => new BuiltAssetSettings(body)),
+      pack: this.#mapPack<PackSettings, PackEntry>(
+        (body) => new PackSettings(body),
+        (entry) => new PackEntry(entry)
+      )
+    });
+  }
+
+  #mapPack<S, E>(
+    create: (body: { ingameFolder: string; entries: E[] }) => S,
+    createEntry: (body: {
+      files: string[];
+      palette: string;
+      output: string;
+      module: string;
+      firstImage: number;
+      lightTables: string[];
+      firstLightTable: number;
+      level: number;
+    }) => E
+  ): S | undefined {
+    const { pack } = this.manifest.build;
+    const ingameFolder = this.getAssetFolder();
+
+    if (pack.length === 0 || ingameFolder === undefined) return undefined;
+
+    return create({
+      ingameFolder,
+      entries: pack.map((entry) =>
+        createEntry({
+          files: [...entry.files],
+          palette: entry.palette,
+          output: entry.output,
+          module: entry.module,
+          firstImage: entry.firstImage,
+          lightTables: [...entry.lightTables],
+          firstLightTable: entry.firstLightTable,
+          level: entry.level
+        })
+      )
     });
   }
 
@@ -327,7 +370,11 @@ export class Project {
       multilineStrings: LAUNCHED_STYLES[build.multilineStrings],
       terminalSize: options.terminalSize === undefined ? undefined : new TerminalArea(options.terminalSize),
       features: [...(options.features ?? run.features.map((feature) => LAUNCHED_FEATURES[feature]))],
-      assets: this.#mapAssets((body) => new LaunchedAssetSettings(body))
+      assets: this.#mapAssets((body) => new LaunchedAssetSettings(body)),
+      pack: this.#mapPack<LaunchedPackSettings, LaunchedPackEntry>(
+        (body) => new LaunchedPackSettings(body),
+        (entry) => new LaunchedPackEntry(entry)
+      )
     });
   }
 

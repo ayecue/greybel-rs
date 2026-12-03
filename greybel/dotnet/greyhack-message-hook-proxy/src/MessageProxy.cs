@@ -80,7 +80,7 @@ public sealed class MessageProxy : IDisposable
         {
             channels.Remove(channel);
             log.LogInfo("Proxy - a channel closed as " + reason);
-            router.DisposeBuilds();
+            router.DisposeDeploySessions();
         };
     }
 
@@ -120,7 +120,7 @@ public sealed class MessageProxy : IDisposable
     private sealed class GameRouter : MessageHookRouter
     {
         private readonly MessageProxy proxy;
-        private readonly HashSet<string> builds = new HashSet<string>();
+        private readonly HashSet<string> deploySessions = new HashSet<string>();
 
         public GameRouter(MessageProxy proxy)
         {
@@ -131,24 +131,27 @@ public sealed class MessageProxy : IDisposable
         {
             switch (message)
             {
-                case CreateBuildRpc create:
-                    builds.Add(create.BuildId);
+                case DeploySessionRpc session:
+                    deploySessions.Add(session.SessionId);
                     break;
-                case DisposeBuildRpc dispose:
-                    builds.Remove(dispose.BuildId);
+                case DisposeDeploySessionRpc dispose:
+                    deploySessions.Remove(dispose.SessionId);
                     break;
             }
             proxy.Receive(message);
         }
 
-        public void DisposeBuilds()
+        /// <summary>The hook ignores a session that already ended.</summary>
+        public void DisposeDeploySessions()
         {
-            foreach (string build in builds)
+            foreach (string session in deploySessions)
             {
-                proxy.log.LogInfo("Proxy - disposing build " + build + " of the closed channel");
-                proxy.Receive(new DisposeBuildRpc(build));
+                proxy.log.LogInfo(
+                    "Proxy - disposing deploy session " + session + " of the closed channel"
+                );
+                proxy.Receive(new DisposeDeploySessionRpc(session));
             }
-            builds.Clear();
+            deploySessions.Clear();
         }
     }
 }

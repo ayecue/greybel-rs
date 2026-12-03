@@ -300,7 +300,7 @@ namespace GreyHackMessageHook
 
         public void ClearLines() { }
 
-        public void ShowScene(CanvasScene scene, bool isPresent)
+        public void ShowScene(CanvasScene scene, bool hasNewFrame)
         {
             canvasScene = scene;
             RequestFrame();
@@ -444,7 +444,7 @@ namespace GreyHackMessageHook
         public void PublishExtensionTime(
             long extensionMicroseconds,
             int commandCharacterCount,
-            int presentCount
+            int showCount
         )
         {
             if (mirror == null)
@@ -459,7 +459,7 @@ namespace GreyHackMessageHook
                     0,
                     extensionMicroseconds,
                     commandCharacterCount,
-                    presentCount
+                    showCount
                 )
             );
         }

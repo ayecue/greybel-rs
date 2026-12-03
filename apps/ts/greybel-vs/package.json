@@ -749,7 +749,7 @@
             "default": [
               "terminal-extension"
             ],
-            "description": "Greybel features a simulated run enables. Without terminal-extension the terminal is vanilla Grey Hack: greybel.is_available returns 0, command lines print as text, and nothing executes them."
+            "description": "Greybel features a simulated run enables. Without terminal-extension the terminal is vanilla Grey Hack: greybel.init shows its \"Press any key to continue\" prompt and returns 0, command lines print as text, and nothing executes them."
           },
           "greybel.interpreter.environmentVariables": {
             "type": "object",

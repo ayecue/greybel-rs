@@ -1,2 +1,1 @@
-pub mod borrow_decode;
-pub mod reader;
+pub(crate) mod reader;

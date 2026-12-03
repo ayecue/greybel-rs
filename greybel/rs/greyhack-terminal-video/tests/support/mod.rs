@@ -14,6 +14,8 @@ pub fn create_frame(milliseconds: u64, text: &str) -> Frame {
         units: text.len(),
         prints: 1,
         has_replace: false,
+        replace_count: 0,
+        show_count: 0,
         work_time: None,
         image: None,
         canvas_scene: CanvasScene::default(),

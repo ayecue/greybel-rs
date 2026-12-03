@@ -5,7 +5,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
-use greybel_terminal_extension::{Command, CommandLine};
+use greybel_terminal_extension::{Command, CommandLine, Compression};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
@@ -16,8 +16,10 @@ use greyhack_message_hook_client::protocol::provider::{
 use serde_json::json;
 use typedef_core::Bytes;
 
-use crate::support::code::create_project_from_files;
-use crate::support::run::read_complete_png;
+use crate::support::code::{create_pack_project, create_png, create_project_from_files};
+use crate::support::run::{
+    create_transaction_key_code, read_complete_png, start_single_player_hook,
+};
 use crate::support::{Client, create_options, find_available_port, run};
 
 #[test]
@@ -60,7 +62,7 @@ fn should_run_with_the_terminal_extension_by_default() {
             .call_for_result(
                 "run",
                 json!({
-                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)",
                 }),
             )
             .await;
@@ -79,7 +81,7 @@ fn should_run_without_the_terminal_extension() {
             .call_for_result(
                 "run",
                 json!({
-                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+                    "code": "#import greybel from \"greybel:util\"\nprint(\"x\" * 300)\nprint(\"available \" + greybel.init)",
                     "features": [],
                 }),
             )
@@ -88,6 +90,9 @@ fn should_run_without_the_terminal_extension() {
 
         assert_ne!(result["isError"], true, "{text}");
         assert!(text.contains("available 0"), "{text}");
+        assert!(!text.contains("]gb;"), "{text}");
+        assert!(!text.contains("<size=0>"), "{text}");
+        assert!(text.contains("Press any key to continue"), "{text}");
     });
 }
 
@@ -167,6 +172,46 @@ fn should_upload_asset_changes_and_delete_absent_assets() {
                 "{text}"
             );
         }
+    });
+}
+
+#[test]
+fn should_rewrite_an_asset_whose_world_content_differs_from_the_project() {
+    let folder = create_project_from_files(
+        "asset-integrity",
+        &[
+            (
+                "greybel.json",
+                &format!(
+                    r#"{{"entries": ["main.src"], "build": {{"assets": {{"files": ["maps/*.txt"], "ingameFolder": "/home/assets"}}}}, "run": {{"seed": "asset-integrity-{}", "user": "Root"}}}}"#,
+                    std::process::id()
+                ),
+            ),
+            (
+                "main.src",
+                "file = get_shell.host_computer.File(\"/home/assets/maps/a.txt\")\nif params[0] == \"corrupt\" then file.set_content(\"bad\")\nprint(file.get_content)",
+            ),
+            ("maps/a.txt", "source"),
+        ],
+    );
+    let project = folder.display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (first, is_first_error) = client
+            .call("run", json!({ "project": project, "params": ["corrupt"] }))
+            .await;
+        let (second, is_second_error) = client
+            .call("run", json!({ "project": project, "params": ["read"] }))
+            .await;
+
+        assert!(!is_first_error, "{first}");
+        assert!(!is_second_error, "{second}");
+        assert!(
+            second.contains("Assets: 1 written, 0 unchanged, 0 deleted."),
+            "{second}"
+        );
+        assert!(second.contains("Terminal:\nsource\n"), "{second}");
     });
 }
 
@@ -440,13 +485,13 @@ fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() 
             "#import greybel from \"greybel:util\"",
             "#import gfx from \"greybel:canvas\"",
             "#import term from \"greybel:terminal\"",
-            "print(\"available \" + greybel.is_available)",
+            "print(\"available \" + greybel.init)",
             "size = term.size",
             "print(\"size \" + size.width + \"x\" + size.height)",
             "gfx.palette([\"ff0000\"])",
-            "gfx.canvas(1, 100, 20, 10, 5, 2)",
-            "gfx.fill(1, 0, 0, 10, 5, 0)",
-            "gfx.present(1)",
+            "view = gfx.Canvas.create(100, 20, 10, 5, 2)",
+            "view.fill(0, 0, 10, 5, 0)",
+            "view.show",
         ]
         .join("\n");
 
@@ -475,19 +520,20 @@ fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() 
 }
 
 #[test]
-fn should_capture_every_key_press_and_report_the_terminal_state_after_patching() {
+fn should_capture_every_key_press_and_report_the_terminal_state_after_init() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
             "#import greybel from \"greybel:util\"",
             "#import gfx from \"greybel:canvas\"",
             "#import term from \"greybel:terminal\"",
-            "greybel.patch",
+            "greybel.init",
             "gfx.palette([\"ff0000\"])",
-            "gfx.canvas(1, 0, 0, 4, 4, 4)",
-            "gfx.blit(1, 99, 0, 0, 4, 4, 0, 0, 4, 4)",
-            "gfx.present(1)",
+            "view = gfx.Canvas.create(0, 0, 4, 4, 4)",
+            "view.blit(gfx.Image.reserve(99, 4, 4), 0, 0)",
+            "view.show",
             "term.resize(500, 300)",
+            "wait(0.3)",
             "state = term.state",
             "print(\"state \" + state.width + \"x\" + state.height + \" text \" + state.text_height + \" failure \" + state.failures[0].kind)",
             "keys = []",
@@ -533,12 +579,14 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
         let code = [
             "#import gfx from \"greybel:canvas\"",
             "gfx.palette([\"ff0000\"])",
+            "view = gfx.Canvas.create(0, 0, 1, 1)",
             "px = gfx.encode([0]) * 65536",
-            "for i in range(1, 80)",
-            "\tgfx.image(i, 256, 256, px)",
+            "for i in range(1, 140)",
+            "\tgfx.Image.create(256, 256, px)",
             "\tif i % 20 == 0 then wait(0.01)",
             "end for",
-            "gfx.present(99)",
+            "view.blit(gfx.Image.reserve(999, 1, 1), 0, 0)",
+            "view.show",
             "print(\"done\")",
         ]
         .join("\n");
@@ -552,8 +600,8 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
             text.contains("(image): canvas and image buffers would use more than 16777216 bytes\n"),
             "{text}"
         );
-        assert_eq!(text.matches("there is no canvas 99").count(), 1, "{text}");
-        assert!(text.ends_with("there is no canvas 99\ndone\n"), "{text}");
+        assert_eq!(text.matches("there is no image 999").count(), 1, "{text}");
+        assert!(text.ends_with("there is no image 999\ndone\n"), "{text}");
     });
 }
 
@@ -564,10 +612,10 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
         let code = [
             "#import gfx from \"greybel:canvas\"",
             "gfx.palette([\"ff0000\"])",
-            "gfx.canvas(1, 0, 0, 500, 300, 1)",
+            "view = gfx.Canvas.create(0, 0, 500, 300, 1)",
             "wait(0.3)",
             "print(\"x\" * 170000)",
-            "gfx.present(1)",
+            "view.show",
         ]
         .join("\n");
 
@@ -579,7 +627,7 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
             .await;
 
         assert!(
-            text.contains("\nCanvas and image buffers: 1.2 MB of 16.8 MB at the end"),
+            text.contains("\nCanvas and image buffers: 1.1 MB of 16.8 MB at the end"),
             "{text}"
         );
         assert!(
@@ -596,15 +644,16 @@ fn should_wait_before_command_lines_that_would_overfill_an_update() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
+            "#import greybel from \"greybel:util\"",
             "#import gfx from \"greybel:canvas\"",
             "gfx.palette([\"ff0000\", \"0000ff\"])",
-            "gfx.canvas(1, 0, 0, 300, 250, 1)",
+            "view = gfx.Canvas.create(0, 0, 300, 250, 1)",
             "frame = gfx.encode([0] * 75000)",
-            "gfx.image(10, 400, 250, gfx.encode([1] * 100000))",
-            "gfx.flush",
-            "gfx.frame(1, frame)",
-            "gfx.blit(1, 10, 0, 0, 10, 10, 0, 0, 10, 10)",
-            "gfx.present(1)",
+            "texture = gfx.Image.create(400, 250, gfx.encode([1] * 100000))",
+            "greybel.flush",
+            "view.frame(frame)",
+            "view.blit(texture, 0, 0, 10, 10)",
+            "view.show",
             "print(\"done\")",
         ]
         .join("\n");
@@ -718,16 +767,59 @@ fn should_show_each_function_s_time_per_frame_and_share() {
 }
 
 #[test]
+fn should_list_the_commands_of_a_compressed_batch() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let line = CommandLine::new()
+            .with_compression(Compression::Deflate { level: 9 })
+            .write(&[
+                Command::Image {
+                    image: 10,
+                    width: 8,
+                    height: 8,
+                    pixels: vec![1; 64],
+                },
+                Command::Image {
+                    image: 11,
+                    width: 2,
+                    height: 1,
+                    pixels: vec![0, 3],
+                },
+            ]);
+        let code = format!(
+            "print(char(27) + \"{}\" + char(7))",
+            &line[1..line.len() - 1]
+        );
+
+        let (text, _) = client
+            .call("run", json!({ "code": code, "commands": true }))
+            .await;
+
+        assert!(
+            text.contains(&format!(
+                "Terminal-extension commands: 1 line of {} characters; image 2.",
+                line.encode_utf16().count()
+            )),
+            "{text}"
+        );
+        assert!(
+            text.contains("\n- image image=11 width=2 height=1 pixels=[0, 3]"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
 fn should_list_terminal_extension_command_output() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
             "#import gfx from \"greybel:canvas\"",
             "gfx.palette([\"ff0000\", \"00ff00\"])",
-            "gfx.canvas(1, 0, 0, 4, 4, 2)",
-            "gfx.frame(1, [0] * 16)",
-            "gfx.blit(1, 9, 0, 0, 1, 1, 0, 0, 1, 1)",
-            "gfx.present(1)",
+            "view = gfx.Canvas.create(0, 0, 4, 4, 2)",
+            "view.frame([0] * 16)",
+            "view.blit(gfx.Image.reserve(9, 1, 1), 0, 0)",
+            "view.show",
             "print(\"shown\")",
         ]
         .join("\n");
@@ -738,7 +830,7 @@ fn should_list_terminal_extension_command_output() {
 
         assert!(
             text.contains(
-                "Terminal-extension commands: 1 line of 55 characters; blit 1, canvas 1, frame 1, palette 1, present 1."
+                "Terminal-extension commands: 1 line of 110 characters; blit 1, canvas 1, frame 1, palette 1, show 1."
             ),
             "{text}"
         );
@@ -1082,6 +1174,13 @@ fn should_use_simulator_images_when_hook_has_no_capture_support() {
             text.contains("Frame images drawn by the simulator: The message hook has no terminal image support"),
             "{text}"
         );
+        assert!(
+            text.contains(
+                "\nProfiling makes this run about 30–40% slower than without `performance` (45–50% with \
+                 `line_profile`), as measured in Grey Hack on canvas programs; measure frame times without it."
+            ),
+            "{text}"
+        );
         assert_eq!(result["content"][1]["type"], "image");
     });
 }
@@ -1287,6 +1386,127 @@ fn should_write_project_assets_for_code_only_on_request() {
 }
 
 #[test]
+fn should_not_touch_world_assets_for_code_without_assets() {
+    let folder = create_pack_project("pack-snippet");
+    let code = "print(typeof(get_shell.host_computer.File(\"/home/pack/data/a.txt\")))";
+    let initial_folder = std::env::current_dir().expect("a folder");
+
+    std::env::set_current_dir(&folder).expect("enters the project");
+
+    let texts = run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut texts = Vec::new();
+
+        for assets in [true, false, true] {
+            let (text, _) = client
+                .call("run", json!({ "code": code, "assets": assets }))
+                .await;
+
+            texts.push(text);
+        }
+
+        texts
+    });
+
+    std::env::set_current_dir(initial_folder).expect("leaves the project");
+
+    assert!(texts[0].contains("Assets: 2 written"), "{}", texts[0]);
+    assert!(!texts[1].contains("Assets: "), "{}", texts[1]);
+    assert!(texts[1].contains("Terminal:\nfile\n"), "{}", texts[1]);
+    assert!(
+        texts[2].contains("Assets: 0 written, 2 unchanged, 0 deleted."),
+        "{}",
+        texts[2]
+    );
+}
+
+#[test]
+fn should_run_a_project_with_the_build_pack_modules_of_its_current_files() {
+    let folder = create_pack_project("pack-run");
+    let project = folder.display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (first, _) = client.call("run", json!({ "project": project })).await;
+
+        std::fs::write(folder.join("art/b.png"), create_png([0, 0, 255])).expect("writes");
+
+        let (added, _) = client.call("run", json!({ "project": project })).await;
+
+        std::fs::remove_file(folder.join("art/a.png")).expect("removes");
+
+        let (removed, _) = client.call("run", json!({ "project": project })).await;
+
+        assert!(first.contains("Terminal:\nart/a.png 40\n"), "{first}");
+        assert!(
+            first.contains(
+                "The build.pack module art.src doesn't match its entry's files; the run used the module they \
+                 generate now, which a build writes to the project."
+            ),
+            "{first}"
+        );
+        assert!(
+            added.contains("Terminal:\nart/a.png 40\nart/b.png 41\n"),
+            "{added}"
+        );
+        assert!(removed.contains("Terminal:\nart/b.png 40\n"), "{removed}");
+    });
+}
+
+#[test]
+fn should_run_code_in_a_project_with_imports_and_assets() {
+    let folder = create_project_from_files(
+        "project-snippet",
+        &[
+            (
+                "greybel.json",
+                r#"{"entries": ["src/main.src", "tools/other.src"], "build": {"assets": {"files": ["data/*.txt"], "ingameFolder": "/home/snippet"}}, "run": {"params": ["project"]}}"#,
+            ),
+            ("src/main.src", "print(\"entry\")"),
+            (
+                "src/lib.src",
+                "projectValue = function\n return \"import\"\nend function",
+            ),
+            (
+                "src/nested/relative.src",
+                "relativeValue = function\n return \"relative\"\nend function",
+            ),
+            (
+                "root.src",
+                "rootValue = function\n return \"absolute\"\nend function",
+            ),
+            ("tools/other.src", "print(\"other\")"),
+            ("data/a.txt", "asset"),
+        ],
+    );
+    let code = [
+        "import_code(\"lib.src\")",
+        "import_code(\"nested/relative.src\")",
+        "import_code(\"/root.src\")",
+        "asset = get_shell.host_computer.File(#envar ASSET_FOLDER + \"data/a.txt\").get_content",
+        "print(projectValue + \" \" + relativeValue + \" \" + rootValue + \" \" + asset + \" \" + params[0])",
+    ]
+    .join("\n");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": code, "project": folder.display().to_string() }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("Assets: 1 written"), "{text}");
+        assert!(
+            text.contains("Terminal:\nimport relative absolute asset project\n"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
 fn should_save_terminal_text_and_reduce_screenshots() {
     let folder = std::env::temp_dir().join(format!("greybel-mcp-text-{}", std::process::id()));
 
@@ -1374,6 +1594,24 @@ fn should_omit_glyph_art_by_default() {
         );
         assert!(!is_art_error, "{art}");
         assert!(art.contains("/\\\n\\/\ndone"), "{art}");
+    });
+}
+
+#[test]
+fn should_omit_cut_rich_text_lines_by_default() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "for i in range(1, 10)\n  print(\"<color=#ff0000\" + \"██\")\nend for\nprint(\"score 7\")";
+        let (text, is_error) = client.call("run", json!({ "code": code })).await;
+        let terminal = text.split("\n\nDiagnostics:").next().unwrap_or(&text);
+
+        assert!(!is_error, "{text}");
+        assert!(terminal.contains("score 7"), "{terminal}");
+        assert!(!terminal.contains("<color=#ff0000"), "{terminal}");
+        assert!(
+            terminal.contains("10 lines without letters or digits excluded"),
+            "{terminal}"
+        );
     });
 }
 
@@ -1703,6 +1941,60 @@ fn should_report_breakpoint_resolution_and_reachability() {
 }
 
 #[test]
+fn should_count_the_reaches_and_hits_of_breakpoints_with_conditions() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "polled = []\nfor i in range(1, 53)\n  x = i\nend for\nfor i in range(1, 4)\n  y = i\nend for\nz = 1";
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": code, "breakpoints": [
+                    { "line": 3, "condition": "polled.len > 0" },
+                    { "line": 6, "condition": "i % 2 == 0" },
+                    { "line": 8 }
+                ] }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains(
+                "Breakpoint code.src:3 was reached 53 times; its condition polled.len > 0 was never true."
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "Breakpoint code.src:6 was reached 4 times; its condition i % 2 == 0 was true 2 times."
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("Breakpoint code.src:8 was reached 1 times."),
+            "{text}"
+        );
+        assert!(!text.contains("never reached"), "{text}");
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "breakpoints": [{ "line": 3, "condition": "polled.len > 0" }] }),
+            )
+            .await;
+
+        assert_eq!(
+            text.lines().take(2).collect::<Vec<_>>(),
+            [
+                "The program didn't stop.",
+                "Breakpoint code.src:3 was reached 53 times; its condition polled.len > 0 was never true."
+            ],
+            "{text}"
+        );
+    });
+}
+
+#[test]
 fn should_refuse_fields_of_one_program_with_programs() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -1792,6 +2084,50 @@ fn should_match_grey_hack_poll_input_key_semantics() {
         assert_eq!(
             unknown_key_error,
             "Unknown key name \"Hyper\"; see the description of `keys`."
+        );
+    });
+}
+
+#[test]
+fn should_report_overlapping_key_downs_after_greybel_init() {
+    // Each key change is 1 s away from the next, so samples every 0.1 s see each state.
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import greybel from \"greybel:util\"",
+            "greybel.init",
+            "states = []",
+            "last = \"-\"",
+            "start = time",
+            "while time - start < 5",
+            "\ttext = greybel.pressed_keys.join(\"+\")",
+            "\tif text != last then",
+            "\t\tstates.push(\"[\" + text + \"]\")",
+            "\t\tlast = text",
+            "\tend if",
+            "\twait(0.1)",
+            "end while",
+            "print(\"states \" + states.join(\",\"))",
+        ]
+        .join("\n");
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "keys": [
+                        { "key": "w", "at_seconds": 1.0, "duration_seconds": 3.0 },
+                        { "key": "LeftArrow", "at_seconds": 2.0, "duration_seconds": 1.0 },
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("states [],[w],[w+LeftArrow],[w],[]\n"),
+            "{text}"
         );
     });
 }
@@ -1903,12 +2239,12 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
             [
                 ("The program completed.\n\nTerminal:\n1\n".to_owned(), false),
                 (
-                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); `code` and `path` were given."
+                    "Provide `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); `code` may be combined with `project`, but `code` and `path` were given."
                         .to_owned(),
                     true
                 ),
                 (
-                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given and the current folder has no greybel.json."
+                    "Provide `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given and the current folder has no greybel.json."
                         .to_owned(),
                     true
                 ),
@@ -2190,6 +2526,40 @@ fn should_count_key_times_from_the_first_output() {
 
         assert!(from_start.contains("keys w,,,,,,"), "{from_start}");
         assert!(from_output.contains("keys ,w,,,,,"), "{from_output}");
+    });
+}
+
+#[test]
+fn should_count_key_times_from_program_output_after_the_vanilla_init_prompt() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import greybel from \"greybel:util\"",
+            "print(\"available \" + greybel.init)",
+            "keys = []",
+            "for i in range(1, 8)",
+            "  wait(0.26)",
+            "  keys.push(poll_input)",
+            "end for",
+            "print(\"keys \" + keys.join(\",\"))",
+        ]
+        .join("\n");
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "features": [],
+                    "keys": [{ "key": "Enter", "at_seconds": 0.0 }, { "key": "w", "at_seconds": 0.4 }],
+                    "keys_from": "first_output"
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("available 0"), "{text}");
+        assert!(text.contains("keys ,w,,,,,"), "{text}");
+        assert!(!text.contains("]gb;"), "{text}");
     });
 }
 
@@ -2572,5 +2942,181 @@ fn should_run_test_cases_in_the_game() {
         assert!(!is_error, "{text}");
         assert!(text.contains("1 of 2 cases passed"), "{text}");
         assert!(text.contains("simulator"), "{text}");
+    });
+}
+
+#[test]
+fn should_list_transactions_with_the_lines_as_printed() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let first = CommandLine::write_commands(&[
+            Command::Begin { transaction: 1 },
+            Command::Show { canvas: 3 },
+        ]);
+        let second = CommandLine::write_commands(&[Command::Commit {
+            transaction: 1,
+            command_count: 5,
+        }]);
+        let code = [&first, &second]
+            .iter()
+            .map(|line| {
+                format!(
+                    "print(char(27) + \"{}\" + char(7))",
+                    &line[1..line.len() - 1]
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        let (text, _) = client
+            .call("run", json!({ "code": code, "commands": true }))
+            .await;
+
+        assert!(
+            text.contains(&format!(
+                "Terminal-extension commands: 2 lines of {} characters; begin 1, commit 1, show 1.",
+                first.encode_utf16().count() + second.encode_utf16().count()
+            )),
+            "{text}"
+        );
+        assert!(
+            text.contains("\nTransactions:\n- transaction 1: incomplete, 1 commands received"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_record_keys_pressed_during_a_transaction() {
+    run(async move {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": create_transaction_key_code(),
+                    "keys": [{ "key": "RightArrow", "at_seconds": 0.05 }, { "key": "b", "at_seconds": 1.5 }],
+                    "keys_from": { "output": "ready" }
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("applied 1\npolled RightArrow,b\n"), "{text}");
+    });
+}
+
+#[test]
+fn should_note_that_the_images_of_a_failed_run_show_the_failure() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-failure-{}", std::process::id()));
+    let reference = folder.join("reference.png");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        client
+            .call(
+                "run",
+                json!({ "code": "print(1)", "screenshot_path": reference, "images": "saved" }),
+            )
+            .await;
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({
+                    "code": "m = {}\nprint(m[\"a\"])",
+                    "compare_image": reference,
+                    "compare_path": folder.join("comparison.png"),
+                    "images": "saved"
+                }),
+            )
+            .await;
+
+        assert!(
+            text.starts_with(
+                "The program failed: Key Not Found: 'a' not found in map\n  at code.src:2:9\nThe screenshot and \
+                 the comparison image show the terminal when the program failed.\n"
+            ),
+            "{text}"
+        );
+        assert_eq!(text.matches("The program failed").count(), 1, "{text}");
+    });
+    std::fs::remove_dir_all(&folder).expect("removes the folder");
+}
+
+#[test]
+fn should_note_canvas_frames_shown_faster_than_the_terminal_updates() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let create_code = |pause: &str| {
+            format!(
+                "#import gfx from \"greybel:canvas\"\n#import greybel from \"greybel:util\"\ngreybel.init\ngfx.palette([\"000000\", \"ffffff\"])\nview = gfx.Canvas.create(0, 0, 8, 8, 2)\nstart = time\nn = 0\nwhile time - start < 1\n  view.fill(0, 0, 8, 8, n % 2)\n  view.show\n  n += 1\n{pause}end while"
+            )
+        };
+        let (fast, _) = client
+            .call(
+                "run",
+                json!({ "code": create_code(""), "performance": true, "terminal": "none" }),
+            )
+            .await;
+        let (paced, _) = client
+            .call(
+                "run",
+                json!({ "code": create_code("  wait(0.1)\n"), "performance": true, "terminal": "none" }),
+            )
+            .await;
+
+        assert!(
+            fast.contains("canvas frames (`show` commands) in ")
+                && fast.contains("so most frames are never seen; wait for the next tic"),
+            "{fast}"
+        );
+        assert!(!paced.contains("never seen"), "{paced}");
+    });
+}
+
+#[test]
+fn should_shorten_grey_hack_estimates_when_the_game_is_available() {
+    run(async {
+        let code = "for i in range(1, 5)\n  print(i, true)\n  wait(0.05)\nend for";
+        let mut texts = Vec::new();
+
+        // The mock hook takes one connection, and each estimate checks the game once.
+        for (tool, arguments) in [
+            ("run", json!({ "code": code, "performance": true })),
+            (
+                "benchmark",
+                json!({ "body": "x = i * 2", "iterations": 1000 }),
+            ),
+        ] {
+            let hook = start_single_player_hook();
+            let mut client = Client::connect(ServerOptions {
+                allow_game: true,
+                port: hook.port,
+                ..create_options()
+            })
+            .await;
+
+            texts.push(client.call(tool, arguments).await.0);
+        }
+
+        let [run_text, benchmark_text] = <[String; 2]>::try_from(texts).expect("two results");
+
+        assert!(
+            run_text.contains("\nGrey Hack estimate per frame: median ")
+                && run_text.contains("; the game is available, so `in_game: true` measures it."),
+            "{run_text}"
+        );
+        assert!(!run_text.contains("String building"), "{run_text}");
+        assert!(!run_text.contains("Profiling makes this run"), "{run_text}");
+        assert!(
+            benchmark_text.contains("\nGrey Hack estimate per iteration: ")
+                && benchmark_text
+                    .ends_with("the game is available, so `in_game: true` measures it."),
+            "{benchmark_text}"
+        );
+        assert!(!benchmark_text.contains("Numeric loop"), "{benchmark_text}");
     });
 }

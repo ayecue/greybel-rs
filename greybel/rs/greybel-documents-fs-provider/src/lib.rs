@@ -232,6 +232,25 @@ impl ResourceProvider for FsProvider {
     }
 }
 
+impl FsProvider {
+    /// A file's bytes, such as an image; `None` when there is no file.
+    pub fn read_binary_file(&self, uri: &Uri) -> io::Result<Option<Vec<u8>>> {
+        if let Some(content) = self.memory.get(uri) {
+            return Ok(Some(content.as_bytes().to_vec()));
+        }
+
+        let Some(path) = Self::path(uri) else {
+            return Ok(None);
+        };
+
+        match std::fs::read(path) {
+            Ok(content) => Ok(Some(content)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+}
+
 impl AsyncResourceProvider for FsProvider {
     async fn resolve(&self, target: &str) -> io::Result<Uri> {
         Ok(ResourceProvider::resolve(self, target))
@@ -254,5 +273,9 @@ impl AsyncResourceProvider for FsProvider {
         Ok(Self::path(folder).map_or_else(Vec::new, |folder| {
             Self::find_within_folder(&folder, include, exclude)
         }))
+    }
+
+    async fn read_bytes(&self, uri: &Uri) -> io::Result<Option<Vec<u8>>> {
+        self.read_binary_file(uri)
     }
 }

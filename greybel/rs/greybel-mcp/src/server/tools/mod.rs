@@ -5,6 +5,7 @@ mod check;
 mod code;
 mod guide;
 mod import;
+mod pack;
 mod run;
 mod session;
 mod setup;

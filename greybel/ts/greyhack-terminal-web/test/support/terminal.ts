@@ -22,5 +22,5 @@ export const MEAN = 0.2;
 export const OVER_LIMIT = 0.002;
 
 export const CANVAS_COMMANDS = getBatchLine('a red and a green pixel at 1.5 UI pixels each');
-export const LARGE_CANVAS_COMMANDS = CANVAS_COMMANDS.replace('\u4180', '\u5000');
+export const LARGE_CANVAS_COMMANDS = CANVAS_COMMANDS.replace(',384,', ',4096,');
 export const DOCK_AT_BOTTOM = getBatchLine('dock at the bottom');

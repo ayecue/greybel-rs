@@ -1,21 +1,26 @@
+use std::collections::BTreeSet;
 use std::fmt;
 
-use typecast_binary_layout::{BinaryLayout, FlagWidth, TypeContent, TypePlan};
-use typedef_schema::{Name, NumberKind, TypeShape};
+use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, TypePlan};
+use typedef_schema::{Name, TypeShape};
 
 use crate::code::GreyScriptCode;
 
-/// `GreyScript` encoders and decoders of the termbase codec for chosen unions of a schema: a map that inherits the
-/// helpers of the `termbase` map of [`Self::RUNTIME`] (`new termbase`), with `encode_<variant>` functions of the
-/// encoded unions and `decode_<union>` functions of the decoded ones. The code reads `termbase` as a variable, so the
-/// module that contains it imports the runtime under that name, and uses Greybel's destructuring syntax. A struct field of a variant becomes one parameter per field of the
-/// struct, `<field>_<struct field>`; a struct in a list is a list of its fields in their recorded order. A list may
-/// also contain its items already encoded, as strings; a list of numbers may be one string of encoded items, which
-/// counts one item per character. Enumeration members and decoded variant kinds are their `snake_case` names.
+/// `GreyScript` encoders and decoders of the termbase codec for chosen unions of a schema: a module that imports the
+/// helpers of [`Self::RUNTIME`] under the name `termbase` and exports the schema's enumerations as `enum` declarations,
+/// `encode_<variant>` functions of the encoded unions (`encode_<union>_<variant>` for a variant name that two encoded
+/// unions share) and `decode_<union>` functions of the decoded ones, which return the list of values a line carries,
+/// with `type` declarations of the decoded values. It uses Greybel's syntax
+/// features; the functions never read `self`, so a program may bind them to variables.
+///
+/// An encoder returns the variant's numbers, joined with commas by native `join` calls, and its strings, as a list of
+/// two texts. Its parameters are the values in field order: a struct field of a variant becomes one parameter per
+/// field of the struct, `<field>_<struct field>`, and a struct in a list is a list of its fields in their recorded
+/// order. A unit list may also be a string of its units. Enumeration values are numbers, the members of their `enum`;
+/// decoded variant kinds are their `snake_case` names.
 pub struct GreyScriptCodec<'a> {
-    pub(crate) layout: &'a BinaryLayout<'a>,
+    pub(crate) layout: &'a TermbaseLayout<'a>,
     minor: u16,
-    pub(crate) name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,19 +35,8 @@ impl fmt::Display for UnsupportedItem {
 impl std::error::Error for UnsupportedItem {}
 
 impl<'a> GreyScriptCodec<'a> {
-    pub(crate) const FIRST_CHARACTER: u32 = 16_384;
-    pub const FLAG_WIDTH: FlagWidth = FlagWidth::new(15);
     /// The helpers of [`Self::RUNTIME`] the generated code calls, read once into module variables prefixed with `_`.
-    const HELPERS: &[&str] = &[
-        "uint",
-        "int",
-        "text",
-        "read_byte",
-        "read_uint",
-        "read_int",
-        "read_text",
-        "read_unit",
-    ];
+    const HELPERS: &[&str] = &["units"];
     pub(crate) const MODULE: &str = "termbase";
     const RESERVED_NAMES: &[&str] = &[
         "and", "break", "continue", "else", "end", "false", "for", "function", "globals", "if",
@@ -51,24 +45,10 @@ impl<'a> GreyScriptCodec<'a> {
     ];
     /// The schema-independent helpers as a map named `termbase`, for a module of its own.
     pub const RUNTIME: &str = include_str!("runtime.src");
-    pub(crate) const SINGLE_UNIT_VALUE_COUNT: u32 = 16_384;
 
-    /// # Panics
-    ///
-    /// When `layout` has another flag width than [`Self::FLAG_WIDTH`].
     #[must_use]
-    pub fn new(layout: &'a BinaryLayout<'a>, minor: u16, name: &str) -> Self {
-        assert_eq!(
-            layout.flag_width(),
-            Self::FLAG_WIDTH,
-            "the layout has termbase's flag width"
-        );
-
-        Self {
-            layout,
-            minor,
-            name: name.to_owned(),
-        }
+    pub const fn new(layout: &'a TermbaseLayout<'a>, minor: u16) -> Self {
+        Self { layout, minor }
     }
 
     pub fn generate(
@@ -77,8 +57,15 @@ impl<'a> GreyScriptCodec<'a> {
         decoder_unions: &[&str],
     ) -> Result<String, UnsupportedItem> {
         let mut code = GreyScriptCode::default();
+        let mut decoder_declarations = BTreeSet::new();
 
-        code.write_line(&format!("{} = new {}", self.name, Self::MODULE));
+        for name in decoder_unions {
+            self.collect_declarations(
+                &TypeShape::Union(self.find_union(name)?.name()),
+                &mut decoder_declarations,
+            );
+        }
+
         code.write_line(&format!(
             "const {{ {} }} = {}",
             Self::HELPERS
@@ -88,21 +75,52 @@ impl<'a> GreyScriptCodec<'a> {
                 .join(", "),
             Self::MODULE
         ));
-        code.write_line(&format!("{}.MINOR = {}", self.name, self.minor));
-        code.write_line("");
-        self.write_enumerations(&mut code, encoder_unions.iter().chain(decoder_unions))?;
+        code.write_line(&format!("export MINOR = {}", self.minor));
+
+        if !encoder_unions.is_empty() {
+            code.write_line("");
+            code.write_line("// The numbers and the strings of an encoded value.");
+            code.write_line("type Encoded = [string, string]");
+        }
+
+        self.write_enumerations(&mut code, &decoder_declarations);
+
+        let shared_variants = self.find_duplicate_variants(encoder_unions)?;
 
         for name in encoder_unions {
             code.write_line("");
-            self.write_encoders(&mut code, self.find_union(name)?)?;
+            self.write_encoders(&mut code, self.find_union(name)?, &shared_variants)?;
         }
 
         for name in decoder_unions {
             code.write_line("");
-            self.write_decoder(&mut code, self.find_union(name)?)?;
+            self.write_decoder(&mut code, self.find_union(name)?, &decoder_declarations)?;
         }
 
         Ok(code.into_text())
+    }
+
+    /// The variant names that more than one of `unions` has, whose encoders are named after their union too.
+    fn find_duplicate_variants(
+        &self,
+        unions: &[&str],
+    ) -> Result<BTreeSet<String>, UnsupportedItem> {
+        let mut names = BTreeSet::new();
+        let mut duplicates = BTreeSet::new();
+
+        for name in unions {
+            let TypeContent::Union(variants) = &self.find_union(name)?.content else {
+                unreachable!("find_union returns unions");
+            };
+
+            for variant in variants {
+                if !names.insert(variant.variant.name.clone()) {
+                    duplicates.insert(variant.variant.name.clone());
+                }
+            }
+        }
+
+        Ok(duplicates)
     }
 
     pub(crate) fn find_union(&self, name: &str) -> Result<&'a TypePlan<'a>, UnsupportedItem> {
@@ -112,10 +130,8 @@ impl<'a> GreyScriptCodec<'a> {
             .ok_or_else(|| UnsupportedItem(format!("`{name}`, which isn't a union of the schema")))
     }
 
-    pub(crate) fn find_plan(&self, name: &str) -> &'a TypePlan<'a> {
-        self.layout
-            .find_type(name)
-            .expect("the schema declares the types its fields name")
+    pub(crate) fn find_struct_fields(&self, name: &str) -> &'a FieldsPlan<'a> {
+        self.layout.find_struct_fields(name)
     }
 
     pub(crate) fn to_snake(name: &str) -> Result<String, UnsupportedItem> {
@@ -138,91 +154,74 @@ impl<'a> GreyScriptCodec<'a> {
         Name::from_pascal(name).to_snake().to_ascii_uppercase()
     }
 
-    pub(crate) fn is_signed(kind: NumberKind) -> Result<bool, UnsupportedItem> {
-        match kind {
-            NumberKind::U8 | NumberKind::U16 | NumberKind::U32 | NumberKind::U64 => Ok(false),
-            NumberKind::I8 | NumberKind::I16 | NumberKind::I32 | NumberKind::I64 => Ok(true),
-            NumberKind::F32 | NumberKind::F64 | NumberKind::Fixed32 | NumberKind::Fixed64 => Err(
-                UnsupportedItem(format!("{kind:?} numbers; use integers in fixed point")),
-            ),
-        }
-    }
-
-    fn write_enumerations<'n>(
-        &self,
-        code: &mut GreyScriptCode,
-        unions: impl Iterator<Item = &'n &'n str>,
-    ) -> Result<(), UnsupportedItem> {
-        let mut names = Vec::new();
-
-        for union in unions {
-            self.collect_enumerations(self.find_union(union)?, &mut names);
-        }
-
-        for name in names {
-            let TypeContent::Enumeration(members) = &self.find_plan(name).content else {
-                continue;
-            };
-            let constant = Self::to_constant(name);
-            let mut entries = Vec::new();
-            let mut values = Vec::new();
-
-            for member in members {
-                let snake = Self::to_snake(&member.member.name)?;
-
-                entries.push(format!("\"{snake}\": {}", member.value));
-                values.push(format!("{}: \"{snake}\"", member.value));
+    /// The structs and enumerations a value of `shape` contains, the declaration of `shape` included.
+    fn collect_declarations(&self, shape: &TypeShape<'a>, names: &mut BTreeSet<String>) {
+        match shape {
+            TypeShape::List(item, _) | TypeShape::Nullable(item) => {
+                self.collect_declarations(item, names);
             }
-
-            code.write_line(&format!(
-                "{}.{constant}_MEMBERS = {{{}}}",
-                self.name,
-                entries.join(", ")
-            ));
-            code.write_line(&format!(
-                "{}.{constant}_NAMES = {{{}}}",
-                self.name,
-                values.join(", ")
-            ));
-        }
-
-        Ok(())
-    }
-
-    fn collect_enumerations(&self, plan: &'a TypePlan<'a>, names: &mut Vec<&'a str>) {
-        let mut shapes = Vec::new();
-
-        match &plan.content {
-            TypeContent::Struct(fields) => shapes.extend(fields.fields().map(|field| &field.ty)),
-            TypeContent::Union(variants) => {
-                for variant in variants {
-                    match &variant.payload {
-                        typecast_binary_layout::PayloadPlan::Unit => {}
-                        typecast_binary_layout::PayloadPlan::Value(shape) => shapes.push(shape),
-                        typecast_binary_layout::PayloadPlan::Fields(fields) => {
-                            shapes.extend(fields.fields().map(|field| &field.ty));
-                        }
+            TypeShape::Enumeration(name) => {
+                names.insert((*name).to_owned());
+            }
+            TypeShape::Struct(name) => {
+                if names.insert((*name).to_owned()) {
+                    for field in self.find_struct_fields(name).fields() {
+                        self.collect_declarations(&field.ty, names);
                     }
                 }
             }
-            TypeContent::Enumeration(_) => {}
-        }
+            TypeShape::Union(name) => {
+                let Some(TypeContent::Union(variants)) =
+                    self.layout.find_type(name).map(|plan| &plan.content)
+                else {
+                    return;
+                };
 
-        for shape in shapes {
-            self.collect_shape_enumerations(shape, names);
+                for field in variants.iter().flat_map(|variant| variant.fields.fields()) {
+                    self.collect_declarations(&field.ty, names);
+                }
+            }
+            _ => {}
         }
     }
 
-    fn collect_shape_enumerations(&self, shape: &TypeShape<'a>, names: &mut Vec<&'a str>) {
-        match shape {
-            TypeShape::Enumeration(name) if !names.contains(name) => names.push(name),
-            TypeShape::Struct(name) | TypeShape::Union(name) => {
-                self.collect_enumerations(self.find_plan(name), names);
+    /// Every enumeration of the schema as an exported `enum`, so programs can name members such as keys that no field
+    /// contains. A decoded enumeration also gets `<NAME>_NAMES`, its members' names by value, which decoders check
+    /// values against.
+    fn write_enumerations(
+        &self,
+        code: &mut GreyScriptCode,
+        decoder_declarations: &BTreeSet<String>,
+    ) {
+        for plan in self.layout.types() {
+            let TypeContent::Enumeration(members) = &plan.content else {
+                continue;
+            };
+            let name = plan.name();
+
+            code.write_line("");
+            code.write_comment(plan.declaration.docs.lines());
+            code.write_block(&format!("enum {name}"), "end enum", |code| {
+                for member in members {
+                    code.write_comment(member.member.docs.lines());
+                    code.write_line(&format!("{} = {}", member.member.name, member.value));
+                }
+            });
+            code.write_line("// @ignore self-assignment");
+            code.write_line(&format!("export {name} = {name}"));
+
+            if decoder_declarations.contains(name) {
+                let names: Vec<String> = members
+                    .iter()
+                    .map(|member| format!("{}: \"{}\"", member.value, member.member.name))
+                    .collect();
+
+                code.write_line(&format!(
+                    "{}_NAMES = {{{}}}",
+                    Self::to_constant(name),
+                    names.join(", ")
+                ));
             }
-            TypeShape::List(item, _) | TypeShape::Nullable(item) => {
-                self.collect_shape_enumerations(item, names);
-            }
-            _ => {}
         }
     }
 }

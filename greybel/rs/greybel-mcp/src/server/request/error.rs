@@ -6,13 +6,13 @@ use greybel_project::ProjectError;
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum RequestError {
     #[error(
-        "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); \
-         {names} were given."
+        "Provide `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); `code` may be \
+         combined with `project`, but {names} were given."
     )]
     SeveralSources { names: String },
     #[error(
-        "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); \
-         none was given and the current folder has no greybel.json."
+        "Provide `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given \
+         and the current folder has no greybel.json."
     )]
     NoSource,
     #[error("`entry` selects an entry of a `project`; give `project` too or use `path`.")]

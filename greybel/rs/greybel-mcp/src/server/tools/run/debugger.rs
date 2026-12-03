@@ -95,6 +95,9 @@ impl DebugRun {
             }
         };
 
+        self.report
+            .add_reports(program_run.take_breakpoint_reports(), &self.breakpoints);
+
         Ok((self.report.text(), outcome))
     }
 }

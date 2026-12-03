@@ -87,13 +87,10 @@ fn should_hide_terminal_extension_command_lines() {
 
     screen.print("a", PrintOptions::default());
     screen.print(
-        &format!(
-            "<alpha=#00>{}",
-            CommandLine::write_commands(&[Command::Hello {
-                request: 1,
-                version: 1
-            }])
-        ),
+        &CommandLine::write_commands(&[Command::Hello {
+            request: 1,
+            version: 1,
+        }]),
         PrintOptions::default(),
     );
     screen.print(
@@ -169,19 +166,15 @@ fn should_display_command_failure_as_a_line() {
 
     print(
         &mut screen,
-        &CommandLine::write_commands(&[Command::Present { canvas: 3 }]),
+        &CommandLine::write_commands(&[Command::Show { canvas: 3 }]),
         false,
     );
-    print(
-        &mut screen,
-        "\u{1b}]gb;\u{4000}\u{4001}\u{4063}\u{7}",
-        false,
-    );
+    print(&mut screen, "\u{1b}]gb;0,0,1|99|\u{7}", false);
 
     assert_eq!(
         screen.lines(),
         [
-            "terminal extension: command 0 (present): there is no canvas 3",
+            "terminal extension: command 0 (show): there is no canvas 3",
             "terminal extension: command 0: the line isn't valid termbase text: no variant 99 of `Command`",
             ""
         ]
@@ -212,7 +205,7 @@ fn should_retain_canvas_layer_and_size_request_after_clear() {
                 canvas: 1,
                 pixels: vec![0],
             },
-            Command::Present { canvas: 1 },
+            Command::Show { canvas: 1 },
             Command::Resize {
                 width: 800,
                 height: 500,
@@ -234,7 +227,7 @@ fn should_report_line_changes_of_a_print_in_order() {
 
     let changes = screen.print(
         &format!(
-            "{}\nfour\n{}\n\u{1b}]gb;\u{4000}\u{4001}\u{4063}\u{7}",
+            "{}\nfour\n{}\n\u{1b}]gb;0,0,1|99|\u{7}",
             CommandLine::write_commands(&[Command::RemoveLines { count: 2 }]),
             CommandLine::write_commands(&[Command::ReplaceLine {
                 index: 1,

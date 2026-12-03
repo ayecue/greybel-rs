@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use greybel_runtime::protocol::{
-    BreakpointResolution, GameFrame, GameLayout, HookVersionNotice, LogMessage, ProfileReport,
-    StopNotice,
+    BreakpointReport, BreakpointResolution, GameFrame, GameLayout, HookVersionNotice, LogMessage,
+    ProfileReport, StopNotice,
 };
 use greybel_runtime_client::RuntimeReport;
 use tokio::sync::mpsc::UnboundedSender;
@@ -58,6 +58,10 @@ impl RuntimeReport for ProgramReport {
             .borrow_mut()
             .breakpoint_resolutions
             .push(resolution);
+    }
+
+    fn report_breakpoints(&self, report: BreakpointReport<'static>) {
+        self.notices.borrow_mut().breakpoint_reports.push(report);
     }
 
     fn report_game_frame(&self, frame: &GameFrame) {

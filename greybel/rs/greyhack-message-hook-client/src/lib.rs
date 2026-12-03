@@ -17,10 +17,10 @@ mod client;
 
 #[cfg(feature = "client")]
 pub use client::{
-    Build, BuildOutcome, CaptureOptions, Client, ClientError, ClientOptions, Context,
-    ContextOptions, Evaluation, Filter, RuntimeState, Subscription,
+    CaptureOptions, Client, ClientError, ClientOptions, Context, ContextOptions, DeployEnd,
+    DeployEvent, Deployment, Evaluation, Filter, RuntimeState, Subscription,
 };
 pub use protocol::{
-    Breakpoint, BuildProgress, BuildState, DebugEntry, DebugFrame, DebugValue, GreybelNotification,
-    LineProfileEntry, Payload, ProfileEntry, ScriptType, StackItem, StepMode,
+    Breakpoint, DebugEntry, DebugFrame, DebugValue, GreybelNotification, LineProfileEntry, Payload,
+    ProfileEntry, StackItem, StepMode,
 };

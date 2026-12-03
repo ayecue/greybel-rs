@@ -998,6 +998,13 @@ export class AssetSettings {
       type: { kind: "string" },
       docs: "Absolute in-game folder; each asset retains its path relative to the root folder within it.",
       tags: []
+    },
+    {
+      name: "bundle_module",
+      property: "bundleModule",
+      type: { kind: "string" },
+      docs: "Project-relative module of `build.assets.bundle`: the assets go into the world joined into bundle files, and\nthe program imports the module they generate instead of the project's copy.",
+      tags: []
     }
   ];
   protected readonly [BODY]: AssetSettings.Fields;
@@ -1015,8 +1022,16 @@ export class AssetSettings {
   get ingameFolder(): string {
     return this[BODY].ingameFolder;
   }
+  /**
+  * Project-relative module of `build.assets.bundle`: the assets go into the world joined into bundle files, and
+  * the program imports the module they generate instead of the project's copy.
+  */
+  get bundleModule(): string | undefined {
+    return this[BODY].bundleModule;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte(body.bundleModule !== undefined ? 1 : 0);
     const items0 = body.files;
     writer.writeLength(items0.length);
     for (const item1 of items0) {
@@ -1028,21 +1043,27 @@ export class AssetSettings {
       writer.writeString(item3);
     }
     writer.writeString(body.ingameFolder);
+    if (body.bundleModule !== undefined) {
+      writer.writeString(body.bundleModule);
+    }
   }
   static read(reader: BinaryReader): AssetSettings {
+    const flags0 = reader.readFlags(1);
     const fieldFiles: string[] = [];
-    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
       fieldFiles.push(reader.readString());
     }
     const fieldExclude: string[] = [];
-    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+    for (let count2 = reader.readLength(); count2 > 0; count2--) {
       fieldExclude.push(reader.readString());
     }
     const fieldIngameFolder = reader.readString();
+    const fieldBundleModule = (flags0 & 1) !== 0 ? reader.readString() : undefined;
     return new AssetSettings({
       files: fieldFiles,
       exclude: fieldExclude,
-      ingameFolder: fieldIngameFolder
+      ingameFolder: fieldIngameFolder,
+      bundleModule: fieldBundleModule
     });
   }
 }
@@ -1051,6 +1072,229 @@ export namespace AssetSettings {
     files: string[];
     exclude: string[];
     ingameFolder: string;
+    bundleModule?: string;
+  }
+}
+export class PackSettings {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "ingame_folder",
+    property: "ingameFolder",
+    type: { kind: "string" },
+    docs: "Absolute in-game folder of the upload files, the assets' folder.",
+    tags: []
+  }, {
+    name: "entries",
+    property: "entries",
+    type: {
+      kind: "list",
+      item: {
+        kind: "struct",
+        resolve: () => PackEntry
+      }
+    },
+    tags: []
+  }];
+  protected readonly [BODY]: PackSettings.Fields;
+  constructor(body: PackSettings.Fields) {
+    this[BODY] = body;
+  }
+  /** Absolute in-game folder of the upload files, the assets' folder. */
+  get ingameFolder(): string {
+    return this[BODY].ingameFolder;
+  }
+  get entries(): PackEntry[] {
+    return this[BODY].entries;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.ingameFolder);
+    const items0 = body.entries;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): PackSettings {
+    const fieldIngameFolder = reader.readString();
+    const fieldEntries: PackEntry[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldEntries.push(PackEntry.read(reader));
+    }
+    return new PackSettings({
+      ingameFolder: fieldIngameFolder,
+      entries: fieldEntries
+    });
+  }
+}
+export namespace PackSettings {
+  export interface Fields {
+    ingameFolder: string;
+    entries: PackEntry[];
+  }
+}
+/**
+* PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
+* at most 160,000 characters.
+*/
+export class PackEntry {
+  static readonly docs: string = "PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of\nat most 160,000 characters.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the launch's root folder; image ids follow the sorted paths.",
+      tags: []
+    },
+    {
+      name: "palette",
+      property: "palette",
+      type: { kind: "string" },
+      docs: "Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.",
+      tags: []
+    },
+    {
+      name: "output",
+      property: "output",
+      type: { kind: "string" },
+      docs: "The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.",
+      tags: []
+    },
+    {
+      name: "module",
+      property: "module",
+      type: { kind: "string" },
+      docs: "GreyScript file relative to the root folder that lists the upload files and the image ids.",
+      tags: []
+    },
+    {
+      name: "first_image",
+      property: "firstImage",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "light_tables",
+      property: "lightTables",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows\nor PNG images as wide as the palette; light table ids follow the sorted paths.",
+      tags: []
+    },
+    {
+      name: "first_light_table",
+      property: "firstLightTable",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "level",
+      property: "level",
+      type: { kind: "number" },
+      docs: "DEFLATE level, 0 (stored) to 9.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: PackEntry.Fields;
+  constructor(body: PackEntry.Fields) {
+    this[BODY] = body;
+  }
+  /** Glob patterns relative to the launch's root folder; image ids follow the sorted paths. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  /** Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks. */
+  get palette(): string {
+    return this[BODY].palette;
+  }
+  /** The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`. */
+  get output(): string {
+    return this[BODY].output;
+  }
+  /** GreyScript file relative to the root folder that lists the upload files and the image ids. */
+  get module(): string {
+    return this[BODY].module;
+  }
+  get firstImage(): number {
+    return this[BODY].firstImage;
+  }
+  /**
+  * Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
+  * or PNG images as wide as the palette; light table ids follow the sorted paths.
+  */
+  get lightTables(): string[] {
+    return this[BODY].lightTables;
+  }
+  get firstLightTable(): number {
+    return this[BODY].firstLightTable;
+  }
+  /** DEFLATE level, 0 (stored) to 9. */
+  get level(): number {
+    return this[BODY].level;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.files;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      writer.writeString(item1);
+    }
+    writer.writeString(body.palette);
+    writer.writeString(body.output);
+    writer.writeString(body.module);
+    writer.writeU32(body.firstImage);
+    const items2 = body.lightTables;
+    writer.writeLength(items2.length);
+    for (const item3 of items2) {
+      writer.writeString(item3);
+    }
+    writer.writeU32(body.firstLightTable);
+    writer.writeU8(body.level);
+  }
+  static read(reader: BinaryReader): PackEntry {
+    const fieldFiles: string[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFiles.push(reader.readString());
+    }
+    const fieldPalette = reader.readString();
+    const fieldOutput = reader.readString();
+    const fieldModule = reader.readString();
+    const fieldFirstImage = reader.readU32();
+    const fieldLightTables: string[] = [];
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+      fieldLightTables.push(reader.readString());
+    }
+    const fieldFirstLightTable = reader.readU32();
+    const fieldLevel = reader.readU8();
+    return new PackEntry({
+      files: fieldFiles,
+      palette: fieldPalette,
+      output: fieldOutput,
+      module: fieldModule,
+      firstImage: fieldFirstImage,
+      lightTables: fieldLightTables,
+      firstLightTable: fieldFirstLightTable,
+      level: fieldLevel
+    });
+  }
+}
+export namespace PackEntry {
+  export interface Fields {
+    files: string[];
+    palette: string;
+    output: string;
+    module: string;
+    firstImage: number;
+    lightTables: string[];
+    firstLightTable: number;
+    level: number;
   }
 }
 export class LineProfile {
@@ -1304,6 +1548,71 @@ export namespace Breakpoint {
     verified: boolean;
     message?: string;
     requestLine?: number;
+  }
+}
+export class BreakpointCount {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "request_line",
+      property: "requestLine",
+      type: { kind: "number" },
+      docs: "The line the editor set.",
+      tags: []
+    },
+    {
+      name: "reach_count",
+      property: "reachCount",
+      type: { kind: "number" },
+      docs: "Times execution reached the breakpoint's statement.",
+      tags: []
+    },
+    {
+      name: "hit_count",
+      property: "hitCount",
+      type: { kind: "number" },
+      docs: "Times its condition was true when it was reached, or `reach_count` without a condition.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: BreakpointCount.Fields;
+  constructor(body: BreakpointCount.Fields) {
+    this[BODY] = body;
+  }
+  /** The line the editor set. */
+  get requestLine(): number {
+    return this[BODY].requestLine;
+  }
+  /** Times execution reached the breakpoint's statement. */
+  get reachCount(): number {
+    return this[BODY].reachCount;
+  }
+  /** Times its condition was true when it was reached, or `reach_count` without a condition. */
+  get hitCount(): number {
+    return this[BODY].hitCount;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.requestLine);
+    writer.writeU32(body.reachCount);
+    writer.writeU32(body.hitCount);
+  }
+  static read(reader: BinaryReader): BreakpointCount {
+    const fieldRequestLine = reader.readU32();
+    const fieldReachCount = reader.readU32();
+    const fieldHitCount = reader.readU32();
+    return new BreakpointCount({
+      requestLine: fieldRequestLine,
+      reachCount: fieldReachCount,
+      hitCount: fieldHitCount
+    });
+  }
+}
+export namespace BreakpointCount {
+  export interface Fields {
+    requestLine: number;
+    reachCount: number;
+    hitCount: number;
   }
 }
 export class StackFrame {
@@ -1837,6 +2146,16 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       },
       docs: "Greybel features the run enables; absent enables all. Without `TerminalExtension` the terminal is\nvanilla Grey Hack: no terminal-extension responses or command execution, and command lines print as text.",
       tags: []
+    },
+    {
+      name: "pack",
+      property: "pack",
+      type: {
+        kind: "struct",
+        resolve: () => PackSettings
+      },
+      docs: "Images packed into upload files that go with the assets, as a build packs them; the program reads the\nmodules the entries generate now instead of the project's copies.",
+      tags: []
     }
   ];
   get entry(): string {
@@ -1911,6 +2230,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get features(): Feature[] | undefined {
     return this[BODY].features;
   }
+  /**
+  * Images packed into upload files that go with the assets, as a build packs them; the program reads the
+  * modules the entries generate now instead of the project's copies.
+  */
+  get pack(): PackSettings | undefined {
+    return this[BODY].pack;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.debug ? 2 : 0) | (body.stopOnEntry ? 4 : 0) | (body.strictMode ? 8 : 0) | (body.disabledSyntax !== undefined ? 16 : 0) | (body.multilineStrings !== undefined ? 32 : 0));
@@ -1949,7 +2275,7 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0) | (body.features !== undefined ? 64 : 0));
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0) | (body.features !== undefined ? 64 : 0) | (body.pack !== undefined ? 128 : 0));
       if (body.profile !== undefined) {
         writer.writeU8(body.profile);
       }
@@ -1968,6 +2294,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
         for (const item11 of items10) {
           Feature.write(writer, item11);
         }
+      }
+      if (body.pack !== undefined) {
+        body.pack.write(writer);
       }
     }
   }
@@ -2009,8 +2338,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     let fieldAssets: AssetSettings | undefined = undefined;
     let fieldTerminalSize: TerminalArea | undefined = undefined;
     let fieldFeatures: Feature[] | undefined = undefined;
+    let fieldPack: PackSettings | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags8 = reader.readFlags(127);
+      const flags8 = reader.readFlags(255);
       const value9 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
       fieldProfile = value9;
       const value10 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
@@ -2030,6 +2360,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
         value14 = value15;
       }
       fieldFeatures = value14;
+      const value17 = (flags8 & 128) !== 0 ? PackSettings.read(reader) : undefined;
+      fieldPack = value17;
     }
     return new Launch({
       entry: fieldEntry,
@@ -2049,7 +2381,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       pausable: fieldPausable,
       assets: fieldAssets,
       terminalSize: fieldTerminalSize,
-      features: fieldFeatures
+      features: fieldFeatures,
+      pack: fieldPack
     });
   }
   static override readonly hasResponse = true;
@@ -2088,6 +2421,7 @@ export namespace Launch {
     assets?: AssetSettings;
     terminalSize?: TerminalArea;
     features?: Feature[];
+    pack?: PackSettings;
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -3031,10 +3365,10 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
       tags: []
     },
     {
-      name: "present_count",
-      property: "presentCount",
+      name: "show_count",
+      property: "showCount",
       type: { kind: "number" },
-      docs: "Canvas `present` commands in this terminal update, absent from older hooks.",
+      docs: "Canvas `show` commands in this terminal update, absent from older hooks.",
       tags: []
     }
   ];
@@ -3058,13 +3392,13 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
   get commandCharacterCount(): number | undefined {
     return this[BODY].commandCharacterCount;
   }
-  /** Canvas `present` commands in this terminal update, absent from older hooks. */
-  get presentCount(): number | undefined {
-    return this[BODY].presentCount;
+  /** Canvas `show` commands in this terminal update, absent from older hooks. */
+  get showCount(): number | undefined {
+    return this[BODY].showCount;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte((body.extensionMicroseconds !== undefined ? 1 : 0) | (body.commandCharacterCount !== undefined ? 2 : 0) | (body.presentCount !== undefined ? 4 : 0));
+    writer.writeByte((body.extensionMicroseconds !== undefined ? 1 : 0) | (body.commandCharacterCount !== undefined ? 2 : 0) | (body.showCount !== undefined ? 4 : 0));
     writer.writeU64(body.timeMicroseconds);
     writer.writeU64(body.layoutMicroseconds);
     writer.writeU32(body.characterCount);
@@ -3074,8 +3408,8 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
     if (body.commandCharacterCount !== undefined) {
       writer.writeU32(body.commandCharacterCount);
     }
-    if (body.presentCount !== undefined) {
-      writer.writeU32(body.presentCount);
+    if (body.showCount !== undefined) {
+      writer.writeU32(body.showCount);
     }
   }
   static read(reader: BinaryReader): GameLayout {
@@ -3085,14 +3419,14 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
     const fieldCharacterCount = reader.readU32();
     const fieldExtensionMicroseconds = (flags0 & 1) !== 0 ? reader.readU64() : undefined;
     const fieldCommandCharacterCount = (flags0 & 2) !== 0 ? reader.readU32() : undefined;
-    const fieldPresentCount = (flags0 & 4) !== 0 ? reader.readU32() : undefined;
+    const fieldShowCount = (flags0 & 4) !== 0 ? reader.readU32() : undefined;
     return new GameLayout({
       timeMicroseconds: fieldTimeMicroseconds,
       layoutMicroseconds: fieldLayoutMicroseconds,
       characterCount: fieldCharacterCount,
       extensionMicroseconds: fieldExtensionMicroseconds,
       commandCharacterCount: fieldCommandCharacterCount,
-      presentCount: fieldPresentCount
+      showCount: fieldShowCount
     });
   }
 }
@@ -3103,7 +3437,67 @@ export namespace GameLayout {
     characterCount: number;
     extensionMicroseconds?: bigint;
     commandCharacterCount?: number;
-    presentCount?: number;
+    showCount?: number;
+  }
+}
+/** How often the breakpoints of one file were reached, sent before the launch response of a debug run. */
+export class BreakpointReport extends Message<RuntimePeer.Runner, BreakpointReport.Fields> {
+  static readonly id = 7;
+  static readonly since = 1;
+  static readonly sender = RuntimePeer.Runner;
+  constructor(body: BreakpointReport.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "How often the breakpoints of one file were reached, sent before the launch response of a debug run.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "uri",
+    property: "uri",
+    type: { kind: "string" },
+    tags: []
+  }, {
+    name: "breakpoints",
+    property: "breakpoints",
+    type: {
+      kind: "list",
+      item: {
+        kind: "struct",
+        resolve: () => BreakpointCount
+      }
+    },
+    tags: []
+  }];
+  get uri(): string {
+    return this[BODY].uri;
+  }
+  get breakpoints(): BreakpointCount[] {
+    return this[BODY].breakpoints;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.uri);
+    const items0 = body.breakpoints;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): BreakpointReport {
+    const fieldUri = reader.readString();
+    const fieldBreakpoints: BreakpointCount[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldBreakpoints.push(BreakpointCount.read(reader));
+    }
+    return new BreakpointReport({
+      uri: fieldUri,
+      breakpoints: fieldBreakpoints
+    });
+  }
+}
+export namespace BreakpointReport {
+  export interface Fields {
+    uri: string;
+    breakpoints: BreakpointCount[];
   }
 }
 /** Uses the io protocol for stdin/stdout and the documents protocol for files on the same transport. */
@@ -3118,7 +3512,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1774719950 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 2497009124 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,
@@ -3127,7 +3521,8 @@ export const Runtime = {
     ProfileReport,
     BreakpointResolution,
     GameFrame,
-    GameLayout
+    GameLayout,
+    BreakpointReport
   ], [
     Launch,
     SetBreakpoints,

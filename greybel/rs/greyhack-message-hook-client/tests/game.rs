@@ -1,12 +1,12 @@
 use std::time::Duration;
 
+use greybel_deploy::{DeployLine, DeploySession};
 use greybel_source_map::{Location, SourceMap};
 use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::Game;
 use greyhack_message_hook_client::protocol::read_game_version;
 use greyhack_message_hook_client::{
-    Breakpoint, BuildOutcome, BuildState, DebugEntry, DebugFrame, Evaluation, GreybelNotification,
-    Payload, ScriptType, StepMode,
+    Breakpoint, DebugEntry, DebugFrame, Evaluation, GreybelNotification, Payload, StepMode,
 };
 
 use crate::support::game::{
@@ -215,44 +215,96 @@ async fn should_dispose_a_running_context() {
 }
 
 #[tokio::test]
-async fn should_build_resources_into_new_folders_and_run_the_build_scripts_in_the_game() {
+async fn should_relay_the_hidden_prompts_and_progress_lines_of_a_deploy_script() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
+    let script = "line = function(body)\n\treturn char(27) + \"]gb;\" + body + char(7)\nend function\n\
+         print(line(\"0,0,1|1|x\") + char(10) + \"sentence\")\n\
+         input = user_input(\"<size=0>\" + line(\"0,0,0||\") + \"</size>\", 0, 0, 0, 0)\n\
+         print(\"got \" + input)";
+    let deployment = client.start_deployment(script).await.unwrap();
+    let mut prompts = Vec::new();
+    let mut progress = Vec::new();
+    let end = deployment
+        .run(
+            Duration::from_secs(60),
+            |prompt| {
+                prompts.push(prompt.to_owned());
 
-    let folder = format!("/root/build{}", std::process::id());
-    let build = client.create_build(&folder, &folder, true).await.unwrap();
-
-    build
-        .add_resource("/lib/hello.src", "print(\"hello\")")
+                Ok::<_, ()>("abc".to_owned())
+            },
+            |line| progress.push(line.to_owned()),
+        )
         .await
+        .unwrap()
         .unwrap();
-
-    let check = format!("print(typeof(get_shell.host_computer.File(\"{folder}/lib/hello.src\")))");
-
-    build.add_script(ScriptType::Post, &check).await.unwrap();
-
-    let outcome = build
-        .perform_and_wait(Some(Duration::from_secs(120)))
-        .await
-        .unwrap();
-    let disposal = build.dispose().await.unwrap();
 
     client.shutdown().await;
+
+    assert_eq!(prompts, ["\u{1b}]gb;0,0,0||\u{7}"]);
+    assert_eq!(progress, ["\u{1b}]gb;0,0,1|1|x\u{7}"]);
+    assert_eq!(end.error_message, "");
     assert!(
-        matches!(&outcome, BuildOutcome::Completion(_)),
-        "outcome {outcome:?}"
+        end.output.contains("sentence") && end.output.contains("got abc"),
+        "{}",
+        end.output
     );
+    assert!(!end.output.contains("]gb;"), "{}", end.output);
+}
+
+#[tokio::test]
+async fn should_deliver_an_input_of_the_part_limit_in_characters_gzip_cant_shrink() {
+    let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
+    let mut random = fastrand::Rng::with_seed(31);
+    let input: String = (0..DeployLine::PART_LIMIT / 3)
+        .map(|_| char::from_u32(random.u32(0x4000..0xC000)).expect("a character"))
+        .collect();
+    let script = "line = function(body)\n\treturn \"<size=0>\" + char(27) + \"]gb;\" + body + char(7) + \"</size>\"\nend function\n\
+         input = user_input(line(\"\"), 0, 0, 0, 0)\n\
+         user_input(line(input.len + \",\" + md5(input)), 0, 0, 0, 0)";
+    let deployment = client.start_deployment(script).await.unwrap();
+    let mut prompts = Vec::new();
+    let mut sent = None;
+    let mut duration = None;
+    let end = deployment
+        .run(
+            Duration::from_secs(120),
+            |prompt| {
+                prompts.push(prompt.to_owned());
+
+                if prompts.len() == 1 {
+                    sent = Some(std::time::Instant::now());
+
+                    return Ok::<_, ()>(input.clone());
+                }
+
+                duration = sent.map(|start| start.elapsed());
+
+                Ok(String::new())
+            },
+            |_| {},
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+    client.shutdown().await;
+    eprintln!(
+        "an input of {} bytes ({} characters) reached the script in {:?}",
+        input.len(),
+        input.chars().count(),
+        duration.expect("the second prompt")
+    );
+
+    assert!(input.len() <= DeployLine::PART_LIMIT);
+    assert_eq!(end.error_message, "");
     assert_eq!(
-        outcome.state(),
-        BuildState::Complete,
-        "error {}",
-        outcome.error_message()
+        prompts.last().cloned(),
+        Some(format!(
+            "\u{1b}]gb;{},{}\u{7}",
+            input.chars().count(),
+            DeploySession::hash(&input)
+        ))
     );
-    assert!(
-        outcome.output().contains("file"),
-        "output {}",
-        outcome.output()
-    );
-    assert!(disposal.dispose_success);
 }
 
 #[tokio::test]

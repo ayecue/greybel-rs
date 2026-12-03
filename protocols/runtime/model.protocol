@@ -37,6 +37,9 @@ protocol Runtime = "greybel-runtime" {
             /// Greybel features the run enables; absent enables all. Without `TerminalExtension` the terminal is
             /// vanilla Grey Hack: no terminal-extension responses or command execution, and command lines print as text.
             features?: list<Feature>,
+            /// Images packed into upload files that go with the assets, as a build packs them; the program reads the
+            /// modules the entries generate now instead of the project's copies.
+            pack?: PackSettings,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -122,8 +125,13 @@ protocol Runtime = "greybel-runtime" {
             /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
             /// updates.
             command_character_count?: u32,
-            /// Canvas `present` commands in this terminal update, absent from older hooks.
-            present_count?: u32,
+            /// Canvas `show` commands in this terminal update, absent from older hooks.
+            show_count?: u32,
+        }
+        /// How often the breakpoints of one file were reached, sent before the launch response of a debug run.
+        message BreakpointReport {
+            uri: string,
+            breakpoints: list<BreakpointCount>,
         }
     }
 }
@@ -258,6 +266,35 @@ struct AssetSettings {
     exclude: list<string>,
     /// Absolute in-game folder; each asset retains its path relative to the root folder within it.
     ingame_folder: string,
+    /// Project-relative module of `build.assets.bundle`: the assets go into the world joined into bundle files, and
+    /// the program imports the module they generate instead of the project's copy.
+    bundle_module?: string,
+}
+
+struct PackSettings {
+    /// Absolute in-game folder of the upload files, the assets' folder.
+    ingame_folder: string,
+    entries: list<PackEntry>,
+}
+
+/// PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
+/// at most 160,000 characters.
+struct PackEntry {
+    /// Glob patterns relative to the launch's root folder; image ids follow the sorted paths.
+    files: list<string>,
+    /// Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.
+    palette: string,
+    /// The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.
+    output: string,
+    /// GreyScript file relative to the root folder that lists the upload files and the image ids.
+    module: string,
+    first_image: u32,
+    /// Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
+    /// or PNG images as wide as the palette; light table ids follow the sorted paths.
+    light_tables: list<string>,
+    first_light_table: u32,
+    /// DEFLATE level, 0 (stored) to 9.
+    level: u8,
 }
 
 struct LineProfile {
@@ -287,6 +324,15 @@ struct Breakpoint {
     message?: string,
     /// The line the editor set; `line` is the statement it resolved to.
     request_line?: u32,
+}
+
+struct BreakpointCount {
+    /// The line the editor set.
+    request_line: u32,
+    /// Times execution reached the breakpoint's statement.
+    reach_count: u32,
+    /// Times its condition was true when it was reached, or `reach_count` without a condition.
+    hit_count: u32,
 }
 
 struct StackFrame {

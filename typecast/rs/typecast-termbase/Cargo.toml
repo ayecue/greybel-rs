@@ -1,6 +1,6 @@
 [package]
 name = "typecast-termbase"
-description = "Text encoding of typedef values in 15-bit characters, for channels that carry only printable text: the binary layout in 15-bit units, flags 15 per unit"
+description = "Text encoding of typedef values for channels that carry only printable text: decimal numbers separated by commas, concatenated strings, unit lists in 15-bit characters"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,8 @@ autotests = false
 doctest = false
 
 [dependencies]
+itoa.workspace = true
+thiserror.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true

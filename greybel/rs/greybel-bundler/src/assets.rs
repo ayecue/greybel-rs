@@ -1,12 +1,9 @@
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use greybel_documents::{AsyncResourceProvider, FilePattern, PathResolution, Uri};
-use greybel_source_map::SourceMap;
 
-use crate::destination::Destination;
 use crate::game_text::GameText;
-use crate::output::{BuildOutput, OutputFile};
+use crate::output::BuildOutput;
 
 /// Copied into the game unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,9 +43,15 @@ pub enum AssetError {
     SizeOverLimit { path: String, characters: usize },
     #[error(
         "{} names Greybel's record of uploaded assets; rename the asset.",
-        AssetRecord::FILE_NAME
+        AssetBundle::RECORD_NAME
     )]
     ReservedName,
+    #[error("The asset {0} has the name of a build.assets.bundle file; rename the asset.")]
+    ReservedBundleName(String),
+    #[error(
+        "{0} doesn't start with the mark of a module that build.assets.bundle generated; move the file or change `module`."
+    )]
+    UnmarkedModule(String),
     #[error(
         "The asset {asset} and the build file {build_file} would both be {ingame_path} in the game."
     )]
@@ -102,7 +105,7 @@ impl AssetSelection {
                     continue;
                 }
 
-                if path == AssetRecord::FILE_NAME {
+                if path == AssetBundle::RECORD_NAME {
                     return Err(AssetError::ReservedName);
                 }
 
@@ -146,6 +149,9 @@ impl AssetSelection {
 }
 
 impl AssetBundle {
+    /// The deploy script's record of the assets it wrote, in the asset folder, which no asset may be named.
+    pub const RECORD_NAME: &str = ".greybel-assets";
+
     #[must_use]
     pub fn ingame_path(&self, file: &AssetFile) -> String {
         format!("{}/{}", self.ingame_folder, file.path)
@@ -172,37 +178,6 @@ impl AssetBundle {
     }
 
     #[must_use]
-    pub fn to_output(&self, root: &Uri, upload: &AssetUpload<'_>) -> BuildOutput {
-        let sources: Vec<Uri> = self.files.iter().map(|file| file.source.clone()).collect();
-        let record = OutputFile {
-            source: root.clone(),
-            path: AssetRecord::FILE_NAME.to_owned(),
-            code: upload.record.format(),
-            source_map: SourceMap::default(),
-        };
-
-        BuildOutput {
-            root: root.clone(),
-            files: upload
-                .writes
-                .iter()
-                .map(|file| OutputFile {
-                    source: file.source.clone(),
-                    path: file.path.clone(),
-                    code: file.content.clone(),
-                    source_map: SourceMap::default(),
-                })
-                // Last, so an interrupted upload retains the previous record and the next run repeats it.
-                .chain([record])
-                .collect(),
-            entries: Vec::new(),
-            destination: Destination::new(&self.ingame_folder, &mut fastrand::Rng::new(), &sources),
-            auto_compile: None,
-            split_parts: 0,
-        }
-    }
-
-    #[must_use]
     pub fn output_path(&self, file: &AssetFile, ingame_directory: &str) -> String {
         let ingame_path = self.ingame_path(file);
         let directory = format!("{}/", ingame_directory.trim_end_matches('/'));
@@ -214,92 +189,8 @@ impl AssetBundle {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AssetRecord {
-    hashes: BTreeMap<String, u64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AssetUpload<'a> {
-    pub writes: Vec<&'a AssetFile>,
-    pub deletions: Vec<String>,
-    pub unchanged_count: usize,
-    pub record: AssetRecord,
-    pub is_record_current: bool,
-}
-
-impl AssetRecord {
-    pub const FILE_NAME: &str = ".greybel-assets";
-    const HEADER: &str = "greybel-assets 1";
-
-    /// `None` for text in another format, so that the folder's assets are all written again.
-    #[must_use]
-    pub fn parse(text: &str) -> Option<Self> {
-        let mut lines = text.lines();
-
-        if lines.next()? != Self::HEADER {
-            return None;
-        }
-
-        let mut hashes = BTreeMap::new();
-
-        for line in lines.filter(|line| !line.is_empty()) {
-            let (hash, path) = line.split_once(' ')?;
-
-            hashes.insert(path.to_owned(), u64::from_str_radix(hash, 16).ok()?);
-        }
-
-        Some(Self { hashes })
-    }
-
-    #[must_use]
-    pub fn format(&self) -> String {
-        let mut text = Self::HEADER.to_owned();
-
-        for (path, hash) in &self.hashes {
-            let _ = write!(text, "\n{hash:016x} {path}");
-        }
-
-        text
-    }
-
-    /// 64-bit FNV-1a of the content's UTF-8 bytes.
-    #[must_use]
-    pub fn hash(content: &str) -> u64 {
-        content.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
-            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-        })
-    }
-}
-
-impl AssetUpload<'_> {
-    #[must_use]
-    pub fn describe(&self) -> String {
-        format!(
-            "Assets: {} written, {} unchanged, {} deleted.",
-            self.writes.len(),
-            self.unchanged_count,
-            self.deletions.len()
-        )
-    }
-}
-
 impl AssetBundle {
     const MISPLACEMENT_LIMIT: usize = 5;
-
-    #[must_use]
-    pub fn summarize(&self, upload: &AssetUpload<'_>) -> String {
-        match self.files.first() {
-            Some(first) => format!(
-                "{} They are in {}/: {} is {}.",
-                upload.describe(),
-                self.ingame_folder,
-                first.path,
-                self.ingame_path(first)
-            ),
-            None => upload.describe(),
-        }
-    }
 
     /// For each path a program found no file at, the asset with the same file name at another path.
     #[must_use]
@@ -321,47 +212,5 @@ impl AssetBundle {
             })
             .take(Self::MISPLACEMENT_LIMIT)
             .collect()
-    }
-
-    #[must_use]
-    pub fn record_path(&self) -> String {
-        format!("{}/{}", self.ingame_folder, AssetRecord::FILE_NAME)
-    }
-
-    #[must_use]
-    pub fn plan_upload(&self, previous: Option<&AssetRecord>) -> AssetUpload<'_> {
-        let record = AssetRecord {
-            hashes: self
-                .files
-                .iter()
-                .map(|file| (file.path.clone(), AssetRecord::hash(&file.content)))
-                .collect(),
-        };
-        let writes: Vec<&AssetFile> = self
-            .files
-            .iter()
-            .filter(|file| {
-                previous.and_then(|previous| previous.hashes.get(&file.path))
-                    != record.hashes.get(&file.path)
-            })
-            .collect();
-        let deletions = previous
-            .map(|previous| {
-                previous
-                    .hashes
-                    .keys()
-                    .filter(|path| !record.hashes.contains_key(*path))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
-
-        AssetUpload {
-            unchanged_count: self.files.len() - writes.len(),
-            is_record_current: previous == Some(&record),
-            writes,
-            deletions,
-            record,
-        }
     }
 }

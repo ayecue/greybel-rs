@@ -104,8 +104,8 @@ pub enum ComparisonDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TerminalDetail {
-    /// The full terminal text, unless more than 8 lines have no letter or digit, as a picture drawn with glyphs
-    /// does: then as `text`.
+    /// The full terminal text, unless more than 8 lines are unreadable: their visible text without rich-text tags or
+    /// tag fragments has no letter or digit, or most characters are tag text. Then as `text`.
     #[default]
     Auto,
     /// The full terminal text.
@@ -123,6 +123,39 @@ impl TerminalDetail {
     const COMMAND_CHARACTERS: std::ops::RangeInclusive<char> = '\u{4000}'..='\u{BFFF}';
     /// Shorter runs of those characters are taken for text, such as Chinese.
     const COMMAND_REMNANT_LENGTH: usize = 64;
+    const TAG_NAMES: &'static [&'static str] = &[
+        "alpha",
+        "b",
+        "br",
+        "color",
+        "cspace",
+        "font",
+        "i",
+        "indent",
+        "line-height",
+        "link",
+        "lowercase",
+        "mark",
+        "mspace",
+        "nobr",
+        "noparse",
+        "page",
+        "pos",
+        "rotate",
+        "s",
+        "scale",
+        "size",
+        "smallcaps",
+        "space",
+        "sprite",
+        "strikethrough",
+        "sub",
+        "sup",
+        "u",
+        "uppercase",
+        "voffset",
+        "width",
+    ];
 
     pub fn select_text(self, screen: &str) -> Option<String> {
         match self {
@@ -146,8 +179,74 @@ impl TerminalDetail {
     }
 
     fn is_graphic(line: &str) -> bool {
-        !line.trim().is_empty()
-            && (!line.chars().any(char::is_alphanumeric) || Self::is_command_remnant(line))
+        if line.trim().is_empty() {
+            return false;
+        }
+
+        if Self::is_command_remnant(line) {
+            return true;
+        }
+
+        let (visible, tag_characters) = Self::remove_tag_text(line);
+
+        !visible.chars().any(char::is_alphanumeric) || tag_characters * 2 > line.chars().count()
+    }
+
+    fn remove_tag_text(line: &str) -> (String, usize) {
+        let mut visible = String::new();
+        let mut tag_characters = 0;
+        let mut remainder = line;
+
+        if let Some(end) = remainder.find('>')
+            && Self::is_tag(&remainder[..end], true)
+        {
+            tag_characters += end + 1;
+            remainder = &remainder[end + 1..];
+        }
+
+        while let Some(start) = remainder.find('<') {
+            visible.push_str(&remainder[..start]);
+
+            if let Some(end) = remainder[start + 1..].find('>')
+                && Self::is_tag(&remainder[start + 1..start + 1 + end], false)
+            {
+                tag_characters += end + 2;
+                remainder = &remainder[start + end + 2..];
+                continue;
+            }
+
+            if Self::is_tag(&remainder[start + 1..], true) {
+                tag_characters += remainder.len() - start;
+                remainder = "";
+                break;
+            }
+
+            visible.push('<');
+            remainder = &remainder[start + 1..];
+        }
+
+        visible.push_str(remainder);
+
+        (visible, tag_characters)
+    }
+
+    fn is_tag(content: &str, is_fragment: bool) -> bool {
+        let content = content.trim_end();
+        let content = content.strip_prefix('/').unwrap_or(content);
+
+        if let Some(color) = content.strip_prefix('#') {
+            return !color.is_empty()
+                && color.chars().all(|character| character.is_ascii_hexdigit());
+        }
+
+        let name = content.split(['=', ' ', '\t']).next().unwrap_or_default();
+
+        if name.is_empty() {
+            return false;
+        }
+
+        Self::TAG_NAMES.contains(&name)
+            || (is_fragment && Self::TAG_NAMES.iter().any(|tag| tag.starts_with(name)))
     }
 
     /// A terminal-extension command line whose start Grey Hack cut, so the terminal shows its encoded characters.
@@ -194,8 +293,9 @@ impl TerminalDetail {
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct TerminalRequest {
-    /// Terminal text in the result: `auto` (default: `full`, or `text` when more than 8 lines have no letter or digit,
-    /// as glyph pictures do), `full`, `text` for only the lines with letters or digits, or `none`.
+    /// Terminal text in the result: `auto` (default: `full`, or `text` when more than 8 lines are unreadable after
+    /// removing rich-text tags and fragments, or consist mostly of tag text), `full`, `text` for only readable lines,
+    /// or `none`.
     /// Reports, screenshots, frames and performance are unaffected; `text` and `none` avoid large rich-text frames
     /// when only those results are wanted.
     #[serde(default)]

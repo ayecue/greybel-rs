@@ -95,7 +95,7 @@ impl<'a> Generator<'a> {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
                 format!(
-                    "{} is unsupported, which no peer speaks",
+                    "{} has the status unsupported, so no peer can use it",
                     latest_minor.version
                 ),
             ));

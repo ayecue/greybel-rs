@@ -5,14 +5,14 @@ use greyhack_message_hook_client::protocol::provider::{
     MessageHookNotification, ProfileSupportRpc,
 };
 use greyhack_message_hook_client::{
-    BuildOutcome, BuildState, Client, ClientError, ClientOptions, GreybelNotification, Payload,
+    Client, ClientError, ClientOptions, GreybelNotification, Payload,
 };
 use tokio::net::TcpListener;
 
 use crate::support::{
-    CONTEXT_STEP_EVENTS, MockMessageHook, PID, connect, connect_context, create_build,
-    create_context_options, create_options, create_status, handle_build, handle_context,
-    handle_eager_context, prepare_build, receive_messages, run_line,
+    CONTEXT_STEP_EVENTS, MockMessageHook, PID, connect, connect_context, create_context_options,
+    create_options, create_status, handle_context, handle_deploy, handle_eager_context,
+    receive_messages, run_line,
 };
 
 #[tokio::test]
@@ -65,111 +65,84 @@ async fn should_fail_to_connect_after_retries() {
 }
 
 #[tokio::test]
-async fn should_create_a_build_with_a_generated_id() {
-    let (client, _rx) = connect(Arc::new(handle_build), None).await;
-    let build = create_build(&client).await;
-
-    client.shutdown().await;
-    assert_eq!(build.id().len(), 16);
-}
-
-#[tokio::test]
-async fn should_send_an_added_resource_of_a_build() {
-    let (client, mut rx) = connect(Arc::new(handle_build), None).await;
-    let build = create_build(&client).await;
-
-    build.add_resource("lib/a.src", "print 1").await.unwrap();
-
-    let requests = receive_messages(&mut rx, 2).await;
+async fn should_send_the_deploy_script_with_a_generated_session_id() {
+    let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
+    let deployment = client.start_deployment("print 1").await.unwrap();
+    let requests = receive_messages(&mut rx, 1).await;
 
     client.shutdown().await;
 
-    let MessageHookNotification::AddResourceToBuildRpc(added_request) = &requests[1] else {
-        panic!("expected AddResourceToBuild");
+    let MessageHookNotification::DeploySessionRpc(request) = &requests[0] else {
+        panic!("expected DeploySessionRpc");
     };
 
     assert_eq!(
-        (
-            &*added_request.location,
-            added_request.zip_content.decode_text().as_str()
-        ),
-        ("lib/a.src", "print 1")
+        (request.session_id.len(), request.script.decode_text()),
+        (16, "print 1".to_owned())
     );
+    assert_eq!(deployment.id(), request.session_id);
 }
 
 #[tokio::test]
-async fn should_send_resources_in_order_and_count_each_response() {
-    let (client, mut rx) = connect(Arc::new(handle_build), None).await;
-    let build = create_build(&client).await;
-    let files: Vec<(String, String)> = (1..=40)
-        .map(|index| (format!("lib/f{index}.src"), format!("print {index}")))
-        .collect();
-    let mut counts = Vec::new();
+async fn should_answer_each_prompt_and_relay_progress_until_the_script_ends() {
+    let (client, _rx) = connect(Arc::new(handle_deploy), None).await;
+    let deployment = client.start_deployment("script").await.unwrap();
+    let mut prompts = Vec::new();
+    let mut progress = Vec::new();
+    let end = deployment
+        .run(
+            Duration::from_secs(1),
+            |prompt| {
+                prompts.push(prompt.to_owned());
 
-    build
-        .add_resources(
-            files
-                .iter()
-                .map(|(location, code)| (location.as_str(), code.as_str())),
-            8,
-            |count| counts.push(count),
+                Ok::<_, ()>(if prompts.len() < 3 {
+                    format!("command {}", prompts.len())
+                } else {
+                    String::new()
+                })
+            },
+            |line| progress.push(line.to_owned()),
         )
         .await
         .unwrap();
 
-    let requests = receive_messages(&mut rx, 41).await;
-
     client.shutdown().await;
-
-    let locations: Vec<&str> = requests[1..]
-        .iter()
-        .map(|request| match request {
-            MessageHookNotification::AddResourceToBuildRpc(added_request) => {
-                &*added_request.location
-            }
-            other => panic!("expected AddResourceToBuild, got {other:?}"),
-        })
-        .collect();
 
     assert_eq!(
-        locations,
-        files
-            .iter()
-            .map(|(location, _)| location.as_str())
-            .collect::<Vec<_>>()
+        (prompts, progress, end.map(|end| end.output)),
+        (
+            vec![
+                "ready".to_owned(),
+                "after command 1".to_owned(),
+                "after command 2".to_owned()
+            ],
+            vec![
+                "started".to_owned(),
+                "ran command 1".to_owned(),
+                "ran command 2".to_owned()
+            ],
+            Ok("done".to_owned())
+        )
     );
-    assert_eq!(counts, (1..=40).collect::<Vec<u32>>());
 }
 
 #[tokio::test]
-async fn should_finish_a_performed_build() {
-    let (client, _rx) = connect(Arc::new(handle_build), None).await;
-    let build = prepare_build(&client).await;
-    let outcome = build
-        .perform_and_wait(Some(Duration::from_secs(1)))
+async fn should_stop_the_script_when_a_prompt_fails() {
+    let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
+    let deployment = client.start_deployment("script").await.unwrap();
+    let outcome = deployment
+        .run(Duration::from_secs(1), |_| Err("refused"), |_| {})
         .await
         .unwrap();
+    let requests = receive_messages(&mut rx, 2).await;
 
     client.shutdown().await;
-    assert!(matches!(&outcome, BuildOutcome::Completion(_)));
-    assert_eq!(outcome.state(), BuildState::Complete);
-    assert_eq!(outcome.output(), "built");
-}
 
-#[tokio::test]
-async fn should_dispose_a_finished_build() {
-    let (client, _rx) = connect(Arc::new(handle_build), None).await;
-    let build = prepare_build(&client).await;
-
-    build
-        .perform_and_wait(Some(Duration::from_secs(1)))
-        .await
-        .unwrap();
-
-    let disposal = build.dispose().await.unwrap();
-
-    client.shutdown().await;
-    assert!(disposal.dispose_success);
+    assert_eq!(outcome, Err("refused"));
+    assert!(matches!(
+        requests[1],
+        MessageHookNotification::DisposeDeploySessionRpc(_)
+    ));
 }
 
 #[tokio::test]

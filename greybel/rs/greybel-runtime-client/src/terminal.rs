@@ -3,7 +3,10 @@ use std::time::Duration;
 
 use duplex_core::{Channel, Driver};
 use greybel_io::{BatchSummary, KeyPollResult, Output, ReadFailure, Stdin, Stdout};
-use greybel_io_web::protocol::{OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine};
+use greybel_io_web::protocol::{
+    OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine, RegroupedText, TransactionEnd,
+};
+use greybel_terminal_extension::{Failure, TransactionResult, TransactionStatus};
 
 pub struct TerminalServer;
 
@@ -35,6 +38,30 @@ impl TerminalServer {
                 });
 
                 stdout.flush();
+            }
+        });
+        channel.subscribe::<RegroupedText>({
+            let stdout = Rc::clone(stdout);
+
+            move |text, _next| stdout.report_regrouped_text(text.original)
+        });
+        channel.subscribe::<TransactionEnd>({
+            let stdout = Rc::clone(stdout);
+
+            move |end, _next| {
+                let status = match end.status {
+                    "Applied" => TransactionStatus::Applied,
+                    "OverLimit" => TransactionStatus::OverLimit,
+                    "Abandoned" => TransactionStatus::Abandoned,
+                    _ => TransactionStatus::Incomplete,
+                };
+
+                stdout.report_transaction(&TransactionResult {
+                    transaction: end.transaction,
+                    status,
+                    received: end.received,
+                    failures: end.failures.iter().map(|&kind| Failure { kind }).collect(),
+                });
             }
         });
         channel.subscribe::<OutputLimit>({
@@ -80,9 +107,9 @@ impl TerminalServer {
                 let poll = poll.await.unwrap_or_default();
 
                 response.respond(KeyPollResult {
-                    key: poll.presses.last().copied().or(poll.pressed_key),
+                    key: poll.key,
                     presses: Some(poll.presses),
-                    pressed_key: poll.pressed_key,
+                    pressed_keys: Some(poll.pressed_keys),
                 });
             });
         });

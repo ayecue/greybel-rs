@@ -3,12 +3,12 @@ use crate::project::Project;
 impl Project {
     pub const ASSET_FOLDER_VARIABLE: &'static str = "ASSET_FOLDER";
 
-    /// The absolute in-game folder of the assets; `None` when the project has none.
+    /// The absolute in-game folder of the assets and the `build.pack` upload files; `None` when the project has none.
     #[must_use]
     pub fn asset_ingame_folder(&self) -> Option<String> {
         let build = &self.manifest.build;
 
-        if build.assets.files.is_empty() {
+        if build.assets.files.is_empty() && build.pack.is_empty() {
             return None;
         }
 

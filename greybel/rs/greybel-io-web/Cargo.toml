@@ -13,6 +13,7 @@ doctest = false
 
 [dependencies]
 greybel-io.workspace = true
+greybel-terminal-extension.workspace = true
 duplex-core.workspace = true
 duplex-driver-web = { workspace = true, optional = true }
 typecast-binary.workspace = true

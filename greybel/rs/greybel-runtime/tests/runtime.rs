@@ -6,6 +6,10 @@ use std::task::Poll;
 use duplex_core::Error;
 use greybel_runtime::Yielder;
 
+use crate::support::asset_deploy::{
+    ASSET_RUNS, create_asset_harness, create_asset_launch, create_root_environment,
+    find_asset_summary,
+};
 use crate::support::editor::{
     AssetSettings, Continue, Environment, Evaluate, EvaluationFailure, Exit, InspectionFailure,
     Launch, LaunchFailure, Pause, Scopes, SetVariable, StackTrace, StepMode, StopReason, Terminate,
@@ -588,6 +592,7 @@ fn should_write_assets_into_the_simulator_before_the_program_starts() {
             files: vec!["maps/*.txt".to_owned()],
             exclude: vec!["maps/draft.txt".to_owned()],
             ingame_folder: "/home/assets".to_owned(),
+            bundle_module: None,
         }),
         ..create_mock_launch(false, false)
     });
@@ -595,6 +600,66 @@ fn should_write_assets_into_the_simulator_before_the_program_starts() {
 
     assert_eq!(exit, Ok(Exit::Completion));
     assert_eq!(*harness.terminal.print_log.borrow(), ["#..#\n#..#"]);
+}
+
+#[test]
+fn should_read_bundled_assets_through_the_generated_module_in_the_simulator() {
+    let mut harness = Harness::new(&[
+        (
+            MAIN,
+            "#import assets from \"bundle.src\"\n\
+             print(assets.read(\"maps/e1m2.txt\") + assets.read(\"maps/e1m1.txt\"))\n\
+             print(typeof(get_shell.host_computer.File(\"/home/assets/maps/e1m1.txt\")))",
+        ),
+        ("file:///project/maps/e1m1.txt", "#..#"),
+        ("file:///project/maps/e1m2.txt", "\u{4000}|"),
+    ]);
+    let launch = harness.send_launch(&Launch {
+        root: Some("file:///project".into()),
+        variables: [("ASSET_FOLDER".to_owned(), "/home/assets/".to_owned())]
+            .into_iter()
+            .collect(),
+        assets: Some(AssetSettings {
+            files: vec!["maps/*.txt".to_owned()],
+            exclude: Vec::new(),
+            ingame_folder: "/home/assets".to_owned(),
+            bundle_module: Some("bundle.src".to_owned()),
+        }),
+        ..create_mock_launch(false, false)
+    });
+    let exit = harness.wait(launch);
+
+    assert_eq!(exit, Ok(Exit::Completion));
+    assert_eq!(
+        harness.terminal.print_log.borrow().join("\n"),
+        "\u{4000}|#..#\nnull"
+    );
+}
+
+#[test]
+fn should_deploy_only_asset_changes_into_the_simulator() {
+    let folder = "/root/greybel-asset-record";
+    let mut harness = create_asset_harness(folder);
+    let mut reports = Vec::new();
+
+    for run in ASSET_RUNS {
+        let launch =
+            harness.send_launch(&create_asset_launch(folder, run, create_root_environment()));
+        let exit = harness.wait(launch);
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        reports.push((
+            find_asset_summary(&harness),
+            harness.terminal.print_log.borrow().last().cloned(),
+        ));
+    }
+
+    let expected: Vec<_> = ASSET_RUNS
+        .iter()
+        .map(|run| (Some(run.summary.to_owned()), Some(run.types.to_owned())))
+        .collect();
+
+    assert_eq!(reports, expected);
 }
 
 #[test]
@@ -606,6 +671,7 @@ fn should_refuse_an_asset_pattern_without_a_match() {
             files: vec!["maps/*.txt".to_owned()],
             exclude: Vec::new(),
             ingame_folder: "/root/assets".to_owned(),
+            bundle_module: None,
         }),
         ..create_mock_launch(false, false)
     });

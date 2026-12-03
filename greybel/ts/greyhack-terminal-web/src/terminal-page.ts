@@ -31,7 +31,7 @@ export class TerminalPage {
   readonly #canvasVisibilityObserver = new MutationObserver(() => this.#updateCanvasBar());
 
   #canvasCollapse = false;
-  #hasCanvasPresent = false;
+  #hasHiddenFrame = false;
   #drawListeners: ((frame: Scene | Image) => void)[] = [];
   #textListeners: ((text: string) => void)[] = [];
 
@@ -50,7 +50,7 @@ export class TerminalPage {
 
   readonly #onCanvasToggle = () => {
     this.#canvasCollapse = !this.#canvasCollapse;
-    if (!this.#canvasCollapse) this.#hasCanvasPresent = false;
+    if (!this.#canvasCollapse) this.#hasHiddenFrame = false;
     this.#updateCanvasBar();
     this.#requestDraw();
   };
@@ -156,7 +156,7 @@ export class TerminalPage {
     });
     this.#canvasToggle.addEventListener('click', this.#onCanvasToggle);
     this.#canvasIcon.setAttribute('aria-hidden', 'true');
-    this.#canvasDot.className = 'canvas-present-dot';
+    this.#canvasDot.className = 'canvas-update-dot';
     this.#canvasDot.setAttribute('aria-hidden', 'true');
     this.#canvasDot.hidden = true;
     Object.assign(this.#canvasDot.style, {
@@ -177,7 +177,7 @@ export class TerminalPage {
     const region = this.#lastFrame?.placements.length === 0 ? undefined : this.#lastFrame?.region;
 
     if (region === undefined || region === null) {
-      this.#hasCanvasPresent = false;
+      this.#hasHiddenFrame = false;
       this.#canvasBar.remove();
 
       return;
@@ -208,7 +208,7 @@ export class TerminalPage {
     this.#canvasToggle.setAttribute('aria-label', title);
     this.#canvasToggle.setAttribute('aria-expanded', String(!this.#canvasCollapse));
     this.#canvasIcon.className = `codicon codicon-chevron-${isUp ? 'up' : 'down'}`;
-    this.#canvasDot.hidden = !this.#canvasCollapse || !this.#hasCanvasPresent;
+    this.#canvasDot.hidden = !this.#canvasCollapse || !this.#hasHiddenFrame;
   }
 
   #requestDraw(): void {
@@ -246,7 +246,7 @@ export class TerminalPage {
       const versions = new Map(this.#lastFrame?.placements.map((canvas) => [canvas.id, canvas.version]));
 
       if (this.#canvasCollapse && frame.placements.some((canvas) => versions.get(canvas.id) !== canvas.version)) {
-        this.#hasCanvasPresent = true;
+        this.#hasHiddenFrame = true;
       }
 
       this.#lastFrame = frame;

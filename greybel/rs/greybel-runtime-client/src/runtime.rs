@@ -11,11 +11,11 @@ use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io::Io;
 use greybel_io_web::protocol::{Page, ProgramStart};
 use greybel_runtime::protocol::{
-    Breakpoint, BreakpointResolution, CaptureGameTerminal, Continue, Editor, Evaluate, Evaluation,
-    EvaluationFailure, Exit, GameCaptureFailure, GameFrame, GameImage, GameLayout,
-    HookVersionNotice, InspectionFailure, Launch, LaunchFailure, LogMessage, Pause, ProfileReport,
-    Scope, Scopes, SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame, StackTrace, Step,
-    StepMode, StopNotice, Terminate, Variable, Variables,
+    Breakpoint, BreakpointReport, BreakpointResolution, CaptureGameTerminal, Continue, Editor,
+    Evaluate, Evaluation, EvaluationFailure, Exit, GameCaptureFailure, GameFrame, GameImage,
+    GameLayout, HookVersionNotice, InspectionFailure, Launch, LaunchFailure, LogMessage, Pause,
+    ProfileReport, Scope, Scopes, SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame,
+    StackTrace, Step, StepMode, StopNotice, Terminate, Variable, Variables,
 };
 
 use crate::{TerminalServer, WorldService};
@@ -37,6 +37,8 @@ pub trait RuntimeReport: 'static {
     fn report_profile(&self, _report: &ProfileReport<'_>) {}
 
     fn report_breakpoint_resolution(&self, _resolution: BreakpointResolution<'static>) {}
+
+    fn report_breakpoints(&self, _report: BreakpointReport<'static>) {}
 
     fn report_game_frame(&self, _frame: &GameFrame) {}
 
@@ -258,6 +260,11 @@ impl RuntimeClient {
             let report = Rc::clone(report);
 
             move |resolution, _next| report.report_breakpoint_resolution(resolution.into_owned())
+        });
+        runner.subscribe::<BreakpointReport<'static>>({
+            let report = Rc::clone(report);
+
+            move |counts, _next| report.report_breakpoints(counts.into_owned())
         });
         runner.subscribe::<GameFrame>({
             let report = Rc::clone(report);

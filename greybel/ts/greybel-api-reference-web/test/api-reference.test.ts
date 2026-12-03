@@ -447,8 +447,8 @@ describe('the API reference', () => {
     expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Greybel libraries');
     expect(await canvas.isVisible()).toBe(true);
     expect(await canvas.locator('.example').first().textContent()).toContain('#import gfx from "greybel:canvas"');
-    expect(await reference.getMember('greybel:canvas', 'columns').locator('h3').textContent()).toBe(
-      'columns(canvas: number, image: number, columns: list<CanvasColumn> or list<string>): null'
+    expect(await reference.getMember('Canvas', 'columns').locator('h3').textContent()).toBe(
+      'columns(image: Image, columns: list<CanvasColumn>): null'
     );
     expect(await reference.getSection('CanvasColumn').locator('h2').textContent()).toBe(
       'CanvasColumn = [number, number, number, number, number]'
@@ -469,24 +469,24 @@ describe('the API reference', () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
 
-    await page.locator('input[aria-label="Search the API"]').fill('gfx.blit');
+    await page.locator('input[aria-label="Search the API"]').fill('gfx.Canvas.blit');
     await reference.openLibraries();
 
-    expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('gfx.blit');
+    expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('gfx.Canvas.blit');
     await expect.poll(() => page.locator('#panel-libraries article.member:visible').count()).toBe(1);
-    expect(await reference.getMember('greybel:canvas', 'blit').isVisible()).toBe(true);
+    expect(await reference.getMember('Canvas', 'blit').isVisible()).toBe(true);
     expect(await reference.getSection('greybel:terminal').isVisible()).toBe(false);
   });
 
   it('should open the libraries tab for a guide link to a library function', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
-    const columns = reference.getMember('greybel:canvas', 'columns');
+    const columns = reference.getMember('Canvas', 'columns');
 
     await reference.openGuide();
     await reference
       .getChapter('Greybel libraries')
-      .locator('.description a', { hasText: /^gfx\.columns$/ })
+      .locator('.description a', { hasText: /^columns$/ })
       .first()
       .click();
 

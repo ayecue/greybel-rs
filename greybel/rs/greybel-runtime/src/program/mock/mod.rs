@@ -1,4 +1,5 @@
 mod debugger;
+mod deployment;
 mod entry;
 mod inspection;
 
@@ -7,8 +8,9 @@ use std::pin::pin;
 use std::rc::Rc;
 
 use futures_util::future::{Either, select};
-use greybel_bundler::{AssetBundle, AssetRecord};
+use greybel_bundler::{AssetBundle, PackOverlay};
 use greybel_core::SyntaxFeatures;
+use greybel_deploy::{DeployPlan, DeploySession};
 use greybel_documents::{AsyncResourceProvider, Uri};
 use greybel_interpreter::{
     InterpreterError, InterpreterOptions, Param, Pin, ProfileFlags, RunResult, StopLineIndex,
@@ -18,8 +20,10 @@ use greybel_io::{Io, TerminalExtension};
 use greybel_terminal_extension::TerminalSize;
 use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
-use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection, WorldFileWriter};
+use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 
+use self::deployment::WorldDeployment;
+use super::assets::AssetCollection;
 use super::binary::{self, BinaryTarget};
 use crate::protocol::{
     Exit, Launch, LaunchFailure, LogMessage, ProfileReport, RunUser, SourceLocation, StopReason,
@@ -35,7 +39,7 @@ const WORLD_DISCONNECT: &str =
 
 const EVALUATION_GLOBAL: &str = "__greybel_evaluation";
 
-type MockGame<H> = GreyHackInterpreter<<H as Host>::Provider>;
+type MockGame<H> = GreyHackInterpreter<PackOverlay<<H as Host>::Provider>>;
 
 trait StartedGame {
     fn vm(&mut self) -> &mut Vm;
@@ -79,9 +83,9 @@ impl<'r, H: Host> MockProgram<'r, H> {
             RunUser::Root => ROOT_USER,
         };
 
-        let assets = program.write_assets(launch, &world).await?;
+        let (assets, collection) = program.write_assets(launch, &world).await?;
 
-        let mut game = program.start(launch, &world, user).await?;
+        let mut game = program.start(launch, &world, user, &collection).await?;
         let control = &state.control;
 
         let is_pausable = launch.is_pausable();
@@ -133,6 +137,10 @@ impl<'r, H: Host> MockProgram<'r, H> {
             state.host.report_profile(&ProfileReport::from(profile));
         }
 
+        if launch.debug {
+            state.report_breakpoints();
+        }
+
         state.detach_breakpoints();
         state.terminal.take();
         state.stop_reason.set(None);
@@ -145,82 +153,45 @@ impl<'r, H: Host> MockProgram<'r, H> {
         &self,
         launch: &Launch<'static>,
         world: &ServerConnection,
-    ) -> Result<Option<AssetBundle>, LaunchFailure> {
-        let Some(assets) = launch
-            .collect_assets(&self.state.provider(launch))
-            .await?
+    ) -> Result<(Option<AssetBundle>, AssetCollection), LaunchFailure> {
+        let mut collection = launch.collect_assets(&self.state.provider(launch)).await?;
+
+        for text in collection.describe_changed_modules() {
+            self.state.host.report_log(&LogMessage {
+                text: text.into(),
+                location: None,
+            });
+        }
+
+        let Some(assets) = collection
+            .bundle
+            .take()
             .filter(|assets| !assets.files.is_empty())
         else {
-            return Ok(None);
+            return Ok((None, collection));
         };
-        let writer = WorldFileWriter::start(world, ROOT_USER)
-            .await
-            .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
-        let result = Self::upload_assets(&writer, &assets).await;
-
-        writer.end().await;
-
-        let upload = result?;
+        let deployment = WorldDeployment {
+            world,
+            user: ROOT_USER,
+            clock: self.state.host.clock(),
+        };
+        let session = DeploySession::new(DeployPlan {
+            assets: Some(assets.clone()),
+            ..DeployPlan::default()
+        });
+        let report = deployment.run(session).await.map_err(|error| {
+            LaunchFailure::create_invalid(format!(
+                "Greybel couldn't write the assets to {}: {error}",
+                assets.ingame_folder
+            ))
+        })?;
 
         self.state.host.report_log(&LogMessage {
-            text: upload.into(),
+            text: report.summarize_assets(&assets).into(),
             location: None,
         });
 
-        Ok(Some(assets))
-    }
-
-    async fn upload_assets(
-        writer: &WorldFileWriter,
-        assets: &AssetBundle,
-    ) -> Result<String, LaunchFailure> {
-        let record_path = assets.record_path();
-        let previous = writer
-            .read(&record_path)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|text| AssetRecord::parse(&text));
-        let upload = assets.plan_upload(previous.as_ref());
-
-        if upload.is_record_current {
-            return Ok(assets.summarize(&upload));
-        }
-
-        for file in &upload.writes {
-            let ingame_path = assets.ingame_path(file);
-
-            writer
-                .write(&ingame_path, &file.content)
-                .await
-                .map_err(|error| {
-                    LaunchFailure::create_invalid(format!(
-                        "The asset {} couldn't be written to {ingame_path}: {error}",
-                        file.path
-                    ))
-                })?;
-        }
-
-        for path in &upload.deletions {
-            let ingame_path = format!("{}/{path}", assets.ingame_folder);
-
-            writer.delete(&ingame_path).await.map_err(|error| {
-                LaunchFailure::create_invalid(format!(
-                    "The removed asset {ingame_path} couldn't be deleted: {error}"
-                ))
-            })?;
-        }
-
-        writer
-            .write(&record_path, &upload.record.format())
-            .await
-            .map_err(|error| {
-                LaunchFailure::create_invalid(format!(
-                    "The asset record {record_path} couldn't be written: {error}"
-                ))
-            })?;
-
-        Ok(assets.summarize(&upload))
+        Ok((Some(assets), collection))
     }
 
     async fn start(
@@ -228,7 +199,9 @@ impl<'r, H: Host> MockProgram<'r, H> {
         launch: &Launch<'static>,
         world: &ServerConnection,
         user: &str,
+        collection: &AssetCollection,
     ) -> Result<MockGame<H>, LaunchFailure> {
+        let provider = || collection.overlay(self.state.provider(launch));
         let io = if launch.has_terminal_extension() {
             let size = launch
                 .terminal_size
@@ -236,7 +209,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 .map_or(TerminalSize::DEFAULT, |area| {
                     TerminalSize::new(area.width, area.height)
                 });
-            let terminal = TerminalExtension::new(size);
+            let terminal = TerminalExtension::new(size, self.state.host.clock());
             let io = Rc::clone(&terminal).wrap(self.state.host.io());
 
             self.state.terminal.replace(Some(terminal));
@@ -273,15 +246,10 @@ impl<'r, H: Host> MockProgram<'r, H> {
             ..InterpreterOptions::new(self.state.host.clock())
         };
         let program_path = path::join(&path::home(user), &launch.program_name);
-        let mut game = GreyHackInterpreter::start_at(
-            world,
-            user,
-            Some(&program_path),
-            options,
-            self.state.provider(launch),
-        )
-        .await
-        .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
+        let mut game =
+            GreyHackInterpreter::start_at(world, user, Some(&program_path), options, provider())
+                .await
+                .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
         let interpreter = game.interpreter_mut();
         let start_result = match interpreter.compile().await {
             Ok(_) => interpreter.start().await,
@@ -291,7 +259,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         if let Err(error) = start_result {
             let location = match &error {
                 InterpreterError::Documents(error) => {
-                    SourceLocation::from_syntax_error(error, &self.state.provider(launch)).await
+                    SourceLocation::from_syntax_error(error, &provider()).await
                 }
                 _ => None,
             };
@@ -302,7 +270,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
             });
         }
 
-        let provider = self.state.provider(launch);
+        let provider = provider();
         let binary = binary::name_sources(
             binary::build(launch, &provider, BinaryTarget::Simulator).await?,
             Uri::slash_label,

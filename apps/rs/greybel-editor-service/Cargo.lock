@@ -2414,6 +2414,7 @@ dependencies = [
  "typecast-binary-layout-rs",
  "typecast-binary-rs",
  "typecast-json-rs",
+ "typecast-termbase-layout",
  "typecast-termbase-rs",
  "typedef-rs",
  "typedef-schema",
@@ -2429,13 +2430,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-termbase-layout"
+version = "0.1.0"
+dependencies = [
+ "typedef-schema",
+]
+
+[[package]]
 name = "typecast-termbase-rs"
 version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "typecast-binary-layout",
- "typecast-binary-layout-rs",
+ "syn 2.0.119",
+ "typecast-termbase-layout",
+ "typedef-rs",
+ "typedef-schema",
 ]
 
 [[package]]

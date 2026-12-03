@@ -12,13 +12,18 @@ autotests = false
 doctest = false
 
 [dependencies]
+miniz_oxide.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
 typecast-macros.workspace = true
 typecast-termbase.workspace = true
 typedef-core.workspace = true
+
+[build-dependencies]
+typedef-schema.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

@@ -1,23 +1,72 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
 using Typecast.Binary.Errors;
+using Typecast.Termbase;
 using Typecast.Termbase.Read;
 using Typecast.Termbase.Write;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
-    /// One printed terminal extension line: <c>ESC ] gb ;</c>, a schema minor, termbase values, then BEL. Commands
-    /// form a batch; a response contains one value.
+    /// One printed terminal extension line: <c>ESC ] gb ;</c>, the header, <c>|</c>, the numbers, <c>|</c>, the
+    /// strings, then BEL. The header is the schema minor, the compression and the count of commands, decimal and
+    /// separated by commas. With compression 1 the header adds a count of bytes, the numbers are empty and the
+    /// strings are the commands in the binary codec, compressed as raw DEFLATE and packed 15 bits per termbase unit.
+    /// A response line carries one response with compression 0.
     /// </summary>
     public static class CommandLine
     {
         public const ushort Minor = 0;
         public const string Prefix = "\u001b]gb;";
-        public const string Probe = "<alpha=#00>";
         public const char Suffix = '\u0007';
         public const uint Version = 1;
+
+        private const ulong NoCompression = 0;
+        private const ulong DeflateCompression = 1;
+        private const char Separator = '|';
+
+        /// <summary>
+        /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than canvases and images
+        /// may use.
+        /// </summary>
+        private const int InflatedLimit = CanvasLayer.MemoryLimit;
+
+        /// <summary>Command names by variant index, as failures and logs show them.</summary>
+        private static readonly string[] Names =
+        {
+            "hello",
+            "size",
+            "text_size",
+            "resize",
+            "maximize",
+            "restore",
+            "move",
+            "title",
+            "dock",
+            "remove_lines",
+            "replace_line",
+            "scroll_lock",
+            "palette",
+            "canvas",
+            "frame",
+            "patch",
+            "fill",
+            "image",
+            "blit",
+            "columns",
+            "spans",
+            "lines",
+            "show",
+            "destroy",
+            "begin",
+            "commit",
+            "light_table",
+            "shading",
+        };
 
         public readonly struct Result
         {
@@ -42,16 +91,29 @@ namespace GreyHackMessageHook.TerminalExtension
             return FindBody(line, 0, line.Length, out _, out _);
         }
 
+        /// <summary>
+        /// The request line of a <c>user_input</c> prompt, from <see cref="Prefix"/> to the first <see cref="Suffix"/>
+        /// after it; null for a prompt without one.
+        /// </summary>
+        public static string? FindPromptLine(string prompt)
+        {
+            int start = prompt.IndexOf(Prefix, StringComparison.Ordinal);
+            if (start < 0)
+            {
+                return null;
+            }
+            int end = prompt.IndexOf(Suffix, start);
+            return end < 0 ? null : prompt.Substring(start, end + 1 - start);
+        }
+
         public static string WriteCommands(IReadOnlyList<Command> commands)
         {
-            return CreateLine(writer =>
+            var writer = new TermbaseWriter { Minor = Minor };
+            foreach (Command command in commands)
             {
-                writer.WriteLength(commands.Count);
-                foreach (Command command in commands)
-                {
-                    command.Write(writer);
-                }
-            });
+                command.Write(writer);
+            }
+            return CreateLine(commands.Count, writer);
         }
 
         /// <summary>Null for terminal text. An encoding failure ends the batch after an error result.</summary>
@@ -67,54 +129,36 @@ namespace GreyHackMessageHook.TerminalExtension
                 return null;
             }
 
+            ulong[] header;
             TermbaseReader reader;
             try
             {
-                reader = Open(text, bodyStart, bodyEnd);
+                reader = Open(text.Substring(bodyStart, bodyEnd - bodyStart), out header);
             }
             catch (TerminalCommandException error)
             {
                 return new List<Result> { new Result(error) };
             }
 
-            int count;
-            try
+            switch (header[0])
             {
-                count = reader.ReadLength();
+                case NoCompression when header.Length == 2:
+                    return ReadTermbaseCommands(header[1], reader);
+                case DeflateCompression when header.Length == 3:
+                    return ReadDeflateCommands(header[1], header[2], reader);
+                case NoCompression:
+                case DeflateCompression:
+                    return new List<Result> { new Result(CreateHeaderLengthError(header[0])) };
+                default:
+                    return new List<Result> { new Result(CreateCompressionError(header[0])) };
             }
-            catch (DecodeException error)
-            {
-                return new List<Result> { new Result(CreateEncodingError(error)) };
-            }
-
-            var results = new List<Result>(Math.Min(count, reader.UnreadLength));
-            for (int index = 0; index < count; index++)
-            {
-                try
-                {
-                    results.Add(new Result(Command.Read(reader)));
-                }
-                catch (DecodeException error)
-                {
-                    results.Add(new Result(CreateEncodingError(error)));
-                    return results;
-                }
-            }
-
-            try
-            {
-                reader.VerifyEnd();
-            }
-            catch (DecodeException error)
-            {
-                results.Add(new Result(CreateEncodingError(error)));
-            }
-            return results;
         }
 
         public static string WriteResponse(Response response)
         {
-            return CreateLine(response.Write);
+            var writer = new TermbaseWriter { Minor = Minor };
+            response.Write(writer);
+            return CreateLine(1, writer);
         }
 
         public static Response? ReadResponse(string line)
@@ -124,7 +168,25 @@ namespace GreyHackMessageHook.TerminalExtension
                 return null;
             }
 
-            TermbaseReader reader = Open(line, bodyStart, bodyEnd);
+            TermbaseReader reader = Open(
+                line.Substring(bodyStart, bodyEnd - bodyStart),
+                out ulong[] header
+            );
+            if (header[0] != NoCompression)
+            {
+                throw CreateCompressionError(header[0]);
+            }
+            if (header.Length != 2)
+            {
+                throw CreateHeaderLengthError(header[0]);
+            }
+            ulong count = header[1];
+            if (count != 1)
+            {
+                throw new TerminalCommandException(
+                    $"a response line carries 1 response, not {count.ToString(CultureInfo.InvariantCulture)}"
+                );
+            }
             try
             {
                 Response response = Response.Read(reader);
@@ -135,107 +197,343 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 throw CreateEncodingError(error);
             }
+            catch (FieldException error)
+            {
+                throw CreateFieldError(error);
+            }
         }
 
+        /// <summary>Without the failing command, the command the error names.</summary>
         public static string DescribeFailure(
             int index,
             Command? command,
             TerminalCommandException error
         )
         {
+            string? name = command == null ? error.Command : GetName(command);
             string location =
-                command == null
+                name == null
                     ? $"terminal extension: command {index}"
-                    : $"terminal extension: command {index} ({GetName(command)})";
+                    : $"terminal extension: command {index} ({name})";
             return location + ": " + error.Message;
         }
 
         public static string GetName(Command command)
         {
+            return Names[GetIndex(command)];
+        }
+
+        /// <summary>The name of the command of variant index <paramref name="index"/>.</summary>
+        public static string? FindName(uint index)
+        {
+            return index < Names.Length ? Names[index] : null;
+        }
+
+        /// <summary>The variant index the command's line carries.</summary>
+        public static uint GetIndex(Command command)
+        {
             switch (command)
             {
                 case Command.Hello _:
-                    return "hello";
+                    return 0;
                 case Command.Size _:
-                    return "size";
+                    return 1;
                 case Command.TextSize _:
-                    return "text_size";
+                    return 2;
                 case Command.Resize _:
-                    return "resize";
+                    return 3;
                 case Command.Maximize _:
-                    return "maximize";
+                    return 4;
                 case Command.Restore _:
-                    return "restore";
+                    return 5;
                 case Command.Move _:
-                    return "move";
+                    return 6;
                 case Command.Title _:
-                    return "title";
+                    return 7;
                 case Command.Dock _:
-                    return "dock";
+                    return 8;
                 case Command.RemoveLines _:
-                    return "remove_lines";
+                    return 9;
                 case Command.ReplaceLine _:
-                    return "replace_line";
+                    return 10;
                 case Command.ScrollLock _:
-                    return "scroll_lock";
+                    return 11;
                 case Command.Palette _:
-                    return "palette";
+                    return 12;
                 case Command.Canvas _:
-                    return "canvas";
+                    return 13;
                 case Command.Frame _:
-                    return "frame";
+                    return 14;
                 case Command.Patch _:
-                    return "patch";
+                    return 15;
                 case Command.Fill _:
-                    return "fill";
+                    return 16;
                 case Command.Image _:
-                    return "image";
+                    return 17;
                 case Command.Blit _:
-                    return "blit";
+                    return 18;
                 case Command.ColumnBatch _:
-                    return "columns";
+                    return 19;
                 case Command.SpanBatch _:
-                    return "spans";
+                    return 20;
                 case Command.LineBatch _:
-                    return "lines";
-                case Command.Present _:
-                    return "present";
+                    return 21;
+                case Command.Show _:
+                    return 22;
                 case Command.Destroy _:
-                    return "destroy";
+                    return 23;
+                case Command.Begin _:
+                    return 24;
+                case Command.Commit _:
+                    return 25;
+                case Command.LightTable _:
+                    return 26;
+                case Command.Shading _:
+                    return 27;
                 default:
                     throw new ArgumentException("unknown command", nameof(command));
             }
         }
 
-        private static string CreateLine(Action<TermbaseWriter> write)
+        private static List<Result> ReadTermbaseCommands(ulong count, TermbaseReader reader)
         {
-            var writer = new TermbaseWriter();
-            writer.Minor = Minor;
-            writer.WriteVaruint(Minor);
-            write(writer);
-            return Prefix + writer + Suffix;
-        }
+            var results = new List<Result>((int)Math.Min(count, (ulong)reader.UnreadValues));
+            for (ulong index = 0; index < count; index++)
+            {
+                try
+                {
+                    results.Add(new Result(Command.Read(reader)));
+                }
+                catch (DecodeException error)
+                {
+                    results.Add(new Result(CreateEncodingError(error)));
+                    return results;
+                }
+                catch (FieldException error)
+                {
+                    results.Add(new Result(CreateFieldError(error)));
+                    return results;
+                }
+            }
 
-        private static TermbaseReader Open(string text, int start, int end)
-        {
-            var reader = new TermbaseReader(text, start, end);
-            ulong minor;
             try
             {
-                minor = reader.ReadVaruint();
+                reader.VerifyEnd();
+            }
+            catch (FieldException error)
+            {
+                results.Add(new Result(CreateFieldError(error)));
+            }
+            return results;
+        }
+
+        private static List<Result> ReadDeflateCommands(
+            ulong count,
+            ulong byteCount,
+            TermbaseReader termbase
+        )
+        {
+            if (termbase.UnreadValues > 0)
+            {
+                return new List<Result>
+                {
+                    new Result(
+                        new TerminalCommandException(
+                            "a compressed batch has no numbers after its header"
+                        )
+                    ),
+                };
+            }
+
+            byte[] deflateStream;
+            try
+            {
+                deflateStream = termbase.ReadPackedBytes((int)Math.Min(byteCount, int.MaxValue));
+                termbase.VerifyEnd();
             }
             catch (DecodeException error)
             {
-                throw CreateEncodingError(error);
+                return new List<Result> { new Result(CreateEncodingError(error)) };
             }
-            if (minor > Minor)
+            catch (FieldException error)
             {
-                throw new TerminalCommandException(
-                    $"the line is written with terminal-extension 1.{minor}; this terminal reads up to 1.{Minor}"
+                return new List<Result> { new Result(CreateFieldError(error)) };
+            }
+
+            byte[] bytes;
+            try
+            {
+                bytes = Inflate(deflateStream);
+            }
+            catch (TerminalCommandException error)
+            {
+                return new List<Result> { new Result(error) };
+            }
+
+            var reader = new Typecast.Binary.Read.BinaryReader(bytes) { Minor = termbase.Minor };
+            var results = new List<Result>();
+            try
+            {
+                int batchCount = reader.ReadLength();
+                if ((ulong)batchCount != count)
+                {
+                    return new List<Result>
+                    {
+                        new Result(
+                            new TerminalCommandException(
+                                $"the header names {count.ToString(CultureInfo.InvariantCulture)} commands; the compressed batch has {batchCount.ToString(CultureInfo.InvariantCulture)}"
+                            )
+                        ),
+                    };
+                }
+                for (int index = 0; index < batchCount; index++)
+                {
+                    results.Add(new Result(Command.Read(reader)));
+                }
+                reader.VerifyEnd();
+            }
+            catch (DecodeException error)
+            {
+                results.Add(
+                    new Result(
+                        new TerminalCommandException(
+                            "the compressed batch isn't valid binary data: " + error.Message
+                        )
+                    )
                 );
             }
-            reader.Minor = (ushort)minor;
-            return reader;
+            return results;
+        }
+
+        private static byte[] Inflate(byte[] deflateStream)
+        {
+            using var output = new MemoryStream();
+            try
+            {
+                using var deflate = new DeflateStream(
+                    new MemoryStream(deflateStream),
+                    CompressionMode.Decompress
+                );
+                var buffer = new byte[81920];
+                int read;
+                while ((read = deflate.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (output.Length + read > InflatedLimit)
+                    {
+                        throw new TerminalCommandException(
+                            $"the compressed batch inflates to more than {InflatedLimit} bytes"
+                        );
+                    }
+                    output.Write(buffer, 0, read);
+                }
+            }
+            catch (InvalidDataException)
+            {
+                throw new TerminalCommandException("the compressed batch isn't valid DEFLATE data");
+            }
+            return output.ToArray();
+        }
+
+        private static string CreateLine(int count, TermbaseWriter writer)
+        {
+            return Prefix
+                + Minor.ToString(CultureInfo.InvariantCulture)
+                + ","
+                + NoCompression.ToString(CultureInfo.InvariantCulture)
+                + ","
+                + count.ToString(CultureInfo.InvariantCulture)
+                + Separator
+                + writer.Values
+                + Separator
+                + writer.Buffer
+                + Suffix;
+        }
+
+        /// <summary>
+        /// A reader of the numbers and strings of <paramref name="body"/>; <paramref name="header"/> is the
+        /// compression and the counts after the minor.
+        /// </summary>
+        private static TermbaseReader Open(string body, out ulong[] header)
+        {
+            int valuesStart = body.IndexOf(Separator);
+            int bufferStart = valuesStart < 0 ? -1 : body.IndexOf(Separator, valuesStart + 1);
+            if (bufferStart < 0)
+            {
+                throw new TerminalCommandException(
+                    "the line isn't a header, numbers and strings separated by `|`"
+                );
+            }
+
+            string headerText = body.Substring(0, valuesStart);
+            string[] texts = headerText.Split(',');
+            var parts = new ulong[texts.Length];
+            for (int index = 0; index < texts.Length; index++)
+            {
+                if (
+                    texts[index].Length == 0
+                    || texts[index][0] < '0'
+                    || texts[index][0] > '9'
+                    || !ulong.TryParse(
+                        texts[index],
+                        NumberStyles.None,
+                        CultureInfo.InvariantCulture,
+                        out parts[index]
+                    )
+                )
+                {
+                    throw CreateHeaderError(headerText);
+                }
+            }
+            if (parts.Length != 3 && parts.Length != 4)
+            {
+                throw CreateHeaderError(headerText);
+            }
+            if (parts[0] > Minor)
+            {
+                throw new TerminalCommandException(
+                    $"the line is written with terminal-extension 1.{parts[0]}; this terminal reads up to 1.{Minor}"
+                );
+            }
+
+            ulong minor = parts[0];
+            header = new ulong[parts.Length - 1];
+            Array.Copy(parts, 1, header, 0, header.Length);
+            return new TermbaseReader(
+                body.Substring(valuesStart + 1, bufferStart - valuesStart - 1),
+                body.Substring(bufferStart + 1)
+            )
+            {
+                Minor = (ushort)minor,
+            };
+        }
+
+        private static TerminalCommandException CreateHeaderError(string header)
+        {
+            return new TerminalCommandException(
+                $"the header \"{header}\" isn't the minor, the compression and a count"
+            );
+        }
+
+        private static TerminalCommandException CreateHeaderLengthError(ulong compression)
+        {
+            return new TerminalCommandException(
+                $"a header with compression {compression.ToString(CultureInfo.InvariantCulture)} has {(compression == NoCompression ? 3 : 4)} numbers"
+            );
+        }
+
+        private static TerminalCommandException CreateCompressionError(ulong compression)
+        {
+            return new TerminalCommandException(
+                $"compression {compression} isn't 0 (none) or 1 (DEFLATE)"
+            );
+        }
+
+        private static TerminalCommandException CreateFieldError(FieldException error)
+        {
+            return new TerminalCommandException(
+                error.Message,
+                error.Variant == null ? null : FindName(error.Variant.Value)
+            );
         }
 
         private static TerminalCommandException CreateEncodingError(DecodeException error)
@@ -255,13 +553,6 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             bodyStart = 0;
             bodyEnd = 0;
-            if (
-                end - start >= Probe.Length
-                && string.CompareOrdinal(text, start, Probe, 0, Probe.Length) == 0
-            )
-            {
-                start += Probe.Length;
-            }
             if (
                 end - start < Prefix.Length + 1
                 || text[end - 1] != Suffix

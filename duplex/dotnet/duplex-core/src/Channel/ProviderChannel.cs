@@ -70,7 +70,7 @@ public abstract class ProviderChannel
         if (protocol.Core.Major != CoreVersion.Major || protocol.Core.Minor > CoreVersion.Minor)
         {
             throw new ArgumentException(
-                $"\"{protocol.Channel}\" builds on the core {protocol.Core}, which this core doesn't speak"
+                $"\"{protocol.Channel}\" builds on the core {protocol.Core}, which this duplex-core doesn't support"
             );
         }
         this.transport = transport;

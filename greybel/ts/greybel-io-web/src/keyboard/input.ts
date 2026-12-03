@@ -1,5 +1,5 @@
 import { PageRouter } from '../page.generated.js';
-import { Key, KeyPollResult } from '../protocol.generated.js';
+import { Key, type KeyPollResult } from '../protocol.generated.js';
 import { KeyMap } from './key-map.js';
 import { KeyPoll } from './key-poll.js';
 
@@ -49,7 +49,7 @@ export class KeyboardInput extends PageRouter {
       this.#target.addEventListener('keyup', this.#onPollKeyUp);
     }
 
-    return new KeyPollResult({ key: this.#keyPoll.poll() });
+    return this.#keyPoll.createResult();
   }
 
   #readUntil<T>(consumeKey: (key: Key) => T | undefined): Promise<T> {

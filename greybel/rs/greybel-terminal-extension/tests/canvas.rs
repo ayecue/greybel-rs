@@ -1,7 +1,7 @@
 use greybel_terminal_extension::{Area, CanvasLayer, Command, DockSide, TerminalSize};
 use serde_json::json;
 
-use crate::support::canvas::trace_reference_line;
+use crate::support::canvas::{step_reference_column, trace_reference_line};
 use crate::support::{CanvasFixture, create_command, create_commands};
 
 #[test]
@@ -67,7 +67,7 @@ fn should_dock_the_region_and_reserve_a_text_line() {
         {"Palette": {"colors": [0xffff_ffff_u32]}},
         {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 256, "height": 512}, "scale": 512}},
         {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 256, "height": 512}, "color": 0}},
-        {"Present": {"canvas": 1}},
+        {"Show": {"canvas": 1}},
         {"Dock": {"side": "Bottom"}},
     ])) {
         layer.apply(&command).expect("a drawing command");
@@ -106,7 +106,7 @@ fn should_draw_the_shared_canvas_fixtures() {
 }
 
 #[test]
-fn should_match_naive_line_reference_fixtures() {
+fn should_match_naive_line_and_column_reference_fixtures() {
     for fixture in CanvasFixture::read_all()
         .into_iter()
         .filter(|fixture| fixture.naive_reference)
@@ -114,10 +114,45 @@ fn should_match_naive_line_reference_fixtures() {
         let mut layer = CanvasLayer::default();
         let mut reference = CanvasLayer::default();
 
+        let mut image_heights = std::collections::BTreeMap::new();
+
         for command in fixture.commands {
             layer.apply(&command).expect("a drawing command");
 
-            if let Command::LineBatch { canvas, lines } = command {
+            if let Command::Image { image, height, .. } = command {
+                image_heights.insert(image, height);
+            }
+
+            if let Command::ColumnBatch {
+                canvas,
+                image,
+                columns,
+            } = command
+            {
+                for column in columns {
+                    for (y, source_y) in step_reference_column(column, image_heights[&image]) {
+                        reference
+                            .apply(&Command::Blit {
+                                canvas,
+                                image,
+                                target: Area {
+                                    x: column.x,
+                                    y,
+                                    width: 1,
+                                    height: 1,
+                                },
+                                source: Area {
+                                    x: i32::try_from(column.source_x).expect("a small column"),
+                                    y: source_y,
+                                    width: 1,
+                                    height: 1,
+                                },
+                                shade: column.shade,
+                            })
+                            .expect("a reference pixel");
+                    }
+                }
+            } else if let Command::LineBatch { canvas, lines } = command {
                 for line in lines {
                     for (x, y) in trace_reference_line(line) {
                         reference
@@ -175,7 +210,7 @@ fn should_compose_scaled_placements_over_an_image() {
         {"Palette": {"colors": [0xff00_00ff_u32, 0x0000_0000_u32]}},
         {"Canvas": {"canvas": 1, "area": {"x": 1, "y": 1, "width": 2, "height": 1}, "scale": 512}},
         {"Frame": {"canvas": 1, "pixels": [0, 1]}},
-        {"Present": {"canvas": 1}},
+        {"Show": {"canvas": 1}},
     ])) {
         layer.apply(&command).expect("a drawn command");
     }
@@ -200,7 +235,7 @@ fn should_clip_the_region_away_from_the_text_area() {
         {"Palette": {"colors": [0x0000_ffff_u32, 0xff00_00ff_u32]}},
         {"Canvas": {"canvas": 1, "area": {"x": 0, "y": -1, "width": 1, "height": 2}, "scale": 256}},
         {"Frame": {"canvas": 1, "pixels": [0, 1]}},
-        {"Present": {"canvas": 1}},
+        {"Show": {"canvas": 1}},
         {"Dock": {"side": "Bottom"}},
     ])) {
         layer.apply(&command).expect("a drawing command");
@@ -215,14 +250,14 @@ fn should_clip_the_region_away_from_the_text_area() {
 }
 
 #[test]
-fn should_change_canvas_version_on_present_and_recreate() {
+fn should_change_canvas_version_on_show_and_recreate() {
     let mut layer = CanvasLayer::default();
 
     for command in create_commands(&json!([
         {"Palette": {"colors": [0xff00_00ff_u32]}},
         {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}},
         {"Frame": {"canvas": 1, "pixels": [0]}},
-        {"Present": {"canvas": 1}},
+        {"Show": {"canvas": 1}},
     ])) {
         layer.apply(&command).expect("a drawn command");
     }
@@ -231,8 +266,8 @@ fn should_change_canvas_version_on_present_and_recreate() {
 
     assert_eq!(layer.scene().placements[0].version, first);
     layer
-        .apply(&create_command(&json!({"Present": {"canvas": 1}})))
-        .expect("a present");
+        .apply(&create_command(&json!({"Show": {"canvas": 1}})))
+        .expect("a show");
     assert_ne!(layer.scene().placements[0].version, first);
 
     let previous = layer.scene().placements[0].version;
@@ -241,8 +276,8 @@ fn should_change_canvas_version_on_present_and_recreate() {
         .apply(&create_command(&json!({"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}})))
         .expect("a new canvas");
     layer
-        .apply(&create_command(&json!({"Present": {"canvas": 1}})))
-        .expect("a present");
+        .apply(&create_command(&json!({"Show": {"canvas": 1}})))
+        .expect("a show");
     assert_ne!(layer.scene().placements[0].version, previous);
 }
 
@@ -250,9 +285,15 @@ fn should_change_canvas_version_on_present_and_recreate() {
 fn should_refuse_canvas_entries_beyond_the_memory_limit() {
     let mut layer = CanvasLayer::default();
 
-    layer
-        .apply(&create_command(&json!({"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 4096, "height": 512}, "scale": 256}})))
-        .expect("16 MiB of buffers");
+    for command in create_commands(&json!([
+        {"Palette": {"colors": [0xff00_00ff_u32]}},
+        {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 4096, "height": 585}, "scale": 256}},
+        {"Image": {"image": 1, "width": 64, "height": 32, "pixels": vec![0; 2048]}},
+    ])) {
+        layer.apply(&command).expect("16 MiB of buffers");
+    }
+
+    assert_eq!(layer.memory(), CanvasLayer::MEMORY_LIMIT);
 
     let error = layer
         .apply(&create_command(&json!({"Canvas": {"canvas": 2, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}})))
@@ -265,16 +306,71 @@ fn should_refuse_canvas_entries_beyond_the_memory_limit() {
 }
 
 #[test]
-fn should_count_eight_bytes_per_canvas_pixel_and_four_per_image_pixel() {
+fn should_count_seven_bytes_per_canvas_pixel_and_two_per_image_pixel_and_table_entry() {
     let mut layer = CanvasLayer::default();
 
     for command in create_commands(&json!([
         {"Palette": {"colors": [0xff00_00ff_u32]}},
         {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 3, "height": 2}, "scale": 256}},
         {"Image": {"image": 1, "width": 2, "height": 2, "pixels": [0, 0, 0, 0]}},
+        {"LightTable": {"table": 1, "levels": 2, "entries": [0, 0, 0]}},
     ])) {
         layer.apply(&command).expect("a drawing command");
     }
 
-    assert_eq!(layer.memory(), 3 * 2 * 8 + 2 * 2 * 4);
+    assert_eq!(layer.memory(), 3 * 2 * 7 + 2 * 2 * 2 + 3 * 2);
+}
+
+#[test]
+fn should_rewrite_only_a_front_buffer_that_no_scene_shares() {
+    let mut layer = CanvasLayer::default();
+    let fill = |color: u16| Command::Fill {
+        canvas: 1,
+        area: Area {
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        },
+        color,
+    };
+
+    for command in [
+        Command::Palette {
+            colors: vec![0xff00_00ff, 0x00ff_00ff],
+        },
+        Command::Canvas {
+            canvas: 1,
+            area: Area {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+            scale: 256,
+        },
+        fill(0),
+        Command::Show { canvas: 1 },
+    ] {
+        layer.apply(&command).expect("a drawing command");
+    }
+
+    let shared = layer.scene().placements[0].pixels.clone();
+    let shared_colors = shared.to_vec();
+
+    for command in [fill(1), Command::Show { canvas: 1 }] {
+        layer.apply(&command).expect("a drawing command");
+    }
+
+    let first = layer.scene().placements[0].pixels.as_ptr();
+
+    for command in [fill(0), Command::Show { canvas: 1 }] {
+        layer.apply(&command).expect("a drawing command");
+    }
+
+    let second = layer.scene().placements[0].pixels.clone();
+
+    assert_eq!(shared.to_vec(), shared_colors);
+    assert_eq!(second.as_ptr(), first);
+    assert_eq!(second.to_vec(), shared_colors);
 }

@@ -4,11 +4,21 @@ import { BinaryReader, BinaryWriter } from "typecast-binary";
 import { type Tag, BODY, type FieldMetadata, type MemberMetadata } from "typedef-core";
 export enum DeployStage {
   Upload = 0,
+  /** The message hook opens the terminal and starts the deploy script. */
   Allocation = 1,
   PreScript = 2,
   FileCreation = 3,
   PostScript = 4,
-  Cleanup = 5
+  Cleanup = 5,
+  /** The assets were compared with the files in the game. */
+  Checked = 6,
+  /** An asset the project no longer has was deleted from the game. */
+  Deleted = 7,
+  Written = 8,
+  Compiling = 9,
+  Compiled = 10,
+  Failed = 11,
+  Finished = 12
 }
 export namespace DeployStage {
   export function write(writer: BinaryWriter, value: DeployStage): void {
@@ -16,7 +26,7 @@ export namespace DeployStage {
   }
   export function read(reader: BinaryReader): DeployStage {
     const value = reader.readU32();
-    if (value >= 6) {
+    if (value >= 13) {
       throw new RangeError(`no member ${value} of \`DeployStage\``);
     }
     return value;
@@ -31,6 +41,7 @@ export namespace DeployStage {
     {
       name: "Allocation",
       value: 1,
+      docs: "The message hook opens the terminal and starts the deploy script.",
       tags: []
     },
     {
@@ -52,8 +63,119 @@ export namespace DeployStage {
       name: "Cleanup",
       value: 5,
       tags: []
+    },
+    {
+      name: "Checked",
+      value: 6,
+      docs: "The assets were compared with the files in the game.",
+      tags: []
+    },
+    {
+      name: "Deleted",
+      value: 7,
+      docs: "An asset the project no longer has was deleted from the game.",
+      tags: []
+    },
+    {
+      name: "Written",
+      value: 8,
+      tags: []
+    },
+    {
+      name: "Compiling",
+      value: 9,
+      tags: []
+    },
+    {
+      name: "Compiled",
+      value: 10,
+      tags: []
+    },
+    {
+      name: "Failed",
+      value: 11,
+      tags: []
+    },
+    {
+      name: "Finished",
+      value: 12,
+      tags: []
     }
   ];
+}
+/** What a deploy into Grey Hack did. */
+export class DeployReport {
+  static readonly docs: string = "What a deploy into Grey Hack did.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "written",
+      property: "written",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "unchanged",
+      property: "unchanged",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "deleted",
+      property: "deleted",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "compiled",
+      property: "compiled",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: DeployReport.Fields;
+  constructor(body: DeployReport.Fields) {
+    this[BODY] = body;
+  }
+  get written(): number {
+    return this[BODY].written;
+  }
+  get unchanged(): number {
+    return this[BODY].unchanged;
+  }
+  get deleted(): number {
+    return this[BODY].deleted;
+  }
+  get compiled(): number {
+    return this[BODY].compiled;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.written);
+    writer.writeU32(body.unchanged);
+    writer.writeU32(body.deleted);
+    writer.writeU32(body.compiled);
+  }
+  static read(reader: BinaryReader): DeployReport {
+    const fieldWritten = reader.readU32();
+    const fieldUnchanged = reader.readU32();
+    const fieldDeleted = reader.readU32();
+    const fieldCompiled = reader.readU32();
+    return new DeployReport({
+      written: fieldWritten,
+      unchanged: fieldUnchanged,
+      deleted: fieldDeleted,
+      compiled: fieldCompiled
+    });
+  }
+}
+export namespace DeployReport {
+  export interface Fields {
+    written: number;
+    unchanged: number;
+    deleted: number;
+    compiled: number;
+  }
 }
 export class TranspileSettings {
   static readonly tags: ReadonlyArray<Tag> = [];
@@ -522,7 +644,30 @@ export class BuildResult {
           resolve: () => BuiltFile
         }
       },
-      docs: "Assets with their paths in the output folder.",
+      docs: "Assets with their paths in the output folder, `pack` upload files included.",
+      tags: []
+    },
+    {
+      name: "generated",
+      property: "generated",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => BuiltFile
+        }
+      },
+      docs: "Project files the build generated, `pack` modules, with project-relative paths; the caller writes them into the\nproject.",
+      tags: []
+    },
+    {
+      name: "deploy",
+      property: "deploy",
+      type: {
+        kind: "struct",
+        resolve: () => DeployReport
+      },
+      docs: "What the deploy into Grey Hack did, for a build with `deploy_port`.",
       tags: []
     }
   ];
@@ -551,9 +696,20 @@ export class BuildResult {
   get splitParts(): number | undefined {
     return this[BODY].splitParts;
   }
-  /** Assets with their paths in the output folder. */
+  /** Assets with their paths in the output folder, `pack` upload files included. */
   get assets(): BuiltFile[] | undefined {
     return this[BODY].assets;
+  }
+  /**
+  * Project files the build generated, `pack` modules, with project-relative paths; the caller writes them into the
+  * project.
+  */
+  get generated(): BuiltFile[] | undefined {
+    return this[BODY].generated;
+  }
+  /** What the deploy into Grey Hack did, for a build with `deploy_port`. */
+  get deploy(): DeployReport | undefined {
+    return this[BODY].deploy;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -569,7 +725,7 @@ export class BuildResult {
       item3.write(writer);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0) | (body.splitParts !== undefined ? 4 : 0) | (body.assets !== undefined ? 8 : 0));
+      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0) | (body.splitParts !== undefined ? 4 : 0) | (body.assets !== undefined ? 8 : 0) | (body.generated !== undefined ? 16 : 0) | (body.deploy !== undefined ? 32 : 0));
       if (body.sourceMapIndex !== undefined) {
         body.sourceMapIndex.write(writer);
       }
@@ -590,6 +746,16 @@ export class BuildResult {
           item7.write(writer);
         }
       }
+      if (body.generated !== undefined) {
+        const items8 = body.generated;
+        writer.writeLength(items8.length);
+        for (const item9 of items8) {
+          item9.write(writer);
+        }
+      }
+      if (body.deploy !== undefined) {
+        body.deploy.write(writer);
+      }
     }
   }
   static read(reader: BinaryReader): BuildResult {
@@ -606,8 +772,10 @@ export class BuildResult {
     let fieldOversizedFiles: string[] | undefined = undefined;
     let fieldSplitParts: number | undefined = undefined;
     let fieldAssets: BuiltFile[] | undefined = undefined;
+    let fieldGenerated: BuiltFile[] | undefined = undefined;
+    let fieldDeploy: DeployReport | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags2 = reader.readFlags(15);
+      const flags2 = reader.readFlags(63);
       const value3 = (flags2 & 1) !== 0 ? BuiltFile.read(reader) : undefined;
       fieldSourceMapIndex = value3;
       let value4: string[] | undefined = undefined;
@@ -630,6 +798,17 @@ export class BuildResult {
         value8 = value9;
       }
       fieldAssets = value8;
+      let value11: BuiltFile[] | undefined = undefined;
+      if ((flags2 & 16) !== 0) {
+        const value12: BuiltFile[] = [];
+        for (let count13 = reader.readLength(); count13 > 0; count13--) {
+          value12.push(BuiltFile.read(reader));
+        }
+        value11 = value12;
+      }
+      fieldGenerated = value11;
+      const value14 = (flags2 & 32) !== 0 ? DeployReport.read(reader) : undefined;
+      fieldDeploy = value14;
     }
     return new BuildResult({
       root: fieldRoot,
@@ -638,7 +817,9 @@ export class BuildResult {
       sourceMapIndex: fieldSourceMapIndex,
       oversizedFiles: fieldOversizedFiles,
       splitParts: fieldSplitParts,
-      assets: fieldAssets
+      assets: fieldAssets,
+      generated: fieldGenerated,
+      deploy: fieldDeploy
     });
   }
 }
@@ -651,6 +832,230 @@ export namespace BuildResult {
     oversizedFiles?: string[];
     splitParts?: number;
     assets?: BuiltFile[];
+    generated?: BuiltFile[];
+    deploy?: DeployReport;
+  }
+}
+export class PackSettings {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "ingame_folder",
+    property: "ingameFolder",
+    type: { kind: "string" },
+    docs: "Absolute in-game folder of the upload files, the assets' folder.",
+    tags: []
+  }, {
+    name: "entries",
+    property: "entries",
+    type: {
+      kind: "list",
+      item: {
+        kind: "struct",
+        resolve: () => PackEntry
+      }
+    },
+    tags: []
+  }];
+  protected readonly [BODY]: PackSettings.Fields;
+  constructor(body: PackSettings.Fields) {
+    this[BODY] = body;
+  }
+  /** Absolute in-game folder of the upload files, the assets' folder. */
+  get ingameFolder(): string {
+    return this[BODY].ingameFolder;
+  }
+  get entries(): PackEntry[] {
+    return this[BODY].entries;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.ingameFolder);
+    const items0 = body.entries;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): PackSettings {
+    const fieldIngameFolder = reader.readString();
+    const fieldEntries: PackEntry[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldEntries.push(PackEntry.read(reader));
+    }
+    return new PackSettings({
+      ingameFolder: fieldIngameFolder,
+      entries: fieldEntries
+    });
+  }
+}
+export namespace PackSettings {
+  export interface Fields {
+    ingameFolder: string;
+    entries: PackEntry[];
+  }
+}
+/**
+* PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
+* at most 160,000 characters.
+*/
+export class PackEntry {
+  static readonly docs: string = "PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of\nat most 160,000 characters.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the build's root folder; image ids follow the sorted paths.",
+      tags: []
+    },
+    {
+      name: "palette",
+      property: "palette",
+      type: { kind: "string" },
+      docs: "Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.",
+      tags: []
+    },
+    {
+      name: "output",
+      property: "output",
+      type: { kind: "string" },
+      docs: "The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.",
+      tags: []
+    },
+    {
+      name: "module",
+      property: "module",
+      type: { kind: "string" },
+      docs: "GreyScript file relative to the root folder that lists the upload files and the image ids.",
+      tags: []
+    },
+    {
+      name: "first_image",
+      property: "firstImage",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "light_tables",
+      property: "lightTables",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows\nor PNG images as wide as the palette; light table ids follow the sorted paths.",
+      tags: []
+    },
+    {
+      name: "first_light_table",
+      property: "firstLightTable",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "level",
+      property: "level",
+      type: { kind: "number" },
+      docs: "DEFLATE level, 0 (stored) to 9.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: PackEntry.Fields;
+  constructor(body: PackEntry.Fields) {
+    this[BODY] = body;
+  }
+  /** Glob patterns relative to the build's root folder; image ids follow the sorted paths. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  /** Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks. */
+  get palette(): string {
+    return this[BODY].palette;
+  }
+  /** The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`. */
+  get output(): string {
+    return this[BODY].output;
+  }
+  /** GreyScript file relative to the root folder that lists the upload files and the image ids. */
+  get module(): string {
+    return this[BODY].module;
+  }
+  get firstImage(): number {
+    return this[BODY].firstImage;
+  }
+  /**
+  * Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
+  * or PNG images as wide as the palette; light table ids follow the sorted paths.
+  */
+  get lightTables(): string[] {
+    return this[BODY].lightTables;
+  }
+  get firstLightTable(): number {
+    return this[BODY].firstLightTable;
+  }
+  /** DEFLATE level, 0 (stored) to 9. */
+  get level(): number {
+    return this[BODY].level;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.files;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      writer.writeString(item1);
+    }
+    writer.writeString(body.palette);
+    writer.writeString(body.output);
+    writer.writeString(body.module);
+    writer.writeU32(body.firstImage);
+    const items2 = body.lightTables;
+    writer.writeLength(items2.length);
+    for (const item3 of items2) {
+      writer.writeString(item3);
+    }
+    writer.writeU32(body.firstLightTable);
+    writer.writeU8(body.level);
+  }
+  static read(reader: BinaryReader): PackEntry {
+    const fieldFiles: string[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFiles.push(reader.readString());
+    }
+    const fieldPalette = reader.readString();
+    const fieldOutput = reader.readString();
+    const fieldModule = reader.readString();
+    const fieldFirstImage = reader.readU32();
+    const fieldLightTables: string[] = [];
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+      fieldLightTables.push(reader.readString());
+    }
+    const fieldFirstLightTable = reader.readU32();
+    const fieldLevel = reader.readU8();
+    return new PackEntry({
+      files: fieldFiles,
+      palette: fieldPalette,
+      output: fieldOutput,
+      module: fieldModule,
+      firstImage: fieldFirstImage,
+      lightTables: fieldLightTables,
+      firstLightTable: fieldFirstLightTable,
+      level: fieldLevel
+    });
+  }
+}
+export namespace PackEntry {
+  export interface Fields {
+    files: string[];
+    palette: string;
+    output: string;
+    module: string;
+    firstImage: number;
+    lightTables: string[];
+    firstLightTable: number;
+    level: number;
   }
 }
 export class AssetSettings {
@@ -681,6 +1086,13 @@ export class AssetSettings {
       type: { kind: "string" },
       docs: "Absolute in-game folder; each asset retains its path relative to the root folder within it.",
       tags: []
+    },
+    {
+      name: "bundle_module",
+      property: "bundleModule",
+      type: { kind: "string" },
+      docs: "Project-relative module of `build.assets.bundle`: the assets go into the game joined into bundle files, and the\nbuild reads the module from `generated` of the result.",
+      tags: []
     }
   ];
   protected readonly [BODY]: AssetSettings.Fields;
@@ -698,8 +1110,16 @@ export class AssetSettings {
   get ingameFolder(): string {
     return this[BODY].ingameFolder;
   }
+  /**
+  * Project-relative module of `build.assets.bundle`: the assets go into the game joined into bundle files, and the
+  * build reads the module from `generated` of the result.
+  */
+  get bundleModule(): string | undefined {
+    return this[BODY].bundleModule;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte(body.bundleModule !== undefined ? 1 : 0);
     const items0 = body.files;
     writer.writeLength(items0.length);
     for (const item1 of items0) {
@@ -711,21 +1131,27 @@ export class AssetSettings {
       writer.writeString(item3);
     }
     writer.writeString(body.ingameFolder);
+    if (body.bundleModule !== undefined) {
+      writer.writeString(body.bundleModule);
+    }
   }
   static read(reader: BinaryReader): AssetSettings {
+    const flags0 = reader.readFlags(1);
     const fieldFiles: string[] = [];
-    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
       fieldFiles.push(reader.readString());
     }
     const fieldExclude: string[] = [];
-    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+    for (let count2 = reader.readLength(); count2 > 0; count2--) {
       fieldExclude.push(reader.readString());
     }
     const fieldIngameFolder = reader.readString();
+    const fieldBundleModule = (flags0 & 1) !== 0 ? reader.readString() : undefined;
     return new AssetSettings({
       files: fieldFiles,
       exclude: fieldExclude,
-      ingameFolder: fieldIngameFolder
+      ingameFolder: fieldIngameFolder,
+      bundleModule: fieldBundleModule
     });
   }
 }
@@ -734,6 +1160,7 @@ export namespace AssetSettings {
     files: string[];
     exclude: string[];
     ingameFolder: string;
+    bundleModule?: string;
   }
 }
 export class BuiltFile {
@@ -1143,6 +1570,16 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       },
       docs: "Project files copied unchanged into the game, the output folder and the installer.",
       tags: []
+    },
+    {
+      name: "pack",
+      property: "pack",
+      type: {
+        kind: "struct",
+        resolve: () => PackSettings
+      },
+      docs: "Images packed into upload files that go with the assets; the build reads their modules from `generated`\nof the result instead of the project's copies.",
+      tags: []
     }
   ];
   get entries(): string[] {
@@ -1185,6 +1622,13 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
   get assets(): AssetSettings | undefined {
     return this[BODY].assets;
   }
+  /**
+  * Images packed into upload files that go with the assets; the build reads their modules from `generated`
+  * of the result instead of the project's copies.
+  */
+  get pack(): PackSettings | undefined {
+    return this[BODY].pack;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.outputName !== undefined ? 2 : 0) | (body.autoCompile !== undefined ? 4 : 0) | (body.installerLength !== undefined ? 8 : 0) | (body.deployPort !== undefined ? 16 : 0));
@@ -1216,12 +1660,15 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       writer.writeU16(body.deployPort);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.split !== undefined ? 1 : 0) | (body.assets !== undefined ? 2 : 0));
+      writer.writeByte((body.split !== undefined ? 1 : 0) | (body.assets !== undefined ? 2 : 0) | (body.pack !== undefined ? 4 : 0));
       if (body.split !== undefined) {
         body.split.write(writer);
       }
       if (body.assets !== undefined) {
         body.assets.write(writer);
+      }
+      if (body.pack !== undefined) {
+        body.pack.write(writer);
       }
     }
   }
@@ -1244,12 +1691,15 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
     const fieldDeployPort = (flags0 & 16) !== 0 ? reader.readU16() : undefined;
     let fieldSplit: SplitSettings | undefined = undefined;
     let fieldAssets: AssetSettings | undefined = undefined;
+    let fieldPack: PackSettings | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags3 = reader.readFlags(3);
+      const flags3 = reader.readFlags(7);
       const value4 = (flags3 & 1) !== 0 ? SplitSettings.read(reader) : undefined;
       fieldSplit = value4;
       const value5 = (flags3 & 2) !== 0 ? AssetSettings.read(reader) : undefined;
       fieldAssets = value5;
+      const value6 = (flags3 & 4) !== 0 ? PackSettings.read(reader) : undefined;
+      fieldPack = value6;
     }
     return new Build({
       entries: fieldEntries,
@@ -1262,7 +1712,8 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       installerLength: fieldInstallerLength,
       deployPort: fieldDeployPort,
       split: fieldSplit,
-      assets: fieldAssets
+      assets: fieldAssets,
+      pack: fieldPack
     });
   }
   static override readonly hasResponse = true;
@@ -1294,6 +1745,7 @@ export namespace Build {
     deployPort?: number;
     split?: SplitSettings;
     assets?: AssetSettings;
+    pack?: PackSettings;
   }
 }
 export class Import extends Message<BuildsPeer.Editor, Import.Fields, ValueResponse<number, BuildFailure>> {
@@ -1557,6 +2009,7 @@ export namespace HookVersionNotice {
     targetVersion: string;
   }
 }
+/** A step of a deploy into Grey Hack, as the deploy script reports it. */
 export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.Fields> {
   static readonly id = 1;
   static readonly since = 1;
@@ -1565,6 +2018,7 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
     super(body);
   }
   static override readonly limit = 16777216;
+  static override readonly docs: string = "A step of a deploy into Grey Hack, as the deploy script reports it.";
   static override readonly tags: ReadonlyArray<Tag> = [];
   static override readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -1580,56 +2034,95 @@ export class DeployProgress extends Message<BuildsPeer.Builder, DeployProgress.F
       name: "count",
       property: "count",
       type: { kind: "number" },
+      docs: "`Written`: the files written so far; `Checked`: the unchanged assets.",
       tags: []
     },
     {
       name: "total",
       property: "total",
       type: { kind: "number" },
-      docs: "0 for a stage without files.",
+      docs: "`Written`: the files the deploy writes; `Checked`: the checked assets; 0 for other stages.",
       tags: []
     },
     {
       name: "path",
       property: "path",
       type: { kind: "string" },
+      docs: "The written or deleted file, the compiled source or program.",
+      tags: []
+    },
+    {
+      name: "message",
+      property: "message",
+      type: { kind: "string" },
+      docs: "`Failed`: why the command failed.",
+      tags: []
+    },
+    {
+      name: "report",
+      property: "report",
+      type: {
+        kind: "struct",
+        resolve: () => DeployReport
+      },
+      docs: "`Finished`: the deploy's counts.",
       tags: []
     }
   ];
   get stage(): DeployStage {
     return this[BODY].stage;
   }
+  /** `Written`: the files written so far; `Checked`: the unchanged assets. */
   get count(): number {
     return this[BODY].count;
   }
-  /** 0 for a stage without files. */
+  /** `Written`: the files the deploy writes; `Checked`: the checked assets; 0 for other stages. */
   get total(): number {
     return this[BODY].total;
   }
+  /** The written or deleted file, the compiled source or program. */
   get path(): string | undefined {
     return this[BODY].path;
   }
+  /** `Failed`: why the command failed. */
+  get message(): string | undefined {
+    return this[BODY].message;
+  }
+  /** `Finished`: the deploy's counts. */
+  get report(): DeployReport | undefined {
+    return this[BODY].report;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte(body.path !== undefined ? 1 : 0);
+    writer.writeByte((body.path !== undefined ? 1 : 0) | (body.message !== undefined ? 2 : 0) | (body.report !== undefined ? 4 : 0));
     DeployStage.write(writer, body.stage);
     writer.writeU32(body.count);
     writer.writeU32(body.total);
     if (body.path !== undefined) {
       writer.writeString(body.path);
     }
+    if (body.message !== undefined) {
+      writer.writeString(body.message);
+    }
+    if (body.report !== undefined) {
+      body.report.write(writer);
+    }
   }
   static read(reader: BinaryReader): DeployProgress {
-    const flags0 = reader.readFlags(1);
+    const flags0 = reader.readFlags(7);
     const fieldStage = DeployStage.read(reader);
     const fieldCount = reader.readU32();
     const fieldTotal = reader.readU32();
     const fieldPath = (flags0 & 1) !== 0 ? reader.readString() : undefined;
+    const fieldMessage = (flags0 & 2) !== 0 ? reader.readString() : undefined;
+    const fieldReport = (flags0 & 4) !== 0 ? DeployReport.read(reader) : undefined;
     return new DeployProgress({
       stage: fieldStage,
       count: fieldCount,
       total: fieldTotal,
-      path: fieldPath
+      path: fieldPath,
+      message: fieldMessage,
+      report: fieldReport
     });
   }
 }
@@ -1639,6 +2132,8 @@ export namespace DeployProgress {
     count: number;
     total: number;
     path?: string;
+    message?: string;
+    report?: DeployReport;
   }
 }
 export const Builds = {
@@ -1652,7 +2147,7 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 3183191813 }, { fingerprint: 1428476041 }],
+  versions: [{ fingerprint: 3183191813 }, { fingerprint: 1688429843 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,

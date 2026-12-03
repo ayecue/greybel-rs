@@ -7,7 +7,7 @@ pub(crate) use decision::BreakpointAction;
 use greybel_interpreter::StopLineIndex;
 use hit_condition::HitCondition;
 
-use crate::protocol::{Breakpoint, SourceBreakpoint};
+use crate::protocol::{Breakpoint, BreakpointCount, BreakpointReport, SourceBreakpoint};
 
 #[derive(Debug, Default)]
 pub(crate) struct BreakpointTable {
@@ -22,6 +22,8 @@ struct BreakpointRule {
     condition: Option<String>,
     hit_condition: Option<HitCondition>,
     log_message: Option<String>,
+    reach_count: u32,
+    /// Reaches whose condition was true.
     hits: u32,
 }
 
@@ -61,6 +63,7 @@ impl BreakpointTable {
                         .log_message
                         .clone()
                         .filter(|message| !message.is_empty()),
+                    reach_count: 0,
                     hits: 0,
                 };
                 let response = match &self.stop_lines {
@@ -137,8 +140,29 @@ impl BreakpointTable {
 
     pub(crate) fn reset_hits(&mut self) {
         for rule in self.files.values_mut().flatten() {
+            rule.reach_count = 0;
             rule.hits = 0;
         }
+    }
+
+    /// The counts of each file's breakpoints that resolved to a statement.
+    pub(crate) fn report(&self) -> Vec<BreakpointReport<'static>> {
+        self.files
+            .iter()
+            .map(|(uri, rules)| BreakpointReport {
+                uri: uri.clone().into(),
+                breakpoints: rules
+                    .iter()
+                    .filter(|rule| rule.line.is_some())
+                    .map(|rule| BreakpointCount {
+                        request_line: rule.request_line,
+                        reach_count: rule.reach_count,
+                        hit_count: rule.hits,
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            })
+            .collect()
     }
 
     fn rule(&self, uri: &str, line: u32) -> Option<&BreakpointRule> {
@@ -148,18 +172,27 @@ impl BreakpointTable {
             .find(|rule| rule.line == Some(line))
     }
 
+    fn count_reach(&mut self, uri: &str, line: u32) {
+        if let Some(rule) = self.rule_mut(uri, line) {
+            rule.reach_count += 1;
+        }
+    }
+
     fn count_hit(&mut self, uri: &str, line: u32) -> u32 {
-        let Some(rule) = self
-            .files
-            .get_mut(uri)
-            .and_then(|rules| rules.iter_mut().find(|rule| rule.line == Some(line)))
-        else {
+        let Some(rule) = self.rule_mut(uri, line) else {
             return 0;
         };
 
         rule.hits += 1;
 
         rule.hits
+    }
+
+    fn rule_mut(&mut self, uri: &str, line: u32) -> Option<&mut BreakpointRule> {
+        self.files
+            .get_mut(uri)?
+            .iter_mut()
+            .find(|rule| rule.line == Some(line))
     }
 }
 

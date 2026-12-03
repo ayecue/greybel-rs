@@ -34,7 +34,7 @@ fn should_run_a_program_with_its_params_imports_and_variables() {
 fn should_interpret_terminal_extension_lines() {
     let project = Project::new(&[(
         "main.src",
-        "#import term from \"greybel:terminal\"\n#import gfx from \"greybel:canvas\"\nprint(\"one\")\nprint(\"two\")\nterm.replace_line(0, \"done\")\ngfx.canvas(1, 0, 0, 1, 1)\ngfx.flush",
+        "#import greybel from \"greybel:util\"\n#import term from \"greybel:terminal\"\n#import gfx from \"greybel:canvas\"\nprint(\"one\")\nprint(\"two\")\nterm.replace_line(0, \"done\")\nview = gfx.Canvas.create(0, 0, 1, 1)\ngreybel.flush",
     )]);
 
     let run = project.run(&["execute", "main.src"], "");
@@ -48,7 +48,7 @@ fn should_interpret_terminal_extension_lines() {
 fn should_report_the_terminal_extension_unavailable_without_features() {
     let project = Project::new(&[(
         "main.src",
-        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)",
     )]);
 
     let run = project.run(&["execute", "main.src", "--features"], "");
@@ -61,7 +61,7 @@ fn should_report_the_terminal_extension_unavailable_without_features() {
 fn should_report_the_terminal_extension_available_with_the_feature() {
     let project = Project::new(&[(
         "main.src",
-        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)",
     )]);
 
     let run = project.run(

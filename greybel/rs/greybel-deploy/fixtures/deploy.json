@@ -1,0 +1,198 @@
+{
+  "batches": [
+    {
+      "commands": [
+        {
+          "Check": {
+            "files": [
+              {
+                "md5": "26171ea8687f759fcb11e6f1dfa99524",
+                "path": "maps/e1m1.txt"
+              },
+              {
+                "md5": "d41d8cd98f00b204e9800998ecf8427e",
+                "path": "gfx/ünïcode 😀.txt"
+              }
+            ],
+            "folder": "/root/assets"
+          }
+        }
+      ],
+      "line": "\u001b]gb;0,0,1|0,12,2,13,32,18,32|/root/assetsmaps/e1m1.txt26171ea8687f759fcb11e6f1dfa99524gfx/ünïcode 😀.txtd41d8cd98f00b204e9800998ecf8427e\u0007"
+    },
+    {
+      "commands": [
+        {
+          "Write": {
+            "content": "#..#\n|a|\u0007",
+            "isTemporary": false,
+            "path": "/root/assets/maps/e1m1.txt"
+          }
+        },
+        {
+          "Write": {
+            "content": "print \"😀\"",
+            "isTemporary": true,
+            "path": "src/main.src"
+          }
+        },
+        {
+          "Compile": {
+            "allowImport": true,
+            "destination": "/root/build",
+            "entry": "/root/build/abc12/main.src"
+          }
+        },
+        {
+          "Cleanup": {}
+        },
+        {
+          "Finish": {
+            "folder": ""
+          }
+        }
+      ],
+      "line": "\u001b]gb;0,0,5|1,26,9,0,1,12,10,1,2,26,11,1,3,4,0|/root/assets/maps/e1m1.txt#..#\n|a|\u0007src/main.srcprint \"😀\"/root/build/abc12/main.src/root/build\u0007"
+    }
+  ],
+  "progress": [
+    {
+      "greyscript": "encode_progress_checked(22, 3)",
+      "line": "\u001b]gb;0,0,1|0,22,3|\u0007",
+      "progress": {
+        "Checked": {
+          "changed": 3,
+          "unchanged": 22
+        }
+      }
+    },
+    {
+      "greyscript": "encode_deleted(\"maps/😀.txt\")",
+      "line": "\u001b]gb;0,0,1|1,11|maps/😀.txt\u0007",
+      "progress": {
+        "Deleted": {
+          "path": "maps/😀.txt"
+        }
+      }
+    },
+    {
+      "greyscript": "encode_progress_written(\"/root/assets/maps/e1m1.txt\", 160000)",
+      "line": "\u001b]gb;0,0,1|2,26,160000|/root/assets/maps/e1m1.txt\u0007",
+      "progress": {
+        "Written": {
+          "characters": 160000,
+          "path": "/root/assets/maps/e1m1.txt"
+        }
+      }
+    },
+    {
+      "greyscript": "encode_compiling(\"/root/build/abc12/main.src\")",
+      "line": "\u001b]gb;0,0,1|3,26|/root/build/abc12/main.src\u0007",
+      "progress": {
+        "Compiling": {
+          "entry": "/root/build/abc12/main.src"
+        }
+      }
+    },
+    {
+      "greyscript": "encode_progress_compiled(\"/root/build/main\")",
+      "line": "\u001b]gb;0,0,1|4,16|/root/build/main\u0007",
+      "progress": {
+        "Compiled": {
+          "binary": "/root/build/main"
+        }
+      }
+    },
+    {
+      "greyscript": "encode_progress_failed(\"compile\", \"unexpected keyword 'end' at line 3\")",
+      "line": "\u001b]gb;0,0,1|5,7,34|compileunexpected keyword 'end' at line 3\u0007",
+      "progress": {
+        "Failed": {
+          "command": "compile",
+          "reason": "unexpected keyword 'end' at line 3"
+        }
+      }
+    },
+    {
+      "greyscript": "encode_progress_finished(3, 22, 1, 1)",
+      "line": "\u001b]gb;0,0,1|6,3,22,1,1|\u0007",
+      "progress": {
+        "Finished": {
+          "compiled": 1,
+          "deleted": 1,
+          "unchanged": 22,
+          "written": 3
+        }
+      }
+    }
+  ],
+  "responses": [
+    {
+      "greyscript": [
+        "encode_response_checked([0, 3], [\"old.txt\", \"gfx/😀.txt\"])"
+      ],
+      "line": "\u001b]gb;0,0,1|0,2,0,3,2,7,10|old.txtgfx/😀.txt\u0007",
+      "responses": [
+        {
+          "Checked": {
+            "changed": [
+              0,
+              3
+            ],
+            "deleted": [
+              "old.txt",
+              "gfx/😀.txt"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "greyscript": [
+        "encode_response_written",
+        "encode_response_compiled(\"/root/build/main\")",
+        "encode_cleaned",
+        "encode_response_finished"
+      ],
+      "line": "\u001b]gb;0,0,4|1,2,16,3,4|/root/build/main\u0007",
+      "responses": [
+        {
+          "Written": {}
+        },
+        {
+          "Compiled": {
+            "path": "/root/build/main"
+          }
+        },
+        {
+          "Cleaned": {}
+        },
+        {
+          "Finished": {}
+        }
+      ]
+    },
+    {
+      "greyscript": [
+        "encode_response_failed(\"Can't find /root/x|y\")",
+        "encode_skipped"
+      ],
+      "line": "\u001b]gb;0,0,2|5,20,6|Can't find /root/x|y\u0007",
+      "responses": [
+        {
+          "Failed": {
+            "message": "Can't find /root/x|y"
+          }
+        },
+        {
+          "Skipped": {}
+        }
+      ]
+    },
+    {
+      "greyscript": [],
+      "line": "\u001b]gb;0,0,0||\u0007",
+      "responses": []
+    }
+  ]
+}

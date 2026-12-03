@@ -13,6 +13,7 @@ repository = "https://github.com/ayecue/greybel-rs"
 greybel-api-reference = { path = "greybel-api-reference" }
 greybel-api-reference-web = { path = "greybel-api-reference-web" }
 greybel-bundler = { path = "greybel-bundler" }
+greybel-deploy = { path = "greybel-deploy" }
 greybel-builder = { path = "greybel-builder", default-features = false }
 greybel-builder-web = { path = "greybel-builder-web" }
 greybel-core = { path = "greybel-core" }
@@ -67,6 +68,7 @@ typecast-binary = { path = "../../typecast/rs/typecast-binary" }
 typecast-core = { path = "../../typecast/rs/typecast-core" }
 typecast-json = { path = "../../typecast/rs/typecast-json" }
 typecast-termbase = { path = "../../typecast/rs/typecast-termbase" }
+typecast-termbase-layout = { path = "../../typecast/rs/typecast-termbase-layout" }
 typecast-termbase-greyscript = { path = "../../typecast/rs/typecast-termbase-greyscript" }
 typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
 typecast-macros = { path = "../../typecast/rs/typecast-macros" }
@@ -76,6 +78,7 @@ typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-ts = { path = "../../typedef/rs/typedef-ts" }
 typedef-cs = { path = "../../typedef/rs/typedef-cs" }
 typecast-cs = { path = "../../typecast/rs/typecast-cs" }
+typecast-binary-cs = { path = "../../typecast/rs/typecast-binary-cs" }
 typecast-binary-layout-cs = { path = "../../typecast/rs/typecast-binary-layout-cs" }
 typecast-json-cs = { path = "../../typecast/rs/typecast-json-cs" }
 typecast-termbase-cs = { path = "../../typecast/rs/typecast-termbase-cs" }
@@ -155,6 +158,7 @@ jpeg-encoder = "0.7"
 zune-core = "0.5"
 zune-jpeg = "0.5"
 md-5 = "0.10"
+miniz_oxide = "0.9"
 sha2 = { version = "0.10", default-features = false }
 png = "0.18"
 oxc_allocator = "0.155"

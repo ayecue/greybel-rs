@@ -32,4 +32,16 @@ pub trait AsyncResourceProvider {
 
         async { Ok(Vec::new()) }
     }
+
+    /// A file's bytes, such as an image; `None` when there is no file.
+    fn read_bytes(&self, uri: &Uri) -> impl Future<Output = io::Result<Option<Vec<u8>>>> {
+        let _ = uri;
+
+        async {
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "this provider reads text files only",
+            ))
+        }
+    }
 }

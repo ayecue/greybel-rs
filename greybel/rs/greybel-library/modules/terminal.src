@@ -1,27 +1,29 @@
 // Controls the program's terminal window and edits its printed lines: the window's size, position and title, the
 // side the canvas region docks to, and lines replaced or removed without clearing the screen. Use it only after
-// greybel.is_available returns 1: a vanilla terminal doesn't execute these commands, and term.size and
-// term.text_size return null there.
+// greybel.init returns 1: a vanilla terminal doesn't execute these commands, and term.size, term.text_size and
+// term.state return null there.
 // @example
 // #import greybel from "greybel:util"
 // #import term from "greybel:terminal"
 //
-// if greybel.is_available then
+// has_extension = greybel.init
+// if has_extension then
 // 	term.title("Downloads")
 // 	term.resize(800, 400)
 // end if
 // print("Downloading 0%")
 // for percent in range(10, 100, 10)
 // 	wait(0.2)
-// 	if greybel.is_available then term.replace_line(0, "Downloading " + percent + "%") else print("Downloading " + percent + "%")
+// 	if has_extension then term.replace_line(0, "Downloading " + percent + "%") else print("Downloading " + percent + "%")
 // end for
-#import extension from "greybel:extension"
+#import { extension } from "greybel:extension"
 #import codec from "greybel:termbase/terminal-extension"
 
-const { send, flush, queue_layout, request, create_request_id, read_layout } = extension
 const { encode_size, encode_text_size, encode_resize, encode_maximize, encode_restore, encode_move, encode_title } = codec
 const { encode_dock, encode_remove_lines, encode_replace_line, encode_scroll_lock } = codec
-const TIMEOUT = 2
+
+// The side the canvas region docks to, for term.dock: DockSide.Top or DockSide.Bottom.
+export DockSide = codec.DockSide
 
 type TerminalSize
 	// Pixels.
@@ -30,7 +32,7 @@ type TerminalSize
 	height: number
 end type
 
-// The terminal after greybel.patch, from its newest snapshot.
+// The terminal after greybel.init, from its newest snapshot.
 type TerminalState
 	// Pixels of the window's text area, including the canvas region.
 	width: number
@@ -38,32 +40,36 @@ type TerminalState
 	// Pixels left for printed lines.
 	text_width: number
 	text_height: number
-	// "top" or "bottom".
-	dock: string
+	// The side the canvas region docks to.
+	dock: DockSide
 	// Bytes of the canvas buffers and images.
 	memory: number
-	// 1 when Grey Hack truncated the output since the previous snapshot: an update passed 160,000 characters.
-	is_output_truncated: number
-	// Commands that failed since greybel.patch.
+	// Terminal updates whose output Grey Hack truncated since greybel.init: they passed 160,000 characters.
+	truncation_count: number
+	// Commands that failed since greybel.init.
 	failure_count: number
-	// The newest failed commands, at most 16, as maps with `kind` and `message`.
-	failures: list<map<string, string>>
+	// The newest failed commands, at most 16. The terminal prints each failure's message as a line.
+	failures: list<CommandFailure>
+	// Key presses that expired before the program read them, as it read no snapshot for over a second.
+	missed_press_count: number
 	// Characters of commands queued for greybel.flush.
 	queue_length: number
 	// Characters printed in the current terminal update.
 	update_length: number
-	// The snapshot's number; it grows with every snapshot.
-	snapshot: number
+	// Milliseconds on the terminal's clock when the snapshot was made.
+	time: number
 end type
 
-// The terminal's state after greybel.patch, without a request: its size, dock side, canvas memory, failed commands
-// and truncated output, as of Grey Hack's newest snapshot, which is up to about 0.5 s old. Null before
-// greybel.patch.
+// The terminal's state after greybel.init, without a request: its size, dock side, canvas memory, failed commands
+// and truncated output, as of the newest snapshot, which the terminal writes when anything changes and Grey Hack's
+// poll_input reads at most every 0.25 s. Null without the extension.
 // @example
 // state = term.state
-// if state != null and state.failure_count > 0 then print("Last failure: " + state.failures[-1].message)
+// if state != null and state.failure_count > 0 then print("Last failed command: " + state.failures[-1].kind)
 export state = function(): TerminalState|null
-	snapshot = read_layout(TIMEOUT)
+	snapshots = extension.snapshots
+	snapshots.update
+	snapshot = snapshots.snapshot
 	if snapshot == null then return null
 	return {
 		"width": snapshot.width,
@@ -72,88 +78,107 @@ export state = function(): TerminalState|null
 		"text_height": snapshot.text_height,
 		"dock": snapshot.dock,
 		"memory": snapshot.memory,
-		"is_output_truncated": snapshot.is_output_truncated,
-		"failure_count": extension.state.failure_count,
-		"failures": extension.state.failures,
-		"queue_length": extension.state.queue_length,
-		"update_length": extension.state.update_length,
-		"snapshot": snapshot.number,
+		"truncation_count": snapshot.truncation_count,
+		"failure_count": snapshots.failure_count,
+		"failures": snapshots.failures,
+		"missed_press_count": snapshots.missed_press_count,
+		"queue_length": extension.queue.length,
+		"update_length": extension.budget.length,
+		"time": snapshot.time,
 	}
 end function
 
-// The size of the window's text area, including the canvas region, in pixels; null when the terminal doesn't
-// respond. A new Grey Hack terminal window is about 640 × 358, a maximized one about 1793 × 993.
+// The window's size, or with `is_text` the text area's: from the newest snapshot, or after a change the snapshots
+// may not report yet, a request that the terminal responds to once the window's animation ends; null without the
+// extension.
+read_size = function(is_text: number): TerminalSize|null
+	if not extension.is_active then return null
+	snapshots = extension.snapshots
+	key = is_text ? "text" : "window"
+	change = extension.window_change + (is_text ? extension.region_change : 0)
+	known = extension.sizes.hasIndex(key) ? extension.sizes[key] : {"change": 0, "read_count": -1, "size": null}
+	if known.change != change then
+		id = extension.requests.next_id
+		response = extension.requests.send(is_text ? encode_text_size(id) : encode_size(id), "size")
+		if response?.kind != "size" then return null
+		result = {"width": response.width, "height": response.height}
+		extension.sizes[key] = {"change": change, "read_count": snapshots.read_count, "size": result}
+		return result
+	end if
+	snapshots.update
+	if snapshots.read_count == known.read_count then return known.size
+	snapshot = snapshots.snapshot
+	if is_text then return {"width": snapshot.text_width, "height": snapshot.text_height}
+	return {"width": snapshot.width, "height": snapshot.height}
+end function
+
+// The size of the window's text area, including the canvas region, in pixels; null without the extension. A new
+// Grey Hack terminal window is about 640 × 358, a maximized one about 1793 × 993. Right after term.resize,
+// term.maximize or term.restore it sends a request, to which the terminal responds once the window's animation ends.
 // @example
 // size = term.size
 // if size != null then print("Terminal: " + size.width + " × " + size.height + " px")
 export size = function(): TerminalSize|null
-	snapshot = read_layout(TIMEOUT)
-	if snapshot != null then return {"width": snapshot.width, "height": snapshot.height}
-	id = create_request_id
-	response = request(id, encode_size(id), TIMEOUT)
-	return response?.kind == "size" ? {"width": response.width, "height": response.height} : null
+	return read_size(0)
 end function
 
-// The size of the text area that the canvas region leaves for printed lines, in pixels; null when the terminal
-// doesn't respond. Without a canvas it equals term.size.
+// The size of the text area beside the canvas region, for printed lines, in pixels; null without the extension.
+// Without a canvas it equals term.size. Right after a window command, term.dock or a canvas that appears, moves or
+// goes it sends a request, as term.size does.
 // @example
 // size = term.text_size
 // if size != null then print("Room for about " + floor(size.height / 24) + " printed lines")
 export text_size = function(): TerminalSize|null
-	snapshot = read_layout(TIMEOUT)
-	if snapshot != null then return {"width": snapshot.text_width, "height": snapshot.text_height}
-	id = create_request_id
-	response = request(id, encode_text_size(id), TIMEOUT)
-	return response?.kind == "size" ? {"width": response.width, "height": response.height} : null
+	return read_size(1)
 end function
 
 // Resizes the window so its text area is width × height pixels, limited to the screen.
 // @example
 // term.resize(1200, 700)
 export resize = function(width: number, height: number): null
-	queue_layout(encode_resize(width, height))
-	flush
+	extension.queue_layout(encode_resize(width, height))
+	extension.flush
 end function
 
 // Maximizes the window as its maximize button does. Grey Hack animates the change for about 0.3 seconds;
-// term.size and term.text_size called afterwards respond with the size it ends at.
+// term.size and term.text_size called afterwards return the size it ends at.
 // @example
 // term.maximize
 // wait(3)
 // term.restore
 export maximize = function(): null
-	queue_layout(encode_maximize)
-	flush
+	extension.queue_layout(encode_maximize)
+	extension.flush
 end function
 
 // Restores a maximized window to its previous size, which term.size reports once the animation ends, as
 // for term.maximize.
 export restore = function(): null
-	queue_layout(encode_restore)
-	flush
+	extension.queue_layout(encode_restore)
+	extension.flush
 end function
 
 // Moves the window to x, y pixels from the desktop's top left.
 // @example
 // term.move(40, 40)
 export move = function(x: number, y: number): null
-	send(encode_move(x, y))
+	extension.send(encode_move(x, y))
 end function
 
 // Sets the window's title.
 // @example
 // term.title("Grey Doom")
 export title = function(text: string): null
-	send(encode_title(text))
+	extension.send(encode_title(text))
 end function
 
-// Docks the canvas region at the "top" (the default) or "bottom" of the terminal; printed lines use the space the
-// region leaves.
+// Docks the canvas region at the top (the default) or bottom of the terminal; printed lines use the space the
+// region doesn't use.
 // @example
-// term.dock("bottom")
-export dock = function(side: string): null
-	queue_layout(encode_dock(side))
-	flush
+// term.dock(term.DockSide.Bottom)
+export dock = function(side: DockSide): null
+	extension.queue_region(encode_dock(side))
+	extension.flush
 end function
 
 // Removes the last `count` printed lines without clearing the screen.
@@ -163,7 +188,7 @@ end function
 // term.remove_lines(2)
 // print("Scan done")
 export remove_lines = function(count: number): null
-	send(encode_remove_lines(count))
+	extension.send(encode_remove_lines(count))
 end function
 
 // Replaces a printed line counted from the end: 0 is the last line. Grey Hack's own wrapping of a long line
@@ -175,7 +200,7 @@ end function
 // 	term.replace_line(0, "Progress: " + percent + "%")
 // end for
 export replace_line = function(index: number, text: string): null
-	send(encode_replace_line(index, text))
+	extension.send(encode_replace_line(index, text))
 end function
 
 // 1 locks the scroll position so the player can read earlier lines while output continues; 0 follows new output
@@ -187,5 +212,5 @@ end function
 // end for
 // term.scroll_lock(0)
 export scroll_lock = function(is_locked: number): null
-	send(encode_scroll_lock(is_locked))
+	extension.send(encode_scroll_lock(is_locked))
 end function

@@ -9,11 +9,13 @@ use greybel_io::{
     Stdin, Stdout, TextScreen,
 };
 use greybel_runtime::protocol::GameFrame;
+use greybel_terminal_extension::{CommandLine, TransactionResult};
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
 use greyhack_terminal_video::{CanvasScene, Frame, FrameFeed, FrameLog};
 use tokio::sync::Notify;
 
 use super::KeyPress;
+use super::command_log::CommandLog;
 use super::extension_use::ExtensionUse;
 use super::input::{InputKind, InputReply, ProgramInput};
 
@@ -37,9 +39,13 @@ pub struct ScreenCapture {
     batch_units: usize,
     batch_prints: usize,
     has_batch_replacement: bool,
+    batch_replace_count: usize,
+    batch_show_count: usize,
     batch_work_time: Option<Duration>,
     batch_excess_units: usize,
     has_batch_command_lines: bool,
+    /// The text the program printed, when the next print regroups a transaction's commands.
+    original_text: Option<String>,
     start: Instant,
 }
 
@@ -72,9 +78,12 @@ impl ScreenCapture {
             batch_units: 0,
             batch_prints: 0,
             has_batch_replacement: false,
+            batch_replace_count: 0,
+            batch_show_count: 0,
             batch_work_time: None,
             batch_excess_units: 0,
             has_batch_command_lines: false,
+            original_text: None,
             start: Instant::now(),
         }
     }
@@ -134,6 +143,8 @@ impl ScreenCapture {
                 units,
                 prints: 0,
                 has_replace: false,
+                replace_count: 0,
+                show_count: 0,
                 work_time: None,
                 image: Some(image.clone()),
                 canvas_scene: CanvasScene::default(),
@@ -166,6 +177,8 @@ impl ScreenCapture {
         let units = std::mem::take(&mut self.batch_units);
         let prints = std::mem::take(&mut self.batch_prints);
         let has_replacement = std::mem::take(&mut self.has_batch_replacement);
+        let replace_count = std::mem::take(&mut self.batch_replace_count);
+        let show_count = std::mem::take(&mut self.batch_show_count);
         let work_time = self.batch_work_time.take();
 
         let has_command_lines = std::mem::take(&mut self.has_batch_command_lines);
@@ -186,6 +199,8 @@ impl ScreenCapture {
             units,
             prints,
             has_replace: has_replacement,
+            replace_count,
+            show_count,
             work_time,
             image: None,
             canvas_scene: self.rich.canvas_layer().scene(),
@@ -229,6 +244,29 @@ impl ScreenCapture {
         }
     }
 
+    pub fn text(&self) -> String {
+        self.plain.text()
+    }
+
+    fn clock_text(&self) -> Option<String> {
+        if self.rich.is_extension_active() {
+            let text = self.plain.text();
+
+            return (!text.is_empty()).then_some(text);
+        }
+
+        let lines: Vec<&str> = self
+            .plain
+            .lines()
+            .iter()
+            .filter(|line| !CommandLine::is_line(line))
+            .map(String::as_str)
+            .collect();
+        let has_program_output = lines.iter().any(|line| !line.is_empty());
+
+        has_program_output.then(|| lines.join("\n"))
+    }
+
     /// The plain text printed after `position`, from the first line still there when lines after it were removed;
     /// `None` when the terminal was cleared or a line was replaced since.
     pub fn text_after(&self, position: ScreenPosition) -> Option<String> {
@@ -257,18 +295,33 @@ impl ScreenCapture {
 
     fn print(&mut self, text: &str, options: PrintOptions) {
         let split_rule = self.split_rule;
+        let original_text = self.original_text.take();
+        let original = original_text.as_deref().unwrap_or(text);
 
-        self.batch_units += text.encode_utf16().count();
+        self.batch_units += original.encode_utf16().count();
         self.batch_prints += 1;
         self.has_batch_replacement |= options.replace;
+        self.batch_replace_count += usize::from(options.replace);
 
-        if self.rich.is_extension_active() && TextScreen::has_command_lines(text) {
+        if self.rich.is_extension_active() && TextScreen::has_command_lines(original) {
+            let log = &mut self.extension_use.command_log;
+            let show_count = log.count(CommandLog::SHOW);
+
             self.has_batch_command_lines = true;
             self.extension_use.has_command_lines = true;
-            self.extension_use.command_log.record_text(text);
+            log.record_text(original);
+            self.batch_show_count += log.count(CommandLog::SHOW) - show_count;
         }
 
-        self.show(text, options, |line| render_plain_text(line, split_rule));
+        let is_vanilla = !self.rich.is_extension_active();
+
+        self.show(text, options, |line| {
+            if is_vanilla {
+                render_plain_text(&CommandLine::remove_prompt_line(line), split_rule)
+            } else {
+                render_plain_text(line, split_rule)
+            }
+        });
     }
 
     fn print_echo(&mut self, text: &str) {
@@ -349,10 +402,22 @@ impl Stdout for ScreenStdout {
         screen.batch_excess_units += excess_units;
     }
 
+    fn report_regrouped_text(&self, original: &str) {
+        self.screen.borrow_mut().original_text = Some(original.to_owned());
+    }
+
+    fn report_transaction(&self, result: &TransactionResult) {
+        self.screen
+            .borrow_mut()
+            .extension_use
+            .command_log
+            .record_transaction(result);
+    }
+
     fn flush(&self) {
         self.screen.borrow_mut().record_frame();
         self.input
-            .start_clock_on_output(|| self.screen.borrow().plain.text());
+            .start_clock_on_output(|| self.screen.borrow().clock_text());
     }
 
     fn clear(&self) {
@@ -364,13 +429,19 @@ pub struct ScreenStdin {
     pub screen: Rc<RefCell<ScreenCapture>>,
     pub input: Rc<ProgramInput>,
     pub down_key: RefCell<Option<KeyPress>>,
+    /// The keys down for terminal-extension snapshots, oldest press first; several can be down at once.
+    pub down_keys: RefCell<Vec<KeyPress>>,
 }
 
 impl ScreenStdin {
+    /// A prompt the program waits at is output: it starts a key clock that waits for the first output, so keys can
+    /// complete it.
     fn print_prompt(&self, prompt: &str) {
         self.screen
             .borrow_mut()
             .print(prompt, PrintOptions::OPEN_LINE);
+        self.input
+            .start_clock_on_output(|| self.screen.borrow().clock_text());
     }
 
     fn format_echo(line: &str, echo: Echo) -> String {
@@ -458,7 +529,8 @@ impl Stdin for ScreenStdin {
         })
     }
 
-    /// Matches Grey Hack's terminal: returns the latest key press since the previous poll, or the key that remains down.
+    /// Matches Grey Hack's terminal: `key` as its one tracked key, and for the message hook's snapshots every key press
+    /// since the previous poll and every key that remains down, as several keys can be.
     fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
         if !self.input.is_clock_active() {
             return Box::pin(std::future::ready(Ok(KeyPoll::default())));
@@ -466,27 +538,42 @@ impl Stdin for ScreenStdin {
 
         let elapsed = self.input.start().elapsed();
         let mut down_key = self.down_key.borrow_mut();
-        let mut presses: Vec<Key> = self.input.read_poll_key().into_iter().collect();
+        let mut down_keys = self.down_keys.borrow_mut();
+        let poll_key = self.input.read_poll_key();
+        let mut presses: Vec<Key> = poll_key.into_iter().collect();
         let due_presses = self.input.drain_due_keys(elapsed);
 
         if let Some(press) = due_presses.last() {
             *down_key = Some(*press);
         }
 
+        let key = poll_key.or_else(|| {
+            due_presses
+                .last()
+                .copied()
+                .or_else(|| down_key.filter(|press| press.time + press.duration > elapsed))
+                .map(|press| press.key)
+        });
+
+        for press in &due_presses {
+            down_keys.retain(|down| down.key != press.key);
+            down_keys.push(*press);
+        }
+
+        down_keys.retain(|press| press.time + press.duration > elapsed);
         presses.extend(due_presses.iter().map(|press| press.key));
 
-        let pressed_key = down_key
-            .filter(|press| press.time + press.duration > elapsed)
-            .map(|press| press.key);
+        let pressed_keys: Vec<Key> = down_keys.iter().map(|press| press.key).collect();
 
-        if let Some(key) = presses.last().copied().or(pressed_key) {
+        if let Some(key) = presses.last().or(pressed_keys.last()) {
             self.input
-                .record_poll_key(key, self.screen.borrow().find_frame_number());
+                .record_poll_key(*key, self.screen.borrow().find_frame_number());
         }
 
         Box::pin(std::future::ready(Ok(KeyPoll {
+            key,
             presses,
-            pressed_key,
+            pressed_keys,
         })))
     }
 

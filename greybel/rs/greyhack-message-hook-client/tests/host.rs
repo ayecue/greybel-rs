@@ -1,16 +1,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use greyhack_message_hook_client::ClientError;
 use greyhack_message_hook_client::protocol::provider::{
-    CreateContextRpc, DisposeBuildRpc, PerformBuildRpc,
+    CreateContextRpc, DeploySessionRpc, DisposeDeploySessionRpc,
 };
-use greyhack_message_hook_client::{BuildOutcome, BuildState, ClientError};
 use serde_json::Value;
 
 use crate::support::host::{Host, extract_values, handle_game_status, is};
 use crate::support::{
-    CONTEXT_STEP_EVENTS, PID, create_build_replies, create_context_options, create_context_replies,
-    prepare_build, receive_messages, run_line,
+    CONTEXT_STEP_EVENTS, PID, create_context_options, create_context_replies,
+    create_deploy_replies, receive_messages, run_line,
 };
 
 #[tokio::test]
@@ -27,92 +27,88 @@ async fn should_return_the_status_the_game_sends_on_a_health_check() {
 }
 
 #[tokio::test]
-async fn should_finish_a_performed_build() {
+async fn should_relay_a_deploy_session_through_the_proxy() {
     let (_host, client, _rx) = Host::connect(
         env!("CARGO_TARGET_TMPDIR"),
-        Arc::new(create_build_replies::<Value, Value>),
+        Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let build = prepare_build(&client).await;
-
-    let outcome = build
-        .perform_and_wait(Some(Duration::from_secs(5)))
+    let deployment = client.start_deployment("script").await.unwrap();
+    let mut progress = Vec::new();
+    let end = deployment
+        .run(
+            Duration::from_secs(5),
+            |prompt| {
+                Ok::<_, ()>(if prompt == "ready" {
+                    "go".to_owned()
+                } else {
+                    String::new()
+                })
+            },
+            |line| progress.push(line.to_owned()),
+        )
         .await
         .unwrap();
 
     client.shutdown().await;
 
-    assert!(matches!(&outcome, BuildOutcome::Completion(_)));
-    assert_eq!(outcome.state(), BuildState::Complete);
-    assert_eq!(outcome.output(), "built");
+    assert_eq!(progress, ["started", "ran go"]);
+    assert_eq!(end.map(|end| end.output), Ok("done".to_owned()));
 }
 
 #[tokio::test]
-async fn should_dispose_a_finished_build() {
-    let (_host, client, _rx) = Host::connect(
-        env!("CARGO_TARGET_TMPDIR"),
-        Arc::new(create_build_replies::<Value, Value>),
-    )
-    .await;
-    let build = prepare_build(&client).await;
-
-    build
-        .perform_and_wait(Some(Duration::from_secs(5)))
-        .await
-        .unwrap();
-
-    let disposal = build.dispose().await.unwrap();
-
-    client.shutdown().await;
-
-    assert!(disposal.dispose_success);
-}
-
-#[tokio::test]
-async fn should_dispose_the_builds_of_a_closed_connection() {
+async fn should_dispose_the_deploy_sessions_of_a_closed_connection() {
     let (_host, client, mut rx) = Host::connect(
         env!("CARGO_TARGET_TMPDIR"),
-        Arc::new(create_build_replies::<Value, Value>),
+        Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let build = prepare_build(&client).await;
-    let id = build.id().to_owned();
+    let deployment = client.start_deployment("script").await.unwrap();
+    let id = deployment.id().to_owned();
 
     client.shutdown().await;
 
     let disposal = tokio::time::timeout(Duration::from_secs(10), async {
         loop {
-            let message = rx.recv().await.expect("the proxy disposes the build");
+            let message = rx.recv().await.expect("the proxy disposes the session");
 
-            if is::<DisposeBuildRpc>(&message) {
+            if is::<DisposeDeploySessionRpc>(&message) {
                 return message;
             }
         }
     })
     .await
-    .expect("the proxy disposes the build in time");
+    .expect("the proxy disposes the session in time");
 
     assert_eq!(
-        extract_values::<DisposeBuildRpc>(&disposal)["build_id"],
+        extract_values::<DisposeDeploySessionRpc>(&disposal)["session_id"],
         id.as_str()
     );
 }
 
 #[tokio::test]
-async fn should_end_the_wait_for_a_build_when_the_game_closes_the_connection() {
+async fn should_end_the_wait_for_a_deploy_session_when_the_game_closes_the_connection() {
     let (host, client, _rx) = Host::connect(
         env!("CARGO_TARGET_TMPDIR"),
         Arc::new(|message: &Value| {
-            if is::<PerformBuildRpc>(message) {
+            if is::<DeploySessionRpc>(message) {
                 Vec::new()
             } else {
-                create_build_replies::<Value, Value>(message)
+                create_deploy_replies::<Value, Value>(message)
             }
         }),
     )
     .await;
-    let build = prepare_build(&client).await;
-    let wait = tokio::spawn(async move { build.perform_and_wait(None).await });
+    let deployment = client.start_deployment("script").await.unwrap();
+    let wait = tokio::spawn(async move {
+        deployment
+            .run(
+                Duration::from_secs(60),
+                |_| Ok::<_, ()>(String::new()),
+                |_| {},
+            )
+            .await
+    });
 
     tokio::time::sleep(Duration::from_millis(200)).await;
     drop(host);

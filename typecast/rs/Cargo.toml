@@ -30,6 +30,7 @@ typecast-stream = { path = "typecast-stream" }
 typecast-ts = { path = "typecast-ts" }
 typecast-termbase = { path = "typecast-termbase" }
 typecast-termbase-cs = { path = "typecast-termbase-cs" }
+typecast-termbase-layout = { path = "typecast-termbase-layout" }
 typecast-termbase-rs = { path = "typecast-termbase-rs" }
 typecast-termbase-greyscript = { path = "typecast-termbase-greyscript" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }

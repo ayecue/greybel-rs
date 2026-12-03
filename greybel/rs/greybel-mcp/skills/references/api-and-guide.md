@@ -7,7 +7,7 @@ GreyScript is Grey Hack's dialect of MiniScript. Its API (shells, computers, fil
 1. `api_search` with part of a name, such as `{"query": "scan"}`, lists the matching types and members as `type.member`.
 2. `api_reference` with a type (`{"name": "shell"}`) or member (`{"name": "shell.host_computer"}`) returns its signature, description, return values including error strings, and examples. A bare global name such as `{"name": "poll_input"}` resolves to `general.poll_input` when it is unambiguous; ambiguous or unknown names name up to three close matches when found.
 
-The same tools cover Greybel's library modules: `{"name": "greybel:canvas"}` returns the module's functions and the types it declares, `{"name": "gfx.blit"}` one function by the name the module's code gives it, and `{"name": "CanvasColumn"}` one type. `greybel:admin`'s page also lists the classes of the admin object it exports.
+The same tools cover Greybel's library modules: `{"name": "greybel:canvas"}` returns the module's functions and the classes and types it declares, `{"name": "gfx.palette"}` one function by the name the module's code gives it, `{"name": "Canvas"}` one class with its fields and methods, `{"name": "gfx.Canvas.blit"}` or `{"name": "Canvas.blit"}` one method, and `{"name": "CanvasColumn"}` one type. `greybel:admin`'s page also lists the classes of the admin object it exports.
 
 Global functions such as `get_shell`, `print` or `user_input` are members of `general`: `{"name": "general.get_shell"}`. Bare names work when unique, but use the qualified form in documentation and examples. Many API calls return `null` or an error string instead of failing, so check results with `typeof` or `isa` before using them; the reference lists what each call can return.
 
@@ -20,7 +20,7 @@ Global functions such as `get_shell`, `print` or `user_input` are members of `ge
 | `syntax`, `values`, `type-conversion`, `operators`, `variables`, `control-flow`, `functions`, `classes` | The language itself |
 | `errors` | Runtime errors, reads that give `null`, interpreter quirks: read it before debugging surprising behaviour |
 | `greybel` | `#include`, `#import`, `#envar`, `#if`, the `debugger` statement |
-| `greybel-libraries` | The modules Greybel ships (`#import greybel from "greybel:util"`, `greybel:terminal`, `greybel:canvas`, and the simulator-only `greybel:admin`) and checking for its terminal extension with `greybel.is_available` |
+| `greybel-libraries` | The modules Greybel ships (`#import greybel from "greybel:util"`, `greybel:terminal`, `greybel:canvas`, and the simulator-only `greybel:admin`) and checking for its terminal extension with `greybel.init` |
 | `syntax-features` | Greybel's syntax features (templates, `let`/`const`, destructuring, `switch`, classes, types) and turning them off |
 | `documentation-comments` | `@param`, `@return`, `@type` comments for the type analyzer, and `// @ignore` |
 | `greyscript` | `params`, `user_input`, `poll_input`, `wait`, terminal output and its limits, `launch`, `import_code`, file permissions |

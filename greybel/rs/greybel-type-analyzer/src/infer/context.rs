@@ -369,7 +369,16 @@ impl Inference<'_> {
 
         let ast = self.documents[data.site.document as usize].ast;
         let NodeKind::Function(declaration) = ast.kind(data.site.node) else {
-            unreachable!("functions are function nodes")
+            // The top level of an imported module, which runs as a function of its own: as at the global scope, a
+            // call may change any of its variables.
+            let uses = BindingUse {
+                has_scope_access: true,
+                ..BindingUse::default()
+            };
+
+            self.binding_use.insert(data.site, uses);
+
+            return uses;
         };
         let mut search = BindingSearch {
             ast,

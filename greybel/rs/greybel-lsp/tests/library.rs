@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::support::{Client, create_uri};
 
-const PROGRAM: &str = "#import greybel from \"greybel:util\"\nprint(greybel.is_available)";
+const PROGRAM: &str = "#import greybel from \"greybel:util\"\nprint(greybel.init)";
 
 #[test]
 fn should_point_definitions_into_a_library_module_and_read_its_source() {
@@ -24,7 +24,7 @@ fn should_point_definitions_into_a_library_module_and_read_its_source() {
 
     assert_eq!(locations[0].uri.0, "greybel:util");
     assert!(
-        source.is_some_and(|text| text.contains("export is_available = ")),
+        source.is_some_and(|text| text.contains("export init = ")),
         "the module's source"
     );
     assert_eq!(absent, None);
@@ -38,7 +38,7 @@ fn should_hover_inside_an_open_library_module() {
         .expect("the module's source");
     let line = source
         .lines()
-        .position(|line| line.starts_with("export is_available"))
+        .position(|line| line.starts_with("export init"))
         .expect("the function");
 
     client.notify_value(
@@ -48,13 +48,13 @@ fn should_hover_inside_an_open_library_module() {
 
     let hover = client.request::<lsp::HoverRequest>(json!({
         "textDocument": { "uri": "greybel:util" },
-        "position": { "line": line, "character": 10 }
+        "position": { "line": line, "character": 8 }
     }));
     let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
         panic!("markup");
     };
 
-    assert!(content.value.contains("is_available"), "{}", content.value);
+    assert!(content.value.contains("init"), "{}", content.value);
 }
 
 #[test]
@@ -81,9 +81,7 @@ fn should_still_type_a_library_module_after_its_editor_closes() {
     };
 
     assert!(
-        content
-            .value
-            .contains("function(timeout: number = 2): number"),
+        content.value.contains("init: function(): number"),
         "{}",
         content.value
     );
@@ -114,9 +112,7 @@ fn should_read_library_modules_with_every_syntax_feature_in_a_project_without_ty
     );
     assert!(client.collect_codes("greybel:util").is_empty());
     assert!(
-        content
-            .value
-            .contains("is_available: function(timeout: number = 2): number"),
+        content.value.contains("init: function(): number"),
         "{}",
         content.value
     );
@@ -138,9 +134,7 @@ fn should_read_library_modules_with_every_syntax_feature_when_the_editor_turns_t
     };
 
     assert!(
-        content
-            .value
-            .contains("is_available: function(timeout: number = 2): number"),
+        content.value.contains("init: function(): number"),
         "{}",
         content.value
     );
@@ -159,9 +153,7 @@ fn should_read_library_modules_in_the_greyscript_dialect() {
     };
 
     assert!(
-        content
-            .value
-            .contains("is_available: function(timeout: number = 2): number"),
+        content.value.contains("init: function(): number"),
         "{}",
         content.value
     );
@@ -189,5 +181,106 @@ fn should_type_the_admin_object_of_greybel_admin() {
         content.value.contains("admin.networks"),
         "{}",
         content.value
+    );
+}
+
+#[test]
+fn should_complete_and_hover_the_methods_of_a_canvas() {
+    let program =
+        "#import gfx from \"greybel:canvas\"\nview = gfx.Canvas.create(0, 0, 8, 8)\nview.show";
+    let mut client = Client::start(&[("main.src", program)]);
+
+    client.open("main.src", program);
+
+    let blit = client.completion("main.src", 2, 5, "blit");
+    let hover =
+        client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 2, 7));
+    let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
+        panic!("markup");
+    };
+
+    assert!(
+        client.collect_codes("main.src").is_empty(),
+        "{:?}",
+        client.collect_codes("main.src")
+    );
+    assert_eq!(blit.label, "blit");
+    assert!(content.value.contains("show"), "{}", content.value);
+    assert!(
+        content
+            .value
+            .contains("Shows what was drawn since the last show"),
+        "{}",
+        content.value
+    );
+}
+
+#[test]
+fn should_hover_the_members_of_a_decoded_response() {
+    let program = "#import codec from \"greybel:termbase/terminal-extension\"\nresponse = codec.decode_response(\"\")[0]\nif response != null and response.kind == \"snapshot\" then print(response.dock)";
+    let mut client = Client::start(&[("main.src", program)]);
+
+    client.open("main.src", program);
+
+    let hover = |client: &mut Client, character| {
+        let hover = client
+            .request::<lsp::HoverRequest>(Client::create_position_params("main.src", 2, character));
+        let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
+            panic!("markup");
+        };
+
+        content.value
+    };
+    let response = hover(&mut client, 3);
+    let dock = hover(&mut client, 75);
+
+    assert!(response.contains("SnapshotResponse"), "{response}");
+    assert!(dock.contains("dock: 0 or 1"), "{dock}");
+}
+
+#[test]
+fn should_point_a_class_of_a_library_module_to_its_declaration() {
+    let program = "#import gfx from \"greybel:canvas\"\nc = gfx.Canvas\n";
+    let mut client = Client::start(&[("main.src", program)]);
+
+    client.open("main.src", program);
+
+    let definition =
+        client.request::<lsp::DefinitionRequest>(Client::create_position_params("main.src", 1, 9));
+    let Some(lsp::DefinitionResponse::Definition(lsp::Definition::LocationList(locations))) =
+        definition.clone()
+    else {
+        panic!("a definition: {definition:?}");
+    };
+
+    assert_eq!(locations.len(), 1, "{locations:?}");
+    assert_eq!(locations[0].uri.0, "greybel:canvas", "{locations:?}");
+}
+
+#[test]
+fn should_not_report_diagnostics_in_an_open_library_module() {
+    let program = "#import greybel from \"greybel:util\"\nvalue = greybel.init";
+    let mut client = Client::with_settings(
+        &[("main.src", program)],
+        json!({ "source": { "diagnostics": { "missing-let": "warning" } } }),
+    );
+    let source = client
+        .request::<LibraryModuleRead>(json!({ "uri": "greybel:util" }))
+        .expect("the module's source");
+
+    client.open("main.src", program);
+    client.notify_value(
+        lsp::DidOpenTextDocumentNotification::METHOD.as_str(),
+        json!({ "textDocument": { "uri": "greybel:util", "languageId": "greyscript", "version": 1, "text": source } }),
+    );
+
+    assert_eq!(client.collect_codes("main.src"), ["missing-let"]);
+    assert!(
+        client
+            .diagnostics
+            .get("greybel:util")
+            .is_none_or(Vec::is_empty),
+        "{:?}",
+        client.diagnostics.get("greybel:util")
     );
 }

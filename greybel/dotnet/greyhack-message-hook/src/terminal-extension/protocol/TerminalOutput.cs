@@ -25,7 +25,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public int CommandCharacterCount { get; private set; }
 
-        public int PresentCount { get; private set; }
+        public int ShowCount { get; private set; }
 
         public static bool HasCommandLine(string text)
         {
@@ -72,9 +72,9 @@ namespace GreyHackMessageHook.TerminalExtension
                     for (int index = 0; index < results.Count; index++)
                     {
                         CommandLine.Result result = results[index];
-                        if (measure && result.Command is Command.Present)
+                        if (measure && result.Command is Command.Show)
                         {
-                            output.PresentCount++;
+                            output.ShowCount++;
                         }
                         output.Segments.Add(
                             result.Command == null

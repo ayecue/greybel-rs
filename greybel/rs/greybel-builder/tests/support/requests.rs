@@ -41,5 +41,6 @@ pub fn build(
         deploy_port,
         split: None,
         assets: None,
+        pack: None,
     }
 }

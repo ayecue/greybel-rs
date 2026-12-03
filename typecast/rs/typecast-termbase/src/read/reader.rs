@@ -1,49 +1,52 @@
+use std::fmt::{Display, Write as _};
+
 use typecast_core::NEWEST_MINOR;
 
-use crate::{DecodeFailure, Error, Unit};
+use crate::{DecodeFailure, Error, FieldFailure, Unit};
 
-const U64_BITS: u32 = u64::BITS;
-
+/// Reads values from their numbers, decimal and separated by commas, and the characters of their strings and unit
+/// lists. Failures name the field path of the value, such as `spans[12].u`.
 #[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct TermbaseReader<'a> {
-    text: &'a str,
-    position: usize,
+    values: &'a str,
+    value_position: usize,
+    has_values: bool,
+    buffer: &'a str,
+    buffer_position: usize,
     minor: u16,
-    validates: bool,
+    path: Vec<PathSegment>,
     failure: Option<DecodeFailure>,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum PathSegment {
+    Field(&'static str),
+    Item(usize),
 }
 
 impl<'a> TermbaseReader<'a> {
     #[must_use]
-    pub fn new(text: &'a str) -> Self {
+    pub fn new(values: &'a str, buffer: &'a str) -> Self {
         Self {
-            text,
-            position: 0,
+            values,
+            value_position: 0,
+            has_values: !values.is_empty(),
+            buffer,
+            buffer_position: 0,
             minor: NEWEST_MINOR,
-            validates: false,
+            path: Vec::new(),
             failure: None,
         }
     }
 
+    /// A reader whose reads fail with `failure`, for a text that isn't numbers and strings.
     #[must_use]
     pub fn from_failure(failure: DecodeFailure) -> Self {
         Self {
             failure: Some(failure),
-            ..Self::new("")
+            ..Self::new("", "")
         }
-    }
-
-    #[must_use]
-    pub fn with_validation(mut self, validates: bool) -> Self {
-        self.validates = validates;
-
-        self
-    }
-
-    #[must_use]
-    pub fn validates(&self) -> bool {
-        self.validates
     }
 
     #[must_use]
@@ -58,254 +61,224 @@ impl<'a> TermbaseReader<'a> {
         self.minor
     }
 
-    /// Restores the reader's minor after `read`.
-    pub fn read_at_minor<T>(
-        &mut self,
-        minor: u16,
-        read: impl FnOnce(&mut Self) -> Result<T, Error>,
-    ) -> Result<T, Error> {
-        let importer_minor = std::mem::replace(&mut self.minor, minor);
-        let result = read(self);
-
-        self.minor = importer_minor;
-
-        result
+    pub fn enter_field(&mut self, name: &'static str) {
+        self.path.push(PathSegment::Field(name));
     }
 
-    /// Byte offset into the text.
-    #[must_use]
-    pub fn position(&self) -> usize {
-        self.position
+    pub fn enter_item(&mut self, index: usize) {
+        self.path.push(PathSegment::Item(index));
     }
 
-    /// Unread bytes of the text, at least the number of unread units.
+    pub fn exit(&mut self) {
+        self.path.pop();
+    }
+
+    /// At least the number of numbers left, for the capacity of a list.
     #[must_use]
-    pub fn unread_len(&self) -> usize {
-        self.text.len() - self.position
+    pub fn unread_values(&self) -> usize {
+        if self.has_values {
+            (self.values.len() - self.value_position).div_ceil(2)
+        } else {
+            0
+        }
     }
 
     pub fn verify_end(&self) -> Result<(), Error> {
         self.verify_text()?;
 
-        if self.unread_len() == 0 {
-            Ok(())
-        } else {
-            Err(Self::create_error(DecodeFailure::InputRemainder))
+        if self.has_values {
+            return Err(Self::create_failure(
+                "the numbers continue after the last value".to_owned(),
+            ));
         }
+
+        if self.buffer_position < self.buffer.len() {
+            return Err(Self::create_failure(
+                "the strings continue after the last string".to_owned(),
+            ));
+        }
+
+        Ok(())
     }
 
-    #[inline]
-    pub fn read_unit(&mut self) -> Result<u16, Error> {
+    /// An integer from `min` to `max`.
+    pub fn read_integer(&mut self, min: i128, max: i128) -> Result<i128, Error> {
         self.verify_text()?;
 
-        let character = self.text[self.position..]
-            .chars()
-            .next()
-            .ok_or_else(|| Self::create_error(DecodeFailure::InputEnd))?;
-        let unit = Unit::from_char(character)
-            .ok_or_else(|| Self::create_error(DecodeFailure::InvalidCharacter))?;
+        if !self.has_values {
+            return Err(self.create_error("is missing"));
+        }
 
-        self.position += character.len_utf8();
+        let remainder = &self.values[self.value_position..];
+        let token = match remainder.find(',') {
+            Some(end) => {
+                self.value_position += end + 1;
 
-        Ok(unit)
-    }
+                &remainder[..end]
+            }
+            None => {
+                self.value_position = self.values.len();
+                self.has_values = false;
 
-    fn read_byte(&mut self) -> Result<u8, Error> {
-        u8::try_from(self.read_unit()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
+                remainder
+            }
+        };
+        let digits = token.strip_prefix('-').unwrap_or(token);
 
-    /// A flag unit of 15 presence and Boolean bits; `mask` has the bits the unit may set.
-    pub fn read_flags(&mut self, mask: u16) -> Result<u16, Error> {
-        let flags = self.read_unit()?;
+        if Self::is_digits(digits) {
+            return match token.parse::<i128>() {
+                Ok(value) if (min..=max).contains(&value) => Ok(value),
+                _ => Err(self.create_error(format_args!("is {token}, outside {min} to {max}"))),
+            };
+        }
 
-        if flags & !mask == 0 {
-            Ok(flags)
+        let is_fraction = digits.split_once('.').is_some_and(|(integer, fraction)| {
+            Self::is_digits(integer) && Self::is_digits(fraction)
+        });
+
+        if is_fraction {
+            Err(self.create_error(format_args!("is {token}, not an integer")))
         } else {
-            Err(Self::create_error(DecodeFailure::InvalidFlags))
+            Err(self.create_error(format_args!("is \"{token}\", not a number")))
         }
-    }
-
-    pub fn read_bool(&mut self) -> Result<bool, Error> {
-        match self.read_unit()? {
-            0 => Ok(false),
-            1 => Ok(true),
-            _ => Err(Self::create_error(DecodeFailure::InvalidBoolean)),
-        }
-    }
-
-    #[inline]
-    pub fn read_varuint(&mut self) -> Result<u64, Error> {
-        let mut value = 0_u64;
-        let mut shift = 0;
-
-        loop {
-            let unit = self.read_unit()?;
-            let part = u64::from(unit & Unit::PAYLOAD);
-
-            if shift >= U64_BITS || (part << shift) >> shift != part {
-                return Err(Self::create_error(DecodeFailure::IntegerOverflow));
-            }
-
-            value |= part << shift;
-            if unit & Unit::CONTINUATION == 0 {
-                return Ok(value);
-            }
-
-            shift += Unit::PAYLOAD_BITS;
-        }
-    }
-
-    pub fn read_varint(&mut self) -> Result<i64, Error> {
-        Ok(Unit::unzigzag(self.read_varuint()?))
     }
 
     pub fn read_length(&mut self) -> Result<usize, Error> {
-        let length = u32::try_from(self.read_varuint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))?;
+        let length = self.read_integer(0, i128::from(u32::MAX))?;
 
-        usize::try_from(length).map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    /// The length and a capacity no larger than the unread text can contain.
-    pub fn read_length_and_capacity(&mut self) -> Result<(usize, usize), Error> {
-        let length = self.read_length()?;
-
-        Ok((length, length.min(self.unread_len())))
-    }
-
-    pub fn read_str(&mut self) -> Result<&'a str, Error> {
-        let length = self.read_length()?;
-
-        self.take_text(length)
+        Ok(usize::try_from(length).expect("a u32 fits a usize"))
     }
 
     pub fn read_string(&mut self) -> Result<String, Error> {
-        self.read_str().map(str::to_owned)
+        let length = self.read_length()?;
+
+        self.take_text(length).map(str::to_owned)
     }
 
-    /// The next `length` UTF-16 units of text, unchanged.
-    pub fn take_text(&mut self, length: usize) -> Result<&'a str, Error> {
-        self.verify_text()?;
+    /// A unit list: its count of units, then as many units of varuints in the strings.
+    pub fn read_units<T: TryFrom<u64>>(&mut self) -> Result<Vec<T>, Error> {
+        let count = self.read_length()?;
+        let text = self.take_text(count)?;
+        let mut values = Vec::with_capacity(count);
+        let mut value = 0_u64;
+        let mut shift = 0;
 
-        let start = self.position;
-        let mut units = 0;
+        for character in text.chars() {
+            let Some(unit) = Unit::from_char(character) else {
+                return Err(self.create_error("has a character outside the termbase units"));
+            };
 
-        for character in self.text[start..].chars() {
-            if units == length {
-                break;
+            value |= u64::from(unit & Unit::PAYLOAD) << shift;
+
+            if unit & Unit::CONTINUATION == 0 {
+                values.push(T::try_from(value).map_err(|_| {
+                    self.create_error(format_args!(
+                        "has the value {value}, too large for its items"
+                    ))
+                })?);
+                value = 0;
+                shift = 0;
+            } else if shift >= u64::BITS - Unit::PAYLOAD_BITS {
+                return Err(self.create_error("has a unit value of more than 64 bits"));
+            } else {
+                shift += Unit::PAYLOAD_BITS;
+            }
+        }
+
+        if shift > 0 {
+            return Err(self.create_error("ends inside a unit value"));
+        }
+
+        Ok(values)
+    }
+
+    /// `count` bytes that [`crate::TermbaseWriter::write_packed_bytes`] wrote.
+    pub fn read_packed_bytes(&mut self, count: usize) -> Result<Vec<u8>, Error> {
+        let mut bytes = Vec::with_capacity(count.min(self.buffer.len() * 2));
+        let mut characters = self.buffer[self.buffer_position..].chars();
+        let mut bits = 0_u32;
+        let mut length = 0;
+
+        while bytes.len() < count {
+            if length < 8 {
+                let character = characters
+                    .next()
+                    .ok_or(Error::Decode(DecodeFailure::InputEnd))?;
+                let unit = Unit::from_char(character)
+                    .ok_or(Error::Decode(DecodeFailure::InvalidCharacter))?;
+
+                self.buffer_position += character.len_utf8();
+                bits |= u32::from(unit) << length;
+                length += Unit::BITS;
             }
 
-            units += character.len_utf16();
-            self.position += character.len_utf8();
-        }
-
-        match units.cmp(&length) {
-            std::cmp::Ordering::Equal => Ok(&self.text[start..self.position]),
-            std::cmp::Ordering::Less => Err(Self::create_error(DecodeFailure::InputEnd)),
-            std::cmp::Ordering::Greater => Err(Self::create_error(DecodeFailure::InvalidCharacter)),
-        }
-    }
-
-    pub fn read_char(&mut self) -> Result<char, Error> {
-        let code = u32::try_from(self.read_varuint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::InvalidCharacter))?;
-
-        char::from_u32(code).ok_or_else(|| Self::create_error(DecodeFailure::InvalidCharacter))
-    }
-
-    pub fn read_u8(&mut self) -> Result<u8, Error> {
-        self.read_byte()
-    }
-
-    pub fn read_i8(&mut self) -> Result<i8, Error> {
-        Ok(i8::from_le_bytes([self.read_byte()?]))
-    }
-
-    pub fn read_u16(&mut self) -> Result<u16, Error> {
-        u16::try_from(self.read_varuint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    pub fn read_u32(&mut self) -> Result<u32, Error> {
-        u32::try_from(self.read_varuint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    pub fn read_u64(&mut self) -> Result<u64, Error> {
-        self.read_varuint()
-    }
-
-    pub fn read_i16(&mut self) -> Result<i16, Error> {
-        i16::try_from(self.read_varint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    pub fn read_i32(&mut self) -> Result<i32, Error> {
-        i32::try_from(self.read_varint()?)
-            .map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    pub fn read_i64(&mut self) -> Result<i64, Error> {
-        self.read_varint()
-    }
-
-    pub fn read_f32(&mut self) -> Result<f32, Error> {
-        self.read_fixed32().map(f32::from_bits)
-    }
-
-    pub fn read_f64(&mut self) -> Result<f64, Error> {
-        self.read_fixed64().map(f64::from_bits)
-    }
-
-    pub fn read_fixed32(&mut self) -> Result<u32, Error> {
-        let bits = self.read_bits(32)?;
-
-        u32::try_from(bits).map_err(|_| Self::create_error(DecodeFailure::IntegerOverflow))
-    }
-
-    pub fn read_fixed64(&mut self) -> Result<u64, Error> {
-        self.read_bits(64)
-    }
-
-    pub fn read_bytes(&mut self) -> Result<Vec<u8>, Error> {
-        let (length, capacity) = self.read_length_and_capacity()?;
-        let mut bytes = Vec::with_capacity(capacity);
-
-        for _ in 0..length {
-            bytes.push(self.read_byte()?);
+            bytes.push(u8::try_from(bits & 0xff).expect("a byte"));
+            bits >>= 8;
+            length -= 8;
         }
 
         Ok(bytes)
     }
 
-    /// `bits` bits in 15-bit units, low first; the last unit carries the remaining bits.
-    fn read_bits(&mut self, bits: u32) -> Result<u64, Error> {
-        let mut value = 0_u64;
-        let mut shift = 0;
+    pub fn create_error(&self, problem: impl Display) -> Error {
+        let mut message = String::new();
 
-        while shift < bits {
-            let width = Unit::BITS.min(bits - shift);
-            let unit = u64::from(self.read_unit()?);
-
-            if unit >> width != 0 {
-                return Err(Self::create_error(DecodeFailure::IntegerOverflow));
-            }
-
-            value |= unit << shift;
-            shift += width;
+        for (index, segment) in self.path.iter().enumerate() {
+            let _ = match segment {
+                PathSegment::Field(name) if index == 0 => write!(message, "{name}"),
+                PathSegment::Field(name) => write!(message, ".{name}"),
+                PathSegment::Item(item) => write!(message, "[{item}]"),
+            };
         }
 
-        Ok(value)
+        if message.is_empty() {
+            message.push_str("the next value");
+        }
+
+        let _ = write!(message, " {problem}");
+
+        Self::create_failure(message)
+    }
+
+    /// The next `length` UTF-16 units of the strings.
+    fn take_text(&mut self, length: usize) -> Result<&'a str, Error> {
+        let start = self.buffer_position;
+        let mut units = 0;
+
+        for character in self.buffer[start..].chars() {
+            if units >= length {
+                break;
+            }
+
+            units += character.len_utf16();
+            self.buffer_position += character.len_utf8();
+        }
+
+        match units.cmp(&length) {
+            std::cmp::Ordering::Equal => Ok(&self.buffer[start..self.buffer_position]),
+            std::cmp::Ordering::Less => Err(self.create_error(format_args!(
+                "is {length} characters long, past the end of the strings"
+            ))),
+            std::cmp::Ordering::Greater => Err(self.create_error(format_args!(
+                "is {length} characters long, which splits a character"
+            ))),
+        }
     }
 
     fn verify_text(&self) -> Result<(), Error> {
         self.failure
             .clone()
-            .map_or(Ok(()), |failure| Err(Self::create_error(failure)))
+            .map_or(Ok(()), |failure| Err(Error::Decode(failure)))
     }
 
-    fn create_error(failure: DecodeFailure) -> Error {
-        Error::Decode(failure)
+    fn is_digits(text: &str) -> bool {
+        !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
+    }
+
+    fn create_failure(message: String) -> Error {
+        Error::Field(FieldFailure {
+            variant: None,
+            message,
+        })
     }
 }

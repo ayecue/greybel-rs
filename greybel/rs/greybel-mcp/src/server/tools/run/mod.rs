@@ -7,12 +7,13 @@ mod work_spread;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::time::Duration;
 
 use debugger::DebugRun;
 use frame_work::FrameWorkList;
 pub(in crate::server::tools) use game_estimate::GameEstimate;
 use greybel_project::LaunchTarget;
-use greybel_runtime::protocol::LaunchFailure;
+use greybel_runtime::protocol::{Exit, LaunchFailure};
 use program_group::ProgramGroup;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -64,7 +65,8 @@ into_tool_contents!(RunError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RunRequest {
-    /// The program: `code`, `path`, or `project` with `entry`.
+    /// The program: `code`, `path`, or `project` with `entry`. With `code` and `project`, the snippet is a virtual
+    /// `code.src` in the first entry's folder, or the folder of `entry`, with project imports, settings and assets.
     #[serde(flatten)]
     pub source: ProgramSelection,
     /// 2 to 8 programs started together in one simulated world instead of one program, such as a server and its
@@ -88,13 +90,16 @@ pub struct RunRequest {
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
     /// Greybel features the run enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
-    /// Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them. Use this to
+    /// Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines print as text, and
+    /// nothing executes them. Use this to
     /// test a program's fallback when the terminal extension is unavailable.
     pub features: Option<Vec<Feature>>,
     /// Ordered program input lines. Exhausted input returns empty lines, matching cancelled game input.
     #[serde(default)]
     pub input: Vec<String>,
-    /// With `code`, also writes the project's `build.assets` files, which runs of files always write.
+    /// With `code` alone, also writes the current project's `build.assets` files and `build.pack` upload files;
+    /// without it the run changes nothing in the world's asset folder. `code` with `project` and runs of files always
+    /// write them.
     #[serde(default)]
     pub assets: bool,
     /// Key presses for `poll_input` and any-key `user_input`; in-game runs send them to the game as its terminal
@@ -102,8 +107,9 @@ pub struct RunRequest {
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, or
-    /// `{"output": "text"}`, the first output after which the terminal shows that text, matched against the visible
+    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, ignoring
+    /// terminal-extension probes and command lines, or `{"output": "text"}`, the first output after which the terminal
+    /// shows that text, matched against the visible
     /// text without rich-text tags; the last two suit in-game runs whose start-up time varies.
     #[serde(default)]
     pub keys_from: KeyClock,
@@ -130,8 +136,9 @@ pub struct RunRequest {
     pub frames: Option<FramesRequest>,
     /// Adds performance figures: frames in simulated runs or terminal updates in-game, their intervals and output
     /// size, and in simulated and in-game runs the calls, self time, total time and waiting time of each function.
-    /// In-game runs also report canvas presents in total and per update, text layout time, and terminal-extension
-    /// command decoding and execution time.
+    /// In-game runs also report canvas `show` commands in total and per update, text layout time, and terminal-extension
+    /// command decoding and execution time. Profiling makes an in-game run about 30–40% slower (45–50% with
+    /// `line_profile`), so measure frame times without it.
     #[serde(default)]
     pub performance: bool,
     /// Number of functions in the performance table, by descending self time: default 15; 0 lists all. Requires
@@ -168,7 +175,8 @@ pub struct RunRequest {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct TestRunRequest {
-    /// The program: `code`, `path`, or `project` with `entry`.
+    /// The program: `code`, `path`, or `project` with `entry`. With `code` and `project`, the snippet is a virtual
+    /// `code.src` in the first entry's folder, or the folder of `entry`, with project imports, settings and assets.
     #[serde(flatten)]
     pub source: ProgramSelection,
     /// The cases, each a run of the program with its own `params` and input: from 1 to 50 with those of
@@ -184,7 +192,8 @@ pub struct TestRunRequest {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Greybel features every case enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
-    /// Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them. Use this to
+    /// Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines print as text, and
+    /// nothing executes them. Use this to
     /// test a program's fallback when the terminal extension is unavailable.
     pub features: Option<Vec<Feature>>,
     /// Named `#envar` values that override project values.
@@ -196,7 +205,8 @@ pub struct TestRunRequest {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
     /// Terminal text of failing cases, at most their last 20 lines: `auto` (default: `full`, or `text` when more
-    /// than 8 lines have no letter or digit), `full`, `text` for only the lines with letters or digits, or `none`.
+    /// than 8 lines are unreadable after removing rich-text tags and fragments, or consist mostly of tag text),
+    /// `full`, `text` for only readable lines, or `none`.
     #[serde(default)]
     pub terminal: TerminalDetail,
     /// Runs every case in Grey Hack single-player instead of simulation when the server permits game access, one
@@ -206,7 +216,9 @@ pub struct TestRunRequest {
     /// Also shows the terminal text of passing cases, as for failing ones, while writing cases.
     #[serde(default)]
     pub terminal_on_pass: bool,
-    /// With `code`, also writes the project's `build.assets` files, which cases running files always write.
+    /// With `code` alone, also writes the current project's `build.assets` files and `build.pack` upload files;
+    /// without it the run changes nothing in the world's asset folder. `code` with `project` and cases running files
+    /// always write them.
     #[serde(default)]
     pub assets: bool,
 }
@@ -217,7 +229,8 @@ pub struct GroupProgram {
     /// Name shown in the results; defaults to its number.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub name: Option<String>,
-    /// The program: `code`, `path`, or `project` with `entry`.
+    /// The program: `code`, `path`, or `project` with `entry`. With `code` and `project`, the snippet is a virtual
+    /// `code.src` in the first entry's folder, or the folder of `entry`, with project imports, settings and assets.
     #[serde(flatten)]
     pub source: ProgramSelection,
     /// Program `params`; defaults to the project values.
@@ -295,7 +308,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. A project's `build.assets` files are written into the world or game first; `code` runs write them only with `assets: true`. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures, or terminal updates and their canvas presents in-game; `commands` lists the terminal-extension commands the program printed. `features` selects the Greybel features the run enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. With `code` and `project`, the snippet is a virtual `code.src` in the first entry's folder, or the folder of the entry chosen by `entry`; relative and absolute imports, project settings, assets and `build.pack` apply. A project's `build.assets` files and `build.pack` upload files are written into the world or game first; `code` alone writes them only with `assets: true` and otherwise never changes the world's asset folder. A run imports the `build.pack` modules its entries generate from the current PNG files and notes a project module that differs. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures, or terminal updates and their canvas `show` commands in-game, where profiling makes the run about 30–40% slower (45–50% with `line_profile`); `commands` lists the terminal-extension commands the program printed. `features` selects the Greybel features the run enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
@@ -322,14 +335,16 @@ impl Server {
             return Err(RunError::Repeat);
         }
 
-        let source = params.source.into_source()?.into_documents();
+        let source = params.source.into_source()?;
+        let include_assets = params.assets || source.has_project();
+        let source = source.into_documents();
         let entry = source.0.clone();
         let mut project = RequestProject::open(&entry, params.profile.as_deref())?;
         let place = self.resolve_place(params.in_game)?;
 
         project.set_run(params.seed, params.params);
         project.set_features(params.features);
-        project.select_assets(&source, params.assets);
+        project.select_assets(&source, include_assets);
 
         let timeout = Program::resolve_timeout(params.timeout_seconds);
         let keys = KeyInput::parse_key_presses(&params.keys, place, params.keys_from.clone())?;
@@ -390,11 +405,18 @@ impl Server {
         } else {
             (String::new(), program.run(&self.runtime, timeout).await)
         };
-        let summary = outcome
+        let mut summary = outcome
             .format_summary(timeout)
             .map_err(|failure| RunError::Launch {
                 failure: failure.clone(),
             })?;
+
+        if matches!(outcome.exit, Ok(Exit::Crash { .. }))
+            && let Some(note) = inspection.describe_failure_images()
+        {
+            let _ = write!(summary, "\n{note}");
+        }
+
         let (sections, image) = inspection.create_contents(
             &outcome.rich_lines,
             &outcome.canvas_scene,
@@ -421,6 +443,10 @@ impl Server {
 
             WorkSpread::new(estimates, run_count, params.in_game).format()
         };
+        let is_game_available = params.performance
+            && !params.in_game
+            && !params.line_profile
+            && self.is_game_available().await;
         let performance = outcome
             .frames
             .as_ref()
@@ -446,8 +472,8 @@ impl Server {
                 let lines = match (&outcome.line_profile, params.line_profile) {
                     (Some(table), true) => format!(
                         "\nFrame times above include line profiling, which slows a run (about 2 to 3 times in the \
-                         simulator, less in the game); compare lines with each other and measure frame times \
-                         without `line_profile`.\n{}",
+                         simulator, about 45–50% in the game together with function profiling); compare lines with \
+                         each other and measure frame times without `line_profile`.\n{}",
                         table.format(params.line_limit)
                     ),
                     (None, true) => {
@@ -474,6 +500,11 @@ impl Server {
                 } else if params.line_profile {
                     "\nGrey Hack estimate omitted: line profiling slows the simulated run."
                         .to_owned()
+                } else if is_game_available {
+                    GameEstimate::new(frames).map_or_else(
+                        GameEstimate::format_multipliers_brief,
+                        |estimate| estimate.format_brief(),
+                    )
                 } else {
                     GameEstimate::new(frames)
                         .map_or_else(GameEstimate::format_multipliers, |estimate| {
@@ -496,18 +527,30 @@ impl Server {
                 } else {
                     frames.format_statistics()
                 };
-                let presents = if params.in_game {
+                let shows = if params.in_game {
                     outcome
                         .layout_times
-                        .format_presents(frames.next_number() - 1)
+                        .format_shows(
+                            frames.next_number() - 1,
+                            frames
+                                .frames()
+                                .last()
+                                .map_or(Duration::ZERO, |frame| frame.time),
+                        )
                         .map(|text| format!("\n{text}"))
                         .unwrap_or_default()
                 } else {
                     String::new()
                 };
 
+                let overhead = if params.in_game {
+                    GameEstimate::PROFILE_COST_NOTE
+                } else {
+                    ""
+                };
+
                 format!(
-                    "\n\nPerformance:\n{statistics}{}{presents}{speed}{spread}{work}{source}{layout}{functions}{lines}",
+                    "\n\nPerformance:\n{statistics}{overhead}{}{shows}{speed}{spread}{work}{source}{layout}{functions}{lines}",
                     outcome.extension_use.format()
                 )
             })
@@ -593,10 +636,15 @@ impl Server {
         }
 
         let place = self.resolve_place(params.in_game)?;
+        let mut include_assets = params.assets;
         let default_source = if cases.iter().all(|case| case.path.is_some()) {
             None
         } else {
-            Some(params.source.into_source()?.into_documents())
+            let source = params.source.into_source()?;
+
+            include_assets |= source.has_project();
+
+            Some(source.into_documents())
         };
         let mut results = Vec::new();
         let mut world = String::new();
@@ -614,7 +662,7 @@ impl Server {
             case_project.set_features(params.features.clone());
 
             case_project.set_run(None, case.params.clone());
-            case_project.select_assets(&source, params.assets);
+            case_project.select_assets(&source, include_assets);
 
             let program = Program::new(
                 &case_project,

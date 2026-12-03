@@ -14,6 +14,23 @@ pub struct GameProbeReport {
 }
 
 impl GameProbe {
+    /// Whether a single-player game answers on the port, so in-game runs can start.
+    pub async fn is_reachable(&self) -> bool {
+        let Ok(client) = Client::connect(ClientOptions {
+            connect_attempts: 1,
+            ..ClientOptions::with_port(self.port)
+        })
+        .await
+        else {
+            return false;
+        };
+        let status = client.health_check().await;
+
+        client.shutdown().await;
+
+        status.is_ok_and(|status| status.has_player_client && status.is_single_player)
+    }
+
     pub async fn probe(&self) -> GameProbeReport {
         let client = match Client::connect(ClientOptions {
             connect_attempts: 1,

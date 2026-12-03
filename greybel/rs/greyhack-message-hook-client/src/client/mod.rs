@@ -1,6 +1,6 @@
-mod build;
 mod connection;
 mod context;
+mod deployment;
 mod error;
 mod hub;
 mod id;
@@ -10,9 +10,9 @@ mod subscription;
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use build::{Build, BuildOutcome};
 use connection::Connection;
 pub use context::{CaptureOptions, Context, ContextOptions, Evaluation, RuntimeState};
+pub use deployment::{DeployEnd, DeployEvent, Deployment};
 pub use error::ClientError;
 use hub::Hub;
 use id::IdGenerator;
@@ -22,9 +22,8 @@ use tokio::sync::Mutex;
 
 use crate::protocol::GreybelNotification;
 use crate::protocol::greyhack::{
-    DeleteFileRpc, Greybel, HealthCheckRpc, ProfileCapabilityRpc, ProfileSupportRpc, ReadFileRpc,
-    StatusRpc, TerminalImageCapabilityRpc, TerminalImageSupportRpc, TerminalSizeReportRpc,
-    TerminalSizeRpc,
+    Greybel, HealthCheckRpc, ProfileCapabilityRpc, ProfileSupportRpc, StatusRpc,
+    TerminalImageCapabilityRpc, TerminalImageSupportRpc, TerminalSizeReportRpc, TerminalSizeRpc,
 };
 
 struct ClientState {
@@ -201,95 +200,9 @@ impl Client {
         }
     }
 
-    pub async fn create_build(
-        &self,
-        destination: &str,
-        resource_destination: &str,
-        auto_compile: bool,
-    ) -> Result<Build, ClientError> {
-        Build::create(
-            self.clone(),
-            destination,
-            resource_destination,
-            auto_compile,
-        )
-        .await
-    }
-
-    pub async fn write_files<'a>(
-        &self,
-        folder: &str,
-        files: impl IntoIterator<Item = (&'a str, &'a str)>,
-    ) -> Result<BuildOutcome, ClientError> {
-        const UPLOADS_IN_FLIGHT: usize = 32;
-
-        let build = self.create_build(folder, folder, false).await?;
-        let paths: Vec<(String, &str)> = files
-            .into_iter()
-            .map(|(path, content)| (format!("/{path}"), content))
-            .collect();
-        let outcome = async {
-            build
-                .add_resources(
-                    paths
-                        .iter()
-                        .map(|(path, content)| (path.as_str(), *content)),
-                    UPLOADS_IN_FLIGHT,
-                    |_| {},
-                )
-                .await?;
-
-            build.perform_and_track(None, |_| {}).await
-        }
-        .await;
-        let _ = build.dispose().await;
-
-        outcome
-    }
-
-    /// `None` when the file is missing or a folder.
-    pub async fn read_file(&self, path: &str) -> Result<Option<String>, ClientError> {
-        let requested_path = path.to_owned();
-        let notification = self
-            .request(
-                &ReadFileRpc {
-                    path: path.to_owned().into(),
-                },
-                move |n| matches!(n, GreybelNotification::FileContentRpc(response) if response.path == requested_path),
-                Some(Self::CAPABILITY_TIMEOUT),
-            )
-            .await?;
-
-        match notification {
-            GreybelNotification::FileContentRpc(response) => {
-                Ok(response.found.then(|| response.content.into_owned()))
-            }
-            other => Err(ClientError::UnexpectedResponse(other.name())),
-        }
-    }
-
-    /// A missing file is not an error.
-    pub async fn delete_file(&self, path: &str) -> Result<(), ClientError> {
-        let requested_path = path.to_owned();
-        let notification = self
-            .request(
-                &DeleteFileRpc {
-                    path: path.to_owned().into(),
-                },
-                move |n| matches!(n, GreybelNotification::DeletedFileRpc(response) if response.path == requested_path),
-                Some(Self::CAPABILITY_TIMEOUT),
-            )
-            .await?;
-
-        match notification {
-            GreybelNotification::DeletedFileRpc(response) if response.error_message.is_empty() => {
-                Ok(())
-            }
-            GreybelNotification::DeletedFileRpc(response) => Err(ClientError::FileRefusal(
-                response.error_message.into_owned(),
-            )),
-            other => Err(ClientError::UnexpectedResponse(other.name())),
-        }
+    /// Starts the deploy script `script` in a terminal of the player's computer.
+    pub async fn start_deployment(&self, script: &str) -> Result<Deployment, ClientError> {
+        Deployment::start(self.clone(), script).await
     }
 
     pub async fn create_context(&self, options: ContextOptions) -> Result<Context, ClientError> {

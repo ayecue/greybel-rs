@@ -58,8 +58,8 @@ concurrency behavior.
 The proxy converts generated messages to `NetworkMessages.RpcMessage` JSON:
 `method` plus positional `params`, read by the game with `GetParam<T>()`.
 `Converter.Encode`/`Decode`, `IsExtension` and `GetWindowPids` implement the
-mapping from protocol metadata. Builds and contexts remain notifications;
-clients correlate them using `build_id` and `context_id`.
+mapping from protocol metadata. Deploy sessions and contexts remain
+notifications; clients correlate them using `session_id` and `context_id`.
 
 After a game update, from `greybel/dotnet` and then `greybel/rs`:
 

@@ -9,14 +9,20 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly uint Id;
         public readonly Area Area;
         public readonly float Scale;
+
+        /// <summary>The canvas's front buffer, which the layer rewrites at its second show from now.</summary>
         public readonly Rgba[] Pixels;
 
-        public CanvasPlacement(uint id, Area area, float scale, Rgba[] pixels)
+        /// <summary>Grows with every show of the layer, so a new frame has a new version.</summary>
+        public readonly long Version;
+
+        public CanvasPlacement(uint id, Area area, float scale, Rgba[] pixels, long version)
         {
             Id = id;
             Area = area;
             Scale = scale;
             Pixels = pixels;
+            Version = version;
         }
     }
 }

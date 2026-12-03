@@ -25,6 +25,7 @@ text-mesh-core.workspace = true
 
 [dev-dependencies]
 greybel-documents-memory-provider.workspace = true
+greybel-library.workspace = true
 greybel-test-support = { workspace = true, features = ["node-depth"] }
 criterion.workspace = true
 

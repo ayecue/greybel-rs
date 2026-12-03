@@ -1,6 +1,7 @@
 mod assets;
 #[cfg(feature = "builder")]
 mod builder;
+mod pack;
 #[cfg(feature = "runtime")]
 mod runtime;
 

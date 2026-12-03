@@ -8,11 +8,14 @@ use serde::Deserialize;
 
 use super::{OptionalText, RequestError, SourceDocument};
 
-/// The program of a request: GreyScript `code`, a file at `path`, or an entry of a `project`; without any of them, the
-/// project of the `greybel.json` in the current folder.
+/// The program of a request: GreyScript `code`, a file at `path`, or an entry of a `project`; `code` and `project`
+/// also combine into a snippet in the project. Without any of them, use the project of the `greybel.json` in the
+/// current folder.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub(crate) struct ProgramSelection {
-    /// GreyScript source, with imports resolved from the current folder. Its file is `code.src`.
+    /// GreyScript source, with imports resolved from the current folder. With `project`, its virtual `code.src` is in
+    /// the first entry's folder, or the folder of the entry chosen by `entry`, and the project's settings, assets and
+    /// `build.pack` apply.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub code: Option<String>,
     /// Path of a GreyScript file; the `greybel.json` in its folder or above applies.
@@ -59,6 +62,7 @@ impl ProgramSelection {
         .into_iter()
         .filter_map(|(name, is_present)| is_present.then_some(name))
         .collect();
+        let has_path = selection.path.is_some();
         let ProgramSelection {
             code,
             path,
@@ -66,7 +70,7 @@ impl ProgramSelection {
             entry,
         } = selection;
 
-        if names.len() > 1 {
+        if has_path && names.len() > 1 {
             return Err(RequestError::SeveralSources {
                 names: names.join(" and "),
             });
@@ -78,6 +82,17 @@ impl ProgramSelection {
 
         match (code, path, project) {
             (Some(code), None, None) => Ok(SourceDocument::Code(code)),
+            (Some(code), None, Some(project)) => {
+                let entries = EntryTable::read(&project)?;
+                let folder = match entry {
+                    Some(entry) => entries.select(Some(&entry))?,
+                    None => entries.first()?,
+                }
+                .dirname()
+                .unwrap_or_else(|_| FsProvider::create_uri(Path::new(".")));
+
+                Ok(SourceDocument::ProjectCode { code, folder })
+            }
             (None, Some(path), None) => SourceDocument::from_path(&path),
             (None, None, Some(project)) => EntryTable::read(&project)?
                 .select(entry.as_deref())
@@ -99,7 +114,9 @@ impl ProgramSelection {
             }
             _ => match selection.into_source()? {
                 SourceDocument::File(uri) => Ok(vec![uri]),
-                SourceDocument::Code(_) => Err(RequestError::FileRequirement),
+                SourceDocument::Code(_) | SourceDocument::ProjectCode { .. } => {
+                    Err(RequestError::FileRequirement)
+                }
             },
         }
     }
@@ -176,6 +193,16 @@ impl EntryTable {
         name.trim_start_matches("./")
             .trim_start_matches(".\\")
             .replace('\\', "/")
+    }
+
+    pub fn first(self) -> Result<Uri, RequestError> {
+        self.entries
+            .into_iter()
+            .next()
+            .map(|(_, uri)| uri)
+            .ok_or(RequestError::NoEntries {
+                location: self.location,
+            })
     }
 
     pub fn into_files(self) -> Result<Vec<Uri>, RequestError> {

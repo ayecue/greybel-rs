@@ -15,7 +15,7 @@ use greyhack_message_hook_client::protocol::provider::{HealthCheckRpc, MessageHo
 use greyhack_message_hook_client::{Client, ClientOptions};
 use serde_json::{Map, Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
-use typedef_core::{FieldAccess, Metadata, Tag, ValueRef};
+use typedef_core::{Bytes, FieldAccess, Metadata, Tag, ValueRef};
 
 use super::{IncomingMessage, OutgoingMessage, create_options, create_status_rpc};
 
@@ -213,6 +213,16 @@ impl IncomingMessage for Value {
             .unwrap_or_else(|| panic!("expected the text field {name}, got {value}"));
 
         Some(text.to_owned().into())
+    }
+
+    fn bytes<T: Metadata>(&self, name: &str) -> Bytes {
+        let value = &extract_values::<T>(self)[name];
+
+        Bytes(
+            BASE64
+                .decode(value.as_str().expect("base64 text"))
+                .expect("valid base64"),
+        )
     }
 }
 

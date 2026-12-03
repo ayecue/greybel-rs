@@ -103,13 +103,7 @@ fn create_child_interpreter(
         ..options
     };
 
-    Interpreter::new(
-        options,
-        SingleSourceProvider {
-            entry: Uri::memory(target),
-            code: source,
-        },
-    )
+    Interpreter::new(options, SingleSourceProvider::new(target, source))
 }
 
 #[derive(Default)]
@@ -131,9 +125,20 @@ impl Stdout for CaptureStdout {
     }
 }
 
-pub(crate) struct SingleSourceProvider {
+/// One source at a memory URI.
+pub struct SingleSourceProvider {
     entry: Uri,
     code: String,
+}
+
+impl SingleSourceProvider {
+    #[must_use]
+    pub fn new(target: &str, code: String) -> Self {
+        Self {
+            entry: Uri::memory(target),
+            code,
+        }
+    }
 }
 
 impl AsyncResourceProvider for SingleSourceProvider {

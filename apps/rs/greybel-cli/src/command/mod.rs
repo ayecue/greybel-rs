@@ -5,6 +5,7 @@ mod import;
 mod init;
 mod mcp;
 mod options;
+mod pack;
 mod repl;
 mod runtime;
 mod skill;
@@ -35,6 +36,8 @@ enum Command {
     Build(build::BuildCommand),
     /// Copies files into Grey Hack without transformation.
     Import(import::ImportCommand),
+    /// Packs greybel.json's build.pack images into upload files for greybel.upload and rewrites their modules.
+    Pack(pack::PackCommand),
     /// Runs a GreyScript program in a simulated world or Grey Hack.
     Execute(execute::ExecuteCommand),
     /// Evaluates entered GreyScript code in a simulated Grey Hack world.
@@ -102,6 +105,7 @@ impl Command {
             Self::Init(command) => command.run(),
             Self::Build(command) => command.run(runtime),
             Self::Import(command) => command.run(runtime),
+            Self::Pack(command) => command.run(runtime),
             Self::Execute(command) => command.run(runtime),
             Self::Repl(command) => command.run(runtime),
             Self::Ui(command) => command.run(),

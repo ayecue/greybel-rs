@@ -13,12 +13,11 @@ autotests = false
 doctest = false
 
 [dependencies]
-typecast-binary-layout.workspace = true
-typecast-binary-layout-cs.workspace = true
-
-[dev-dependencies]
+typecast-termbase-layout.workspace = true
 typedef-cs.workspace = true
 typedef-schema.workspace = true
+
+[dev-dependencies]
 typedef-test-support.workspace = true
 
 [lints]

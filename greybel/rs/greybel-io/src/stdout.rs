@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use greybel_terminal_extension::TransactionResult;
+
 use crate::batch_summary::BatchSummary;
 use crate::types::PrintOptions;
 
@@ -56,4 +58,11 @@ pub trait Stdout {
 
     /// Grey Hack's output limit discards a batch's oldest UTF-16 units before display.
     fn report_output_limit(&self, _discarded_units: usize) {}
+
+    /// The program printed `original`; the next print is that text with the commands of terminal-extension
+    /// transactions moved to their `Commit`.
+    fn report_regrouped_text(&self, _original: &str) {}
+
+    /// A terminal-extension transaction ended.
+    fn report_transaction(&self, _result: &TransactionResult) {}
 }

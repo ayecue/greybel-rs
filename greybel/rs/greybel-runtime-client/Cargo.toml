@@ -19,6 +19,7 @@ greybel-daemon-server = { workspace = true, features = ["protocol"] }
 greybel-documents-fs-provider.workspace = true
 greybel-documents-host-provider = { workspace = true, features = ["protocol"] }
 greybel-io.workspace = true
+greybel-terminal-extension.workspace = true
 greybel-io-web = { workspace = true, features = ["protocol"] }
 greybel-runtime = { workspace = true, features = ["protocol"] }
 greyhack-world-host = { workspace = true, features = ["protocol"] }

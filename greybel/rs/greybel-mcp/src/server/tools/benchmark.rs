@@ -188,7 +188,8 @@ impl Measurement {
         Duration::from_secs_f64(((self.body - self.empty) / self.iterations as f64).max(0.0))
     }
 
-    fn format(&self, is_game: bool) -> String {
+    /// `is_game_available`: a simulated run gives a one-line estimate, as `in_game: true` can measure.
+    fn format(&self, is_game: bool, is_game_available: bool) -> String {
         let per_iteration = self.per_iteration();
         let place = if is_game {
             "measured in Grey Hack"
@@ -205,11 +206,15 @@ impl Measurement {
         );
 
         if !is_game {
-            text.push_str(
-                "\nGrey Hack estimate per iteration, simulated time × the slowdown measured for each workload (not \
-                 a game measurement):",
-            );
-            text.push_str(&GameEstimate::format_time_estimates(per_iteration));
+            if is_game_available {
+                text.push_str(&GameEstimate::format_time_estimate_brief(per_iteration));
+            } else {
+                text.push_str(
+                    "\nGrey Hack estimate per iteration, simulated time × the slowdown measured for each workload \
+                     (not a game measurement):",
+                );
+                text.push_str(&GameEstimate::format_time_estimates(per_iteration));
+            }
         }
 
         text
@@ -244,9 +249,10 @@ impl Server {
                 })?;
 
         let lines = SnippetLayout::new(&params.setup, &params.body);
+        let is_game_available = !params.in_game && self.is_game_available().await;
 
         Measurement::parse(&outcome.rich_lines)
-            .map(|measurement| measurement.format(params.in_game))
+            .map(|measurement| measurement.format(params.in_game, is_game_available))
             .ok_or(BenchmarkError::MissingMeasurement {
                 summary: lines.relabel(&summary),
                 screen: outcome.screen,

@@ -1,6 +1,6 @@
 import picomatch from 'picomatch';
 
-import { EditorRouter, type FindFiles, type ReadFile } from '../editor.generated.js';
+import { EditorRouter, type FindFiles, type ReadBinaryFile, type ReadFile } from '../editor.generated.js';
 
 export class MemoryEditor extends EditorRouter {
   readonly files: Map<string, string>;
@@ -12,6 +12,12 @@ export class MemoryEditor extends EditorRouter {
 
   override handleReadFile(request: ReadFile): string | null {
     return this.files.get(request.uri) ?? null;
+  }
+
+  override handleReadBinaryFile(request: ReadBinaryFile): Uint8Array | null {
+    const content = this.files.get(request.uri);
+
+    return content === undefined ? null : new TextEncoder().encode(content);
   }
 
   override handleFindFiles(request: FindFiles): string[] {

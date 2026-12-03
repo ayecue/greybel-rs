@@ -8,21 +8,21 @@ fn should_find_and_read_greybel_library_modules_in_the_api_reference() {
         let mut client = Client::connect(create_options()).await;
 
         let (matches, _) = client
-            .call("api_search", json!({ "query": "gfx.columns" }))
+            .call("api_search", json!({ "query": "Canvas.columns" }))
             .await;
         let (function, is_function_error) = client
-            .call("api_reference", json!({ "name": "gfx.columns" }))
+            .call("api_reference", json!({ "name": "gfx.Canvas.columns" }))
             .await;
         let (page, is_page_error) = client
             .call("api_reference", json!({ "name": "greybel:terminal" }))
             .await;
         let (codec, _) = client.call("api_search", json!({ "query": "codec" })).await;
 
-        assert_eq!(matches, "gfx.columns (greybel:canvas)\n");
+        assert_eq!(matches, "Canvas.columns\n");
         assert!(!is_function_error, "{function}");
         assert!(
             function.starts_with(
-                "## `gfx.columns(canvas: number, image: number, columns: list<CanvasColumn> | list<string>): null`"
+                "## `Canvas.columns(image: Image, columns: list<CanvasColumn>): null`"
             ),
             "{function}"
         );

@@ -1,0 +1,70 @@
+/// An asset of a `Check`: its path relative to the checked folder and the MD5 of its content as Grey Hack's `md5`
+/// computes it, 32 lowercase hexadecimal digits of the content's UTF-8 bytes.
+struct AssetHash {
+    path: string,
+    md5: string,
+}
+
+/// A command of Greybel's deploy script, the program that writes builds, imports and assets into Grey Hack. Greybel
+/// sends a batch of them as the input of the script's `user_input` prompt, in one line framed like a terminal
+/// extension batch: `ESC ] gb ;`, the header, `|`, the numbers, `|`, the strings, then BEL. The header is the minor of
+/// this schema, the compression (always 0) and the count of commands, decimal and separated by commas; the numbers and
+/// strings are the commands in the termbase codec. A line longer than 2 MiB of UTF-8 arrives in parts of at most
+/// 2 MiB: every part but the last starts with `+` and the last with `-`; the script responds to each part but the last
+/// with a prompt without responses.
+///
+/// The script executes the commands in order and stops at the first failure. Its next prompt carries a line of the
+/// same framing with one `Response` per command of the batch, inside `<size=0>` and `</size>`.
+union Command {
+    /// Reads the record `<folder>/.greybel-assets`, deletes the files it lists that `files` doesn't, and compares the
+    /// MD5 of each of `files` with the file in the game. The response is `Checked`.
+    Check { folder: string, files: list<AssetHash> },
+    /// Writes `content` to the file at `path`, creating the missing folders. A temporary file's `path` is relative to
+    /// the session's temporary folder, which `Cleanup` deletes; any other `path` is absolute. The response is
+    /// `Written`.
+    Write { path: string, content: string, is_temporary: bool },
+    /// Compiles the source at the absolute path `entry` with `shell.build` into the folder `destination`. The response
+    /// is `Compiled`.
+    Compile { entry: string, destination: string, allow_import: bool },
+    /// Deletes the session's temporary folder. The response is `Cleaned`.
+    Cleanup,
+    /// Writes the record of the last `Check` to `<folder>/.greybel-assets`, one `<md5> <path>` line per asset, when
+    /// `folder` isn't empty, and prints the session's summary. The response is `Finished`; after that prompt the
+    /// script ends, whatever its input.
+    Finish { folder: string },
+}
+
+/// The outcome of a command, in the order of the batch.
+union Response {
+    /// The indexes in `files` of the assets that are missing or differ from their MD5, and the paths, relative to the
+    /// folder, of the deleted files.
+    Checked { changed: list<u32>, deleted: list<string> },
+    Written,
+    /// `path` is the compiled program.
+    Compiled { path: string },
+    Cleaned,
+    Finished,
+    /// The command failed with `message`; the commands after it in the batch didn't run.
+    Failed { message: string },
+    /// A command after a failed one in the same batch.
+    Skipped,
+}
+
+/// A step of the deploy script, which it prints as a line framed like its responses, a batch of one `Progress`,
+/// followed by a sentence for the player watching its terminal. Greybel's message hook relays the line and removes it
+/// from the terminal's output.
+union Progress {
+    /// A `Check` found `changed` assets missing or different and `unchanged` as recorded.
+    Checked { unchanged: u32, changed: u32 },
+    /// A `Check` deleted the asset at `path`, relative to the asset folder.
+    Deleted { path: string },
+    /// `characters` UTF-16 units were written to the absolute `path`.
+    Written { path: string, characters: u32 },
+    Compiling { entry: string },
+    /// `binary` is the absolute path of the compiled program.
+    Compiled { binary: string },
+    /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
+    Failed { command: string, reason: string },
+    /// The session's counts, at its end.
+    Finished { written: u32, unchanged: u32, deleted: u32, compiled: u32 },
+}

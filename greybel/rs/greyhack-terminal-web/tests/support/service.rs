@@ -35,7 +35,7 @@ pub fn create_canvas_commands() -> String {
             canvas: 7,
             pixels: vec![0, 1],
         },
-        Command::Present { canvas: 7 },
+        Command::Show { canvas: 7 },
     ])
 }
 

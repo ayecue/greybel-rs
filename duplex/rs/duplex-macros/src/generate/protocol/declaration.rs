@@ -62,7 +62,7 @@ impl<'a> ProtocolBuilder<'a> {
             quote!(&& #core::CORE.minor >= #minor)
         });
         let core_message = format!(
-            "`{}` builds on the core {}, which this duplex-core doesn't speak",
+            "`{}` builds on the core {}, which this duplex-core doesn't support",
             protocol.name, plan.core
         );
 

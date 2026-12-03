@@ -48,6 +48,7 @@ The main Rust libraries live in `greybel/rs`.
 | Static analysis | `greybel-type-analyzer` | Types, diagnostics, completion, hover, signatures, definitions, and references. |
 | Language services | `greybel-lsp`, `greybel-mcp` | LSP request handling and MCP tools. |
 | Build services | `greybel-builder` | Editor builds, imports, transformations, and optional in-game deployment. |
+| Deployment | `greybel-deploy` | The deploy script (GreyScript, with the decoder generated from `schemas/deploy`) that writes builds, imports and run assets into Grey Hack as the player, and the command sessions the message hook and the simulator run it with. |
 | Daemon | `greybel-daemon-server`, `greybel-daemon-client`, `greybel-daemon-web`, `greybel-toolchain` | The daemon over a platform (machine: loopback port, token, processes, toolchain store; web: a worker whose host starts program workers), connecting to it, programs reporting to it, and toolchain versions. |
 | Program clients | `greybel-runtime-client`, `greybel-builder-client` | The editor side of a runtime or builder the daemon starts, on their protocols only: runs, debugging, terminals, builds, world service descriptions. |
 | Browser services | `greybel-lsp-web`, `greybel-runtime-web`, `greybel-builder-web` | WebAssembly workers and their TypeScript clients. |

@@ -14,12 +14,14 @@ doctest = false
 [dependencies]
 greybel-core.workspace = true
 greybel-documents.workspace = true
+greybel-terminal-extension.workspace = true
 greybel-source-map.workspace = true
 greybel-transpiler.workspace = true
 vscode-uri.workspace = true
 greyscript-meta.workspace = true
 miniscript-meta.workspace = true
 fastrand.workspace = true
+png.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

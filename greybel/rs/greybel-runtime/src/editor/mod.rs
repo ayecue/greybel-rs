@@ -15,8 +15,8 @@ use greyscript_intrinsics::ServerConnection;
 use router::RunnerHandler;
 
 use crate::protocol::{
-    BreakpointResolution, GameFrame, GameLayout, HookVersionNotice, LaunchFailure, LogMessage,
-    ProfileReport, Runner, RunnerRouter as _, StopNotice,
+    BreakpointReport, BreakpointResolution, GameFrame, GameLayout, HookVersionNotice,
+    LaunchFailure, LogMessage, ProfileReport, Runner, RunnerRouter as _, StopNotice,
 };
 use crate::runtime::{Host, Runtime};
 use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
@@ -131,6 +131,10 @@ impl<D: Driver> Host for EditorHost<D> {
 
     fn report_breakpoint_resolution(&self, resolution: &BreakpointResolution<'_>) {
         let _ = self.runner.send(resolution);
+    }
+
+    fn report_breakpoints(&self, report: &BreakpointReport<'_>) {
+        let _ = self.runner.send(report);
     }
 
     fn report_game_frame(&self, frame: &GameFrame) {

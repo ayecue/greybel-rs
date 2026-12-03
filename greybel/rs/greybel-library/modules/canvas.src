@@ -1,51 +1,320 @@
 // Pixel graphics in a canvas region docked at the top or bottom of the terminal, beside its printed lines. Use it
-// only after greybel.is_available returns 1 and give the program a rich-text fallback for a vanilla terminal.
-// Typical use: set a palette, create a canvas and upload images such as textures and sprites once. Then draw each
-// frame with gfx.fill, gfx.blit, gfx.columns, gfx.spans and gfx.lines, and show it with gfx.present. Drawing goes
+// only after greybel.init returns 1 and give the program a rich-text fallback for a vanilla terminal.
+// Typical use: set a palette, create a gfx.Canvas and upload images such as textures and sprites once as gfx.Image.
+// Then draw each frame with the canvas's fill, blit, columns, spans and lines, and show it with show. Drawing goes
 // to a hidden buffer, so a frame never shows half drawn.
 // Colors are indices into the palette. Pixels are a list of color indices, row by row, or the faster string
-// gfx.encode makes of one. Positions and sizes are integers in canvas pixels.
-// Commands are queued and printed together by gfx.present, gfx.destroy or gfx.flush, split so each terminal update
-// stays below Grey Hack's print limit.
+// gfx.encode makes of one. Positions and sizes are integers in canvas pixels. The terminal stores indices, so a new
+// palette recolors images and every canvas at its next show, as Doom's palette flashes do.
+// Drawing with a shade multiplies the colors by shade / 255, or, after Canvas.shading with a gfx.LightTable, maps
+// each pixel's index through the table row that the shade selects, as Doom's COLORMAP light does.
+// Commands are queued and printed together by show, destroy or greybel.flush, split so each terminal update stays
+// below Grey Hack's print limit.
 // @example
 // #import greybel from "greybel:util"
 // #import gfx from "greybel:canvas"
 //
-// if not greybel.is_available then exit("This program needs Greybel's terminal extension.")
+// if not greybel.init then exit("This program needs Greybel's terminal extension.")
 // gfx.palette(["101010", "d03030", "30a0d0", "f0f0f0"])
-// gfx.canvas(1, 0, 0, 80, 40, 4)
+// view = gfx.Canvas.create(0, 0, 80, 40, 4)
 // for frame in range(0, 59)
-// 	gfx.fill(1, 0, 0, 80, 40, 0)
-// 	gfx.fill(1, frame % 72, 16, 8, 8, 1)
-// 	gfx.lines(1, [[0, 39, 79, 39, 3]])
-// 	gfx.present(1)
+// 	view.fill(0, 0, 80, 40, 0)
+// 	view.fill(frame % 72, 16, 8, 8, 1)
+// 	view.lines([[0, 39, 79, 39, 3]])
+// 	view.show
 // 	wait(0.05)
 // end for
-// gfx.destroy(1)
-#import extension from "greybel:extension"
+// view.destroy
+#import { extension } from "greybel:extension"
+#import termbase from "greybel:termbase"
 #import codec from "greybel:termbase/terminal-extension"
 
-const { queue_command, queue_layout, send, update } = extension
 const { encode_palette, encode_canvas, encode_frame, encode_patch, encode_fill, encode_image, encode_blit } = codec
-const { encode_column_batch, encode_span_batch, encode_line_batch, encode_present, encode_destroy } = codec
+const { encode_column_batch, encode_span_batch, encode_line_batch, encode_show, encode_destroy } = codec
+const { encode_light_table, encode_shading } = codec
+// Read once: the drawing methods are hot paths, and the queue never changes.
+const queue = extension.queue
 
-// One strip of gfx.columns, [x, top, height, source_x, shade]: image column source_x stretched over height canvas
-// pixels from top, colors multiplied by shade / 255.
+// One strip of Canvas.columns, [x, top, height, source_x, v, dv, shade], as Doom's R_DrawColumn draws one: height
+// canvas pixels from top, from image column source_x, starting at image row v and advancing dv rows per canvas pixel,
+// colors multiplied by shade / 255. v and dv are in 1/65536 image pixels, and rows wrap at the image's height, so a
+// clipped wall piece starts at its first visible row and a short texture repeats. v = 0 and
+// dv = floor(image.height * 65536 / height) stretch the image column over the strip.
+// A strip of a 64-high texture, stretched; then 30 pixels of it twice as tall, starting at texture row 16:
 // @example
-// column = [40, 10, 60, 7, 200]
-type CanvasColumn = [number, number, number, number, number]
+// column = [40, 10, 60, 7, 0, floor(64 * 65536 / 60), 200]
+// clipped = [41, 0, 30, 7, 16 * 65536, 32768, 200]
+type CanvasColumn = [number, number, number, number, number, number, number]
 
-// One affine horizontal image span of gfx.spans, [y, x1, x2, u, v, du, dv, shade]. It draws x1 through x2 - 1,
+// One affine horizontal image span of Canvas.spans, [y, x1, x2, u, v, du, dv, shade]. It draws x1 through x2 - 1,
 // sampling at u + du * (x - x1), v + dv * (x - x1), where u, v, du and dv are in 1/65536 image pixels.
 type CanvasSpan = [number, number, number, number, number, number, number, number]
 
-// One line of gfx.lines, [x0, y0, x1, y1, color], including both endpoints.
+// One line of Canvas.lines, [x0, y0, x1, y1, color], including both endpoints.
 // @example
 // line = [0, 0, 79, 39, 3]
 type CanvasLine = [number, number, number, number, number]
 
+report_destruction = function(canvas: Canvas): null
+	exit("Runtime error: canvas " + canvas.id + " was destroyed")
+end function
+
+// An image stored in the terminal once, such as a texture or a sprite, for Canvas.blit, Canvas.columns and
+// Canvas.spans. Upload all images before the first frame and call greybel.flush, so a frame carries only drawing
+// commands.
+// @example
+// sprite = gfx.Image.create(2, 2, [1, 2, 2, 1])
+// greybel.flush
+class Image
+	// Images take ids from 1 up, skipping the ids of Image.reserve.
+	id = 0
+	width = 0
+	height = 0
+
+	// Uploads a width × height image; `pixels` as for Canvas.frame.
+	constructor(width: number, height: number, pixels: list<number>|string)
+		self.id = extension.create_image_id(width + " × " + height)
+		self.width = width
+		self.height = height
+		queue.add(encode_image(self.id, width, height, pixels))
+	end function
+
+	// An image with id `id` whose pixels greybel.upload sends, as the modules of build.pack declare their images. A
+	// second image with the same id stops the program with an error that names both.
+	// @example
+	// wall = gfx.Image.reserve(100, 64, 64)
+	static reserve(id: number, width: number, height: number): Image
+		extension.reserve_image_id(id, width + " × " + height)
+		image = new Image
+		image.id = id
+		image.width = width
+		image.height = height
+		return image
+	end function
+end class
+
+// Light levels for Canvas.shading: `levels` rows of palette indices, each as long as the palette, the darkest first.
+// A shade from 0 to 255 picks row floor(shade * levels / 256), so 255 is the last row, full light, and the row maps
+// each drawn pixel's palette index to another, such as a dark red to a brown. For Doom's COLORMAP, reverse its rows
+// (Doom's row 0 is full light). The terminal checks the length against the palette when a canvas draws with it.
+// @example
+// gfx.palette(["000000", "802020", "ff4040"])
+// light = gfx.LightTable.create(2, [0, 0, 0, 0, 1, 2])
+class LightTable
+	// Light tables take ids from 1 up, skipping the ids of LightTable.reserve.
+	id = 0
+	levels = 0
+
+	// Uploads a light table; `entries` as a list of palette indices or the string gfx.encode makes of it.
+	constructor(levels: number, entries: list<number>|string)
+		self.id = extension.create_light_table_id(levels)
+		self.levels = levels
+		queue.add(encode_light_table(self.id, levels, entries))
+	end function
+
+	// A light table with id `id` whose entries greybel.upload sends, as the modules of build.pack declare their light
+	// tables. A second light table with the same id stops the program with an error that names both.
+	// @example
+	// light = gfx.LightTable.reserve(100, 34)
+	static reserve(id: number, levels: number): LightTable
+		extension.reserve_light_table_id(id, levels)
+		table = new LightTable
+		table.id = id
+		table.levels = levels
+		return table
+	end function
+end class
+
+// A canvas: width × height canvas pixels at x, y pixels from the canvas region's top left, each drawn as
+// scale × scale screen pixels (1/256 to 16, in steps of 1/256), transparent until drawn. The region grows to the
+// lowest canvas, leaving at least one printed line for text. Its methods draw to a hidden buffer that show makes
+// visible; after destroy, they stop the program with an error.
+// @example
+// view = gfx.Canvas.create(0, 0, 320, 200, 2)
+class Canvas
+	// Canvases take ids from 1 up; a new canvas takes the id of a destroyed one first.
+	id = 0
+	x = 0
+	y = 0
+	width = 0
+	height = 0
+	scale = 1
+	is_destroyed = 0
+	// 0 until show after create or move, which can change the canvas region's height.
+	is_shown = 0
+
+	constructor(x: number, y: number, width: number, height: number, scale: number = 1)
+		self.id = extension.create_canvas_id
+		self.move(x, y, width, height, scale)
+	end function
+
+	// Moves and resizes the canvas, which becomes transparent.
+	// @example
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.move(0, 0, 160, 100, 4)
+	move(x: number, y: number, width: number, height: number, scale: number = 1): null
+		if self.is_destroyed then report_destruction(self)
+		self.x = x
+		self.y = y
+		self.width = width
+		self.height = height
+		self.scale = scale
+		self.is_shown = 0
+		extension.queue_region(encode_canvas(self.id, x, y, width, height, round(scale * 256)))
+	end function
+
+	// Replaces every pixel of the canvas with width × height pixels.
+	// @example
+	// pixels = []
+	// for y in range(0, 15)
+	// 	for x in range(0, 15)
+	// 		pixels.push((x + y) % 2)
+	// 	end for
+	// end for
+	// board = gfx.Canvas.create(0, 0, 16, 16, 8)
+	// board.frame(gfx.encode(pixels))
+	// board.show
+	frame(pixels: list<number>|string): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_frame(self.id, pixels))
+	end function
+
+	// Replaces a width × height rectangle of the canvas at x, y with width × height pixels.
+	// @example
+	// view = gfx.Canvas.create(0, 0, 16, 16, 8)
+	// view.patch(4, 4, 2, 2, [2, 3, 3, 2])
+	patch(x: number, y: number, width: number, height: number, pixels: list<number>|string): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_patch(self.id, x, y, width, height, pixels))
+	end function
+
+	// Fills a width × height rectangle at x, y with palette color `color`.
+	// @example
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.fill(0, 0, 320, 200, 0)
+	fill(x: number, y: number, width: number, height: number, color: number): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_fill(self.id, x, y, width, height, color))
+	end function
+
+	// Draws the image area sx, sy, sw, sh scaled into x, y, width, height of the canvas, shaded by `shade` (see
+	// shading), skipping transparent image pixels. Without a size it draws the entire image at its own size.
+	// A sprite at half brightness, scaled to twice its size:
+	// @example
+	// sprite = gfx.Image.create(16, 16, [1] * 256)
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.blit(sprite, 10, 10)
+	// view.blit(sprite, 100, 60, 32, 32, 0, 0, 16, 16, 128)
+	blit(image: Image, x: number, y: number, width: number|null = null, height: number|null = null, sx: number = 0, sy: number = 0, sw: number|null = null, sh: number|null = null, shade: number = 255): null
+		if self.is_destroyed then report_destruction(self)
+		if width == null then width = image.width
+		if height == null then height = image.height
+		if sw == null then sw = image.width
+		if sh == null then sh = image.height
+		queue.add(encode_blit(self.id, image.id, x, y, width, height, sx, sy, sw, sh, shade))
+	end function
+
+	// Draws vertical strips of an image in one command, such as a raycaster's walls. Each wall strip below stretches
+	// its texture column over the strip (see CanvasColumn); where it reaches past the canvas, only the visible pixels
+	// are drawn, with the texture rows of the unclipped strip.
+	// @example
+	// wall = gfx.Image.create(64, 64, [1] * 4096)
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// columns = []
+	// for x in range(0, 319)
+	// 	height = 40 + x % 240
+	// 	columns.push([x, 100 - floor(height / 2), height, x % 64, 0, floor(64 * 65536 / height), 255])
+	// end for
+	// view.columns(wall, columns)
+	columns(image: Image, columns: list<CanvasColumn>): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_column_batch(self.id, image.id, columns))
+	end function
+
+	// Draws affine horizontal image spans in one command, such as Doom-style floors and ceilings. A floor whose
+	// texture rows recede towards the horizon:
+	// @example
+	// floor_image = gfx.Image.create(64, 64, [2] * 4096)
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// spans = []
+	// for y in range(100, 199)
+	// 	distance = 6400 / (y - 99)
+	// 	spans.push([y, 0, 320, 0, floor(distance * 65536), floor(distance / 64 * 65536), 0, 255])
+	// end for
+	// view.spans(floor_image, spans)
+	spans(image: Image, spans: list<CanvasSpan>): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_span_batch(self.id, image.id, spans))
+	end function
+
+	// Draws palette-colored lines in one command, including both endpoints of each. Lines outside the canvas are
+	// clipped.
+	// @example
+	// view = gfx.Canvas.create(0, 0, 160, 100)
+	// view.lines([[10, 10, 100, 10, 3], [100, 10, 100, 80, 3], [100, 80, 10, 10, 2]])
+	lines(lines: list<CanvasLine>): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_line_batch(self.id, lines))
+	end function
+
+	// How later blit, columns and spans calls apply their shade: with a gfx.LightTable, the shade picks the table's
+	// row that maps each pixel's palette index; with null, the default, the colors are multiplied by shade / 255.
+	// fill, frame, patch and lines draw unshaded.
+	// @example
+	// gfx.palette(["000000", "802020", "ff4040"])
+	// light = gfx.LightTable.create(2, [0, 0, 0, 0, 1, 2])
+	// wall = gfx.Image.create(1, 1, [2])
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.shading(light)
+	// view.columns(wall, [[0, 0, 200, 0, 0, 0, 100]])
+	// view.shading(null)
+	shading(table: LightTable|null): null
+		if self.is_destroyed then report_destruction(self)
+		queue.add(encode_shading(self.id, table == null ? 0 : table.id))
+	end function
+
+	// Shows what was drawn since the last show and prints the queued commands; call it once per frame.
+	// @example
+	// sprite = gfx.Image.create(2, 2, [1, 2, 2, 1])
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.fill(0, 0, 320, 200, 0)
+	// view.blit(sprite, 100, 60, 32, 32)
+	// view.show
+	show(): null
+		if self.is_destroyed then report_destruction(self)
+		extension.snapshots.update
+		if self.is_shown then
+			extension.send(encode_show(self.id))
+		else
+			self.is_shown = 1
+			extension.queue_region(encode_show(self.id))
+			extension.flush
+		end if
+	end function
+
+	// Removes the canvas; the canvas region disappears with the last canvas.
+	// @example
+	// view = gfx.Canvas.create(0, 0, 320, 200)
+	// view.destroy
+	destroy(): null
+		if self.is_destroyed then report_destruction(self)
+		extension.queue_region(encode_destroy(self.id))
+		extension.flush
+		self.is_destroyed = 1
+		extension.release_canvas_id(self.id)
+	end function
+end class
+
+// @ignore self-assignment
+export Image = Image
+// @ignore self-assignment
+export LightTable = LightTable
+// @ignore self-assignment
+export Canvas = Canvas
+
 // Sets the palette that pixels index: up to 4096 colors as "rrggbb" or "rrggbbaa"; alpha 00 is transparent.
-// Index 0 is the first color.
+// Index 0 is the first color. Images and canvases store indices, so each canvas shows its pixels in the new colors at
+// its next show; a flash of the entire screen is one palette call.
 // @example
 // gfx.palette(["000000", "ffffff", "c03020", "00000000"])
 export palette = function(colors: list<string>): null
@@ -60,130 +329,15 @@ export palette = function(colors: list<string>): null
 		end for
 		values.push(value)
 	end for
-	queue_command(encode_palette(values))
+	queue.add(encode_palette(values))
 end function
 
-// Creates or replaces canvas `id`, transparent until drawn: width × height canvas pixels at x, y pixels from the
-// canvas region's top left, each drawn as scale × scale screen pixels (1/256 to 16, in steps of 1/256). The region
-// grows to the lowest canvas, leaving at least one printed line for text.
+// The pixel string of color indices, one character per pixel, for Canvas.frame, Canvas.patch and Image.create. A
+// string costs far less to send than a list; encode an image once and reuse the string.
 // @example
-// gfx.canvas(1, 0, 0, 320, 200, 2)
-export canvas = function(id: number, x: number, y: number, width: number, height: number, scale: number = 1): null
-	queue_command(encode_canvas(id, x, y, width, height, round(scale * 256)))
-end function
-
-// Replaces every pixel of the canvas with width × height pixels.
-// @example
-// pixels = []
-// for y in range(0, 15)
-// 	for x in range(0, 15)
-// 		pixels.push((x + y) % 2)
-// 	end for
-// end for
-// gfx.canvas(1, 0, 0, 16, 16, 8)
-// gfx.frame(1, gfx.encode(pixels))
-// gfx.present(1)
-export frame = function(id: number, pixels: list<number>|string): null
-	queue_command(encode_frame(id, pixels))
-end function
-
-// Replaces a width × height rectangle of the canvas at x, y with width × height pixels.
-// @example
-// gfx.patch(1, 4, 4, 2, 2, [2, 3, 3, 2])
-export patch = function(id: number, x: number, y: number, width: number, height: number, pixels: list<number>|string): null
-	queue_command(encode_patch(id, x, y, width, height, pixels))
-end function
-
-// Fills a width × height rectangle at x, y with palette color `color`.
-// @example
-// gfx.fill(1, 0, 0, 320, 200, 0)
-export fill = function(id: number, x: number, y: number, width: number, height: number, color: number): null
-	queue_command(encode_fill(id, x, y, width, height, color))
-end function
-
-// Uploads image `id` once, such as a texture or a sprite, for gfx.blit, gfx.columns and gfx.spans; `pixels` as for
-// gfx.frame. Upload all images before the first frame and call gfx.flush, so a frame carries only drawing commands.
-// @example
-// gfx.image(10, 2, 2, [1, 2, 2, 1])
-// gfx.flush
-export image = function(id: number, width: number, height: number, pixels: list<number>|string): null
-	queue_command(encode_image(id, width, height, pixels))
-end function
-
-// Draws the image area sx, sy, sw, sh scaled into x, y, width, height of the canvas, colors multiplied by
-// shade / 255, skipping transparent image pixels. A sprite at half brightness, scaled to twice its size:
-// @example
-// gfx.blit(1, 10, 100, 60, 32, 32, 0, 0, 16, 16, 128)
-export blit = function(canvas: number, image: number, x: number, y: number, width: number, height: number, sx: number, sy: number, sw: number, sh: number, shade: number = 255): null
-	queue_command(encode_blit(canvas, image, x, y, width, height, sx, sy, sw, sh, shade))
-end function
-
-// Draws vertical strips of an image in one command, such as a raycaster's walls.
-// @example
-// columns = []
-// for x in range(0, 319)
-// 	height = 40 + x % 80
-// 	columns.push([x, 100 - floor(height / 2), height, x % 64, 255])
-// end for
-// gfx.columns(1, 10, columns)
-export columns = function(canvas: number, image: number, columns: list<CanvasColumn>|list<string>): null
-	queue_command(encode_column_batch(canvas, image, columns))
-end function
-
-// Draws affine horizontal image spans in one command, such as Doom-style floors and ceilings. A floor whose texture
-// rows recede towards the horizon:
-// @example
-// spans = []
-// for y in range(100, 199)
-// 	distance = 6400 / (y - 99)
-// 	spans.push([y, 0, 320, 0, floor(distance * 65536), floor(distance / 64 * 65536), 0, 255])
-// end for
-// gfx.spans(1, 10, spans)
-export spans = function(canvas: number, image: number, spans: list<CanvasSpan>|list<string>): null
-	queue_command(encode_span_batch(canvas, image, spans))
-end function
-
-// Draws palette-colored lines in one command, including both endpoints of each. Lines outside the canvas are
-// clipped.
-// @example
-// gfx.lines(1, [[10, 10, 100, 10, 3], [100, 10, 100, 80, 3], [100, 80, 10, 10, 2]])
-export lines = function(canvas: number, lines: list<CanvasLine>|list<string>): null
-	queue_command(encode_line_batch(canvas, lines))
-end function
-
-// Shows what was drawn on canvas `id` since the last present and prints the queued commands; call it once per
-// frame.
-// @example
-// gfx.fill(1, 0, 0, 320, 200, 0)
-// gfx.blit(1, 10, 100, 60, 32, 32, 0, 0, 16, 16)
-// gfx.present(1)
-export present = function(id: number): null
-	update
-	send(encode_present(id))
-end function
-
-// Prints the queued commands without showing anything, such as after uploading images.
-// @example
-// gfx.image(10, 2, 2, [1, 2, 2, 1])
-// gfx.image(11, 2, 2, [3, 0, 0, 3])
-// gfx.flush
-export flush = @extension.flush
-
-// Removes canvas `id`; the canvas region disappears with the last canvas.
-// @example
-// gfx.destroy(1)
-export destroy = function(id: number): null
-	queue_layout(encode_destroy(id))
-	flush
-end function
-
-// The pixel string of color indices, one character per pixel, for gfx.frame, gfx.patch and gfx.image. A string
-// costs far less to send than a list; encode an image once and reuse the string.
-// @example
-// stripes = gfx.encode([0, 1, 0, 1, 2, 3, 2, 3])
-// gfx.image(12, 4, 2, stripes)
+// stripes = gfx.Image.create(4, 2, gfx.encode([0, 1, 0, 1, 2, 3, 2, 3]))
 export encode = function(colors: list<number>): string
-	units = codec.U
+	units = termbase.U
 	characters = []
 	for color in colors
 		characters.push(units[color])

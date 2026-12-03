@@ -173,3 +173,36 @@ fn should_count_hints_without_a_hint_list() {
         );
     });
 }
+
+#[test]
+fn should_not_report_diagnostics_in_greybel_libraries() {
+    let folder = crate::support::code::create_project_from_files(
+        "library-diagnostics",
+        &[
+            (
+                "greybel.json",
+                r#"{"diagnostics": {"missing-let": "warning"}}"#,
+            ),
+            (
+                "main.src",
+                "#import greybel from \"greybel:util\"\n#import gfx from \"greybel:canvas\"\n#import term from \"greybel:terminal\"\nvalue = greybel.init\nprint(value)",
+            ),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, _) = client
+            .call(
+                "check",
+                json!({ "path": folder.join("main.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(
+            text.contains("main.src:4:1: warning: \"value\" is assigned without"),
+            "{text}"
+        );
+        assert!(!text.contains("greybel:"), "{text}");
+    });
+}

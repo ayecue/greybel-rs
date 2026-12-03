@@ -36,6 +36,44 @@ fn should_deploy_a_build_into_the_game_and_run_it_there() {
 }
 
 #[test]
+fn should_compile_over_the_program_of_the_previous_build() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/recompile{}", std::process::id());
+        let mut results = Vec::new();
+
+        for value in ["1", "2"] {
+            let main = format!("import_code(\"/lib.src\")\nprint(double({value}))");
+            let library = "double = function(n)\n  return n * 2\nend function";
+            let mut harness = Harness::new(&[(MAIN, main.as_str()), (LIBRARY, library)]);
+            let deployment = Build {
+                root: Some("file:///project".into()),
+                ingame_directory: folder.clone().into(),
+                auto_compile: Some(AutoCompile {
+                    allow_import: false,
+                }),
+                ..build(&[MAIN], None, Some(port))
+            };
+
+            results.push(
+                harness
+                    .request_on_io(&deployment)
+                    .await
+                    .map(|result| result.deploy),
+            );
+        }
+
+        let check = format!(
+            "get_shell.launch(\"{folder}/main\")\nprint(typeof(get_shell.host_computer.File(\"{folder}/main.src\")))"
+        );
+        let (complete, print_log) = run_in_game(port, &check).await;
+
+        assert!(results.iter().all(Result::is_ok), "{results:?}");
+        assert!(complete);
+        assert_eq!(print_log.join("\n"), "4\nnull");
+    });
+}
+
+#[test]
 fn should_deploy_assets_that_auto_compile_retains() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/assets{}", std::process::id());
@@ -51,6 +89,7 @@ fn should_deploy_assets_that_auto_compile_retains() {
                 files: vec!["maps/*.txt".to_owned()],
                 exclude: Vec::new(),
                 ingame_folder: format!("{folder}/assets"),
+                bundle_module: None,
             }),
             ..build(&[MAIN], None, Some(port))
         };
@@ -64,6 +103,50 @@ fn should_deploy_assets_that_auto_compile_retains() {
         assert!(build_result.is_ok(), "{build_result:?}");
         assert!(complete);
         assert_eq!(print_log.join("\n"), "#..#");
+    });
+}
+
+#[test]
+fn should_read_bundled_assets_through_the_generated_module_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/bundle{}", std::process::id());
+        let main = "#import assets from \"bundle.src\"\nprint(assets.read(\"maps/b.txt\") + assets.read(\"maps/a.txt\"))";
+        let mut harness = Harness::new(&[
+            (MAIN, main),
+            ("file:///project/maps/a.txt", "#..#"),
+            ("file:///project/maps/b.txt", "\u{4000}|"),
+        ]);
+        let mut deployment = Build {
+            root: Some("file:///project".into()),
+            ingame_directory: folder.clone().into(),
+            auto_compile: Some(AutoCompile {
+                allow_import: false,
+            }),
+            assets: Some(AssetSettings {
+                files: vec!["maps/*.txt".to_owned()],
+                exclude: Vec::new(),
+                ingame_folder: format!("{folder}/assets"),
+                bundle_module: Some("bundle.src".into()),
+            }),
+            ..build(&[MAIN], None, Some(port))
+        };
+
+        deployment
+            .transpile
+            .variables
+            .insert("ASSET_FOLDER".into(), format!("{folder}/assets/"));
+
+        let build_result = harness.request_on_io(&deployment).await;
+        let check = format!(
+            "get_shell.launch(\"{folder}/main\")\nprint(typeof(get_shell.host_computer.File(\"{folder}/assets/maps/a.txt\")))"
+        );
+        let (complete, print_log) = run_in_game(port, &check).await;
+        let deploy = build_result.as_ref().ok().and_then(|result| result.deploy);
+
+        assert!(build_result.is_ok(), "{build_result:?}");
+        assert_eq!(deploy.map(|report| report.written), Some(2));
+        assert!(complete);
+        assert_eq!(print_log.join("\n"), "\u{4000}|#..#\nnull");
     });
 }
 
@@ -196,7 +279,7 @@ fn should_import_files_into_the_game_as_they_are() {
 }
 
 #[test]
-fn should_report_each_stage_and_file_of_an_import() {
+fn should_report_each_file_of_an_import_in_order_as_the_deploy_script_writes_it() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/progress{}", std::process::id());
         let names: Vec<String> = (1..=12)
@@ -221,56 +304,30 @@ fn should_report_each_stage_and_file_of_an_import() {
             "for index in range(1, 12)\n  print(get_shell.host_computer.File(\"{folder}/lib/f\" + index + \".src\").get_content)\nend for"
         );
         let (complete, print_log) = run_in_game(port, &check).await;
-        let progress = harness.progress.borrow();
-        let stages: Vec<DeployStage> =
-            progress
-                .iter()
-                .map(|report| report.stage)
-                .fold(Vec::new(), |mut stages, stage| {
-                    if stages.last() != Some(&stage) {
-                        stages.push(stage);
-                    }
-
-                    stages
-                });
-        let creation_reports: Vec<ProgressReport> = progress
-            .iter()
-            .filter(|report| report.stage == DeployStage::FileCreation)
-            .cloned()
-            .collect();
-        let target_creation_reports: Vec<ProgressReport> = std::iter::once(ProgressReport {
-            stage: DeployStage::FileCreation,
+        let progress = harness.progress.borrow().clone();
+        let target_progress: Vec<ProgressReport> = std::iter::once(ProgressReport {
+            stage: DeployStage::Allocation,
             count: 0,
-            total: 12,
+            total: 0,
             path: None,
         })
         .chain((1..=12).map(|index| ProgressReport {
-            stage: DeployStage::FileCreation,
+            stage: DeployStage::Written,
             count: index,
             total: 12,
             path: Some(format!("{folder}/lib/f{index}.src")),
+        }))
+        .chain(std::iter::once(ProgressReport {
+            stage: DeployStage::Finished,
+            count: 0,
+            total: 0,
+            path: None,
         }))
         .collect();
 
         assert_eq!(import_result, Ok(12));
         assert!(complete);
         assert_eq!(print_log.join("\n"), contents.join("\n"));
-        assert_eq!(
-            stages,
-            [
-                DeployStage::Upload,
-                DeployStage::Allocation,
-                DeployStage::FileCreation,
-                DeployStage::Cleanup,
-            ]
-        );
-        assert_eq!(
-            progress
-                .iter()
-                .rfind(|report| report.stage == DeployStage::Upload)
-                .map(|report| report.count),
-            Some(12)
-        );
-        assert_eq!(creation_reports, target_creation_reports);
+        assert_eq!(progress, target_progress);
     });
 }

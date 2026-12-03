@@ -1,10 +1,20 @@
 # 1.0 (open)
 
++ tag unit_list
++ tag drawing
 + struct Area
 + struct Column
 + struct Span
 + struct Line
 + struct Failure
++ struct KeyPress
++ struct FailureEntry
++ struct KeyHistory
++ struct FailureHistory
++ struct TransactionHistory
++ enum Key
 + enum DockSide
++ struct TransactionResult
++ enum TransactionStatus
 + union Command
 + union Response

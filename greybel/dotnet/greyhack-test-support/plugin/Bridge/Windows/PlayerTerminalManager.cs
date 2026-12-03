@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using GreyHackMessageHook;
 using GreyHackMessageHook.TerminalExtension;
@@ -10,6 +9,7 @@ using NetworkMessages;
 using TerminalPoolSystem;
 using UI.Dialogs;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using GameProtocol = GreyHackMessageHook.Protocol;
 
@@ -66,6 +66,19 @@ internal sealed class PlayerTerminalManager(MainThread main)
         );
     }
 
+    /// <summary>
+    /// <c>keydown:W</c> and <c>keyup:W</c> send a Unity key event to the terminal's <c>OnGUI</c>, as the keyboard does,
+    /// so a key stays down until its key-up; the other forms call the terminal's poll-input methods directly.
+    /// </summary>
+    private const string KeyDownEvent = "keydown:";
+    private const string KeyUpEvent = "keyup:";
+
+    /// <summary>Before the key's name, such as <c>keydown:ctrl+C</c>, presses Control with the key.</summary>
+    private const string ControlModifier = "ctrl+";
+
+    /// <summary><c>focus:on</c> and <c>focus:off</c> give or take the terminal's keyboard focus.</summary>
+    private const string FocusChange = "focus:";
+
     public void SendKey(Requester requester, PressPlayerTerminalKeyRpc request)
     {
         main.Respond(
@@ -74,22 +87,35 @@ internal sealed class PlayerTerminalManager(MainThread main)
             {
                 Terminal terminal = FindTerminal(request.Pid);
                 string key = request.Key;
-                if (key.StartsWith("timed:", StringComparison.Ordinal))
+                if (key == TimedKey)
                 {
-                    HelperScript helper = PlayerServerEx.Current.greyScriptHelper.helperScript[
-                        request.Pid
-                    ];
-                    object program = GameMethod.AppLauncherProgram.GetValue(
-                        helper.GetAppLauncher()
+                    SendTimedKey(terminal, request.Pid);
+                    return new Reply.Applied();
+                }
+                if (key.StartsWith(FocusChange, StringComparison.Ordinal))
+                {
+                    SelectableTerminal selectable = Array.Find(
+                        UnityEngine.Object.FindObjectsOfType<SelectableTerminal>(),
+                        candidate => candidate.terminal == terminal
                     );
-                    var interpreter = (GreyInterpreter)
-                        program.GetType().GetField("interpreter").GetValue(program);
-                    key =
-                        key.Substring(6)
-                        + ";"
-                        + interpreter
-                            .vm.GetRuntimeClock()
-                            .Elapsed.TotalSeconds.ToString("R", CultureInfo.InvariantCulture);
+                    if (selectable == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"terminal {request.Pid} has no SelectableTerminal"
+                        );
+                    }
+                    EventSystem.current.SetSelectedGameObject(
+                        key.Substring(FocusChange.Length) == "on" ? selectable.gameObject : null
+                    );
+                    return new Reply.Applied();
+                }
+                if (
+                    key.StartsWith(KeyDownEvent, StringComparison.Ordinal)
+                    || key.StartsWith(KeyUpEvent, StringComparison.Ordinal)
+                )
+                {
+                    SendKeyEvent(terminal, key);
+                    return new Reply.Applied();
                 }
                 if (key.StartsWith("up:", StringComparison.Ordinal))
                 {
@@ -112,6 +138,59 @@ internal sealed class PlayerTerminalManager(MainThread main)
                 return new Reply.Applied();
             }
         );
+    }
+
+    /// <summary>
+    /// <c>timed</c> presses and releases a key whose character tells the program's clock at the press: U+4E00 plus
+    /// the clock's milliseconds modulo 20,000, so the program computes the key's latency from <c>time</c>.
+    /// </summary>
+    private const string TimedKey = "timed";
+    private const int TimedKeyBase = 0x4E00;
+    private const long TimedKeyPeriod = 20000;
+
+    private static void SendTimedKey(Terminal terminal, int pid)
+    {
+        HelperScript helper = PlayerServerEx.Current.greyScriptHelper.helperScript[pid];
+        object program = GameMethod.AppLauncherProgram.GetValue(helper.GetAppLauncher());
+        var interpreter = (GreyInterpreter)
+            program.GetType().GetField("interpreter").GetValue(program);
+        long milliseconds = (long)
+            Math.Floor(interpreter.vm.GetRuntimeClock().Elapsed.TotalSeconds * 1000);
+        char character = (char)(TimedKeyBase + milliseconds % TimedKeyPeriod);
+        Event.current = new Event
+        {
+            type = EventType.KeyDown,
+            keyCode = KeyCode.A,
+            character = character,
+        };
+        GameMethod.TerminalOnGui.Invoke(terminal, Array.Empty<object>());
+        Event.current = new Event { type = EventType.KeyUp, keyCode = KeyCode.A };
+        GameMethod.TerminalOnGui.Invoke(terminal, Array.Empty<object>());
+    }
+
+    /// <summary>A key-down of a letter carries its character, as Unity's key-down events of typed keys do.</summary>
+    private static void SendKeyEvent(Terminal terminal, string key)
+    {
+        bool isDown = key.StartsWith(KeyDownEvent, StringComparison.Ordinal);
+        string name = key.Substring((isDown ? KeyDownEvent : KeyUpEvent).Length);
+        bool isControl = name.StartsWith(ControlModifier, StringComparison.Ordinal);
+        if (isControl)
+        {
+            name = name.Substring(ControlModifier.Length);
+        }
+        var keyCode = (KeyCode)Enum.Parse(typeof(KeyCode), name);
+        var current = new Event
+        {
+            type = isDown ? EventType.KeyDown : EventType.KeyUp,
+            keyCode = keyCode,
+            modifiers = isControl ? EventModifiers.Control : EventModifiers.None,
+        };
+        if (isDown && !isControl && keyCode >= KeyCode.A && keyCode <= KeyCode.Z)
+        {
+            current.character = (char)('a' + (keyCode - KeyCode.A));
+        }
+        Event.current = current;
+        GameMethod.TerminalOnGui.Invoke(terminal, Array.Empty<object>());
     }
 
     public void ToggleCanvas(Requester requester, TogglePlayerTerminalCanvasRpc request)

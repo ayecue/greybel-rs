@@ -14,7 +14,7 @@ function getBatchLine(name: string): string {
   return batch.line;
 }
 
-const MISSING_CANVAS_ERROR = 'terminal extension: command 0 (present): there is no canvas 3';
+const MISSING_CANVAS_ERROR = 'terminal extension: command 0 (show): there is no canvas 3';
 
 describe("the program's terminal", function () {
   this.timeout(TIMEOUT);
@@ -76,7 +76,7 @@ describe("the program's terminal", function () {
       new OutputBatch({
         entries: [
           new Output.Print({
-            text: `before\n${getBatchLine('present the missing canvas 3')}\nafter`,
+            text: `before\n${getBatchLine('show the missing canvas 3')}\nafter`,
             newLine: true,
             replace: false
           })

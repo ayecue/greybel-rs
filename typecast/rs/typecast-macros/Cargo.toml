@@ -20,6 +20,7 @@ typecast-binary-layout.workspace = true
 typecast-binary-layout-rs.workspace = true
 typecast-binary-rs.workspace = true
 typecast-json-rs.workspace = true
+typecast-termbase-layout.workspace = true
 typecast-termbase-rs.workspace = true
 typedef-rs.workspace = true
 typedef-schema.workspace = true
@@ -28,7 +29,6 @@ typedef-schema.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-termbase.workspace = true
 typedef-core.workspace = true
 
 [[test]]

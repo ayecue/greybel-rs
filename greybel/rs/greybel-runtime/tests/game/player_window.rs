@@ -10,7 +10,7 @@ use greyhack_test_support_client::protocol::test_support::{ImageArea, WindowImag
 use greyhack_test_support_client::{TestClient, TestClientOptions};
 
 use super::parity::{InkRow, decode_png, measure_rows, pixel};
-use crate::support::game::{run_game_capture_test, run_game_feature_test};
+use crate::support::game::run_game_capture_test;
 
 const PROGRAM: &str = "/project/window.src";
 const PROGRAM_NAME: &str = "window";
@@ -22,31 +22,31 @@ const SOURCE: &str = r#"#import greybel from "greybel:util"
 step = function(name)
 	size = term.size
 	text = term.text_size
-	term.title(name + ";" + greybel.is_available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	term.title(name + ";" + greybel.init + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
 	while greybel.poll_input != "n"
 		wait(0.05)
 	end while
 end function
 
-greybel.is_available
+greybel.init
 term.resize(640, 360)
 gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-gfx.canvas(1, 0, 0, 4, 4, 8)
-gfx.frame(1, gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
-gfx.present(1)
+view = gfx.Canvas.create(0, 0, 4, 4, 8)
+view.frame(gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view.show
 print("first")
 print("second")
 print("third")
 step("top")
-term.dock("bottom")
+term.dock(term.DockSide.Bottom)
 step("bottom")
 term.replace_line(1, "<color=#ff00ff>SECOND</color>")
 term.remove_lines(1)
 step("edited")
 term.resize(720, 400)
 step("resized")
-term.dock("top")
-gfx.destroy(1)
+term.dock(term.DockSide.Top)
+view.destroy
 step("destroyed")
 "#;
 const MAXIMIZE_SOURCE: &str = r#"#import greybel from "greybel:util"
@@ -55,13 +55,13 @@ const MAXIMIZE_SOURCE: &str = r#"#import greybel from "greybel:util"
 step = function(name)
 	size = term.size
 	text = term.text_size
-	term.title(name + ";" + greybel.is_available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	term.title(name + ";" + greybel.init + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
 	while greybel.poll_input != "n"
 		wait(0.05)
 	end while
 end function
 
-greybel.is_available
+greybel.init
 term.resize(640, 360)
 step("initial")
 term.maximize
@@ -76,26 +76,26 @@ const COLLAPSE_SOURCE: &str = r#"#import greybel from "greybel:util"
 step = function(name)
 	size = term.size
 	text = term.text_size
-	term.title(name + ";" + greybel.is_available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	term.title(name + ";" + greybel.init + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
 	while greybel.poll_input != "n"
 		wait(0.05)
 	end while
 end function
 
-greybel.is_available
+greybel.init
 term.resize(640, 360)
 gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-gfx.canvas(1, 0, 0, 4, 4, 8)
-gfx.frame(1, gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
-gfx.present(1)
+view = gfx.Canvas.create(0, 0, 4, 4, 8)
+view.frame(gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view.show
 print("first")
 print("second")
 print("third")
 step("expanded")
-gfx.frame(1, gfx.encode([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
-gfx.present(1)
-step("presented")
-term.dock("bottom")
+view.frame(gfx.encode([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
+view.show
+step("shown")
+term.dock(term.DockSide.Bottom)
 step("bottom-collapse")
 "#;
 const PALETTE: [[u8; 4]; 4] = [
@@ -158,14 +158,19 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
 
         let replacement = edit_rows.last().expect("a replacement row");
 
+        // The blinking caret can follow the last line, so the row's text is found by its magenta pixels.
+        let replacement_top = edit_step.find_top(replacement, |color| {
+            color[0] > 200 && color[1] < 80 && color[2] > 200
+        });
+
         assert!(
-            replacement.color[0] > 200 && replacement.color[1] < 80 && replacement.color[2] > 200,
+            replacement_top.is_some(),
             "replace_line(1) makes the second-to-last line the magenta last line: {edit_rows:?}"
         );
         // Capitals and the lowercase ascenders start a pixel apart.
         assert!(
-            replacement
-                .top
+            replacement_top
+                .unwrap_or_default()
                 .abs_diff(bottom_rows[bottom_rows.len() - 2].top)
                 <= 2,
             "the replacement line retains its position: {edit_rows:?}"
@@ -194,7 +199,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         assert_ne!(
             destroy_step.read_content_pixel(4, 4),
             PALETTE[0],
-            "gfx.destroy removes the canvas"
+            "destroy removes the canvas"
         );
 
         let destroy_rows = destroy_step.measure_text_rows(0, 0, 400);
@@ -210,33 +215,6 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
             .close_player_terminal(pid)
             .await
             .expect("the window closes");
-        client.shutdown();
-    });
-}
-
-#[test]
-fn disabled_terminal_extension() {
-    run_game_feature_test(env!("CARGO_TARGET_TMPDIR"), "", |port| async move {
-        let client = TestClient::connect(TestClientOptions {
-            request_timeout: REQUEST_TIME,
-            ..TestClientOptions::with_port(port)
-        })
-        .await
-        .expect("the test-support client connects");
-        let result = client
-            .execute(
-                &WindowProgram::build(
-                    "#import greybel from \"greybel:util\"\nprint(greybel.is_available)",
-                ),
-                PROGRAM,
-                "/project",
-                PROGRAM_NAME,
-            )
-            .await
-            .expect("the program runs");
-
-        assert!(!result.failed, "{}", result.output);
-        assert_eq!(result.output.lines().last(), Some("0"), "{}", result.output);
         client.shutdown();
     });
 }
@@ -295,16 +273,15 @@ fn canvas_region_toggle() {
         client
             .press_player_terminal_key(pid, "n")
             .await
-            .expect("the program presents while collapsed");
+            .expect("the program shows a frame while collapsed");
 
-        let presented =
-            WindowStep::capture_step(&client, pid, "presented", "present-dot", false).await;
+        let shown = WindowStep::capture_step(&client, pid, "shown", "show-dot", false).await;
 
-        presented.assert_no_canvas(0);
+        shown.assert_no_canvas(0);
         assert_eq!(
-            presented.read_content_pixel(presented.content.width - 9, 8),
+            shown.read_content_pixel(shown.content.width - 9, 8),
             [255, 0, 0, 255],
-            "the collapsed bar has a red present marker"
+            "the collapsed bar has a red show marker"
         );
 
         client
@@ -312,14 +289,14 @@ fn canvas_region_toggle() {
             .await
             .expect("the region expands");
 
-        let restored = WindowStep::capture_step(&client, pid, "presented", "restored", false).await;
+        let restored = WindowStep::capture_step(&client, pid, "shown", "restored", false).await;
 
         restored.assert_canvas_color(0, PALETTE[1]);
         restored.assert_bar(REGION_HEIGHT);
         assert_ne!(
             restored.read_content_pixel(restored.content.width - 9, REGION_HEIGHT + 8),
             [255, 0, 0, 255],
-            "expansion clears the present marker"
+            "expansion clears the show marker"
         );
         assert_eq!(restored.text_size, expanded.text_size, "{}", restored.title);
 
@@ -485,7 +462,7 @@ impl WindowStep {
     }
 
     fn assert_sizes(&self, width: u32, height: u32, text_height: u32) {
-        assert_eq!(self.available, "1", "greybel.is_available: {}", self.title);
+        assert_eq!(self.available, "1", "greybel.init: {}", self.title);
         assert_eq!(
             self.size,
             format!("{width}x{height}"),
@@ -507,7 +484,7 @@ impl WindowStep {
     }
 
     fn assert_image_size(&self) {
-        assert_eq!(self.available, "1", "greybel.is_available: {}", self.title);
+        assert_eq!(self.available, "1", "greybel.init: {}", self.title);
         assert_eq!(
             self.size,
             format!("{}x{}", self.content.width, self.content.height),
@@ -590,6 +567,15 @@ impl WindowStep {
             "{}: no toggle icon at y={top}",
             self.title
         );
+    }
+
+    /// The first content row of `row`, measured by `measure_text_rows` from the content's top left, with a pixel
+    /// that `is_match` accepts.
+    fn find_top(&self, row: &InkRow, is_match: impl Fn([u8; 4]) -> bool) -> Option<u32> {
+        (row.top..row.top + row.height).find(|y| {
+            (row.left..=row.right)
+                .any(|x| is_match(pixel(&self.image, self.content.x + x, self.content.y + y)))
+        })
     }
 
     fn measure_text_rows(&self, left: u32, top: u32, bottom: u32) -> Vec<InkRow> {

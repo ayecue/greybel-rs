@@ -50,7 +50,7 @@ fn should_draw_text_outside_the_docked_region() {
                 canvas: 1,
                 pixels: vec![0; 10],
             },
-            Command::Present { canvas: 1 },
+            Command::Show { canvas: 1 },
             Command::Dock { side },
         ] {
             layer.apply(&command).expect("a drawing command");

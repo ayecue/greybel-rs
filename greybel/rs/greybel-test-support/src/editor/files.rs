@@ -4,19 +4,33 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
 use greybel_documents::{FilePattern, Uri};
-use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadFile};
+use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadBinaryFile, ReadFile};
 
 pub struct FileEditor {
     files: BTreeMap<String, String>,
+    binary_files: BTreeMap<String, Vec<u8>>,
     reads: RefCell<Vec<String>>,
 }
 
 impl FileEditor {
     pub fn serve<D: Driver>(channel: &Channel<Editor, D>, files: &[(&str, &str)]) -> Rc<Self> {
+        Self::serve_with_binary_files(channel, files, &[])
+    }
+
+    /// `binary_files` are files that aren't text, such as images, by URI.
+    pub fn serve_with_binary_files<D: Driver>(
+        channel: &Channel<Editor, D>,
+        files: &[(&str, &str)],
+        binary_files: &[(&str, Vec<u8>)],
+    ) -> Rc<Self> {
         let editor = Rc::new(Self {
             files: files
                 .iter()
                 .map(|(uri, content)| ((*uri).to_owned(), (*content).to_owned()))
+                .collect(),
+            binary_files: binary_files
+                .iter()
+                .map(|(uri, content)| ((*uri).to_owned(), content.clone()))
                 .collect(),
             reads: RefCell::new(Vec::new()),
         });
@@ -27,6 +41,26 @@ impl FileEditor {
             move |read: ReadFile<'static>, response, _next| {
                 editor.reads.borrow_mut().push(read.uri.to_string());
                 response.respond(editor.files.get(read.uri.as_ref()).cloned());
+            }
+        });
+        channel.handle({
+            let editor = Rc::clone(&editor);
+
+            move |read: ReadBinaryFile<'static>, response, _next| {
+                editor.reads.borrow_mut().push(read.uri.to_string());
+                response.respond(
+                    editor
+                        .binary_files
+                        .get(read.uri.as_ref())
+                        .cloned()
+                        .or_else(|| {
+                            editor
+                                .files
+                                .get(read.uri.as_ref())
+                                .map(|content| content.as_bytes().to_vec())
+                        })
+                        .map(Into::into),
+                );
             }
         });
         channel.handle({
@@ -54,6 +88,7 @@ impl FileEditor {
 
         self.files
             .keys()
+            .chain(self.binary_files.keys())
             .filter(|uri| {
                 Uri::parse(uri)
                     .is_ok_and(|uri| pattern.includes_uri(std::slice::from_ref(&folder), &uri))

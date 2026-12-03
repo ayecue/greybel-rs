@@ -35,7 +35,7 @@ public sealed class ChannelException : Exception
             ChannelExceptionKind.Unavailable,
             ErrorCode.UnsupportedVersion,
             null,
-            "newer than the minor the connection speaks"
+            "the message isn't part of the protocol version this connection uses"
         );
 
     public static ChannelException CreateInvalid(Violation violation) =>

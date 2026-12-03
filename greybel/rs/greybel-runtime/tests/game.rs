@@ -1,11 +1,18 @@
+mod block_scale;
 mod images;
 mod key_capture;
 mod parity;
 mod player_window;
+mod probe;
+mod snapshot_push;
 mod terminal_extension;
+mod transaction;
 
 use greybel_test_support::game::headless::RUN_TIME;
 
+use crate::support::asset_deploy::{
+    ASSET_RUNS, create_asset_harness, create_asset_launch, find_asset_summary,
+};
 use crate::support::editor::{
     AssetSettings, Continue, Environment, Evaluate, Exit, Launch, Pause, Scopes, SetVariable,
     SourceBreakpoint, StackTrace, StepMode, StopReason,
@@ -147,6 +154,7 @@ fn should_write_assets_into_the_game_before_the_program_starts() {
                 files: vec!["maps/*.txt".to_owned()],
                 exclude: Vec::new(),
                 ingame_folder: "/root/greybel-assets".to_owned(),
+                bundle_module: None,
             }),
             ..create_mock_launch(false, false)
         });
@@ -158,62 +166,33 @@ fn should_write_assets_into_the_game_before_the_program_starts() {
 }
 
 #[test]
-fn should_upload_only_asset_changes_and_delete_exclusions() {
+fn should_deploy_only_asset_changes_as_the_simulator_does() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/greybel-asset-record-{}", std::process::id());
-        let check = format!(
-            "computer = get_shell.host_computer\nprint(typeof(computer.File(\"{folder}/maps/a.txt\")) + \" \" + typeof(computer.File(\"{folder}/maps/b.txt\")))"
-        );
-        let mut harness = Harness::new(&[
-            (MAIN, check.as_str()),
-            ("file:///project/maps/a.txt", "a"),
-            ("file:///project/maps/b.txt", "b"),
-        ]);
-        let mut summaries = Vec::new();
+        let mut harness = create_asset_harness(&folder);
+        let mut reports = Vec::new();
 
-        for exclude in [Vec::new(), Vec::new(), vec!["maps/b.txt".to_owned()]] {
-            let launch = harness.send_launch(&Launch {
-                root: Some("file:///project".into()),
-                environment: Environment::Game { port },
-                assets: Some(AssetSettings {
-                    files: vec!["maps/*.txt".to_owned()],
-                    exclude,
-                    ingame_folder: folder.clone(),
-                }),
-                ..create_mock_launch(false, false)
-            });
+        for run in ASSET_RUNS {
+            let launch = harness.send_launch(&create_asset_launch(
+                &folder,
+                run,
+                Environment::Game { port },
+            ));
             let exit = harness.wait_on_io(launch, RUN_TIME).await;
 
             assert_eq!(exit, Ok(Exit::Completion));
-
-            let summary = harness
-                .logs
-                .borrow()
-                .iter()
-                .rev()
-                .find(|log| log.text.starts_with("Assets:"))
-                .map(|log| log.text.clone());
-
-            summaries.push((summary, harness.terminal.print_log.borrow().last().cloned()));
+            reports.push((
+                find_asset_summary(&harness),
+                harness.terminal.print_log.borrow().last().cloned(),
+            ));
         }
 
-        assert_eq!(
-            summaries,
-            [
-                (
-                    Some("Assets: 2 written, 0 unchanged, 0 deleted.".to_owned()),
-                    Some("file file".to_owned())
-                ),
-                (
-                    Some("Assets: 0 written, 2 unchanged, 0 deleted.".to_owned()),
-                    Some("file file".to_owned())
-                ),
-                (
-                    Some("Assets: 0 written, 1 unchanged, 1 deleted.".to_owned()),
-                    Some("file null".to_owned())
-                ),
-            ]
-        );
+        let expected: Vec<_> = ASSET_RUNS
+            .iter()
+            .map(|run| (Some(run.summary.to_owned()), Some(run.types.to_owned())))
+            .collect();
+
+        assert_eq!(reports, expected);
     });
 }
 
@@ -653,8 +632,8 @@ fn should_profile_functions_of_greybel_library_modules_by_name_in_the_game() {
         let flush = profile
             .functions
             .iter()
-            .find(|function| function.name == "greybel.flush")
-            .unwrap_or_else(|| panic!("no profile for greybel.flush: {:?}", profile.functions));
+            .find(|function| function.name == "flush")
+            .unwrap_or_else(|| panic!("no profile for flush: {:?}", profile.functions));
 
         assert_eq!(flush.calls, 5);
         assert_eq!(
@@ -778,7 +757,7 @@ fn should_respond_once_to_the_terminal_extension_hello_in_the_game() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(
             MAIN,
-            "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
+            "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
         )]);
 
         let launch = harness.launch_in_game(port, false);

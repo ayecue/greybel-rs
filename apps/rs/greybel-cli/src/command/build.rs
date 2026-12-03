@@ -112,6 +112,11 @@ impl BuildCommand {
         folder.write(result.source_map_index.as_slice())?;
         folder.write(result.assets.as_deref().unwrap_or_default())?;
 
+        if let Some(project_folder) = FsProvider::path(&project.folder) {
+            BuildOutputFolder(&project_folder)
+                .write(result.generated.as_deref().unwrap_or_default())?;
+        }
+
         if self.create_ingame {
             self.report.print_progress(format!(
                 "Created the build in Grey Hack in {}.",

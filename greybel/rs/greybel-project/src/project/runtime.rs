@@ -1,7 +1,7 @@
 use greybel_documents::Uri;
 use greybel_runtime::protocol::{
     AssetSettings, Environment, Feature as LaunchedFeature, Launch,
-    MultilineStringStyle as LaunchedStyle, RunUser as LaunchedUser,
+    MultilineStringStyle as LaunchedStyle, PackEntry, PackSettings, RunUser as LaunchedUser,
 };
 
 use crate::manifest::{Feature, MultilineStringStyle, RunUser};
@@ -60,6 +60,13 @@ impl Project {
                     files: self.manifest.build.assets.files.clone(),
                     exclude: self.manifest.build.assets.exclude.clone(),
                     ingame_folder,
+                    bundle_module: self
+                        .manifest
+                        .build
+                        .assets
+                        .bundle
+                        .as_ref()
+                        .map(|bundle| bundle.module.clone()),
                 }),
             terminal_size: None,
             features: Some(
@@ -71,6 +78,33 @@ impl Project {
                     .collect::<Vec<_>>()
                     .into(),
             ),
+            pack: self.launch_pack_settings(),
         }
+    }
+
+    /// `None` without `build.pack` entries.
+    fn launch_pack_settings(&self) -> Option<PackSettings> {
+        if self.manifest.build.pack.is_empty() {
+            return None;
+        }
+
+        Some(PackSettings {
+            ingame_folder: self.asset_ingame_folder()?,
+            entries: self
+                .pack_selection(None)
+                .entries
+                .into_iter()
+                .map(|entry| PackEntry {
+                    files: entry.files,
+                    palette: entry.palette,
+                    output: entry.output,
+                    module: entry.module,
+                    first_image: entry.first_image,
+                    light_tables: entry.light_tables.clone(),
+                    first_light_table: entry.first_light_table,
+                    level: entry.level,
+                })
+                .collect(),
+        })
     }
 }

@@ -84,7 +84,7 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
       throw new TypeError(`${peer} isn't a peer of the protocol "${protocol.channel}"`);
     if (protocol.core.major !== CORE.major || protocol.core.minor > CORE.minor) {
       throw new TypeError(
-        `"${protocol.channel}" builds on the core ${protocol.core.major}.${protocol.core.minor}, which this duplex-core doesn't speak`
+        `"${protocol.channel}" builds on the core ${protocol.core.major}.${protocol.core.minor}, which this duplex-core doesn't support`
       );
     }
 

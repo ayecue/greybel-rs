@@ -5,7 +5,7 @@ use super::{GreybelNotification, PID_TAG, WindowPidKind};
 /// Synthetic PID for internal bash and windowless notifications, matching TypeScript `GreyHackResponse.getPID`.
 const INTERNAL_BASH_PID: i32 = -10;
 const CONTEXT_ID: &str = "context_id";
-const BUILD_ID: &str = "build_id";
+const SESSION_ID: &str = "session_id";
 
 impl GreybelNotification {
     #[must_use]
@@ -14,8 +14,8 @@ impl GreybelNotification {
     }
 
     #[must_use]
-    pub fn build_id(&self) -> Option<&str> {
-        self.find_field(BUILD_ID)?.text()
+    pub fn session_id(&self) -> Option<&str> {
+        self.find_field(SESSION_ID)?.text()
     }
 
     #[must_use]
@@ -50,10 +50,5 @@ impl GreybelNotification {
     #[must_use]
     pub fn belongs_to_context(&self, context_id: &str, terminal_pid: i32) -> bool {
         self.context_id() == Some(context_id) || self.matches_pid(terminal_pid)
-    }
-
-    #[must_use]
-    pub fn belongs_to_build(&self, build_id: &str) -> bool {
-        self.build_id() == Some(build_id)
     }
 }

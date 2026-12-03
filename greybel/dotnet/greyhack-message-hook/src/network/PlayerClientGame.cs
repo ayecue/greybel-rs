@@ -166,54 +166,6 @@ namespace GreyHackMessageHook
                 case CaptureTerminalRpc request:
                     ContextRegistry.CaptureTerminal(request);
                     break;
-                case ReadFileRpc request:
-                    ThreadingHelper.Instance.StartSyncInvoke(() =>
-                    {
-                        FileContentRpc response;
-
-                        try
-                        {
-                            response = PlayerFileAccess.Read(Current, request.Path);
-                        }
-                        catch (ModeRefusal refusal)
-                        {
-                            Proxy.Publish(RequestPolicy.CreateRefusal(request, refusal.Message));
-
-                            return;
-                        }
-                        catch (Exception error)
-                        {
-                            Logger.LogError("Reading " + request.Path + " failed: " + error);
-                            response = new FileContentRpc(request.Path, false, "");
-                        }
-
-                        Proxy.Publish(response);
-                    });
-                    break;
-                case DeleteFileRpc request:
-                    ThreadingHelper.Instance.StartSyncInvoke(() =>
-                    {
-                        DeletedFileRpc response;
-
-                        try
-                        {
-                            response = PlayerFileAccess.Delete(Current, request.Path);
-                        }
-                        catch (ModeRefusal refusal)
-                        {
-                            Proxy.Publish(RequestPolicy.CreateRefusal(request, refusal.Message));
-
-                            return;
-                        }
-                        catch (Exception error)
-                        {
-                            Logger.LogError("Deleting " + request.Path + " failed: " + error);
-                            response = new DeletedFileRpc(request.Path, error.Message);
-                        }
-
-                        Proxy.Publish(response);
-                    });
-                    break;
                 case TerminalSizeRpc _:
                     ThreadingHelper.Instance.StartSyncInvoke(() =>
                     {
@@ -223,122 +175,22 @@ namespace GreyHackMessageHook
                 case TerminalFrameConfigRpc request:
                     ContextRegistry.ConfigureTerminalFrames(request);
                     break;
-                case CreateBuildRpc request:
-                    BuildRegistry.CreateBuild(
-                        request.BuildId,
-                        request.Destination,
-                        request.ResourceDestination,
-                        request.AutoCompile,
+                case DeploySessionRpc request:
+                    DeployRegistry.Start(
+                        request.SessionId,
+                        StringCompressor.Unzip(request.Script),
                         Current
                     );
-                    Proxy.Publish(new CreatedBuildRpc(request.BuildId));
                     break;
-                case AddResourceToBuildRpc request:
-                {
-                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
-
-                    if (process == null)
-                    {
-                        Proxy.Publish(new InvalidAction());
-                        break;
-                    }
-
-                    process.AddResource(
-                        request.Location,
-                        StringCompressor.Unzip(request.ZipContent)
-                    );
-                    Proxy.Publish(new AddedResourceToBuildRpc(request.BuildId));
-                    break;
-                }
-                case AddScriptToBuildRpc request:
-                {
-                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
-
-                    if (process == null)
-                    {
-                        Proxy.Publish(new InvalidAction());
-                        break;
-                    }
-
-                    process.AddScript(
-                        (BuildRegistry.ScriptType)request.Type,
-                        StringCompressor.Unzip(request.ZipContent)
-                    );
-                    Proxy.Publish(new AddedScriptToBuildRpc(request.BuildId));
-                    break;
-                }
-                case BuildStateServerRpc request:
-                {
-                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
-
-                    if (process == null)
-                    {
-                        Proxy.Publish(
-                            ResponseFactory.CreateBuildState(
-                                "",
-                                BuildRegistry.BuildState.Unknown,
-                                "Build ID not found"
-                            )
-                        );
-                        break;
-                    }
-
-                    Proxy.Publish(
-                        ResponseFactory.CreateBuildState(
-                            request.BuildId,
-                            process.GetState(),
-                            process.GetErrorMessage(),
-                            process.GetOutput()
-                        )
+                case DeployInputRpc request:
+                    DeployRegistry.ReceiveInput(
+                        request.SessionId,
+                        StringCompressor.Unzip(request.Input)
                     );
                     break;
-                }
-                case PerformBuildRpc request:
-                {
-                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
-
-                    if (process == null)
-                    {
-                        Proxy.Publish(new InvalidAction());
-                        break;
-                    }
-
-                    Task.Run(async () =>
-                    {
-                        await process.Run();
-                        Proxy.Publish(
-                            ResponseFactory.CreateBuildCompletion(
-                                request.BuildId,
-                                process.GetState(),
-                                process.GetErrorMessage(),
-                                process.GetOutput()
-                            )
-                        );
-                    });
+                case DisposeDeploySessionRpc request:
+                    DeployRegistry.Dispose(request.SessionId);
                     break;
-                }
-                case DisposeBuildRpc request:
-                {
-                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
-
-                    if (process == null)
-                    {
-                        Proxy.Publish(new InvalidAction());
-                        break;
-                    }
-
-                    bool disposeSuccess = BuildRegistry.DisposeBuild(request.BuildId);
-                    Proxy.Publish(
-                        ResponseFactory.CreateDisposedBuild(
-                            request.BuildId,
-                            disposeSuccess,
-                            process.GetState(),
-                            process.GetErrorMessage(),
-                            process.GetOutput()
-                        )
-                    );
-                    break;
-                }
                 case CreateContextRpc _:
                 case ContextRuntimeStateServerRpc _:
                 case ContextDebugModeRpc _:
@@ -350,6 +202,12 @@ namespace GreyHackMessageHook
                 case DisposeContextRpc _:
 
                     PlayerClientEx.SendData(Proxy.Converter.Encode(message), Current);
+                    break;
+                case InputUserServerRpc input
+                    when TerminalExtension.TerminalExtensionHost.ProcessInputKey(
+                        input.TerminalPid,
+                        StringCompressor.Unzip(input.ZipLinea)
+                    ):
                     break;
                 default:
                     if (Proxy.Converter.IsExtension(message))

@@ -175,6 +175,27 @@ fn should_read_the_module_of_the_last_import_of_a_name() {
 }
 
 #[test]
+fn should_type_an_instance_that_an_imported_module_creates_at_its_top_level() {
+    let workspace = load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import tools from \"tools.src\"\ncount = tools.counter.count",
+            ),
+            (
+                "/tools.src",
+                "class Counter\n\tcount = 0\nend class\nexport counter = Counter.create",
+            ),
+        ],
+    );
+
+    let types = globals_in(&workspace, "/main.src", &["count"]);
+
+    assert_eq!(types, ["number"]);
+}
+
+#[test]
 fn should_define_globals_of_a_longer_included_file_in_time() {
     let library = (0..40).fold(String::new(), |mut library, index| {
         let _ = writeln!(library, "v{index} = {index}");

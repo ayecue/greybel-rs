@@ -53,7 +53,7 @@ pub struct ImportRequest {
 #[tool_router(router = import_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Imports a file or folder unchanged into Grey Hack's single-player game through the message hook."
+        description = "Imports a file or folder unchanged into Grey Hack through the message hook, in single-player or multiplayer: Greybel's deploy script writes the files as the player and reports each one as progress."
     )]
     async fn import_into_game(
         &self,

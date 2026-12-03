@@ -5,7 +5,7 @@ use std::io;
 use duplex_core::{Channel, Driver, Error};
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 
-use crate::protocol::{FindFiles, ReadFile, Server};
+use crate::protocol::{FindFiles, ReadBinaryFile, ReadFile, Server};
 
 pub struct HostProvider<D: Driver> {
     channel: Channel<Server, D>,
@@ -151,5 +151,19 @@ impl<D: Driver> AsyncResourceProvider for HostProvider<D> {
             .map_err(Self::to_io_error)?;
 
         Ok(uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect())
+    }
+
+    async fn read_bytes(&self, uri: &Uri) -> io::Result<Option<Vec<u8>>> {
+        let request = ReadBinaryFile {
+            uri: uri.to_string().into(),
+        };
+        let bytes = self
+            .channel
+            .send(&request)
+            .map_err(Self::to_io_error)?
+            .await
+            .map_err(Self::to_io_error)?;
+
+        Ok(bytes.map(|bytes| bytes.0))
     }
 }

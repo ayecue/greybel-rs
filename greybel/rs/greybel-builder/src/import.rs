@@ -67,7 +67,7 @@ impl<'a> ImportRun<'a> {
             port: message.port,
             observer: self.observer,
         }
-        .deploy(&output)
+        .deploy(&output, None)
         .await?;
 
         Ok(count)

@@ -11,6 +11,8 @@
 + enum MultilineStringStyle
 + struct SplitSettings
 + struct AssetSettings
++ struct AssetBundleSettings
++ struct PackSettings
 + struct InstallerSettings
 + struct DeploySettings
 + struct VariableSettings

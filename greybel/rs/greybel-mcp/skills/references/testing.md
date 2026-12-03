@@ -43,7 +43,7 @@ Use it for behaviour you changed and for edge cases: missing or wrong arguments,
 
 `run` with `breakpoints`, `watch` or `max_stops` stops at the breakpoints and at `debugger` statements. Each stop reports its location, the call stack, the local variables with their types and the values of `watch` expressions, then the program continues; `locals: false` omits them and shows only the watch values. The result ends with the program's ending and terminal. If the run never stops, the result says whether each breakpoint resolved to a statement, gives its moved line when applicable, and distinguishes statements never reached from invalid lines.
 
-- A breakpoint is `{"line": 12}`, optionally with `path` (another file), `condition` (`"i == 2"`) and `hit_condition` (`"5"`, `">= 5"`, `"% 5"`).
+- A breakpoint is `{"line": 12}`, optionally with `path` (another file), `condition` (`"i == 2"`) and `hit_condition` (`"5"`, `">= 5"`, `"% 5"`). After the stops the result says how often each breakpoint's statement ran and how often its condition was true, such as `Breakpoint src/input.src:46 was reached 53 times; its condition polled.len > 0 was never true.`, or that it was never reached.
 - `max_stops` (default 20, up to 100) limits the stops; a loop with a breakpoint otherwise stops on every pass.
 
 Prefer breakpoints and `watch` over adding prints when a value is wrong and the cause isn't obvious.

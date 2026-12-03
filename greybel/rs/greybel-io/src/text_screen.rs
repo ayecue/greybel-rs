@@ -81,6 +81,22 @@ impl TextScreen {
         )
     }
 
+    /// Canvas `show` commands in the batch's command lines.
+    #[must_use]
+    pub fn count_shows(batch: &[Output]) -> usize {
+        batch
+            .iter()
+            .filter_map(|output| match output {
+                Output::Print { text, .. } => Some(text),
+                Output::Clear => None,
+            })
+            .flat_map(|text| text.split(NEW_LINE))
+            .filter_map(CommandLine::read_commands)
+            .flatten()
+            .filter(|command| matches!(command, Ok(Command::Show { .. })))
+            .count()
+    }
+
     #[must_use]
     pub fn has_command_lines(text: &str) -> bool {
         text.split(NEW_LINE).any(CommandLine::is_line)

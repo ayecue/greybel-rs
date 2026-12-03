@@ -4,13 +4,15 @@ mod inspection;
 mod keys;
 mod profile;
 
+use std::cell::RefCell;
 use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
 
 use files::{GameFile, GameSourceTable};
 use futures_util::future::{Either, select};
-use greybel_bundler::AssetRecord;
+use greybel_bundler::{PackBundle, PackOverlay};
+use greybel_deploy::{DeployPlan, DeploySession};
 use greybel_documents::Uri;
 use greybel_interpreter::ProfileFlags;
 use greybel_io::{Echo, Io, Key, PrintOptions};
@@ -19,7 +21,7 @@ use greyhack_message_hook_client::protocol::greyhack::{
 };
 use greyhack_message_hook_client::protocol::{PLUGIN_VERSION, PROFILE_CAPABILITY_VERSION};
 use greyhack_message_hook_client::{
-    Breakpoint, BuildState, CaptureOptions, Client, ClientOptions, Context, ContextOptions,
+    Breakpoint, CaptureOptions, Client, ClientError, ClientOptions, Context, ContextOptions,
     GreybelNotification, LineProfileEntry, Payload, ProfileEntry,
 };
 use inspection::GameInspection;
@@ -39,7 +41,7 @@ pub(crate) struct GameProgram<'r, H: Host> {
     state: &'r Rc<RuntimeState<H>>,
     commands: &'r mut CommandQueue,
     launch: &'r Launch<'static>,
-    provider: H::Provider,
+    provider: PackOverlay<H::Provider>,
     io: Io,
     inspection: Option<GameInspection>,
     has_function_profile: bool,
@@ -49,6 +51,9 @@ pub(crate) struct GameProgram<'r, H: Host> {
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
+    /// Each prompt of the deploy script that writes the assets arrives within this time.
+    const DEPLOY_EVENT_TIMEOUT: Duration = Duration::from_secs(120);
+
     pub(crate) async fn run(
         state: &'r Rc<RuntimeState<H>>,
         commands: &'r mut CommandQueue,
@@ -67,7 +72,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             state,
             commands,
             launch,
-            provider: state.provider(launch),
+            provider: PackOverlay::new(state.provider(launch), &PackBundle::default()),
             io: state.host.io(),
             inspection: None,
             has_function_profile: false,
@@ -79,6 +84,10 @@ impl<'r, H: Host> GameProgram<'r, H> {
         program.io.stdout.use_external_work();
 
         let outcome = program.start(&client, program_name).await;
+
+        if launch.debug {
+            state.report_breakpoints();
+        }
 
         client.shutdown().await;
 
@@ -257,8 +266,16 @@ impl<'r, H: Host> GameProgram<'r, H> {
             })
     }
 
-    async fn write_assets(&self, client: &Client) -> Result<(), LaunchFailure> {
-        let Some(assets) = self.launch.collect_assets(&self.provider).await? else {
+    async fn write_assets(&mut self, client: &Client) -> Result<(), LaunchFailure> {
+        let collection = self.launch.collect_assets(&self.provider).await?;
+
+        collection.add_modules(&mut self.provider);
+
+        for text in collection.describe_changed_modules() {
+            self.report_message(text);
+        }
+
+        let Some(assets) = collection.bundle else {
             return Ok(());
         };
 
@@ -266,52 +283,49 @@ impl<'r, H: Host> GameProgram<'r, H> {
             return Ok(());
         }
 
-        let previous = client
-            .read_file(&assets.record_path())
+        let session = RefCell::new(DeploySession::new(DeployPlan {
+            assets: Some(assets.clone()),
+            ..DeployPlan::default()
+        }));
+        let unreachable = |error: ClientError| {
+            LaunchFailure::create_unreachable(format!(
+                "Grey Hack didn't receive the assets: {error}"
+            ))
+        };
+        let script = session.borrow().script();
+        let deployment = client
+            .start_deployment(&script)
             .await
-            .ok()
-            .flatten()
-            .and_then(|text| AssetRecord::parse(&text));
-        let upload = assets.plan_upload(previous.as_ref());
-        let summary = assets.summarize(&upload);
-
-        if upload.is_record_current {
-            self.report_message(summary);
-
-            return Ok(());
-        }
-
-        let record = upload.record.format();
-        let files = upload
-            .writes
-            .iter()
-            .map(|file| (file.path.as_str(), file.content.as_str()))
-            .chain([(AssetRecord::FILE_NAME, record.as_str())]);
-        let outcome = client
-            .write_files(&assets.ingame_folder, files)
+            .map_err(unreachable)?;
+        let end = deployment
+            .run(
+                Self::DEPLOY_EVENT_TIMEOUT,
+                |prompt| session.borrow_mut().respond(prompt),
+                |_| {},
+            )
             .await
-            .map_err(|error| {
-                LaunchFailure::create_unreachable(format!(
-                    "Grey Hack didn't receive the assets: {error}"
-                ))
-            })?;
-
-        if outcome.state() != BuildState::Complete {
-            return Err(LaunchFailure::create_invalid(format!(
-                "Grey Hack couldn't write the assets to {}: {outcome:?}",
+            .map_err(unreachable)?
+            .map_err(|error| error.to_string())
+            .and_then(|end| {
+                if end.error_message.is_empty() {
+                    Ok(())
+                } else {
+                    Err(end.error_message)
+                }
+            });
+        let report = end.and_then(|()| {
+            session
+                .into_inner()
+                .into_report()
+                .map_err(|error| error.to_string())
+        });
+        let report = report.map_err(|error| {
+            LaunchFailure::create_invalid(format!(
+                "Grey Hack couldn't write the assets to {}: {error}",
                 assets.ingame_folder
-            )));
-        }
-
-        for path in &upload.deletions {
-            let ingame_path = format!("{}/{path}", assets.ingame_folder);
-
-            client.delete_file(&ingame_path).await.map_err(|error| {
-                LaunchFailure::create_invalid(format!(
-                    "The removed asset {ingame_path} couldn't be deleted: {error}"
-                ))
-            })?;
-        }
+            ))
+        })?;
+        let summary = report.summarize_assets(&assets);
 
         self.report_message(summary);
 
@@ -449,8 +463,8 @@ impl<'r, H: Host> GameProgram<'r, H> {
             command_character_count: layout
                 .command_character_count
                 .and_then(|count| u32::try_from(count).ok()),
-            present_count: layout
-                .present_count
+            show_count: layout
+                .show_count
                 .and_then(|count| u32::try_from(count).ok()),
         });
     }

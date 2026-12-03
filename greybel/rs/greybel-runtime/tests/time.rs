@@ -66,10 +66,10 @@ fn should_terminate_a_program_while_it_waits() {
 }
 
 #[test]
-fn should_respond_once_to_the_terminal_extension_hello() {
+fn should_answer_hello_once_and_return_no_key_from_its_snapshot() {
     let mut harness = Harness::new(&[(
         MAIN,
-        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)\nprint(\"again \" + greybel.init)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
     )]);
 
     let launch = harness.launch(false, false);
@@ -77,6 +77,5 @@ fn should_respond_once_to_the_terminal_extension_hello() {
     let output = harness.terminal.print_log.borrow().join("\n");
 
     assert_eq!(exit, Ok(EditorExit::Completion));
-    assert!(output.contains("available 1\n"), "{output:?}");
-    assert!(output.contains("next []"), "{output:?}");
+    assert_eq!(output, "available 1\nagain 1\nnext []", "{output:?}");
 }

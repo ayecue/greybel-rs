@@ -204,13 +204,13 @@ describe('the terminal', () => {
     expect(await readTerminalPixel(page, 6, 48)).toEqual([4, 8, 26, 255]);
   });
 
-  it('should mark presents during collapse and show the latest frame on expand', async () => {
+  it('should mark new frames during collapse and show the latest frame on expand', async () => {
     const page = await openPage(20, 40);
 
     await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
 
     const bar = page.locator('.canvas-collapse');
-    const dot = bar.locator('.canvas-present-dot');
+    const dot = bar.locator('.canvas-update-dot');
     const initialShot = await takeTerminalScreenshot(page);
 
     await bar.getByRole('button', { name: 'Collapse canvas' }).click();

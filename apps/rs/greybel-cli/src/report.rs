@@ -59,8 +59,24 @@ impl DeployReport for DeployLog {
         }
 
         let is_new_stage = self.stage.replace(Some(progress.stage)) != Some(progress.stage);
+        // A step that happens once stays on screen; the next of a repeated step replaces its line.
+        let is_lasting = matches!(
+            progress.stage,
+            DeployStage::Checked
+                | DeployStage::Deleted
+                | DeployStage::Compiled
+                | DeployStage::Failed
+                | DeployStage::Finished
+        );
 
-        if self.is_terminal {
+        if is_lasting {
+            if self.is_terminal {
+                print!("\r\x1b[2K");
+            }
+
+            println!("{progress}");
+            self.stage.set(None);
+        } else if self.is_terminal {
             print!("\r\x1b[2K{progress}");
 
             let _ = std::io::stdout().flush();

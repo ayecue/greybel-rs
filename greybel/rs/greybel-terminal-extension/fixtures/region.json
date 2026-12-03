@@ -9,7 +9,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 256, "height": 128}, "scale": 512}},
       {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 256, "height": 128}, "color": 0}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "dock": "Top",
     "region": {

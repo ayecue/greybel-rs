@@ -3,8 +3,12 @@ use serde_json::{Value, json};
 
 pub mod canvas;
 mod command_fixture;
+mod snapshot;
+mod transaction;
 
 pub use command_fixture::CommandFixture;
+pub use snapshot::SnapshotFixture;
+pub use transaction::TransactionFixture;
 
 pub struct CanvasFixture {
     pub name: String,

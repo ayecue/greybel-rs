@@ -81,64 +81,6 @@ namespace GreyHackMessageHook
             return new ContextOpenInternalFileRpc(id, filePath, StringCompressor.Zip(source));
         }
 
-        public static Message CreateBuildState(
-            string buildId,
-            BuildRegistry.BuildState state,
-            string errorMessage = "",
-            string output = ""
-        )
-        {
-            return new BuildStateClientRpc(
-                buildId,
-                (int)state,
-                errorMessage,
-                StringCompressor.Zip(output)
-            );
-        }
-
-        public static Message CreateBuildProgress(
-            string buildId,
-            BuildRegistry.BuildState state,
-            int completedCount = 0,
-            int total = 0,
-            string location = ""
-        )
-        {
-            return new BuildProgressRpc(buildId, (int)state, completedCount, total, location);
-        }
-
-        public static Message CreateBuildCompletion(
-            string buildId,
-            BuildRegistry.BuildState state,
-            string errorMessage = "",
-            string output = ""
-        )
-        {
-            return new BuildFinishedRpc(
-                buildId,
-                (int)state,
-                errorMessage,
-                StringCompressor.Zip(output)
-            );
-        }
-
-        public static Message CreateDisposedBuild(
-            string buildId,
-            bool disposeSuccess,
-            BuildRegistry.BuildState state,
-            string errorMessage = "",
-            string output = ""
-        )
-        {
-            return new DisposedBuildRpc(
-                buildId,
-                disposeSuccess,
-                (int)state,
-                errorMessage,
-                StringCompressor.Zip(output)
-            );
-        }
-
         public static Message CreateStatus()
         {
             return new StatusRpc(

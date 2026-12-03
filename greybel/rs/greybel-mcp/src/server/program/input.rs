@@ -115,13 +115,17 @@ impl ProgramInput {
         self.program_start.get()
     }
 
-    pub fn start_clock_on_output(&self, terminal_text: impl FnOnce() -> String) {
+    pub fn start_clock_on_output(&self, terminal_text: impl FnOnce() -> Option<String>) {
         if self.is_clock_active.get() {
             return;
         }
 
+        let Some(terminal_text) = terminal_text() else {
+            return;
+        };
+
         if let Some(text) = &self.clock_start_text
-            && !terminal_text().contains(text.as_str())
+            && !terminal_text.contains(text.as_str())
         {
             return;
         }

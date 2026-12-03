@@ -55,8 +55,8 @@ fn should_generate_the_types_of_the_extension_settings() {
 #[test]
 fn should_default_the_ports_and_the_idle_timeout_to_the_protocol_constants() {
     let settings = VsCodeSettingTable::load("greybel-vs", "ExtensionSettings");
-    let constant = |protocol: &str, name: &str| {
-        let version = load_major(protocol, 1);
+    let constant = |protocol: &str, major: u16, name: &str| {
+        let version = load_major(protocol, major);
         let constant = version
             .latest()
             .definition
@@ -70,16 +70,16 @@ fn should_default_the_ports_and_the_idle_timeout_to_the_protocol_constants() {
             literal => panic!("{name} is {literal:?}"),
         }
     };
-    let hook_port = constant("greyhack", "DEFAULT_PORT");
+    let hook_port = constant("greyhack", 2, "DEFAULT_PORT");
 
     assert_eq!(settings.find_default(&["interpreter", "port"]), hook_port);
     assert_eq!(settings.find_default(&["createIngame", "port"]), hook_port);
     assert_eq!(
         settings.find_default(&["daemon", "port"]),
-        constant("daemon", "DEFAULT_PORT")
+        constant("daemon", 1, "DEFAULT_PORT")
     );
     assert_eq!(
         settings.find_default(&["world", "idleTimeout"]),
-        constant("world", "DEFAULT_IDLE_TIMEOUT_SECONDS")
+        constant("world", 1, "DEFAULT_IDLE_TIMEOUT_SECONDS")
     );
 }

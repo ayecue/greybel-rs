@@ -36,6 +36,39 @@ public class FeatureListTests
     }
 
     [Fact]
+    public void ShouldShowARequestPromptWithoutTheExtension()
+    {
+        string path = Path.GetTempFileName();
+        ConfigEntry<string>? previous = Plugin.Features;
+        try
+        {
+            var config = new ConfigFile(path, false);
+            Plugin.Features = config.Bind("General", "Features", "", "test");
+            TerminalExtensionHost.Clear();
+            string prompt = "<size=0>\u001b]gb;0,0,1|0,1,1|\u0007</size>Press any key to continue";
+            var input = new InputSentClientRpc(
+                CompressString.StringCompressor.Zip(prompt),
+                true,
+                false,
+                true,
+                false,
+                true,
+                918274,
+                0
+            );
+
+            Assert.False(TerminalExtensionHost.ProcessPrompt(input, null!));
+            Assert.False(TerminalExtensionHost.HasSession(input.WindowPid));
+        }
+        finally
+        {
+            Plugin.Features = previous!;
+            TerminalExtensionHost.Clear();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void RejectTerminalOutput()
     {
         string path = Path.GetTempFileName();
@@ -51,7 +84,7 @@ public class FeatureListTests
             Plugin.Features.Value = FeatureList.TerminalExtension;
             Assert.False(TerminalExtensionHost.ProcessPrint(print, null!));
             Assert.False(TerminalExtensionHost.HasSession(print.WindowPid));
-            Assert.False(TerminalExtensionHost.CaptureKey(print.WindowPid, "x"));
+            Assert.Null(TerminalExtensionHost.FindSession(print.WindowPid));
         }
         finally
         {

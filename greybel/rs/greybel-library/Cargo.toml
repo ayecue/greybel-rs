@@ -16,8 +16,9 @@ vscode-uri.workspace = true
 
 [dev-dependencies]
 duplex-test-support.workspace = true
-typecast-binary-layout.workspace = true
+greybel-documents-memory-provider.workspace = true
 typecast-termbase-greyscript.workspace = true
+typecast-termbase-layout.workspace = true
 typedef-schema.workspace = true
 
 [lints]

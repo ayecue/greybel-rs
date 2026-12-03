@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_runtime::protocol::{Breakpoint, BreakpointResolution, StopNotice, StopReason};
+use greybel_runtime::protocol::{
+    Breakpoint, BreakpointReport, BreakpointResolution, SourceBreakpoint, StopNotice, StopReason,
+};
 use greybel_runtime_client::RuntimeClient;
 
 use crate::server::request::Location;
@@ -10,6 +13,35 @@ use crate::server::request::Location;
 struct BreakpointStatus {
     file: String,
     breakpoint: Breakpoint,
+}
+
+/// How often a breakpoint's statement ran and its condition was true, from the runtime's report.
+struct BreakpointReach {
+    file: String,
+    request_line: u32,
+    reach_count: u32,
+    hit_count: u32,
+    condition: Option<String>,
+}
+
+impl BreakpointReach {
+    fn describe(&self) -> String {
+        let place = format!(
+            "Breakpoint {}:{} was reached {} times",
+            self.file, self.request_line, self.reach_count
+        );
+
+        match &self.condition {
+            Some(condition) if self.hit_count == 0 => {
+                format!("{place}; its condition {condition} was never true.")
+            }
+            Some(condition) => format!(
+                "{place}; its condition {condition} was true {} times.",
+                self.hit_count
+            ),
+            None => format!("{place}."),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -30,6 +62,7 @@ impl WatchOptions {
 pub struct StopReport {
     watch: Vec<String>,
     breakpoints: Vec<BreakpointStatus>,
+    reaches: Vec<BreakpointReach>,
     max_stops: u32,
     include_locals: bool,
     stops: u32,
@@ -45,6 +78,7 @@ impl StopReport {
         Self {
             watch,
             breakpoints: Vec::new(),
+            reaches: Vec::new(),
             max_stops,
             include_locals,
             stops: 0,
@@ -75,6 +109,39 @@ impl StopReport {
             let file = Self::format_file(&resolution.uri);
 
             self.add_breakpoints(&file, &resolution.breakpoints);
+        }
+    }
+
+    /// `requests` are the breakpoints the run set, for their conditions.
+    pub fn add_reports(
+        &mut self,
+        reports: Vec<BreakpointReport<'static>>,
+        requests: &BTreeMap<Uri, Vec<SourceBreakpoint>>,
+    ) {
+        for report in reports {
+            let file = Self::format_file(&report.uri);
+            let sources = requests
+                .iter()
+                .find(|(uri, _)| uri.to_string() == *report.uri)
+                .map(|(_, sources)| sources.as_slice())
+                .unwrap_or_default();
+
+            for count in report.breakpoints.iter() {
+                let condition = sources
+                    .iter()
+                    .find(|source| source.line == count.request_line)
+                    .and_then(|source| source.condition.as_deref())
+                    .filter(|condition| !condition.trim().is_empty())
+                    .map(str::to_owned);
+
+                self.reaches.push(BreakpointReach {
+                    file: file.clone(),
+                    request_line: count.request_line,
+                    reach_count: count.reach_count,
+                    hit_count: count.hit_count,
+                    condition,
+                });
+            }
         }
     }
 
@@ -251,31 +318,44 @@ impl StopReport {
 
     pub fn text(&self) -> String {
         let mut text = if self.stops == 0 {
-            let mut text = format!("{}The program didn't stop.", self.text);
-
-            for status in self
-                .breakpoints
-                .iter()
-                .filter(|status| status.breakpoint.verified)
-            {
-                let breakpoint = &status.breakpoint;
-                let request_line = breakpoint.request_line.unwrap_or(breakpoint.line);
-                let location = if request_line == breakpoint.line {
-                    String::new()
-                } else {
-                    format!(" at {}:{}", status.file, breakpoint.line)
-                };
-                let _ = write!(
-                    text,
-                    "\nBreakpoint {}:{} resolved to a statement{} and was never reached.",
-                    status.file, request_line, location
-                );
-            }
-
-            text
+            format!("{}The program didn't stop.\n", self.text)
         } else {
-            self.text.trim_start().to_owned()
+            format!("{}\n\n", self.text.trim_start())
         };
+
+        for status in self
+            .breakpoints
+            .iter()
+            .filter(|status| status.breakpoint.verified)
+        {
+            let breakpoint = &status.breakpoint;
+            let request_line = breakpoint.request_line.unwrap_or(breakpoint.line);
+            let reach = self
+                .reaches
+                .iter()
+                .find(|reach| reach.file == status.file && reach.request_line == request_line);
+
+            match reach {
+                Some(reach) if reach.reach_count > 0 => {
+                    let _ = writeln!(text, "{}", reach.describe());
+                }
+                None if self.stops > 0 => {}
+                _ => {
+                    let location = if request_line == breakpoint.line {
+                        String::new()
+                    } else {
+                        format!(" at {}:{}", status.file, breakpoint.line)
+                    };
+                    let _ = writeln!(
+                        text,
+                        "Breakpoint {}:{} resolved to a statement{} and was never reached.",
+                        status.file, request_line, location
+                    );
+                }
+            }
+        }
+
+        let mut text = text.trim_end().to_owned();
 
         if self.is_full() {
             let _ = write!(

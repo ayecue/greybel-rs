@@ -1,11 +1,11 @@
 [
   {
-    "name": "present shows the drawn buffer",
+    "name": "show shows the drawn buffer",
     "commands": [
       {"Palette": {"colors": [4278190335, 16711935, 65535, 0]}},
       {"Canvas": {"canvas": 1, "area": {"x": 10, "y": 20, "width": 2, "height": 2}, "scale": 256}},
       {"Frame": {"canvas": 1, "pixels": [0, 1, 2, 3]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -19,12 +19,12 @@
     ]
   },
   {
-    "name": "drawing after present stays hidden until the next present",
+    "name": "drawing after show stays hidden until the next show",
     "commands": [
       {"Palette": {"colors": [4278190335, 16711935]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "scale": 512}},
       {"Frame": {"canvas": 1, "pixels": [0, 0]}},
-      {"Present": {"canvas": 1}},
+      {"Show": {"canvas": 1}},
       {"Frame": {"canvas": 1, "pixels": [1, 1]}}
     ],
     "placements": [
@@ -39,7 +39,7 @@
     ]
   },
   {
-    "name": "a canvas without present shows nothing",
+    "name": "a canvas without show shows nothing",
     "commands": [
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}}
     ],
@@ -53,7 +53,7 @@
       {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 3, "height": 2}, "color": 0}},
       {"Patch": {"canvas": 1, "area": {"x": 2, "y": 1, "width": 2, "height": 1}, "pixels": [1, 1]}},
       {"Fill": {"canvas": 1, "area": {"x": -1, "y": 0, "width": 2, "height": 1}, "color": 1}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -74,7 +74,7 @@
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 4, "height": 1}, "scale": 256}},
       {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 4, "height": 1}, "color": 2}},
       {"Blit": {"canvas": 1, "image": 5, "target": {"x": 0, "y": 0, "width": 4, "height": 1}, "source": {"x": 0, "y": 0, "width": 2, "height": 1}, "shade": 128}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -88,13 +88,34 @@
     ]
   },
   {
+    "name": "columns step through their source rows, wrap at the image height and clip at the canvas edges",
+    "naive_reference": true,
+    "commands": [
+      {"Palette": {"colors": [4278190335, 65535, 16711935]}},
+      {"Image": {"image": 2, "width": 1, "height": 3, "pixels": [0, 1, 2]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 3, "height": 4}, "scale": 256}},
+      {"ColumnBatch": {"canvas": 1, "image": 2, "columns": [{"x": 0, "top": -2, "height": 6, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}, {"x": 1, "top": 1, "height": 10, "sourceX": 0, "v": -65536, "dv": 32768, "shade": 255}, {"x": 2, "top": 0, "height": 4, "sourceX": 0, "v": 327680, "dv": -65536, "shade": 255}, {"x": 3, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}, {"x": -1, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}]}},
+      {"Show": {"canvas": 1}}
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 3,
+        "height": 4,
+        "scale": 1.0,
+        "pixels": ["00ff00ff", "00000000", "00ff00ff", "ff0000ff", "00ff00ff", "0000ffff", "0000ffff", "00ff00ff", "ff0000ff", "00ff00ff", "ff0000ff", "00ff00ff"]
+      }
+    ]
+  },
+  {
     "name": "columns stretch an image column over each strip",
     "commands": [
       {"Palette": {"colors": [4278190335, 65535]}},
       {"Image": {"image": 2, "width": 1, "height": 2, "pixels": [0, 1]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 4}, "scale": 256}},
-      {"ColumnBatch": {"canvas": 1, "image": 2, "columns": [{"x": 0, "top": 0, "height": 4, "sourceX": 0, "shade": 255}, {"x": 1, "top": 1, "height": 2, "sourceX": 0, "shade": 255}]}},
-      {"Present": {"canvas": 1}}
+      {"ColumnBatch": {"canvas": 1, "image": 2, "columns": [{"x": 0, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 32768, "shade": 255}, {"x": 1, "top": 1, "height": 2, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}]}},
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -114,7 +135,7 @@
       {"Image": {"image": 2, "width": 3, "height": 2, "pixels": [0, 1, 2, 3, 4, 5]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 4}, "scale": 256}},
       {"SpanBatch": {"canvas": 1, "image": 2, "spans": [{"y": 0, "x1": -2, "x2": 3, "u": -147456, "v": 114688, "du": 65536, "dv": 0, "shade": 255}, {"y": 1, "x1": 0, "x2": 5, "u": 180224, "v": -16384, "du": 65536, "dv": -65536, "shade": 255}, {"y": 2, "x1": 2, "x2": 2, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}, {"y": 3, "x1": 3, "x2": 9, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}, {"y": 5, "x1": 0, "x2": 5, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -135,7 +156,7 @@
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 3, "height": 1}, "scale": 256}},
       {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 3, "height": 1}, "color": 2}},
       {"SpanBatch": {"canvas": 1, "image": 2, "spans": [{"y": 0, "x1": 0, "x2": 2, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 128}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -154,7 +175,7 @@
       {"Palette": {"colors": [4278190335, 16711935, 65535]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 8, "height": 8}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": 1, "y0": 0, "x1": 3, "y1": 6, "color": 0}, {"x0": 0, "y0": 7, "x1": 6, "y1": 2, "color": 1}, {"x0": 7, "y0": 7, "x1": 7, "y1": 7, "color": 2}, {"x0": -2, "y0": 0, "x1": 2, "y1": 2, "color": 0}, {"x0": 8, "y0": 8, "x1": 9, "y1": 9, "color": 1}, {"x0": -3, "y0": -1, "x1": -2, "y1": -1, "color": 2}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "naive_reference": true,
     "placements": [
@@ -174,7 +195,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": -1999999998, "y0": -999999998, "x1": 2000000002, "y1": 1000000002, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -193,7 +214,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": -1999999998, "y0": 1000000002, "x1": 2000000002, "y1": -999999998, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -212,7 +233,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": 2000000002, "y0": -999999998, "x1": -1999999998, "y1": 1000000002, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -231,7 +252,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": 2000000002, "y0": 1000000002, "x1": -1999999998, "y1": -999999998, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -250,7 +271,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": -999999998, "y0": -1999999998, "x1": 1000000002, "y1": 2000000002, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -269,7 +290,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": 1000000002, "y0": -1999999998, "x1": -999999998, "y1": 2000000002, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -288,7 +309,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": -999999998, "y0": 2000000002, "x1": 1000000002, "y1": -1999999998, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -307,7 +328,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": 1000000002, "y0": 2000000002, "x1": -999999998, "y1": -1999999998, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -326,7 +347,7 @@
       {"Palette": {"colors": [4294967295]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 5, "height": 5}, "scale": 256}},
       {"LineBatch": {"canvas": 1, "lines": [{"x0": -2000000000, "y0": -1, "x1": 2000000000, "y1": -1, "color": 0}, {"x0": -2000000000, "y0": 5, "x1": 2000000000, "y1": 5, "color": 0}, {"x0": -1, "y0": -2000000000, "x1": -1, "y1": 2000000000, "color": 0}, {"x0": 5, "y0": -2000000000, "x1": 5, "y1": 2000000000, "color": 0}, {"x0": -2000000000, "y0": 0, "x1": -1000000000, "y1": 0, "color": 0}, {"x0": 1000000000, "y0": 0, "x1": 2000000000, "y1": 0, "color": 0}, {"x0": -2000000000, "y0": -2000000000, "x1": 2000000000, "y1": -1000000000, "color": 0}, {"x0": -2000000000, "y0": 1000000000, "x1": 2000000000, "y1": 2000000000, "color": 0}]}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -340,14 +361,14 @@
     ]
   },
   {
-    "name": "images keep the colors of the palette they were uploaded with",
+    "name": "images use the palette of the drawing, not of their upload",
     "commands": [
       {"Palette": {"colors": [4278190335]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [0]}},
       {"Palette": {"colors": [16711935]}},
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}},
       {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -356,7 +377,7 @@
         "width": 1,
         "height": 1,
         "scale": 1.0,
-        "pixels": ["ff0000ff"]
+        "pixels": ["00ff00ff"]
       }
     ]
   },
@@ -366,7 +387,7 @@
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}},
       {"Palette": {"colors": [4294967295]}},
       {"Frame": {"canvas": 1, "pixels": [0]}},
-      {"Present": {"canvas": 1}},
+      {"Show": {"canvas": 1}},
       {"Destroy": {"canvas": 1}}
     ],
     "placements": []
@@ -379,8 +400,8 @@
       {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 128}},
       {"Frame": {"canvas": 2, "pixels": [0]}},
       {"Frame": {"canvas": 1, "pixels": [0]}},
-      {"Present": {"canvas": 2}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 2}},
+      {"Show": {"canvas": 1}}
     ],
     "placements": [
       {
@@ -411,7 +432,7 @@
       {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "color": 3}},
       {"Canvas": {"canvas": 2, "area": {"x": 0, "y": 0, "width": 0, "height": 5}, "scale": 256}},
       {"Blit": {"canvas": 1, "image": 7, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
-      {"Present": {"canvas": 1}}
+      {"Show": {"canvas": 1}}
     ],
     "errors": [
       {
@@ -443,6 +464,146 @@
         "height": 1,
         "scale": 1.0,
         "pixels": ["00000000", "00000000"]
+      }
+    ]
+  },
+  {
+    "name": "a light table maps each shade to the row shade * levels / 256",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 2147483903, 2151678207, 255]}},
+      {"LightTable": {"table": 1, "levels": 4, "entries": [3, 3, 3, 3, 2, 2, 2, 3, 1, 1, 1, 3, 0, 1, 2, 3]}},
+      {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [0]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 8, "height": 1}, "scale": 256}},
+      {"Shading": {"canvas": 1, "table": 1}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 0}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 1, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 63}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 2, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 64}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 3, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 127}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 4, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 128}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 5, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 191}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 6, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 192}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 7, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
+      {"Show": {"canvas": 1}}
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 8,
+        "height": 1,
+        "scale": 1.0,
+        "pixels": ["000000ff", "000000ff", "804000ff", "804000ff", "800000ff", "800000ff", "ff0000ff", "ff0000ff"]
+      }
+    ]
+  },
+  {
+    "name": "columns and spans shade through the light table until shading returns to the multiply",
+    "commands": [
+      {"Palette": {"colors": [4294967295, 2155905279]}},
+      {"LightTable": {"table": 1, "levels": 2, "entries": [1, 1, 0, 1]}},
+      {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [0]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 2}, "scale": 256}},
+      {"Shading": {"canvas": 1, "table": 1}},
+      {"ColumnBatch": {"canvas": 1, "image": 1, "columns": [{"x": 0, "top": 0, "height": 2, "sourceX": 0, "v": 0, "dv": 0, "shade": 0}]}},
+      {"SpanBatch": {"canvas": 1, "image": 1, "spans": [{"y": 1, "x1": 1, "x2": 2, "u": 0, "v": 0, "du": 0, "dv": 0, "shade": 255}]}},
+      {"Shading": {"canvas": 1, "table": 0}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 1, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 0}},
+      {"Show": {"canvas": 1}}
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 2,
+        "height": 2,
+        "scale": 1.0,
+        "pixels": ["808080ff", "000000ff", "808080ff", "ffffffff"]
+      }
+    ]
+  },
+  {
+    "name": "a palette switch recolors a drawn frame at the next show",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711935]}},
+      {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [1]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "scale": 256}},
+      {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "color": 0}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 1, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 128}},
+      {"Show": {"canvas": 1}},
+      {"Palette": {"colors": [65535, 4294967295]}},
+      {"Show": {"canvas": 1}}
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 2,
+        "height": 1,
+        "scale": 1.0,
+        "pixels": ["0000ffff", "808080ff"]
+      }
+    ]
+  },
+  {
+    "name": "a translucent color blends over the drawn color and its blend stays through a palette switch",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711808]}},
+      {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [1]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "scale": 256}},
+      {"Fill": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "color": 0}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
+      {"Palette": {"colors": [65535, 16711808]}},
+      {"Show": {"canvas": 1}}
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 2,
+        "height": 1,
+        "scale": 1.0,
+        "pixels": ["7f8000ff", "0000ffff"]
+      }
+    ]
+  },
+  {
+    "name": "light tables are checked when drawing uses them",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711935]}},
+      {"LightTable": {"table": 1, "levels": 2, "entries": [0, 1, 0]}},
+      {"Image": {"image": 1, "width": 1, "height": 1, "pixels": [0]}},
+      {"Canvas": {"canvas": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "scale": 256}},
+      {"Shading": {"canvas": 1, "table": 1}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
+      {"Shading": {"canvas": 1, "table": 9}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
+      {"LightTable": {"table": 2, "levels": 0, "entries": []}},
+      {"Shading": {"canvas": 1, "table": 0}},
+      {"Blit": {"canvas": 1, "image": 1, "target": {"x": 0, "y": 0, "width": 1, "height": 1}, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
+      {"Show": {"canvas": 1}}
+    ],
+    "errors": [
+      {
+        "index": 5,
+        "message": "light table 1 has 3 entries; 2 levels of the palette's 2 colors need 4"
+      },
+      {
+        "index": 7,
+        "message": "there is no light table 9"
+      },
+      {
+        "index": 8,
+        "message": "a light table has 1 to 256 levels, not 0"
+      }
+    ],
+    "placements": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "scale": 1.0,
+        "pixels": ["ff0000ff"]
       }
     ]
   }

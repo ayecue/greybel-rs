@@ -21,7 +21,7 @@ fn should_return_a_key_after_size_and_state_requests() {
             &client,
             r#"#import greybel from "greybel:util"
 #import term from "greybel:terminal"
-greybel.patch
+greybel.init
 term.resize(640, 360)
 term.title("ready")
 while poll_input != "w"
@@ -39,19 +39,14 @@ end while
         .await;
 
         wait_for_title(&client, pid, "ready").await;
-        client
-            .press_player_terminal_key(pid, "down:w")
-            .await
-            .expect("the key goes down");
+        send_key(&client, pid, "focus:on").await;
+        send_key(&client, pid, "keydown:W").await;
 
         let reply = wait_for_title(&client, pid, "done;").await;
 
         assert_eq!(reply.title, "done;w;640x360;640x360");
         assert_eq!((reply.content.width, reply.content.height), (640, 360));
-        client
-            .press_player_terminal_key(pid, "up:w")
-            .await
-            .expect("the key goes up");
+        send_key(&client, pid, "keyup:W").await;
         close(&client, pid).await;
         client.shutdown();
     });
@@ -65,7 +60,7 @@ fn should_return_two_presses_from_one_poll_interval() {
             &client,
             r#"#import greybel from "greybel:util"
 #import term from "greybel:terminal"
-greybel.patch
+greybel.init
 term.title("ready")
 first = ""
 while first != "a"
@@ -112,11 +107,11 @@ fn should_read_a_typed_line_after_canvas_drawing() {
             r#"#import greybel from "greybel:util"
 #import gfx from "greybel:canvas"
 #import term from "greybel:terminal"
-greybel.patch
+greybel.init
 gfx.palette(["ffffff"])
-gfx.canvas(1, 0, 0, 8, 8, 2)
-gfx.fill(1, 0, 0, 8, 8, 0)
-gfx.present(1)
+view = gfx.Canvas.create(0, 0, 8, 8, 2)
+view.fill(0, 0, 8, 8, 0)
+view.show
 term.title("ready")
 line = user_input("Name? ")
 term.title("done;" + line)
@@ -149,7 +144,7 @@ fn should_report_the_final_maximized_size() {
             &client,
             r#"#import greybel from "greybel:util"
 #import term from "greybel:terminal"
-greybel.patch
+greybel.init
 term.resize(640, 360)
 term.maximize
 state = term.state
@@ -186,8 +181,10 @@ fn should_record_a_command_failure() {
             r#"#import greybel from "greybel:util"
 #import gfx from "greybel:canvas"
 #import term from "greybel:terminal"
-greybel.patch
-gfx.present(999)
+greybel.init
+view = gfx.Canvas.create(0, 0, 1, 1)
+view.blit(gfx.Image.reserve(999, 1, 1), 0, 0)
+view.show
 start = time
 state = term.state
 while (state == null or state.failure_count == 0) and time - start < 10
@@ -206,7 +203,7 @@ end while
 
         let reply = wait_for_title(&client, pid, "done;").await;
 
-        assert_eq!(reply.title, "done;present");
+        assert_eq!(reply.title, "done;blit");
         close(&client, pid).await;
         client.shutdown();
     });
@@ -216,7 +213,7 @@ end while
 fn should_capture_keys_sent_by_the_runtime() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-greybel.patch
+greybel.init
 start = time
 key = ""
 while key != "w" and time - start < 10
@@ -239,7 +236,7 @@ print("key " + key)
             response.respond(KeyPollResult {
                 key,
                 presses: key.into_iter().collect::<Vec<_>>().into(),
-                pressed_key: key,
+                pressed_keys: Some(key.into_iter().collect()),
             });
         });
 
@@ -259,45 +256,137 @@ print("key " + key)
 }
 
 #[test]
-#[ignore = "real-game performance measurement"]
-fn measure_key_capture_costs() {
+fn should_complete_the_handshake_and_return_keys_pressed_during_it() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = connect(port).await;
-        let native_pid = run(&client, &latency_source(false)).await;
-        let native = measure_latencies(&client, native_pid).await;
+        let pid = run(
+            &client,
+            r#"#import greybel from "greybel:util"
+#import term from "greybel:terminal"
+term.title("ready")
+wait(1)
+available = greybel.init
+size = term.size
+start = time
+key = ""
+while key == "" and time - start < 5
+	key = greybel.poll_input
+	wait(0.05)
+end while
+term.title("done;" + available + ";" + (size != null) + ";" + key)
+while true
+	wait(1)
+end while
+"#,
+        )
+        .await;
 
-        close(&client, native_pid).await;
+        wait_for_title(&client, pid, "ready").await;
+        send_key(&client, pid, "focus:on").await;
 
-        let capture_pid = run(&client, &latency_source(true)).await;
-        let captured = measure_latencies(&client, capture_pid).await;
-        let update = wait_for_title(&client, capture_pid, "done;").await;
+        let start = Instant::now();
 
-        close(&client, capture_pid).await;
+        while start.elapsed() < Duration::from_millis(2500) {
+            send_key(&client, pid, "keydown:A").await;
+            send_key(&client, pid, "keyup:A").await;
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
 
-        let values = update.title.strip_prefix("done;").expect("measurements");
-        let (captured_again, updates) = values.split_once('|').expect("both measurements");
-        let captured_from_title = parse_samples(captured_again);
-        let updates = parse_samples(updates);
+        let reply = wait_for_title(&client, pid, "done;").await;
 
-        assert_eq!(captured, captured_from_title);
-        assert_eq!(updates.len(), 12);
-        println!("KEY_CAPTURE_NATIVE_LATENCY_MS={native:?}");
-        println!("KEY_CAPTURE_LATENCY_MS={captured:?}");
-        println!("KEY_CAPTURE_UPDATE_MS={updates:?}");
-        println!("KEY_CAPTURE_NATIVE_LATENCY_MEDIAN_MS={}", median(native));
-        println!(
-            "KEY_CAPTURE_LATENCY_MEDIAN_MS={}",
-            median(captured_from_title)
-        );
-        println!(
-            "KEY_CAPTURE_UPDATE_MEAN_MS={}",
-            updates.iter().sum::<f64>() / updates.len() as f64
-        );
+        assert_eq!(reply.title, "done;1;1;a");
+        close(&client, pid).await;
         client.shutdown();
     });
 }
 
-async fn connect(port: u16) -> TestClient {
+#[test]
+fn should_report_every_key_down_until_its_key_up_or_focus_loss() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = run(
+            &client,
+            r#"#import greybel from "greybel:util"
+#import term from "greybel:terminal"
+greybel.init
+last = ""
+while true
+	text = "keys;[" + greybel.pressed_keys.join("+") + "]"
+	if text != last then
+		term.title(text)
+		last = text
+	end if
+	wait(0.02)
+end while
+"#,
+        )
+        .await;
+        let steps = [
+            ("focus:on", "keys;[]"),
+            ("keydown:W", "keys;[w]"),
+            ("keydown:LeftArrow", "keys;[w+LeftArrow]"),
+            ("keyup:LeftArrow", "keys;[w]"),
+            ("keyup:W", "keys;[]"),
+            ("keydown:W", "keys;[w]"),
+            ("focus:off", "keys;[]"),
+        ];
+
+        wait_for_title(&client, pid, "keys;[]").await;
+
+        for (key, title) in steps {
+            send_key(&client, pid, key).await;
+
+            assert_eq!(wait_for_title(&client, pid, title).await.title, title);
+        }
+
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_report_only_the_latest_key_without_greybel_init() {
+    // Grey Hack's poll_input returns "" within 250 ms of the previous call, so the program polls every 0.3 s.
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = run(
+            &client,
+            r#"#import term from "greybel:terminal"
+term.title("poll;[]")
+last = ""
+while true
+	key = poll_input
+	if key != last then
+		term.title("poll;[" + key + "]")
+		last = key
+	end if
+	wait(0.3)
+end while
+"#,
+        )
+        .await;
+        let steps = [
+            ("keydown:W", "poll;[w]"),
+            ("keydown:LeftArrow", "poll;[LeftArrow]"),
+            ("keyup:LeftArrow", "poll;[]"),
+        ];
+
+        wait_for_title(&client, pid, "poll;[]").await;
+        send_key(&client, pid, "focus:on").await;
+
+        for (key, title) in steps {
+            send_key(&client, pid, key).await;
+
+            assert_eq!(wait_for_title(&client, pid, title).await.title, title);
+        }
+
+        send_key(&client, pid, "keyup:W").await;
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+pub(super) async fn connect(port: u16) -> TestClient {
     TestClient::connect(TestClientOptions {
         request_timeout: REQUEST_TIME,
         ..TestClientOptions::with_port(port)
@@ -306,7 +395,7 @@ async fn connect(port: u16) -> TestClient {
     .expect("the test-support client connects")
 }
 
-async fn run(client: &TestClient, source: &str) -> i32 {
+pub(super) async fn run(client: &TestClient, source: &str) -> i32 {
     client
         .run_in_player_terminal(&WindowProgram::build(source), PROGRAM_NAME)
         .await
@@ -314,99 +403,28 @@ async fn run(client: &TestClient, source: &str) -> i32 {
         .pid
 }
 
-async fn wait_for_title(client: &TestClient, pid: i32, prefix: &str) -> WindowImageReply {
+pub(super) async fn wait_for_title(
+    client: &TestClient,
+    pid: i32,
+    prefix: &str,
+) -> WindowImageReply {
     client
         .capture_player_terminal(pid, prefix)
         .await
         .unwrap_or_else(|error| panic!("the {prefix} window title: {error}"))
 }
 
-async fn close(client: &TestClient, pid: i32) {
+/// `keydown:W`, `keyup:W` and `focus:on` or `focus:off` reach the terminal as Unity's key and focus events.
+pub(super) async fn send_key(client: &TestClient, pid: i32, key: &str) {
+    client
+        .press_player_terminal_key(pid, key)
+        .await
+        .unwrap_or_else(|error| panic!("{key}: {error}"));
+}
+
+pub(super) async fn close(client: &TestClient, pid: i32) {
     client
         .close_player_terminal(pid)
         .await
         .expect("the window closes");
-}
-
-async fn measure_latencies(client: &TestClient, pid: i32) -> Vec<f64> {
-    wait_for_title(client, pid, "ready").await;
-    for index in 1..=8 {
-        client
-            .press_player_terminal_key(pid, "timed:x")
-            .await
-            .expect("the timed key is pressed");
-        if index < 8 {
-            wait_for_title(client, pid, &format!("sample;{index}")).await;
-        }
-    }
-
-    let reply = wait_for_title(client, pid, "done;").await;
-    let values = reply.title.strip_prefix("done;").expect("latency samples");
-
-    parse_samples(values.split('|').next().expect("latency samples"))
-}
-
-fn latency_source(capture: bool) -> String {
-    let patch = if capture { "greybel.patch" } else { "" };
-    let update = if capture {
-        r#"updates = []
-for index in range(1, 12)
-	gfx.present(999)
-	extension.request_snapshot
-	previous = extension.state.snapshot_number
-	start = time
-	while extension.state.snapshot_number == previous
-		before = time
-		greybel.update
-		elapsed = (time - before) * 1000
-		if extension.state.snapshot_number != previous then updates.push(elapsed)
-		if time - start > 10 then exit("No snapshot")
-		wait(0.01)
-	end while
-end for
-term.title("done;" + samples.join(",") + "|" + updates.join(","))"#
-    } else {
-        r#"term.title("done;" + samples.join(","))"#
-    };
-
-    format!(
-        r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
-#import term from "greybel:terminal"
-#import extension from "greybel:extension"
-greybel.is_available
-{patch}
-term.title("ready")
-samples = []
-previous_key = ""
-while samples.len < 8
-	key = poll_input
-	if key != "" and key != previous_key then
-		previous_key = key
-		parts = key.split(";")
-		if parts.len == 2 then
-			samples.push((time - val(parts[1])) * 1000)
-			term.title("sample;" + samples.len)
-		end if
-	end if
-	wait(0.02)
-end while
-{update}
-while true
-	wait(1)
-end while
-"#
-    )
-}
-
-fn parse_samples(text: &str) -> Vec<f64> {
-    text.split(',')
-        .map(|sample| sample.parse().expect("a numeric sample"))
-        .collect()
-}
-
-fn median(mut samples: Vec<f64>) -> f64 {
-    samples.sort_by(f64::total_cmp);
-
-    samples[samples.len() / 2]
 }

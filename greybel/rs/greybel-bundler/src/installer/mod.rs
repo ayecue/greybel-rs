@@ -57,17 +57,8 @@ impl<'a> Installer<'a> {
                 .iter()
                 .map(|file| (assets.ingame_path(file), file.content.as_str()))
         });
-        let record = self.assets.map(|assets| {
-            (
-                assets.record_path(),
-                assets.plan_upload(None).record.format(),
-            )
-        });
-        let record_file = record
-            .iter()
-            .map(|(path, content)| (path.clone(), content.as_str()));
 
-        for (ingame_path, code) in build_files.chain(asset_files).chain(record_file) {
+        for (ingame_path, code) in build_files.chain(asset_files) {
             let path = GameText(&ingame_path).to_string();
             let content = InstallerContent::new(code);
             let mut position = 0;

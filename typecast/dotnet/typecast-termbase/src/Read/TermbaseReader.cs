@@ -1,335 +1,282 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using Typecast.Binary.Errors;
-using Typecast.Core.Imports;
-using Typecast.Termbase.Values;
 using Typecast.Termbase.Write;
-using Typedef.Core.Validation;
 
 namespace Typecast.Termbase.Read;
 
+/// <summary>
+/// Reads values from their numbers, decimal and separated by commas, and the characters of their strings and unit
+/// lists. Failures name the field path of the value, such as <c>spans[12].u</c>.
+/// </summary>
 public sealed class TermbaseReader
 {
     private const int First = 0x4000;
     private const int Count = 0x8000;
-    private const ushort Continuation = 0x4000;
-    private const ushort Payload = 0x3fff;
+    private const int Continuation = 0x4000;
+    private const int Payload = 0x3fff;
     private const int PayloadBits = 14;
     private const int UnitBits = 15;
-    private const int U64Bits = 64;
 
+    private readonly string values;
     private readonly string buffer;
-    private List<int>? path;
+    private readonly List<object> path = new List<object>();
+    private int valuePosition;
+    private bool hasValues;
+    private int bufferPosition;
 
-    public TermbaseReader(string buffer)
-        : this(buffer, 0, buffer.Length) { }
-
-    public TermbaseReader(string buffer, int start, int end)
+    public TermbaseReader(string values, string buffer)
     {
+        this.values = values;
         this.buffer = buffer;
-        Offset = start;
-        End = end;
+        hasValues = values.Length > 0;
     }
 
     public ushort Minor { get; set; } = TermbaseWriter.NewestMinor;
 
-    public ushort EnterImportMinor(params ushort[] minors)
-    {
-        var importerMinor = Minor;
-        Minor = new ImportMinorMapping(minors).Resolve(importerMinor);
-        return importerMinor;
-    }
+    /// <summary>At least the number of numbers left, for the capacity of a list.</summary>
+    public int UnreadValues => hasValues ? (values.Length - valuePosition + 1) / 2 : 0;
 
-    public bool Validates { get; set; }
+    public void EnterField(string name) => path.Add(name);
 
-    public int Offset { get; set; }
+    public void EnterItem(int index) => path.Add(index);
 
-    public int End { get; set; }
-
-    public string Buffer => buffer;
-
-    public int UnreadLength => End - Offset;
-
-    public TermbaseReader GetRemainder() =>
-        new TermbaseReader(buffer, Offset, End) { Minor = Minor, Validates = Validates };
+    public void Exit() => path.RemoveAt(path.Count - 1);
 
     public void VerifyEnd()
     {
-        if (Offset != End)
+        if (hasValues)
         {
-            throw new DecodeException("trailing input");
+            throw new FieldException(null, "the numbers continue after the last value");
+        }
+        if (bufferPosition < buffer.Length)
+        {
+            throw new FieldException(null, "the strings continue after the last string");
         }
     }
 
-    public void Skip(int length)
-    {
-        if (length < 0 || length > End - Offset)
-        {
-            throw new DecodeException("unexpected end of input");
-        }
-        Offset += length;
-    }
+    public bool ReadBool() => ReadInteger(0, 1) == 1;
 
-    public ushort ReadUnit()
-    {
-        if (Offset >= End)
-        {
-            throw new DecodeException("unexpected end of input");
-        }
-        var value = buffer[Offset] - First;
-        if ((uint)value >= Count)
-        {
-            throw new DecodeException("an invalid character");
-        }
-        Offset++;
-        return (ushort)value;
-    }
+    public byte ReadU8() => (byte)ReadInteger(byte.MinValue, byte.MaxValue);
 
-    private byte ReadByte()
-    {
-        var value = ReadUnit();
-        if (value > byte.MaxValue)
-        {
-            throw new DecodeException("an integer is too large");
-        }
-        return (byte)value;
-    }
+    public ushort ReadU16() => (ushort)ReadInteger(ushort.MinValue, ushort.MaxValue);
 
-    public ushort ReadFlags(ushort mask)
-    {
-        var flags = ReadUnit();
-        if ((flags & ~mask) != 0)
-        {
-            throw new DecodeException("invalid flags");
-        }
-        return flags;
-    }
+    public uint ReadU32() => (uint)ReadInteger(uint.MinValue, uint.MaxValue);
 
-    public bool ReadBool()
-    {
-        var value = ReadUnit();
-        if (value > 1)
-        {
-            throw new DecodeException("an invalid boolean");
-        }
-        return value == 1;
-    }
+    public ulong ReadU64() => (ulong)ReadInteger(ulong.MinValue, ulong.MaxValue);
 
-    public ulong ReadVaruint()
-    {
-        ulong value = 0;
-        var shift = 0;
-        while (true)
-        {
-            var unit = ReadUnit();
-            var part = (ulong)(unit & Payload);
-            if (shift >= U64Bits || ((part << shift) >> shift) != part)
-            {
-                throw new DecodeException("an integer is too large");
-            }
-            value |= part << shift;
-            if ((unit & Continuation) == 0)
-            {
-                return value;
-            }
-            shift += PayloadBits;
-        }
-    }
+    public sbyte ReadI8() => (sbyte)ReadInteger(sbyte.MinValue, sbyte.MaxValue);
 
-    public long ReadVarint() => DecodeZigzag(ReadVaruint());
+    public short ReadI16() => (short)ReadInteger(short.MinValue, short.MaxValue);
 
-    private ulong ReadVaruint(ulong max)
-    {
-        var value = ReadVaruint();
-        if (value > max)
-        {
-            throw new DecodeException("an integer is too large");
-        }
-        return value;
-    }
+    public int ReadI32() => (int)ReadInteger(int.MinValue, int.MaxValue);
 
-    public int ReadLength() => (int)ReadVaruint(int.MaxValue);
+    public long ReadI64() => (long)ReadInteger(long.MinValue, long.MaxValue);
+
+    public int ReadLength() => (int)ReadInteger(0, uint.MaxValue);
 
     public string ReadString() => TakeText(ReadLength());
 
-    private string TakeText(int length)
-    {
-        var start = Offset;
-        Skip(length);
-        VerifyText(start, Offset);
-        return buffer.Substring(start, length);
-    }
+    public List<byte> ReadUnitsU8() => ReadUnits(byte.MaxValue, value => (byte)value);
 
-    private void VerifyText(int start, int end)
+    public List<ushort> ReadUnitsU16() => ReadUnits(ushort.MaxValue, value => (ushort)value);
+
+    public List<uint> ReadUnitsU32() => ReadUnits(uint.MaxValue, value => (uint)value);
+
+    /// <summary>
+    /// <paramref name="count"/> bytes packed 15 bits per unit, low bits first, as the Rust TermbaseWriter writes them.
+    /// </summary>
+    public byte[] ReadPackedBytes(int count)
     {
-        for (var index = start; index < end; index++)
+        var bytes = new List<byte>(Math.Min(count, (buffer.Length - bufferPosition) * 2));
+        var bits = 0;
+        var length = 0;
+        while (bytes.Count < count)
         {
-            if (char.IsHighSurrogate(buffer[index]))
+            if (length < 8)
             {
-                if (index + 1 >= end || !char.IsLowSurrogate(buffer[index + 1]))
+                if (bufferPosition >= buffer.Length)
+                {
+                    throw new DecodeException("unexpected end of input");
+                }
+                var unit = buffer[bufferPosition] - First;
+                if ((uint)unit >= Count)
                 {
                     throw new DecodeException("an invalid character");
                 }
-                index++;
+                bufferPosition++;
+                bits |= unit << length;
+                length += UnitBits;
             }
-            else if (char.IsLowSurrogate(buffer[index]))
+            bytes.Add((byte)(bits & 0xff));
+            bits >>= 8;
+            length -= 8;
+        }
+        return bytes.ToArray();
+    }
+
+    public FieldException CreateException(string problem)
+    {
+        var message = new StringBuilder();
+        for (var index = 0; index < path.Count; index++)
+        {
+            switch (path[index])
             {
-                throw new DecodeException("an invalid character");
+                case string name when index == 0:
+                    message.Append(name);
+                    break;
+                case string name:
+                    message.Append('.').Append(name);
+                    break;
+                case int item:
+                    message
+                        .Append('[')
+                        .Append(item.ToString(CultureInfo.InvariantCulture))
+                        .Append(']');
+                    break;
             }
         }
-    }
-
-    public void Enter(int position)
-    {
-        if (Validates)
+        if (message.Length == 0)
         {
-            path = FieldValidation.Enter(path, position);
+            message.Append("the next value");
         }
+        message.Append(' ').Append(problem);
+        return new FieldException(null, message.ToString());
     }
 
-    public void Advance()
+    /// <summary>An integer from <paramref name="min"/> to <paramref name="max"/>.</summary>
+    private decimal ReadInteger(decimal min, decimal max)
     {
-        if (Validates)
+        if (!hasValues)
         {
-            FieldValidation.Advance(path);
+            throw CreateException("is missing");
         }
-    }
-
-    public void Exit()
-    {
-        if (Validates && path != null && path.Count > 0)
+        var end = values.IndexOf(',', valuePosition);
+        string token;
+        if (end < 0)
         {
-            path.RemoveAt(path.Count - 1);
+            token = values.Substring(valuePosition);
+            valuePosition = values.Length;
+            hasValues = false;
         }
-    }
-
-    public int ReadValidatedLength(long min, long max)
-    {
-        var length = ReadLength();
-        if (Validates)
+        else
         {
-            FieldValidation.ValidateLength(path, length, min, max);
+            token = values.Substring(valuePosition, end - valuePosition);
+            valuePosition = end + 1;
         }
-        return length;
-    }
-
-    public string ReadValidatedString(long min, long max, Pattern? pattern)
-    {
-        if (!Validates)
+        var digits = token.StartsWith("-", StringComparison.Ordinal) ? token.Substring(1) : token;
+        if (IsDigits(digits))
         {
-            return ReadString();
+            if (
+                decimal.TryParse(
+                    token,
+                    NumberStyles.AllowLeadingSign,
+                    CultureInfo.InvariantCulture,
+                    out var number
+                )
+                && number >= min
+                && number <= max
+            )
+            {
+                return number;
+            }
+            throw CreateException(
+                $"is {token}, outside {min.ToString(CultureInfo.InvariantCulture)} to {max.ToString(CultureInfo.InvariantCulture)}"
+            );
         }
-        var length = ReadLength();
-        FieldValidation.ValidateLength(path, length, min, max);
-        var value = TakeText(length);
-        var bytes = TermbaseWriter.Utf8.GetBytes(value);
-        FieldValidation.ValidateMatch(path, pattern, bytes);
-        return value;
-    }
-
-    public byte[] ReadValidatedBytes(long min, long max)
-    {
-        if (!Validates)
+        var point = digits.IndexOf('.');
+        if (
+            point >= 0
+            && IsDigits(digits.Substring(0, point))
+            && IsDigits(digits.Substring(point + 1))
+        )
         {
-            return ReadBytes();
+            throw CreateException($"is {token}, not an integer");
         }
-        var length = ReadLength();
-        FieldValidation.ValidateLength(path, length, min, max);
-        return TakeBytes(length);
+        throw CreateException($"is \"{token}\", not a number");
     }
 
-    public long ValidateRange(long value, long min, long max) =>
-        Validates ? FieldValidation.ValidateRange(path, value, min, max) : value;
-
-    public ulong ValidateRange(ulong value, ulong min, ulong max) =>
-        Validates ? FieldValidation.ValidateRange(path, value, min, max) : value;
-
-    public double ValidateRange(double value, double min, double max) =>
-        Validates ? FieldValidation.ValidateRange(path, value, min, max) : value;
-
-    public byte[] ReadBytes() => TakeBytes(ReadLength());
-
-    private byte[] TakeBytes(int length)
+    /// <summary>A unit list: its count of units, then as many units of varuints in the strings.</summary>
+    private List<T> ReadUnits<T>(ulong max, Func<ulong, T> convert)
     {
-        var bytes = new byte[length];
-        for (var index = 0; index < length; index++)
-        {
-            bytes[index] = ReadByte();
-        }
-        return bytes;
-    }
-
-    public int ReadChar()
-    {
-        var value = ReadVaruint();
-        if (value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff))
-        {
-            throw new DecodeException("an invalid character");
-        }
-        return (int)value;
-    }
-
-    public byte ReadU8() => ReadByte();
-
-    public sbyte ReadI8() => unchecked((sbyte)ReadByte());
-
-    public ushort ReadU16() => (ushort)ReadVaruint(ushort.MaxValue);
-
-    public uint ReadU32() => (uint)ReadVaruint(uint.MaxValue);
-
-    public ulong ReadU64() => ReadVaruint();
-
-    public short ReadI16()
-    {
-        var value = ReadVarint();
-        if (value < short.MinValue || value > short.MaxValue)
-        {
-            throw new DecodeException("an integer is too large");
-        }
-        return (short)value;
-    }
-
-    public int ReadI32()
-    {
-        var value = ReadVarint();
-        if (value < int.MinValue || value > int.MaxValue)
-        {
-            throw new DecodeException("an integer is too large");
-        }
-        return (int)value;
-    }
-
-    public long ReadI64() => ReadVarint();
-
-    private static long DecodeZigzag(ulong value) =>
-        unchecked((long)(value >> 1) ^ -(long)(value & 1));
-
-    public float ReadF32() => BitConverter.Int32BitsToSingle(unchecked((int)ReadFixed32()));
-
-    public double ReadF64() => BitConverter.Int64BitsToDouble(unchecked((long)ReadFixed64()));
-
-    public uint ReadFixed32() => (uint)ReadBits(32);
-
-    public ulong ReadFixed64() => ReadBits(64);
-
-    private ulong ReadBits(int bits)
-    {
+        var text = TakeText(ReadLength());
+        var values = new List<T>(text.Length);
         ulong value = 0;
         var shift = 0;
-        while (shift < bits)
+        foreach (var character in text)
         {
-            var width = Math.Min(UnitBits, bits - shift);
-            var unit = ReadUnit();
-            if ((unit >> width) != 0)
+            var unit = character - First;
+            if ((uint)unit >= Count)
             {
-                throw new DecodeException("an integer is too large");
+                throw CreateException("has a character outside the termbase units");
             }
-            value |= (ulong)unit << shift;
-            shift += width;
+            value |= (ulong)(unit & Payload) << shift;
+            if ((unit & Continuation) == 0)
+            {
+                if (value > max)
+                {
+                    throw CreateException(
+                        $"has the value {value.ToString(CultureInfo.InvariantCulture)}, too large for its items"
+                    );
+                }
+                values.Add(convert(value));
+                value = 0;
+                shift = 0;
+            }
+            else if (shift >= 64 - PayloadBits)
+            {
+                throw CreateException("has a unit value of more than 64 bits");
+            }
+            else
+            {
+                shift += PayloadBits;
+            }
         }
-        return value;
+        if (shift > 0)
+        {
+            throw CreateException("ends inside a unit value");
+        }
+        return values;
     }
 
-    public string TakeAll() => TakeText(End - Offset);
+    /// <summary>The next <paramref name="length"/> UTF-16 units of the strings.</summary>
+    private string TakeText(int length)
+    {
+        if (length > buffer.Length - bufferPosition)
+        {
+            throw CreateException($"is {length} characters long, past the end of the strings");
+        }
+        var end = bufferPosition + length;
+        if (
+            length > 0
+            && char.IsHighSurrogate(buffer[end - 1])
+            && end < buffer.Length
+            && char.IsLowSurrogate(buffer[end])
+        )
+        {
+            throw CreateException($"is {length} characters long, which splits a character");
+        }
+        var text = buffer.Substring(bufferPosition, length);
+        bufferPosition = end;
+        return text;
+    }
+
+    private static bool IsDigits(string text)
+    {
+        if (text.Length == 0)
+        {
+            return false;
+        }
+        foreach (var character in text)
+        {
+            if (character < '0' || character > '9')
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 }

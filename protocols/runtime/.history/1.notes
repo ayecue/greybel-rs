@@ -30,6 +30,7 @@
 + field provider.Launch.assets
 + field provider.Launch.terminal_size
 + field provider.Launch.features
++ field provider.Launch.pack
 + message provider.ResizeTerminal
 + message settings provider.ResizeTerminal
 + field provider.ResizeTerminal.size
@@ -61,7 +62,11 @@
 + field client.GameLayout.character_count
 + field client.GameLayout.extension_microseconds
 + field client.GameLayout.command_character_count
-+ field client.GameLayout.present_count
++ field client.GameLayout.show_count
++ message client.BreakpointReport
++ message settings client.BreakpointReport
++ field client.BreakpointReport.uri
++ field client.BreakpointReport.breakpoints
 + const PROFILE_FUNCTIONS
 + const PROFILE_LINES
 + struct TerminalArea
@@ -94,11 +99,28 @@
 + field AssetSettings.files
 + field AssetSettings.exclude
 + field AssetSettings.ingame_folder
++ field AssetSettings.bundle_module
++ struct PackSettings
++ field PackSettings.ingame_folder
++ field PackSettings.entries
++ struct PackEntry
++ field PackEntry.files
++ field PackEntry.palette
++ field PackEntry.output
++ field PackEntry.module
++ field PackEntry.first_image
++ field PackEntry.light_tables
++ field PackEntry.first_light_table
++ field PackEntry.level
 + struct LineProfile
 + field LineProfile.uri
 + field LineProfile.line
 + field LineProfile.hits
 + field LineProfile.self_microseconds
 + field Breakpoint.request_line
++ struct BreakpointCount
++ field BreakpointCount.request_line
++ field BreakpointCount.reach_count
++ field BreakpointCount.hit_count
 + enum Feature
 + member Feature.TerminalExtension

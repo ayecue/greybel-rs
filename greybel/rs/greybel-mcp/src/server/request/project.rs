@@ -108,6 +108,7 @@ impl RequestProject {
     ) {
         if memory.contains_key(entry) && !include_assets {
             self.0.manifest.build.assets.files.clear();
+            self.0.manifest.build.pack.clear();
         }
     }
 

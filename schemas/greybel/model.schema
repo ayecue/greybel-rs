@@ -97,6 +97,8 @@ struct BuildSettings {
     split: SplitSettings = {},
     /// Project files copied unchanged into the game next to the build.
     assets: AssetSettings = {},
+    /// PNG images the build packs into upload files next to the assets, for `greybel.upload`.
+    pack: list<PackSettings> = [],
     deploy: DeploySettings = {},
     /// Build-time values for `#envar`.
     @vscode_section("greybel.transpiler")
@@ -147,6 +149,47 @@ struct AssetSettings {
     /// to the project within it.
     @vscode_setting("greybel.transpiler.assets.ingameFolder")
     ingame_folder: string = "assets",
+    /// Joins the assets into files of at most 160,000 characters instead of copying each one.
+    bundle?: AssetBundleSettings,
+}
+
+/// `build.assets.bundle`: the assets go into the game joined into files of at most 160,000 characters, filled in the
+/// order of their paths (an asset is never split), so a deploy writes and saves fewer files. Programs read an asset
+/// with `read(path)` of the generated module instead of `File`.
+struct AssetBundleSettings {
+    /// Project-relative GreyScript file the build generates: the bundle files (`FILES`), where each asset is in them
+    /// (`TABLE`) and `read(path)`, which returns the content of the asset at `path`, relative to the asset folder.
+    /// Its first line marks it as generated; a file without the mark is never replaced.
+    module: string = "assets-bundle.src",
+}
+
+/// One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,
+/// compressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
+/// rewrite `module`.
+struct PackSettings {
+    /// Project-relative glob patterns of PNG files; image ids follow their sorted paths.
+    files: list<string>,
+    /// Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`
+    /// takes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.
+    palette: string,
+    /// The upload file's name in the in-game asset folder; further parts are numbered before the extension, such as
+    /// `walls.2.pak`.
+    output: string,
+    /// Project-relative GreyScript file listing the upload files (`FILES`), the images by path as
+    /// `gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as
+    /// `gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the
+    /// mark is never replaced.
+    module: string,
+    /// The id of the first image; the ids of two entries may not overlap.
+    first_image: u32 = 0,
+    /// Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest
+    /// first: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose
+    /// colors are looked up in `palette`. Light table ids follow their sorted paths.
+    light_tables: list<string> = [],
+    /// The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`.
+    first_light_table: u32(1..) = 1,
+    /// DEFLATE level, 0 (stored) to 9 (smallest).
+    level: u8(0..=9) = 6,
 }
 
 /// Installer files that recreate the build when run in-game.
@@ -197,7 +240,8 @@ struct RunSettings {
     @vscode_setting("greybel.interpreter.user")
     user: RunUser = User,
     /// Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
-    /// is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+    /// is vanilla Grey Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines
+    /// print as text, and nothing executes them.
     @vscode_setting("greybel.features")
     features: list<Feature> = [TerminalExtension],
     /// Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before

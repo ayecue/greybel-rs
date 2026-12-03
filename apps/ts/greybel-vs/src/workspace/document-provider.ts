@@ -1,4 +1,4 @@
-import { EditorRouter, type FindFiles, type ReadFile } from 'greybel-documents-host-provider';
+import { EditorRouter, type FindFiles, type ReadBinaryFile, type ReadFile } from 'greybel-documents-host-provider';
 import { crlf, LF } from 'crlf-normalize';
 import { RelativePattern, Uri, workspace } from 'vscode';
 
@@ -26,6 +26,14 @@ export class WorkspaceDocumentProvider extends EditorRouter {
 
   override handleReadFile(message: ReadFile): Promise<string | null> {
     return this.readText(Uri.parse(message.uri));
+  }
+
+  override async handleReadBinaryFile(message: ReadBinaryFile): Promise<Uint8Array | null> {
+    try {
+      return await workspace.fs.readFile(Uri.parse(message.uri));
+    } catch {
+      return null;
+    }
   }
 
   override handleFindFiles(message: FindFiles): Promise<string[]> {

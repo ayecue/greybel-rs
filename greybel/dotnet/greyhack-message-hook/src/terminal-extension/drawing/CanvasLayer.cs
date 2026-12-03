@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
-    /// Drawing uses a hidden buffer; <c>present</c> publishes it. Mirrors the Rust greybel-terminal-extension
-    /// <c>CanvasLayer</c>.
+    /// Drawing writes palette indices to a hidden buffer; <c>show</c> resolves them through the current palette and
+    /// publishes the colors, so a palette change recolors what is drawn at the next <c>show</c>. Mirrors the Rust
+    /// greybel-terminal-extension <c>CanvasLayer</c>.
     /// </summary>
     public sealed class CanvasLayer
     {
@@ -13,6 +14,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public const int PaletteLimit = 4096;
         public const int SizeLimit = 4096;
 
+        public const int LevelLimit = 256;
         public const int ScaleLimit = 4096;
         public const int ScaleUnit = 256;
 
@@ -20,9 +22,15 @@ namespace GreyHackMessageHook.TerminalExtension
             new SortedDictionary<uint, CanvasEntry>();
         private readonly SortedDictionary<uint, SourceImage> images =
             new SortedDictionary<uint, SourceImage>();
-        private List<Rgba> palette = new List<Rgba>();
+        private readonly SortedDictionary<uint, LightTable> lightTables =
+            new SortedDictionary<uint, LightTable>();
+        private Rgba[] palette = Array.Empty<Rgba>();
+        private ShadedPalette shadedPalette = new ShadedPalette(Array.Empty<Rgba>());
         private DockSide dock = DockSide.Top;
         private long memoryUsage;
+
+        /// <summary>Numbers every show, so a display uploads a front buffer only when it has a new frame.</summary>
+        private long showCount;
 
         public bool Apply(Command command)
         {
@@ -39,7 +47,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     return CreateCanvas(create.CanvasField, create.Area, create.Scale);
                 case Command.Frame frame:
                     CanvasEntry target = FindEntry(frame.Canvas);
-                    target.Buffer = DecodePixels(frame.Pixels, palette, target.Buffer.Length);
+                    target.Replace(ReadPixels(frame.Pixels, palette, target.Indices.Length));
                     return false;
                 case Command.Patch patch:
                     Patch(patch.Canvas, patch.Area, patch.Pixels);
@@ -62,9 +70,14 @@ namespace GreyHackMessageHook.TerminalExtension
                 case Command.LineBatch lines:
                     DrawLines(lines.Canvas, lines.Lines);
                     return false;
-                case Command.Present present:
-                    CanvasEntry entry = FindEntry(present.Canvas);
-                    entry.Front = (Rgba[])entry.Buffer.Clone();
+                case Command.LightTable table:
+                    UploadLightTable(table.Table, table.Levels, table.Entries);
+                    return false;
+                case Command.Shading change:
+                    FindEntry(change.Canvas).TableId = change.Table;
+                    return false;
+                case Command.Show show:
+                    FindEntry(show.Canvas).Show(shadedPalette, ++showCount);
                     return true;
                 case Command.Destroy destroy:
                     CanvasEntry removal = FindEntry(destroy.Canvas);
@@ -78,16 +91,28 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Clear()
         {
-            palette = new List<Rgba>();
+            palette = Array.Empty<Rgba>();
+            shadedPalette = new ShadedPalette(palette);
             dock = DockSide.Top;
             entries.Clear();
             images.Clear();
+            lightTables.Clear();
             memoryUsage = 0;
         }
 
         public uint GetMemory()
         {
-            return memoryUsage > uint.MaxValue ? uint.MaxValue : (uint)memoryUsage;
+            long memory = memoryUsage;
+            foreach (CanvasEntry entry in entries.Values)
+            {
+                memory += entry.GetOverlayMemory();
+            }
+            return memory > uint.MaxValue ? uint.MaxValue : (uint)memory;
+        }
+
+        public DockSide GetDock()
+        {
+            return dock;
         }
 
         public CanvasScene GetScene()
@@ -102,7 +127,8 @@ namespace GreyHackMessageHook.TerminalExtension
                             pair.Key,
                             pair.Value.Area,
                             pair.Value.Scale,
-                            pair.Value.Front
+                            pair.Value.Front,
+                            pair.Value.Version
                         )
                     );
                 }
@@ -130,12 +156,13 @@ namespace GreyHackMessageHook.TerminalExtension
                     $"a palette has at most {PaletteLimit} colors, not {colors.Count}"
                 );
             }
-            var result = new List<Rgba>(colors.Count);
-            foreach (uint color in colors)
+            var result = new Rgba[colors.Count];
+            for (int index = 0; index < result.Length; index++)
             {
-                result.Add(Rgba.FromRgba(color));
+                result[index] = Rgba.FromRgba(colors[index]);
             }
             palette = result;
+            shadedPalette = new ShadedPalette(result);
         }
 
         private bool CreateCanvas(uint id, Area area, uint scale)
@@ -151,14 +178,14 @@ namespace GreyHackMessageHook.TerminalExtension
             entries.TryGetValue(id, out CanvasEntry previous);
             long previousMemory = previous?.GetMemory() ?? 0;
             CheckMemory(CanvasEntry.GetMemory(count), previousMemory);
-            entries[id] = new CanvasEntry(area, scale / (float)ScaleUnit, new Rgba[count]);
+            entries[id] = new CanvasEntry(area, scale / (float)ScaleUnit, count);
             memoryUsage += CanvasEntry.GetMemory(count) - previousMemory;
             return previous?.Front != null;
         }
 
         private void Patch(uint id, Area area, IReadOnlyList<ushort> pixels)
         {
-            Rgba[] colors = DecodePixels(pixels, palette, (long)area.Width * area.Height);
+            ushort[] colors = ReadPixels(pixels, palette, (long)area.Width * area.Height);
             CanvasEntry entry = FindEntry(id);
             for (int index = 0; index < colors.Length; index++)
             {
@@ -172,16 +199,18 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private void Fill(uint id, Area area, ushort colorIndex)
         {
-            Rgba color = FindColor(palette, colorIndex);
+            FindColor(palette, colorIndex);
             CanvasEntry entry = FindEntry(id);
             int left = Math.Max(area.X, 0);
             int top = Math.Max(area.Y, 0);
             int right = (int)Math.Min((long)area.X + area.Width, entry.Area.Width);
             int bottom = (int)Math.Min((long)area.Y + area.Height, entry.Area.Height);
-            int width = (int)entry.Area.Width;
             for (int y = top; y < bottom; y++)
             {
-                Array.Fill(entry.Buffer, color, y * width + left, Math.Max(0, right - left));
+                for (int x = left; x < right; x++)
+                {
+                    entry.Write(x, y, colorIndex);
+                }
             }
         }
 
@@ -195,15 +224,61 @@ namespace GreyHackMessageHook.TerminalExtension
             images[id] = new SourceImage(
                 (int)width,
                 (int)height,
-                DecodePixels(pixels, palette, count)
+                ReadPixels(pixels, palette, count)
             );
             memoryUsage += SourceImage.GetMemory(count) - previousMemory;
+        }
+
+        private void UploadLightTable(uint id, uint levels, IReadOnlyList<ushort> tableEntries)
+        {
+            if (levels == 0 || levels > LevelLimit)
+            {
+                throw new TerminalCommandException(
+                    $"a light table has 1 to 256 levels, not {levels}"
+                );
+            }
+            lightTables.TryGetValue(id, out LightTable previous);
+            long previousMemory = previous?.GetMemory() ?? 0;
+            var values = new ushort[tableEntries.Count];
+            for (int index = 0; index < values.Length; index++)
+            {
+                values[index] = tableEntries[index];
+            }
+            var table = new LightTable((int)levels, values);
+            CheckMemory(table.GetMemory(), previousMemory);
+            lightTables[id] = table;
+            memoryUsage += table.GetMemory() - previousMemory;
+        }
+
+        /// <summary>
+        /// The light table of a canvas whose <c>Shading</c> named <paramref name="id"/>, or null for the multiply; a
+        /// light table must have a row per level for every palette color.
+        /// </summary>
+        private LightTable FindShader(uint id)
+        {
+            if (id == 0)
+            {
+                return null;
+            }
+            if (!lightTables.TryGetValue(id, out LightTable table))
+            {
+                throw new TerminalCommandException($"there is no light table {id}");
+            }
+            long target = (long)table.Levels * palette.Length;
+            if (table.Entries.Length != target)
+            {
+                throw new TerminalCommandException(
+                    $"light table {id} has {table.Entries.Length} entries; {table.Levels} levels of the palette's {palette.Length} colors need {target}"
+                );
+            }
+            return table;
         }
 
         private void Blit(Command.Blit blit)
         {
             SourceImage image = FindImage(blit.Image);
             CanvasEntry entry = FindEntry(blit.Canvas);
+            RowShader shader = new RowShader(FindShader(entry.TableId), blit.Shade, palette.Length);
             Area target = blit.Target;
             Area source = blit.Source;
             if (target.Width == 0 || target.Height == 0)
@@ -227,13 +302,14 @@ namespace GreyHackMessageHook.TerminalExtension
                         source.X,
                         ScaleOffset(column, source.Width, target.Width)
                     );
-                    if (image.Read(sourceX, sourceY, out Rgba color))
+                    if (image.Read(sourceX, sourceY, out ushort color))
                     {
                         entry.Draw(
                             (int)(target.X + column),
                             (int)(target.Y + row),
                             color,
-                            blit.Shade
+                            shader,
+                            shadedPalette
                         );
                     }
                 }
@@ -244,6 +320,14 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             SourceImage image = FindImage(imageId);
             CanvasEntry entry = FindEntry(canvasId);
+            LightTable table = FindShader(entry.TableId);
+            ushort[] sourcePixels = image.Pixels;
+            int imageWidth = image.Width;
+            int imageHeight = image.Height;
+            Rgba[] colors = palette;
+            ushort[] indices = entry.Indices;
+            byte[] shades = entry.Shades;
+            int canvasWidth = (int)entry.Area.Width;
             foreach (Column column in columns)
             {
                 if (
@@ -254,14 +338,40 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     continue;
                 }
+                var shader = new RowShader(table, column.Shade, palette.Length);
+                ushort[] entries = shader.Entries;
+                byte shade = entries == null ? shader.Shade : byte.MaxValue;
+                bool hasOverlay = entry.HasOverlay();
                 long bottom = Math.Min((long)column.Top + column.Height, entry.Area.Height);
-                for (int y = Math.Max(0, column.Top); y < bottom; y++)
+                int top = Math.Max(0, column.Top);
+                long position = column.V + (long)column.Dv * ((long)top - column.Top);
+                for (int y = top; y < bottom; y++, position += column.Dv)
                 {
-                    int sourceY = ScaleOffset((long)y - column.Top, image.Height, column.Height);
-                    if (image.Read((int)column.SourceX, sourceY, out Rgba color))
+                    // Int division where the image row fits an int, as it does unless a step is huge.
+                    long shiftedRow = position >> 16;
+                    int row =
+                        (int)shiftedRow == shiftedRow
+                            ? (int)shiftedRow % imageHeight
+                            : (int)(shiftedRow % imageHeight);
+                    if (row < 0)
                     {
-                        entry.Draw(column.X, y, color, column.Shade);
+                        row += imageHeight;
                     }
+                    ushort source = sourcePixels[row * imageWidth + column.SourceX];
+                    // An opaque pixel inline, any other through CanvasEntry.Draw: a call per pixel is costly in Unity's Mono.
+                    if (source >= colors.Length || colors[source].A == 0)
+                    {
+                        continue;
+                    }
+                    ushort index = entries == null ? source : entries[shader.RowStart + source];
+                    if (!hasOverlay && index < colors.Length && colors[index].A == byte.MaxValue)
+                    {
+                        int pixel = y * canvasWidth + column.X;
+                        indices[pixel] = index;
+                        shades[pixel] = shade;
+                        continue;
+                    }
+                    entry.Draw(column.X, y, source, shader, shadedPalette);
                 }
             }
         }
@@ -270,42 +380,77 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             SourceImage image = FindImage(imageId);
             CanvasEntry entry = FindEntry(canvasId);
+            LightTable table = FindShader(entry.TableId);
+            ushort[] sourcePixels = image.Pixels;
+            int imageWidth = image.Width;
+            int imageHeight = image.Height;
+            Rgba[] colors = palette;
+            ushort[] indices = entry.Indices;
+            byte[] shades = entry.Shades;
+            int canvasWidth = (int)entry.Area.Width;
             foreach (Span span in spans)
             {
                 if (span.Y < 0 || span.Y >= (int)entry.Area.Height)
                 {
                     continue;
                 }
+                var shader = new RowShader(table, span.Shade, palette.Length);
+                ushort[] entries = shader.Entries;
+                byte shade = entries == null ? shader.Shade : byte.MaxValue;
+                bool hasOverlay = entry.HasOverlay();
                 int first = Math.Max(0, span.X1);
                 int end = (int)Math.Min(span.X2, (long)entry.Area.Width);
-                for (int x = first; x < end; x++)
+                long u = span.U + (long)span.Du * ((long)first - span.X1);
+                long v = span.V + (long)span.Dv * ((long)first - span.X1);
+                int rowStart = span.Y * canvasWidth;
+                for (int x = first; x < end; x++, u += span.Du, v += span.Dv)
                 {
-                    double offset = (double)x - span.X1;
-                    if (
-                        image.ReadModulo(
-                            (span.U + span.Du * offset) / 65536.0,
-                            (span.V + span.Dv * offset) / 65536.0,
-                            out Rgba color
-                        )
-                    )
+                    // Integer 16.16 positions pick the same pixel as flooring the exact position modulo the size.
+                    long shiftedX = u >> 16;
+                    long shiftedY = v >> 16;
+                    int sourceX =
+                        (int)shiftedX == shiftedX
+                            ? (int)shiftedX % imageWidth
+                            : (int)(shiftedX % imageWidth);
+                    int sourceY =
+                        (int)shiftedY == shiftedY
+                            ? (int)shiftedY % imageHeight
+                            : (int)(shiftedY % imageHeight);
+                    if (sourceX < 0)
                     {
-                        entry.Draw(x, span.Y, color, span.Shade);
+                        sourceX += imageWidth;
                     }
+                    if (sourceY < 0)
+                    {
+                        sourceY += imageHeight;
+                    }
+                    ushort source = sourcePixels[sourceY * imageWidth + sourceX];
+                    if (source >= colors.Length || colors[source].A == 0)
+                    {
+                        continue;
+                    }
+                    ushort index = entries == null ? source : entries[shader.RowStart + source];
+                    if (!hasOverlay && index < colors.Length && colors[index].A == byte.MaxValue)
+                    {
+                        indices[rowStart + x] = index;
+                        shades[rowStart + x] = shade;
+                        continue;
+                    }
+                    entry.Draw(x, span.Y, source, shader, shadedPalette);
                 }
             }
         }
 
         private void DrawLines(uint canvasId, IReadOnlyList<Line> lines)
         {
-            var colors = new List<Rgba>(lines.Count);
             foreach (Line line in lines)
             {
-                colors.Add(FindColor(palette, line.Color));
+                FindColor(palette, line.Color);
             }
             CanvasEntry entry = FindEntry(canvasId);
-            for (int index = 0; index < lines.Count; index++)
+            foreach (Line line in lines)
             {
-                entry.DrawLine(lines[index], colors[index]);
+                entry.DrawLine(line, line.Color);
             }
         }
 
@@ -327,11 +472,8 @@ namespace GreyHackMessageHook.TerminalExtension
             return image;
         }
 
-        private static Rgba[] DecodePixels(
-            IReadOnlyList<ushort> pixels,
-            List<Rgba> palette,
-            long count
-        )
+        /// <summary>The palette indices of a command, each checked against the palette.</summary>
+        private static ushort[] ReadPixels(IReadOnlyList<ushort> pixels, Rgba[] palette, long count)
         {
             if (pixels.Count != count)
             {
@@ -339,20 +481,21 @@ namespace GreyHackMessageHook.TerminalExtension
                     $"the command has {pixels.Count} pixels; {count} are needed"
                 );
             }
-            var colors = new Rgba[pixels.Count];
+            var indices = new ushort[pixels.Count];
             for (int index = 0; index < pixels.Count; index++)
             {
-                colors[index] = FindColor(palette, pixels[index]);
+                FindColor(palette, pixels[index]);
+                indices[index] = pixels[index];
             }
-            return colors;
+            return indices;
         }
 
-        private static Rgba FindColor(List<Rgba> palette, ushort index)
+        private static Rgba FindColor(Rgba[] palette, ushort index)
         {
-            if (index >= palette.Count)
+            if (index >= palette.Length)
             {
                 throw new TerminalCommandException(
-                    $"color {index} isn't in the palette of {palette.Count} colors"
+                    $"color {index} isn't in the palette of {palette.Length} colors"
                 );
             }
             return palette[index];
@@ -395,51 +538,197 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private sealed class CanvasEntry
         {
+            public const ushort NoIndex = ushort.MaxValue;
+
+            /// <summary>Bytes per pixel: its index and shade in the hidden buffer and its color in the shown one.</summary>
+            private const long PixelMemory = 2 + 1 + 4;
+
+            /// <summary>Bytes counted per blended pixel, a position and a color, as the Rust layer counts them.</summary>
+            private const long OverlayMemory = 4 + 4;
+
             public readonly Area Area;
             public readonly float Scale;
-            public Rgba[] Buffer;
-            public Rgba[] Front;
 
-            public CanvasEntry(Area area, float scale, Rgba[] buffer)
+            /// <summary>A palette index per pixel, <see cref="NoIndex"/> where it is transparent or the overlay has its color.</summary>
+            public readonly ushort[] Indices;
+
+            /// <summary>The multiply shade of each pixel's index; 255 for unshaded pixels and those a light table shaded.</summary>
+            public readonly byte[] Shades;
+
+            /// <summary>
+            /// By pixel, the color where a translucent color was blended over the hidden buffer, else alpha 0; such a
+            /// pixel's index is <see cref="NoIndex"/>. Null until the first blend.
+            /// </summary>
+            private Rgba[] overlay;
+            private int overlayCount;
+
+            /// <summary>
+            /// The shown colors. Displays read only the newest scene's front buffers, so the previous one is free for
+            /// the next show to write.
+            /// </summary>
+            public Rgba[] Front;
+            public long Version;
+            private Rgba[] previousFront;
+
+            /// <summary>The light table id of <c>Shading</c>, 0 for the multiply.</summary>
+            public uint TableId;
+
+            public CanvasEntry(Area area, float scale, int count)
             {
                 Area = area;
                 Scale = scale;
-                Buffer = buffer;
+                Indices = new ushort[count];
+                Array.Fill(Indices, NoIndex);
+                Shades = new byte[count];
+                Array.Fill(Shades, byte.MaxValue);
             }
 
             public static long GetMemory(int pixelCount)
             {
-                return (long)pixelCount * 2 * 4;
+                return pixelCount * PixelMemory;
             }
 
             public long GetMemory()
             {
-                return GetMemory(Buffer.Length);
+                return GetMemory(Indices.Length);
             }
 
-            public void Write(int x, int y, Rgba color)
+            /// <summary>
+            /// Whether a translucent color was drawn. A column or span checks it once, as it never draws a pixel
+            /// twice.
+            /// </summary>
+            public bool HasOverlay()
+            {
+                return overlayCount > 0;
+            }
+
+            public long GetOverlayMemory()
+            {
+                return overlayCount * OverlayMemory;
+            }
+
+            public void Replace(ushort[] indices)
+            {
+                Array.Copy(indices, Indices, Indices.Length);
+                Array.Fill(Shades, byte.MaxValue);
+                if (overlay != null)
+                {
+                    Array.Clear(overlay, 0, overlay.Length);
+                }
+                overlayCount = 0;
+            }
+
+            public void Show(ShadedPalette palette, long version)
+            {
+                Rgba[] front = previousFront ?? new Rgba[Indices.Length];
+                ushort[] indices = Indices;
+                byte[] shades = Shades;
+                int paletteLength = palette.Colors.Length;
+                Rgba[][] rows = palette.Rows;
+                Rgba[] blends = overlayCount > 0 ? overlay : null;
+                for (int pixel = 0; pixel < front.Length; pixel++)
+                {
+                    int index = indices[pixel];
+                    if (index >= paletteLength)
+                    {
+                        front[pixel] = blends == null ? default : blends[pixel];
+                        continue;
+                    }
+                    Rgba[] row = rows[shades[pixel]] ?? palette.GetRow(shades[pixel]);
+                    front[pixel] = row[index];
+                }
+                previousFront = Front;
+                Front = front;
+                Version = version;
+            }
+
+            public void Write(int x, int y, ushort color)
             {
                 int width = (int)Area.Width;
                 int height = (int)Area.Height;
                 if (x >= 0 && y >= 0 && x < width && y < height)
                 {
-                    Buffer[y * width + x] = color;
+                    Set(y * width + x, color, byte.MaxValue);
                 }
             }
 
-            public void Draw(int x, int y, Rgba color, int shade)
+            /// <summary>
+            /// Draws image palette index <paramref name="source"/> shaded by <paramref name="shader"/>; a transparent
+            /// source pixel draws nothing and a translucent color blends over the pixel into the overlay.
+            /// </summary>
+            public void Draw(
+                int x,
+                int y,
+                ushort source,
+                in RowShader shader,
+                ShadedPalette shadedPalette
+            )
             {
+                Rgba[] palette = shadedPalette.Colors;
+                if (source >= palette.Length)
+                {
+                    return;
+                }
+                Rgba color = palette[source];
                 if (color.A == 0)
                 {
                     return;
                 }
-                int index = y * (int)Area.Width + x;
-                Rgba result = color.Darken(shade);
-                Buffer[index] =
-                    result.A == byte.MaxValue ? result : result.BlendOver(Buffer[index]);
+                int pixel = y * (int)Area.Width + x;
+                ushort index = source;
+                byte shade = shader.Shade;
+                if (shader.Entries != null)
+                {
+                    index = shader.Entries[shader.RowStart + source];
+                    shade = byte.MaxValue;
+                    if (index >= palette.Length)
+                    {
+                        return;
+                    }
+                    color = palette[index];
+                }
+                if (color.A == byte.MaxValue)
+                {
+                    Set(pixel, index, shade);
+                    return;
+                }
+                Rgba below = Resolve(pixel, shadedPalette);
+                overlay ??= new Rgba[Indices.Length];
+                if (overlay[pixel].A == 0)
+                {
+                    overlayCount++;
+                }
+                overlay[pixel] = shadedPalette.GetRow(shade)[index].BlendOver(below);
+                Indices[pixel] = NoIndex;
             }
 
-            public void DrawLine(Line line, Rgba color)
+            private void Set(int pixel, ushort color, byte shade)
+            {
+                Indices[pixel] = color;
+                Shades[pixel] = shade;
+                if (overlayCount > 0 && overlay[pixel].A != 0)
+                {
+                    overlay[pixel] = default;
+                    overlayCount--;
+                }
+            }
+
+            /// <summary>The color pixel <paramref name="pixel"/> shows with <paramref name="palette"/>.</summary>
+            private Rgba Resolve(int pixel, ShadedPalette palette)
+            {
+                if (overlayCount > 0 && overlay[pixel].A != 0)
+                {
+                    return overlay[pixel];
+                }
+                ushort index = Indices[pixel];
+                if (index >= palette.Colors.Length)
+                {
+                    return default;
+                }
+                return palette.GetRow(Shades[pixel])[index];
+            }
+
+            public void DrawLine(Line line, ushort color)
             {
                 long dx = Math.Abs((long)line.X1 - line.X0);
                 long dy = Math.Abs((long)line.Y1 - line.Y0);
@@ -655,60 +944,107 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             public readonly int Width;
             public readonly int Height;
-            private readonly Rgba[] pixels;
 
-            public SourceImage(int width, int height, Rgba[] pixels)
+            /// <summary>Palette indices, row by row.</summary>
+            public readonly ushort[] Pixels;
+
+            public SourceImage(int width, int height, ushort[] pixels)
             {
                 Width = width;
                 Height = height;
-                this.pixels = pixels;
+                Pixels = pixels;
             }
 
             public static long GetMemory(int pixelCount)
             {
-                return (long)pixelCount * 4;
+                return (long)pixelCount * 2;
             }
 
             public long GetMemory()
             {
-                return GetMemory(pixels.Length);
+                return GetMemory(Pixels.Length);
             }
 
-            public bool Read(int x, int y, out Rgba color)
+            public bool Read(int x, int y, out ushort color)
             {
                 if (x < 0 || y < 0 || x >= Width || y >= Height)
                 {
                     color = default;
                     return false;
                 }
-                color = pixels[y * Width + x];
+                color = Pixels[y * Width + x];
                 return true;
             }
+        }
 
-            public bool ReadModulo(double x, double y, out Rgba color)
+        private sealed class LightTable
+        {
+            public readonly int Levels;
+
+            /// <summary><see cref="Levels"/> rows of palette indices, each as long as the palette.</summary>
+            public readonly ushort[] Entries;
+
+            public LightTable(int levels, ushort[] entries)
             {
-                if (
-                    double.IsNaN(x)
-                    || double.IsNaN(y)
-                    || double.IsInfinity(x)
-                    || double.IsInfinity(y)
-                )
+                Levels = levels;
+                Entries = entries;
+            }
+
+            public long GetMemory()
+            {
+                return Entries.Length * 2L;
+            }
+        }
+
+        /// <summary>
+        /// The palette's colors multiplied by each shade, <c>(channel * shade + 127) / 255</c>, built per shade on its
+        /// first use, so showing a pixel is a table read. At most 255 × 4096 colors.
+        /// </summary>
+        private sealed class ShadedPalette
+        {
+            public readonly Rgba[] Colors;
+
+            /// <summary>By shade, null until <see cref="GetRow"/> builds it; shade 255 is <see cref="Colors"/>.</summary>
+            public readonly Rgba[][] Rows = new Rgba[byte.MaxValue + 1][];
+
+            public ShadedPalette(Rgba[] colors)
+            {
+                Colors = colors;
+                Rows[byte.MaxValue] = colors;
+            }
+
+            public Rgba[] GetRow(byte shade)
+            {
+                Rgba[] row = Rows[shade];
+                if (row != null)
                 {
-                    color = default;
-                    return false;
+                    return row;
                 }
-                x %= Width;
-                y %= Height;
-                if (x < 0)
+                row = new Rgba[Colors.Length];
+                for (int index = 0; index < row.Length; index++)
                 {
-                    x += Width;
+                    row[index] = Colors[index].Darken(shade);
                 }
-                if (y < 0)
-                {
-                    y += Height;
-                }
-                color = pixels[(int)Math.Floor(y) * Width + (int)Math.Floor(x)];
-                return true;
+                Rows[shade] = row;
+                return row;
+            }
+        }
+
+        /// <summary>The shading of one drawn entry, whose shade is fixed: a multiply or one light table row.</summary>
+        private readonly struct RowShader
+        {
+            /// <summary>The light table's entries, or null for the multiply.</summary>
+            public readonly ushort[] Entries;
+
+            /// <summary>The first entry of row <c>shade * levels / 256</c>, which is as long as the palette.</summary>
+            public readonly int RowStart;
+            public readonly byte Shade;
+
+            public RowShader(LightTable table, byte shade, int paletteLength)
+            {
+                Shade = shade;
+                Entries = table?.Entries;
+                RowStart = table == null ? 0 : shade * table.Levels / 256 * paletteLength;
             }
         }
     }

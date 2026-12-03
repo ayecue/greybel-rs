@@ -2,10 +2,13 @@ use typecast_core::NEWEST_MINOR;
 
 use crate::{EncodeFailure, Error, Unit};
 
+/// Writes values as two texts: their numbers, decimal and separated by commas, and the characters of their strings
+/// and unit lists, concatenated.
 #[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct TermbaseWriter {
-    text: String,
+    values: String,
+    buffer: String,
     minor: u16,
 }
 
@@ -18,13 +21,9 @@ impl Default for TermbaseWriter {
 impl TermbaseWriter {
     #[must_use]
     pub fn new() -> Self {
-        Self::from_text(String::new())
-    }
-
-    #[must_use]
-    pub fn from_text(text: String) -> Self {
         Self {
-            text,
+            values: String::new(),
+            buffer: String::new(),
             minor: NEWEST_MINOR,
         }
     }
@@ -38,167 +37,75 @@ impl TermbaseWriter {
         self.minor = minor;
     }
 
-    /// Restores the writer's minor after `write`.
-    pub fn write_at_minor<T>(
-        &mut self,
-        minor: u16,
-        write: impl FnOnce(&mut Self) -> Result<T, Error>,
-    ) -> Result<T, Error> {
-        let importer_minor = std::mem::replace(&mut self.minor, minor);
-        let result = write(self);
-
-        self.minor = importer_minor;
-
-        result
+    #[must_use]
+    pub fn values(&self) -> &str {
+        &self.values
     }
 
     #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.text
+    pub fn buffer(&self) -> &str {
+        &self.buffer
     }
 
-    #[must_use]
-    pub fn into_text(self) -> String {
-        self.text
-    }
-
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.text.is_empty()
-    }
-
-    pub fn clear(&mut self) {
-        self.text.clear();
-    }
-
-    #[inline]
-    pub fn write_unit(&mut self, value: u16) {
-        self.text.push(Unit::to_char(value));
-    }
-
-    fn write_byte(&mut self, value: u8) {
-        self.write_unit(u16::from(value));
-    }
-
-    /// Flag units of 15 presence and Boolean bits each.
-    pub fn write_flags(&mut self, flags: &[u16]) {
-        for unit in flags {
-            self.write_unit(*unit);
-        }
-    }
-
-    pub fn write_bytes(&mut self, value: &[u8]) -> Result<(), Error> {
-        self.write_length(value.len())?;
-
-        for byte in value {
-            self.write_byte(*byte);
+    pub fn write_integer(&mut self, value: impl itoa::Integer) {
+        if !self.values.is_empty() {
+            self.values.push(',');
         }
 
-        Ok(())
-    }
-
-    pub fn write_bool(&mut self, value: bool) {
-        self.write_unit(u16::from(value));
-    }
-
-    #[inline]
-    pub fn write_varuint(&mut self, mut value: u64) {
-        while value > u64::from(Unit::PAYLOAD) {
-            self.write_unit(Self::to_payload(value) | Unit::CONTINUATION);
-            value >>= Unit::PAYLOAD_BITS;
-        }
-
-        self.write_unit(Self::to_payload(value));
-    }
-
-    pub fn write_varint(&mut self, value: i64) {
-        self.write_varuint(Unit::zigzag(value));
+        self.values.push_str(itoa::Buffer::new().format(value));
     }
 
     pub fn write_length(&mut self, length: usize) -> Result<(), Error> {
         let length =
             u32::try_from(length).map_err(|_| Error::Encode(EncodeFailure::LengthOverflow))?;
 
-        self.write_varuint(u64::from(length));
+        self.write_integer(length);
 
         Ok(())
     }
 
+    /// The string's length in UTF-16 units as a number, its text in the strings.
     pub fn write_string(&mut self, value: &str) -> Result<(), Error> {
         self.write_length(value.encode_utf16().count())?;
-        self.text.push_str(value);
+        self.buffer.push_str(value);
 
         Ok(())
     }
 
-    pub fn write_char(&mut self, value: char) {
-        self.write_varuint(u64::from(u32::from(value)));
+    /// Each value as a varuint of termbase units in the strings, with the count of units as a number.
+    pub fn write_units<T: Copy + Into<u64>>(&mut self, values: &[T]) -> Result<(), Error> {
+        let start = self.buffer.len();
+
+        for value in values {
+            Unit::push_varuint(&mut self.buffer, (*value).into());
+        }
+
+        self.write_length(self.buffer[start..].chars().count())
     }
 
-    pub fn write_u8(&mut self, value: u8) {
-        self.write_byte(value);
-    }
+    /// `bytes` as a stream of bits in the strings, 15 per unit, low bits first; the last unit's unused high bits are
+    /// 0. A reader needs the count of bytes.
+    pub fn write_packed_bytes(&mut self, bytes: &[u8]) {
+        let mut bits = 0_u32;
+        let mut count = 0;
 
-    pub fn write_i8(&mut self, value: i8) {
-        self.write_byte(value.to_le_bytes()[0]);
-    }
+        for byte in bytes {
+            bits |= u32::from(*byte) << count;
+            count += 8;
 
-    pub fn write_u16(&mut self, value: u16) {
-        self.write_varuint(u64::from(value));
-    }
+            if count >= Unit::BITS {
+                self.buffer.push(Unit::to_char(Self::to_unit(bits)));
+                bits >>= Unit::BITS;
+                count -= Unit::BITS;
+            }
+        }
 
-    pub fn write_u32(&mut self, value: u32) {
-        self.write_varuint(u64::from(value));
-    }
-
-    pub fn write_u64(&mut self, value: u64) {
-        self.write_varuint(value);
-    }
-
-    pub fn write_i16(&mut self, value: i16) {
-        self.write_varint(i64::from(value));
-    }
-
-    pub fn write_i32(&mut self, value: i32) {
-        self.write_varint(i64::from(value));
-    }
-
-    pub fn write_i64(&mut self, value: i64) {
-        self.write_varint(value);
-    }
-
-    pub fn write_f32(&mut self, value: f32) {
-        self.write_fixed32(value.to_bits());
-    }
-
-    pub fn write_f64(&mut self, value: f64) {
-        self.write_fixed64(value.to_bits());
-    }
-
-    pub fn write_fixed32(&mut self, value: u32) {
-        self.write_bits(u64::from(value), 32);
-    }
-
-    pub fn write_fixed64(&mut self, value: u64) {
-        self.write_bits(value, 64);
-    }
-
-    /// `bits` bits in 15-bit units, low first.
-    fn write_bits(&mut self, value: u64, bits: u32) {
-        let mut shift = 0;
-
-        while shift < bits {
-            let width = Unit::BITS.min(bits - shift);
-            let mask = (1_u64 << width) - 1;
-
-            self.write_unit(
-                u16::try_from((value >> shift) & mask).expect("a unit carries 15 bits"),
-            );
-            shift += width;
+        if count > 0 {
+            self.buffer.push(Unit::to_char(Self::to_unit(bits)));
         }
     }
 
-    fn to_payload(value: u64) -> u16 {
-        u16::try_from(value & u64::from(Unit::PAYLOAD)).expect("a payload carries 14 bits")
+    fn to_unit(bits: u32) -> u16 {
+        u16::try_from(bits & ((1 << Unit::BITS) - 1)).expect("a unit carries 15 bits")
     }
 }

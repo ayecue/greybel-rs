@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::mem;
 use std::time::Duration;
 
+use greybel_terminal_extension::TransactionResult;
 use scheduler::Clock;
 
 use crate::batch_summary::BatchSummary;
@@ -185,6 +186,16 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
 
     fn report_output_limit(&self, excess_units: usize) {
         self.screen.report_output_limit(excess_units);
+    }
+
+    /// Shows the queued output first, so the regrouped print is the next one the screen shows.
+    fn report_regrouped_text(&self, original: &str) {
+        self.flush();
+        self.screen.report_regrouped_text(original);
+    }
+
+    fn report_transaction(&self, result: &TransactionResult) {
+        self.screen.report_transaction(result);
     }
 
     fn has_output_batch(&self) -> bool {

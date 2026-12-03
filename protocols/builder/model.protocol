@@ -25,6 +25,9 @@ protocol Builds = "greybel-builder" {
             split?: SplitSettings,
             /// Project files copied unchanged into the game, the output folder and the installer.
             assets?: AssetSettings,
+            /// Images packed into upload files that go with the assets; the build reads their modules from `generated`
+            /// of the result instead of the project's copies.
+            pack?: PackSettings,
         } -> Result<BuildResult, BuildFailure>
         message Import {
             root: string,
@@ -48,23 +51,48 @@ protocol Builds = "greybel-builder" {
             version: string,
             target_version: string,
         }
+        /// A step of a deploy into Grey Hack, as the deploy script reports it.
         message DeployProgress {
             stage: DeployStage,
+            /// `Written`: the files written so far; `Checked`: the unchanged assets.
             count: u32,
-            /// 0 for a stage without files.
+            /// `Written`: the files the deploy writes; `Checked`: the checked assets; 0 for other stages.
             total: u32,
+            /// The written or deleted file, the compiled source or program.
             path?: string,
+            /// `Failed`: why the command failed.
+            message?: string,
+            /// `Finished`: the deploy's counts.
+            report?: DeployReport,
         }
     }
 }
 
 enum DeployStage {
     Upload,
+    /// The message hook opens the terminal and starts the deploy script.
     Allocation,
     PreScript,
     FileCreation,
     PostScript,
     Cleanup,
+    /// The assets were compared with the files in the game.
+    Checked,
+    /// An asset the project no longer has was deleted from the game.
+    Deleted,
+    Written,
+    Compiling,
+    Compiled,
+    Failed,
+    Finished,
+}
+
+/// What a deploy into Grey Hack did.
+struct DeployReport {
+    written: u32,
+    unchanged: u32,
+    deleted: u32,
+    compiled: u32,
 }
 
 struct TranspileSettings {
@@ -125,8 +153,39 @@ struct BuildResult {
     oversized_files?: list<string>,
     /// Number of additional files produced by splitting output.
     split_parts?: u32,
-    /// Assets with their paths in the output folder.
+    /// Assets with their paths in the output folder, `pack` upload files included.
     assets?: list<BuiltFile>,
+    /// Project files the build generated, `pack` modules, with project-relative paths; the caller writes them into the
+    /// project.
+    generated?: list<BuiltFile>,
+    /// What the deploy into Grey Hack did, for a build with `deploy_port`.
+    deploy?: DeployReport,
+}
+
+struct PackSettings {
+    /// Absolute in-game folder of the upload files, the assets' folder.
+    ingame_folder: string,
+    entries: list<PackEntry>,
+}
+
+/// PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
+/// at most 160,000 characters.
+struct PackEntry {
+    /// Glob patterns relative to the build's root folder; image ids follow the sorted paths.
+    files: list<string>,
+    /// Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.
+    palette: string,
+    /// The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.
+    output: string,
+    /// GreyScript file relative to the root folder that lists the upload files and the image ids.
+    module: string,
+    first_image: u32,
+    /// Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
+    /// or PNG images as wide as the palette; light table ids follow the sorted paths.
+    light_tables: list<string>,
+    first_light_table: u32,
+    /// DEFLATE level, 0 (stored) to 9.
+    level: u8,
 }
 
 struct AssetSettings {
@@ -135,6 +194,9 @@ struct AssetSettings {
     exclude: list<string>,
     /// Absolute in-game folder; each asset retains its path relative to the root folder within it.
     ingame_folder: string,
+    /// Project-relative module of `build.assets.bundle`: the assets go into the game joined into bundle files, and the
+    /// build reads the module from `generated` of the result.
+    bundle_module?: string,
 }
 
 struct BuiltFile {

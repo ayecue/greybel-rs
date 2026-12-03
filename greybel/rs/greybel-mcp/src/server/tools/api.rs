@@ -38,7 +38,7 @@ impl<'a> ApiNameIndex<'a> {
     }
 
     fn resolve(&self, name: &str) -> Result<String, ApiError> {
-        let (owner, member) = match name.split_once('.') {
+        let (owner, member) = match name.rsplit_once('.') {
             Some((owner, member)) => (owner, Some(member)),
             None => (name, None),
         };
@@ -139,6 +139,7 @@ impl<'a> ApiNameIndex<'a> {
                     .iter()
                     .find(|section| section.binding.as_deref() == Some(owner))
             })
+            .or_else(|| self.find_module_class(owner))
             .ok_or_else(|| ApiError::UnknownType {
                 suggestion: Self::format_name_suggestion(
                     owner,
@@ -146,6 +147,19 @@ impl<'a> ApiNameIndex<'a> {
                 ),
                 owner: owner.to_owned(),
             })
+    }
+
+    /// A class of a library module through the module's binding, such as `gfx.Canvas`.
+    fn find_module_class(&self, owner: &str) -> Option<&Section> {
+        let (binding, class) = owner.rsplit_once('.')?;
+        let module = self
+            .sections
+            .iter()
+            .find(|section| section.binding.as_deref() == Some(binding))?;
+
+        ApiReference::instance()
+            .module_sections(&module.name)
+            .find(|section| section.name == class)
     }
 
     fn compute_edit_distance(a: &str, b: &str) -> usize {

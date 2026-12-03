@@ -10,15 +10,13 @@ use std::time::Duration;
 use duplex_core::Message;
 pub use greybel_test_support::game::message_hook::{Handler, MockMessageHook, Reply};
 use greyhack_message_hook_client::protocol::provider::{
-    AddResourceToBuildRpc, AddScriptToBuildRpc, AddedResourceToBuildRpc, AddedScriptToBuildRpc,
-    BuildFinishedRpc, ContextBreakpointRpc, ContextStepRpc, CreateBuildRpc, CreateContextRpc,
-    CreatedBuildRpc, CreatedContextRpc, DisposeBuildRpc, DisposedBuildRpc, FinishedContextRpc,
-    MessageHook, MessageHookNotification, PerformBuildRpc, PrintSentClientRpc,
+    ContextBreakpointRpc, ContextStepRpc, CreateContextRpc, CreatedContextRpc, DeployFinishedRpc,
+    DeployInputRpc, DeployProgressRpc, DeployPromptRpc, DeploySessionRpc, DisposeDeploySessionRpc,
+    FinishedContextRpc, MessageHook, MessageHookNotification, PrintSentClientRpc,
     RoutersCercanosClientRpc, StatusRpc,
 };
 use greyhack_message_hook_client::{
-    Build, BuildState, Client, ClientOptions, Context, ContextOptions, GreybelNotification,
-    Payload, ScriptType, StepMode,
+    Client, ClientOptions, Context, ContextOptions, GreybelNotification, Payload, StepMode,
 };
 use tokio::sync::mpsc::UnboundedReceiver;
 use typedef_core::{Bytes, FieldAccess, Metadata, ValueRef};
@@ -79,6 +77,9 @@ pub trait IncomingMessage {
     fn is<T: Metadata>(&self) -> bool;
 
     fn text<T: Metadata>(&self, name: &str) -> Option<Cow<'static, str>>;
+
+    /// The bytes of the field `name`, which the message must have.
+    fn bytes<T: Metadata>(&self, name: &str) -> Bytes;
 }
 
 pub trait OutgoingMessage {
@@ -104,6 +105,13 @@ impl IncomingMessage for MessageHookNotification {
         match self.find_field(name) {
             Some(ValueRef::Text(text)) => Some(text.to_owned().into()),
             value => panic!("expected the text field {name}, got {value:?}"),
+        }
+    }
+
+    fn bytes<T: Metadata>(&self, name: &str) -> Bytes {
+        match self.find_field(name) {
+            Some(ValueRef::Bytes(bytes)) => Bytes(bytes.to_vec()),
+            value => panic!("expected the bytes field {name}, got {value:?}"),
         }
     }
 }
@@ -135,34 +143,48 @@ pub fn create_status() -> Reply {
     MockMessageHook::create_reply(create_status_rpc())
 }
 
-pub fn create_build_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I) -> Vec<O> {
-    if let Some(build_id) = request.text::<CreateBuildRpc>("build_id") {
-        return vec![O::create_message(CreatedBuildRpc { build_id })];
+/// A deploy script that prints a progress line and prompts once per input until an empty input ends it.
+pub fn create_deploy_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I) -> Vec<O> {
+    if let Some(session_id) = request.text::<DeploySessionRpc>("session_id") {
+        return vec![
+            O::create_message(DeployProgressRpc {
+                session_id: session_id.clone(),
+                line: Bytes::from_text("started"),
+            }),
+            O::create_message(DeployPromptRpc {
+                session_id,
+                line: Bytes::from_text("ready"),
+            }),
+        ];
     }
 
-    if let Some(build_id) = request.text::<AddResourceToBuildRpc>("build_id") {
-        return vec![O::create_message(AddedResourceToBuildRpc { build_id })];
+    if let Some(session_id) = request.text::<DeployInputRpc>("session_id") {
+        let input = request.bytes::<DeployInputRpc>("input").decode_text();
+
+        if input.is_empty() {
+            return vec![O::create_message(DeployFinishedRpc {
+                session_id,
+                error_message: "".into(),
+                output: Bytes::from_text("done"),
+            })];
+        }
+
+        return vec![
+            O::create_message(DeployProgressRpc {
+                session_id: session_id.clone(),
+                line: Bytes::from_text(format!("ran {input}").as_str()),
+            }),
+            O::create_message(DeployPromptRpc {
+                session_id,
+                line: Bytes::from_text(format!("after {input}").as_str()),
+            }),
+        ];
     }
 
-    if let Some(build_id) = request.text::<AddScriptToBuildRpc>("build_id") {
-        return vec![O::create_message(AddedScriptToBuildRpc { build_id })];
-    }
-
-    if let Some(build_id) = request.text::<PerformBuildRpc>("build_id") {
-        return vec![O::create_message(BuildFinishedRpc {
-            build_id,
-            state: BuildState::Complete.into(),
-            error_message: "".into(),
-            output: Bytes::from_text("built"),
-        })];
-    }
-
-    if let Some(build_id) = request.text::<DisposeBuildRpc>("build_id") {
-        return vec![O::create_message(DisposedBuildRpc {
-            build_id,
-            dispose_success: true,
-            state: BuildState::Complete.into(),
-            error_message: "".into(),
+    if let Some(session_id) = request.text::<DisposeDeploySessionRpc>("session_id") {
+        return vec![O::create_message(DeployFinishedRpc {
+            session_id,
+            error_message: "The deploy session was stopped".into(),
             output: Bytes::default(),
         })];
     }
@@ -170,34 +192,8 @@ pub fn create_build_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I)
     Vec::new()
 }
 
-pub fn handle_build(request: &MessageHookNotification) -> Vec<Reply> {
-    let mut replies = Vec::new();
-
-    if request.is::<CreateBuildRpc>() {
-        replies.push(MockMessageHook::create_reply(CreatedBuildRpc {
-            build_id: "other".into(),
-        }));
-    }
-
-    replies.extend(create_build_replies(request));
-
-    replies
-}
-
-pub async fn create_build(client: &Client) -> Build {
-    client
-        .create_build("/root/dest", "/root/res", true)
-        .await
-        .unwrap()
-}
-
-pub async fn prepare_build(client: &Client) -> Build {
-    let build = create_build(client).await;
-
-    build.add_resource("lib/a.src", "print 1").await.unwrap();
-    build.add_script(ScriptType::Post, "post").await.unwrap();
-
-    build
+pub fn handle_deploy(request: &MessageHookNotification) -> Vec<Reply> {
+    create_deploy_replies(request)
 }
 
 pub fn handle_eager_context(request: &MessageHookNotification) -> Vec<Reply> {

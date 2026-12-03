@@ -1,7 +1,5 @@
 using Typecast.Binary.Errors;
 using Typecast.Termbase.Read;
-using Typecast.Termbase.Write;
-using Typedef.Core.Validation;
 using static Typecast.Termbase.Tests.Support.TermbaseCodecFixture;
 
 namespace Typecast.Termbase.Tests;
@@ -9,167 +7,105 @@ namespace Typecast.Termbase.Tests;
 public class TermbaseTest
 {
     [Fact]
-    public void ShouldReadWhatItWrites()
+    public void ShouldWriteIntegersAsDecimalNumbers()
     {
         var text = Encode(writer =>
         {
-            writer.WriteVaruint(16_384);
-            writer.WriteString("test");
-        });
-        var reader = new TermbaseReader(text);
-
-        Assert.Equal((16_384ul, "test"), (reader.ReadVaruint(), reader.ReadString()));
-        reader.VerifyEnd();
-    }
-
-    [Fact]
-    public void ShouldWriteValuesBelow16384AsOneCharacter()
-    {
-        Assert.Equal("\u4000", Encode(writer => writer.WriteU32(0)));
-        Assert.Equal("\u7fff", Encode(writer => writer.WriteU32(16_383)));
-        Assert.Equal(CreateText(320), Encode(writer => writer.WriteU16(320)));
-    }
-
-    [Fact]
-    public void ShouldContinueLargerValuesIn14BitGroupsLowFirst()
-    {
-        Assert.Equal(CreateText(0x4000, 1), Encode(writer => writer.WriteU32(16_384)));
-        Assert.Equal(5, Encode(writer => writer.WriteU64(ulong.MaxValue)).Length);
-        Assert.Equal(
-            ulong.MaxValue,
-            Decode(reader => reader.ReadU64(), Encode(writer => writer.WriteU64(ulong.MaxValue)))
-        );
-    }
-
-    [Fact]
-    public void ShouldZigzagSignedIntegers()
-    {
-        var values = new[] { -1, 1, -8192, 8191 };
-        var expectation = new[]
-        {
-            CreateText(1),
-            CreateText(2),
-            CreateText(16_383),
-            CreateText(16_382),
-        };
-
-        var texts = values.Select(value => Encode(writer => writer.WriteI32(value))).ToArray();
-
-        Assert.Equal(expectation, texts);
-    }
-
-    [Fact]
-    public void ShouldRetainTheTextOfAStringAfterItsUtf16Length()
-    {
-        const string value = "a;b\u001b\u0007\U0001F600";
-        var text = Encode(writer => writer.WriteString(value));
-
-        Assert.Equal(CreateText(7) + value, text);
-        Assert.Equal(value, Decode(reader => reader.ReadString(), text));
-    }
-
-    [Fact]
-    public void ShouldWriteFloatsAsTheirBitsIn15BitUnits()
-    {
-        Assert.Equal(3, Encode(writer => writer.WriteF32(1.5f)).Length);
-        Assert.Equal(5, Encode(writer => writer.WriteF64(-0.1)).Length);
-        Assert.Equal(
-            1.5f,
-            Decode(reader => reader.ReadF32(), Encode(writer => writer.WriteF32(1.5f)))
-        );
-        Assert.Equal(
-            -0.1,
-            Decode(reader => reader.ReadF64(), Encode(writer => writer.WriteF64(-0.1)))
-        );
-    }
-
-    [Fact]
-    public void ShouldWriteListsAndOptionsAsTheBinaryCodecDoes()
-    {
-        var text = Encode(writer =>
-        {
-            writer.WriteLength(3);
-            writer.WriteU16(3);
-            writer.WriteU16(255);
-            writer.WriteU16(4095);
+            writer.WriteU32(16_384);
+            writer.WriteI64(long.MinValue);
+            writer.WriteBool(true);
+            writer.WriteU64(ulong.MaxValue);
         });
 
-        Assert.Equal(CreateText(3, 3, 255, 4095), text);
+        Assert.Equal("16384,-9223372036854775808,1,18446744073709551615|", text);
         Assert.Equal(
-            CreateText(1, 1),
-            Encode(writer =>
-            {
-                writer.WriteBool(true);
-                writer.WriteBool(true);
-            })
-        );
-        Assert.Equal(CreateText(0), Encode(writer => writer.WriteBool(false)));
-    }
-
-    [Fact]
-    public void ShouldWrite15FlagBitsInEachUnit()
-    {
-        var text = Encode(writer =>
-        {
-            writer.WriteFlags(0x7fff);
-            writer.WriteFlags(0b11);
-        });
-        var reader = new TermbaseReader(text);
-
-        Assert.Equal(CreateText(0x7fff, 0b11), text);
-        Assert.Equal((ushort)0x7fff, reader.ReadFlags(0x7fff));
-        Assert.Throws<DecodeException>(() => reader.ReadFlags(0b1));
-    }
-
-    [Fact]
-    public void ShouldRejectCharactersOutsideTheUnits()
-    {
-        Assert.Throws<DecodeException>(() => Decode(reader => reader.ReadU32(), "7"));
-        Assert.Throws<DecodeException>(() => Decode(reader => reader.ReadU32(), "\uC000"));
-    }
-
-    [Fact]
-    public void ShouldRejectTrailingInput()
-    {
-        var reader = new TermbaseReader(CreateText(1, 2));
-
-        reader.ReadU8();
-
-        Assert.Throws<DecodeException>(reader.VerifyEnd);
-    }
-
-    [Fact]
-    public void ShouldRejectAShortStringAndAVaruintBeyond64Bits()
-    {
-        Assert.Throws<DecodeException>(() =>
-            Decode(reader => reader.ReadString(), CreateText(3) + "ab")
-        );
-        Assert.Throws<DecodeException>(() =>
+            (16_384u, long.MinValue, true, ulong.MaxValue),
             Decode(
-                reader => reader.ReadU64(),
-                CreateText(0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 1)
+                reader => (reader.ReadU32(), reader.ReadI64(), reader.ReadBool(), reader.ReadU64()),
+                text
             )
         );
     }
 
     [Fact]
-    public void ShouldRejectAStringLengthThatSplitsASurrogatePair()
+    public void ShouldRetainTheTextOfAStringAfterItsUtf16Length()
     {
-        var text = CreateText(1) + "\U0001F600";
+        const string value = "a;b,|\u001b\u0007\U0001F600";
+        var text = Encode(writer => writer.WriteString(value));
 
-        Assert.Throws<DecodeException>(() => Decode(reader => reader.ReadString(), text));
+        Assert.Equal("9|" + value, text);
+        Assert.Equal(value, Decode(reader => reader.ReadString(), text));
     }
 
     [Fact]
-    public void ShouldReportTheRequirementAStringViolates()
+    public void ShouldWriteUnitListsAsTheirUnitCountAndUnits()
     {
-        var text = Encode(writer => writer.WriteString("long"));
-        var reader = new TermbaseReader(text) { Validates = true };
+        var text = Encode(writer => writer.WriteUnits(new ushort[] { 3, 255, 16_383, 16_384 }));
 
-        var error = Assert.Throws<ValidationException>(() =>
-            reader.ReadValidatedString(0, 2, null)
+        Assert.Equal("5|" + CreateText(3, 255, 16_383, 0x4000, 1), text);
+        Assert.Equal(
+            new ushort[] { 3, 255, 16_383, 16_384 },
+            Decode(reader => reader.ReadUnitsU16(), text)
+        );
+    }
+
+    [Fact]
+    public void ShouldReadBytesPacked15BitsPerUnitLowBitsFirst()
+    {
+        var reader = new TermbaseReader("", CreateText(0x1ff, 0));
+
+        Assert.Equal(new byte[] { 0xff, 0x01 }, reader.ReadPackedBytes(2));
+        reader.VerifyEnd();
+        Assert.Throws<DecodeException>(() =>
+            new TermbaseReader("", CreateText(1)).ReadPackedBytes(2)
+        );
+    }
+
+    [Theory]
+    [InlineData("1,256|", "[0] is 256, outside 0 to 255")]
+    [InlineData("1,0.5|", "[0] is 0.5, not an integer")]
+    [InlineData("1,1e3|", "[0] is \"1e3\", not a number")]
+    [InlineData("1,[1|", "[0] is \"[1\", not a number")]
+    [InlineData("1, 1|", "[0] is \" 1\", not a number")]
+    [InlineData("1,,|", "[0] is \"\", not a number")]
+    [InlineData("2,1|", "[1] is missing")]
+    [InlineData("1,1,1|", "the numbers continue after the last value")]
+    public void ShouldRejectValuesOutsideTheGrammarOrTheType(string text, string message)
+    {
+        var error = Assert.Throws<FieldException>(() =>
+            Decode(
+                reader =>
+                {
+                    var count = reader.ReadLength();
+                    for (var index = 0; index < count; index++)
+                    {
+                        reader.EnterItem(index);
+                        reader.ReadU8();
+                        reader.Exit();
+                    }
+                    return count;
+                },
+                text
+            )
         );
 
-        Assert.Equal(Requirement.MaxLength, error.Requirement);
+        Assert.Equal(message, error.Message);
+    }
+
+    [Fact]
+    public void ShouldRejectAStringPastTheStringsOrSplittingACharacter()
+    {
+        Assert.Equal(
+            "the next value is 3 characters long, past the end of the strings",
+            Assert
+                .Throws<FieldException>(() => Decode(reader => reader.ReadString(), "3|ab"))
+                .Message
+        );
+        Assert.Equal(
+            "the next value is 1 characters long, which splits a character",
+            Assert
+                .Throws<FieldException>(() => Decode(reader => reader.ReadString(), "1|\U0001F600"))
+                .Message
+        );
     }
 }

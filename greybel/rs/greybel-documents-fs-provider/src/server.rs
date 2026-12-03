@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
 use greybel_documents::{ResourceProvider, Uri};
-use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadFile};
+use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadBinaryFile, ReadFile};
 
 use crate::FsProvider;
 
@@ -23,6 +23,17 @@ impl DocumentServer {
                 });
 
                 response.respond(content);
+            }
+        });
+        channel.handle({
+            let provider = Rc::clone(&provider);
+
+            move |request: ReadBinaryFile<'static>, response, _next| {
+                let content = Uri::parse(&request.uri)
+                    .ok()
+                    .and_then(|uri| provider.read_binary_file(&uri).ok().flatten());
+
+                response.respond(content.map(Into::into));
             }
         });
         channel.handle(move |request: FindFiles<'static>, response, _next| {

@@ -68,6 +68,18 @@ pub struct GameSetupRequest {
     pub game: Option<String>,
 }
 
+impl Server {
+    /// Whether this server may run programs in the game and a single-player game responds.
+    pub(in crate::server) async fn is_game_available(&self) -> bool {
+        self.options.allow_game
+            && GameProbe {
+                port: self.options.port,
+            }
+            .is_reachable()
+            .await
+    }
+}
+
 #[tool_router(router = setup_status_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(

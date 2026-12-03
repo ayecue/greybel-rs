@@ -110,7 +110,7 @@ describe('the preview terminal extension', function () {
         rgba: Array.from(placement.rgba)
       },
       {
-        id: 7,
+        id: 1,
         version: 2n,
         x: 20,
         y: 20,

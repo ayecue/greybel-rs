@@ -1,0 +1,43 @@
+[package]
+name = "greybel-deploy"
+description = "Greybel's deploy script and its command sessions: builds, imports and assets written into Grey Hack by a GreyScript program the player runs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[lib]
+doctest = false
+
+[dependencies]
+greybel-bundler.workspace = true
+greybel-terminal-extension.workspace = true
+md-5.workspace = true
+thiserror.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
+typecast-termbase.workspace = true
+typedef-core.workspace = true
+
+[dev-dependencies]
+duplex-test-support.workspace = true
+fastrand.workspace = true
+greybel-core.workspace = true
+greybel-documents.workspace = true
+greybel-documents-memory-provider.workspace = true
+greybel-transpiler.workspace = true
+serde_json.workspace = true
+typecast-termbase-greyscript.workspace = true
+typecast-termbase-layout.workspace = true
+typedef-schema.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"

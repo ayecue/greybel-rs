@@ -43,6 +43,10 @@ pub struct Harness {
 
 impl Harness {
     pub fn new(files: &[(&str, &str)]) -> Self {
+        Self::with_binary_files(files, &[])
+    }
+
+    pub fn with_binary_files(files: &[(&str, &str)], binary_files: &[(&str, Vec<u8>)]) -> Self {
         let (editor_transport, builder_transport, queue) = Memory::create_transports();
         let serve = Box::pin(Builder::new(&builder_transport).serve());
         let editor = Channel::new(&editor_transport, ChannelOptions::default());
@@ -51,7 +55,7 @@ impl Harness {
         let hook_versions = Rc::default();
         let progress = Rc::default();
 
-        FileEditor::serve(&documents, files);
+        FileEditor::serve_with_binary_files(&documents, files, binary_files);
         EditorRecorder {
             hook_versions: Rc::clone(&hook_versions),
             progress: Rc::clone(&progress),

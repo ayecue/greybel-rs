@@ -43,6 +43,13 @@ describe('run features', function () {
 
     try {
       await recorder.start(fixture('run-features.src'), false);
+
+      for (let attempt = 0; attempt < 400; attempt++) {
+        if ((await features.preview.readFrame()).text.includes('Press any key to continue')) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+
+      vscode.window.activeTerminal?.sendText('\r', false);
       await recorder.awaitEnd();
     } finally {
       recorder.dispose();

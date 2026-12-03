@@ -63,7 +63,7 @@ describe('the editor', () => {
   it('should jump to a definition in another project file and in a module Greybel ships', async () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', {
-        'main.src': '#include "lib.src"\n#import greybel from "greybel:util"\nprint(double(greybel.is_available))',
+        'main.src': '#include "lib.src"\n#import greybel from "greybel:util"\nprint(double(greybel.init))',
         'lib.src': 'double = function(value)\n  return value * 2\nend function'
       })
     );
@@ -80,7 +80,7 @@ describe('the editor', () => {
       .poll(
         async () => {
           await page.mouse.move(0, 0);
-          await editor.hoverCode('is_available');
+          await editor.hoverCode('init');
 
           return page
             .locator('.cm-lsp-hover-tooltip')
@@ -89,16 +89,19 @@ describe('the editor', () => {
         },
         { timeout: 30_000 }
       )
-      .toContain('function(timeout: number = 2): number');
+      .toContain('init: function(): number');
+    // The hover tooltip covers the code that jumpTo clicks until the pointer moves away.
+    await page.mouse.move(0, 0);
+    await expect.poll(() => page.locator('.cm-tooltip-hover').count()).toBe(0);
 
     await jumpTo('double');
     await expect.poll(() => editor.getTabPaths()).toContain('lib.src');
     expect(await page.locator('.tab.active').getAttribute('data-path')).toBe('lib.src');
 
     await editor.getTab('main.src').click();
-    await jumpTo('is_available');
+    await jumpTo('init');
     await expect.poll(() => page.locator('.tab.active').getAttribute('data-path')).toBe('greybel:util');
-    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('export is_available = ');
+    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('export init = ');
     expect(await page.locator('.cm-content').getAttribute('aria-readonly')).toBe('true');
   });
 

@@ -1,6 +1,5 @@
 mod batch_summary;
 mod io;
-mod key_capture;
 mod null_io;
 mod output_line_table;
 mod screen;

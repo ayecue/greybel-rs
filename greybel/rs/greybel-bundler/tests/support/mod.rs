@@ -2,6 +2,7 @@
 
 mod file_provider;
 pub mod installer;
+pub mod pack;
 
 use greybel_bundler::{AutoCompile, Build, BuildOptions, BuildOutput, Result};
 use greybel_core::{Dialect, ParserOptions};

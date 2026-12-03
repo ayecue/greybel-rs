@@ -71,6 +71,27 @@ impl TypeText {
             .join(" | ")
     }
 
+    /// One type of union alternatives, as `format_union` writes them.
+    pub(crate) fn join_union(types: &[Self]) -> Self {
+        let mut parts = Vec::new();
+
+        for (index, ty) in types.iter().enumerate() {
+            if index > 0 {
+                Self::text(" | ", &mut parts);
+            }
+
+            parts.extend(ty.parts.iter().cloned());
+        }
+
+        if parts.is_empty() {
+            parts.push(TypePart::Name {
+                name: "null".to_owned(),
+            });
+        }
+
+        Self { parts }
+    }
+
     fn write(type_meta: &TypeMeta, parts: &mut Vec<TypePart>) {
         match type_meta {
             TypeMeta::Name(name) => parts.push(TypePart::Name { name: name.clone() }),

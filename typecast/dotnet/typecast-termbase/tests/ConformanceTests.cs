@@ -1,7 +1,6 @@
 using System.IO;
-using Typecast.Termbase.Tests.FillSchema;
+using Typecast.Termbase.Tests.SceneSchema;
 using static Typecast.Termbase.Tests.Support.TermbaseCodecFixture;
-using FillTask = Typecast.Termbase.Tests.FillSchema.Task;
 
 namespace Typecast.Termbase.Tests;
 
@@ -10,15 +9,25 @@ public class ConformanceTest
     [Fact]
     public void ShouldReadTheRustFixtureAndWriteTheIdenticalText()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Task.termbase");
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Scene.termbase");
         var text = File.ReadAllText(path);
 
-        var value = Decode(FillTask.Read, text);
+        var value = Decode(Scene.Read, text);
 
         Assert.Equal(
-            ("root", Level.High, "guest", (byte)9, (byte)2),
-            (value.Client, value.Level, value.Owner, value.Priority, value.Retries)
+            (ulong.MaxValue, (sbyte)-128, -9_007_199_254_740_993L, Side.Bottom, -20),
+            (value.Id, value.Small, value.Offset, value.Side, value.Path[1].Y)
         );
+        Assert.Equal("hi", Assert.IsType<Shape.Label>(value.Shapes[2]).Text);
+        Assert.Equal(new ushort[] { 3, 255, 4095, 16383 }, value.Pixels);
         Assert.Equal(text, Encode(value.Write));
+    }
+
+    [Fact]
+    public void ShouldNameTheVariantAndFieldPathOfAFailingValue()
+    {
+        var error = Assert.Throws<FieldException>(() => Decode(Shape.Read, "2,1,2.5,2|hi"));
+
+        Assert.Equal(((uint?)2, "at.y is 2.5, not an integer"), (error.Variant, error.Message));
     }
 }

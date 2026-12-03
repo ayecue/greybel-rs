@@ -3,8 +3,9 @@ use std::borrow::Cow;
 use duplex_core::{Channel, Driver};
 use duplex_driver_web::PostMessageDriver;
 use greybel_io::{BatchSummary, Output, Screen};
+use greybel_terminal_extension::{TransactionResult, TransactionStatus};
 
-use crate::protocol::{OutputBatch, OutputLimit, Program};
+use crate::protocol::{OutputBatch, OutputLimit, Program, RegroupedText, TransactionEnd};
 
 pub struct PageScreen<D: Driver = PostMessageDriver> {
     channel: Channel<Program, D>,
@@ -40,6 +41,27 @@ impl<D: Driver> Screen for PageScreen<D> {
     fn report_output_limit(&self, discarded_units: usize) {
         let _ = self.channel.send(&OutputLimit {
             excess_units: discarded_units as u64,
+        });
+    }
+
+    fn report_regrouped_text(&self, original: &str) {
+        let _ = self.channel.send(&RegroupedText {
+            original: Cow::Borrowed(original),
+        });
+    }
+
+    fn report_transaction(&self, result: &TransactionResult) {
+        let status = match result.status {
+            TransactionStatus::Applied => "Applied",
+            TransactionStatus::Incomplete => "Incomplete",
+            TransactionStatus::OverLimit => "OverLimit",
+            TransactionStatus::Abandoned => "Abandoned",
+        };
+        let _ = self.channel.send(&TransactionEnd {
+            transaction: result.transaction,
+            status: Cow::Borrowed(status),
+            received: result.received,
+            failures: Cow::Owned(result.failures.iter().map(|failure| failure.kind).collect()),
         });
     }
 }

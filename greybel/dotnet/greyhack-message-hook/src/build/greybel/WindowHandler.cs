@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using BepInEx;
 using Duplex;
@@ -103,7 +101,7 @@ namespace GreyHackMessageHook
 
         private PlayerClient client;
         private Ventana window;
-        private bool inputReady = false;
+        private volatile bool inputReady = false;
         private string outputBuffer = "";
         private bool isDisposeComplete = false;
         private bool isCloseComplete = false;
@@ -118,6 +116,19 @@ namespace GreyHackMessageHook
 
             Task.Run(async () =>
             {
+                // A new terminal's shell can show its prompt before the window exists, so before its handler listens.
+                var promptPids = new System.Collections.Concurrent.ConcurrentDictionary<
+                    int,
+                    bool
+                >();
+                MessageReceivedEventHandler recordPrompt = candidate =>
+                {
+                    if (candidate is InputSentClientRpc input)
+                    {
+                        promptPids[input.WindowPid] = true;
+                    }
+                };
+                Proxy.RegisterMessageListener(recordPrompt);
                 try
                 {
                     FileSystem.Carpeta folder = client
@@ -158,21 +169,30 @@ namespace GreyHackMessageHook
                         throw new System.Exception("Unexpected candidate when opening command");
                     }
 
-                    Ventana window = WaitForWindow(
+                    Ventana window = await WaitForWindow(
                         sendCommandClientRpc.Pid,
                         RequestTimeoutMs
-                    ).Result;
+                    );
 
                     if (window == null)
                     {
                         throw new System.Exception("Failed to open window for command: " + command);
                     }
 
-                    tcs.SetResult(new WindowHandler(client, window));
+                    var handler = new WindowHandler(client, window);
+                    if (promptPids.ContainsKey(window.GetPID()))
+                    {
+                        handler.inputReady = true;
+                    }
+                    tcs.SetResult(handler);
                 }
                 catch (System.Exception e)
                 {
                     tcs.SetException(e);
+                }
+                finally
+                {
+                    Proxy.UnregisterMessageListener(recordPrompt);
                 }
             });
 
@@ -225,6 +245,11 @@ namespace GreyHackMessageHook
                     break;
                 }
             }
+        }
+
+        public int GetPid()
+        {
+            return window.GetPID();
         }
 
         public Task<FileSystem.Carpeta> GetFolder(string path)
@@ -378,201 +403,6 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
-        public Task<bool> CreateFolder(string parent, string name)
-        {
-            if (isDisposeComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (isCloseComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
-
-            TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-
-            ThreadingHelper.Instance.StartSyncInvoke(async () =>
-            {
-                try
-                {
-                    CrearCarpetaServerRpc request = new CrearCarpetaServerRpc(
-                        parent,
-                        name,
-                        window.GetActiveUser(),
-                        window.GetPID()
-                    );
-                    client.SendData(Proxy.Converter.Encode(request).ToGameMessage<MessageServer>());
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
-                        (candidate) =>
-                        {
-                            return candidate is SendPendingFoldersClientRpc
-                                || (
-                                    candidate is CloseConnectionClientRpc
-                                    && IsDeliveredTo(candidate, window.GetPID())
-                                );
-                        },
-                        RequestTimeoutMs
-                    );
-
-                    if (candidate == null)
-                    {
-                        throw new System.Exception("Timeout waiting for create folder candidate");
-                    }
-
-                    if (candidate is CloseConnectionClientRpc closeConnection)
-                    {
-                        throw new System.Exception(
-                            "Failed to create folder "
-                                + PosixPath.Join(parent, name)
-                                + ": "
-                                + closeConnection.Message
-                        );
-                    }
-
-                    tcs.SetResult(true);
-                }
-                catch (System.Exception e)
-                {
-                    tcs.SetException(e);
-                }
-            });
-
-            return tcs.Task;
-        }
-
-        public Task<bool> AddResource(string content, string path)
-        {
-            if (isDisposeComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (isCloseComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
-
-            TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-
-            ThreadingHelper.Instance.StartSyncInvoke(async () =>
-            {
-                try
-                {
-                    ModifyFileServerRpc request = new ModifyFileServerRpc(
-                        PosixPath.GetDirectoryName(path),
-                        PosixPath.GetFileName(path),
-                        StringCompressor.Zip(content),
-                        3,
-                        window.GetPID()
-                    );
-                    client.SendData(Proxy.Converter.Encode(request).ToGameMessage<MessageServer>());
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
-                        (candidate) =>
-                        {
-                            return (
-                                    candidate is ShowNotificationClientRpc
-                                    || candidate is SuccessWindowClientRpc
-                                    || candidate is CloseConnectionClientRpc
-                                ) && IsDeliveredTo(candidate, window.GetPID());
-                        },
-                        RequestTimeoutMs
-                    );
-
-                    if (candidate == null)
-                    {
-                        throw new System.Exception("Timeout waiting for add resource candidate");
-                    }
-
-                    if (candidate is CloseConnectionClientRpc closeConnection)
-                    {
-                        throw new System.Exception(
-                            "Failed to add resource: " + closeConnection.Message
-                        );
-                    }
-
-                    tcs.SetResult(true);
-                }
-                catch (System.Exception e)
-                {
-                    tcs.SetException(e);
-                }
-            });
-
-            return tcs.Task;
-        }
-
-        /// <summary>
-        /// Responses arrive in request order (<see cref="PlayerServerEx.ReceiveData"/> in single player), so response n
-        /// belongs to file n.
-        /// </summary>
-        public async Task AddResources(
-            IReadOnlyList<KeyValuePair<string, string>> files,
-            System.Action<int> notifySave
-        )
-        {
-            if (isDisposeComplete)
-                throw new System.Exception("WindowHandler is disposed");
-            if (isCloseComplete)
-                throw new System.Exception("WindowHandler is closed");
-
-            var responses = new SemaphoreSlim(0);
-            string failure = null;
-            MessageReceivedEventHandler listener = candidate =>
-            {
-                if (!IsDeliveredTo(candidate, window.GetPID()))
-                    return;
-
-                switch (candidate)
-                {
-                    case CloseConnectionClientRpc closeConnection:
-                        failure = closeConnection.Message;
-                        responses.Release();
-                        break;
-                    case ShowNotificationClientRpc _:
-                    case SuccessWindowClientRpc _:
-                        responses.Release();
-                        break;
-                }
-            };
-
-            Proxy.RegisterMessageListener(listener);
-            try
-            {
-                ThreadingHelper.Instance.StartSyncInvoke(() =>
-                {
-                    foreach (var file in files)
-                    {
-                        ModifyFileServerRpc request = new ModifyFileServerRpc(
-                            PosixPath.GetDirectoryName(file.Key),
-                            PosixPath.GetFileName(file.Key),
-                            StringCompressor.Zip(file.Value),
-                            3,
-                            window.GetPID()
-                        );
-                        client.SendData(
-                            Proxy.Converter.Encode(request).ToGameMessage<MessageServer>()
-                        );
-                    }
-                });
-
-                for (int index = 0; index < files.Count; index++)
-                {
-                    if (!await responses.WaitAsync(RequestTimeoutMs))
-                    {
-                        throw new System.Exception(
-                            $"Grey Hack didn't confirm saving {files[index].Key} within {RequestTimeoutMs / 1000} seconds"
-                        );
-                    }
-
-                    if (failure != null)
-                    {
-                        throw new System.Exception(
-                            $"Failed to add resource {files[index].Key}: {failure}"
-                        );
-                    }
-
-                    notifySave(index);
-                }
-            }
-            finally
-            {
-                Proxy.UnregisterMessageListener(listener);
-            }
-        }
-
         public Task<string> BuildScript(
             string scriptContent,
             string fileName,
@@ -640,115 +470,67 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
-        public Task<bool> IsTerminalReady()
+        /// <summary>
+        /// Completes at the terminal's next input prompt, or at once while one waits. Fails when the window closes first
+        /// or, unless <paramref name="timeoutMs"/> is <see cref="System.Threading.Timeout.Infinite"/>, after it.
+        /// </summary>
+        public Task WaitForPrompt(int timeoutMs)
         {
             if (isDisposeComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
+                return Task.FromException(new System.Exception("WindowHandler is disposed"));
             if (isCloseComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
-
-            TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-
+                return Task.FromException(new System.Exception("WindowHandler is closed"));
             if (!(window is Terminal))
-            {
-                tcs.SetException(new System.Exception("Window is not a terminal"));
-                return tcs.Task;
-            }
-
+                return Task.FromException(new System.Exception("Window is not a terminal"));
             if (inputReady)
-            {
-                tcs.SetResult(true);
-                return tcs.Task;
-            }
+                return Task.CompletedTask;
 
-            Terminal terminalWindow = (Terminal)window;
+            var tcs = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var cts = new System.Threading.CancellationTokenSource();
             WindowCloseEventHandler closeHandler = null;
             WindowInputReadyEventHandler inputReadyHandler = null;
-            closeHandler = (WindowHandler handler) =>
+            void RemoveHandlers()
             {
+                cts.Cancel();
                 NotifyClose -= closeHandler;
                 NotifyInputReady -= inputReadyHandler;
-                tcs.SetException(
-                    new System.Exception("Window was closed before terminal became ready")
+            }
+            closeHandler = _ =>
+            {
+                RemoveHandlers();
+                tcs.TrySetException(
+                    new System.Exception("The window closed before the terminal's prompt")
                 );
             };
-            inputReadyHandler = (WindowHandler handler) =>
+            inputReadyHandler = _ =>
             {
-                NotifyInputReady -= inputReadyHandler;
-                NotifyClose -= closeHandler;
-                tcs.SetResult(true);
+                RemoveHandlers();
+                tcs.TrySetResult(true);
             };
 
             NotifyClose += closeHandler;
             NotifyInputReady += inputReadyHandler;
 
-            return tcs.Task;
-        }
-
-        public Task<bool> IsTerminalReadyWithTimeout(int timeoutMs = DefaultWaitMs)
-        {
-            if (isDisposeComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (isCloseComplete)
-                return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
-
-            TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-
-            if (!(window is Terminal))
+            if (timeoutMs != System.Threading.Timeout.Infinite)
             {
-                tcs.SetException(new System.Exception("Window is not a terminal"));
-                return tcs.Task;
-            }
-
-            if (inputReady)
-            {
-                tcs.SetResult(true);
-                return tcs.Task;
-            }
-
-            System.Threading.CancellationTokenSource cts =
-                new System.Threading.CancellationTokenSource();
-
-            Terminal terminalWindow = (Terminal)window;
-            WindowCloseEventHandler closeHandler = null;
-            WindowInputReadyEventHandler inputReadyHandler = null;
-            closeHandler = (WindowHandler handler) =>
-            {
-                cts.Cancel();
-                NotifyClose -= closeHandler;
-                NotifyInputReady -= inputReadyHandler;
-                tcs.SetException(
-                    new System.Exception("Window was closed before terminal became ready")
-                );
-            };
-            inputReadyHandler = (WindowHandler handler) =>
-            {
-                cts.Cancel();
-                NotifyInputReady -= inputReadyHandler;
-                NotifyClose -= closeHandler;
-                tcs.SetResult(true);
-            };
-
-            NotifyClose += closeHandler;
-            NotifyInputReady += inputReadyHandler;
-
-            Task.Delay(timeoutMs, cts.Token)
-                .ContinueWith(
-                    t =>
-                    {
-                        if (!t.IsCanceled && !tcs.Task.IsCompleted)
+                Task.Delay(timeoutMs, cts.Token)
+                    .ContinueWith(
+                        delay =>
                         {
-                            NotifyClose -= closeHandler;
-                            NotifyInputReady -= inputReadyHandler;
-                            tcs.SetException(
+                            if (delay.IsCanceled)
+                                return;
+                            RemoveHandlers();
+                            tcs.TrySetException(
                                 new System.TimeoutException(
-                                    $"Timeout waiting for terminal to be ready after {timeoutMs}ms"
+                                    $"The terminal showed no prompt within {timeoutMs} ms"
                                 )
                             );
-                        }
-                    },
-                    TaskContinuationOptions.ExecuteSynchronously
-                );
+                        },
+                        TaskContinuationOptions.ExecuteSynchronously
+                    );
+            }
 
             return tcs.Task;
         }
@@ -771,13 +553,7 @@ namespace GreyHackMessageHook
             {
                 try
                 {
-                    Logger.Log("Waiting for terminal to be ready...");
-                    bool isBashReady = await IsTerminalReadyWithTimeout(RequestTimeoutMs);
-
-                    if (!isBashReady)
-                    {
-                        throw new System.Exception("Terminal bash is not ready");
-                    }
+                    await WaitForPrompt(RequestTimeoutMs);
 
                     inputReady = false;
                     InputUserServerRpc inputUserRequest = new InputUserServerRpc(
@@ -790,11 +566,9 @@ namespace GreyHackMessageHook
 
                     Logger.Log($"Sent command to terminal: {command}");
 
-                    await IsTerminalReady();
+                    await WaitForPrompt(System.Threading.Timeout.Infinite);
 
-                    Logger.Log("Command completed, parsing output for exit codes");
-
-                    ScriptExecutionResult result = ParseScriptOutput(outputBuffer);
+                    var result = new ScriptExecutionResult { Output = outputBuffer };
                     outputBuffer = "";
 
                     tcs.SetResult(result);
@@ -806,57 +580,6 @@ namespace GreyHackMessageHook
             });
 
             return tcs.Task;
-        }
-
-        private ScriptExecutionResult ParseScriptOutput(string output)
-        {
-            ScriptExecutionResult result = new ScriptExecutionResult { Output = output };
-
-            string pattern = @"EXIT_CODE=(\d+);(?:EXIT_MESSAGE=([^;]*);)?$";
-            Match match = Regex.Match(output, pattern);
-
-            if (match.Success)
-            {
-                if (int.TryParse(match.Groups[1].Value, out int exitCode))
-                {
-                    result.ExitCode = exitCode;
-                }
-
-                if (match.Groups[2].Success && !string.IsNullOrEmpty(match.Groups[2].Value))
-                {
-                    result.ExitMessage = match.Groups[2].Value;
-                }
-            }
-
-            return result;
-        }
-
-        public async Task<ScriptExecutionResult> RunTemporaryScriptInTerminal(string scriptContent)
-        {
-            if (isDisposeComplete)
-                throw new System.Exception("WindowHandler is disposed");
-            if (isCloseComplete)
-                throw new System.Exception("WindowHandler is closed");
-
-            string fileName = TemporaryFileNameGenerator.GenerateRandomString(
-                TemporaryFileNameGenerator.TemporaryFileNameLength
-            );
-            string path = PosixPath.Join("/", fileName);
-
-            Logger.Log($"Creating temporary script at {path}");
-            await BuildScript(
-                $"get_shell.host_computer.File(\"{path}\").delete;{scriptContent}",
-                fileName
-            );
-
-            Thread.Sleep(DefaultWaitMs);
-
-            Logger.Log("Running temporary script in terminal");
-            ScriptExecutionResult result = await RunScriptInTerminal(path);
-
-            Logger.Log("Temporary script executed and deleted");
-
-            return result;
         }
 
         public Task<bool> Close()
@@ -896,8 +619,6 @@ namespace GreyHackMessageHook
 
     public class ScriptExecutionResult
     {
-        public int ExitCode { get; set; } = 0;
-        public string ExitMessage { get; set; } = "";
         public string Output { get; set; } = "";
     }
 }

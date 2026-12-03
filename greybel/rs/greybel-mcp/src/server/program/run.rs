@@ -5,7 +5,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_runtime::protocol::{
-    BreakpointResolution, Exit, GameCapture, GameCaptureFailure, Launch, LaunchFailure, StopNotice,
+    BreakpointReport, BreakpointResolution, Exit, GameCapture, GameCaptureFailure, Launch,
+    LaunchFailure, StopNotice,
 };
 use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_video::FrameFeed;
@@ -201,6 +202,10 @@ impl ProgramRun {
         std::mem::take(&mut self.notices.borrow_mut().breakpoint_resolutions)
     }
 
+    pub fn take_breakpoint_reports(&self) -> Vec<BreakpointReport<'static>> {
+        std::mem::take(&mut self.notices.borrow_mut().breakpoint_reports)
+    }
+
     pub fn screen(&self) -> std::cell::Ref<'_, ScreenCapture> {
         self.screen.borrow()
     }
@@ -220,7 +225,7 @@ impl ProgramRun {
         let mut notices = self.notices.borrow_mut();
 
         Outcome {
-            screen: screen.plain.text(),
+            screen: screen.text(),
             rich_lines: screen.rich.lines().to_vec(),
             canvas_scene: screen.rich.canvas_layer().scene(),
             excess_units: screen.excess_units,

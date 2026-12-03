@@ -166,17 +166,21 @@
             "canvas": 1,
             "columns": [
               {
+                "dv": 32768,
                 "height": 120,
                 "shade": 255,
                 "sourceX": 3,
                 "top": -10,
+                "v": -65536,
                 "x": 0
               },
               {
+                "dv": -16384,
                 "height": 40,
                 "shade": 128,
                 "sourceX": 7,
                 "top": 20,
+                "v": 327803,
                 "x": 1
               }
             ],
@@ -253,7 +257,7 @@
           }
         },
         {
-          "Present": {
+          "Show": {
             "canvas": 1
           }
         },
@@ -261,9 +265,20 @@
           "Destroy": {
             "canvas": 1
           }
+        },
+        {
+          "Begin": {
+            "transaction": 7
+          }
+        },
+        {
+          "Commit": {
+            "commandCount": 412,
+            "transaction": 7
+          }
         }
       ],
-      "line": "\u001b]gb;䀀䀝䀀䀁䀁䀀䀂䀁䀁䀇䀂䀈䀃䒰䌠䀄䀅䀆䀓䀨䀇䀊Doom; E1M1䀈䀀䀈䀁䀉䀃䀊䀀䀍<b>HP</b> 100䀋䀁䀌䀂胿밀䀏肀䏼䀍䀁䀀䀔䄀䂀䊀䀎䀁䀄䀀䀁䀁䀀䀏䀁䀄䀆䀂䀁䀂䀀䀁䀐䀁䀀䀀䀄䀄䀂䀑䀅䀂䀁䀂䀀䀁䀒䀁䀅䀇䀐䀠䀠䀀䀀䀐䀐䃈䀓䀁䀅䀂䀀䀓䁸䀃䃿䀂䀨䀨䀇䂀䀓䀁䀅䀀䀔䀁䀅䀂䀄䀇䁀耀䀄뿿䀉耀䀆耀䀁䃈䀆䀀䀀䀀䀀耀䀈䀀䃿䀔䀁䀅䀀䀕䀁䀂䀃䀆䀐䀇䀂䀀䀀䀀䀀䀁䀕䀁䀀䀖䀁䀗䀁\u0007",
+      "line": "\u001b]gb;0,0,31|0,1,1,0,2,1,1,7,2,8,3,1200,800,4,5,6,-10,20,7,10,8,0,8,1,9,3,10,0,13,11,1,12,2,4278190335,16711808,13,1,0,10,256,128,640,14,1,4,15,1,2,3,2,1,2,16,1,0,0,4,4,2,17,5,2,1,2,18,1,5,-4,8,32,32,0,0,16,16,200,19,1,5,2,0,-10,120,3,-65536,32768,255,1,20,40,7,327803,-16384,128,19,1,5,0,20,1,5,2,2,-4,32,32768,-81920,49152,8192,200,3,0,0,0,0,65536,0,255,20,1,5,0,21,1,2,-2,3,8,-4,2,0,0,0,0,1,21,1,0,22,1,23,1,24,7,25,7,412|Doom; E1M1<b>HP</b> 100䀀䀁䀁䀀䀀䀁䀀䀁\u0007",
       "name": "every command"
     },
     {
@@ -280,7 +295,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀂䀇䀕Doom; E1M1 \u001b]gb;x\u0007 😀䀊鱀䀂䀀\u0007",
+      "line": "\u001b]gb;0,0,2|7,21,10,40000,0|Doom; E1M1 \u001b]gb;x\u0007 😀\u0007",
       "name": "text with separators, escapes and non-BMP characters"
     },
     {
@@ -316,12 +331,12 @@
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀃䀆뿿뿿䀏뿾뿿䀏䀌䀄䀀뿿뿿䀏翿耀䀁䀕뿿뿿䀏䀁ꟻ리䀎鏻鳖䀇ꠄ리䀎鐄鳖䀇뿿䀃\u0007",
+      "line": "\u001b]gb;0,0,3|6,-2147483648,2147483647,12,4,0,4294967295,16383,16384,21,4294967295,1,-1999999998,-999999998,2000000002,1000000002,65535|\u0007",
       "name": "extreme numbers"
     },
     {
       "commands": [],
-      "line": "\u001b]gb;䀀䀀\u0007",
+      "line": "\u001b]gb;0,0,0||\u0007",
       "name": "an empty batch"
     },
     {
@@ -356,12 +371,12 @@
           }
         },
         {
-          "Present": {
+          "Show": {
             "canvas": 7
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀄䀌䀂胿밀䀏胿䏼䀍䀇䀆䀈䀂䀁䆀䀎䀇䀂䀀䀁䀖䀇\u0007",
+      "line": "\u001b]gb;0,0,4|12,2,4278190335,16711935,13,7,3,4,2,1,384,14,7,2,22,7|䀀䀁\u0007",
       "name": "a red and a green pixel at 1.5 UI pixels each"
     },
     {
@@ -372,7 +387,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀁䀈䀁\u0007",
+      "line": "\u001b]gb;0,0,1|8,1|\u0007",
       "name": "dock at the bottom"
     },
     {
@@ -390,7 +405,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀁䀍䀁䀀䀀䀁䀁䄀\u0007",
+      "line": "\u001b]gb;0,0,1|13,1,0,0,1,1,256|\u0007",
       "name": "an empty canvas"
     },
     {
@@ -402,77 +417,686 @@
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀁䀊䀀䀄done\u0007",
+      "line": "\u001b]gb;0,0,1|10,0,4|done\u0007",
       "name": "replace the last line with done"
     },
     {
       "commands": [
         {
-          "Present": {
+          "Show": {
             "canvas": 3
           }
         }
       ],
-      "line": "\u001b]gb;䀀䀁䀖䀃\u0007",
-      "name": "present the missing canvas 3"
+      "line": "\u001b]gb;0,0,1|22,3|\u0007",
+      "name": "show the missing canvas 3"
+    },
+    {
+      "commands": [
+        {
+          "Image": {
+            "height": 2,
+            "image": 10,
+            "pixels": [
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              1,
+              1
+            ],
+            "width": 4
+          }
+        },
+        {
+          "Image": {
+            "height": 2,
+            "image": 11,
+            "pixels": [
+              3,
+              3,
+              3,
+              3
+            ],
+            "width": 2
+          }
+        }
+      ],
+      "compression": {
+        "level": 9
+      },
+      "line": "\u001b]gb;0,1,2,21||剣藈䦅䌇蘆悌偘匷嘦背䀀䀀\u0007",
+      "name": "two images, compressed"
+    },
+    {
+      "commands": [
+        {
+          "Hello": {
+            "request": 1,
+            "version": 1
+          }
+        },
+        {
+          "Hello": {
+            "request": 2,
+            "version": 1
+          }
+        },
+        {
+          "Size": {
+            "request": 7
+          }
+        },
+        {
+          "TextSize": {
+            "request": 8
+          }
+        },
+        {
+          "Resize": {
+            "height": 800,
+            "width": 1200
+          }
+        },
+        {
+          "Maximize": {}
+        },
+        {
+          "Restore": {}
+        },
+        {
+          "Move": {
+            "x": -10,
+            "y": 20
+          }
+        },
+        {
+          "Title": {
+            "text": "Doom; E1M1"
+          }
+        },
+        {
+          "Dock": {
+            "side": "Top"
+          }
+        },
+        {
+          "Dock": {
+            "side": "Bottom"
+          }
+        },
+        {
+          "RemoveLines": {
+            "count": 3
+          }
+        },
+        {
+          "ReplaceLine": {
+            "index": 0,
+            "text": "<b>HP</b> 100"
+          }
+        },
+        {
+          "ScrollLock": {
+            "isLocked": true
+          }
+        },
+        {
+          "Palette": {
+            "colors": [
+              4278190335,
+              16711808
+            ]
+          }
+        },
+        {
+          "Canvas": {
+            "area": {
+              "height": 128,
+              "width": 256,
+              "x": 0,
+              "y": 10
+            },
+            "canvas": 1,
+            "scale": 640
+          }
+        },
+        {
+          "Frame": {
+            "canvas": 1,
+            "pixels": [
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "Patch": {
+            "area": {
+              "height": 1,
+              "width": 2,
+              "x": 2,
+              "y": 3
+            },
+            "canvas": 1,
+            "pixels": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "Fill": {
+            "area": {
+              "height": 4,
+              "width": 4,
+              "x": 0,
+              "y": 0
+            },
+            "canvas": 1,
+            "color": 2
+          }
+        },
+        {
+          "Image": {
+            "height": 1,
+            "image": 5,
+            "pixels": [
+              0,
+              1
+            ],
+            "width": 2
+          }
+        },
+        {
+          "Blit": {
+            "canvas": 1,
+            "image": 5,
+            "shade": 200,
+            "source": {
+              "height": 16,
+              "width": 16,
+              "x": 0,
+              "y": 0
+            },
+            "target": {
+              "height": 32,
+              "width": 32,
+              "x": -4,
+              "y": 8
+            }
+          }
+        },
+        {
+          "ColumnBatch": {
+            "canvas": 1,
+            "columns": [
+              {
+                "dv": 32768,
+                "height": 120,
+                "shade": 255,
+                "sourceX": 3,
+                "top": -10,
+                "v": -65536,
+                "x": 0
+              },
+              {
+                "dv": -16384,
+                "height": 40,
+                "shade": 128,
+                "sourceX": 7,
+                "top": 20,
+                "v": 327803,
+                "x": 1
+              }
+            ],
+            "image": 5
+          }
+        },
+        {
+          "ColumnBatch": {
+            "canvas": 1,
+            "columns": [],
+            "image": 5
+          }
+        },
+        {
+          "SpanBatch": {
+            "canvas": 1,
+            "image": 5,
+            "spans": [
+              {
+                "du": 49152,
+                "dv": 8192,
+                "shade": 200,
+                "u": 32768,
+                "v": -81920,
+                "x1": -4,
+                "x2": 32,
+                "y": 2
+              },
+              {
+                "du": 65536,
+                "dv": 0,
+                "shade": 255,
+                "u": 0,
+                "v": 0,
+                "x1": 0,
+                "x2": 0,
+                "y": 3
+              }
+            ]
+          }
+        },
+        {
+          "SpanBatch": {
+            "canvas": 1,
+            "image": 5,
+            "spans": []
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 1,
+            "lines": [
+              {
+                "color": 2,
+                "x0": -2,
+                "x1": 8,
+                "y0": 3,
+                "y1": -4
+              },
+              {
+                "color": 1,
+                "x0": 0,
+                "x1": 0,
+                "y0": 0,
+                "y1": 0
+              }
+            ]
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 1,
+            "lines": []
+          }
+        },
+        {
+          "Show": {
+            "canvas": 1
+          }
+        },
+        {
+          "Destroy": {
+            "canvas": 1
+          }
+        },
+        {
+          "Begin": {
+            "transaction": 7
+          }
+        },
+        {
+          "Commit": {
+            "commandCount": 412,
+            "transaction": 7
+          }
+        }
+      ],
+      "compression": {
+        "level": 6
+      },
+      "line": "\u001b]gb;0,1,31,179||谝嵷萇梢鸀绗묮뾌莏浱늙豴䢚䤅蒍遧洗廥懯凡䱸袞搨妎睖澭ꚲ怈䠌豎멇淮珧璅潭Ꜯ볋粮匨悔驪綨驵忞ꚮꭏ祹뢱뾇欜껺꫕驇䍁䫊竪孠鵿庰䦃䠂譙깻떯觃Ꞑ芉賰燁滊䱍镅鲍ꐨ檫䣄䭚鐚諕捍橢毕鏅窧協ꬔ荊ꍠꄇ䣍遃蘑儱祓鼳䀀\u0007",
+      "name": "every command, compressed"
     }
   ],
   "invalid_lines": [
     {
+      "body": "0,0,2|0,7,9,99|",
       "commands": 1,
-      "error": "the line isn't valid termbase text: no variant 99 of `Command`",
-      "name": "an unknown command",
-      "units": [
-        0,
-        2,
-        0,
-        7,
-        9,
-        99
-      ]
+      "error": "terminal extension: command 1: the line isn't valid termbase text: no variant 99 of `Command`",
+      "name": "an unknown command"
     },
     {
+      "body": "1,0,0||",
       "commands": 0,
-      "error": "the line is written with terminal-extension 1.1; this terminal reads up to 1.0",
-      "name": "a newer minor",
-      "units": [
-        1,
+      "error": "terminal extension: command 0: the line is written with terminal-extension 1.1; this terminal reads up to 1.0",
+      "name": "a newer minor"
+    },
+    {
+      "body": "0,2,0||",
+      "commands": 0,
+      "error": "terminal extension: command 0: compression 2 isn't 0 (none) or 1 (DEFLATE)",
+      "name": "an unknown compression"
+    },
+    {
+      "body": "0,0,0",
+      "commands": 0,
+      "error": "terminal extension: command 0: the line isn't a header, numbers and strings separated by `|`",
+      "name": "no separators"
+    },
+    {
+      "body": "0,0,0|4",
+      "commands": 0,
+      "error": "terminal extension: command 0: the line isn't a header, numbers and strings separated by `|`",
+      "name": "one separator"
+    },
+    {
+      "body": "0,0|4|",
+      "commands": 0,
+      "error": "terminal extension: command 0: the header \"0,0\" isn't the minor, the compression and a count",
+      "name": "a header of two numbers"
+    },
+    {
+      "body": "0,none,1|4|",
+      "commands": 0,
+      "error": "terminal extension: command 0: the header \"0,none,1\" isn't the minor, the compression and a count",
+      "name": "a header with a word"
+    },
+    {
+      "body": "0,0,5|23,1|",
+      "commands": 1,
+      "error": "terminal extension: command 1: the next value is missing",
+      "name": "a count larger than the line"
+    },
+    {
+      "body": "0,0,1|4,0|",
+      "commands": 1,
+      "error": "terminal extension: command 1: the numbers continue after the last value",
+      "name": "numbers after the batch"
+    },
+    {
+      "body": "0,0,1|4|x",
+      "commands": 1,
+      "error": "terminal extension: command 1: the strings continue after the last string",
+      "name": "strings after the batch"
+    },
+    {
+      "body": "0,0,2|22,1,20,1,5,1,2,0,4,0.5,0,65536,0,255|",
+      "commands": 1,
+      "error": "terminal extension: command 1 (spans): spans[0].u is 0.5, not an integer",
+      "name": "a fraction"
+    },
+    {
+      "body": "0,0,1|18,1,3,0,0,8,8,0,0,8,8,256|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (blit): shade is 256, outside 0 to 255",
+      "name": "a value outside its type"
+    },
+    {
+      "body": "0,0,1|8,2|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (dock): side is 2, not a member of `DockSide`",
+      "name": "a member outside its enumeration"
+    },
+    {
+      "body": "0,0,1|22,[1]|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (show): canvas is \"[1]\", not a number",
+      "name": "a bracket"
+    },
+    {
+      "body": "0,0,1|6,1, 2|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (move): y is \" 2\", not a number",
+      "name": "a space"
+    },
+    {
+      "body": "0,0,1|22,null|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (show): canvas is \"null\", not a number",
+      "name": "a word in place of a number"
+    },
+    {
+      "body": "0,0,1|20,1,5,1,2,0,4,0,0,65536,0|",
+      "commands": 0,
+      "error": "terminal extension: command 0 (spans): spans[0].shade is missing",
+      "name": "a span without its shade"
+    },
+    {
+      "body": "0,0,1|7,10|Doom",
+      "commands": 0,
+      "error": "terminal extension: command 0 (title): text is 10 characters long, past the end of the strings",
+      "name": "a string past the strings"
+    },
+    {
+      "body": "0,0,1|14,1,3|䀀",
+      "commands": 0,
+      "error": "terminal extension: command 0 (frame): pixels is 3 characters long, past the end of the strings",
+      "name": "pixels past the strings"
+    },
+    {
+      "body": "0,0,1|14,1,1|A",
+      "commands": 0,
+      "error": "terminal extension: command 0 (frame): pixels has a character outside the termbase units",
+      "name": "pixels outside the units"
+    },
+    {
+      "body": "0,1,2,6||",
+      "commands": 1,
+      "error": "terminal extension: command 1: the compressed batch isn't valid binary data: no variant 99 of `Command`",
+      "name": "a failing command in a compressed batch",
+      "packed": [
+        99,
+        18,
+        99,
+        76,
+        6,
         0
       ]
     },
     {
-      "commands": 1,
-      "error": "the line isn't valid termbase text: unexpected end of input",
-      "name": "a count larger than the line",
-      "units": [
-        0,
-        5,
-        23,
-        1
+      "body": "0,1,1,4||",
+      "commands": 0,
+      "error": "terminal extension: command 0: the compressed batch isn't valid DEFLATE data",
+      "name": "corrupt DEFLATE data",
+      "packed": [
+        255,
+        255,
+        255,
+        255
       ]
     },
     {
-      "commands": 1,
-      "error": "the line isn't valid termbase text: trailing input",
-      "name": "text after the batch",
-      "units": [
-        0,
-        1,
-        4,
+      "body": "0,1,1,9||",
+      "commands": 0,
+      "error": "terminal extension: command 0: the line isn't valid termbase text: unexpected end of input",
+      "name": "a byte count longer than the units",
+      "packed": [
+        99,
+        18,
+        99,
+        76,
+        6,
         0
       ]
     },
     {
+      "body": "0,1,1,6|1|",
       "commands": 0,
-      "error": "the line isn't valid termbase text: unexpected end of input",
-      "name": "no units at all",
-      "units": []
+      "error": "terminal extension: command 0: a compressed batch has no numbers after its header",
+      "name": "numbers in a compressed batch",
+      "packed": [
+        99,
+        18,
+        99,
+        76,
+        6,
+        0
+      ]
     },
     {
+      "body": "0,1,3,6||",
       "commands": 0,
-      "error": "the line isn't valid termbase text: an invalid character",
-      "name": "a character below the alphabet",
-      "text": "A"
+      "error": "terminal extension: command 0: the header names 3 commands; the compressed batch has 2",
+      "name": "a compressed batch of another count than its header",
+      "packed": [
+        99,
+        18,
+        99,
+        76,
+        6,
+        0
+      ]
+    },
+    {
+      "body": "0,1,1||",
+      "commands": 0,
+      "error": "terminal extension: command 0: a header with compression 1 has 4 numbers",
+      "name": "a compressed header without the byte count"
+    },
+    {
+      "body": "0,0,1,4|22,1|",
+      "commands": 0,
+      "error": "terminal extension: command 0: a header with compression 0 has 3 numbers",
+      "name": "an uncompressed header with a byte count"
+    }
+  ],
+  "keys": [
+    {
+      "code": 0,
+      "text": "Enter"
+    },
+    {
+      "code": 1,
+      "text": "Backspace"
+    },
+    {
+      "code": 2,
+      "text": "Tab"
+    },
+    {
+      "code": 3,
+      "text": "Escape"
+    },
+    {
+      "code": 4,
+      "text": "Delete"
+    },
+    {
+      "code": 5,
+      "text": "UpArrow"
+    },
+    {
+      "code": 6,
+      "text": "DownArrow"
+    },
+    {
+      "code": 7,
+      "text": "RightArrow"
+    },
+    {
+      "code": 8,
+      "text": "LeftArrow"
+    },
+    {
+      "code": 9,
+      "text": "Insert"
+    },
+    {
+      "code": 10,
+      "text": "Home"
+    },
+    {
+      "code": 11,
+      "text": "End"
+    },
+    {
+      "code": 12,
+      "text": "PageUp"
+    },
+    {
+      "code": 13,
+      "text": "PageDown"
+    },
+    {
+      "code": 14,
+      "text": "F1"
+    },
+    {
+      "code": 15,
+      "text": "F2"
+    },
+    {
+      "code": 16,
+      "text": "F3"
+    },
+    {
+      "code": 17,
+      "text": "F4"
+    },
+    {
+      "code": 18,
+      "text": "F5"
+    },
+    {
+      "code": 19,
+      "text": "F6"
+    },
+    {
+      "code": 20,
+      "text": "F7"
+    },
+    {
+      "code": 21,
+      "text": "F8"
+    },
+    {
+      "code": 22,
+      "text": "F9"
+    },
+    {
+      "code": 23,
+      "text": "F10"
+    },
+    {
+      "code": 24,
+      "text": "F11"
+    },
+    {
+      "code": 25,
+      "text": "F12"
+    },
+    {
+      "code": 26,
+      "text": "F13"
+    },
+    {
+      "code": 27,
+      "text": "F14"
+    },
+    {
+      "code": 28,
+      "text": "F15"
+    },
+    {
+      "code": 32,
+      "text": " "
+    },
+    {
+      "code": 97,
+      "text": "a"
+    },
+    {
+      "code": 90,
+      "text": "Z"
+    },
+    {
+      "code": 55,
+      "text": "7"
+    },
+    {
+      "code": 233,
+      "text": "é"
+    },
+    {
+      "code": 126,
+      "text": "~"
     }
   ],
   "not_lines": [
@@ -482,16 +1106,7 @@
   ],
   "responses": [
     {
-      "line": "\u001b]gb;䀀䀀䀁䀁\u0007",
-      "response": {
-        "Version": {
-          "request": 1,
-          "version": 1
-        }
-      }
-    },
-    {
-      "line": "\u001b]gb;䀀䀁耀䀁䜁䏡\u0007",
+      "line": "\u001b]gb;0,0,1|0,16384,1793,993|\u0007",
       "response": {
         "Size": {
           "height": 993,
@@ -499,6 +1114,243 @@
           "width": 1793
         }
       }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|1,1,4294967295,1200,800,1200,400,1,2,97,5,3,120,97,4294966800,121,32,4294967000,122,0,4294967295,1,2,5,18,6,20,0,2,7,0,412,1,18,8,1,40,0,0,2,1048576|\u0007",
+      "response": {
+        "Snapshot": {
+          "dock": "Bottom",
+          "failures": {
+            "failures": [
+              {
+                "id": 5,
+                "kind": 18
+              },
+              {
+                "id": 6,
+                "kind": 20
+              }
+            ],
+            "isTruncated": false
+          },
+          "height": 800,
+          "keyDown": [
+            97,
+            5
+          ],
+          "keyHistory": {
+            "isTruncated": true,
+            "presses": [
+              {
+                "id": 120,
+                "key": 97,
+                "time": 4294966800
+              },
+              {
+                "id": 121,
+                "key": 32,
+                "time": 4294967000
+              },
+              {
+                "id": 122,
+                "key": 0,
+                "time": 4294967295
+              }
+            ]
+          },
+          "memory": 1048576,
+          "textHeight": 400,
+          "textWidth": 1200,
+          "time": 4294967295,
+          "transactions": {
+            "isTruncated": false,
+            "results": [
+              {
+                "failures": [
+                  {
+                    "kind": 18
+                  }
+                ],
+                "received": 412,
+                "status": "Applied",
+                "transaction": 7
+              },
+              {
+                "failures": [],
+                "received": 40,
+                "status": "Incomplete",
+                "transaction": 8
+              }
+            ]
+          },
+          "truncationCount": 2,
+          "version": 1,
+          "width": 1200
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|2,9,2,3,0|\u0007",
+      "response": {
+        "Transaction": {
+          "result": {
+            "failures": [],
+            "received": 3,
+            "status": "OverLimit",
+            "transaction": 9
+          }
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|2,10,3,0,0|\u0007",
+      "response": {
+        "Transaction": {
+          "result": {
+            "failures": [],
+            "received": 0,
+            "status": "Abandoned",
+            "transaction": 10
+          }
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|3,37|the prompt's line has no request | 😀\u0007",
+      "response": {
+        "Error": {
+          "message": "the prompt's line has no request | 😀"
+        }
+      }
+    }
+  ],
+  "unknown_keys": [
+    "LeftShift",
+    "",
+    "ab",
+    "\u0007",
+    "",
+    "😀"
+  ],
+  "valid_lines": [
+    {
+      "body": "0,0,1|18,1,3,-4,8,32,32,0,0,16,16,200|",
+      "commands": [
+        {
+          "Blit": {
+            "canvas": 1,
+            "image": 3,
+            "shade": 200,
+            "source": {
+              "height": 16,
+              "width": 16,
+              "x": 0,
+              "y": 0
+            },
+            "target": {
+              "height": 32,
+              "width": 32,
+              "x": -4,
+              "y": 8
+            }
+          }
+        }
+      ],
+      "name": "a blit with negative coordinates"
+    },
+    {
+      "body": "0,0,2|20,1,3,2,0,0,319,1310720,-655360,65536,-2048,0,1,0,319,1350720,-685360,65236,-2148,1,7,5|Hello",
+      "commands": [
+        {
+          "SpanBatch": {
+            "canvas": 1,
+            "image": 3,
+            "spans": [
+              {
+                "du": 65536,
+                "dv": -2048,
+                "shade": 0,
+                "u": 1310720,
+                "v": -655360,
+                "x1": 0,
+                "x2": 319,
+                "y": 0
+              },
+              {
+                "du": 65236,
+                "dv": -2148,
+                "shade": 1,
+                "u": 1350720,
+                "v": -685360,
+                "x1": 0,
+                "x2": 319,
+                "y": 1
+              }
+            ]
+          }
+        },
+        {
+          "Title": {
+            "text": "Hello"
+          }
+        }
+      ],
+      "name": "a span batch with two spans and a title"
+    },
+    {
+      "body": "0,0,3|6,-2147483648,2147483647,12,2,4294967295,0,21,1,0|",
+      "commands": [
+        {
+          "Move": {
+            "x": -2147483648,
+            "y": 2147483647
+          }
+        },
+        {
+          "Palette": {
+            "colors": [
+              4294967295,
+              0
+            ]
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 1,
+            "lines": []
+          }
+        }
+      ],
+      "name": "negative and large values and an empty list"
+    },
+    {
+      "body": "0,0,2|7,5,4|a|b,c",
+      "commands": [
+        {
+          "Title": {
+            "text": "a|b,c"
+          }
+        },
+        {
+          "Maximize": {}
+        }
+      ],
+      "name": "strings that contain the separators"
+    },
+    {
+      "body": "0,0,1|14,1,3|䀁耀䀁",
+      "commands": [
+        {
+          "Frame": {
+            "canvas": 1,
+            "pixels": [
+              1,
+              16384
+            ]
+          }
+        }
+      ],
+      "name": "pixels above one unit"
     }
   ]
 }

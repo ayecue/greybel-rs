@@ -1,9 +1,13 @@
 #![allow(dead_code)]
 
+pub mod asset_deploy;
+pub mod deploy_fixture;
 pub mod editor;
 pub mod game;
 pub mod host;
+pub mod library;
 pub mod runtime;
+pub mod window_image;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -12,7 +16,7 @@ use std::pin::{Pin, pin};
 use std::rc::Rc;
 use std::task::Poll;
 
-use duplex_core::{Channel, ChannelOptions, Exchange, Message};
+use duplex_core::{Channel, ChannelOptions, Driver, Exchange, Message};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
 use editor::{
@@ -21,11 +25,11 @@ use editor::{
 };
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io_web::protocol::Page;
-use greybel_runtime::{EditorHost, Runtime};
+use greybel_runtime::{EditorHost, Runtime, WorldFactory};
 use greybel_test_support::editor::files::FileEditor;
 use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::game::headless::RUN_TIME;
-use greybel_test_support::world::local::LocalWorldFactory;
+use greybel_test_support::world::local::{LocalWorldFactory, SharedLocalWorldFactory};
 
 type ResponseHandle<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
@@ -57,7 +61,7 @@ pub struct Harness {
     pub breakpoint_resolutions: Rc<RefCell<Vec<BreakpointResolution<'static>>>>,
     pub terminal: Rc<TerminalRecorder>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
-    _page: Channel<Page, Memory>,
+    page: Channel<Page, Memory>,
     _documents: Channel<DocumentsEditor, Memory>,
 }
 
@@ -66,18 +70,45 @@ impl Harness {
         Self::with_runtime(files, |runtime| runtime)
     }
 
+    /// `binary_files` are files that aren't text, such as images, by URI.
+    pub fn with_binary_files(files: &[(&str, &str)], binary_files: &[(&str, Vec<u8>)]) -> Self {
+        Self::with_runtime_and_binary_files(files, binary_files, |runtime| runtime)
+    }
+
     pub fn with_runtime(
         files: &[(&str, &str)],
         configure: impl FnOnce(Runtime<EditorHost<Memory>>) -> Runtime<EditorHost<Memory>>,
     ) -> Self {
+        Self::with_runtime_and_binary_files(files, &[], configure)
+    }
+
+    /// Every launch runs in the same simulated world.
+    pub fn with_shared_world(files: &[(&str, &str)]) -> Self {
+        Self::with_factory(
+            files,
+            &[],
+            Rc::new(SharedLocalWorldFactory::default()),
+            |runtime| runtime,
+        )
+    }
+
+    fn with_runtime_and_binary_files(
+        files: &[(&str, &str)],
+        binary_files: &[(&str, Vec<u8>)],
+        configure: impl FnOnce(Runtime<EditorHost<Memory>>) -> Runtime<EditorHost<Memory>>,
+    ) -> Self {
+        Self::with_factory(files, binary_files, Rc::new(LocalWorldFactory), configure)
+    }
+
+    fn with_factory(
+        files: &[(&str, &str)],
+        binary_files: &[(&str, Vec<u8>)],
+        factory: Rc<dyn WorldFactory<<Memory as Driver>::Scheduler>>,
+        configure: impl FnOnce(Runtime<EditorHost<Memory>>) -> Runtime<EditorHost<Memory>>,
+    ) -> Self {
         let (editor_transport, runtime_transport, queue) = Memory::create_transports();
-        let serve = Box::pin(
-            configure(Runtime::with_world_factory(
-                &runtime_transport,
-                Rc::new(LocalWorldFactory),
-            ))
-            .serve(),
-        );
+        let serve =
+            Box::pin(configure(Runtime::with_world_factory(&runtime_transport, factory)).serve());
         let editor = Channel::new(&editor_transport, ChannelOptions::default());
         let page = Channel::new(&editor_transport, ChannelOptions::default());
         let documents = Channel::new(&editor_transport, ChannelOptions::default());
@@ -100,7 +131,7 @@ impl Harness {
 
         let recorder = TerminalRecorder::serve(&page);
 
-        FileEditor::serve(&documents, files);
+        FileEditor::serve_with_binary_files(&documents, files, binary_files);
 
         let mut harness = Self {
             queue,
@@ -113,7 +144,7 @@ impl Harness {
             breakpoint_resolutions,
             terminal: recorder,
             serve,
-            _page: page,
+            page,
             _documents: documents,
         };
 
@@ -274,7 +305,7 @@ impl Harness {
     }
 
     pub fn page(&self) -> Channel<Page, Memory> {
-        self._page.clone()
+        self.page.clone()
     }
 
     pub fn launch(
@@ -357,6 +388,7 @@ impl Harness {
                 assets: None,
                 terminal_size: None,
                 features: None,
+                pack: None,
             })
             .expect("the launch is sent")
     }
@@ -492,6 +524,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         assets: None,
         terminal_size: None,
         features: None,
+        pack: None,
     }
 }
 

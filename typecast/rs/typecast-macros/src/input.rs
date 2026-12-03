@@ -3,10 +3,11 @@ use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, LitInt, Token};
 use typecast_binary_layout::BinaryLayout;
-use typecast_binary_layout_rs::{BinaryCodec, BinaryLayoutCodec, BinaryTypeMapper};
+use typecast_binary_layout_rs::{BinaryCodec, BinaryTypeMapper};
 use typecast_binary_rs::Binary;
 use typecast_json_rs::JsonCodec;
-use typecast_termbase_rs::Termbase;
+use typecast_termbase_layout::TermbaseLayout;
+use typecast_termbase_rs::TermbaseCodec;
 use typedef_rs::{
     DefinitionFolder, ImportModuleTable, RustCodec, RustDeclarationBuilder, RustTypeMapper,
     RustValidation,
@@ -82,46 +83,37 @@ impl SchemaInput {
             .verify(&version.definition, Span::call_site())?;
 
         let file_dependencies = folder.generate_file_dependencies();
-        let code = if self.codecs.binary || self.codecs.termbase {
-            let plan_layout = |codec: &dyn BinaryLayoutCodec| {
-                BinaryLayout::with_flag_width(
-                    &version.definition,
-                    &version.additions,
-                    version.encoding_revision,
-                    codec.flag_width(),
-                )
+        let schema = &version.definition;
+        let requirements = RequirementTable::new(schema);
+        let rust = RustTypeMapper::new(schema, None).with_imports(&self.imports);
+        let validation = RustValidation::new(schema, &requirements);
+        let binary_layout = self.codecs.binary.then(|| {
+            BinaryLayout::at_revision(schema, &version.additions, version.encoding_revision)
                 .expect("the history's encoding revision is supported")
-            };
-            let binary_layout = plan_layout(&Binary);
-            let termbase_layout = plan_layout(&Termbase);
-            let types =
-                BinaryTypeMapper::new(&Binary, &binary_layout, None).with_imports(&self.imports);
-            let termbase_types = BinaryTypeMapper::new(&Termbase, &termbase_layout, None)
-                .with_imports(&self.imports);
-            let binary = BinaryCodec::new(&types);
-            let termbase = if self.codecs.binary {
-                BinaryCodec::new(&termbase_types).without_reference_types()
-            } else {
-                BinaryCodec::new(&termbase_types)
-            };
-            let terminal_codecs = [
-                self.codecs.binary.then_some(&binary as &dyn RustCodec),
-                self.codecs.termbase.then_some(&termbase as &dyn RustCodec),
-            ];
-
-            self.generate(
-                types.rust(),
-                types.validation(),
-                &version.additions,
-                terminal_codecs.into_iter().flatten(),
-            )
-        } else {
-            let requirements = RequirementTable::new(&version.definition);
-            let rust = RustTypeMapper::new(&version.definition, None).with_imports(&self.imports);
-            let validation = RustValidation::new(&version.definition, &requirements);
-
-            self.generate(&rust, &validation, &version.additions, std::iter::empty())
-        };
+        });
+        let binary_types = binary_layout
+            .as_ref()
+            .map(|layout| BinaryTypeMapper::new(&Binary, layout, None).with_imports(&self.imports));
+        let binary = binary_types.as_ref().map(BinaryCodec::new);
+        let termbase_layout = self
+            .codecs
+            .termbase
+            .then(|| TermbaseLayout::new(schema, &version.additions))
+            .transpose()
+            .map_err(|error| syn::Error::new(Span::call_site(), error))?;
+        let termbase = termbase_layout
+            .as_ref()
+            .map(|layout| TermbaseCodec::new(layout, &rust));
+        let terminal_codecs = [
+            binary.as_ref().map(|codec| codec as &dyn RustCodec),
+            termbase.as_ref().map(|codec| codec as &dyn RustCodec),
+        ];
+        let code = self.generate(
+            &rust,
+            &validation,
+            &version.additions,
+            terminal_codecs.into_iter().flatten(),
+        );
 
         Ok(quote! {
             #file_dependencies

@@ -1,10 +1,12 @@
 mod output;
 
+use std::fmt::Write as _;
 use std::path::Path;
 use std::rc::Rc;
 
 use greybel_builder::SourceMapIndex;
 use greybel_builder::protocol::BuildFailure;
+use greybel_documents_fs_provider::FsProvider;
 use output::{BuildOutput, WriteError};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -25,6 +27,8 @@ enum BuildError {
     Build { failure: BuildFailure },
     #[error("{0}")]
     Write(#[from] WriteError),
+    #[error("{0}")]
+    ModuleWrite(String),
 }
 
 into_tool_contents!(BuildError);
@@ -68,7 +72,7 @@ pub struct BuildRequest {
 #[tool_router(router = build_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Builds a GreyScript file, or a project's entries, and their imports for Grey Hack with the project's `greybel.json` settings and optional installer scripts. `split` overrides `build.split`, including for a single file without `greybel.json`. Copies the project's `build.assets` data files unchanged next to the build and lists them. Writes files to an output folder or returns their code, with each output file's Grey Hack character count against the 160,000-character file limit and warnings for files over it."
+        description = "Builds a GreyScript file, or a project's entries, and their imports for Grey Hack with the project's `greybel.json` settings and optional installer scripts. `split` overrides `build.split`, including for a single file without `greybel.json`. Copies the project's `build.assets` data files unchanged next to the build and lists them, with the upload files of `build.pack`, whose modules it rewrites in the project first (see the `pack` tool). Writes files to an output folder or returns their code, with each output file's Grey Hack character count against the 160,000-character file limit and warnings for files over it."
     )]
     async fn build(
         &self,
@@ -128,13 +132,27 @@ impl Server {
             is_file_list_complete: params.list_files,
         };
 
+        let mut module_notes = String::new();
+
+        for file in result.generated.as_deref().unwrap_or_default() {
+            let path = FsProvider::path(&project.folder)
+                .unwrap_or_default()
+                .join(&file.path);
+
+            std::fs::write(&path, &file.code).map_err(|error| {
+                BuildError::ModuleWrite(format!("Can't write {}: {error}", path.display()))
+            })?;
+
+            let _ = writeln!(module_notes, "Rewrote the build.pack module {}.", file.path);
+        }
+
         let text = match params.output {
             Some(folder) => output.write_to(Path::new(&folder))?,
             None => output.present_without_folder(&project.folder)?,
         };
 
         Ok(format!(
-            "{}{}{}{}{text}",
+            "{module_notes}{}{}{}{}{text}",
             output.size_warnings(),
             output.destination_note(),
             output.asset_note(),

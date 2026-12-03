@@ -25,7 +25,7 @@ public class RequestPolicyTests
         var requests = GreyHack
             .Definition.Messages.SelectMany(messages => messages)
             .Where(message =>
-                message.Sender == ReadFileRpc.MessageType.Sender
+                message.Sender == HealthCheckRpc.MessageType.Sender
                 && Tag.Find(message.Tags, Converter.PluginMessageIdTag) != null
             )
             .Select(message => message.Name);
@@ -37,16 +37,10 @@ public class RequestPolicyTests
     [Fact]
     public void ShouldRefuseServerRequestsOutsideSinglePlayer()
     {
-        var file = new ReadFileRpc("/root/assets/.greybel-assets");
-
         Assert.Null(RequestPolicy.FindRefusalReason(Context, true, GameMode.SinglePlayer));
         Assert.Equal(
             RequestPolicy.MultiplayerReason,
             RequestPolicy.FindRefusalReason(Context, true, GameMode.Multiplayer)
-        );
-        Assert.Equal(
-            RequestPolicy.MultiplayerReason,
-            RequestPolicy.FindRefusalReason(file, true, GameMode.Multiplayer)
         );
         Assert.Equal(
             RequestPolicy.NoGameReason,
@@ -55,15 +49,18 @@ public class RequestPolicyTests
     }
 
     [Fact]
-    public void ShouldAllowBuildsInMultiplayerButNotWithoutAGame()
+    public void ShouldAllowDeploySessionsInMultiplayerButNotWithoutAGame()
     {
-        var build = new CreateBuildRpc("build-1", "/root", "/root/assets", false);
+        var session = new DeploySessionRpc("session-1", []);
+        var input = new DeployInputRpc("session-1", []);
 
-        Assert.Null(RequestPolicy.FindRefusalReason(build, true, GameMode.Multiplayer));
+        Assert.Null(RequestPolicy.FindRefusalReason(session, true, GameMode.Multiplayer));
+        Assert.Null(RequestPolicy.FindRefusalReason(input, true, GameMode.Multiplayer));
         Assert.Equal(
             RequestPolicy.NoGameReason,
-            RequestPolicy.FindRefusalReason(build, true, GameMode.None)
+            RequestPolicy.FindRefusalReason(session, true, GameMode.None)
         );
+        Assert.Equal("session-1", RequestPolicy.CreateRefusal(session, "reason").Key);
         Assert.Null(RequestPolicy.FindRefusalReason(new HealthCheckRpc(), true, GameMode.None));
     }
 

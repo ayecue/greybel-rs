@@ -36,7 +36,7 @@ namespace GreyHackMessageHook
 
         public const string UnknownRequestReason = "The message hook doesn't accept this request.";
 
-        private static readonly string[] KeyFields = { "context_id", "build_id", "path" };
+        private static readonly string[] KeyFields = { "context_id", "session_id" };
 
         private static readonly Dictionary<MessageType, RequestRequirement> Requirements =
             new Dictionary<MessageType, RequestRequirement>
@@ -48,14 +48,9 @@ namespace GreyHackMessageHook
                 [UserLoginServerRpc.MessageType] = RequestRequirement.PlayerClient,
                 [PrepareCommandServerRpc.MessageType] = RequestRequirement.PlayerClient,
                 [CloseProgramServerRpc.MessageType] = RequestRequirement.PlayerClient,
-                [CreateBuildRpc.MessageType] = RequestRequirement.PlayerClient,
-                [AddResourceToBuildRpc.MessageType] = RequestRequirement.PlayerClient,
-                [AddScriptToBuildRpc.MessageType] = RequestRequirement.PlayerClient,
-                [BuildStateServerRpc.MessageType] = RequestRequirement.PlayerClient,
-                [PerformBuildRpc.MessageType] = RequestRequirement.PlayerClient,
-                [DisposeBuildRpc.MessageType] = RequestRequirement.PlayerClient,
-                [ReadFileRpc.MessageType] = RequestRequirement.SinglePlayer,
-                [DeleteFileRpc.MessageType] = RequestRequirement.SinglePlayer,
+                [DeploySessionRpc.MessageType] = RequestRequirement.PlayerClient,
+                [DeployInputRpc.MessageType] = RequestRequirement.PlayerClient,
+                [DisposeDeploySessionRpc.MessageType] = RequestRequirement.PlayerClient,
                 [CaptureTerminalRpc.MessageType] = RequestRequirement.SinglePlayer,
                 [TerminalFrameConfigRpc.MessageType] = RequestRequirement.SinglePlayer,
                 [CreateContextRpc.MessageType] = RequestRequirement.SinglePlayer,

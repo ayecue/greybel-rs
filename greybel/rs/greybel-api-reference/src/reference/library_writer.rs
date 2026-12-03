@@ -2,7 +2,7 @@ use greybel_type_analyzer::{FunctionDoc, PropertyDoc, TypeDefinition, TypeDefini
 
 use super::section_writer::SectionWriter;
 use crate::code_highlighter::CodeHighlighter;
-use crate::library::{LibraryFunction, LibraryModule, LibraryPage};
+use crate::library::{LibraryClass, LibraryField, LibraryFunction, LibraryModule, LibraryPage};
 use crate::protocol::{Argument, Block, Member, MemberKind, Section, TypeText};
 
 pub(super) struct LibraryWriter<'a> {
@@ -27,6 +27,7 @@ impl<'a> LibraryWriter<'a> {
             .map(|page| match page {
                 LibraryPage::Module(module) => self.write_module(module),
                 LibraryPage::Type { definition, .. } => self.write_type(definition),
+                LibraryPage::ModuleClass { class, .. } => self.write_class(class),
                 LibraryPage::Class { signature, .. } => self.sections.write_section(signature),
             })
             .collect()
@@ -50,21 +51,87 @@ impl<'a> LibraryWriter<'a> {
                     }
                 })
                 .unwrap_or_default(),
-            members: module
-                .functions
-                .iter()
-                .map(|function| self.write_function(function))
-                .collect(),
+            members: Self::sort_members(
+                module
+                    .functions
+                    .iter()
+                    .map(|function| self.write_function(function))
+                    .chain(module.values.iter().map(|value| self.write_field(value)))
+                    .collect(),
+            ),
             alias: None,
             binding: module.binding.clone(),
             exports: module.exports.clone(),
         }
     }
 
+    /// Fields and methods by name, `create` first; members called on the class have the tag `static`.
+    fn write_class(&self, class: &LibraryClass) -> Section {
+        Section {
+            name: class.name.clone(),
+            extends: None,
+            description: self.parse_blocks(class.description.as_deref()),
+            example: if class.examples.is_empty() {
+                Vec::new()
+            } else {
+                self.highlighter.highlight_code(&class.examples.join("\n"))
+            },
+            members: class
+                .methods
+                .iter()
+                .take(1)
+                .map(|function| self.write_function(function))
+                .chain(Self::sort_members(
+                    class
+                        .fields
+                        .iter()
+                        .map(|field| self.write_field(field))
+                        .chain(
+                            class
+                                .methods
+                                .iter()
+                                .skip(1)
+                                .map(|function| self.write_function(function)),
+                        )
+                        .collect(),
+                ))
+                .collect(),
+            alias: None,
+            binding: None,
+            exports: Vec::new(),
+        }
+    }
+
+    fn sort_members(mut members: Vec<Member>) -> Vec<Member> {
+        members.sort_by(|a, b| a.name.cmp(&b.name));
+
+        members
+    }
+
+    fn write_field(&self, field: &LibraryField) -> Member {
+        Member {
+            name: field.name.clone(),
+            tags: Self::write_tags(field.is_static),
+            kind: MemberKind::Value {
+                r#type: TypeText::join_union(&field.types),
+            },
+            description: self.parse_blocks(field.description.as_deref()),
+            example: Vec::new(),
+        }
+    }
+
+    fn write_tags(is_static: bool) -> Vec<String> {
+        if is_static {
+            vec![LibraryClass::STATIC_TAG.to_owned()]
+        } else {
+            Vec::new()
+        }
+    }
+
     fn write_function(&self, function: &LibraryFunction) -> Member {
         Member {
             name: function.name.clone(),
-            tags: Vec::new(),
+            tags: Self::write_tags(function.is_static),
             kind: MemberKind::Function {
                 arguments: function.arguments.clone(),
                 returns: function.returns.clone(),

@@ -10,7 +10,5 @@
 
   <ItemGroup>
     <ProjectReference Include="$(TypecastDotnet)typecast-binary/src/TypecastBinary.csproj" />
-    <ProjectReference Include="$(TypecastDotnet)typecast-core/src/TypecastCore.csproj" />
-    <ProjectReference Include="$(TypedefDotnet)typedef-core/src/TypedefCore.csproj" />
   </ItemGroup>
 </Project>

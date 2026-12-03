@@ -3,7 +3,8 @@ use crate::protocol::{MemberPath, Search, SearchResult};
 
 impl SearchResult {
     /// Adds the libraries tab's matches. A module's functions also match as members of its binding, so `gfx.blit`
-    /// finds `greybel:canvas`'s `blit`.
+    /// finds `greybel:canvas`'s `blit`, and a class's members as members of the binding's class, such as
+    /// `gfx.Canvas.create`.
     pub(crate) fn add_library(&mut self, pages: &[LibraryPage<'_>], search: &Search<'_>) {
         let query = search.query.to_lowercase();
 
@@ -32,10 +33,16 @@ impl SearchResult {
 
                     names
                 }
-                LibraryPage::Module(_) | LibraryPage::Type { .. } => page.member_names(),
+                LibraryPage::Module(_)
+                | LibraryPage::Type { .. }
+                | LibraryPage::ModuleClass { .. } => page.member_names(),
             };
             let binding = match page {
-                LibraryPage::Module(module) => module.binding.as_deref(),
+                LibraryPage::Module(module) => module.binding.clone(),
+                LibraryPage::ModuleClass { module, class } => module
+                    .binding
+                    .as_ref()
+                    .map(|binding| format!("{binding}.{}", class.name)),
                 LibraryPage::Type { .. } | LibraryPage::Class { .. } => None,
             };
 
@@ -47,7 +54,7 @@ impl SearchResult {
                 let matches =
                     |owner: &str| format!("{owner}.{name}").to_lowercase().contains(&query);
 
-                if matches(owner) || binding.is_some_and(matches) {
+                if matches(owner) || binding.as_deref().is_some_and(matches) {
                     self.members.push(MemberPath {
                         owner: owner.to_owned(),
                         name,

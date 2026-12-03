@@ -1,5 +1,6 @@
 use gen_lsp_types as lsp;
 use greybel_documents::Uri;
+use greybel_library::Library;
 
 use crate::server::Server;
 use crate::to_lsp::ToLsp;
@@ -14,16 +15,17 @@ impl Server {
             let Some(document) = self.documents.get(&uri) else {
                 continue;
             };
-            let diagnostics: Vec<lsp::Diagnostic> = if self.settings.features.diagnostics {
-                self.settings_for(&uri)
-                    .diagnostic_options()
-                    .apply(self.analyzer().all_diagnostics(&uri))
-                    .iter()
-                    .map(ToLsp::to_lsp)
-                    .collect()
-            } else {
-                Vec::new()
-            };
+            let diagnostics: Vec<lsp::Diagnostic> =
+                if self.settings.features.diagnostics && !Library::is_module(&uri) {
+                    self.settings_for(&uri)
+                        .diagnostic_options()
+                        .apply(self.analyzer().all_diagnostics(&uri))
+                        .iter()
+                        .map(ToLsp::to_lsp)
+                        .collect()
+                } else {
+                    Vec::new()
+                };
 
             if self.published_diagnostics.get(&uri) == Some(&diagnostics) {
                 continue;

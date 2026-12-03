@@ -1,6 +1,8 @@
+mod deploy;
 #[cfg(feature = "game-tests")]
 mod game;
 mod host;
+mod library;
 #[cfg(feature = "game")]
 mod message_hook;
 mod runtime;

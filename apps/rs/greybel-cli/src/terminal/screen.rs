@@ -93,6 +93,17 @@ impl Screen for RichTextScreen {
                 has_replace: batch.iter().any(
                     |output| matches!(output, Output::Print { options, .. } if options.replace),
                 ),
+                replace_count: batch
+                    .iter()
+                    .filter(
+                        |output| matches!(output, Output::Print { options, .. } if options.replace),
+                    )
+                    .count(),
+                show_count: if has_commands {
+                    TextScreen::count_shows(batch)
+                } else {
+                    0
+                },
                 work_time: None,
                 image: None,
                 canvas_scene: screen.canvas_layer().scene(),

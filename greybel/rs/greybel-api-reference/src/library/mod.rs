@@ -1,8 +1,10 @@
+mod class;
 mod function;
 mod page;
 
 use std::fmt::Write as _;
 
+pub(crate) use class::{LibraryClass, LibraryField};
 pub(crate) use function::LibraryFunction;
 use greybel_documents::{SourceFile, Workspace};
 use greybel_documents_memory_provider::MemoryProvider;
@@ -21,7 +23,10 @@ pub(crate) struct LibraryModule {
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
     pub(crate) functions: Vec<LibraryFunction>,
-    /// The exported value's type when it has no functions of its own, such as `admin | null`.
+    /// The exported values that aren't functions, such as the class `Canvas` or the enum `DockSide`.
+    pub(crate) values: Vec<LibraryField>,
+    pub(crate) classes: Vec<LibraryClass>,
+    /// The exported value's type when it has no functions or values of its own, such as `admin | null`.
     pub(crate) exports: Vec<TypeText>,
     pub(crate) types: Vec<TypeDefinition>,
 }
@@ -106,16 +111,45 @@ impl ModuleReader<'_> {
         let document = self.analysis.document(file)?;
         let exports = self.analysis.global_type(import_name)?;
         let mut query = Query::new(self.analysis);
-        let mut functions: Vec<LibraryFunction> = query
-            .members(exports)
-            .into_iter()
-            .filter(|member| !member.from_api)
-            .filter_map(|member| LibraryFunction::read(&query, &member.name, member.ty))
-            .collect();
+        let db = self.workspace.db();
+        let parse = file.parse(db);
+        let mut functions = Vec::new();
+        let mut values = Vec::new();
+        let mut classes = Vec::new();
+
+        for member in query.members(exports) {
+            if member.from_api {
+                continue;
+            }
+
+            if let Some(function) = LibraryFunction::read(&query, &member.name, member.ty) {
+                functions.push(function);
+            } else if let Some(class) = parse
+                .ast()
+                .and_then(|ast| LibraryClass::read(&mut query, ast, &member.name, member.ty))
+            {
+                values.push(LibraryField {
+                    types: vec![TypeText::from_name(&class.name)],
+                    name: member.name,
+                    description: None,
+                    is_static: false,
+                });
+                classes.push(class);
+            } else {
+                values.push(LibraryField {
+                    types: LibraryFunction::describe(&query, member.ty),
+                    name: member.name,
+                    description: None,
+                    is_static: false,
+                });
+            }
+        }
 
         functions.sort_by(|a, b| a.name.cmp(&b.name));
+        values.sort_by(|a, b| a.name.cmp(&b.name));
+        classes.sort_by(|a, b| a.name.cmp(&b.name));
 
-        let exported_types = if functions.is_empty() {
+        let exported_types = if functions.is_empty() && values.is_empty() {
             Self::describe_exports(&query, exports)
         } else {
             Vec::new()
@@ -139,6 +173,8 @@ impl ModuleReader<'_> {
                 .cloned()
                 .collect(),
             functions,
+            values,
+            classes,
             name: target,
         })
     }

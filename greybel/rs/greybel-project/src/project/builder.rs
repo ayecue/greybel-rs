@@ -1,6 +1,6 @@
 use greybel_builder::protocol::{
-    AssetSettings, AutoCompile, Build, MultilineStringStyle as BuiltStyle, SplitSettings,
-    TranspileMode, TranspileSettings,
+    AssetSettings, AutoCompile, Build, MultilineStringStyle as BuiltStyle, PackEntry, PackSettings,
+    SplitSettings, TranspileMode, TranspileSettings,
 };
 use greybel_documents::Uri;
 
@@ -72,7 +72,41 @@ impl Project {
                     files: build.assets.files.clone(),
                     exclude: build.assets.exclude.clone(),
                     ingame_folder,
+                    bundle_module: build
+                        .assets
+                        .bundle
+                        .as_ref()
+                        .map(|bundle| bundle.module.clone()),
                 }),
+            pack: self.pack_settings(),
         }
+    }
+
+    /// `None` without `build.pack` entries.
+    #[must_use]
+    pub fn pack_settings(&self) -> Option<PackSettings> {
+        let build = &self.manifest.build;
+
+        if build.pack.is_empty() {
+            return None;
+        }
+
+        Some(PackSettings {
+            ingame_folder: self.asset_ingame_folder()?,
+            entries: build
+                .pack
+                .iter()
+                .map(|entry| PackEntry {
+                    files: entry.files.clone(),
+                    palette: entry.palette.clone(),
+                    output: entry.output.clone(),
+                    module: entry.module.clone(),
+                    first_image: entry.first_image,
+                    light_tables: entry.light_tables.clone(),
+                    first_light_table: entry.first_light_table,
+                    level: entry.level,
+                })
+                .collect(),
+        })
     }
 }

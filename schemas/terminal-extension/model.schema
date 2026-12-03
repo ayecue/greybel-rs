@@ -1,3 +1,11 @@
+/// A list written in a line's strings, one termbase unit per item below 16,384, with its count of units in the line's
+/// numbers, so a pixel stays one character.
+const tag unit_list on field;
+
+/// A canvas or image command: a transaction collects it until its `Commit`. Other commands run at once, also inside a
+/// transaction, and its `Commit` doesn't count them.
+const tag drawing on variant;
+
 /// A rectangle in pixels of a canvas, an image or the terminal's text area.
 struct Area {
     x: i32,
@@ -6,12 +14,18 @@ struct Area {
     height: u32,
 }
 
-/// One vertical strip of a column batch: image column `source_x` stretched over `height` canvas pixels from `top`.
+/// One vertical strip of a column batch: `height` canvas pixels from `top` drawn from image column `source_x`, as
+/// Doom's `R_DrawColumn` does. `v` is the image row at `top` and `dv` its step per canvas pixel, both 16.16 fixed point
+/// (65536 is one image pixel); rows wrap at the image's height, as Doom's walls repeat. Pixels outside the canvas are
+/// skipped without changing the rows of the others. `v = 0` and `dv = image_height * 65536 / height` stretch the
+/// image column over the strip.
 struct Column {
     x: i32,
     top: i32,
     height: u32,
     source_x: u32,
+    v: i32,
+    dv: i32,
     shade: u8,
 }
 
@@ -37,10 +51,79 @@ struct Line {
     color: u16,
 }
 
+/// A command that failed; the terminal prints its failure line.
 struct Failure {
-    /// The command's name, such as `blit`.
-    kind: string,
-    message: string,
+    /// The command's variant index in `Command`, as its line carries it.
+    kind: u32,
+}
+
+/// A key press of the player: `key` is a key code as `Snapshot.key_down` has them, `time` the milliseconds on the
+/// terminal's clock when it was pressed.
+struct KeyPress {
+    /// Grows with every press in the terminal since `Hello`, from 1.
+    id: u32,
+    key: u16,
+    time: u32,
+}
+
+/// A command that failed, also inside a transaction.
+struct FailureEntry {
+    /// Grows with every failure in the terminal since `Hello`, from 1.
+    id: u32,
+    /// The command's variant index in `Command`, as its line carries it.
+    kind: u32,
+}
+
+/// The key presses of the second before a snapshot, oldest first, at most 64.
+struct KeyHistory {
+    presses: list<KeyPress>,
+    /// More presses happened in that second; the oldest are missing.
+    is_truncated: bool,
+}
+
+/// The failed commands of the second before a snapshot, oldest first, at most 16.
+struct FailureHistory {
+    failures: list<FailureEntry>,
+    is_truncated: bool,
+}
+
+/// The transactions that ended in the second before a snapshot, oldest first, at most 16.
+struct TransactionHistory {
+    results: list<TransactionResult>,
+    is_truncated: bool,
+}
+
+/// The keys Grey Hack's `poll_input` names, as a key code of a snapshot: the member's value.
+enum Key {
+    Enter,
+    Backspace,
+    Tab,
+    Escape,
+    Delete,
+    UpArrow,
+    DownArrow,
+    RightArrow,
+    LeftArrow,
+    Insert,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    F9,
+    F10,
+    F11,
+    F12,
+    F13,
+    F14,
+    F15,
 }
 
 enum DockSide {
@@ -48,14 +131,46 @@ enum DockSide {
     Bottom,
 }
 
-/// A command of Greybel's terminal extension. A program prints a batch of them as one line:
-/// `ESC ] gb ;`, the minor of this schema the batch is written with, the batch, then BEL, all in the termbase codec.
+/// A transaction that ended: applied, or discarded with the reason in `status`.
+struct TransactionResult {
+    transaction: u32,
+    status: TransactionStatus,
+    /// The transaction's commands that arrived before it ended.
+    received: u32,
+    /// The commands that failed while the transaction was applied.
+    failures: list<Failure>,
+}
+
+enum TransactionStatus {
+    /// Every command arrived and was executed.
+    Applied,
+    /// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
+    Incomplete,
+    /// The collected commands would have used more than 16,777,216 bytes with the canvas and image buffers.
+    OverLimit,
+    /// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
+    Abandoned,
+}
+
+/// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
+/// `|`, the numbers, `|`, the strings, then BEL. The header is the minor of this schema the batch is written with, the
+/// compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
+/// are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
+/// empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
+/// termbase unit.
+///
+/// A request (`Hello`, `Size`, `TextSize`, `Commit`) is a batch line in a `user_input` prompt, the request batch's
+/// last command: the terminal runs the batch without showing the prompt and sends the response as that
+/// `user_input`'s text. The prompt may wrap the line in markup, such as `<size=0>` before it, and show text after it,
+/// which a terminal without the extension shows instead.
 union Command {
-    /// Asks for the extension's version; the response is `Version`.
+    /// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
+    /// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
+    /// program was written for.
     Hello { request: u32, version: u32 },
-    /// Asks for the terminal window's size in UI pixels; the response is `Size`.
+    /// The terminal window's size in UI pixels, after a running window animation; the response is `Size`.
     Size { request: u32 },
-    /// Asks for the size of the text area below or above the canvas region; the response is `Size`.
+    /// The size of the text area below or above the canvas region; the response is `Size`.
     TextSize { request: u32 },
     /// Sets the terminal window's size in UI pixels.
     Resize { width: u32, height: u32 },
@@ -72,62 +187,84 @@ union Command {
     ReplaceLine { index: u32, text: string },
     /// While locked the terminal doesn't scroll to the newest line.
     ScrollLock { is_locked: bool },
-    /// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096.
-    Palette { colors: list<u32> },
+    /// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images and back buffers store indices,
+    /// so the next `Show` of each canvas shows its pixels in the new colors.
+    @drawing Palette { colors: list<u32> },
     /// Creates or replaces canvas `canvas` at `area`, each canvas pixel drawn as `scale` / 256 UI pixels square.
-    Canvas { canvas: u32, area: Area, scale: u32 },
+    @drawing Canvas { canvas: u32, area: Area, scale: u32 },
     /// Replaces every pixel of the canvas's back buffer, row by row, as palette indices.
-    Frame { canvas: u32, pixels: list<u16> },
+    @drawing Frame { canvas: u32, @unit_list pixels: list<u16> },
     /// Replaces the pixels of `area` of the canvas's back buffer, row by row, as palette indices.
-    Patch { canvas: u32, area: Area, pixels: list<u16> },
-    Fill { canvas: u32, area: Area, color: u16 },
+    @drawing Patch { canvas: u32, area: Area, @unit_list pixels: list<u16> },
+    @drawing Fill { canvas: u32, area: Area, color: u16 },
     /// Stores an image of `width` × `height` palette indices for blits, column batches and span batches.
-    Image { image: u32, width: u32, height: u32, pixels: list<u16> },
-    /// Draws image area `source` stretched over canvas area `target`, its colors multiplied by `shade` / 255.
-    Blit { canvas: u32, image: u32, target: Area, source: Area, shade: u8 },
-    ColumnBatch { canvas: u32, image: u32, columns: list<Column> },
-    SpanBatch { canvas: u32, image: u32, spans: list<Span> },
-    LineBatch { canvas: u32, lines: list<Line> },
+    @drawing Image { image: u32, width: u32, height: u32, @unit_list pixels: list<u16> },
+    /// Draws image area `source` stretched over canvas area `target`, shaded by `shade` as `Shading` describes.
+    @drawing Blit { canvas: u32, image: u32, target: Area, source: Area, shade: u8 },
+    @drawing ColumnBatch { canvas: u32, image: u32, columns: list<Column> },
+    @drawing SpanBatch { canvas: u32, image: u32, spans: list<Span> },
+    @drawing LineBatch { canvas: u32, lines: list<Line> },
     /// Shows the canvas's back buffer.
-    Present { canvas: u32 },
-    Destroy { canvas: u32 },
-    /// While active, key presses reach the program only through `Snapshot` responses (`greybel.patch`). Deactivating
-    /// it cancels a pending `State` and writes nothing to the program's input, so it is safe before `user_input`.
-    KeyCapture { is_active: bool },
-    /// Requests a `Snapshot` once anything changed since the last one, or right away when `request` is newer than the
-    /// last snapshot's. `acknowledgement` is the newest snapshot the program decoded; later snapshots omit the presses
-    /// and failures up to it. A snapshot requested after a window command reports the window's final layout.
-    State { request: u32, acknowledgement: u32 },
+    @drawing Show { canvas: u32 },
+    @drawing Destroy { canvas: u32 },
+    /// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
+    /// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
+    /// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
+    /// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
+    /// end.
+    Begin { transaction: u32 },
+    /// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
+    /// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
+    /// `Transaction`; every result is also in the snapshots' `transactions` for a second.
+    Commit { transaction: u32, command_count: u32 },
+    /// Stores light table `table`: `levels` rows of palette indices, each as long as the palette, the darkest first,
+    /// such as Doom's `COLORMAP` with its rows reversed. Row `l` maps palette index `i` to `entries[l * palette + i]`.
+    /// Its length is checked against the palette when a drawing uses it, so `Palette` and `LightTable` arrive in any
+    /// order.
+    @drawing LightTable { table: u32, levels: u32, @unit_list entries: list<u16> },
+    /// How the canvas's later `Blit`, `ColumnBatch` and `SpanBatch` apply their `shade` (0 to 255). With `table` 0, the
+    /// default, a pixel's color is multiplied by `shade` / 255. With a light table, `shade` picks row
+    /// `shade * levels / 256` (255 is the last row, full light) and the pixel takes the row's palette index for its
+    /// own. `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+    @drawing Shading { canvas: u32, table: u32 },
 }
 
-/// The response to a request, delivered as one input text of the program's terminal, framed like a command batch.
+/// The response to a request, the text of the request's `user_input`, or a snapshot the terminal writes to the
+/// program's input: framed like a command batch with compression 0, with the response in place of the count and the
+/// commands.
 union Response {
-    Version { request: u32, version: u32 },
     /// A size in UI pixels.
-    Size { request: u32, width: u32, height: u32 },
-    /// The terminal's state during key capture. It repeats every press and failure after the acknowledged snapshot, so
-    /// a snapshot that overwrites an unread one in Grey Hack's input still carries its records.
-    Snapshot {
-        number: u32,
-        /// The newest `State` request processed before this snapshot.
+    Size {
         request: u32,
+        width: u32,
+        height: u32,
+    },
+    /// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
+    /// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
+    /// second are omitted; the program takes those whose `id` is past the last one it read.
+    Snapshot {
+        version: u32,
+        /// Milliseconds on the terminal's clock when the snapshot was made.
+        time: u32,
         width: u32,
         height: u32,
         text_width: u32,
         text_height: u32,
         dock: DockSide,
-        /// Oldest first, named as `poll_input` names them.
-        presses: list<string>,
-        /// The count of presses recorded before `presses[0]`.
-        press_offset: u32,
-        /// Keys pressed and not released yet.
-        pressed_keys: list<string>,
-        failures: list<Failure>,
-        failure_offset: u32,
-        /// Grey Hack truncated the program's output after the acknowledged snapshot: an update passed 160,000
-        /// characters, so the oldest ones, which may include commands, were dropped.
-        is_output_truncated: bool,
+        /// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
+        /// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
+        /// `" "` is 32).
+        key_down: list<u16>,
+        key_history: KeyHistory,
+        failures: FailureHistory,
+        transactions: TransactionHistory,
+        /// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
+        /// oldest ones, which may include commands, were dropped.
+        truncation_count: u32,
         /// Bytes of the canvas buffers and images.
         memory: u32,
     },
+    Transaction { result: TransactionResult },
+    /// A request line that failed to decode or has no request.
+    Error { message: string },
 }

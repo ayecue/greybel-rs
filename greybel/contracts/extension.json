@@ -93,52 +93,33 @@
       ]
     },
     {
-      "name": "CreateBuildRpc",
+      "name": "DeploySessionRpc",
       "id": 1100,
+      "doc": "Runs Greybel's deploy script in a terminal of the player's computer: the hook uploads and compiles `script`, runs it once Grey Hack confirms the compile, and relays each of its hidden `user_input` prompts as `DeployPromptRpc`. The session ends with `DeployFinishedRpc`.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "destination", "fieldType": "System.String" },
-        { "name": "resourceDestination", "fieldType": "System.String" },
-        { "name": "autoCompile", "fieldType": "System.Boolean" }
+        { "name": "sessionID", "fieldType": "System.String" },
+        {
+          "name": "script",
+          "fieldType": "System.Byte[]",
+          "doc": "The deploy script's code, gzip-compressed UTF-8."
+        }
       ]
     },
     {
-      "name": "AddResourceToBuildRpc",
+      "name": "DeployInputRpc",
       "id": 1101,
+      "doc": "The input of the deploy script's current prompt: a command line or a part of one.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "location", "fieldType": "System.String" },
-        { "name": "zipContent", "fieldType": "System.Byte[]" }
+        { "name": "sessionID", "fieldType": "System.String" },
+        { "name": "input", "fieldType": "System.Byte[]", "doc": "Gzip-compressed UTF-8." }
       ]
     },
     {
-      "name": "AddScriptToBuildRpc",
-      "id": 1102,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "type", "fieldType": "System.Int32" },
-        { "name": "zipContent", "fieldType": "System.Byte[]" }
-      ]
-    },
-    {
-      "name": "BuildStateServerRpc",
-      "id": 1103,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "PerformBuildRpc",
-      "id": 1105,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "DisposeBuildRpc",
+      "name": "DisposeDeploySessionRpc",
       "id": 1110,
+      "doc": "Stops the deploy script and closes its windows; `DeployFinishedRpc` follows.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
+        { "name": "sessionID", "fieldType": "System.String" }
       ]
     },
     { "name": "HealthCheckRpc", "id": 1200, "fields": [] },
@@ -163,22 +144,6 @@
     },
     { "name": "TerminalImageCapabilityRpc", "id": 1203, "fields": [] },
     { "name": "ProfileCapabilityRpc", "id": 1204, "fields": [] },
-    {
-      "name": "ReadFileRpc",
-      "id": 1205,
-      "doc": "Reads a text file of the player's computer; answered by `FileContentRpc`. In multiplayer, where the files live on a server the player doesn't run, the file is reported as missing.",
-      "fields": [
-        { "name": "path", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "DeleteFileRpc",
-      "id": 1206,
-      "doc": "Deletes a file of the player's computer; answered by `DeletedFileRpc`. Refused in multiplayer.",
-      "fields": [
-        { "name": "path", "fieldType": "System.String" }
-      ]
-    },
     {
       "name": "TerminalSizeRpc",
       "id": 1207,
@@ -261,55 +226,47 @@
       ]
     },
     {
-      "name": "CreatedBuildRpc",
+      "name": "DeployPromptRpc",
       "id": 1100,
+      "doc": "A hidden prompt of the deploy script, which waits for `DeployInputRpc`.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
+        { "name": "sessionID", "fieldType": "System.String" },
+        {
+          "name": "line",
+          "fieldType": "System.Byte[]",
+          "doc": "The prompt's response line, gzip-compressed UTF-8."
+        }
       ]
     },
     {
-      "name": "AddedResourceToBuildRpc",
-      "id": 1101,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "AddedScriptToBuildRpc",
-      "id": 1102,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "BuildStateClientRpc",
-      "id": 1103,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "state", "fieldType": "System.Int32" },
-        { "name": "errorMessage", "fieldType": "System.String" },
-        { "name": "output", "fieldType": "System.Byte[]" }
-      ]
-    },
-    {
-      "name": "BuildFinishedRpc",
+      "name": "DeployFinishedRpc",
       "id": 1104,
+      "doc": "The deploy script ended and its windows closed.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "state", "fieldType": "System.Int32" },
-        { "name": "errorMessage", "fieldType": "System.String" },
-        { "name": "output", "fieldType": "System.Byte[]" }
+        { "name": "sessionID", "fieldType": "System.String" },
+        {
+          "name": "errorMessage",
+          "fieldType": "System.String",
+          "doc": "Empty when the script ran to its end."
+        },
+        {
+          "name": "output",
+          "fieldType": "System.Byte[]",
+          "doc": "The script's printed lines, gzip-compressed UTF-8."
+        }
       ]
     },
     {
-      "name": "DisposedBuildRpc",
-      "id": 1110,
+      "name": "DeployProgressRpc",
+      "id": 1105,
+      "doc": "A progress line the deploy script printed, removed from its terminal's output.",
       "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "disposeSuccess", "fieldType": "System.Boolean" },
-        { "name": "state", "fieldType": "System.Int32" },
-        { "name": "errorMessage", "fieldType": "System.String" },
-        { "name": "output", "fieldType": "System.Byte[]" }
+        { "name": "sessionID", "fieldType": "System.String" },
+        {
+          "name": "line",
+          "fieldType": "System.Byte[]",
+          "doc": "The line, a batch of `Progress` values of schemas/deploy, gzip-compressed UTF-8."
+        }
       ]
     },
     {
@@ -324,17 +281,6 @@
       ]
     },
     { "name": "InvalidAction", "id": 1300, "fields": [] },
-    {
-      "name": "BuildProgressRpc",
-      "id": 1105,
-      "fields": [
-        { "name": "buildID", "fieldType": "System.String" },
-        { "name": "state", "fieldType": "System.Int32" },
-        { "name": "done", "fieldType": "System.Int32" },
-        { "name": "total", "fieldType": "System.Int32" },
-        { "name": "location", "fieldType": "System.String" }
-      ]
-    },
     {
       "name": "TerminalImageRpc",
       "id": 1201,
@@ -376,24 +322,6 @@
       ]
     },
     {
-      "name": "FileContentRpc",
-      "id": 1205,
-      "fields": [
-        { "name": "path", "fieldType": "System.String" },
-        { "name": "found", "fieldType": "System.Boolean" },
-        { "name": "content", "fieldType": "System.String" }
-      ]
-    },
-    {
-      "name": "DeletedFileRpc",
-      "id": 1206,
-      "doc": "An empty `error_message` reports a deleted or already missing file.",
-      "fields": [
-        { "name": "path", "fieldType": "System.String" },
-        { "name": "errorMessage", "fieldType": "System.String" }
-      ]
-    },
-    {
       "name": "TerminalSizeReportRpc",
       "id": 1207,
       "doc": "The terminal's text area in UI pixels, the unit of terminal images: a new terminal window, a maximised one on the current screen, and the largest open terminal window (0 when none is open).",
@@ -428,10 +356,10 @@
           "doc": "Characters in the update's terminal-extension command lines, absent from older hooks and text-only updates."
         },
         {
-          "name": "presentCount",
+          "name": "showCount",
           "fieldType": "System.Int32",
           "optional": true,
-          "doc": "Canvas `present` commands in this terminal update, absent from older hooks."
+          "doc": "Canvas `show` commands in this terminal update, absent from older hooks."
         }
       ]
     },
@@ -482,7 +410,7 @@
         {
           "name": "key",
           "fieldType": "System.String",
-          "doc": "The request's context id, build id or path; empty when it has none."
+          "doc": "The request's context id or session id; empty when it has none."
         },
         { "name": "reason", "fieldType": "System.String" }
       ]

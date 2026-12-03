@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
@@ -55,6 +56,44 @@ impl<S: Scheduler> WorldFactory<S> for LocalWorldFactory {
 
         Box::pin(async move {
             let world = LocalWorld::generate(&seed, clock).await;
+
+            LaunchWorld {
+                connection: world.connect(scheduler),
+                guard: Some(Box::new(world)),
+            }
+        })
+    }
+}
+
+/// Generates the world of the first launch and connects every later launch to it, as a world server does, so files
+/// that one run writes are there for the next.
+#[derive(Default)]
+pub struct SharedLocalWorldFactory {
+    world: Rc<RefCell<Option<Rc<LocalWorld>>>>,
+}
+
+impl<S: Scheduler + 'static> WorldFactory<S> for SharedLocalWorldFactory {
+    fn create(
+        &self,
+        seed: &str,
+        clock: Rc<dyn Clock>,
+        scheduler: S,
+    ) -> LocalBoxFuture<'static, LaunchWorld> {
+        let seed = seed.to_owned();
+        let cell = Rc::clone(&self.world);
+
+        Box::pin(async move {
+            let current = cell.borrow().clone();
+            let world = match current {
+                Some(world) => world,
+                None => {
+                    let world = Rc::new(LocalWorld::generate(&seed, clock).await);
+
+                    cell.replace(Some(Rc::clone(&world)));
+
+                    world
+                }
+            };
 
             LaunchWorld {
                 connection: world.connect(scheduler),

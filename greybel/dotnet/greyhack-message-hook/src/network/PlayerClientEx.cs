@@ -153,6 +153,31 @@ namespace GreyHackMessageHook
             }
 
             if (
+                message is GreyHackMessageHook.Protocol.InputSentClientRpc input
+                && (
+                    TerminalExtension.HiddenPromptTable.Process(input)
+                    || TerminalExtension.TerminalExtensionHost.ProcessPrompt(input, playerClient)
+                )
+            )
+            {
+                return;
+            }
+
+            // Sent when the VM returns to bash: the program that registered ended.
+            if (message is GreyHackMessageHook.Protocol.UpdateTerminalRemoteClientRpc status)
+            {
+                TerminalExtension.TerminalExtensionHost.EndRegistration(status.WindowPid);
+            }
+
+            if (
+                message is GreyHackMessageHook.Protocol.PrintSentClientRpc deployPrint
+                && DeployRegistry.ProcessPrint(deployPrint, playerClient)
+            )
+            {
+                return;
+            }
+
+            if (
                 message is GreyHackMessageHook.Protocol.PrintSentClientRpc print
                 && TerminalExtension.TerminalExtensionHost.ProcessPrint(print, playerClient)
             )

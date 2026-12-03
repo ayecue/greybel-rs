@@ -47,7 +47,7 @@ pub enum Error<F: Debug = Infallible> {
     ChannelEnd(ErrorCode),
     #[error("a value doesn't meet its requirement: {0:?}")]
     Invalid(Violation),
-    #[error("the version the peers speak doesn't have it")]
+    #[error("the message isn't part of the protocol version this connection uses")]
     Unavailable,
 }
 

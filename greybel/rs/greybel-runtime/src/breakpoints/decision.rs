@@ -18,6 +18,9 @@ impl<H: Host> RuntimeState<H> {
         let Some(rule) = self.breakpoints.borrow().rule(uri, line).cloned() else {
             return BreakpointAction::Stop;
         };
+
+        self.breakpoints.borrow_mut().count_reach(uri, line);
+
         let location = SourceLocation {
             uri: uri.to_owned(),
             line,

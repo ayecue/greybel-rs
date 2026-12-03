@@ -1,7 +1,7 @@
 use greybel_type_analyzer::{TypeDefinition, TypeDefinitionBody};
 use meta_utils::Signature;
 
-use super::{LibraryCatalog, LibraryModule};
+use super::{LibraryCatalog, LibraryClass, LibraryModule};
 use crate::protocol::{Entry, TypePart};
 
 pub(crate) enum LibraryPage<'a> {
@@ -10,6 +10,12 @@ pub(crate) enum LibraryPage<'a> {
         module: &'a LibraryModule,
         definition: &'a TypeDefinition,
     },
+    /// A class a module exports, such as `Canvas`.
+    ModuleClass {
+        module: &'a LibraryModule,
+        class: &'a LibraryClass,
+    },
+    /// A class of Greybel's interpreter, such as `admin`.
     Class {
         module: Option<&'a LibraryModule>,
         signature: &'static Signature,
@@ -39,6 +45,12 @@ impl LibraryCatalog {
             pages.push(LibraryPage::Module(module));
             pages.extend(
                 module
+                    .classes
+                    .iter()
+                    .map(|class| LibraryPage::ModuleClass { module, class }),
+            );
+            pages.extend(
+                module
                     .types
                     .iter()
                     .map(|definition| LibraryPage::Type { module, definition }),
@@ -62,6 +74,7 @@ impl LibraryPage<'_> {
         match self {
             Self::Module(module) => &module.name,
             Self::Type { definition, .. } => &definition.name,
+            Self::ModuleClass { class, .. } => &class.name,
             Self::Class { signature, .. } => signature.type_name(),
         }
     }
@@ -69,7 +82,7 @@ impl LibraryPage<'_> {
     pub(crate) fn module(&self) -> Option<&LibraryModule> {
         match self {
             Self::Module(_) => None,
-            Self::Type { module, .. } => Some(module),
+            Self::Type { module, .. } | Self::ModuleClass { module, .. } => Some(module),
             Self::Class { module, .. } => *module,
         }
     }
@@ -80,6 +93,13 @@ impl LibraryPage<'_> {
                 .functions
                 .iter()
                 .map(|function| function.name.clone())
+                .chain(module.values.iter().map(|value| value.name.clone()))
+                .collect(),
+            Self::ModuleClass { class, .. } => class
+                .fields
+                .iter()
+                .map(|field| field.name.clone())
+                .chain(class.methods.iter().map(|method| method.name.clone()))
                 .collect(),
             Self::Type { definition, .. } => match &definition.body {
                 TypeDefinitionBody::Alias(_) => Vec::new(),

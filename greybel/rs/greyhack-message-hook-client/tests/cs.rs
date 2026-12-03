@@ -2,19 +2,21 @@
 
 use duplex_cs::Module;
 use greybel_test_support::definition::protocols::{create_csharp, load_major};
+use typecast_binary_cs::Binary;
 use typecast_binary_layout::BinaryLayout;
-use typecast_binary_layout_cs::{BinaryCodec, BinaryLayoutCodec, BinaryStatementBuilder};
+use typecast_binary_layout_cs::{BinaryCodec, BinaryStatementBuilder};
 use typecast_cs::CsRequirementBuilder;
 use typecast_json_cs::JsonCodec;
-use typecast_termbase_cs::Termbase;
+use typecast_termbase_cs::TermbaseCodec;
+use typecast_termbase_layout::TermbaseLayout;
 use typedef_cs::{CsCode, CsDeclarationBuilder};
-use typedef_schema::RequirementTable;
+use typedef_schema::{RequirementTable, TypeKind};
 
 use crate::support::cs::SchemaGenerator;
 
 #[test]
 fn should_generate_the_protocol_for_the_plugin() {
-    let major = load_major("greyhack", 1);
+    let major = load_major("greyhack", 2);
 
     let module = Module::generate_protocol(major, "GreyHackMessageHook.Protocol");
 
@@ -57,19 +59,19 @@ fn should_generate_the_terminal_extension_for_the_plugin() {
     let generator = SchemaGenerator::load("terminal-extension");
     let version = generator.history.latest().expect("a version");
     let schema = &version.definition;
-    let layout = BinaryLayout::with_flag_width(
-        schema,
-        &version.additions,
-        version.encoding_revision,
-        Termbase.flag_width(),
-    )
-    .expect("a supported encoding revision");
-    let statements = BinaryStatementBuilder::new(&Termbase, &layout);
-    let termbase = BinaryCodec::new(&statements);
+    let binary_layout =
+        BinaryLayout::at_revision(schema, &version.additions, version.encoding_revision)
+            .expect("a supported encoding revision");
+    let statements = BinaryStatementBuilder::new(&Binary, &binary_layout);
+    let binary = BinaryCodec::new(&statements);
+    let termbase_layout = TermbaseLayout::new(schema, &version.additions)
+        .expect("the terminal extension has a termbase layout");
+    let termbase = TermbaseCodec::new(&termbase_layout);
     let table = RequirementTable::new(schema);
     let requirements = CsRequirementBuilder::new(&table);
     let json = JsonCodec::new(schema, &version.additions, &requirements);
     let declarations = CsDeclarationBuilder::new(schema)
+        .with_codec(&binary)
         .with_codec(&termbase)
         .with_codec(&json);
     let mut code = CsCode::default();
@@ -85,6 +87,33 @@ fn should_generate_the_terminal_extension_for_the_plugin() {
     requirements.generate_patterns(&mut code);
     declarations.write_constants(&mut code);
     declarations.write_types(&mut code);
+
+    let Some(TypeKind::Union(variants)) = schema
+        .find_declaration("Command")
+        .map(|declaration| &declaration.kind)
+    else {
+        panic!("the terminal extension has a union Command");
+    };
+    let drawing: Vec<String> = variants
+        .iter()
+        .filter(|variant| variant.tags.has("drawing"))
+        .map(|variant| format!("command is Command.{}", variant.name))
+        .collect();
+
+    code.write_line("");
+    code.write_line(
+        "/// <summary>The <c>@drawing</c> commands, which a transaction collects until its <c>Commit</c>.</summary>",
+    );
+    code.write_line("public static class DrawingCommandList");
+    code.write_line("{");
+    code.write_line("    public static bool Contains(Command command)");
+    code.write_line("    {");
+    code.write_line(format!(
+        "        return {};",
+        drawing.join("\n            || ")
+    ));
+    code.write_line("    }");
+    code.write_line("}");
 
     create_csharp(
         "greyhack-message-hook/src/terminal-extension/protocol",

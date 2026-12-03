@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use greybel_terminal_extension::{Command, CommandLine};
+use greybel_terminal_extension::{Command, CommandLine, TransactionResult, TransactionStatus};
 
 #[derive(Debug, Clone, Default)]
 pub struct CommandLog {
@@ -10,11 +10,15 @@ pub struct CommandLog {
     kind_counts: BTreeMap<&'static str, usize>,
     invalid_count: usize,
     samples: Vec<String>,
+    transactions: Vec<String>,
 }
 
 impl CommandLog {
     const LIST_LIMIT: usize = 8;
     const SAMPLE_LIMIT: usize = 12;
+    /// The name of the command that shows a canvas frame.
+    pub const SHOW: &str = "show";
+    const TRANSACTION_LIMIT: usize = 20;
 
     pub const fn new() -> Self {
         Self {
@@ -23,7 +27,12 @@ impl CommandLog {
             kind_counts: BTreeMap::new(),
             invalid_count: 0,
             samples: Vec::new(),
+            transactions: Vec::new(),
         }
+    }
+
+    pub fn count(&self, kind: &str) -> usize {
+        self.kind_counts.get(kind).copied().unwrap_or(0)
     }
 
     pub fn record_text(&mut self, text: &str) {
@@ -54,6 +63,34 @@ impl CommandLog {
                 }
             }
         }
+    }
+
+    pub fn record_transaction(&mut self, result: &TransactionResult) {
+        if self.transactions.len() >= Self::TRANSACTION_LIMIT {
+            return;
+        }
+
+        let status = match result.status {
+            TransactionStatus::Applied => "applied",
+            TransactionStatus::Incomplete => "incomplete",
+            TransactionStatus::OverLimit => "over the memory limit",
+            TransactionStatus::Abandoned => "abandoned",
+        };
+        let mut text = format!(
+            "transaction {}: {status}, {} commands received",
+            result.transaction, result.received
+        );
+
+        if !result.failures.is_empty() {
+            let names: Vec<&str> = result
+                .failures
+                .iter()
+                .map(|failure| Command::find_name(failure.kind).unwrap_or("unknown"))
+                .collect();
+            let _ = write!(text, ", failed: {}", names.join(", "));
+        }
+
+        self.transactions.push(text);
     }
 
     pub fn format(&self) -> String {
@@ -95,6 +132,14 @@ impl CommandLog {
 
         for sample in &self.samples {
             let _ = write!(text, "\n- {sample}");
+        }
+
+        if !self.transactions.is_empty() {
+            let _ = write!(text, "\nTransactions:");
+
+            for transaction in &self.transactions {
+                let _ = write!(text, "\n- {transaction}");
+            }
         }
 
         text

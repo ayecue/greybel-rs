@@ -30,6 +30,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -112,6 +113,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -195,6 +197,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -277,6 +280,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -358,6 +362,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -454,6 +459,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -566,6 +572,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000
@@ -723,6 +730,7 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "pack": [],
           "split": {
             "active": false,
             "maxChars": 160000

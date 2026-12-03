@@ -14,6 +14,10 @@ protocol Documents = "greybel-documents" {
             /// Searches within this folder with patterns relative to it; absent searches the editor's folders.
             folder?: string,
         } -> list<string>
+        /// The file's bytes, such as a PNG image of a `build.pack` entry; absent when there is no file.
+        message ReadBinaryFile {
+            uri: string,
+        } -> bytes?
     }
 
     client Server {}

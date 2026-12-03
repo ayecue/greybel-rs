@@ -118,6 +118,14 @@ export class BuildCommand extends Feature {
         files.map((file) => vscode.workspace.fs.writeFile(Uri.joinPath(output, file.path), encoder.encode(file.code)))
       );
 
+      const projectFolder = Uri.from(project.folder);
+
+      await Promise.all(
+        (result.generated ?? []).map((file) =>
+          vscode.workspace.fs.writeFile(Uri.joinPath(projectFolder, file.path), encoder.encode(file.code))
+        )
+      );
+
       const importNote = isDeployActive ? ` and imported into Grey Hack at ${ingameDirectory}` : '';
 
       vscode.window.showInformationMessage(`Build complete${importNote}. [Open output](${output.toString()}).`);

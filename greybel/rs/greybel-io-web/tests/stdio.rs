@@ -109,7 +109,7 @@ fn should_poll_keys_through_the_page() {
         response.respond(KeyPollResult {
             key: keys.borrow_mut().pop(),
             presses: None,
-            pressed_key: None,
+            pressed_keys: None,
         });
     });
 

@@ -20,7 +20,7 @@ impl ErrorCode {
             Self::ClosedChannel => "the channel closed",
             Self::Timeout => "the connection timed out",
             Self::VersionMismatch => {
-                "the client and the provider speak versions that can't read each other"
+                "the protocol versions of the client and the provider are incompatible"
             }
             Self::Busy => "the channel is already connected",
             Self::ConnectionLoss => "the connection to the other peer was lost",

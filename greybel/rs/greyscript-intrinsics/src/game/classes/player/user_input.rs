@@ -49,7 +49,7 @@ pub async fn user_input(
 
     terminal.send();
 
-    if let Some(response) = stdin.take_response() {
+    if let Some(response) = stdin.respond_to_prompt(message) {
         return Ok(response);
     }
 

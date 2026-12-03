@@ -1449,6 +1449,7 @@ dependencies = [
  "greybel-bundler",
  "greybel-core",
  "greybel-daemon-client",
+ "greybel-deploy",
  "greybel-documents",
  "greybel-documents-host-provider",
  "greybel-io-web",
@@ -1458,6 +1459,7 @@ dependencies = [
  "greybel-transpiler",
  "greyhack-message-hook-client",
  "oxc_allocator",
+ "png",
  "thiserror",
  "tokio",
  "typecast-binary",
@@ -1504,11 +1506,13 @@ dependencies = [
  "greybel-documents",
  "greybel-documents-memory-provider",
  "greybel-source-map",
+ "greybel-terminal-extension",
  "greybel-test-support",
  "greybel-transpiler",
  "greyhack-behaviour",
  "greyscript-meta",
  "miniscript-meta",
+ "png",
  "thiserror",
  "vscode-uri",
 ]
@@ -1603,6 +1607,32 @@ dependencies = [
 [[package]]
 name = "greybel-data-manager"
 version = "0.1.0"
+
+[[package]]
+name = "greybel-deploy"
+version = "0.1.0"
+dependencies = [
+ "duplex-test-support",
+ "fastrand",
+ "greybel-bundler",
+ "greybel-core",
+ "greybel-documents",
+ "greybel-documents-memory-provider",
+ "greybel-terminal-extension",
+ "greybel-transpiler",
+ "md-5",
+ "serde_json",
+ "thiserror",
+ "typecast-binary",
+ "typecast-core",
+ "typecast-json",
+ "typecast-macros",
+ "typecast-termbase",
+ "typecast-termbase-greyscript",
+ "typecast-termbase-layout",
+ "typedef-core",
+ "typedef-schema",
+]
 
 [[package]]
 name = "greybel-documents"
@@ -1723,6 +1753,7 @@ dependencies = [
  "duplex-test-support",
  "duplex-ts",
  "greybel-io",
+ "greybel-terminal-extension",
  "greybel-test-support",
  "serde_json",
  "typecast-binary",
@@ -1735,8 +1766,9 @@ name = "greybel-library"
 version = "0.1.0"
 dependencies = [
  "duplex-test-support",
- "typecast-binary-layout",
+ "greybel-documents-memory-provider",
  "typecast-termbase-greyscript",
+ "typecast-termbase-layout",
  "typedef-schema",
  "vscode-uri",
 ]
@@ -1813,6 +1845,7 @@ dependencies = [
  "greyhack-terminal-text",
  "greyhack-terminal-video",
  "path-slash",
+ "png",
  "rmcp",
  "schemars",
  "serde",
@@ -1876,12 +1909,14 @@ dependencies = [
  "greybel-bundler",
  "greybel-core",
  "greybel-daemon-client",
+ "greybel-deploy",
  "greybel-documents",
  "greybel-documents-host-provider",
  "greybel-documents-memory-provider",
  "greybel-interpreter",
  "greybel-io",
  "greybel-io-web",
+ "greybel-library",
  "greybel-source-map",
  "greybel-terminal-extension",
  "greybel-test-support",
@@ -1893,6 +1928,7 @@ dependencies = [
  "greyscript-intrinsics",
  "png",
  "scheduler",
+ "serde_json",
  "thiserror",
  "tokio",
  "typecast-binary",
@@ -1915,6 +1951,7 @@ dependencies = [
  "greybel-io",
  "greybel-io-web",
  "greybel-runtime",
+ "greybel-terminal-extension",
  "greybel-test-support",
  "greyhack-world-host",
  "oxc_allocator",
@@ -1963,14 +2000,17 @@ version = "0.1.0"
 name = "greybel-terminal-extension"
 version = "0.1.0"
 dependencies = [
+ "miniz_oxide 0.9.1",
  "serde",
  "serde_json",
  "thiserror",
+ "typecast-binary",
  "typecast-core",
  "typecast-json",
  "typecast-macros",
  "typecast-termbase",
  "typedef-core",
+ "typedef-schema",
 ]
 
 [[package]]
@@ -2060,6 +2100,7 @@ dependencies = [
  "greybel-core",
  "greybel-documents",
  "greybel-documents-memory-provider",
+ "greybel-library",
  "greybel-symbols",
  "greybel-test-support",
  "greyscript-meta",
@@ -2119,8 +2160,10 @@ dependencies = [
  "duplex-cs",
  "duplex-driver-stdio",
  "duplex-test-support",
+ "fastrand",
  "flate2",
  "futures-core",
+ "greybel-deploy",
  "greybel-source-map",
  "greybel-test-support",
  "greyhack-message-hook-client",
@@ -2128,6 +2171,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "typecast-binary",
+ "typecast-binary-cs",
  "typecast-binary-layout",
  "typecast-binary-layout-cs",
  "typecast-core",
@@ -2136,6 +2180,7 @@ dependencies = [
  "typecast-json-cs",
  "typecast-macros",
  "typecast-termbase-cs",
+ "typecast-termbase-layout",
  "typedef-core",
  "typedef-cs",
  "typedef-schema",
@@ -5746,6 +5791,7 @@ dependencies = [
  "typecast-binary-layout-rs",
  "typecast-binary-rs",
  "typecast-json-rs",
+ "typecast-termbase-layout",
  "typecast-termbase-rs",
  "typedef-rs",
  "typedef-schema",
@@ -5771,6 +5817,8 @@ dependencies = [
 name = "typecast-termbase"
 version = "0.1.0"
 dependencies = [
+ "itoa",
+ "thiserror",
  "typecast-binary",
  "typecast-core",
  "typedef-core",
@@ -5780,15 +5828,23 @@ dependencies = [
 name = "typecast-termbase-cs"
 version = "0.1.0"
 dependencies = [
- "typecast-binary-layout",
- "typecast-binary-layout-cs",
+ "typecast-termbase-layout",
+ "typedef-cs",
+ "typedef-schema",
 ]
 
 [[package]]
 name = "typecast-termbase-greyscript"
 version = "0.1.0"
 dependencies = [
- "typecast-binary-layout",
+ "typecast-termbase-layout",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-termbase-layout"
+version = "0.1.0"
+dependencies = [
  "typedef-schema",
 ]
 
@@ -5798,8 +5854,10 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "typecast-binary-layout",
- "typecast-binary-layout-rs",
+ "syn 2.0.119",
+ "typecast-termbase-layout",
+ "typedef-rs",
+ "typedef-schema",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-use greybel_terminal_extension::Line;
+use greybel_terminal_extension::{Column, Line};
 
 pub fn trace_reference_line(line: Line) -> Vec<(i32, i32)> {
     let mut points = Vec::new();
@@ -52,4 +52,29 @@ pub fn trace_reference_line(line: Line) -> Vec<(i32, i32)> {
     }
 
     points
+}
+
+/// The canvas rows of `column` and their image rows, stepped as Doom's `R_DrawColumn` does: the position starts at `v`
+/// and grows by `dv` per row, its integer part wrapped at the image height; rows outside a 4096-high canvas count but
+/// aren't drawn.
+pub fn step_reference_column(column: Column, image_height: u32) -> Vec<(i32, i32)> {
+    let mut rows = Vec::new();
+    let mut position = i64::from(column.v);
+
+    for row in 0..i64::from(column.height) {
+        let y = i64::from(column.top) + row;
+
+        if (0..4096).contains(&y) {
+            let source_y = (position >> 16).rem_euclid(i64::from(image_height));
+
+            rows.push((
+                i32::try_from(y).expect("a canvas row"),
+                i32::try_from(source_y).expect("an image row"),
+            ));
+        }
+
+        position += i64::from(column.dv);
+    }
+
+    rows
 }

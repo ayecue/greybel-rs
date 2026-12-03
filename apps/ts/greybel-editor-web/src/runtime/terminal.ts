@@ -5,7 +5,7 @@ import {
   Key,
   KeyMap,
   KeyPoll,
-  KeyPollResult,
+  type KeyPollResult,
   Output,
   PageRouter,
   ReadFailure,
@@ -143,7 +143,7 @@ export class Terminal extends PageRouter {
       this.#canvas.focus();
     }
 
-    return new KeyPollResult({ key: this.#keyPoll.poll() });
+    return this.#keyPoll.createResult();
   }
 
   printLine(text: string): void {

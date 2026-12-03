@@ -4,7 +4,7 @@ pub mod both {
     typecast_macros::include_schema!(
         "$TYPEDEF/fixtures/migration",
         major = 2,
-        codecs = [binary, json, termbase]
+        codecs = [binary, json]
     );
 }
 

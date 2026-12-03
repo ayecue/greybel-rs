@@ -1,0 +1,110 @@
+using GreyHackMessageHook.TerminalExtension;
+using GreyHackMessageHook.Tests.Support;
+using Newtonsoft.Json.Linq;
+
+namespace GreyHackMessageHook.Tests;
+
+public class TransactionTests
+{
+    [Fact]
+    public void ShouldRunTheSharedTransactionCases()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "transactions.json");
+
+        foreach (JObject fixture in JArray.Parse(File.ReadAllText(path)).Cast<JObject>())
+        {
+            var buffer = new TransactionBuffer();
+            var layer = new CanvasLayer();
+            var now = TimeSpan.Zero;
+            var results = new JArray();
+            var executionNames = new List<string>();
+
+            foreach (JObject step in fixture["steps"]!.Cast<JObject>())
+            {
+                if (step["seconds"] != null)
+                {
+                    now += TimeSpan.FromSeconds(step.Value<int>("seconds"));
+                    continue;
+                }
+
+                int repeat = step["repeat"]?.Value<int>() ?? 1;
+                for (int round = 0; round < repeat; round++)
+                {
+                    foreach (JToken json in step["commands"]!)
+                    {
+                        Command command = CommandJson.Read(json);
+                        TransactionResult? timeoutResult = buffer.Expire(now);
+                        if (timeoutResult != null)
+                        {
+                            results.Add(Describe(timeoutResult));
+                        }
+
+                        TransactionStep result = buffer.Receive(command, now, layer.GetMemory());
+                        switch (result.Kind)
+                        {
+                            case TransactionStepKind.Execute:
+                                Execute(layer, command, executionNames);
+                                break;
+                            case TransactionStepKind.Apply:
+                                var failures = new List<Failure>();
+                                foreach (Command batchCommand in result.Commands)
+                                {
+                                    if (!Execute(layer, batchCommand, executionNames))
+                                    {
+                                        failures.Add(
+                                            new Failure(CommandLine.GetIndex(batchCommand))
+                                        );
+                                    }
+                                }
+                                results.Add(
+                                    Describe(
+                                        new TransactionResult(
+                                            result.Result!.Transaction,
+                                            result.Result.Status,
+                                            result.Result.Received,
+                                            failures
+                                        )
+                                    )
+                                );
+                                break;
+                            case TransactionStepKind.Report:
+                                results.Add(Describe(result.Result!));
+                                break;
+                        }
+                    }
+                }
+            }
+
+            string name = fixture.Value<string>("name")!;
+            Assert.True(JToken.DeepEquals(fixture["results"], results), $"{name}: {results}");
+            Assert.Equal(fixture["executed"]!.Values<string>(), executionNames);
+        }
+    }
+
+    private static bool Execute(CanvasLayer layer, Command command, List<string> executionNames)
+    {
+        executionNames.Add(CommandLine.GetName(command));
+        try
+        {
+            layer.Apply(command);
+            return true;
+        }
+        catch (TerminalCommandException)
+        {
+            return false;
+        }
+    }
+
+    private static JObject Describe(TransactionResult result)
+    {
+        return new JObject
+        {
+            ["transaction"] = result.Transaction,
+            ["status"] = result.Status.ToString(),
+            ["received"] = result.Received,
+            ["failures"] = new JArray(
+                result.Failures.Select(failure => new JObject { ["kind"] = failure.Kind })
+            ),
+        };
+    }
+}

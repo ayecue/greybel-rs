@@ -1,31 +1,18 @@
 termbase = {}
 
-create_tables = function()
+create_units = function()
 	units = []
 	for value in range(0, 16383)
 		units.push(char(16384 + value))
 	end for
-	signed = []
-	for value in range(0, 8191)
-		signed.push(units[value * 2])
-	end for
-	for value in range(8192, 1, -1)
-		signed.push(units[value * 2 - 1])
-	end for
 	termbase.U = units
-	termbase.Z = signed
 end function
 
-// U[v] is the character of an unsigned value below 16384, Z[v] the character of a signed value from -8192 to 8191
-// (negative indexes count from the end of Z). Until the first read they are functions that create both tables.
+// U[v] is the character of an unsigned value below 16384. Until the first read it is a function that creates the
+// table.
 termbase.U = function()
-	create_tables
+	create_units
 	return termbase.U
-end function
-
-termbase.Z = function()
-	create_tables
-	return termbase.Z
 end function
 
 // An unsigned integer: 14 bits per character, low first, bit 14 set on every character but the last.
@@ -39,72 +26,13 @@ termbase.uint = function(value)
 	return text + termbase.U[value]
 end function
 
-// A signed integer: zigzag (0, -1, 1, -2, ...), then as termbase.uint.
-termbase.int = function(value)
-	if value >= -8192 and value < 8192 then return termbase.Z[value]
-	if value < 0 then return termbase.uint(-2 * value - 1)
-	return termbase.uint(2 * value)
-end function
-
-termbase.text = function(value)
-	return termbase.uint(value.len) + value
-end function
-
-// Reads set is_valid to false past the input end or on a character outside the alphabet.
-termbase.reader = function(text)
-	return {"text": text, "position": 0, "is_valid": true}
-end function
-
-termbase.read_uint = function(reader)
-	value = 0
-	scale = 1
-	while reader.position < reader.text.len
-		unit = code(reader.text[reader.position]) - 16384
-		reader.position = reader.position + 1
-		if unit < 0 or unit >= 32768 then break
-		if unit < 16384 then return value + unit * scale
-		value = value + (unit - 16384) * scale
-		scale = scale * 16384
-	end while
-	reader.is_valid = false
-	return 0
-end function
-
-termbase.read_int = function(reader)
-	value = termbase.read_uint(reader)
-	if value % 2 == 0 then return value / 2
-	return -(value + 1) / 2
-end function
-
-// A flag unit: up to 15 presence and Boolean bits.
-termbase.read_unit = function(reader)
-	if reader.position >= reader.text.len then
-		reader.is_valid = false
-		return 0
-	end if
-	value = code(reader.text[reader.position]) - 16384
-	reader.position = reader.position + 1
-	if value < 0 or value >= 32768 then reader.is_valid = false
-	return value
-end function
-
-termbase.read_byte = function(reader)
-	if reader.position >= reader.text.len then
-		reader.is_valid = false
-		return 0
-	end if
-	value = code(reader.text[reader.position]) - 16384
-	reader.position = reader.position + 1
-	if value < 0 or value > 255 then reader.is_valid = false
-	return value
-end function
-
-termbase.read_text = function(reader)
-	length = termbase.read_uint(reader)
-	if reader.position + length > reader.text.len then
-		reader.is_valid = false
-		return ""
-	end if
-	reader.position = reader.position + length
-	return reader.text[reader.position - length : reader.position]
+// The units of a unit list: a list of unsigned integers, or a string of their units such as gfx.encode makes.
+termbase.units = function(values)
+	if typeof(values) == "string" then return values
+	units = termbase.U
+	characters = []
+	for value in values
+		if value < 16384 then characters.push(units[value]) else characters.push(termbase.uint(value))
+	end for
+	return characters.join("")
 end function

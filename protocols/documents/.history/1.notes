@@ -10,3 +10,6 @@
 
 ~ protocol settings protocol
 + field provider.FindFiles.folder
++ message provider.ReadBinaryFile
++ message settings provider.ReadBinaryFile
++ field provider.ReadBinaryFile.uri

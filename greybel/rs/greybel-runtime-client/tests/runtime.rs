@@ -88,6 +88,7 @@ fn should_receive_a_profile_from_a_real_runtime() {
                 assets: None,
                 terminal_size: None,
                 features: None,
+                pack: None,
             })
             .await
             .expect("a launched program");

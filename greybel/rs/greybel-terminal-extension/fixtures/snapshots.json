@@ -1,0 +1,367 @@
+[
+  {
+    "name": "a press is in the history and down until its release",
+    "steps": [
+      { "action": "press", "key": "a", "time": 0 },
+      {
+        "action": "push",
+        "time": 0,
+        "result": {
+          "time": 0,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": ["a"],
+          "presses": [[1, "a", 0]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "release", "key": "a" },
+      {
+        "action": "push",
+        "time": 10,
+        "result": {
+          "time": 10,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [[1, "a", 0]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "nothing changed pushes nothing",
+    "steps": [
+      { "action": "press", "key": "LeftArrow", "time": 0 },
+      {
+        "action": "push",
+        "time": 5,
+        "result": {
+          "time": 5,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": ["LeftArrow"],
+          "presses": [[1, "LeftArrow", 0]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "push", "time": 20, "result": null },
+      { "action": "press", "key": "LeftArrow", "time": 30 },
+      {
+        "action": "push",
+        "time": 30,
+        "result": {
+          "time": 30,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": ["LeftArrow"],
+          "presses": [
+            [1, "LeftArrow", 0],
+            [2, "LeftArrow", 30]
+          ],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "expiry alone pushes nothing and the next push omits entries older than a second",
+    "steps": [
+      { "action": "press", "key": "a", "time": 0 },
+      { "action": "release", "key": "a" },
+      {
+        "action": "push",
+        "time": 0,
+        "result": {
+          "time": 0,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [[1, "a", 0]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "push", "time": 1500, "result": null },
+      { "action": "press", "key": "b", "time": 1500 },
+      {
+        "action": "push",
+        "time": 2499,
+        "result": {
+          "time": 2499,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": ["b"],
+          "presses": [[2, "b", 1500]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "nothing is pushed while a prompt is shown and its response pushes the next snapshot",
+    "steps": [
+      { "action": "push", "time": 0, "result": {
+          "time": 0,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "prompt" },
+      { "action": "press", "key": "a", "time": 10 },
+      { "action": "push", "time": 10, "result": null },
+      { "action": "release", "key": "a" },
+      { "action": "response" },
+      {
+        "action": "push",
+        "time": 20,
+        "result": {
+          "time": 20,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [[1, "a", 10]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "push", "time": 30, "result": null },
+      { "action": "prompt" },
+      { "action": "response" },
+      {
+        "action": "push",
+        "time": 40,
+        "result": {
+          "time": 40,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [[1, "a", 10]],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "a layout or memory change pushes",
+    "steps": [
+      { "action": "push", "time": 0, "result": {
+          "time": 0,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "state", "width": 1200, "height": 700, "memory": 0 },
+      {
+        "action": "push",
+        "time": 5,
+        "result": {
+          "time": 5,
+          "width": 1200,
+          "height": 700,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "push", "time": 6, "result": null },
+      { "action": "state", "width": 1200, "height": 700, "memory": 4096 },
+      {
+        "action": "push",
+        "time": 7,
+        "result": {
+          "time": 7,
+          "width": 1200,
+          "height": 700,
+          "memory": 4096,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "failures transactions and truncations are recorded with growing ids",
+    "steps": [
+      { "action": "failure", "kind": 18, "time": 0 },
+      { "action": "transaction", "transaction": 3, "time": 5 },
+      { "action": "truncation" },
+      { "action": "failure", "kind": 20, "time": 8 },
+      {
+        "action": "push",
+        "time": 10,
+        "result": {
+          "time": 10,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [
+            [1, 18],
+            [2, 20]
+          ],
+          "is_failure_history_truncated": false,
+          "transactions": [3],
+          "truncation_count": 1
+        }
+      },
+      { "action": "transaction", "transaction": 4, "time": 1200 },
+      {
+        "action": "push",
+        "time": 1200,
+        "result": {
+          "time": 1200,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [4],
+          "truncation_count": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a second of more than 16 failures drops the oldest",
+    "steps": [
+      { "action": "failure", "kind": 1, "time": 0, "count": 18 },
+      {
+        "action": "push",
+        "time": 0,
+        "result": {
+          "time": 0,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [
+            [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1],
+            [11, 1], [12, 1], [13, 1], [14, 1], [15, 1], [16, 1], [17, 1], [18, 1]
+          ],
+          "is_failure_history_truncated": true,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      },
+      { "action": "failure", "kind": 2, "time": 1000 },
+      {
+        "action": "push",
+        "time": 1000,
+        "result": {
+          "time": 1000,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [],
+          "is_press_history_truncated": false,
+          "failures": [[19, 2]],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "keys down end at a focus loss",
+    "steps": [
+      { "action": "press", "key": "w", "time": 0 },
+      { "action": "press", "key": "LeftArrow", "time": 2 },
+      { "action": "release_all" },
+      {
+        "action": "push",
+        "time": 4,
+        "result": {
+          "time": 4,
+          "width": 640,
+          "height": 360,
+          "memory": 0,
+          "key_down": [],
+          "presses": [
+            [1, "w", 0],
+            [2, "LeftArrow", 2]
+          ],
+          "is_press_history_truncated": false,
+          "failures": [],
+          "is_failure_history_truncated": false,
+          "transactions": [],
+          "truncation_count": 0
+        }
+      }
+    ]
+  }
+]

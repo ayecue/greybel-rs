@@ -21,9 +21,9 @@ const CONTENT_RIGHT_MARGIN: u32 = 10;
 #[derive(Debug)]
 pub(super) struct InkRow {
     pub(super) top: u32,
-    height: u32,
+    pub(super) height: u32,
     pub(super) left: u32,
-    right: u32,
+    pub(super) right: u32,
     pub(super) color: [u8; 3],
 }
 

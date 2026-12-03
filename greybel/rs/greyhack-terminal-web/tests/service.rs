@@ -50,14 +50,14 @@ fn should_send_the_shown_text_without_command_lines_after_each_output_batch() {
     harness.print("one");
     harness.print(&format!(
         "{}\ntwo",
-        CommandLine::write_commands(&[Command::Present { canvas: 3 }])
+        CommandLine::write_commands(&[Command::Show { canvas: 3 }])
     ));
 
     assert_eq!(
         *harness.screen_texts.borrow(),
         [
             "one\n",
-            "one\nterminal extension: command 0 (present): there is no canvas 3\ntwo\n"
+            "one\nterminal extension: command 0 (show): there is no canvas 3\ntwo\n"
         ]
     );
 }

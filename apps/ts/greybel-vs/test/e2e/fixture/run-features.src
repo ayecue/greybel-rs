@@ -1,2 +1,2 @@
 #import greybel from "greybel:util"
-print("available " + greybel.is_available)
+print("available " + greybel.init)

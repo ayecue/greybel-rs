@@ -39,16 +39,15 @@ fn should_show_a_failing_command_as_its_error_line_once() {
 
     let update = harness.print(&format!(
         "before\n{}\nafter",
-        CommandLine::write_commands(&[Command::Present { canvas: 3 }])
+        CommandLine::write_commands(&[Command::Show { canvas: 3 }])
     ));
 
     assert_eq!(
         update,
         ScreenUpdate::Append {
             changes: vec![ScreenOutput::Print {
-                text:
-                    "before\nterminal extension: command 0 (present): there is no canvas 3\nafter"
-                        .into(),
+                text: "before\nterminal extension: command 0 (show): there is no canvas 3\nafter"
+                    .into(),
                 new_line: true,
                 replace: false,
             }],
@@ -92,7 +91,7 @@ fn should_keep_a_canvas_of_earlier_output_for_later_commands() {
 
     let update = harness.print(&format!(
         "{}\nshown",
-        CommandLine::write_commands(&[Command::Present { canvas: 1 }])
+        CommandLine::write_commands(&[Command::Show { canvas: 1 }])
     ));
 
     assert_eq!(

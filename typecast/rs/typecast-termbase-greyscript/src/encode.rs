@@ -1,212 +1,288 @@
-use typecast_binary_layout::{FieldValue, FieldsPlan, PayloadPlan, TypeContent, TypePlan};
-use typedef_schema::{NumberKind, TypeShape};
+use std::collections::BTreeSet;
+
+use typecast_termbase_layout::{FieldPlan, TypeContent, TypePlan, VariantPlan};
+use typedef_schema::TypeShape;
 
 use crate::code::GreyScriptCode;
 use crate::codec::{GreyScriptCodec, UnsupportedItem};
 
-#[derive(Clone)]
-enum Access {
-    Parameter(String),
-    Expression(String),
-}
-
-#[derive(Clone, Copy)]
-enum Sink<'s> {
-    Text,
-    Parts(&'s str),
-}
-
-#[derive(Default)]
-struct Concatenation {
-    conditions: Vec<String>,
-    pieces: Vec<String>,
-}
-
-impl Access {
-    fn to_expression(&self) -> String {
-        match self {
-            Self::Parameter(name) => name.clone(),
-            Self::Expression(expression) => expression.clone(),
-        }
-    }
-
-    fn select(&self, name: &str, position: usize) -> Self {
-        match self {
-            Self::Parameter(prefix) => Self::Parameter(format!("{prefix}_{name}")),
-            Self::Expression(list) => Self::Expression(format!("{list}[{position}]")),
-        }
-    }
-}
-
-impl Sink<'_> {
-    fn append(self, expression: &str) -> String {
-        match self {
-            Self::Text => format!("_t = _t + {expression}"),
-            Self::Parts(parts) => format!("{parts}.push({expression})"),
-        }
-    }
+/// A run of a variant's numbers, in order.
+enum ValueRun {
+    /// Values written as they are.
+    Values(Vec<String>),
+    /// The items of a list of integers, after its count.
+    Items(String),
+    /// The entries of a list of structs of integers, each a list of its fields, after its count.
+    Entries(String),
+    /// The lengths of the items of a list of strings, after its count.
+    Lengths(String),
 }
 
 impl<'a> GreyScriptCodec<'a> {
+    /// `encode_<variant>` per variant, or `encode_<union>_<variant>` for a variant name in `shared_variants`, which
+    /// another encoded union also has.
     pub(crate) fn write_encoders(
         &self,
         code: &mut GreyScriptCode,
         plan: &'a TypePlan<'a>,
+        shared_variants: &BTreeSet<String>,
     ) -> Result<(), UnsupportedItem> {
         let TypeContent::Union(variants) = &plan.content else {
             unreachable!("find_union returns unions");
         };
-        let mut entries = Vec::new();
+        let name = plan.name();
+        let mut names = Vec::new();
+
+        code.write_comment(plan.declaration.docs.lines());
+        code.write_block(&format!("enum {name}"), "end enum", |code| {
+            for variant in variants {
+                code.write_line(&format!("{} = {}", variant.variant.name, variant.index));
+            }
+        });
+        code.write_line("// @ignore self-assignment");
+        code.write_line(&format!("export {name} = {name}"));
 
         for variant in variants {
-            entries.push(format!(
-                "\"{}\": {}",
-                Self::to_snake(&variant.variant.name)?,
-                variant.index
+            names.push(format!(
+                "{}: \"{}\"",
+                variant.index,
+                Self::to_snake(&variant.variant.name)?
             ));
         }
 
         code.write_line(&format!(
-            "{}.{}_VARIANTS = {{{}}}",
-            self.name,
-            Self::to_constant(&plan.declaration.name),
-            entries.join(", ")
+            "export {}_NAMES = {{{}}}",
+            Self::to_constant(name),
+            names.join(", ")
         ));
 
         for variant in variants {
-            let name = Self::to_snake(&variant.variant.name)?;
-            let mut parameters = Vec::new();
+            let prefix = if shared_variants.contains(&variant.variant.name) {
+                format!("{}_", Self::to_snake(name)?)
+            } else {
+                String::new()
+            };
 
-            match &variant.payload {
-                PayloadPlan::Unit => {}
-                PayloadPlan::Value(shape) => {
-                    self.collect_parameters(shape, "value".to_owned(), &mut parameters)?;
-                }
-                PayloadPlan::Fields(fields) => {
-                    for field in fields.fields() {
-                        self.collect_parameters(
-                            &field.ty,
-                            Self::to_snake(&field.field.name)?,
-                            &mut parameters,
-                        )?;
-                    }
-                }
-            }
-
-            code.write_line("");
-            code.write_comment(variant.variant.docs.lines());
-            code.write_block(
-                &format!(
-                    "{}.encode_{name} = function({})",
-                    self.name,
-                    parameters.join(", ")
-                ),
-                "end function",
-                |code| {
-                    let tag = if variant.index < 16384 {
-                        format!("_U[{}]", variant.index)
-                    } else {
-                        format!("_uint({})", variant.index)
-                    };
-                    let mut body = GreyScriptCode::default();
-
-                    match &variant.payload {
-                        PayloadPlan::Unit => {
-                            code.write_line(&format!(
-                                "return {}",
-                                tag.replace("_U[", &format!("{}.U[", Self::MODULE))
-                            ));
-
-                            return Ok(());
-                        }
-                        PayloadPlan::Value(shape) => self.write_value(
-                            &mut body,
-                            shape,
-                            &Access::Parameter("value".to_owned()),
-                            Sink::Text,
-                            0,
-                        )?,
-                        PayloadPlan::Fields(fields) => self.write_fields(
-                            &mut body,
-                            fields,
-                            &Access::Parameter(String::new()),
-                            Sink::Text,
-                            0,
-                        )?,
-                    }
-
-                    let mut concatenation = Concatenation {
-                        pieces: vec![tag.clone()],
-                        ..Concatenation::default()
-                    };
-                    let is_concatenable = match &variant.payload {
-                        PayloadPlan::Unit => unreachable!("returned above"),
-                        PayloadPlan::Value(shape) => self.collect_concatenation(
-                            shape,
-                            &Access::Parameter("value".to_owned()),
-                            &mut concatenation,
-                        )?,
-                        PayloadPlan::Fields(fields) => self.collect_field_concatenation(
-                            fields,
-                            &Access::Parameter(String::new()),
-                            &mut concatenation,
-                        )?,
-                    };
-                    let body = format!("{tag}\n{}", body.into_text());
-                    let expression = concatenation.pieces.join(" + ");
-
-                    for table in ["U", "Z"] {
-                        if body.contains(&format!("_{table}["))
-                            || expression.contains(&format!("_{table}["))
-                        {
-                            code.write_line(&format!("_{table} = {}.{table}", Self::MODULE));
-                        }
-                    }
-
-                    if is_concatenable && concatenation.conditions.is_empty() {
-                        code.write_line(&format!("return {expression}"));
-
-                        return Ok(());
-                    }
-
-                    if is_concatenable {
-                        code.write_line(&format!(
-                            "if {} then return {expression}",
-                            concatenation.conditions.join(" and ")
-                        ));
-                    }
-
-                    code.write_line(&format!("_t = {tag}"));
-
-                    for line in body.lines().skip(1) {
-                        code.write_line(line);
-                    }
-
-                    code.write_line("return _t");
-
-                    Ok::<_, UnsupportedItem>(())
-                },
-            )?;
+            self.write_encoder(code, variant, &prefix)?;
         }
 
         Ok(())
     }
 
-    fn collect_parameters(
+    /// `encode_<variant>` returns the command's numbers and strings as a list of two texts.
+    fn write_encoder(
+        &self,
+        code: &mut GreyScriptCode,
+        variant: &VariantPlan<'a>,
+        prefix: &str,
+    ) -> Result<(), UnsupportedItem> {
+        let name = format!("{prefix}{}", Self::to_snake(&variant.variant.name)?);
+        let mut parameters = Vec::new();
+        let mut parts = vec![ValueRun::Values(vec![variant.index.to_string()])];
+        let mut buffer = Vec::new();
+        let mut statements = Vec::new();
+
+        for field in variant.fields.fields() {
+            let field_name = Self::to_snake(&field.field.name)?;
+
+            self.collect_parameters(field, &field_name, &mut parameters)?;
+            self.collect_field(field, &field_name, &mut parts, &mut buffer, &mut statements)?;
+        }
+
+        code.write_line("");
+        code.write_comment(variant.variant.docs.lines());
+        code.write_block(
+            &format!(
+                "export encode_{name} = function({}): Encoded",
+                parameters.join(", ")
+            ),
+            "end function",
+            |code| {
+                for statement in &statements {
+                    code.write_line(statement);
+                }
+
+                let buffer = if buffer.is_empty() {
+                    "\"\"".to_owned()
+                } else {
+                    buffer.join(" + ")
+                };
+
+                match Self::create_joined_values(code, &parts) {
+                    Some(values) => code.write_line(&format!("return [{values}, {buffer}]")),
+                    None => code.write_line(&format!("return [_values.join(\",\"), {buffer}]")),
+                }
+            },
+        );
+
+        Ok(())
+    }
+
+    fn collect_field(
+        &self,
+        field: &FieldPlan<'a>,
+        name: &str,
+        parts: &mut Vec<ValueRun>,
+        buffer: &mut Vec<String>,
+        statements: &mut Vec<String>,
+    ) -> Result<(), UnsupportedItem> {
+        if field.is_unit_list {
+            let units = format!("_{name}");
+
+            statements.push(format!("{units} = _units({name})"));
+            Self::push_value(parts, format!("{units}.len"));
+            buffer.push(units);
+
+            return Ok(());
+        }
+
+        match &field.ty {
+            TypeShape::String(_) => {
+                Self::push_value(parts, format!("{name}.len"));
+                buffer.push(name.to_owned());
+            }
+            TypeShape::List(item, _) => {
+                Self::push_value(parts, format!("{name}.len"));
+
+                match &**item {
+                    TypeShape::Bool | TypeShape::Number(..) => {
+                        parts.push(ValueRun::Items(name.to_owned()));
+                    }
+                    TypeShape::Struct(struct_name) if self.has_scalar_fields(struct_name) => {
+                        parts.push(ValueRun::Entries(name.to_owned()));
+                    }
+                    TypeShape::String(_) => {
+                        parts.push(ValueRun::Lengths(name.to_owned()));
+                        buffer.push(format!("{name}.join(\"\")"));
+                    }
+                    shape => {
+                        return Err(UnsupportedItem(format!(
+                            "encoding `{name}`, a list of {shape:?}"
+                        )));
+                    }
+                }
+            }
+            shape => {
+                for value in self.create_values(shape, name)? {
+                    Self::push_value(parts, value);
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// The expression of the numbers when it needs no statements; otherwise writes statements that build `_values`, the
+    /// list of the numbers' texts.
+    fn create_joined_values(code: &mut GreyScriptCode, parts: &[ValueRun]) -> Option<String> {
+        if !parts
+            .iter()
+            .any(|part| matches!(part, ValueRun::Entries(_) | ValueRun::Lengths(_)))
+        {
+            let lists: Vec<String> = parts
+                .iter()
+                .map(|part| match part {
+                    ValueRun::Values(values) => format!("[{}]", values.join(", ")),
+                    ValueRun::Items(name) | ValueRun::Entries(name) | ValueRun::Lengths(name) => {
+                        name.clone()
+                    }
+                })
+                .collect();
+
+            return Some(match &lists[..] {
+                [list] => format!("{list}.join(\",\")"),
+                lists => format!("({}).join(\",\")", lists.join(" + ")),
+            });
+        }
+
+        for (position, part) in parts.iter().enumerate() {
+            match part {
+                ValueRun::Values(values) if position == 0 => {
+                    code.write_line(&format!("_values = [{}]", values.join(", ")));
+                }
+                ValueRun::Values(values) => {
+                    code.write_line(&format!("_values = _values + [{}]", values.join(", ")));
+                }
+                ValueRun::Items(name) => {
+                    code.write_line(&format!(
+                        "if {name}.len > 0 then _values.push({name}.join(\",\"))"
+                    ));
+                }
+                ValueRun::Entries(name) => {
+                    code.write_block(&format!("for _entry in {name}"), "end for", |code| {
+                        code.write_line("_values.push(_entry.join(\",\"))");
+                    });
+                }
+                ValueRun::Lengths(name) => {
+                    code.write_block(&format!("for _entry in {name}"), "end for", |code| {
+                        code.write_line("_values.push(_entry.len)");
+                    });
+                }
+            }
+        }
+
+        None
+    }
+
+    fn push_value(parts: &mut Vec<ValueRun>, value: String) {
+        match parts.last_mut() {
+            Some(ValueRun::Values(values)) => values.push(value),
+            _ => parts.push(ValueRun::Values(vec![value])),
+        }
+    }
+
+    /// The values of parameter `name`, or of the parameters of a struct prefixed `name`, in field order.
+    fn create_values(
         &self,
         shape: &TypeShape<'a>,
-        name: String,
+        name: &str,
+    ) -> Result<Vec<String>, UnsupportedItem> {
+        match shape {
+            TypeShape::Bool | TypeShape::Number(..) | TypeShape::Enumeration(_) => {
+                Ok(vec![name.to_owned()])
+            }
+            TypeShape::Struct(struct_name) => {
+                let mut values = Vec::new();
+
+                for field in self.find_struct_fields(struct_name).fields() {
+                    values.extend(self.create_values(
+                        &field.ty,
+                        &format!("{name}_{}", Self::to_snake(&field.field.name)?),
+                    )?);
+                }
+
+                Ok(values)
+            }
+            shape => Err(UnsupportedItem(format!(
+                "encoding `{name}` of the shape {shape:?} inside a struct"
+            ))),
+        }
+    }
+
+    /// Whether every field of the struct, and of the structs in it, is an integer or a `bool`, so a list of its
+    /// values joins to its numbers.
+    fn has_scalar_fields(&self, name: &str) -> bool {
+        self.find_struct_fields(name)
+            .fields()
+            .all(|field| match &field.ty {
+                TypeShape::Bool | TypeShape::Number(..) => !field.is_unit_list,
+                TypeShape::Struct(name) => self.has_scalar_fields(name),
+                _ => false,
+            })
+    }
+
+    /// A struct field of a variant becomes one parameter per field of the struct; each parameter has its type.
+    fn collect_parameters(
+        &self,
+        field: &FieldPlan<'a>,
+        name: &str,
         parameters: &mut Vec<String>,
     ) -> Result<(), UnsupportedItem> {
-        if let TypeShape::Struct(struct_name) = shape {
-            let TypeContent::Struct(fields) = &self.find_plan(struct_name).content else {
-                unreachable!("a struct shape names a struct");
-            };
-
-            for field in fields.fields() {
+        if let TypeShape::Struct(struct_name) = &field.ty {
+            for field in self.find_struct_fields(struct_name).fields() {
                 self.collect_parameters(
-                    &field.ty,
-                    format!("{name}_{}", Self::to_snake(&field.field.name)?),
+                    field,
+                    &format!("{name}_{}", Self::to_snake(&field.field.name)?),
                     parameters,
                 )?;
             }
@@ -214,320 +290,46 @@ impl<'a> GreyScriptCodec<'a> {
             return Ok(());
         }
 
-        parameters.push(name);
-
-        Ok(())
-    }
-
-    fn write_fields(
-        &self,
-        code: &mut GreyScriptCode,
-        fields: &FieldsPlan<'a>,
-        access: &Access,
-        sink: Sink<'_>,
-        depth: usize,
-    ) -> Result<(), UnsupportedItem> {
-        let positions: Vec<_> = fields
-            .fields()
-            .map(|field| field.field.name.as_str())
-            .collect();
-        let select = |name: &str| -> Result<Access, UnsupportedItem> {
-            let position = positions
-                .iter()
-                .position(|field| *field == name)
-                .expect("a field of the plan");
-            let snake = Self::to_snake(name)?;
-
-            Ok(match access {
-                Access::Parameter(prefix) if prefix.is_empty() => Access::Parameter(snake),
-                _ => access.select(&snake, position),
-            })
+        let ty = if field.is_unit_list {
+            "list<number>|string".to_owned()
+        } else {
+            self.write_parameter_type(&field.ty)?
         };
 
-        for block in &fields.blocks {
-            for unit in 0..block.flags.len() {
-                code.write_line(&format!("_flags{depth}_{unit} = 0"));
-            }
-
-            for field in &block.fields {
-                if !field.presence.is_required() {
-                    return Err(UnsupportedItem(format!(
-                        "the optional field `{}`",
-                        field.field.name
-                    )));
-                }
-
-                if let FieldValue::Flag(bit) = field.value {
-                    code.write_line(&format!(
-                        "if {} then _flags{depth}_{} = _flags{depth}_{} + {}",
-                        select(&field.field.name)?.to_expression(),
-                        bit.unit,
-                        bit.unit,
-                        bit.mask
-                    ));
-                }
-            }
-
-            for (unit, mask) in block.flags.iter().enumerate() {
-                let character = if u32::from(*mask) < Self::SINGLE_UNIT_VALUE_COUNT {
-                    format!("_U[_flags{depth}_{unit}]")
-                } else {
-                    format!("char({} + _flags{depth}_{unit})", Self::FIRST_CHARACTER)
-                };
-
-                code.write_line(&sink.append(&character));
-            }
-
-            for field in &block.fields {
-                match &field.value {
-                    FieldValue::Flag(_) => {}
-                    FieldValue::Value(shape) => {
-                        self.write_value(code, shape, &select(&field.field.name)?, sink, depth)?;
-                    }
-                    FieldValue::Flatten { name, .. } => {
-                        return Err(UnsupportedItem(format!("the flattened field of `{name}`")));
-                    }
-                }
-            }
-        }
+        parameters.push(format!("{name}: {ty}"));
 
         Ok(())
     }
 
-    fn write_value(
-        &self,
-        code: &mut GreyScriptCode,
-        shape: &TypeShape<'a>,
-        access: &Access,
-        sink: Sink<'_>,
-        depth: usize,
-    ) -> Result<(), UnsupportedItem> {
-        let value = access.to_expression();
-
+    fn write_parameter_type(&self, shape: &TypeShape<'a>) -> Result<String, UnsupportedItem> {
         match shape {
-            TypeShape::Bool | TypeShape::Number(NumberKind::U8, _) => {
-                code.write_line(&sink.append(&format!("_U[{value}]")));
-            }
-            TypeShape::Number(NumberKind::I8, _) => {
-                code.write_line(&sink.append(&format!("_U[({value} + 256) % 256]")));
-            }
-            TypeShape::Number(kind, _) => {
-                let value = if matches!(access, Access::Expression(expression) if expression.contains('['))
-                {
-                    code.write_line(&format!("_number{depth} = {value}"));
-
-                    format!("_number{depth}")
-                } else {
-                    value
-                };
-                let line = if Self::is_signed(*kind)? {
-                    format!(
-                        "if {value} >= -8192 and {value} < 8192 then {} else {}",
-                        sink.append(&format!("_Z[{value}]")),
-                        sink.append(&format!("_int({value})"))
-                    )
-                } else {
-                    format!(
-                        "if {value} < 16384 then {} else {}",
-                        sink.append(&format!("_U[{value}]")),
-                        sink.append(&format!("_uint({value})"))
-                    )
-                };
-
-                code.write_line(&line);
-            }
-            TypeShape::String(_) => {
-                code.write_line(&sink.append(&format!("_text({value})")));
-            }
-            TypeShape::Enumeration(name) => {
-                code.write_line(&sink.append(&format!(
-                    "_U[{}.{}_MEMBERS[{value}]]",
-                    self.name,
-                    Self::to_constant(name)
-                )));
-            }
-            TypeShape::Struct(name) => {
-                let TypeContent::Struct(fields) = &self.find_plan(name).content else {
-                    unreachable!("a struct shape names a struct");
-                };
-
-                self.write_fields(code, fields, access, sink, depth)?;
-            }
-            TypeShape::List(item, _) => {
-                let parts = format!("_parts{depth}");
-                let item_name = format!("_item{depth}");
-
-                code.write_line(&sink.append(&format!("_uint({value}.len)")));
-
-                if matches!(**item, TypeShape::Number(..) | TypeShape::Bool) {
-                    code.write_line(&format!(
-                        "if typeof({value}) == \"string\" then {}",
-                        sink.append(&value)
-                    ));
-                    code.write_line(&format!("if typeof({value}) != \"string\" then"));
-                } else {
-                    code.write_line(&format!(
-                        "if {value}.len > 0 and typeof({value}[0]) == \"string\" then {}",
-                        sink.append(&format!("{value}.join(\"\")"))
-                    ));
-                    code.write_line(&format!(
-                        "if {value}.len == 0 or typeof({value}[0]) != \"string\" then"
-                    ));
-                }
-
-                code.write_inner_lines(|code| {
-                    code.write_line(&format!("{parts} = []"));
-                    code.write_block(&format!("for {item_name} in {value}"), "end for", |code| {
-                        let item_access = Access::Expression(item_name.clone());
-                        let mut concatenation = Concatenation::default();
-
-                        if !self.collect_concatenation(item, &item_access, &mut concatenation)? {
-                            return self.write_value(
-                                code,
-                                item,
-                                &item_access,
-                                Sink::Parts(&parts),
-                                depth + 1,
-                            );
-                        }
-
-                        let push = Sink::Parts(&parts).append(&concatenation.pieces.join(" + "));
-
-                        if concatenation.conditions.is_empty() {
-                            code.write_line(&push);
-
-                            return Ok(());
-                        }
-
-                        code.write_line(&format!(
-                            "if {} then",
-                            concatenation.conditions.join(" and ")
-                        ));
-                        code.write_inner_lines(|code| code.write_line(&push));
-                        code.write_line("else");
-                        code.write_inner_lines(|code| {
-                            self.write_value(
-                                code,
-                                item,
-                                &item_access,
-                                Sink::Parts(&parts),
-                                depth + 1,
-                            )
-                        })?;
-                        code.write_line("end if");
-
-                        Ok(())
-                    })?;
-                    code.write_line(&sink.append(&format!("{parts}.join(\"\")")));
-
-                    Ok::<_, UnsupportedItem>(())
-                })?;
-                code.write_line("end if");
-            }
-            TypeShape::Char
-            | TypeShape::Bytes(_)
-            | TypeShape::Record { .. }
-            | TypeShape::Nullable(_)
-            | TypeShape::Union(_) => {
-                return Err(UnsupportedItem(format!("values of the shape {shape:?}")));
-            }
+            TypeShape::Bool | TypeShape::Number(..) => Ok("number".to_owned()),
+            TypeShape::String(_) => Ok("string".to_owned()),
+            TypeShape::Enumeration(name) => Ok((*name).to_owned()),
+            TypeShape::List(item, _) => Ok(format!("list<{}>", self.write_entry_type(item)?)),
+            shape => Err(UnsupportedItem(format!(
+                "a parameter of the shape {shape:?}"
+            ))),
         }
-
-        Ok(())
     }
 
-    fn collect_field_concatenation(
-        &self,
-        fields: &FieldsPlan<'a>,
-        access: &Access,
-        concatenation: &mut Concatenation,
-    ) -> Result<bool, UnsupportedItem> {
-        let positions: Vec<_> = fields
-            .fields()
-            .map(|field| field.field.name.as_str())
-            .collect();
-
-        for block in &fields.blocks {
-            if !block.flags.is_empty() {
-                return Ok(false);
-            }
-
-            for field in &block.fields {
-                let FieldValue::Value(shape) = &field.value else {
-                    return Ok(false);
-                };
-
-                if !field.presence.is_required() {
-                    return Ok(false);
-                }
-
-                let snake = Self::to_snake(&field.field.name)?;
-                let position = positions
-                    .iter()
-                    .position(|name| *name == field.field.name)
-                    .expect("a field of the plan");
-                let field_access = match access {
-                    Access::Parameter(prefix) if prefix.is_empty() => Access::Parameter(snake),
-                    _ => access.select(&snake, position),
-                };
-
-                if !self.collect_concatenation(shape, &field_access, concatenation)? {
-                    return Ok(false);
-                }
-            }
-        }
-
-        Ok(true)
-    }
-
-    fn collect_concatenation(
-        &self,
-        shape: &TypeShape<'a>,
-        access: &Access,
-        concatenation: &mut Concatenation,
-    ) -> Result<bool, UnsupportedItem> {
-        let value = access.to_expression();
-
+    /// A list item: a number, a string, or a struct as the list of its fields.
+    fn write_entry_type(&self, shape: &TypeShape<'a>) -> Result<String, UnsupportedItem> {
         match shape {
-            TypeShape::Bool | TypeShape::Number(NumberKind::U8, _) => {
-                concatenation.pieces.push(format!("_U[{value}]"));
-            }
-            TypeShape::Number(NumberKind::I8, _) => {
-                concatenation
-                    .pieces
-                    .push(format!("_U[({value} + 256) % 256]"));
-            }
-            TypeShape::Number(kind, _) => {
-                if Self::is_signed(*kind)? {
-                    concatenation
-                        .conditions
-                        .push(format!("{value} >= -8192 and {value} < 8192"));
-                    concatenation.pieces.push(format!("_Z[{value}]"));
-                } else {
-                    concatenation.conditions.push(format!("{value} < 16384"));
-                    concatenation.pieces.push(format!("_U[{value}]"));
-                }
-            }
-            TypeShape::String(_) => {
-                concatenation.pieces.push(format!("_text({value})"));
-            }
-            TypeShape::Enumeration(name) => {
-                concatenation.pieces.push(format!(
-                    "_U[{}.{}_MEMBERS[{value}]]",
-                    self.name,
-                    Self::to_constant(name)
-                ));
-            }
+            TypeShape::Bool | TypeShape::Number(..) => Ok("number".to_owned()),
+            TypeShape::String(_) => Ok("string".to_owned()),
             TypeShape::Struct(name) => {
-                let TypeContent::Struct(fields) = &self.find_plan(name).content else {
-                    unreachable!("a struct shape names a struct");
-                };
+                let fields = self
+                    .find_struct_fields(name)
+                    .fields()
+                    .map(|field| self.write_entry_type(&field.ty))
+                    .collect::<Result<Vec<_>, _>>()?;
 
-                return self.collect_field_concatenation(fields, access, concatenation);
+                Ok(format!("[{}]", fields.join(", ")))
             }
-            _ => return Ok(false),
+            shape => Err(UnsupportedItem(format!(
+                "a list item of the shape {shape:?}"
+            ))),
         }
-
-        Ok(true)
     }
 }

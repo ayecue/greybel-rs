@@ -2,440 +2,580 @@
 // schema instead. The terminal extension's commands and responses in the termbase codec.
 #import termbase from "greybel:termbase"
 
-terminal_extension = new termbase
-const { uint as _uint, int as _int, text as _text, read_byte as _read_byte, read_uint as _read_uint, read_int as _read_int, read_text as _read_text, read_unit as _read_unit } = termbase
-terminal_extension.MINOR = 0
+const { units as _units } = termbase
+export MINOR = 0
 
-terminal_extension.DOCK_SIDE_MEMBERS = {"top": 0, "bottom": 1}
-terminal_extension.DOCK_SIDE_NAMES = {0: "top", 1: "bottom"}
+// The numbers and the strings of an encoded value.
+type Encoded = [string, string]
 
-terminal_extension.COMMAND_VARIANTS = {"hello": 0, "size": 1, "text_size": 2, "resize": 3, "maximize": 4, "restore": 5, "move": 6, "title": 7, "dock": 8, "remove_lines": 9, "replace_line": 10, "scroll_lock": 11, "palette": 12, "canvas": 13, "frame": 14, "patch": 15, "fill": 16, "image": 17, "blit": 18, "column_batch": 19, "span_batch": 20, "line_batch": 21, "present": 22, "destroy": 23, "key_capture": 24, "state": 25}
+// The keys Grey Hack's `poll_input` names, as a key code of a snapshot: the member's value.
+enum Key
+	Enter = 0
+	Backspace = 1
+	Tab = 2
+	Escape = 3
+	Delete = 4
+	UpArrow = 5
+	DownArrow = 6
+	RightArrow = 7
+	LeftArrow = 8
+	Insert = 9
+	Home = 10
+	End = 11
+	PageUp = 12
+	PageDown = 13
+	F1 = 14
+	F2 = 15
+	F3 = 16
+	F4 = 17
+	F5 = 18
+	F6 = 19
+	F7 = 20
+	F8 = 21
+	F9 = 22
+	F10 = 23
+	F11 = 24
+	F12 = 25
+	F13 = 26
+	F14 = 27
+	F15 = 28
+end enum
+// @ignore self-assignment
+export Key = Key
 
-// Asks for the extension's version; the response is `Version`.
-terminal_extension.encode_hello = function(request, version)
-	_U = termbase.U
-	if request < 16384 and version < 16384 then return _U[0] + _U[request] + _U[version]
-	_t = _U[0]
-	if request < 16384 then _t = _t + _U[request] else _t = _t + _uint(request)
-	if version < 16384 then _t = _t + _U[version] else _t = _t + _uint(version)
-	return _t
+enum DockSide
+	Top = 0
+	Bottom = 1
+end enum
+// @ignore self-assignment
+export DockSide = DockSide
+DOCK_SIDE_NAMES = {0: "Top", 1: "Bottom"}
+
+enum TransactionStatus
+	// Every command arrived and was executed.
+	Applied = 0
+	// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
+	Incomplete = 1
+	// The collected commands would have used more than 16,777,216 bytes with the canvas and image buffers.
+	OverLimit = 2
+	// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
+	Abandoned = 3
+end enum
+// @ignore self-assignment
+export TransactionStatus = TransactionStatus
+TRANSACTION_STATUS_NAMES = {0: "Applied", 1: "Incomplete", 2: "OverLimit", 3: "Abandoned"}
+
+// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
+// `|`, the numbers, `|`, the strings, then BEL. The header is the minor of this schema the batch is written with, the
+// compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
+// are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
+// empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
+// termbase unit.
+//
+// A request (`Hello`, `Size`, `TextSize`, `Commit`) is a batch line in a `user_input` prompt, the request batch's
+// last command: the terminal runs the batch without showing the prompt and sends the response as that
+// `user_input`'s text. The prompt may wrap the line in markup, such as `<size=0>` before it, and show text after it,
+// which a terminal without the extension shows instead.
+enum Command
+	Hello = 0
+	Size = 1
+	TextSize = 2
+	Resize = 3
+	Maximize = 4
+	Restore = 5
+	Move = 6
+	Title = 7
+	Dock = 8
+	RemoveLines = 9
+	ReplaceLine = 10
+	ScrollLock = 11
+	Palette = 12
+	Canvas = 13
+	Frame = 14
+	Patch = 15
+	Fill = 16
+	Image = 17
+	Blit = 18
+	ColumnBatch = 19
+	SpanBatch = 20
+	LineBatch = 21
+	Show = 22
+	Destroy = 23
+	Begin = 24
+	Commit = 25
+	LightTable = 26
+	Shading = 27
+end enum
+// @ignore self-assignment
+export Command = Command
+export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "palette", 13: "canvas", 14: "frame", 15: "patch", 16: "fill", 17: "image", 18: "blit", 19: "column_batch", 20: "span_batch", 21: "line_batch", 22: "show", 23: "destroy", 24: "begin", 25: "commit", 26: "light_table", 27: "shading"}
+
+// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
+// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
+// program was written for.
+export encode_hello = function(request: number, version: number): Encoded
+	return [[0, request, version].join(","), ""]
 end function
 
-// Asks for the terminal window's size in UI pixels; the response is `Size`.
-terminal_extension.encode_size = function(request)
-	_U = termbase.U
-	if request < 16384 then return _U[1] + _U[request]
-	_t = _U[1]
-	if request < 16384 then _t = _t + _U[request] else _t = _t + _uint(request)
-	return _t
+// The terminal window's size in UI pixels, after a running window animation; the response is `Size`.
+export encode_size = function(request: number): Encoded
+	return [[1, request].join(","), ""]
 end function
 
-// Asks for the size of the text area below or above the canvas region; the response is `Size`.
-terminal_extension.encode_text_size = function(request)
-	_U = termbase.U
-	if request < 16384 then return _U[2] + _U[request]
-	_t = _U[2]
-	if request < 16384 then _t = _t + _U[request] else _t = _t + _uint(request)
-	return _t
+// The size of the text area below or above the canvas region; the response is `Size`.
+export encode_text_size = function(request: number): Encoded
+	return [[2, request].join(","), ""]
 end function
 
 // Sets the terminal window's size in UI pixels.
-terminal_extension.encode_resize = function(width, height)
-	_U = termbase.U
-	if width < 16384 and height < 16384 then return _U[3] + _U[width] + _U[height]
-	_t = _U[3]
-	if width < 16384 then _t = _t + _U[width] else _t = _t + _uint(width)
-	if height < 16384 then _t = _t + _U[height] else _t = _t + _uint(height)
-	return _t
+export encode_resize = function(width: number, height: number): Encoded
+	return [[3, width, height].join(","), ""]
 end function
 
-terminal_extension.encode_maximize = function()
-	return termbase.U[4]
+export encode_maximize = function(): Encoded
+	return [[4].join(","), ""]
 end function
 
-terminal_extension.encode_restore = function()
-	return termbase.U[5]
+export encode_restore = function(): Encoded
+	return [[5].join(","), ""]
 end function
 
 // Moves the terminal window to this screen position in UI pixels.
-terminal_extension.encode_move = function(x, y)
-	_U = termbase.U
-	_Z = termbase.Z
-	if x >= -8192 and x < 8192 and y >= -8192 and y < 8192 then return _U[6] + _Z[x] + _Z[y]
-	_t = _U[6]
-	if x >= -8192 and x < 8192 then _t = _t + _Z[x] else _t = _t + _int(x)
-	if y >= -8192 and y < 8192 then _t = _t + _Z[y] else _t = _t + _int(y)
-	return _t
+export encode_move = function(x: number, y: number): Encoded
+	return [[6, x, y].join(","), ""]
 end function
 
-terminal_extension.encode_title = function(text)
-	_U = termbase.U
-	return _U[7] + _text(text)
+export encode_title = function(text: string): Encoded
+	return [[7, text.len].join(","), text]
 end function
 
 // The terminal edge the canvas region is docked to.
-terminal_extension.encode_dock = function(side)
-	_U = termbase.U
-	return _U[8] + _U[terminal_extension.DOCK_SIDE_MEMBERS[side]]
+export encode_dock = function(side: DockSide): Encoded
+	return [[8, side].join(","), ""]
 end function
 
 // Removes the last `count` printed lines.
-terminal_extension.encode_remove_lines = function(count)
-	_U = termbase.U
-	if count < 16384 then return _U[9] + _U[count]
-	_t = _U[9]
-	if count < 16384 then _t = _t + _U[count] else _t = _t + _uint(count)
-	return _t
+export encode_remove_lines = function(count: number): Encoded
+	return [[9, count].join(","), ""]
 end function
 
 // Replaces printed line `index`, counted from the end: 0 is the last line.
-terminal_extension.encode_replace_line = function(index, text)
-	_U = termbase.U
-	if index < 16384 then return _U[10] + _U[index] + _text(text)
-	_t = _U[10]
-	if index < 16384 then _t = _t + _U[index] else _t = _t + _uint(index)
-	_t = _t + _text(text)
-	return _t
+export encode_replace_line = function(index: number, text: string): Encoded
+	return [[10, index, text.len].join(","), text]
 end function
 
 // While locked the terminal doesn't scroll to the newest line.
-terminal_extension.encode_scroll_lock = function(is_locked)
-	_U = termbase.U
-	_t = _U[11]
-	_flags0_0 = 0
-	if is_locked then _flags0_0 = _flags0_0 + 1
-	_t = _t + _U[_flags0_0]
-	return _t
+export encode_scroll_lock = function(is_locked: number): Encoded
+	return [[11, is_locked].join(","), ""]
 end function
 
-// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096.
-terminal_extension.encode_palette = function(colors)
-	_U = termbase.U
-	_t = _U[12]
-	_t = _t + _uint(colors.len)
-	if typeof(colors) == "string" then _t = _t + colors
-	if typeof(colors) != "string" then
-		_parts0 = []
-		for _item0 in colors
-			if _item0 < 16384 then
-				_parts0.push(_U[_item0])
-			else
-				if _item0 < 16384 then _parts0.push(_U[_item0]) else _parts0.push(_uint(_item0))
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images and back buffers store indices,
+// so the next `Show` of each canvas shows its pixels in the new colors.
+export encode_palette = function(colors: list<number>): Encoded
+	return [([12, colors.len] + colors).join(","), ""]
 end function
 
 // Creates or replaces canvas `canvas` at `area`, each canvas pixel drawn as `scale` / 256 UI pixels square.
-terminal_extension.encode_canvas = function(canvas, area_x, area_y, area_width, area_height, scale)
-	_U = termbase.U
-	_Z = termbase.Z
-	if canvas < 16384 and area_x >= -8192 and area_x < 8192 and area_y >= -8192 and area_y < 8192 and area_width < 16384 and area_height < 16384 and scale < 16384 then return _U[13] + _U[canvas] + _Z[area_x] + _Z[area_y] + _U[area_width] + _U[area_height] + _U[scale]
-	_t = _U[13]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if area_x >= -8192 and area_x < 8192 then _t = _t + _Z[area_x] else _t = _t + _int(area_x)
-	if area_y >= -8192 and area_y < 8192 then _t = _t + _Z[area_y] else _t = _t + _int(area_y)
-	if area_width < 16384 then _t = _t + _U[area_width] else _t = _t + _uint(area_width)
-	if area_height < 16384 then _t = _t + _U[area_height] else _t = _t + _uint(area_height)
-	if scale < 16384 then _t = _t + _U[scale] else _t = _t + _uint(scale)
-	return _t
+export encode_canvas = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, scale: number): Encoded
+	return [[13, canvas, area_x, area_y, area_width, area_height, scale].join(","), ""]
 end function
 
 // Replaces every pixel of the canvas's back buffer, row by row, as palette indices.
-terminal_extension.encode_frame = function(canvas, pixels)
-	_U = termbase.U
-	_t = _U[14]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	_t = _t + _uint(pixels.len)
-	if typeof(pixels) == "string" then _t = _t + pixels
-	if typeof(pixels) != "string" then
-		_parts0 = []
-		for _item0 in pixels
-			if _item0 < 16384 then
-				_parts0.push(_U[_item0])
-			else
-				if _item0 < 16384 then _parts0.push(_U[_item0]) else _parts0.push(_uint(_item0))
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_frame = function(canvas: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[14, canvas, _pixels.len].join(","), _pixels]
 end function
 
 // Replaces the pixels of `area` of the canvas's back buffer, row by row, as palette indices.
-terminal_extension.encode_patch = function(canvas, area_x, area_y, area_width, area_height, pixels)
-	_U = termbase.U
-	_Z = termbase.Z
-	_t = _U[15]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if area_x >= -8192 and area_x < 8192 then _t = _t + _Z[area_x] else _t = _t + _int(area_x)
-	if area_y >= -8192 and area_y < 8192 then _t = _t + _Z[area_y] else _t = _t + _int(area_y)
-	if area_width < 16384 then _t = _t + _U[area_width] else _t = _t + _uint(area_width)
-	if area_height < 16384 then _t = _t + _U[area_height] else _t = _t + _uint(area_height)
-	_t = _t + _uint(pixels.len)
-	if typeof(pixels) == "string" then _t = _t + pixels
-	if typeof(pixels) != "string" then
-		_parts0 = []
-		for _item0 in pixels
-			if _item0 < 16384 then
-				_parts0.push(_U[_item0])
-			else
-				if _item0 < 16384 then _parts0.push(_U[_item0]) else _parts0.push(_uint(_item0))
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_patch = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[15, canvas, area_x, area_y, area_width, area_height, _pixels.len].join(","), _pixels]
 end function
 
-terminal_extension.encode_fill = function(canvas, area_x, area_y, area_width, area_height, color)
-	_U = termbase.U
-	_Z = termbase.Z
-	if canvas < 16384 and area_x >= -8192 and area_x < 8192 and area_y >= -8192 and area_y < 8192 and area_width < 16384 and area_height < 16384 and color < 16384 then return _U[16] + _U[canvas] + _Z[area_x] + _Z[area_y] + _U[area_width] + _U[area_height] + _U[color]
-	_t = _U[16]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if area_x >= -8192 and area_x < 8192 then _t = _t + _Z[area_x] else _t = _t + _int(area_x)
-	if area_y >= -8192 and area_y < 8192 then _t = _t + _Z[area_y] else _t = _t + _int(area_y)
-	if area_width < 16384 then _t = _t + _U[area_width] else _t = _t + _uint(area_width)
-	if area_height < 16384 then _t = _t + _U[area_height] else _t = _t + _uint(area_height)
-	if color < 16384 then _t = _t + _U[color] else _t = _t + _uint(color)
-	return _t
+export encode_fill = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, color: number): Encoded
+	return [[16, canvas, area_x, area_y, area_width, area_height, color].join(","), ""]
 end function
 
 // Stores an image of `width` × `height` palette indices for blits, column batches and span batches.
-terminal_extension.encode_image = function(image, width, height, pixels)
-	_U = termbase.U
-	_t = _U[17]
-	if image < 16384 then _t = _t + _U[image] else _t = _t + _uint(image)
-	if width < 16384 then _t = _t + _U[width] else _t = _t + _uint(width)
-	if height < 16384 then _t = _t + _U[height] else _t = _t + _uint(height)
-	_t = _t + _uint(pixels.len)
-	if typeof(pixels) == "string" then _t = _t + pixels
-	if typeof(pixels) != "string" then
-		_parts0 = []
-		for _item0 in pixels
-			if _item0 < 16384 then
-				_parts0.push(_U[_item0])
-			else
-				if _item0 < 16384 then _parts0.push(_U[_item0]) else _parts0.push(_uint(_item0))
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_image = function(image: number, width: number, height: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[17, image, width, height, _pixels.len].join(","), _pixels]
 end function
 
-// Draws image area `source` stretched over canvas area `target`, its colors multiplied by `shade` / 255.
-terminal_extension.encode_blit = function(canvas, image, target_x, target_y, target_width, target_height, source_x, source_y, source_width, source_height, shade)
-	_U = termbase.U
-	_Z = termbase.Z
-	if canvas < 16384 and image < 16384 and target_x >= -8192 and target_x < 8192 and target_y >= -8192 and target_y < 8192 and target_width < 16384 and target_height < 16384 and source_x >= -8192 and source_x < 8192 and source_y >= -8192 and source_y < 8192 and source_width < 16384 and source_height < 16384 then return _U[18] + _U[canvas] + _U[image] + _Z[target_x] + _Z[target_y] + _U[target_width] + _U[target_height] + _Z[source_x] + _Z[source_y] + _U[source_width] + _U[source_height] + _U[shade]
-	_t = _U[18]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if image < 16384 then _t = _t + _U[image] else _t = _t + _uint(image)
-	if target_x >= -8192 and target_x < 8192 then _t = _t + _Z[target_x] else _t = _t + _int(target_x)
-	if target_y >= -8192 and target_y < 8192 then _t = _t + _Z[target_y] else _t = _t + _int(target_y)
-	if target_width < 16384 then _t = _t + _U[target_width] else _t = _t + _uint(target_width)
-	if target_height < 16384 then _t = _t + _U[target_height] else _t = _t + _uint(target_height)
-	if source_x >= -8192 and source_x < 8192 then _t = _t + _Z[source_x] else _t = _t + _int(source_x)
-	if source_y >= -8192 and source_y < 8192 then _t = _t + _Z[source_y] else _t = _t + _int(source_y)
-	if source_width < 16384 then _t = _t + _U[source_width] else _t = _t + _uint(source_width)
-	if source_height < 16384 then _t = _t + _U[source_height] else _t = _t + _uint(source_height)
-	_t = _t + _U[shade]
-	return _t
+// Draws image area `source` stretched over canvas area `target`, shaded by `shade` as `Shading` describes.
+export encode_blit = function(canvas: number, image: number, target_x: number, target_y: number, target_width: number, target_height: number, source_x: number, source_y: number, source_width: number, source_height: number, shade: number): Encoded
+	return [[18, canvas, image, target_x, target_y, target_width, target_height, source_x, source_y, source_width, source_height, shade].join(","), ""]
 end function
 
-terminal_extension.encode_column_batch = function(canvas, image, columns)
-	_U = termbase.U
-	_Z = termbase.Z
-	_t = _U[19]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if image < 16384 then _t = _t + _U[image] else _t = _t + _uint(image)
-	_t = _t + _uint(columns.len)
-	if columns.len > 0 and typeof(columns[0]) == "string" then _t = _t + columns.join("")
-	if columns.len == 0 or typeof(columns[0]) != "string" then
-		_parts0 = []
-		for _item0 in columns
-			if _item0[0] >= -8192 and _item0[0] < 8192 and _item0[1] >= -8192 and _item0[1] < 8192 and _item0[2] < 16384 and _item0[3] < 16384 then
-				_parts0.push(_Z[_item0[0]] + _Z[_item0[1]] + _U[_item0[2]] + _U[_item0[3]] + _U[_item0[4]])
-			else
-				_number1 = _item0[0]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[1]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[2]
-				if _number1 < 16384 then _parts0.push(_U[_number1]) else _parts0.push(_uint(_number1))
-				_number1 = _item0[3]
-				if _number1 < 16384 then _parts0.push(_U[_number1]) else _parts0.push(_uint(_number1))
-				_parts0.push(_U[_item0[4]])
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_column_batch = function(canvas: number, image: number, columns: list<[number, number, number, number, number, number, number]>): Encoded
+	_values = [19, canvas, image, columns.len]
+	for _entry in columns
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
 end function
 
-terminal_extension.encode_span_batch = function(canvas, image, spans)
-	_U = termbase.U
-	_Z = termbase.Z
-	_t = _U[20]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	if image < 16384 then _t = _t + _U[image] else _t = _t + _uint(image)
-	_t = _t + _uint(spans.len)
-	if spans.len > 0 and typeof(spans[0]) == "string" then _t = _t + spans.join("")
-	if spans.len == 0 or typeof(spans[0]) != "string" then
-		_parts0 = []
-		for _item0 in spans
-			if _item0[0] >= -8192 and _item0[0] < 8192 and _item0[1] >= -8192 and _item0[1] < 8192 and _item0[2] >= -8192 and _item0[2] < 8192 and _item0[3] >= -8192 and _item0[3] < 8192 and _item0[4] >= -8192 and _item0[4] < 8192 and _item0[5] >= -8192 and _item0[5] < 8192 and _item0[6] >= -8192 and _item0[6] < 8192 then
-				_parts0.push(_Z[_item0[0]] + _Z[_item0[1]] + _Z[_item0[2]] + _Z[_item0[3]] + _Z[_item0[4]] + _Z[_item0[5]] + _Z[_item0[6]] + _U[_item0[7]])
-			else
-				_number1 = _item0[0]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[1]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[2]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[3]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[4]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[5]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[6]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_parts0.push(_U[_item0[7]])
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_span_batch = function(canvas: number, image: number, spans: list<[number, number, number, number, number, number, number, number]>): Encoded
+	_values = [20, canvas, image, spans.len]
+	for _entry in spans
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
 end function
 
-terminal_extension.encode_line_batch = function(canvas, lines)
-	_U = termbase.U
-	_Z = termbase.Z
-	_t = _U[21]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	_t = _t + _uint(lines.len)
-	if lines.len > 0 and typeof(lines[0]) == "string" then _t = _t + lines.join("")
-	if lines.len == 0 or typeof(lines[0]) != "string" then
-		_parts0 = []
-		for _item0 in lines
-			if _item0[0] >= -8192 and _item0[0] < 8192 and _item0[1] >= -8192 and _item0[1] < 8192 and _item0[2] >= -8192 and _item0[2] < 8192 and _item0[3] >= -8192 and _item0[3] < 8192 and _item0[4] < 16384 then
-				_parts0.push(_Z[_item0[0]] + _Z[_item0[1]] + _Z[_item0[2]] + _Z[_item0[3]] + _U[_item0[4]])
-			else
-				_number1 = _item0[0]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[1]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[2]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[3]
-				if _number1 >= -8192 and _number1 < 8192 then _parts0.push(_Z[_number1]) else _parts0.push(_int(_number1))
-				_number1 = _item0[4]
-				if _number1 < 16384 then _parts0.push(_U[_number1]) else _parts0.push(_uint(_number1))
-			end if
-		end for
-		_t = _t + _parts0.join("")
-	end if
-	return _t
+export encode_line_batch = function(canvas: number, lines: list<[number, number, number, number, number]>): Encoded
+	_values = [21, canvas, lines.len]
+	for _entry in lines
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
 end function
 
 // Shows the canvas's back buffer.
-terminal_extension.encode_present = function(canvas)
-	_U = termbase.U
-	if canvas < 16384 then return _U[22] + _U[canvas]
-	_t = _U[22]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	return _t
+export encode_show = function(canvas: number): Encoded
+	return [[22, canvas].join(","), ""]
 end function
 
-terminal_extension.encode_destroy = function(canvas)
-	_U = termbase.U
-	if canvas < 16384 then return _U[23] + _U[canvas]
-	_t = _U[23]
-	if canvas < 16384 then _t = _t + _U[canvas] else _t = _t + _uint(canvas)
-	return _t
+export encode_destroy = function(canvas: number): Encoded
+	return [[23, canvas].join(","), ""]
 end function
 
-// While active, key presses reach the program only through `Snapshot` responses (`greybel.patch`). Deactivating
-// it cancels a pending `State` and writes nothing to the program's input, so it is safe before `user_input`.
-terminal_extension.encode_key_capture = function(is_active)
-	_U = termbase.U
-	_t = _U[24]
-	_flags0_0 = 0
-	if is_active then _flags0_0 = _flags0_0 + 1
-	_t = _t + _U[_flags0_0]
-	return _t
+// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
+// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
+// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
+// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
+// end.
+export encode_begin = function(transaction: number): Encoded
+	return [[24, transaction].join(","), ""]
 end function
 
-// Requests a `Snapshot` once anything changed since the last one, or right away when `request` is newer than the
-// last snapshot's. `acknowledgement` is the newest snapshot the program decoded; later snapshots omit the presses
-// and failures up to it. A snapshot requested after a window command reports the window's final layout.
-terminal_extension.encode_state = function(request, acknowledgement)
-	_U = termbase.U
-	if request < 16384 and acknowledgement < 16384 then return _U[25] + _U[request] + _U[acknowledgement]
-	_t = _U[25]
-	if request < 16384 then _t = _t + _U[request] else _t = _t + _uint(request)
-	if acknowledgement < 16384 then _t = _t + _U[acknowledgement] else _t = _t + _uint(acknowledgement)
-	return _t
+// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
+// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
+// `Transaction`; every result is also in the snapshots' `transactions` for a second.
+export encode_commit = function(transaction: number, command_count: number): Encoded
+	return [[25, transaction, command_count].join(","), ""]
 end function
 
-// The response to a request, delivered as one input text of the program's terminal, framed like a command batch.
-terminal_extension.decode_response = function(text)
-	_reader = termbase.reader(text)
-	_variant = _read_uint(_reader)
-	_value = null
-	if _variant == 0 then
-		_value = {"kind": "version"}
-		_value.request = _read_uint(_reader)
-		_value.version = _read_uint(_reader)
-	else if _variant == 1 then
-		_value = {"kind": "size"}
-		_value.request = _read_uint(_reader)
-		_value.width = _read_uint(_reader)
-		_value.height = _read_uint(_reader)
-	else if _variant == 2 then
-		_value = {"kind": "snapshot"}
-		_flags0_0 = _read_unit(_reader)
-		_value.number = _read_uint(_reader)
-		_value.request = _read_uint(_reader)
-		_value.width = _read_uint(_reader)
-		_value.height = _read_uint(_reader)
-		_value.text_width = _read_uint(_reader)
-		_value.text_height = _read_uint(_reader)
-		_member0 = _read_uint(_reader)
-		if terminal_extension.DOCK_SIDE_NAMES.hasIndex(_member0) then _value.dock = terminal_extension.DOCK_SIDE_NAMES[_member0] else _reader.is_valid = false
-		_list0 = []
-		_count0 = _read_uint(_reader)
-		while _list0.len < _count0 and _reader.is_valid
-			_list0.push(_read_text(_reader))
-		end while
-		_value.presses = _list0
-		_value.press_offset = _read_uint(_reader)
-		_list0 = []
-		_count0 = _read_uint(_reader)
-		while _list0.len < _count0 and _reader.is_valid
-			_list0.push(_read_text(_reader))
-		end while
-		_value.pressed_keys = _list0
-		_list0 = []
-		_count0 = _read_uint(_reader)
-		while _list0.len < _count0 and _reader.is_valid
-			_map1 = {}
-			_map1.kind = _read_text(_reader)
-			_map1.message = _read_text(_reader)
-			_list0.push(_map1)
-		end while
-		_value.failures = _list0
-		_value.failure_offset = _read_uint(_reader)
-		_value.is_output_truncated = floor(_flags0_0 / 1) % 2 == 1
-		_value.memory = _read_uint(_reader)
-	end if
-	if _value == null or not _reader.is_valid or _reader.position != text.len then return null
+// Stores light table `table`: `levels` rows of palette indices, each as long as the palette, the darkest first,
+// such as Doom's `COLORMAP` with its rows reversed. Row `l` maps palette index `i` to `entries[l * palette + i]`.
+// Its length is checked against the palette when a drawing uses it, so `Palette` and `LightTable` arrive in any
+// order.
+export encode_light_table = function(table: number, levels: number, entries: list<number>|string): Encoded
+	_entries = _units(entries)
+	return [[26, table, levels, _entries.len].join(","), _entries]
+end function
+
+// How the canvas's later `Blit`, `ColumnBatch` and `SpanBatch` apply their `shade` (0 to 255). With `table` 0, the
+// default, a pixel's color is multiplied by `shade` / 255. With a light table, `shade` picks row
+// `shade * levels / 256` (255 is the last row, full light) and the pixel takes the row's palette index for its
+// own. `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+export encode_shading = function(canvas: number, table: number): Encoded
+	return [[27, canvas, table].join(","), ""]
+end function
+
+// A command that failed; the terminal prints its failure line.
+type Failure
+	// The command's variant index in `Command`, as its line carries it.
+	kind: number
+end type
+
+// A key press of the player: `key` is a key code as `Snapshot.key_down` has them, `time` the milliseconds on the
+// terminal's clock when it was pressed.
+type KeyPress
+	// Grows with every press in the terminal since `Hello`, from 1.
+	id: number
+	key: number
+	time: number
+end type
+
+// A command that failed, also inside a transaction.
+type FailureEntry
+	// Grows with every failure in the terminal since `Hello`, from 1.
+	id: number
+	// The command's variant index in `Command`, as its line carries it.
+	kind: number
+end type
+
+// The key presses of the second before a snapshot, oldest first, at most 64.
+type KeyHistory
+	presses: list<KeyPress>
+	// More presses happened in that second; the oldest are missing.
+	is_truncated: number
+end type
+
+// The failed commands of the second before a snapshot, oldest first, at most 16.
+type FailureHistory
+	failures: list<FailureEntry>
+	is_truncated: number
+end type
+
+// The transactions that ended in the second before a snapshot, oldest first, at most 16.
+type TransactionHistory
+	results: list<TransactionResult>
+	is_truncated: number
+end type
+
+// A transaction that ended: applied, or discarded with the reason in `status`.
+type TransactionResult
+	transaction: number
+	status: TransactionStatus
+	// The transaction's commands that arrived before it ended.
+	received: number
+	// The commands that failed while the transaction was applied.
+	failures: list<Failure>
+end type
+
+// A size in UI pixels.
+type SizeResponse
+	kind: "size"
+	request: number
+	width: number
+	height: number
+end type
+
+decode_size = function(_values: list<string>, _texts: string, _cursor: list<number>): SizeResponse|null
+	_value = {"kind": "size"}
+	_i = _cursor[0]
+	_position = _cursor[1]
+	if _i + 3 > _values.len then return null
+	_value.request = val(_values[_i])
+	_value.width = val(_values[_i + 1])
+	_value.height = val(_values[_i + 2])
+	_i = _i + 3
+	_cursor[0] = _i
+	_cursor[1] = _position
 	return _value
 end function
 
-module.exports = terminal_extension
+// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
+// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
+// second are omitted; the program takes those whose `id` is past the last one it read.
+type SnapshotResponse
+	kind: "snapshot"
+	version: number
+	// Milliseconds on the terminal's clock when the snapshot was made.
+	time: number
+	width: number
+	height: number
+	text_width: number
+	text_height: number
+	dock: DockSide
+	// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
+	// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
+	// `" "` is 32).
+	key_down: list<number>
+	key_history: KeyHistory
+	failures: FailureHistory
+	transactions: TransactionHistory
+	// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
+	// oldest ones, which may include commands, were dropped.
+	truncation_count: number
+	// Bytes of the canvas buffers and images.
+	memory: number
+end type
+
+decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<number>): SnapshotResponse|null
+	_value = {"kind": "snapshot"}
+	_i = _cursor[0]
+	_position = _cursor[1]
+	if _i + 16 > _values.len then return null
+	_value.version = val(_values[_i])
+	_value.time = val(_values[_i + 1])
+	_value.width = val(_values[_i + 2])
+	_value.height = val(_values[_i + 3])
+	_value.text_width = val(_values[_i + 4])
+	_value.text_height = val(_values[_i + 5])
+	_member = val(_values[_i + 6])
+	if not DOCK_SIDE_NAMES.hasIndex(_member) then return null
+	_value.dock = _member
+	_count0 = val(_values[_i + 7])
+	_i = _i + 8
+	if _count0 < 0 or _i + _count0 > _values.len then return null
+	_items0 = _values[_i : _i + _count0]
+	for _index in _items0.indexes
+		_items0[_index] = val(_items0[_index])
+	end for
+	_i = _i + _count0
+	_value.key_down = _items0
+	if _i + 8 > _values.len then return null
+	_value0 = {}
+	if _i + 2 > _values.len then return null
+	_count1 = val(_values[_i])
+	_i = _i + 1
+	if _count1 < 0 or _i + _count1 * 3 > _values.len then return null
+	_items1 = []
+	while _items1.len < _count1
+		_value2 = {}
+		_value2.id = val(_values[_i])
+		_value2.key = val(_values[_i + 1])
+		_value2.time = val(_values[_i + 2])
+		_items1.push(_value2)
+		_i = _i + 3
+	end while
+	_value0.presses = _items1
+	if _i + 1 > _values.len then return null
+	_value0.is_truncated = val(_values[_i]) == 1
+	_i = _i + 1
+	_value.key_history = _value0
+	if _i + 6 > _values.len then return null
+	_value0 = {}
+	if _i + 2 > _values.len then return null
+	_count1 = val(_values[_i])
+	_i = _i + 1
+	if _count1 < 0 or _i + _count1 * 2 > _values.len then return null
+	_items1 = []
+	while _items1.len < _count1
+		_value2 = {}
+		_value2.id = val(_values[_i])
+		_value2.kind = val(_values[_i + 1])
+		_items1.push(_value2)
+		_i = _i + 2
+	end while
+	_value0.failures = _items1
+	if _i + 1 > _values.len then return null
+	_value0.is_truncated = val(_values[_i]) == 1
+	_i = _i + 1
+	_value.failures = _value0
+	if _i + 4 > _values.len then return null
+	_value0 = {}
+	if _i + 2 > _values.len then return null
+	_count1 = val(_values[_i])
+	_i = _i + 1
+	if _count1 < 0 or _i + _count1 * 4 > _values.len then return null
+	_items1 = []
+	while _items1.len < _count1
+		_value2 = {}
+		if _i + 4 > _values.len then return null
+		_value2.transaction = val(_values[_i])
+		_member = val(_values[_i + 1])
+		if not TRANSACTION_STATUS_NAMES.hasIndex(_member) then return null
+		_value2.status = _member
+		_value2.received = val(_values[_i + 2])
+		_count3 = val(_values[_i + 3])
+		_i = _i + 4
+		if _count3 < 0 or _i + _count3 * 1 > _values.len then return null
+		_items3 = []
+		while _items3.len < _count3
+			_value4 = {}
+			_value4.kind = val(_values[_i])
+			_items3.push(_value4)
+			_i = _i + 1
+		end while
+		_value2.failures = _items3
+		_items1.push(_value2)
+	end while
+	_value0.results = _items1
+	if _i + 1 > _values.len then return null
+	_value0.is_truncated = val(_values[_i]) == 1
+	_i = _i + 1
+	_value.transactions = _value0
+	if _i + 2 > _values.len then return null
+	_value.truncation_count = val(_values[_i])
+	_value.memory = val(_values[_i + 1])
+	_i = _i + 2
+	_cursor[0] = _i
+	_cursor[1] = _position
+	return _value
+end function
+
+type TransactionResponse
+	kind: "transaction"
+	result: TransactionResult
+end type
+
+decode_transaction = function(_values: list<string>, _texts: string, _cursor: list<number>): TransactionResponse|null
+	_value = {"kind": "transaction"}
+	_i = _cursor[0]
+	_position = _cursor[1]
+	if _i + 4 > _values.len then return null
+	_value0 = {}
+	if _i + 4 > _values.len then return null
+	_value0.transaction = val(_values[_i])
+	_member = val(_values[_i + 1])
+	if not TRANSACTION_STATUS_NAMES.hasIndex(_member) then return null
+	_value0.status = _member
+	_value0.received = val(_values[_i + 2])
+	_count1 = val(_values[_i + 3])
+	_i = _i + 4
+	if _count1 < 0 or _i + _count1 * 1 > _values.len then return null
+	_items1 = []
+	while _items1.len < _count1
+		_value2 = {}
+		_value2.kind = val(_values[_i])
+		_items1.push(_value2)
+		_i = _i + 1
+	end while
+	_value0.failures = _items1
+	_value.result = _value0
+	_cursor[0] = _i
+	_cursor[1] = _position
+	return _value
+end function
+
+// A request line that failed to decode or has no request.
+type ErrorResponse
+	kind: "error"
+	message: string
+end type
+
+decode_error = function(_values: list<string>, _texts: string, _cursor: list<number>): ErrorResponse|null
+	_value = {"kind": "error"}
+	_i = _cursor[0]
+	_position = _cursor[1]
+	if _i + 1 > _values.len then return null
+	_length = val(_values[_i])
+	if _length < 0 or _position + _length > _texts.len then return null
+	_value.message = _texts[_position : _position + _length]
+	_position = _position + _length
+	_i = _i + 1
+	_cursor[0] = _i
+	_cursor[1] = _position
+	return _value
+end function
+
+// The response to a request, the text of the request's `user_input`, or a snapshot the terminal writes to the
+// program's input: framed like a command batch with compression 0, with the response in place of the count and the
+// commands.
+type Response = SizeResponse|SnapshotResponse|TransactionResponse|ErrorResponse
+RESPONSE_DECODERS = {0: @decode_size, 1: @decode_snapshot, 2: @decode_transaction, 3: @decode_error}
+
+// The `Response` at `_cursor`: its variant index, then the variant's fields.
+read_response = function(_values: list<string>, _texts: string, _cursor: list<number>): Response|null
+	if _cursor[0] >= _values.len then return null
+	_variant = val(_values[_cursor[0]])
+	if not RESPONSE_DECODERS.hasIndex(_variant) then return null
+	_cursor[0] = _cursor[0] + 1
+	_decode = @RESPONSE_DECODERS[_variant]
+	return _decode(_values, _texts, _cursor)
+end function
+
+// The `Response` values of a line, in order, from the text between its prefix and its end: exactly the
+// header's count of them, an empty list for count 0; null when the text isn't such a line.
+export decode_response = function(text: string): list<Response>|null
+	_end = text.indexOf("|")
+	if _end == null then return null
+	_header = text[:_end].split(",")
+	_texts = text[_end + 1:]
+	_end = _texts.indexOf("|")
+	if _end == null then return null
+	_values = _texts[:_end].split(",")
+	_texts = _texts[_end + 1:]
+	if _header.len != 3 or val(_header[0]) > MINOR or _header[1] != "0" then return null
+	_count = val(_header[2])
+	if _count == 0 then
+		if _texts == "" and _values == [""] then return []
+		return null
+	end if
+	_cursor = [0, 0]
+	_batch = []
+	while _batch.len < _count
+		_value = read_response(_values, _texts, _cursor)
+		if _value == null then return null
+		_batch.push(_value)
+	end while
+	if _cursor[0] != _values.len or _cursor[1] != _texts.len then return null
+	return _batch
+end function
+
+// The variant indexes of the `@drawing` commands, which a transaction collects until its `Commit`.
+export DRAWING_COMMANDS = {12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 26: 1, 27: 1}

@@ -9,6 +9,8 @@ use vscode_uri::PosixPath;
 #[derive(Debug, Clone, Default)]
 pub struct MemoryProvider {
     files: BTreeMap<String, String>,
+    /// Files that aren't text, such as images; `read` finds none of them.
+    binary_files: BTreeMap<String, Vec<u8>>,
     resolution: PathResolution,
 }
 
@@ -22,6 +24,7 @@ impl MemoryProvider {
     pub fn with_resolution(resolution: PathResolution) -> Self {
         Self {
             files: BTreeMap::new(),
+            binary_files: BTreeMap::new(),
             resolution,
         }
     }
@@ -38,6 +41,10 @@ impl MemoryProvider {
 
     pub fn insert(&mut self, path: &str, content: impl Into<String>) -> Option<String> {
         self.files.insert(Self::normalize(path), content.into())
+    }
+
+    pub fn insert_bytes(&mut self, path: &str, content: Vec<u8>) -> Option<Vec<u8>> {
+        self.binary_files.insert(Self::normalize(path), content)
     }
 
     pub fn remove(&mut self, path: &str) -> Option<String> {
@@ -59,7 +66,9 @@ impl MemoryProvider {
     }
 
     pub fn uris(&self) -> impl Iterator<Item = Uri> + '_ {
-        self.paths().map(Uri::memory)
+        self.paths()
+            .chain(self.binary_files.keys().map(String::as_str))
+            .map(Uri::memory)
     }
 
     fn uri_content(&self, uri: &Uri) -> Option<&str> {
@@ -135,5 +144,17 @@ impl AsyncResourceProvider for MemoryProvider {
             .uris()
             .filter(|uri| pattern.includes_uri(std::slice::from_ref(folder), uri))
             .collect())
+    }
+
+    async fn read_bytes(&self, uri: &Uri) -> io::Result<Option<Vec<u8>>> {
+        if uri.scheme() != Uri::MEMORY || !uri.authority().is_empty() {
+            return Ok(None);
+        }
+
+        Ok(self.binary_files.get(uri.path()).cloned().or_else(|| {
+            self.files
+                .get(uri.path())
+                .map(|content| content.as_bytes().to_vec())
+        }))
     }
 }

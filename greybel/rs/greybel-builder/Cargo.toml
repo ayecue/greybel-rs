@@ -15,6 +15,7 @@ doctest = false
 duplex-core.workspace = true
 greybel-source-map = { workspace = true, features = ["json"] }
 greybel-bundler = { workspace = true, optional = true }
+greybel-deploy = { workspace = true, optional = true }
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }
 greybel-documents-host-provider = { workspace = true, optional = true, features = ["program"] }
@@ -42,6 +43,7 @@ protocol = []
 program = [
     "protocol",
     "dep:greybel-bundler",
+    "dep:greybel-deploy",
     "dep:greybel-core",
     "dep:greybel-documents",
     "dep:greybel-documents-host-provider",
@@ -59,6 +61,7 @@ game = ["program", "dep:greyhack-message-hook-client"]
 game-tests = ["game"]
 
 [dev-dependencies]
+png.workspace = true
 greybel-daemon-client.workspace = true
 duplex-driver-stdio.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }

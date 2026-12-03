@@ -747,6 +747,19 @@ export class BuildSettings {
       tags: []
     },
     {
+      name: "pack",
+      property: "pack",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => PackSettings
+        }
+      },
+      docs: "PNG images the build packs into upload files next to the assets, for `greybel.upload`.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -786,6 +799,7 @@ export class BuildSettings {
       installer: body.installer ?? new InstallerSettings({}),
       split: body.split ?? new SplitSettings({}),
       assets: body.assets ?? new AssetSettings({}),
+      pack: body.pack ?? [],
       deploy: body.deploy ?? new DeploySettings({}),
       variables: body.variables ?? new VariableSettings({})
     };
@@ -839,6 +853,10 @@ export class BuildSettings {
   /** Project files copied unchanged into the game next to the build. */
   get assets(): AssetSettings {
     return this[BODY].assets;
+  }
+  /** PNG images the build packs into upload files next to the assets, for `greybel.upload`. */
+  get pack(): PackSettings[] {
+    return this[BODY].pack;
   }
   get deploy(): DeploySettings {
     return this[BODY].deploy;
@@ -901,6 +919,10 @@ export class BuildSettings {
       codec: JsonValue.createDeclaredCodec(() => AssetSettings)
     },
     {
+      property: "pack",
+      codec: JsonValue.createList(JsonValue.createDeclaredCodec(() => PackSettings))
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettings)
     },
@@ -932,6 +954,7 @@ export namespace BuildSettings {
     installer: InstallerSettings;
     split: SplitSettings;
     assets: AssetSettings;
+    pack: PackSettings[];
     deploy: DeploySettings;
     variables: VariableSettings;
   }
@@ -949,6 +972,7 @@ export namespace BuildSettings {
     installer?: InstallerSettings;
     split?: SplitSettings;
     assets?: AssetSettings;
+    pack?: PackSettings[];
     deploy?: DeploySettings;
     variables?: VariableSettings;
   }
@@ -1129,6 +1153,16 @@ export class AssetSettings {
         name: "vscode_setting",
         value: "greybel.transpiler.assets.ingameFolder"
       }]
+    },
+    {
+      name: "bundle",
+      property: "bundle",
+      type: {
+        kind: "struct",
+        resolve: () => AssetBundleSettings
+      },
+      docs: "Joins the assets into files of at most 160,000 characters instead of copying each one.",
+      tags: []
     }
   ];
   protected readonly [BODY]: AssetSettings.Fields;
@@ -1155,6 +1189,10 @@ export class AssetSettings {
   get ingameFolder(): string {
     return this[BODY].ingameFolder;
   }
+  /** Joins the assets into files of at most 160,000 characters instead of copying each one. */
+  get bundle(): AssetBundleSettings | undefined {
+    return this[BODY].bundle;
+  }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
     {
       property: "files",
@@ -1167,6 +1205,10 @@ export class AssetSettings {
     {
       property: "ingameFolder",
       codec: JsonValue.string
+    },
+    {
+      property: "bundle",
+      codec: JsonValue.createDeclaredCodec(() => AssetBundleSettings)
     }
   ];
   static readonly jsonStruct: JsonStruct<AssetSettings> = new JsonStruct(this, "AssetSettings");
@@ -1182,11 +1224,260 @@ export namespace AssetSettings {
     files: string[];
     exclude: string[];
     ingameFolder: string;
+    bundle?: AssetBundleSettings;
   }
   export interface Init {
     files?: string[];
     exclude?: string[];
     ingameFolder?: string;
+    bundle?: AssetBundleSettings;
+  }
+}
+/**
+* `build.assets.bundle`: the assets go into the game joined into files of at most 160,000 characters, filled in the
+* order of their paths (an asset is never split), so a deploy writes and saves fewer files. Programs read an asset
+* with `read(path)` of the generated module instead of `File`.
+*/
+export class AssetBundleSettings {
+  static readonly docs: string = "`build.assets.bundle`: the assets go into the game joined into files of at most 160,000 characters, filled in the\norder of their paths (an asset is never split), so a deploy writes and saves fewer files. Programs read an asset\nwith `read(path)` of the generated module instead of `File`.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "module",
+    property: "module",
+    type: { kind: "string" },
+    docs: "Project-relative GreyScript file the build generates: the bundle files (`FILES`), where each asset is in them\n(`TABLE`) and `read(path)`, which returns the content of the asset at `path`, relative to the asset folder.\nIts first line marks it as generated; a file without the mark is never replaced.",
+    tags: []
+  }];
+  protected readonly [BODY]: AssetBundleSettings.Fields;
+  constructor(body: AssetBundleSettings.Init) {
+    this[BODY] = {
+      ...body,
+      module: body.module ?? "assets-bundle.src"
+    };
+  }
+  /**
+  * Project-relative GreyScript file the build generates: the bundle files (`FILES`), where each asset is in them
+  * (`TABLE`) and `read(path)`, which returns the content of the asset at `path`, relative to the asset folder.
+  * Its first line marks it as generated; a file without the mark is never replaced.
+  */
+  get module(): string {
+    return this[BODY].module;
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
+    property: "module",
+    codec: JsonValue.string
+  }];
+  static readonly jsonStruct: JsonStruct<AssetBundleSettings> = new JsonStruct(this, "AssetBundleSettings");
+  writeJson(writer: JsonWriter): void {
+    AssetBundleSettings.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): AssetBundleSettings {
+    return AssetBundleSettings.jsonStruct.read(reader);
+  }
+}
+export namespace AssetBundleSettings {
+  export interface Fields {
+    module: string;
+  }
+  export interface Init {
+    module?: string;
+  }
+}
+/**
+* One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,
+* compressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
+* rewrite `module`.
+*/
+export class PackSettings {
+  static readonly docs: string = "One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,\ncompressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and\nrewrite `module`.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns of PNG files; image ids follow their sorted paths.",
+      tags: []
+    },
+    {
+      name: "palette",
+      property: "palette",
+      type: { kind: "string" },
+      docs: "Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`\ntakes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.",
+      tags: []
+    },
+    {
+      name: "output",
+      property: "output",
+      type: { kind: "string" },
+      docs: "The upload file's name in the in-game asset folder; further parts are numbered before the extension, such as\n`walls.2.pak`.",
+      tags: []
+    },
+    {
+      name: "module",
+      property: "module",
+      type: { kind: "string" },
+      docs: "Project-relative GreyScript file listing the upload files (`FILES`), the images by path as\n`gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as\n`gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the\nmark is never replaced.",
+      tags: []
+    },
+    {
+      name: "first_image",
+      property: "firstImage",
+      type: { kind: "number" },
+      docs: "The id of the first image; the ids of two entries may not overlap.",
+      tags: []
+    },
+    {
+      name: "light_tables",
+      property: "lightTables",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest\nfirst: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose\ncolors are looked up in `palette`. Light table ids follow their sorted paths.",
+      tags: []
+    },
+    {
+      name: "first_light_table",
+      property: "firstLightTable",
+      type: { kind: "number" },
+      docs: "The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`.",
+      tags: []
+    },
+    {
+      name: "level",
+      property: "level",
+      type: { kind: "number" },
+      docs: "DEFLATE level, 0 (stored) to 9 (smallest).",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: PackSettings.Fields;
+  constructor(body: PackSettings.Init) {
+    this[BODY] = {
+      ...body,
+      firstImage: body.firstImage ?? 0,
+      lightTables: body.lightTables ?? [],
+      firstLightTable: body.firstLightTable ?? 1,
+      level: body.level ?? 6
+    };
+  }
+  /** Project-relative glob patterns of PNG files; image ids follow their sorted paths. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  /**
+  * Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`
+  * takes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.
+  */
+  get palette(): string {
+    return this[BODY].palette;
+  }
+  /**
+  * The upload file's name in the in-game asset folder; further parts are numbered before the extension, such as
+  * `walls.2.pak`.
+  */
+  get output(): string {
+    return this[BODY].output;
+  }
+  /**
+  * Project-relative GreyScript file listing the upload files (`FILES`), the images by path as
+  * `gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as
+  * `gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the
+  * mark is never replaced.
+  */
+  get module(): string {
+    return this[BODY].module;
+  }
+  /** The id of the first image; the ids of two entries may not overlap. */
+  get firstImage(): number {
+    return this[BODY].firstImage;
+  }
+  /**
+  * Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest
+  * first: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose
+  * colors are looked up in `palette`. Light table ids follow their sorted paths.
+  */
+  get lightTables(): string[] {
+    return this[BODY].lightTables;
+  }
+  /** The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`. */
+  get firstLightTable(): number {
+    return this[BODY].firstLightTable;
+  }
+  /** DEFLATE level, 0 (stored) to 9 (smallest). */
+  get level(): number {
+    return this[BODY].level;
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "files",
+      codec: JsonValue.createList(JsonValue.string),
+      mandatory: true
+    },
+    {
+      property: "palette",
+      codec: JsonValue.string,
+      mandatory: true
+    },
+    {
+      property: "output",
+      codec: JsonValue.string,
+      mandatory: true
+    },
+    {
+      property: "module",
+      codec: JsonValue.string,
+      mandatory: true
+    },
+    {
+      property: "firstImage",
+      codec: JsonValue.u32
+    },
+    {
+      property: "lightTables",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "firstLightTable",
+      codec: JsonValue.createRangeCheck(JsonValue.u32, 1, Infinity)
+    },
+    {
+      property: "level",
+      codec: JsonValue.createRangeCheck(JsonValue.u8, 0, 9)
+    }
+  ];
+  static readonly jsonStruct: JsonStruct<PackSettings> = new JsonStruct(this, "PackSettings");
+  writeJson(writer: JsonWriter): void {
+    PackSettings.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): PackSettings {
+    return PackSettings.jsonStruct.read(reader);
+  }
+}
+export namespace PackSettings {
+  export interface Fields {
+    files: string[];
+    palette: string;
+    output: string;
+    module: string;
+    firstImage: number;
+    lightTables: string[];
+    firstLightTable: number;
+    level: number;
+  }
+  export interface Init {
+    files: string[];
+    palette: string;
+    output: string;
+    module: string;
+    firstImage?: number;
+    lightTables?: string[];
+    firstLightTable?: number;
+    level?: number;
   }
 }
 /** Installer files that recreate the build when run in-game. */
@@ -1469,7 +1760,7 @@ export class RunSettings {
           resolve: () => Feature
         }
       },
-      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.",
+      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.init` shows its \"Press any key to continue\" prompt and returns 0, command lines\nprint as text, and nothing executes them.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.features"
@@ -1547,7 +1838,8 @@ export class RunSettings {
   }
   /**
   * Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
-  * is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+  * is vanilla Grey Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines
+  * print as text, and nothing executes them.
   */
   get features(): Feature[] {
     return this[BODY].features;
@@ -2922,6 +3214,19 @@ export class BuildSettingsOverlay {
       tags: []
     },
     {
+      name: "pack",
+      property: "pack",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => PackSettings
+        }
+      },
+      docs: "PNG images the build packs into upload files next to the assets, for `greybel.upload`.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -2998,6 +3303,10 @@ export class BuildSettingsOverlay {
   get assets(): AssetSettingsOverlay | undefined {
     return this[BODY].assets;
   }
+  /** PNG images the build packs into upload files next to the assets, for `greybel.upload`. */
+  get pack(): PackSettings[] | undefined {
+    return this[BODY].pack;
+  }
   get deploy(): DeploySettingsOverlay | undefined {
     return this[BODY].deploy;
   }
@@ -3020,6 +3329,7 @@ export class BuildSettingsOverlay {
       installer: this.installer === undefined ? original.installer : this.installer.apply(original.installer),
       split: this.split === undefined ? original.split : this.split.apply(original.split),
       assets: this.assets === undefined ? original.assets : this.assets.apply(original.assets),
+      pack: this.pack === undefined ? original.pack : this.pack,
       deploy: this.deploy === undefined ? original.deploy : this.deploy.apply(original.deploy),
       variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables)
     });
@@ -3078,6 +3388,10 @@ export class BuildSettingsOverlay {
       codec: JsonValue.createDeclaredCodec(() => AssetSettingsOverlay)
     },
     {
+      property: "pack",
+      codec: JsonValue.createList(JsonValue.createDeclaredCodec(() => PackSettings))
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettingsOverlay)
     },
@@ -3109,6 +3423,7 @@ export namespace BuildSettingsOverlay {
     installer?: InstallerSettingsOverlay;
     split?: SplitSettingsOverlay;
     assets?: AssetSettingsOverlay;
+    pack?: PackSettings[];
     deploy?: DeploySettingsOverlay;
     variables?: VariableSettingsOverlay;
   }
@@ -3211,6 +3526,16 @@ export class AssetSettingsOverlay {
         name: "vscode_setting",
         value: "greybel.transpiler.assets.ingameFolder"
       }]
+    },
+    {
+      name: "bundle",
+      property: "bundle",
+      type: {
+        kind: "struct",
+        resolve: () => AssetBundleSettingsOverlay
+      },
+      docs: "Joins the assets into files of at most 160,000 characters instead of copying each one.",
+      tags: []
     }
   ];
   protected readonly [BODY]: AssetSettingsOverlay.Fields;
@@ -3232,11 +3557,16 @@ export class AssetSettingsOverlay {
   get ingameFolder(): string | undefined {
     return this[BODY].ingameFolder;
   }
+  /** Joins the assets into files of at most 160,000 characters instead of copying each one. */
+  get bundle(): AssetBundleSettingsOverlay | undefined {
+    return this[BODY].bundle;
+  }
   apply(original: AssetSettings): AssetSettings {
     return new AssetSettings({
       files: this.files === undefined ? original.files : this.files,
       exclude: this.exclude === undefined ? original.exclude : this.exclude,
-      ingameFolder: this.ingameFolder === undefined ? original.ingameFolder : this.ingameFolder
+      ingameFolder: this.ingameFolder === undefined ? original.ingameFolder : this.ingameFolder,
+      bundle: this.bundle === undefined ? original.bundle : this.bundle.apply(original.bundle ?? new AssetBundleSettings({}))
     });
   }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
@@ -3251,6 +3581,10 @@ export class AssetSettingsOverlay {
     {
       property: "ingameFolder",
       codec: JsonValue.string
+    },
+    {
+      property: "bundle",
+      codec: JsonValue.createDeclaredCodec(() => AssetBundleSettingsOverlay)
     }
   ];
   static readonly jsonStruct: JsonStruct<AssetSettingsOverlay> = new JsonStruct(this, "AssetSettings");
@@ -3266,6 +3600,48 @@ export namespace AssetSettingsOverlay {
     files?: string[];
     exclude?: string[];
     ingameFolder?: string;
+    bundle?: AssetBundleSettingsOverlay;
+  }
+}
+export class AssetBundleSettingsOverlay {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "module",
+    property: "module",
+    type: { kind: "string" },
+    docs: "Project-relative GreyScript file the build generates: the bundle files (`FILES`), where each asset is in them\n(`TABLE`) and `read(path)`, which returns the content of the asset at `path`, relative to the asset folder.\nIts first line marks it as generated; a file without the mark is never replaced.",
+    tags: []
+  }];
+  protected readonly [BODY]: AssetBundleSettingsOverlay.Fields;
+  constructor(body: AssetBundleSettingsOverlay.Fields) {
+    this[BODY] = body;
+  }
+  /**
+  * Project-relative GreyScript file the build generates: the bundle files (`FILES`), where each asset is in them
+  * (`TABLE`) and `read(path)`, which returns the content of the asset at `path`, relative to the asset folder.
+  * Its first line marks it as generated; a file without the mark is never replaced.
+  */
+  get module(): string | undefined {
+    return this[BODY].module;
+  }
+  apply(original: AssetBundleSettings): AssetBundleSettings {
+    return new AssetBundleSettings({ module: this.module === undefined ? original.module : this.module });
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
+    property: "module",
+    codec: JsonValue.string
+  }];
+  static readonly jsonStruct: JsonStruct<AssetBundleSettingsOverlay> = new JsonStruct(this, "AssetBundleSettings");
+  writeJson(writer: JsonWriter): void {
+    AssetBundleSettingsOverlay.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): AssetBundleSettingsOverlay {
+    return AssetBundleSettingsOverlay.jsonStruct.read(reader);
+  }
+}
+export namespace AssetBundleSettingsOverlay {
+  export interface Fields {
+    module?: string;
   }
 }
 export class InstallerSettingsOverlay {
@@ -3537,7 +3913,7 @@ export class RunSettingsOverlay {
           resolve: () => Feature
         }
       },
-      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.",
+      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.init` shows its \"Press any key to continue\" prompt and returns 0, command lines\nprint as text, and nothing executes them.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.features"
@@ -3605,7 +3981,8 @@ export class RunSettingsOverlay {
   }
   /**
   * Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
-  * is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+  * is vanilla Grey Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines
+  * print as text, and nothing executes them.
   */
   get features(): Feature[] | undefined {
     return this[BODY].features;

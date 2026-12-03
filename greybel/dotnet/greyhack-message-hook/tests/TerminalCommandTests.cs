@@ -28,10 +28,36 @@ public class CommandLineTest
                     $"{fixture.Value<string>("name")}: command {index}"
                 );
             }
-            Assert.Equal(
-                line,
-                CommandLine.WriteCommands(results.Select(result => result.Command!).ToArray())
-            );
+            if (fixture["compression"] == null)
+            {
+                Assert.Equal(
+                    line,
+                    CommandLine.WriteCommands(results.Select(result => result.Command!).ToArray())
+                );
+            }
+        }
+    }
+
+    [Fact]
+    public void ShouldReadValidLines()
+    {
+        foreach (JObject fixture in ReadFixture()["valid_lines"]!.Cast<JObject>())
+        {
+            List<CommandLine.Result> results = CommandLine.ReadCommands(CreateLine(fixture))!;
+            JArray fixtureCommands = (JArray)fixture["commands"]!;
+
+            Assert.Equal(fixtureCommands.Count, results.Count);
+            for (int index = 0; index < results.Count; index++)
+            {
+                Assert.Null(results[index].Error);
+                Assert.True(
+                    JToken.DeepEquals(
+                        fixtureCommands[index],
+                        CommandJson.Write(results[index].Command!)
+                    ),
+                    $"{fixture.Value<string>("name")}: command {index}"
+                );
+            }
         }
     }
 
@@ -59,24 +85,55 @@ public class CommandLineTest
     {
         foreach (JObject fixture in ReadFixture()["invalid_lines"]!.Cast<JObject>())
         {
-            string? body = fixture.Value<string>("text");
-            if (body == null)
-            {
-                body = string.Concat(
-                    fixture["units"]!
-                        .Values<uint>()
-                        .Select(unit => ((char)(0x4000 + unit)).ToString())
-                );
-            }
-            string line = CommandLine.Prefix + body + CommandLine.Suffix;
-            List<CommandLine.Result> results = CommandLine.ReadCommands(line)!;
+            List<CommandLine.Result> results = CommandLine.ReadCommands(CreateLine(fixture))!;
             int count = fixture.Value<int>("commands");
 
             Assert.Equal(count + 1, results.Count);
             Assert.Equal(count, results.Count(result => result.Command != null));
             Assert.Null(results[^1].Command);
             Assert.NotNull(results[^1].Error);
-            Assert.Equal(fixture.Value<string>("error"), results[^1].Error!.Message);
+            Assert.Equal(
+                fixture.Value<string>("error"),
+                CommandLine.DescribeFailure(count, null, results[^1].Error!)
+            );
+        }
+    }
+
+    [Fact]
+    public void ShouldConvertTheSharedKeyTextsBothWays()
+    {
+        foreach (JObject fixture in ReadFixture()["keys"]!.Cast<JObject>())
+        {
+            string text = fixture.Value<string>("text")!;
+            ushort code = fixture.Value<ushort>("code");
+
+            Assert.Equal(code, TerminalKey.Parse(text));
+            Assert.Equal(text, TerminalKey.ToText(code));
+        }
+        foreach (string text in ReadFixture()["unknown_keys"]!.Values<string>()!)
+        {
+            Assert.Null(TerminalKey.Parse(text));
+        }
+        Assert.Null(TerminalKey.ToText(29));
+        Assert.Null(TerminalKey.ToText(0x85));
+    }
+
+    [Fact]
+    public void ShouldGiveEveryCommandTheVariantIndexItsLineCarries()
+    {
+        JObject batch = ReadFixture()["batches"]!.Cast<JObject>().First();
+        foreach (
+            CommandLine.Result result in CommandLine.ReadCommands(batch.Value<string>("line")!)!
+        )
+        {
+            string line = CommandLine.WriteCommands(new[] { result.Command! });
+            string index = line.Split('|', ',')[3];
+
+            Assert.Equal(index, CommandLine.GetIndex(result.Command!).ToString());
+            Assert.Equal(
+                CommandLine.GetName(result.Command!),
+                CommandLine.FindName(uint.Parse(index))
+            );
         }
     }
 
@@ -94,23 +151,23 @@ public class CommandLineTest
     [Fact]
     public void ShouldSplitUpdatesAtEveryCommandAndShowFailures()
     {
-        string present = CommandLine.WriteCommands(new Command[] { new Command.Present(1) });
-        string unknown = CommandLine.Prefix + "\u4000\u4001\u4063" + CommandLine.Suffix;
+        string show = CommandLine.WriteCommands(new Command[] { new Command.Show(1) });
+        string unknown = CommandLine.Prefix + "0,0,1|99|" + CommandLine.Suffix;
 
         TerminalOutput output = TerminalOutput.Split(
-            "a\nb\n" + present + "\n" + unknown + "\nc",
+            "a\nb\n" + show + "\n" + unknown + "\nc",
             true
         );
 
         Assert.True(output.HasCommandLines);
-        Assert.Equal(present.Length + unknown.Length, output.CommandCharacterCount);
-        Assert.Equal(1, output.PresentCount);
+        Assert.Equal(show.Length + unknown.Length, output.CommandCharacterCount);
+        Assert.Equal(1, output.ShowCount);
         Assert.Equal(4, output.Segments.Count);
         Assert.Equal("a\nb", output.Segments[0].Text);
-        Assert.IsType<Command.Present>(output.Segments[1].Command);
+        Assert.IsType<Command.Show>(output.Segments[1].Command);
         Assert.Equal(0, output.Segments[1].Index);
         Assert.Contains(
-            "terminal extension: command 0: the line isn't valid termbase text:",
+            "terminal extension: command 0: the line isn't valid termbase text: no variant 99",
             output.Segments[2].Text
         );
         Assert.Equal("c", output.Segments[3].Text);
@@ -120,12 +177,12 @@ public class CommandLineTest
     [Fact]
     public void ShouldRetainEmptyLinesAroundCommandLines()
     {
-        string present = CommandLine.WriteCommands(new Command[] { new Command.Present(1) });
-        TerminalOutput output = TerminalOutput.Split("\n" + present + "\n", false);
+        string show = CommandLine.WriteCommands(new Command[] { new Command.Show(1) });
+        TerminalOutput output = TerminalOutput.Split("\n" + show + "\n", false);
 
         Assert.Equal(3, output.Segments.Count);
         Assert.Equal(0, output.CommandCharacterCount);
-        Assert.Equal(0, output.PresentCount);
+        Assert.Equal(0, output.ShowCount);
         Assert.Equal("", output.Segments[0].Text);
         Assert.Equal("", output.Segments[2].Text);
     }
@@ -133,7 +190,7 @@ public class CommandLineTest
     [Fact]
     public void ShouldDescribeMinorAndCommandFailures()
     {
-        string future = CommandLine.Prefix + "\u4001\u4000" + CommandLine.Suffix;
+        string future = CommandLine.Prefix + "1,0,0||" + CommandLine.Suffix;
         List<CommandLine.Result> results = CommandLine.ReadCommands(future)!;
 
         Assert.Equal(
@@ -148,6 +205,30 @@ public class CommandLineTest
                 new TerminalCommandException("there is no canvas 3")
             )
         );
+    }
+
+    /// <summary>The line of a fixture's <c>body</c>, with its <c>packed</c> bytes appended 15 bits per unit.</summary>
+    private static string CreateLine(JObject fixture)
+    {
+        var buffer = new System.Text.StringBuilder();
+        int bits = 0;
+        int length = 0;
+        foreach (byte value in fixture["packed"]?.Values<byte>() ?? Enumerable.Empty<byte>())
+        {
+            bits |= value << length;
+            length += 8;
+            if (length >= 15)
+            {
+                buffer.Append((char)(0x4000 + (bits & 0x7fff)));
+                bits >>= 15;
+                length -= 15;
+            }
+        }
+        if (length > 0)
+        {
+            buffer.Append((char)(0x4000 + bits));
+        }
+        return CommandLine.Prefix + fixture.Value<string>("body") + buffer + CommandLine.Suffix;
     }
 
     private static JObject ReadFixture()

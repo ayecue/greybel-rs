@@ -11,7 +11,7 @@ repository.workspace = true
 doctest = false
 
 [dependencies]
-typecast-binary-layout.workspace = true
+typecast-termbase-layout.workspace = true
 typedef-schema.workspace = true
 
 [lints]

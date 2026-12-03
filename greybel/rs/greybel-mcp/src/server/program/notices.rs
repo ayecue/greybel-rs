@@ -1,4 +1,4 @@
-use greybel_runtime::protocol::BreakpointResolution;
+use greybel_runtime::protocol::{BreakpointReport, BreakpointResolution};
 
 use super::{FunctionProfileTable, LayoutTimeList, LineProfileTable};
 use crate::server::request::HookVersionWarning;
@@ -9,6 +9,7 @@ pub struct NoticeContainer {
     pub function_profile: Option<FunctionProfileTable>,
     pub line_profile: Option<LineProfileTable>,
     pub breakpoint_resolutions: Vec<BreakpointResolution<'static>>,
+    pub breakpoint_reports: Vec<BreakpointReport<'static>>,
     pub layout_times: LayoutTimeList,
     pub messages: Vec<String>,
     pub line_messages: Vec<(String, u32, String)>,

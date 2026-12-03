@@ -2,12 +2,14 @@ use std::sync::Arc;
 
 use greybel_documents::{PathResolution, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
+use greybel_library::Library;
 use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, Dialect, Severity};
 
 use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
 use crate::server::tools::code::CodeProject;
 
-/// Project sources are analyzed with their entry programs, as in the language server.
+/// Project sources are analyzed with their entry programs, as in the language server. `greybel:` modules are not
+/// checked: their problems are Greybel's, not the user's.
 pub struct Diagnosis {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
@@ -44,7 +46,7 @@ impl Diagnosis {
         let mut files: Vec<Uri> = workspace
             .files()
             .map(|file| file.uri(workspace.db()).clone())
-            .filter(|uri| *uri != entry)
+            .filter(|uri| *uri != entry && !Library::is_module(uri))
             .collect();
 
         if let Some(root) = project.root.as_ref().filter(|_| !is_code) {

@@ -7,26 +7,56 @@ export type JobKind = 'build' | 'import' | 'run' | 'debug';
 
 export type JobOutcome = 'success' | 'failure' | 'cancellation' | 'replacement';
 
-const STAGE_TEXTS: Record<DeployStage, string> = {
-  [DeployStage.Upload]: 'Sending files to the message hook',
-  [DeployStage.Allocation]: 'Opening CodeEditor and Terminal in Grey Hack',
-  [DeployStage.PreScript]: 'Creating the folders in Grey Hack',
-  [DeployStage.FileCreation]: 'Creating files in Grey Hack',
-  [DeployStage.PostScript]: 'Compiling in Grey Hack',
-  [DeployStage.Cleanup]: 'Closing CodeEditor and Terminal in Grey Hack'
-};
-
 export class JobProgress {
+  private static readonly STAGE_TEXTS: Partial<Record<DeployStage, string>> = {
+    [DeployStage.Upload]: 'Sending files to the message hook',
+    [DeployStage.Allocation]: 'Starting the deploy script in Grey Hack',
+    [DeployStage.PreScript]: 'Creating the folders in Grey Hack',
+    [DeployStage.FileCreation]: 'Creating files in Grey Hack',
+    [DeployStage.PostScript]: 'Compiling in Grey Hack',
+    [DeployStage.Cleanup]: 'Closing CodeEditor and Terminal in Grey Hack',
+    [DeployStage.Written]: 'Writing files in Grey Hack'
+  };
+
   constructor(
     readonly text: string,
     readonly count?: number,
     readonly total?: number
   ) {}
 
+  /** The same sentences as greybel-builder's `DeployProgress` display. */
   static createFromDeploy(progress: DeployProgress): JobProgress {
+    const path = progress.path ?? '';
+
+    switch (progress.stage) {
+      case DeployStage.Checked:
+        return new JobProgress(
+          `Checked the assets in Grey Hack: ${progress.count} of ${progress.total} unchanged`,
+          progress.count,
+          progress.total
+        );
+      case DeployStage.Deleted:
+        return new JobProgress(`Deleted ${path} in Grey Hack`);
+      case DeployStage.Compiling:
+        return new JobProgress(`Compiling ${path} in Grey Hack`);
+      case DeployStage.Compiled:
+        return new JobProgress(`Compiled ${path} in Grey Hack`);
+      case DeployStage.Failed:
+        return new JobProgress(`The deploy script's ${path} failed in Grey Hack: ${progress.message ?? ''}`);
+      case DeployStage.Finished: {
+        const report = progress.report;
+
+        return new JobProgress(
+          report === undefined
+            ? 'Deployed into Grey Hack'
+            : `Deployed into Grey Hack: ${report.written} written, ${report.unchanged} unchanged, ${report.deleted} deleted, ${report.compiled} compiled`
+        );
+      }
+    }
+
     const count = progress.total > 0 ? `: ${progress.count} of ${progress.total}` : '';
-    const path = progress.path !== undefined ? ` (${progress.path})` : '';
-    const text = `${STAGE_TEXTS[progress.stage]}${count}${path}`;
+    const file = path !== '' ? ` (${path})` : '';
+    const text = `${JobProgress.STAGE_TEXTS[progress.stage] ?? ''}${count}${file}`;
 
     return progress.total > 0 ? new JobProgress(text, progress.count, progress.total) : new JobProgress(text);
   }

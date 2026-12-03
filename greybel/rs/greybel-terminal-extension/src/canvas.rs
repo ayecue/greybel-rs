@@ -1,14 +1,16 @@
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::{Area, Column, Command, CommandError, DockSide, Line, Rgba, Span, TerminalSize};
 
-/// Drawing writes to each canvas's back buffer; `present` copies it to the front buffer.
+/// Drawing writes palette indices to each canvas's back buffer; `show` resolves them through the current palette into
+/// the front buffer, so a palette change recolors what is drawn at the next `show`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CanvasLayer {
-    palette: Vec<Rgba>,
+    palette: ShadedPalette,
     entries: BTreeMap<u32, CanvasEntry>,
     images: BTreeMap<u32, SourceImage>,
+    light_tables: BTreeMap<u32, LightTable>,
     dock: DockSide,
 }
 
@@ -16,7 +18,14 @@ pub struct CanvasLayer {
 struct CanvasEntry {
     area: Area,
     scale: f32,
-    buffer: Vec<Rgba>,
+    /// A palette index per pixel, `NO_INDEX` where the pixel is transparent or `overlay` has its color.
+    indices: Vec<u16>,
+    /// The multiply shade of each pixel's index; 255 for unshaded pixels and those a light table shaded.
+    shades: Vec<u8>,
+    /// By pixel, the colors of pixels where a translucent color was blended over the back buffer.
+    overlay: BTreeMap<usize, Rgba>,
+    /// The light table id of `Shading`, 0 for the multiply.
+    light_table: u32,
     front: Option<Arc<[Rgba]>>,
     version: u64,
 }
@@ -25,7 +34,34 @@ struct CanvasEntry {
 struct SourceImage {
     width: u32,
     height: u32,
-    pixels: Vec<Rgba>,
+    /// Palette indices, row by row.
+    pixels: Vec<u16>,
+}
+
+/// The palette's colors multiplied by each shade, as [`Rgba::darken`] does, built per shade on its first use, so
+/// showing a pixel is a table read. At most 255 × 4096 colors.
+#[derive(Debug, Clone)]
+struct ShadedPalette {
+    colors: Vec<Rgba>,
+    /// By shade 0 to 254; shade 255 is `colors`.
+    rows: Box<[OnceLock<Box<[Rgba]>>]>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct LightTable {
+    levels: u32,
+    entries: Vec<u16>,
+}
+
+/// How a drawing command turns an image pixel's index and the entry's shade into a back-buffer index and shade.
+#[derive(Clone, Copy)]
+enum Shader<'a> {
+    Multiply,
+    /// `entries` has `levels` rows as long as the palette.
+    Table {
+        entries: &'a [u16],
+        levels: u32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -58,9 +94,10 @@ pub struct CanvasPlacement {
 impl Default for CanvasLayer {
     fn default() -> Self {
         Self {
-            palette: Vec::new(),
+            palette: ShadedPalette::new(Vec::new()),
             entries: BTreeMap::new(),
             images: BTreeMap::new(),
+            light_tables: BTreeMap::new(),
             dock: DockSide::Top,
         }
     }
@@ -76,6 +113,7 @@ impl Default for CanvasScene {
 }
 
 impl CanvasLayer {
+    pub const LEVEL_LIMIT: u32 = 256;
     pub const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
     pub const PALETTE_LIMIT: usize = 4096;
     pub const SCALE_LIMIT: u32 = 16 * Command::SCALE_UNIT;
@@ -134,7 +172,17 @@ impl CanvasLayer {
                 spans,
             } => self.draw_spans(*canvas, *image, spans),
             Command::LineBatch { canvas, lines } => self.draw_lines(*canvas, lines),
-            Command::Present { canvas } => self.present(*canvas),
+            Command::LightTable {
+                table,
+                levels,
+                entries,
+            } => self.upload_light_table(*table, *levels, entries),
+            Command::Shading { canvas, table } => {
+                self.find_canvas(*canvas)?.light_table = *table;
+
+                Ok(())
+            }
+            Command::Show { canvas } => self.show(*canvas),
             Command::Destroy { canvas } => self
                 .entries
                 .remove(canvas)
@@ -160,6 +208,11 @@ impl CanvasLayer {
             .map(CanvasEntry::memory)
             .sum::<usize>()
             + self.images.values().map(SourceImage::memory).sum::<usize>()
+            + self
+                .light_tables
+                .values()
+                .map(LightTable::memory)
+                .sum::<usize>()
     }
 
     #[must_use]
@@ -198,7 +251,7 @@ impl CanvasLayer {
             return Err(CommandError::PaletteLimit(colors.len()));
         }
 
-        self.palette = colors.iter().copied().map(Rgba::from_rgba).collect();
+        self.palette = ShadedPalette::new(colors.iter().copied().map(Rgba::from_rgba).collect());
 
         Ok(())
     }
@@ -224,13 +277,16 @@ impl CanvasLayer {
             .map_or(0, |canvas| canvas.version)
             .wrapping_add(1);
 
-        self.check_memory(count * 2 * size_of::<Rgba>(), previous)?;
+        self.check_memory(count * CanvasEntry::PIXEL_MEMORY, previous)?;
         self.entries.insert(
             id,
             CanvasEntry {
                 area,
                 scale,
-                buffer: vec![Rgba::TRANSPARENT; count],
+                indices: vec![CanvasEntry::NO_INDEX; count],
+                shades: vec![u8::MAX; count],
+                overlay: BTreeMap::new(),
+                light_table: 0,
                 front: None,
                 version,
             },
@@ -242,24 +298,27 @@ impl CanvasLayer {
     fn replace_pixels(&mut self, id: u32, pixels: &[u16]) -> Result<(), CommandError> {
         let canvas = self
             .entries
-            .get(&id)
+            .get_mut(&id)
             .ok_or(CommandError::MissingCanvas(id))?;
-        let colors = Self::decode(&self.palette, pixels, canvas.buffer.len())?;
 
-        self.find_canvas(id)?.buffer = colors;
+        Self::check_pixels(self.palette.colors(), pixels, canvas.indices.len())?;
+        canvas.indices.copy_from_slice(pixels);
+        canvas.shades.fill(u8::MAX);
+        canvas.overlay.clear();
 
         Ok(())
     }
 
     fn patch(&mut self, id: u32, area: Area, pixels: &[u16]) -> Result<(), CommandError> {
-        let colors = Self::decode(
-            &self.palette,
+        Self::check_pixels(
+            self.palette.colors(),
             pixels,
             Self::pixel_count(area.width, area.height),
         )?;
+
         let canvas = self.find_canvas(id)?;
 
-        for (index, color) in colors.into_iter().enumerate() {
+        for (index, &color) in pixels.iter().enumerate() {
             let x = area.x + Self::to_offset(index % area.width as usize);
             let y = area.y + Self::to_offset(index / area.width as usize);
 
@@ -270,7 +329,8 @@ impl CanvasLayer {
     }
 
     fn fill(&mut self, id: u32, area: Area, color: u16) -> Result<(), CommandError> {
-        let color = Self::find_color(&self.palette, color)?;
+        Self::find_color(self.palette.colors(), color)?;
+
         let canvas = self.find_canvas(id)?;
 
         for y in area.y..area.y.saturating_add(Self::to_offset(area.height as usize)) {
@@ -294,20 +354,73 @@ impl CanvasLayer {
         let count = Self::pixel_count(width, height);
         let previous = self.images.get(&id).map_or(0, SourceImage::memory);
 
-        self.check_memory(count * size_of::<Rgba>(), previous)?;
-
-        let pixels = Self::decode(&self.palette, pixels, count)?;
-
+        self.check_memory(count * size_of::<u16>(), previous)?;
+        Self::check_pixels(self.palette.colors(), pixels, count)?;
         self.images.insert(
             id,
             SourceImage {
                 width,
                 height,
-                pixels,
+                pixels: pixels.to_vec(),
             },
         );
 
         Ok(())
+    }
+
+    fn upload_light_table(
+        &mut self,
+        id: u32,
+        levels: u32,
+        entries: &[u16],
+    ) -> Result<(), CommandError> {
+        if levels == 0 || levels > Self::LEVEL_LIMIT {
+            return Err(CommandError::LightTableLevels(levels));
+        }
+
+        let previous = self.light_tables.get(&id).map_or(0, LightTable::memory);
+
+        self.check_memory(size_of_val(entries), previous)?;
+        self.light_tables.insert(
+            id,
+            LightTable {
+                levels,
+                entries: entries.to_vec(),
+            },
+        );
+
+        Ok(())
+    }
+
+    /// The shading of a canvas whose `Shading` named `table`; a light table must have a row per level for every
+    /// palette color.
+    fn find_shader<'a>(
+        light_tables: &'a BTreeMap<u32, LightTable>,
+        palette: &[Rgba],
+        table: u32,
+    ) -> Result<Shader<'a>, CommandError> {
+        if table == 0 {
+            return Ok(Shader::Multiply);
+        }
+
+        let light_table = light_tables
+            .get(&table)
+            .ok_or(CommandError::MissingLightTable(table))?;
+        let target = light_table.levels as usize * palette.len();
+
+        if light_table.entries.len() != target {
+            return Err(CommandError::LightTableSize {
+                table,
+                levels: light_table.levels,
+                palette_len: palette.len(),
+                actual: light_table.entries.len(),
+            });
+        }
+
+        Ok(Shader::Table {
+            entries: &light_table.entries,
+            levels: light_table.levels,
+        })
     }
 
     fn blit(
@@ -326,10 +439,18 @@ impl CanvasLayer {
             .entries
             .get_mut(&canvas_id)
             .ok_or(CommandError::MissingCanvas(canvas_id))?;
+        let shader = Self::find_shader(
+            &self.light_tables,
+            self.palette.colors(),
+            canvas.light_table,
+        )?;
+        let palette = &self.palette;
 
         if target.width == 0 || target.height == 0 {
             return Ok(());
         }
+
+        let row_shader = shader.select(shade, palette.colors().len());
 
         for row in 0..target.height {
             let source_y = source.y + Self::scale_offset(row, source.height, target.height);
@@ -337,12 +458,13 @@ impl CanvasLayer {
             for column in 0..target.width {
                 let source_x = source.x + Self::scale_offset(column, source.width, target.width);
 
-                if let Some(color) = image.read(source_x, source_y) {
+                if let Some(index) = image.read(source_x, source_y) {
                     canvas.draw(
                         target.x + Self::to_offset(column as usize),
                         target.y + Self::to_offset(row as usize),
-                        color,
-                        shade,
+                        index,
+                        row_shader,
+                        palette,
                     );
                 }
             }
@@ -365,17 +487,27 @@ impl CanvasLayer {
             .entries
             .get_mut(&canvas_id)
             .ok_or(CommandError::MissingCanvas(canvas_id))?;
+        let shader = Self::find_shader(
+            &self.light_tables,
+            self.palette.colors(),
+            canvas.light_table,
+        )?;
+        let palette = &self.palette;
         let source_x = |column: &Column| i32::try_from(column.source_x).unwrap_or(i32::MAX);
+        let image_height = i64::from(image.height);
 
         for column in columns {
             let (top, bottom) = canvas.visible_rows(column.top, column.height);
+            let row_shader = shader.select(column.shade, palette.colors().len());
 
             for y in top..bottom {
-                let row = u32::try_from(y - column.top).unwrap_or(0);
-                let source_y = Self::scale_offset(row, image.height, column.height);
+                let position = i64::from(column.v)
+                    + i64::from(column.dv) * (i64::from(y) - i64::from(column.top));
+                let source_y =
+                    i32::try_from((position >> 16).rem_euclid(image_height)).unwrap_or(0);
 
-                if let Some(color) = image.read(source_x(column), source_y) {
-                    canvas.draw(column.x, y, color, column.shade);
+                if let Some(index) = image.read(source_x(column), source_y) {
+                    canvas.draw(column.x, y, index, row_shader, palette);
                 }
             }
         }
@@ -397,12 +529,20 @@ impl CanvasLayer {
             .entries
             .get_mut(&canvas_id)
             .ok_or(CommandError::MissingCanvas(canvas_id))?;
+        let shader = Self::find_shader(
+            &self.light_tables,
+            self.palette.colors(),
+            canvas.light_table,
+        )?;
+        let palette = &self.palette;
         let right = i32::try_from(canvas.area.width).unwrap_or(i32::MAX);
 
         for span in spans {
             if span.y < 0 || span.y >= i32::try_from(canvas.area.height).unwrap_or(i32::MAX) {
                 continue;
             }
+
+            let row_shader = shader.select(span.shade, palette.colors().len());
 
             let first = span.x1.max(0);
             let end = span.x2.min(right);
@@ -412,8 +552,8 @@ impl CanvasLayer {
                 let u = (f64::from(span.u) + f64::from(span.du) * offset) / Command::TEXTURE_UNIT;
                 let v = (f64::from(span.v) + f64::from(span.dv) * offset) / Command::TEXTURE_UNIT;
 
-                if let Some(color) = image.read_modulo(u, v) {
-                    canvas.draw(x, span.y, color, span.shade);
+                if let Some(index) = image.read_modulo(u, v) {
+                    canvas.draw(x, span.y, index, row_shader, palette);
                 }
             }
         }
@@ -422,23 +562,38 @@ impl CanvasLayer {
     }
 
     fn draw_lines(&mut self, canvas_id: u32, lines: &[Line]) -> Result<(), CommandError> {
-        let colors = lines
-            .iter()
-            .map(|line| Self::find_color(&self.palette, line.color))
-            .collect::<Result<Vec<_>, _>>()?;
+        for line in lines {
+            Self::find_color(self.palette.colors(), line.color)?;
+        }
+
         let canvas = self.find_canvas(canvas_id)?;
 
-        for (line, color) in lines.iter().zip(colors) {
-            canvas.draw_line(*line, color);
+        for line in lines {
+            canvas.draw_line(*line, line.color);
         }
 
         Ok(())
     }
 
-    fn present(&mut self, id: u32) -> Result<(), CommandError> {
-        let canvas = self.find_canvas(id)?;
+    fn show(&mut self, id: u32) -> Result<(), CommandError> {
+        let canvas = self
+            .entries
+            .get_mut(&id)
+            .ok_or(CommandError::MissingCanvas(id))?;
+        let mut front = canvas.front.take();
 
-        canvas.front = Some(Arc::from(canvas.buffer.as_slice()));
+        // A front buffer that no scene shares any more is rewritten in place.
+        match front.as_mut().and_then(Arc::get_mut) {
+            Some(pixels) => canvas.resolve_front(pixels, &self.palette),
+            None => {
+                let mut pixels = vec![Rgba::TRANSPARENT; canvas.indices.len()];
+
+                canvas.resolve_front(&mut pixels, &self.palette);
+                front = Some(Arc::from(pixels));
+            }
+        }
+
+        canvas.front = front;
         canvas.version = canvas.version.wrapping_add(1);
 
         Ok(())
@@ -466,7 +621,7 @@ impl CanvasLayer {
         Ok(())
     }
 
-    fn decode(palette: &[Rgba], pixels: &[u16], count: usize) -> Result<Vec<Rgba>, CommandError> {
+    fn check_pixels(palette: &[Rgba], pixels: &[u16], count: usize) -> Result<(), CommandError> {
         if pixels.len() != count {
             return Err(CommandError::PixelCount {
                 target: count,
@@ -474,10 +629,11 @@ impl CanvasLayer {
             });
         }
 
-        pixels
-            .iter()
-            .map(|&index| Self::find_color(palette, index))
-            .collect()
+        for &index in pixels {
+            Self::find_color(palette, index)?;
+        }
+
+        Ok(())
     }
 
     fn find_color(palette: &[Rgba], index: u16) -> Result<Rgba, CommandError> {
@@ -505,9 +661,85 @@ impl CanvasLayer {
     }
 }
 
+impl ShadedPalette {
+    fn new(colors: Vec<Rgba>) -> Self {
+        Self {
+            colors,
+            rows: (0..u8::MAX).map(|_| OnceLock::new()).collect(),
+        }
+    }
+
+    fn colors(&self) -> &[Rgba] {
+        &self.colors
+    }
+
+    fn row(&self, shade: u8) -> &[Rgba] {
+        if shade == u8::MAX {
+            return &self.colors;
+        }
+
+        self.rows[usize::from(shade)].get_or_init(|| {
+            self.colors
+                .iter()
+                .map(|color| color.darken(shade))
+                .collect()
+        })
+    }
+}
+
+/// The cached rows follow from the colors.
+impl PartialEq for ShadedPalette {
+    fn eq(&self, other: &Self) -> bool {
+        self.colors == other.colors
+    }
+}
+
 impl CanvasEntry {
+    const NO_INDEX: u16 = u16::MAX;
+    /// Bytes per overlay pixel: its position and color.
+    const OVERLAY_MEMORY: usize = size_of::<u32>() + size_of::<Rgba>();
+    /// Bytes per pixel: its index and shade in the back buffer and its color in the front buffer.
+    const PIXEL_MEMORY: usize = size_of::<u16>() + size_of::<u8>() + size_of::<Rgba>();
+
     fn memory(&self) -> usize {
-        self.buffer.len() * 2 * size_of::<Rgba>()
+        self.indices.len() * Self::PIXEL_MEMORY + self.overlay.len() * Self::OVERLAY_MEMORY
+    }
+
+    /// Writes the colors the pixels show with `palette` to `pixels`.
+    fn resolve_front(&self, pixels: &mut [Rgba], palette: &ShadedPalette) {
+        let mut row_shade = u8::MAX;
+        let mut row = palette.colors();
+
+        for ((pixel, &index), &shade) in pixels.iter_mut().zip(&self.indices).zip(&self.shades) {
+            if shade != row_shade {
+                row = palette.row(shade);
+                row_shade = shade;
+            }
+
+            *pixel = row
+                .get(usize::from(index))
+                .copied()
+                .unwrap_or(Rgba::TRANSPARENT);
+        }
+
+        for (&pixel, &color) in &self.overlay {
+            pixels[pixel] = color;
+        }
+    }
+
+    /// The color pixel `pixel` shows with `palette`.
+    fn resolve(&self, pixel: usize, palette: &ShadedPalette) -> Rgba {
+        if !self.overlay.is_empty()
+            && let Some(color) = self.overlay.get(&pixel)
+        {
+            return *color;
+        }
+
+        palette
+            .row(self.shades[pixel])
+            .get(usize::from(self.indices[pixel]))
+            .copied()
+            .unwrap_or(Rgba::TRANSPARENT)
     }
 
     fn index(&self, x: i32, y: i32) -> Option<usize> {
@@ -517,29 +749,60 @@ impl CanvasEntry {
         Some(y as usize * self.area.width as usize + x as usize)
     }
 
-    fn write(&mut self, x: i32, y: i32, color: Rgba) {
-        if let Some(index) = self.index(x, y) {
-            self.buffer[index] = color;
+    fn write(&mut self, x: i32, y: i32, color: u16) {
+        if let Some(pixel) = self.index(x, y) {
+            self.set(pixel, color, u8::MAX);
         }
     }
 
-    fn draw(&mut self, x: i32, y: i32, color: Rgba, shade: u8) {
-        if color.a == 0 {
+    fn set(&mut self, pixel: usize, color: u16, shade: u8) {
+        self.indices[pixel] = color;
+        self.shades[pixel] = shade;
+
+        if !self.overlay.is_empty() {
+            self.overlay.remove(&pixel);
+        }
+    }
+
+    /// Draws image palette index `source` shaded by `shader`; a transparent source pixel draws nothing and a
+    /// translucent color blends over the pixel into the overlay.
+    fn draw(
+        &mut self,
+        x: i32,
+        y: i32,
+        source: u16,
+        shader: RowShader<'_>,
+        palette: &ShadedPalette,
+    ) {
+        if palette
+            .colors()
+            .get(usize::from(source))
+            .is_none_or(|color| color.a == 0)
+        {
             return;
         }
 
-        if let Some(index) = self.index(x, y) {
-            let color = color.darken(shade);
+        let Some(pixel) = self.index(x, y) else {
+            return;
+        };
+        let (index, shade) = shader.apply(source);
+        let Some(&color) = palette.row(shade).get(usize::from(index)) else {
+            return;
+        };
 
-            self.buffer[index] = if color.a == u8::MAX {
-                color
-            } else {
-                color.blend_over(self.buffer[index])
-            };
+        if color.a == u8::MAX {
+            self.set(pixel, index, shade);
+
+            return;
         }
+
+        let below = self.resolve(pixel, palette);
+
+        self.overlay.insert(pixel, color.blend_over(below));
+        self.indices[pixel] = Self::NO_INDEX;
     }
 
-    fn draw_line(&mut self, line: Line, color: Rgba) {
+    fn draw_line(&mut self, line: Line, color: u16) {
         let dx = (i64::from(line.x1) - i64::from(line.x0)).abs();
         let dy = (i64::from(line.y1) - i64::from(line.y0)).abs();
 
@@ -754,10 +1017,10 @@ impl CanvasEntry {
 
 impl SourceImage {
     fn memory(&self) -> usize {
-        self.pixels.len() * size_of::<Rgba>()
+        size_of_val(self.pixels.as_slice())
     }
 
-    fn read(&self, x: i32, y: i32) -> Option<Rgba> {
+    fn read(&self, x: i32, y: i32) -> Option<u16> {
         let x = u32::try_from(x).ok().filter(|&x| x < self.width)?;
         let y = u32::try_from(y).ok().filter(|&y| y < self.height)?;
 
@@ -769,7 +1032,7 @@ impl SourceImage {
         clippy::cast_sign_loss,
         reason = "Wrapped coordinates are finite, nonnegative and below the image dimensions"
     )]
-    fn read_modulo(&self, x: f64, y: f64) -> Option<Rgba> {
+    fn read_modulo(&self, x: f64, y: f64) -> Option<u16> {
         if !x.is_finite() || !y.is_finite() {
             return None;
         }
@@ -778,6 +1041,50 @@ impl SourceImage {
         let y = y.rem_euclid(f64::from(self.height)).floor() as u32;
 
         Some(self.pixels[y as usize * self.width as usize + x as usize])
+    }
+}
+
+impl LightTable {
+    fn memory(&self) -> usize {
+        size_of_val(self.entries.as_slice())
+    }
+}
+
+/// The shading of one drawn entry, whose shade is fixed.
+#[derive(Clone, Copy)]
+enum RowShader<'a> {
+    Multiply(u8),
+    /// The light table row the entry's shade selects.
+    Table(&'a [u16]),
+}
+
+impl<'a> Shader<'a> {
+    /// The shading of an entry with `shade`; a light table's row `shade * levels / 256`.
+    fn select(self, shade: u8, palette_len: usize) -> RowShader<'a> {
+        match self {
+            Self::Multiply => RowShader::Multiply(shade),
+            Self::Table { entries, levels } => {
+                let level = u32::from(shade) * levels / 256;
+                let start = level as usize * palette_len;
+
+                RowShader::Table(&entries[start..start + palette_len])
+            }
+        }
+    }
+}
+
+impl RowShader<'_> {
+    /// The back-buffer index and shade of image palette index `source`.
+    fn apply(self, source: u16) -> (u16, u8) {
+        match self {
+            Self::Multiply(shade) => (source, shade),
+            Self::Table(row) => (
+                row.get(usize::from(source))
+                    .copied()
+                    .unwrap_or(CanvasEntry::NO_INDEX),
+                u8::MAX,
+            ),
+        }
     }
 }
 

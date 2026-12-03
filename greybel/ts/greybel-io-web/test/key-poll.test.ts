@@ -40,6 +40,38 @@ describe('KeyPoll', () => {
     expect([keyPoll.poll(), keyPoll.poll()]).toStrictEqual([new Key.Up(), undefined]);
   });
 
+  it('should report every key down, oldest press first, while they overlap', () => {
+    const keyPoll = new KeyPoll();
+    const results = [];
+
+    keyPoll.recordKeyDown(createKeyEvent('w', 'KeyW'));
+    results.push(keyPoll.createResult());
+    keyPoll.recordKeyDown(createKeyEvent('ArrowLeft', 'ArrowLeft'));
+    keyPoll.recordKeyDown({ ...createKeyEvent('w', 'KeyW'), repeat: true });
+    results.push(keyPoll.createResult());
+    keyPoll.recordKeyUp(createKeyEvent('ArrowLeft', 'ArrowLeft'));
+    results.push(keyPoll.createResult());
+    keyPoll.recordKeyUp(createKeyEvent('w', 'KeyW'));
+    results.push(keyPoll.createResult());
+
+    expect(results.map((result) => [result.presses, result.pressedKeys])).toStrictEqual([
+      [[new Key.Char({ value: 'w' })], [new Key.Char({ value: 'w' })]],
+      [[new Key.Left()], [new Key.Char({ value: 'w' }), new Key.Left()]],
+      [[], [new Key.Char({ value: 'w' })]],
+      [[], []]
+    ]);
+  });
+
+  it('should release every key when the terminal loses focus', () => {
+    const keyPoll = new KeyPoll();
+
+    keyPoll.recordKeyDown(createKeyEvent('w', 'KeyW'));
+    keyPoll.recordKeyDown(createKeyEvent('d', 'KeyD'));
+    keyPoll.release();
+
+    expect(keyPoll.createResult().pressedKeys).toStrictEqual([]);
+  });
+
   it('should accept no modifier key and no Ctrl, Alt or Cmd combination', () => {
     const acceptances = [
       createKeyEvent('Shift', 'ShiftLeft'),

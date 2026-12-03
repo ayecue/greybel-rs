@@ -46,7 +46,7 @@ describe('language client', function () {
 
     await vscode.workspace.fs.writeFile(
       main,
-      Buffer.from('#import greybel from "greybel:util"\nprint(greybel.is_available)\n')
+      Buffer.from('#import greybel from "greybel:util"\nprint(greybel.init)\n')
     );
 
     try {
@@ -55,8 +55,8 @@ describe('language client', function () {
 
       await vscode.window.showTextDocument(document);
       await waitFor(
-        'the type of greybel.is_available',
-        async () => (await hoverAt(document, position)).some((text) => text.includes('function(timeout: number = 2): number')),
+        'the type of greybel.init',
+        async () => (await hoverAt(document, position)).some((text) => text.includes('init: function(): number')),
         async () => JSON.stringify(await hoverAt(document, position))
       );
 
@@ -73,17 +73,16 @@ describe('language client', function () {
 
       await vscode.window.showTextDocument(module);
       await waitFor('the GreyScript language of the module', () => module.languageId === 'greyscript');
-      assert.ok(module.getText().includes('export is_available = '), module.getText());
+      assert.ok(module.getText().includes('export init = '), module.getText());
 
       const line = module
         .getText()
         .split('\n')
-        .findIndex((text) => text.startsWith('export is_available'));
+        .findIndex((text) => text.startsWith('export init'));
 
       await waitFor(
         'a hover inside the module',
-        async () =>
-          (await hoverAt(module, new vscode.Position(line, 10))).some((text) => text.includes('is_available')),
+        async () => (await hoverAt(module, new vscode.Position(line, 10))).some((text) => text.includes('init')),
         async () => JSON.stringify(await hoverAt(module, new vscode.Position(line, 10)))
       );
     } finally {
@@ -95,7 +94,7 @@ describe('language client', function () {
   it('should open a library definition as GreyScript without reopening it', async () => {
     const main = fixture('library-definition.src');
 
-    await vscode.workspace.fs.writeFile(main, Buffer.from('#import gfx from "greybel:canvas"\nc = gfx.canvas\n'));
+    await vscode.workspace.fs.writeFile(main, Buffer.from('#import gfx from "greybel:canvas"\nc = gfx.Canvas\n'));
 
     const events: string[] = [];
     const listeners = [
@@ -105,15 +104,39 @@ describe('language client', function () {
 
     try {
       const document = await vscode.workspace.openTextDocument(main);
-      const editor = await vscode.window.showTextDocument(document);
+
+      await vscode.window.showTextDocument(document);
 
       await waitFor(
-        'the type of gfx.canvas',
+        'the type of gfx.Canvas',
         async () => (await hoverAt(document, new vscode.Position(1, 9))).length > 0
       );
+
+      const position = new vscode.Position(1, 9);
+      const definitions = await vscode.commands.executeCommand<vscode.LocationLink[]>(
+        'vscode.executeDefinitionProvider',
+        document.uri,
+        position
+      );
+
+      assert.deepStrictEqual(
+        definitions.map((definition) => definition.targetUri.toString()),
+        ['greybel:canvas.src']
+      );
       events.length = 0;
-      editor.selection = new vscode.Selection(1, 9, 1, 9);
-      await vscode.commands.executeCommand('editor.action.revealDefinition');
+      // editor.action.revealDefinition does nothing while another application has the OS focus, so the test opens
+      // the definition through the command it ends in.
+      await vscode.commands.executeCommand(
+        'editor.action.goToLocations',
+        document.uri,
+        position,
+        definitions.map(
+          (definition) =>
+            new vscode.Location(definition.targetUri, definition.targetSelectionRange ?? definition.targetRange)
+        ),
+        'goto',
+        ''
+      );
       await waitFor(
         'the module in the active editor',
         () => vscode.window.activeTextEditor?.document.uri.toString() === 'greybel:canvas.src'

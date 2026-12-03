@@ -70,6 +70,7 @@ impl Server {
             + Self::code_router()
             + Self::transform_router()
             + Self::build_router()
+            + Self::pack_router()
             + Self::source_position_router()
             + Self::run_router()
             + Self::benchmark_router()

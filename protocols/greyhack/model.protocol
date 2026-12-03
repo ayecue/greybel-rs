@@ -1246,36 +1246,26 @@ protocol GreyHack = "greyhack" {
         message DisposeContextRpc {
             @game_param_type("System.String") context_id: string,
         }
+        /// Runs Greybel's deploy script in a terminal of the player's computer: the hook uploads and compiles
+        /// `script`, runs it once Grey Hack confirms the compile, and relays each of its hidden `user_input` prompts
+        /// as `DeployPromptRpc`. The session ends with `DeployFinishedRpc`.
         @plugin_message_id(1100)
-        message CreateBuildRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.String") destination: string,
-            @game_param_type("System.String") resource_destination: string,
-            @game_param_type("System.Boolean") auto_compile: bool,
+        message DeploySessionRpc {
+            @game_param_type("System.String") session_id: string,
+            /// The deploy script's code, gzip-compressed UTF-8.
+            @game_param_type("System.Byte[]") script: bytes,
         }
+        /// The input of the deploy script's current prompt: a command line or a part of one.
         @plugin_message_id(1101)
-        message AddResourceToBuildRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.String") location: string,
-            @game_param_type("System.Byte[]") zip_content: bytes,
+        message DeployInputRpc {
+            @game_param_type("System.String") session_id: string,
+            /// Gzip-compressed UTF-8.
+            @game_param_type("System.Byte[]") input: bytes,
         }
-        @plugin_message_id(1102)
-        message AddScriptToBuildRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.Int32") type: i32,
-            @game_param_type("System.Byte[]") zip_content: bytes,
-        }
-        @plugin_message_id(1103)
-        message BuildStateServerRpc {
-            @game_param_type("System.String") build_id: string,
-        }
-        @plugin_message_id(1105)
-        message PerformBuildRpc {
-            @game_param_type("System.String") build_id: string,
-        }
+        /// Stops the deploy script and closes its windows; `DeployFinishedRpc` follows.
         @plugin_message_id(1110)
-        message DisposeBuildRpc {
-            @game_param_type("System.String") build_id: string,
+        message DisposeDeploySessionRpc {
+            @game_param_type("System.String") session_id: string,
         }
         @plugin_message_id(1200)
         message HealthCheckRpc {}
@@ -1296,17 +1286,6 @@ protocol GreyHack = "greyhack" {
         message TerminalImageCapabilityRpc {}
         @plugin_message_id(1204)
         message ProfileCapabilityRpc {}
-        /// Reads a text file of the player's computer; answered by `FileContentRpc`. In multiplayer, where the files
-        /// live on a server the player doesn't run, the file is reported as missing.
-        @plugin_message_id(1205)
-        message ReadFileRpc {
-            @game_param_type("System.String") path: string,
-        }
-        /// Deletes a file of the player's computer; answered by `DeletedFileRpc`. Refused in multiplayer.
-        @plugin_message_id(1206)
-        message DeleteFileRpc {
-            @game_param_type("System.String") path: string,
-        }
         /// Measures the terminal's text area in the player's game; answered by `TerminalSizeReportRpc`.
         @plugin_message_id(1207)
         message TerminalSizeRpc {}
@@ -2164,39 +2143,28 @@ protocol GreyHack = "greyhack" {
         message DisposedContextRpc {
             @game_param_type("System.String") context_id: string,
         }
+        /// A hidden prompt of the deploy script, which waits for `DeployInputRpc`.
         @plugin_message_id(1100)
-        message CreatedBuildRpc {
-            @game_param_type("System.String") build_id: string,
+        message DeployPromptRpc {
+            @game_param_type("System.String") session_id: string,
+            /// The prompt's response line, gzip-compressed UTF-8.
+            @game_param_type("System.Byte[]") line: bytes,
         }
-        @plugin_message_id(1101)
-        message AddedResourceToBuildRpc {
-            @game_param_type("System.String") build_id: string,
-        }
-        @plugin_message_id(1102)
-        message AddedScriptToBuildRpc {
-            @game_param_type("System.String") build_id: string,
-        }
-        @plugin_message_id(1103)
-        message BuildStateClientRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.Int32") state: i32,
-            @game_param_type("System.String") error_message: string,
-            @game_param_type("System.Byte[]") output: bytes,
-        }
+        /// The deploy script ended and its windows closed.
         @plugin_message_id(1104)
-        message BuildFinishedRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.Int32") state: i32,
+        message DeployFinishedRpc {
+            @game_param_type("System.String") session_id: string,
+            /// Empty when the script ran to its end.
             @game_param_type("System.String") error_message: string,
+            /// The script's printed lines, gzip-compressed UTF-8.
             @game_param_type("System.Byte[]") output: bytes,
         }
-        @plugin_message_id(1110)
-        message DisposedBuildRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.Boolean") dispose_success: bool,
-            @game_param_type("System.Int32") state: i32,
-            @game_param_type("System.String") error_message: string,
-            @game_param_type("System.Byte[]") output: bytes,
+        /// A progress line the deploy script printed, removed from its terminal's output.
+        @plugin_message_id(1105)
+        message DeployProgressRpc {
+            @game_param_type("System.String") session_id: string,
+            /// The line, a batch of `Progress` values of schemas/deploy, gzip-compressed UTF-8.
+            @game_param_type("System.Byte[]") line: bytes,
         }
         @plugin_message_id(1200)
         message StatusRpc {
@@ -2208,14 +2176,6 @@ protocol GreyHack = "greyhack" {
         }
         @plugin_message_id(1300)
         message InvalidAction {}
-        @plugin_message_id(1105)
-        message BuildProgressRpc {
-            @game_param_type("System.String") build_id: string,
-            @game_param_type("System.Int32") state: i32,
-            @game_param_type("System.Int32") done: i32,
-            @game_param_type("System.Int32") total: i32,
-            @game_param_type("System.String") location: string,
-        }
         @plugin_message_id(1201)
         message TerminalImageRpc {
             @game_param_type("System.String") context_id: string,
@@ -2239,18 +2199,6 @@ protocol GreyHack = "greyhack" {
         @plugin_message_id(1204)
         message ProfileSupportRpc {
             @game_param_type("System.Int32") version: i32,
-        }
-        @plugin_message_id(1205)
-        message FileContentRpc {
-            @game_param_type("System.String") path: string,
-            @game_param_type("System.Boolean") found: bool,
-            @game_param_type("System.String") content: string,
-        }
-        /// An empty `error_message` reports a deleted or already missing file.
-        @plugin_message_id(1206)
-        message DeletedFileRpc {
-            @game_param_type("System.String") path: string,
-            @game_param_type("System.String") error_message: string,
         }
         /// The terminal's text area in UI pixels, the unit of terminal images: a new terminal window, a maximised one
         /// on the current screen, and the largest open terminal window (0 when none is open).
@@ -2277,8 +2225,8 @@ protocol GreyHack = "greyhack" {
             /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
             /// updates.
             @game_param_type("System.Int32") @game_param_optional command_character_count: i32?,
-            /// Canvas `present` commands in this terminal update, absent from older hooks.
-            @game_param_type("System.Int32") @game_param_optional present_count: i32?,
+            /// Canvas `show` commands in this terminal update, absent from older hooks.
+            @game_param_type("System.Int32") @game_param_optional show_count: i32?,
         }
         @plugin_message_id(1021)
         message ContextProfileRpc {
@@ -2308,7 +2256,7 @@ protocol GreyHack = "greyhack" {
         message RefusedRequestRpc {
             /// The refused request's duplex message id.
             @game_param_type("System.Int32") request: i32,
-            /// The request's context id, build id or path; empty when it has none.
+            /// The request's context id or session id; empty when it has none.
             @game_param_type("System.String") key: string,
             @game_param_type("System.String") reason: string,
         }

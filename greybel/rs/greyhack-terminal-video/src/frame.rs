@@ -14,6 +14,10 @@ pub struct Frame {
     pub units: usize,
     pub prints: usize,
     pub has_replace: bool,
+    /// Prints of the batch that replace the terminal's text, each a frame of a rich-text program.
+    pub replace_count: usize,
+    /// Canvas `show` commands of the batch, each a frame of a canvas program.
+    pub show_count: usize,
     /// Interpreter time since the previous frame without awaited calls; absent when the runtime doesn't report it.
     pub work_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
@@ -29,6 +33,8 @@ impl Frame {
             units,
             prints: 0,
             has_replace: false,
+            replace_count: 0,
+            show_count: 0,
             work_time: None,
             image: Some(RgbaImage::decode_png(png)?),
             canvas_scene: CanvasScene::default(),
@@ -91,8 +97,31 @@ impl FrameWindow {
 impl FrameLog {
     const BATCH_LIMIT: usize = 160_000;
     pub const FRAME_LIMIT: usize = 2000;
+    /// Program frames per terminal update above which most of them are never seen.
+    const FRAME_PER_UPDATE_LIMIT: usize = 2;
     /// Tag characters below Grey Hack's per-line limit at which a printed line counts as close to it.
     const TAG_MARGIN: usize = 32;
+
+    /// A note when a program drew far more frames than the terminal updated in `duration`: each update shows only its
+    /// last frame. `None` up to `FRAME_PER_UPDATE_LIMIT` frames per update.
+    pub fn describe_unseen_frames(
+        frame_count: usize,
+        kind: &str,
+        update_count: usize,
+        duration: Duration,
+    ) -> Option<String> {
+        if update_count < 2 || frame_count <= Self::FRAME_PER_UPDATE_LIMIT * update_count {
+            return None;
+        }
+
+        let seconds = duration.as_secs_f64();
+
+        Some(format!(
+            "The program drew {frame_count} {kind} in {seconds:.2} s, but the terminal updated {update_count} times \
+             ({:.1} a second), so most frames are never seen; wait for the next tic before drawing the next frame.",
+            f64::from(u32::try_from(update_count).unwrap_or(u32::MAX)) / seconds.max(0.001)
+        ))
+    }
 
     pub fn record(&mut self, frame: Frame) {
         if self.frames.len() == Self::FRAME_LIMIT {
@@ -223,6 +252,19 @@ impl FrameLog {
         text
     }
 
+    fn describe_frame_excess(&self) -> Option<String> {
+        let duration = self.frames.last()?.time;
+        let show_count: usize = self.frames.iter().map(|frame| frame.show_count).sum();
+        let replace_count: usize = self.frames.iter().map(|frame| frame.replace_count).sum();
+        let (count, kind) = if show_count > 0 {
+            (show_count, "canvas frames (`show` commands)")
+        } else {
+            (replace_count, "replacing prints")
+        };
+
+        Self::describe_unseen_frames(count, kind, self.frames.len(), duration)
+    }
+
     pub fn format_statistics(&self) -> String {
         self.format_statistics_with("Frames", "frame")
     }
@@ -286,9 +328,14 @@ impl FrameLog {
             .frames
             .iter()
             .take(self.frames.len() - 1)
-            .filter(|frame| frame.has_replace && frame.prints > 1)
+            .filter(|frame| frame.has_replace && frame.replace_count <= 1 && frame.prints > 1)
             .map(|frame| frame.prints)
             .collect();
+
+        if let Some(note) = self.describe_frame_excess() {
+            text.push('\n');
+            text.push_str(&note);
+        }
 
         if !print_counts.is_empty() {
             let min = print_counts.iter().min().expect("a print count");

@@ -1,32 +1,155 @@
-use greybel_bundler::{AssetBundle, AssetSelection};
+use greybel_bundler::{
+    AssetBundle, AssetSelection, BundleLayout, BundleModule, PackBundle, PackEntry, PackOverlay,
+    PackSelection,
+};
 use greybel_documents::{AsyncResourceProvider, Uri};
 
 use crate::protocol::{Launch, LaunchFailure};
 use crate::uri::EditorUri as _;
 
+/// The files a launch writes into the world and the `build.pack` and `build.assets.bundle` modules its program
+/// imports instead of the project's copies.
+#[derive(Default)]
+pub(crate) struct AssetCollection {
+    pub bundle: Option<AssetBundle>,
+    pub pack: PackBundle,
+    pub bundle_module: Option<BundleModule>,
+}
+
+impl AssetCollection {
+    /// Notes on the modules whose project copy differs from what their entry generates now.
+    pub(crate) fn describe_changed_modules(&self) -> Vec<String> {
+        let pack = self
+            .pack
+            .modules
+            .iter()
+            .filter(|module| !module.is_current)
+            .map(|module| {
+                format!(
+                    "The build.pack module {} doesn't match its entry's files; the run used the module they \
+                     generate now, which a build writes to the project.",
+                    module.path
+                )
+            });
+        let bundle = self
+            .bundle_module
+            .iter()
+            .filter(|module| !module.is_current)
+            .map(|module| {
+                format!(
+                    "The build.assets.bundle module {} doesn't match the assets; the run used the module they \
+                     generate now, which a build writes to the project.",
+                    module.path
+                )
+            });
+
+        pack.chain(bundle).collect()
+    }
+
+    /// `provider` with the generated modules in place of the project's copies.
+    pub(crate) fn overlay<P: AsyncResourceProvider>(&self, provider: P) -> PackOverlay<P> {
+        let mut overlay = PackOverlay::new(provider, &self.pack);
+
+        self.add_modules(&mut overlay);
+
+        overlay
+    }
+
+    pub(crate) fn add_modules<P: AsyncResourceProvider>(&self, overlay: &mut PackOverlay<P>) {
+        overlay.extend(&self.pack);
+
+        if let Some(module) = &self.bundle_module {
+            overlay.insert(module.source.clone(), module.content.clone());
+        }
+    }
+}
+
 impl Launch<'_> {
+    /// The assets with the upload files of `pack`, and its generated modules.
     pub(crate) async fn collect_assets(
         &self,
         provider: &impl AsyncResourceProvider,
-    ) -> Result<Option<AssetBundle>, LaunchFailure> {
-        let Some(settings) = &self.assets else {
-            return Ok(None);
-        };
+    ) -> Result<AssetCollection, LaunchFailure> {
+        if self.assets.is_none() && self.pack.is_none() {
+            return Ok(AssetCollection::default());
+        }
+
         let root = match &self.root {
             Some(root) => Uri::parse(&root.to_canonical()),
             None => Uri::parse(&self.entry.to_canonical()).and_then(|entry| entry.dirname()),
         }
         .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
-        let selection = AssetSelection {
-            files: settings.files.clone(),
-            exclude: settings.exclude.clone(),
-            ingame_folder: settings.ingame_folder.clone(),
-        };
+        let invalid = |error: String| LaunchFailure::create_invalid(error);
+        let mut bundle_module = None;
+        let mut bundle = match &self.assets {
+            Some(settings) => {
+                let selection = AssetSelection {
+                    files: settings.files.clone(),
+                    exclude: settings.exclude.clone(),
+                    ingame_folder: settings.ingame_folder.clone(),
+                }
+                .collect(&root, provider)
+                .await
+                .map_err(|error| invalid(error.to_string()))?;
 
-        selection
-            .collect(&root, provider)
-            .await
-            .map(Some)
-            .map_err(|error| LaunchFailure::create_invalid(error.to_string()))
+                match &settings.bundle_module {
+                    Some(module) => {
+                        let (bundle, module) = BundleLayout {
+                            module: module.clone(),
+                        }
+                        .apply(&selection, &root, provider)
+                        .await
+                        .map_err(|error| invalid(error.to_string()))?;
+
+                        bundle_module = Some(module);
+
+                        bundle
+                    }
+                    None => selection,
+                }
+            }
+            None => AssetBundle {
+                ingame_folder: String::new(),
+                files: Vec::new(),
+            },
+        };
+        let mut pack = PackBundle::default();
+
+        if let Some(settings) = &self.pack {
+            let asset_paths: Vec<String> =
+                bundle.files.iter().map(|file| file.path.clone()).collect();
+            let selection = PackSelection {
+                entries: settings
+                    .entries
+                    .iter()
+                    .map(|entry| PackEntry {
+                        files: entry.files.clone(),
+                        palette: entry.palette.clone(),
+                        output: entry.output.clone(),
+                        module: entry.module.clone(),
+                        first_image: entry.first_image,
+                        light_tables: entry.light_tables.clone(),
+                        first_light_table: entry.first_light_table,
+                        level: entry.level,
+                    })
+                    .collect(),
+            };
+
+            pack = selection
+                .collect(&root, provider, &asset_paths)
+                .await
+                .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
+            settings
+                .ingame_folder
+                .trim_end_matches('/')
+                .clone_into(&mut bundle.ingame_folder);
+            bundle.files.extend(std::mem::take(&mut pack.parts));
+        }
+
+        Ok(AssetCollection {
+            bundle: Some(bundle),
+            pack,
+            bundle_module,
+        })
     }
 }

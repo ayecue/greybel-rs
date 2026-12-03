@@ -13,8 +13,10 @@ doctest = false
 [dependencies]
 proc-macro2.workspace = true
 quote.workspace = true
-typecast-binary-layout.workspace = true
-typecast-binary-layout-rs.workspace = true
+syn.workspace = true
+typecast-termbase-layout.workspace = true
+typedef-rs.workspace = true
+typedef-schema.workspace = true
 
 [lints]
 workspace = true

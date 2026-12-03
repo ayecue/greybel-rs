@@ -3,6 +3,7 @@ use std::path::Path;
 use serde_json::Value;
 use typecast_core::{Codec, Decode};
 use typecast_json::Json;
+use typecast_termbase::TermbaseWriter;
 
 pub struct CommandFixture {
     value: Value,
@@ -47,25 +48,41 @@ impl CommandFixture {
             .collect()
     }
 
-    pub fn create_invalid_line(case: &Value) -> String {
-        let body = case["text"].as_str().map_or_else(
-            || {
-                case["units"]
-                    .as_array()
-                    .expect("units")
-                    .iter()
-                    .map(|unit| {
-                        char::from_u32(
-                            0x4000 + u32::try_from(unit.as_u64().expect("a unit")).expect("small"),
-                        )
-                        .expect("a termbase character")
-                    })
-                    .collect()
-            },
-            str::to_owned,
-        );
+    pub fn keys(&self) -> &[Value] {
+        self.value["keys"].as_array().expect("keys")
+    }
 
-        format!("\u{1b}]gb;{body}\u{7}")
+    pub fn unknown_keys(&self) -> Vec<&str> {
+        self.value["unknown_keys"]
+            .as_array()
+            .expect("unknown keys")
+            .iter()
+            .map(|text| text.as_str().expect("a text"))
+            .collect()
+    }
+
+    pub fn valid_lines(&self) -> &[Value] {
+        self.value["valid_lines"].as_array().expect("valid lines")
+    }
+
+    /// The line of `body`, with `packed` bytes appended to its strings 15 bits per unit.
+    pub fn create_line(case: &Value) -> String {
+        let mut writer = TermbaseWriter::new();
+
+        if let Some(bytes) = case["packed"].as_array() {
+            let bytes: Vec<u8> = bytes
+                .iter()
+                .map(|byte| u8::try_from(byte.as_u64().expect("a byte")).expect("a byte"))
+                .collect();
+
+            writer.write_packed_bytes(&bytes);
+        }
+
+        format!(
+            "\u{1b}]gb;{}{}\u{7}",
+            case["body"].as_str().expect("a body"),
+            writer.buffer()
+        )
     }
 
     pub fn set_values(&mut self, section: &str, field: &str, values: Vec<Value>) {

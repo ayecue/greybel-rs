@@ -1,6 +1,6 @@
 use greybel_type_analyzer::{FunctionRef, Query, Type, TypeExpr, TypeId};
 
-use crate::protocol::{Argument, Literal, TypeText};
+use crate::protocol::{Argument, Literal, TypePart, TypeText};
 
 /// An exported function with the types written in its code, or else the ones the analyzer infers.
 pub(crate) struct LibraryFunction {
@@ -9,6 +9,8 @@ pub(crate) struct LibraryFunction {
     pub(crate) returns: Vec<TypeText>,
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
+    /// A class's function called on the class, such as `Canvas.create`, not on its instances.
+    pub(crate) is_static: bool,
 }
 
 impl LibraryFunction {
@@ -57,10 +59,11 @@ impl LibraryFunction {
             returns,
             description: documentation.description,
             examples: documentation.examples,
+            is_static: false,
         })
     }
 
-    fn describe(query: &Query<'_>, ty: TypeId) -> Vec<TypeText> {
+    pub(crate) fn describe(query: &Query<'_>, ty: TypeId) -> Vec<TypeText> {
         query
             .types()
             .variants(ty)
@@ -83,6 +86,14 @@ impl LibraryFunction {
 }
 
 impl TypeText {
+    pub(crate) fn from_name(name: &str) -> Self {
+        Self {
+            parts: vec![TypePart::Name {
+                name: name.to_owned(),
+            }],
+        }
+    }
+
     pub(crate) fn from_alternatives(expr: &TypeExpr) -> Vec<Self> {
         match expr {
             TypeExpr::Union(variants) => variants.iter().map(Self::from_type_expr).collect(),

@@ -178,13 +178,16 @@ export class KeyPollResult {
       tags: []
     },
     {
-      name: "pressed_key",
-      property: "pressedKey",
+      name: "pressed_keys",
+      property: "pressedKeys",
       type: {
-        kind: "union",
-        resolve: () => Key
+        kind: "list",
+        item: {
+          kind: "union",
+          resolve: () => Key
+        }
       },
-      docs: "The key that is still down.",
+      docs: "The keys still down, oldest press first; absent from a page that reports no key-ups.",
       tags: []
     }
   ];
@@ -203,13 +206,13 @@ export class KeyPollResult {
   get presses(): Key[] | undefined {
     return this[BODY].presses;
   }
-  /** The key that is still down. */
-  get pressedKey(): Key | undefined {
-    return this[BODY].pressedKey;
+  /** The keys still down, oldest press first; absent from a page that reports no key-ups. */
+  get pressedKeys(): Key[] | undefined {
+    return this[BODY].pressedKeys;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte((body.key !== undefined ? 1 : 0) | (body.presses !== undefined ? 2 : 0) | (body.pressedKey !== undefined ? 4 : 0));
+    writer.writeByte((body.key !== undefined ? 1 : 0) | (body.presses !== undefined ? 2 : 0) | (body.pressedKeys !== undefined ? 4 : 0));
     if (body.key !== undefined) {
       body.key.write(writer);
     }
@@ -220,8 +223,12 @@ export class KeyPollResult {
         item1.write(writer);
       }
     }
-    if (body.pressedKey !== undefined) {
-      body.pressedKey.write(writer);
+    if (body.pressedKeys !== undefined) {
+      const items2 = body.pressedKeys;
+      writer.writeLength(items2.length);
+      for (const item3 of items2) {
+        item3.write(writer);
+      }
     }
   }
   static read(reader: BinaryReader): KeyPollResult {
@@ -235,11 +242,18 @@ export class KeyPollResult {
       }
       fieldPresses = value1;
     }
-    const fieldPressedKey = (flags0 & 4) !== 0 ? Key.read(reader) : undefined;
+    let fieldPressedKeys: Key[] | undefined = undefined;
+    if ((flags0 & 4) !== 0) {
+      const value3: Key[] = [];
+      for (let count4 = reader.readLength(); count4 > 0; count4--) {
+        value3.push(Key.read(reader));
+      }
+      fieldPressedKeys = value3;
+    }
     return new KeyPollResult({
       key: fieldKey,
       presses: fieldPresses,
-      pressedKey: fieldPressedKey
+      pressedKeys: fieldPressedKeys
     });
   }
 }
@@ -247,7 +261,7 @@ export namespace KeyPollResult {
   export interface Fields {
     key?: Key;
     presses?: Key[];
-    pressedKey?: Key;
+    pressedKeys?: Key[];
   }
 }
 export class PrintOptions {
@@ -952,6 +966,133 @@ export class ProgramStart extends Message<IoPeer.Program, object> {
     return new ProgramStart();
   }
 }
+/**
+* The text the program printed; the next print is that text with the commands of a terminal-extension
+* transaction moved to its `Commit`.
+*/
+export class RegroupedText extends Message<IoPeer.Program, RegroupedText.Fields> {
+  static readonly id = 6;
+  static readonly since = 1;
+  static readonly sender = IoPeer.Program;
+  constructor(body: RegroupedText.Fields) {
+    super(body);
+  }
+  static override readonly limit = 16777216;
+  static override readonly docs: string = "The text the program printed; the next print is that text with the commands of a terminal-extension\ntransaction moved to its `Commit`.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "original",
+    property: "original",
+    type: { kind: "string" },
+    tags: []
+  }];
+  get original(): string {
+    return this[BODY].original;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.original);
+  }
+  static read(reader: BinaryReader): RegroupedText {
+    const fieldOriginal = reader.readString();
+    return new RegroupedText({ original: fieldOriginal });
+  }
+}
+export namespace RegroupedText {
+  export interface Fields {
+    original: string;
+  }
+}
+/** A terminal-extension transaction ended. */
+export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Fields> {
+  static readonly id = 7;
+  static readonly since = 1;
+  static readonly sender = IoPeer.Program;
+  constructor(body: TransactionEnd.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "A terminal-extension transaction ended.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "transaction",
+      property: "transaction",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "status",
+      property: "status",
+      type: { kind: "string" },
+      docs: "The `TransactionStatus` member, such as `Applied`.",
+      tags: []
+    },
+    {
+      name: "received",
+      property: "received",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "failures",
+      property: "failures",
+      type: {
+        kind: "list",
+        item: { kind: "number" }
+      },
+      docs: "The variant indexes of the commands that failed while it was applied.",
+      tags: []
+    }
+  ];
+  get transaction(): number {
+    return this[BODY].transaction;
+  }
+  /** The `TransactionStatus` member, such as `Applied`. */
+  get status(): string {
+    return this[BODY].status;
+  }
+  get received(): number {
+    return this[BODY].received;
+  }
+  /** The variant indexes of the commands that failed while it was applied. */
+  get failures(): number[] {
+    return this[BODY].failures;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.transaction);
+    writer.writeString(body.status);
+    writer.writeU32(body.received);
+    const items0 = body.failures;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      writer.writeU32(item1);
+    }
+  }
+  static read(reader: BinaryReader): TransactionEnd {
+    const fieldTransaction = reader.readU32();
+    const fieldStatus = reader.readString();
+    const fieldReceived = reader.readU32();
+    const fieldFailures: number[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFailures.push(reader.readU32());
+    }
+    return new TransactionEnd({
+      transaction: fieldTransaction,
+      status: fieldStatus,
+      received: fieldReceived,
+      failures: fieldFailures
+    });
+  }
+}
+export namespace TransactionEnd {
+  export interface Fields {
+    transaction: number;
+    status: string;
+    received: number;
+    failures: number[];
+  }
+}
 export const Io = {
   channel: "greybel-io",
   channelId: 3626150436,
@@ -963,7 +1104,7 @@ export const Io = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4241247061 }, { fingerprint: 48804861 }],
+  versions: [{ fingerprint: 4241247061 }, { fingerprint: 915247935 }],
   peers: [IoPeer.Program, IoPeer.Page],
   messages: [[], [
     OutputBatch,
@@ -971,7 +1112,9 @@ export const Io = {
     ReadKey,
     PollKey,
     OutputLimit,
-    ProgramStart
+    ProgramStart,
+    RegroupedText,
+    TransactionEnd
   ]],
   tags: []
 } as const;

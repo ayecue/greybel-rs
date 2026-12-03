@@ -18,7 +18,7 @@ impl OutputCursor {
             },
             None => format!(
                 "\n\nThe terminal was cleared or rewritten; it shows:\n{}",
-                screen.plain.text()
+                screen.text()
             ),
         };
 
@@ -30,7 +30,7 @@ impl OutputCursor {
     pub(super) fn has_new_output_match(&self, screen: &ScreenCapture, text: &str) -> bool {
         screen
             .text_after(self.end)
-            .unwrap_or_else(|| screen.plain.text())
+            .unwrap_or_else(|| screen.text())
             .contains(text)
     }
 }

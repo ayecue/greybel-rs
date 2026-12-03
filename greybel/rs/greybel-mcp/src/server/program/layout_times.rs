@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use greybel_runtime::protocol::GameLayout;
+use greyhack_terminal_video::FrameLog;
 
 #[derive(Default)]
 pub struct LayoutTimeList {
@@ -32,12 +33,13 @@ impl LayoutTimeList {
         (!sections.is_empty()).then(|| sections.join("\n"))
     }
 
-    pub fn format_presents(&self, update_count: usize) -> Option<String> {
+    /// `duration` is the time of the last terminal update.
+    pub fn format_shows(&self, update_count: usize, duration: Duration) -> Option<String> {
         let mut counts: Vec<u32> = self
             .layouts
             .iter()
             .filter(|layout| layout.extension_microseconds.is_some())
-            .filter_map(|layout| layout.present_count)
+            .filter_map(|layout| layout.show_count)
             .collect();
 
         if counts.is_empty() {
@@ -49,11 +51,23 @@ impl LayoutTimeList {
         counts.resize(update_count.max(counts.len()), 0);
         counts.sort_unstable();
 
-        Some(format!(
-            "Terminal updates carried {total} canvas frames (`present` commands): median {} per update, max {}.",
+        let mut text = format!(
+            "Terminal updates carried {total} canvas frames (`show` commands): median {} per update, max {}.",
             counts[(counts.len() - 1) / 2],
             counts[counts.len() - 1]
-        ))
+        );
+
+        if let Some(note) = FrameLog::describe_unseen_frames(
+            usize::try_from(total).unwrap_or(usize::MAX),
+            "canvas frames (`show` commands)",
+            update_count,
+            duration,
+        ) {
+            text.push('\n');
+            text.push_str(&note);
+        }
+
+        Some(text)
     }
 
     fn format_text(&self) -> Option<String> {
@@ -168,9 +182,9 @@ mod tests {
         layouts.add(layout(0, 0, Some(8_000), Some(50), Some(3)));
 
         assert_eq!(
-            layouts.format_presents(4).as_deref(),
+            layouts.format_shows(4, Duration::from_secs(1)).as_deref(),
             Some(
-                "Terminal updates carried 5 canvas frames (`present` commands): median 0 per update, max 3."
+                "Terminal updates carried 5 canvas frames (`show` commands): median 0 per update, max 3."
             )
         );
     }
@@ -184,9 +198,28 @@ mod tests {
         layouts.add(layout(0, 0, Some(2_000), Some(30), Some(2)));
 
         assert_eq!(
-            layouts.format_presents(1).as_deref(),
+            layouts.format_shows(1, Duration::from_secs(1)).as_deref(),
             Some(
-                "Terminal updates carried 2 canvas frames (`present` commands): median 2 per update, max 2."
+                "Terminal updates carried 2 canvas frames (`show` commands): median 2 per update, max 2."
+            )
+        );
+    }
+
+    #[test]
+    fn should_note_canvas_frames_the_terminal_never_shows() {
+        let mut layouts = LayoutTimeList::new();
+
+        layouts.add(layout(0, 0, Some(2_000), Some(30), Some(40)));
+        layouts.add(layout(0, 0, Some(2_000), Some(30), Some(60)));
+
+        assert_eq!(
+            layouts
+                .format_shows(2, Duration::from_millis(400))
+                .as_deref(),
+            Some(
+                "Terminal updates carried 100 canvas frames (`show` commands): median 40 per update, max 60.\nThe \
+                 program drew 100 canvas frames (`show` commands) in 0.40 s, but the terminal updated 2 times (5.0 a \
+                 second), so most frames are never seen; wait for the next tic before drawing the next frame."
             )
         );
     }
@@ -197,7 +230,7 @@ mod tests {
 
         layouts.add(layout(1_000, 10, None, None, None));
 
-        assert_eq!(layouts.format_presents(1), None);
+        assert_eq!(layouts.format_shows(1, Duration::from_secs(1)), None);
     }
 
     fn layout(
@@ -205,7 +238,7 @@ mod tests {
         character_count: u32,
         extension_microseconds: Option<u64>,
         command_character_count: Option<u32>,
-        present_count: Option<u32>,
+        show_count: Option<u32>,
     ) -> GameLayout {
         GameLayout {
             time_microseconds: 0,
@@ -213,7 +246,7 @@ mod tests {
             character_count,
             extension_microseconds,
             command_character_count,
-            present_count,
+            show_count,
         }
     }
 }

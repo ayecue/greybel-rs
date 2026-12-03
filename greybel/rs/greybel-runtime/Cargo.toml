@@ -24,6 +24,7 @@ greybel-io-web = { workspace = true, optional = true, features = ["program"] }
 greybel-source-map = { workspace = true, optional = true }
 greybel-transpiler = { workspace = true, optional = true }
 greybel-bundler = { workspace = true, optional = true }
+greybel-deploy = { workspace = true, optional = true }
 greyscript-intrinsics = { workspace = true, optional = true }
 greyhack-behaviour = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
@@ -57,6 +58,7 @@ program = [
     "dep:greybel-source-map",
     "dep:greybel-transpiler",
     "dep:greybel-bundler",
+    "dep:greybel-deploy",
     "dep:greyscript-intrinsics",
     "dep:greyhack-behaviour",
     "dep:futures-util",
@@ -76,10 +78,12 @@ scheduler = { workspace = true, features = ["tokio"] }
 duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
 greybel-documents-memory-provider.workspace = true
+greybel-library.workspace = true
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
 greyhack-terminal-text = { workspace = true, features = ["image"] }
 greyhack-test-support-client.workspace = true
 png.workspace = true
+serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
 
 [[test]]

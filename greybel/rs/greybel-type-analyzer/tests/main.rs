@@ -14,6 +14,7 @@ mod infer;
 mod inlay;
 mod instances;
 mod keywords;
+mod library_modules;
 mod mutation;
 mod narrowing;
 mod nesting;

@@ -1,37 +1,332 @@
-use typecast_binary_layout::FlagWidth;
-use typecast_binary_layout_cs::BinaryLayoutCodec;
+use std::cell::Cell;
 
-pub struct Termbase;
+use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, VariantPlan};
+use typedef_cs::{CsCode, CsCodec, CsNumber, CsOwner, CsProperty, CsText, CsType};
+use typedef_schema::{TypeDeclaration, TypeShape, Variant};
 
-impl Termbase {
-    pub const FLAG_WIDTH: FlagWidth = FlagWidth::new(15);
+/// C# code of the termbase codec (`Typecast.Termbase`): `Write` and `Read` of every struct, union and enumeration,
+/// field by field in recorded order.
+pub struct TermbaseCodec<'a> {
+    layout: &'a TermbaseLayout<'a>,
+    locals: Cell<usize>,
 }
 
-impl BinaryLayoutCodec for Termbase {
-    fn error_path(&self) -> &'static str {
-        "Typecast.Binary.Errors"
-    }
+impl<'a> TermbaseCodec<'a> {
+    const ERRORS: &'static str = "global::Typecast.Binary.Errors";
+    const READER: &'static str = "global::Typecast.Termbase.Read.TermbaseReader";
+    const WRITER: &'static str = "global::Typecast.Termbase.Write.TermbaseWriter";
 
-    fn reader_path(&self) -> &'static str {
-        "Typecast.Termbase.Read.TermbaseReader"
-    }
-
-    fn writer_path(&self) -> &'static str {
-        "Typecast.Termbase.Write.TermbaseWriter"
-    }
-
-    fn flag_width(&self) -> FlagWidth {
-        Self::FLAG_WIDTH
-    }
-
-    fn format_flags_write(&self, flags: Option<&str>) -> String {
-        match flags {
-            Some(flags) => format!("writer.WriteFlags((ushort)({flags}));"),
-            None => "writer.WriteFlags(0);".to_owned(),
+    pub fn new(layout: &'a TermbaseLayout<'a>) -> Self {
+        Self {
+            layout,
+            locals: Cell::new(0),
         }
     }
 
-    fn format_presence_write(&self, present: bool) -> String {
-        format!("writer.WriteBool({present});")
+    fn create_local(&self, base: &str) -> String {
+        let index = self.locals.get();
+
+        self.locals.set(index + 1);
+
+        format!("{base}{index}")
+    }
+
+    fn create_owner(&self, name: String, fields: &FieldsPlan<'_>) -> CsOwner {
+        CsOwner::new(
+            self.layout.schema(),
+            name,
+            fields.fields().map(|field| field.field),
+        )
+    }
+
+    fn find_variant_plan(&self, union: &TypeDeclaration, variant: &Variant) -> &'a VariantPlan<'a> {
+        let Some(TypeContent::Union(variants)) =
+            self.layout.find_type(&union.name).map(|plan| &plan.content)
+        else {
+            unreachable!("`union` is a union");
+        };
+
+        variants
+            .iter()
+            .find(|plan| plan.variant.name == variant.name)
+            .expect("the layout has every variant")
+    }
+
+    /// The fields of `fields`, read from the properties of `source`.
+    fn write_fields(
+        &self,
+        code: &mut CsCode,
+        fields: &FieldsPlan<'_>,
+        owner: &CsOwner,
+        source: &str,
+    ) {
+        for field in fields.fields() {
+            let value = format!(
+                "{source}.{}",
+                CsProperty::new(self.layout.schema(), field.field, owner).name
+            );
+
+            if field.is_unit_list {
+                code.write_line(format!("writer.WriteUnits({value});"));
+            } else {
+                self.write_value(code, &field.ty, &value);
+            }
+        }
+    }
+
+    /// Reads `fields` into locals, returned in recorded field order.
+    fn read_fields(
+        &self,
+        code: &mut CsCode,
+        fields: &FieldsPlan<'_>,
+        owner: &CsOwner,
+    ) -> Vec<String> {
+        fields
+            .fields()
+            .map(|field| {
+                let local = format!(
+                    "field{}",
+                    CsProperty::new(self.layout.schema(), field.field, owner).name
+                );
+
+                code.write_line(format!("reader.EnterField(\"{}\");", field.field.name));
+
+                let value = match (&field.ty, field.is_unit_list) {
+                    (TypeShape::List(item, _), true) => {
+                        let TypeShape::Number(kind, _) = **item else {
+                            unreachable!("the layout checks unit lists");
+                        };
+
+                        format!("reader.ReadUnits{}()", kind.to_method_suffix())
+                    }
+                    (shape, _) => self.read_value(code, shape),
+                };
+
+                code.write_line(format!("{} {local} = {value};", field.ty.to_cs_type()));
+                code.write_line("reader.Exit();");
+
+                local
+            })
+            .collect()
+    }
+
+    fn write_value(&self, code: &mut CsCode, shape: &TypeShape<'_>, value: &str) {
+        match shape {
+            TypeShape::Bool => code.write_line(format!("writer.WriteBool({value});")),
+            TypeShape::Number(kind, _) => {
+                code.write_line(format!("writer.Write{}({value});", kind.to_method_suffix()));
+            }
+            TypeShape::String(_) => code.write_line(format!("writer.WriteString({value});")),
+            TypeShape::Enumeration(name) => code.write_line(format!(
+                "{}.Write(writer, {value});",
+                name.to_enumeration_class_name()
+            )),
+            TypeShape::Struct(_) | TypeShape::Union(_) => {
+                code.write_line(format!("{value}.Write(writer);"));
+            }
+            TypeShape::List(item, _) => {
+                let items = self.create_local("items");
+                let local = self.create_local("item");
+
+                code.write_line(format!("var {items} = {value};"));
+                code.write_line(format!("writer.WriteLength({items}.Count);"));
+                code.write_block(format!("foreach (var {local} in {items})"), |code| {
+                    self.write_value(code, item, &local);
+                });
+            }
+            _ => unreachable!("the layout checks the field types"),
+        }
+    }
+
+    /// An expression of the value of `shape`, after any statements it needs.
+    fn read_value(&self, code: &mut CsCode, shape: &TypeShape<'_>) -> String {
+        match shape {
+            TypeShape::Bool => "reader.ReadBool()".to_owned(),
+            TypeShape::Number(kind, _) => format!("reader.Read{}()", kind.to_method_suffix()),
+            TypeShape::String(_) => "reader.ReadString()".to_owned(),
+            TypeShape::Enumeration(name) => {
+                format!("{}.Read(reader)", name.to_enumeration_class_name())
+            }
+            TypeShape::Struct(name) | TypeShape::Union(name) => {
+                format!("{}.Read(reader)", name.to_pascal_name())
+            }
+            TypeShape::List(item, _) => {
+                let items = self.create_local("items");
+                let count = self.create_local("count");
+                let index = self.create_local("index");
+
+                code.write_line(format!("var {count} = reader.ReadLength();"));
+                code.write_line(format!(
+                    "var {items} = new global::System.Collections.Generic.List<{}>(global::System.Math.Min({count}, reader.UnreadValues));",
+                    item.to_cs_type()
+                ));
+                code.write_block(
+                    format!("for (var {index} = 0; {index} < {count}; {index}++)"),
+                    |code| {
+                        code.write_line(format!("reader.EnterItem({index});"));
+
+                        let value = self.read_value(code, item);
+
+                        code.write_line(format!("{items}.Add({value});"));
+                        code.write_line("reader.Exit();");
+                    },
+                );
+
+                items
+            }
+            _ => unreachable!("the layout checks the field types"),
+        }
+    }
+}
+
+impl CsCodec for TermbaseCodec<'_> {
+    fn write_struct_members(&self, code: &mut CsCode, declaration: &TypeDeclaration) {
+        let fields = self.layout.find_struct_fields(&declaration.name);
+        let name = declaration.name.to_pascal_name();
+        let owner = self.create_owner(name.clone(), fields);
+        let schema = self.layout.schema();
+        let (write, read) = if schema.find_parent(declaration).is_some() {
+            ("public override void Write", "public static new")
+        } else if schema.has_extensions(declaration) {
+            ("public virtual void Write", "public static")
+        } else {
+            ("public void Write", "public static")
+        };
+
+        code.write_line("");
+        code.write_block(format!("{write}({} writer)", Self::WRITER), |code| {
+            self.locals.set(0);
+            self.write_fields(code, fields, &owner, "this");
+        });
+        code.write_line("");
+        code.write_block(
+            format!("{read} {name} Read({} reader)", Self::READER),
+            |code| {
+                self.locals.set(0);
+
+                let locals = self.read_fields(code, fields, &owner);
+
+                code.write_line(format!("return new {name}({});", locals.join(", ")));
+            },
+        );
+    }
+
+    fn write_union_members(&self, code: &mut CsCode, declaration: &TypeDeclaration) {
+        let Some(TypeContent::Union(variants)) = self
+            .layout
+            .find_type(&declaration.name)
+            .map(|plan| &plan.content)
+        else {
+            unreachable!("`declaration` is a union");
+        };
+        let name = declaration.name.to_pascal_name();
+        let errors = Self::ERRORS;
+
+        code.write_line("");
+        code.write_line(format!(
+            "public abstract void Write({} writer);",
+            Self::WRITER
+        ));
+        code.write_line("");
+        code.write_block(
+            format!("public static {name} Read({} reader)", Self::READER),
+            |code| {
+                code.write_line("var index = reader.ReadU32();");
+                code.write_block("try", |code| {
+                    code.write_block("switch (index)", |code| {
+                        for variant in variants {
+                            code.write_line(format!(
+                                "case {}: return {}.Read(reader);",
+                                variant.index,
+                                variant.variant.name.to_pascal_name()
+                            ));
+                        }
+
+                        code.write_line(format!(
+                            "default: throw new {errors}.DecodeException($\"no variant {{index}} of `{name}`\");"
+                        ));
+                    });
+                });
+                code.write_block("catch (global::Typecast.Termbase.FieldException error)", |code| {
+                    code.write_line("throw error.WithVariant(index);");
+                });
+            },
+        );
+    }
+
+    fn write_variant_members(&self, code: &mut CsCode, union: &TypeDeclaration, variant: &Variant) {
+        let plan = self.find_variant_plan(union, variant);
+        let name = variant.name.to_pascal_name();
+        let owner = self.create_owner(name.clone(), &plan.fields);
+        let errors = Self::ERRORS;
+
+        code.write_line("");
+        code.write_block(
+            format!("public override void Write({} writer)", Self::WRITER),
+            |code| {
+                self.locals.set(0);
+
+                if plan.since > 0 {
+                    code.write_block(format!("if (writer.Minor < {})", plan.since), |code| {
+                        code.write_line(format!(
+                            "throw new {errors}.EncodeException({errors}.EncodeFailure.Unavailable);"
+                        ));
+                    });
+                }
+
+                code.write_line(format!("writer.WriteU32({});", plan.index));
+                self.write_fields(code, &plan.fields, &owner, "this");
+            },
+        );
+        code.write_line("");
+        code.write_block(
+            format!("public static new {name} Read({} reader)", Self::READER),
+            |code| {
+                self.locals.set(0);
+
+                let locals = self.read_fields(code, &plan.fields, &owner);
+
+                code.write_line(format!("return new {name}({});", locals.join(", ")));
+            },
+        );
+    }
+
+    fn write_enumeration_members(&self, code: &mut CsCode, declaration: &TypeDeclaration) {
+        let Some(TypeContent::Enumeration(members)) = self
+            .layout
+            .find_type(&declaration.name)
+            .map(|plan| &plan.content)
+        else {
+            unreachable!("`declaration` is an enumeration");
+        };
+        let name = declaration.name.to_pascal_name();
+
+        code.write_line("");
+        code.write_block(
+            format!(
+                "public static void Write({} writer, {name} value)",
+                Self::WRITER
+            ),
+            |code| code.write_line("writer.WriteU32((uint)value);"),
+        );
+        code.write_line("");
+        code.write_block(
+            format!("public static {name} Read({} reader)", Self::READER),
+            |code| {
+                code.write_line("var value = reader.ReadU32();");
+                code.write_block("switch (value)", |code| {
+                    let cases: Vec<String> = members
+                        .iter()
+                        .map(|member| format!("case {}:", member.value))
+                        .collect();
+
+                    code.write_line(format!("{} return ({name})value;", cases.join(" ")));
+                    code.write_line(format!(
+                        "default: throw reader.CreateException($\"is {{value}}, not a member of `{}`\");",
+                        declaration.name
+                    ));
+                });
+            },
+        );
     }
 }

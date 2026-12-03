@@ -18,7 +18,7 @@ let errorMessages: Record<ErrorCode, string> | undefined;
 const buildErrorMessages = (): Record<ErrorCode, string> => ({
   [ErrorCode.ClosedChannel]: 'the channel closed',
   [ErrorCode.Timeout]: 'the connection timed out',
-  [ErrorCode.VersionMismatch]: "the client and the provider speak versions that can't read each other",
+  [ErrorCode.VersionMismatch]: 'the protocol versions of the client and the provider are incompatible',
   [ErrorCode.Busy]: 'the channel is already connected',
   [ErrorCode.ConnectionLoss]: 'the connection to the other peer was lost',
   [ErrorCode.Panic]: 'a peer failed',
