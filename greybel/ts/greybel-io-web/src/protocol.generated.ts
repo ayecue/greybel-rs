@@ -153,16 +153,41 @@ export namespace Output {
 }
 export class KeyPollResult {
   static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "key",
-    property: "key",
-    type: {
-      kind: "union",
-      resolve: () => Key
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "key",
+      property: "key",
+      type: {
+        kind: "union",
+        resolve: () => Key
+      },
+      docs: "Absent when no key was pressed since the previous poll and none is down.",
+      tags: []
     },
-    docs: "Absent when no key was pressed since the previous poll and none is down.",
-    tags: []
-  }];
+    {
+      name: "presses",
+      property: "presses",
+      type: {
+        kind: "list",
+        item: {
+          kind: "union",
+          resolve: () => Key
+        }
+      },
+      docs: "Every press since the previous poll, oldest first, for terminal-extension key capture; absent from a page that\nreports only `key`.",
+      tags: []
+    },
+    {
+      name: "pressed_key",
+      property: "pressedKey",
+      type: {
+        kind: "union",
+        resolve: () => Key
+      },
+      docs: "The key that is still down.",
+      tags: []
+    }
+  ];
   protected readonly [BODY]: KeyPollResult.Fields;
   constructor(body: KeyPollResult.Fields) {
     this[BODY] = body;
@@ -171,22 +196,58 @@ export class KeyPollResult {
   get key(): Key | undefined {
     return this[BODY].key;
   }
+  /**
+  * Every press since the previous poll, oldest first, for terminal-extension key capture; absent from a page that
+  * reports only `key`.
+  */
+  get presses(): Key[] | undefined {
+    return this[BODY].presses;
+  }
+  /** The key that is still down. */
+  get pressedKey(): Key | undefined {
+    return this[BODY].pressedKey;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte(body.key !== undefined ? 1 : 0);
+    writer.writeByte((body.key !== undefined ? 1 : 0) | (body.presses !== undefined ? 2 : 0) | (body.pressedKey !== undefined ? 4 : 0));
     if (body.key !== undefined) {
       body.key.write(writer);
     }
+    if (body.presses !== undefined) {
+      const items0 = body.presses;
+      writer.writeLength(items0.length);
+      for (const item1 of items0) {
+        item1.write(writer);
+      }
+    }
+    if (body.pressedKey !== undefined) {
+      body.pressedKey.write(writer);
+    }
   }
   static read(reader: BinaryReader): KeyPollResult {
-    const flags0 = reader.readFlags(1);
+    const flags0 = reader.readFlags(7);
     const fieldKey = (flags0 & 1) !== 0 ? Key.read(reader) : undefined;
-    return new KeyPollResult({ key: fieldKey });
+    let fieldPresses: Key[] | undefined = undefined;
+    if ((flags0 & 2) !== 0) {
+      const value1: Key[] = [];
+      for (let count2 = reader.readLength(); count2 > 0; count2--) {
+        value1.push(Key.read(reader));
+      }
+      fieldPresses = value1;
+    }
+    const fieldPressedKey = (flags0 & 4) !== 0 ? Key.read(reader) : undefined;
+    return new KeyPollResult({
+      key: fieldKey,
+      presses: fieldPresses,
+      pressedKey: fieldPressedKey
+    });
   }
 }
 export namespace KeyPollResult {
   export interface Fields {
     key?: Key;
+    presses?: Key[];
+    pressedKey?: Key;
   }
 }
 export class PrintOptions {
@@ -902,7 +963,7 @@ export const Io = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4241247061 }, { fingerprint: 3054685317 }],
+  versions: [{ fingerprint: 4241247061 }, { fingerprint: 48804861 }],
   peers: [IoPeer.Program, IoPeer.Page],
   messages: [[], [
     OutputBatch,

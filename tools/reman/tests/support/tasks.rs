@@ -56,6 +56,36 @@ pub fn create_workspace() -> Fixture {
     fixture
 }
 
+/// Workspace `a` needs `c`, and `b` and `c` need each other; `a` sorts first by path.
+pub fn create_cyclic_workspaces() -> Fixture {
+    let fixture = Fixture::new();
+
+    fixture
+        .write_file("reman.toml", &format!("{}{ROOT_TASKS}", super::ROOT_FILE))
+        .write_cargo_workspace("a")
+        .write_cargo_workspace("b")
+        .write_cargo_workspace("c")
+        .write_file(
+            "a/app/Cargo.toml",
+            "[package]\nname = \"app\"\nversion.workspace = true\nedition = \"2024\"\n\n[dependencies]\nlower = { path = \"../../c/lower\" }\n",
+        )
+        .write_file("a/app/src/lib.rs", "")
+        .write_file(
+            "b/upper/Cargo.toml",
+            "[package]\nname = \"upper\"\nversion.workspace = true\nedition = \"2024\"\n\n[dependencies]\nlower = { path = \"../../c/lower\" }\n",
+        )
+        .write_file("b/upper/src/lib.rs", "")
+        .write_file(
+            "c/lower/Cargo.toml",
+            "[package]\nname = \"lower\"\nversion.workspace = true\nedition = \"2024\"\n\n[dev-dependencies]\nupper = { path = \"../../b/upper\" }\n",
+        )
+        .write_file("c/lower/src/lib.rs", "")
+        .write_release_record()
+        .commit();
+
+    fixture
+}
+
 pub fn create_step(label: &str, command: &str) -> Step {
     Step {
         label: label.to_owned(),

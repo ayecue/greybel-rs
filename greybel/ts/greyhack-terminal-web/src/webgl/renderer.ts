@@ -132,6 +132,7 @@ export class WebGlRenderer {
       this.#textures.delete(id);
     }
 
+    gl.disable(gl.SCISSOR_TEST);
     if (placements.length === 0) return;
 
     if (region !== undefined) {

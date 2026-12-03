@@ -10,7 +10,7 @@ use greybel_documents::Uri;
 #[cfg(feature = "runtime")]
 pub use runtime::LaunchTarget;
 
-use crate::manifest::{Manifest, ProfileError, VariableSettings};
+use crate::manifest::{Manifest, ManifestPathError, ProfileError, VariableSettings};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
@@ -40,6 +40,12 @@ pub enum ProjectError {
         uri: String,
         #[source]
         error: ProfileError,
+    },
+    #[error("{uri}: {error}")]
+    Path {
+        uri: String,
+        #[source]
+        error: ManifestPathError,
     },
 }
 
@@ -131,6 +137,12 @@ impl Project {
             manifest
                 .validate_profiles()
                 .map_err(|error| ProjectError::Profile {
+                    uri: location.to_string(),
+                    error,
+                })?;
+            manifest
+                .validate_paths()
+                .map_err(|error| ProjectError::Path {
                     uri: location.to_string(),
                     error,
                 })?;

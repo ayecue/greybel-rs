@@ -29,6 +29,7 @@ pub(super) struct TaskEntry<D: Driver> {
     output: TextTail,
     reports: Option<Channel<Supervisor, D>>,
     ready_sender: Option<oneshot::Sender<Option<String>>>,
+    end_senders: Vec<oneshot::Sender<()>>,
 }
 
 impl<D: Driver> TaskEntry<D> {

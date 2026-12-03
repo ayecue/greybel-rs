@@ -68,7 +68,7 @@ impl<'a> GreyScriptCodec<'a> {
 
         code.write_line(&format!(
             "{}.{}_VARIANTS = {{{}}}",
-            Self::MODULE,
+            self.name,
             Self::to_constant(&plan.declaration.name),
             entries.join(", ")
         ));
@@ -98,7 +98,7 @@ impl<'a> GreyScriptCodec<'a> {
             code.write_block(
                 &format!(
                     "{}.encode_{name} = function({})",
-                    Self::MODULE,
+                    self.name,
                     parameters.join(", ")
                 ),
                 "end function",
@@ -106,7 +106,7 @@ impl<'a> GreyScriptCodec<'a> {
                     let tag = if variant.index < 16384 {
                         format!("_U[{}]", variant.index)
                     } else {
-                        format!("{}.uint({})", Self::MODULE, variant.index)
+                        format!("_uint({})", variant.index)
                     };
                     let mut body = GreyScriptCode::default();
 
@@ -324,25 +324,25 @@ impl<'a> GreyScriptCodec<'a> {
                     format!(
                         "if {value} >= -8192 and {value} < 8192 then {} else {}",
                         sink.append(&format!("_Z[{value}]")),
-                        sink.append(&format!("{}.int({value})", Self::MODULE))
+                        sink.append(&format!("_int({value})"))
                     )
                 } else {
                     format!(
                         "if {value} < 16384 then {} else {}",
                         sink.append(&format!("_U[{value}]")),
-                        sink.append(&format!("{}.uint({value})", Self::MODULE))
+                        sink.append(&format!("_uint({value})"))
                     )
                 };
 
                 code.write_line(&line);
             }
             TypeShape::String(_) => {
-                code.write_line(&sink.append(&format!("{}.text({value})", Self::MODULE)));
+                code.write_line(&sink.append(&format!("_text({value})")));
             }
             TypeShape::Enumeration(name) => {
                 code.write_line(&sink.append(&format!(
                     "_U[{}.{}_MEMBERS[{value}]]",
-                    Self::MODULE,
+                    self.name,
                     Self::to_constant(name)
                 )));
             }
@@ -357,7 +357,7 @@ impl<'a> GreyScriptCodec<'a> {
                 let parts = format!("_parts{depth}");
                 let item_name = format!("_item{depth}");
 
-                code.write_line(&sink.append(&format!("{}.uint({value}.len)", Self::MODULE)));
+                code.write_line(&sink.append(&format!("_uint({value}.len)")));
 
                 if matches!(**item, TypeShape::Number(..) | TypeShape::Bool) {
                     code.write_line(&format!(
@@ -509,14 +509,12 @@ impl<'a> GreyScriptCodec<'a> {
                 }
             }
             TypeShape::String(_) => {
-                concatenation
-                    .pieces
-                    .push(format!("{}.text({value})", Self::MODULE));
+                concatenation.pieces.push(format!("_text({value})"));
             }
             TypeShape::Enumeration(name) => {
                 concatenation.pieces.push(format!(
                     "_U[{}.{}_MEMBERS[{value}]]",
-                    Self::MODULE,
+                    self.name,
                     Self::to_constant(name)
                 ));
             }

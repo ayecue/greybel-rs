@@ -109,6 +109,20 @@ fn should_report_frame_intervals_and_output() {
 }
 
 #[test]
+fn should_call_in_game_frames_terminal_updates() {
+    let log = create_log(&[0, 250, 500, 900]);
+
+    let statistics = log.format_terminal_update_statistics();
+
+    assert!(
+        statistics.starts_with(
+            "Terminal updates: 4 in 0.90 s; interval median 0.250 s, max 0.400 s before terminal update 4 at 0.90 s.\nOutput per terminal update:"
+        ),
+        "{statistics}"
+    );
+}
+
+#[test]
 fn should_report_the_widest_and_most_tagged_printed_lines_of_all_frames() {
     let mut log = FrameLog::default();
 

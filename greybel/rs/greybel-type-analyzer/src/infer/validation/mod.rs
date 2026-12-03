@@ -472,7 +472,15 @@ impl Inference<'_> {
                         (DiagnosticKind::UnusedLocal, "Unused local")
                     };
 
-                    unused_diagnostics.push((kind, first, format!("{label} \"{name}\".")));
+                    let message = if parameter {
+                        format!(
+                            "{label} \"{name}\"; name it \"_{name}\" if callers need the parameter."
+                        )
+                    } else {
+                        format!("{label} \"{name}\".")
+                    };
+
+                    unused_diagnostics.push((kind, first, message));
                 }
 
                 if !parameter

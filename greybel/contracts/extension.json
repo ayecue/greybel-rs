@@ -409,12 +409,30 @@
     {
       "name": "TerminalLayoutRpc",
       "id": 1209,
-      "doc": "Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch of a context: the time Grey Hack's terminal spends drawing that output.",
+      "doc": "Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch of a context: the time Grey Hack's terminal spends drawing that output. An extension-only update has zero layout time and characters.",
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
         { "name": "timeMicroseconds", "fieldType": "System.Int64" },
         { "name": "layoutMicroseconds", "fieldType": "System.Int64" },
-        { "name": "characterCount", "fieldType": "System.Int32" }
+        { "name": "characterCount", "fieldType": "System.Int32" },
+        {
+          "name": "extensionMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates."
+        },
+        {
+          "name": "commandCharacterCount",
+          "fieldType": "System.Int32",
+          "optional": true,
+          "doc": "Characters in the update's terminal-extension command lines, absent from older hooks and text-only updates."
+        },
+        {
+          "name": "presentCount",
+          "fieldType": "System.Int32",
+          "optional": true,
+          "doc": "Canvas `present` commands in this terminal update, absent from older hooks."
+        }
       ]
     },
     {

@@ -112,6 +112,7 @@ impl ExecuteCommand {
             split_rule,
             capture: capture.clone(),
             feed,
+            is_extension_active: launch.has_terminal_extension(),
         };
         let ExecutionOutcome {
             exit,

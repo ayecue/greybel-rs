@@ -16,6 +16,7 @@ export interface SetupForm {
   readonly bepinex: BepInExChoice;
   readonly hook: HookChoice;
   readonly port: string;
+  readonly terminalExtension: boolean;
   readonly removeSteamApi: boolean;
 }
 
@@ -27,6 +28,7 @@ export type GameChange =
   | { readonly kind: 'installHookFile'; readonly major: BepInExMajor | null; readonly file: string }
   | { readonly kind: 'removeHook' }
   | { readonly kind: 'setPort'; readonly port: number }
+  | { readonly kind: 'setFeatures'; readonly features: string }
   | { readonly kind: 'removeSteamApi'; readonly file: string };
 
 export type SetupChange = GameChange | { readonly kind: 'setPortSetting'; readonly port: number };
@@ -38,6 +40,7 @@ export type SetupPlanResult =
 /** Orders the changes as greyhack-setup's window runs them. */
 export class SetupPlan {
   static readonly REPOSITORY = 'ayecue/greybel-rs';
+  static readonly TERMINAL_EXTENSION = 'terminal-extension';
 
   readonly #report: StatusReport;
   readonly #settingPort: number;
@@ -70,6 +73,8 @@ export class SetupPlan {
         return ['hook', 'remove'];
       case 'setPort':
         return ['configure', '--port', String(change.port)];
+      case 'setFeatures':
+        return ['configure', '--features', change.features];
       case 'removeSteamApi':
         return ['remove-duplicate-steam-api'];
     }
@@ -86,6 +91,7 @@ export class SetupPlan {
       bepinex: status.bepinex === null ? { kind: 'install', major: BepInExMajor.Stable } : { kind: 'retain' },
       hook: status.readiness instanceof Readiness.Ready ? { kind: 'retain' } : { kind: 'release' },
       port: String(this.#settingPort),
+      terminalExtension: SetupPlan.parseFeatures(status.features).includes(SetupPlan.TERMINAL_EXTENSION),
       removeSteamApi: status.duplicateSteamApi !== null
     };
   }
@@ -143,6 +149,17 @@ export class SetupPlan {
     if (port === null) return createProblem('Enter a port: a whole number from 1 to 65535.');
     if (port !== this.gamePort) changes.push({ kind: 'setPort', port });
 
+    const features = SetupPlan.parseFeatures(this.#report.status.features);
+    const hasTerminalExtension = features.includes(SetupPlan.TERMINAL_EXTENSION);
+
+    if (form.terminalExtension !== hasTerminalExtension) {
+      const nextFeatures = form.terminalExtension
+        ? [...features, SetupPlan.TERMINAL_EXTENSION]
+        : features.filter((feature) => feature !== SetupPlan.TERMINAL_EXTENSION);
+
+      changes.push({ kind: 'setFeatures', features: nextFeatures.join(',') });
+    }
+
     const { duplicateSteamApi } = this.#report.status;
 
     if (form.removeSteamApi && duplicateSteamApi !== null) {
@@ -176,6 +193,8 @@ export class SetupPlan {
         return 'Remove the message hook';
       case 'setPort':
         return `Set the port to ${change.port}`;
+      case 'setFeatures':
+        return `Set enabled features to ${change.features || 'none'}`;
       case 'removeSteamApi':
         return `Remove the duplicate libsteam_api.dylib (${change.file})`;
       case 'setPortSetting':
@@ -188,6 +207,13 @@ export class SetupPlan {
     const port = Number(digits);
 
     return /^\d+$/.test(digits) && port >= 1 && port <= 65535 ? port : null;
+  }
+
+  static parseFeatures(text: string): string[] {
+    return text
+      .split(',')
+      .map((feature) => feature.trim())
+      .filter((feature) => feature.length > 0);
   }
 
   static #getFileStem(path: string): string {

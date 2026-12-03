@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde_json::json;
 
 use crate::support::code::{LIB, create_project, create_project_from_files, format_path};
@@ -89,13 +91,24 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
         assert!(symbol_text.contains("gfx.blit"), "{symbol_text}");
         assert!(symbol_text.contains("greybel:canvas:"), "{symbol_text}");
         assert!(
-            symbol_text.contains("termbase.encode_blit("),
+            symbol_text.contains("queue_command(encode_blit("),
             "{symbol_text}"
         );
         assert!(!is_symbols_error, "{symbols}");
         assert!(symbols.contains("columns"), "{symbols}");
         assert!(!is_module_error, "{module_text}");
         assert!(module_text.contains("gfx.columns"), "{module_text}");
+        assert!(!module_text.contains("termbase"), "{module_text}");
+
+        let (codec_text, is_codec_error) = client
+            .call("document_symbols", json!({ "path": "greybel:termbase" }))
+            .await;
+
+        assert!(is_codec_error, "{codec_text}");
+        assert!(
+            codec_text.contains("greybel:termbase is internal to Greybel's library modules"),
+            "{codec_text}"
+        );
     });
 }
 
@@ -367,6 +380,7 @@ fn should_limit_find_symbol_to_a_folder_and_skip_folders_with_source_maps() {
     );
     let root = folder.display().to_string();
     let source = folder.join("src").display().to_string();
+    let main = format_path(Path::new("src"), "main.src");
 
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -384,13 +398,13 @@ fn should_limit_find_symbol_to_a_folder_and_skip_folders_with_source_maps() {
             .await;
 
         assert!(
-            in_source.contains("src/main.src") && !in_source.contains("frame_tool"),
+            in_source.contains(&main) && !in_source.contains("frame_tool"),
             "{in_source}"
         );
         assert!(
             in_project.contains("frame_tool") && !in_project.contains("frame_built"),
             "{in_project}"
         );
-        assert!(references.contains("src/main.src:2:13"), "{references}");
+        assert!(references.contains(&format!("{main}:2:13")), "{references}");
     });
 }

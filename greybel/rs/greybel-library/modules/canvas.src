@@ -22,8 +22,12 @@
 // 	wait(0.05)
 // end for
 // gfx.destroy(1)
-#import greybel from "greybel:util"
-#import termbase from "greybel:codec"
+#import extension from "greybel:extension"
+#import codec from "greybel:termbase/terminal-extension"
+
+const { queue_command, queue_layout, send, update } = extension
+const { encode_palette, encode_canvas, encode_frame, encode_patch, encode_fill, encode_image, encode_blit } = codec
+const { encode_column_batch, encode_span_batch, encode_line_batch, encode_present, encode_destroy } = codec
 
 // One strip of gfx.columns, [x, top, height, source_x, shade]: image column source_x stretched over height canvas
 // pixels from top, colors multiplied by shade / 255.
@@ -40,25 +44,23 @@ type CanvasSpan = [number, number, number, number, number, number, number, numbe
 // line = [0, 0, 79, 39, 3]
 type CanvasLine = [number, number, number, number, number]
 
-gfx = {}
-
 // Sets the palette that pixels index: up to 4096 colors as "rrggbb" or "rrggbbaa"; alpha 00 is transparent.
 // Index 0 is the first color.
 // @example
 // gfx.palette(["000000", "ffffff", "c03020", "00000000"])
-gfx.palette = function(colors: list<string>): null
+export palette = function(colors: list<string>): null
 	digits = "0123456789abcdef"
 	values = []
 	for color in colors
 		color = color.lower
-		if color.len == 6 then color = color + "ff"
+		if color.len == 6 then color += "ff"
 		value = 0
 		for digit in color
 			value = value * 16 + digits.indexOf(digit)
 		end for
 		values.push(value)
 	end for
-	greybel.queue_command(termbase.encode_palette(values))
+	queue_command(encode_palette(values))
 end function
 
 // Creates or replaces canvas `id`, transparent until drawn: width × height canvas pixels at x, y pixels from the
@@ -66,8 +68,8 @@ end function
 // grows to the lowest canvas, leaving at least one printed line for text.
 // @example
 // gfx.canvas(1, 0, 0, 320, 200, 2)
-gfx.canvas = function(id: number, x: number, y: number, width: number, height: number, scale: number = 1): null
-	greybel.queue_command(termbase.encode_canvas(id, x, y, width, height, round(scale * 256)))
+export canvas = function(id: number, x: number, y: number, width: number, height: number, scale: number = 1): null
+	queue_command(encode_canvas(id, x, y, width, height, round(scale * 256)))
 end function
 
 // Replaces every pixel of the canvas with width × height pixels.
@@ -81,22 +83,22 @@ end function
 // gfx.canvas(1, 0, 0, 16, 16, 8)
 // gfx.frame(1, gfx.encode(pixels))
 // gfx.present(1)
-gfx.frame = function(id: number, pixels: list<number>|string): null
-	greybel.queue_command(termbase.encode_frame(id, pixels))
+export frame = function(id: number, pixels: list<number>|string): null
+	queue_command(encode_frame(id, pixels))
 end function
 
 // Replaces a width × height rectangle of the canvas at x, y with width × height pixels.
 // @example
 // gfx.patch(1, 4, 4, 2, 2, [2, 3, 3, 2])
-gfx.patch = function(id: number, x: number, y: number, width: number, height: number, pixels: list<number>|string): null
-	greybel.queue_command(termbase.encode_patch(id, x, y, width, height, pixels))
+export patch = function(id: number, x: number, y: number, width: number, height: number, pixels: list<number>|string): null
+	queue_command(encode_patch(id, x, y, width, height, pixels))
 end function
 
 // Fills a width × height rectangle at x, y with palette color `color`.
 // @example
 // gfx.fill(1, 0, 0, 320, 200, 0)
-gfx.fill = function(id: number, x: number, y: number, width: number, height: number, color: number): null
-	greybel.queue_command(termbase.encode_fill(id, x, y, width, height, color))
+export fill = function(id: number, x: number, y: number, width: number, height: number, color: number): null
+	queue_command(encode_fill(id, x, y, width, height, color))
 end function
 
 // Uploads image `id` once, such as a texture or a sprite, for gfx.blit, gfx.columns and gfx.spans; `pixels` as for
@@ -104,16 +106,16 @@ end function
 // @example
 // gfx.image(10, 2, 2, [1, 2, 2, 1])
 // gfx.flush
-gfx.image = function(id: number, width: number, height: number, pixels: list<number>|string): null
-	greybel.queue_command(termbase.encode_image(id, width, height, pixels))
+export image = function(id: number, width: number, height: number, pixels: list<number>|string): null
+	queue_command(encode_image(id, width, height, pixels))
 end function
 
 // Draws the image area sx, sy, sw, sh scaled into x, y, width, height of the canvas, colors multiplied by
 // shade / 255, skipping transparent image pixels. A sprite at half brightness, scaled to twice its size:
 // @example
 // gfx.blit(1, 10, 100, 60, 32, 32, 0, 0, 16, 16, 128)
-gfx.blit = function(canvas: number, image: number, x: number, y: number, width: number, height: number, sx: number, sy: number, sw: number, sh: number, shade: number = 255): null
-	greybel.queue_command(termbase.encode_blit(canvas, image, x, y, width, height, sx, sy, sw, sh, shade))
+export blit = function(canvas: number, image: number, x: number, y: number, width: number, height: number, sx: number, sy: number, sw: number, sh: number, shade: number = 255): null
+	queue_command(encode_blit(canvas, image, x, y, width, height, sx, sy, sw, sh, shade))
 end function
 
 // Draws vertical strips of an image in one command, such as a raycaster's walls.
@@ -124,8 +126,8 @@ end function
 // 	columns.push([x, 100 - floor(height / 2), height, x % 64, 255])
 // end for
 // gfx.columns(1, 10, columns)
-gfx.columns = function(canvas: number, image: number, columns: list<CanvasColumn>|list<string>): null
-	greybel.queue_command(termbase.encode_column_batch(canvas, image, columns))
+export columns = function(canvas: number, image: number, columns: list<CanvasColumn>|list<string>): null
+	queue_command(encode_column_batch(canvas, image, columns))
 end function
 
 // Draws affine horizontal image spans in one command, such as Doom-style floors and ceilings. A floor whose texture
@@ -137,16 +139,16 @@ end function
 // 	spans.push([y, 0, 320, 0, floor(distance * 65536), floor(distance / 64 * 65536), 0, 255])
 // end for
 // gfx.spans(1, 10, spans)
-gfx.spans = function(canvas: number, image: number, spans: list<CanvasSpan>|list<string>): null
-	greybel.queue_command(termbase.encode_span_batch(canvas, image, spans))
+export spans = function(canvas: number, image: number, spans: list<CanvasSpan>|list<string>): null
+	queue_command(encode_span_batch(canvas, image, spans))
 end function
 
 // Draws palette-colored lines in one command, including both endpoints of each. Lines outside the canvas are
 // clipped.
 // @example
 // gfx.lines(1, [[10, 10, 100, 10, 3], [100, 10, 100, 80, 3], [100, 80, 10, 10, 2]])
-gfx.lines = function(canvas: number, lines: list<CanvasLine>|list<string>): null
-	greybel.queue_command(termbase.encode_line_batch(canvas, lines))
+export lines = function(canvas: number, lines: list<CanvasLine>|list<string>): null
+	queue_command(encode_line_batch(canvas, lines))
 end function
 
 // Shows what was drawn on canvas `id` since the last present and prints the queued commands; call it once per
@@ -155,8 +157,9 @@ end function
 // gfx.fill(1, 0, 0, 320, 200, 0)
 // gfx.blit(1, 10, 100, 60, 32, 32, 0, 0, 16, 16)
 // gfx.present(1)
-gfx.present = function(id: number): null
-	greybel.send(termbase.encode_present(id))
+export present = function(id: number): null
+	update
+	send(encode_present(id))
 end function
 
 // Prints the queued commands without showing anything, such as after uploading images.
@@ -164,15 +167,14 @@ end function
 // gfx.image(10, 2, 2, [1, 2, 2, 1])
 // gfx.image(11, 2, 2, [3, 0, 0, 3])
 // gfx.flush
-gfx.flush = function(): null
-	greybel.flush
-end function
+export flush = @extension.flush
 
 // Removes canvas `id`; the canvas region disappears with the last canvas.
 // @example
 // gfx.destroy(1)
-gfx.destroy = function(id: number): null
-	greybel.send(termbase.encode_destroy(id))
+export destroy = function(id: number): null
+	queue_layout(encode_destroy(id))
+	flush
 end function
 
 // The pixel string of color indices, one character per pixel, for gfx.frame, gfx.patch and gfx.image. A string
@@ -180,13 +182,11 @@ end function
 // @example
 // stripes = gfx.encode([0, 1, 0, 1, 2, 3, 2, 3])
 // gfx.image(12, 4, 2, stripes)
-gfx.encode = function(colors: list<number>): string
-	units = termbase.U
+export encode = function(colors: list<number>): string
+	units = codec.U
 	characters = []
 	for color in colors
 		characters.push(units[color])
 	end for
 	return characters.join("")
 end function
-
-module.exports = gfx

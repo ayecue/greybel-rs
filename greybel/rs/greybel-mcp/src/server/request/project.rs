@@ -31,6 +31,22 @@ impl From<OutputMode> for BuildMode {
     }
 }
 
+/// A Greybel feature a simulated run enables, spelled as in `greybel.json`.
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension,
+}
+
+impl From<Feature> for greybel_project::Feature {
+    fn from(feature: Feature) -> Self {
+        match feature {
+            Feature::TerminalExtension => Self::TerminalExtension,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct RequestProject(Project);
 
@@ -104,6 +120,12 @@ impl RequestProject {
 
         if let Some(params) = params {
             run.params = params;
+        }
+    }
+
+    pub fn set_features(&mut self, features: Option<Vec<Feature>>) {
+        if let Some(features) = features {
+            self.0.manifest.run.features = features.into_iter().map(Into::into).collect();
         }
     }
 }

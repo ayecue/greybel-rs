@@ -1,10 +1,12 @@
-//! Renders HTML for the Grey Hack browser plugin with Ultralight, which it loads at run time from the plugin folder.
-//! The plugin calls the C functions of [`exports`]; a render thread owns every Ultralight object.
+//! The Grey Hack browser plugin's native side: the bridge the plugin calls through [`exports`], and the sandboxed
+//! renderer process it starts, which renders pages with Ultralight. They communicate over the `greyhack-browser`
+//! protocol on the renderer's standard streams.
 
-mod assets;
+pub mod bridge;
 pub mod exports;
-pub mod security;
-pub mod service;
-mod ultralight;
+pub mod protocol;
+pub mod renderer;
+mod renderer_program;
 
-pub use assets::{Asset, AssetFolder};
+pub use renderer::{Asset, AssetFolder};
+pub use renderer_program::RendererProgram;

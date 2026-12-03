@@ -138,6 +138,9 @@ impl VsCodeSettingTable {
                     self.describe_value(value),
                 );
             }
+            TypeShape::List(item, _) => {
+                setting.insert("items".to_owned(), self.describe_value(item.non_null()));
+            }
             _ => {}
         }
 

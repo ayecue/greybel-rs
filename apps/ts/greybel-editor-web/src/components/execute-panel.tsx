@@ -175,7 +175,8 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           project: runProject,
           seed: world.seed,
           isDebug,
-          isProfileEnabled: terminal.isProfileActive
+          isProfileEnabled: terminal.isProfileActive,
+          isTerminalExtensionActive: terminal.isTerminalExtensionActive
         })
       );
 
@@ -355,6 +356,21 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
             }}
           />
           Profile
+        </label>
+        <label class="terminal-extension-toggle">
+          <input
+            type="checkbox"
+            class="terminal-extension-active"
+            checked={currentTerminal?.isTerminalExtensionActive ?? true}
+            disabled={!currentTerminal || state !== 'idle'}
+            title="Runs with Greybel's terminal extension; unchecked runs with a vanilla Grey Hack terminal, for testing a program's fallback"
+            onChange={(event) => {
+              if (currentTerminal === undefined) return;
+              currentTerminal.isTerminalExtensionActive = event.currentTarget.checked;
+              refresh(undefined);
+            }}
+          />
+          Terminal extension
         </label>
         <button
           type="button"

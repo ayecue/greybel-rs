@@ -1,4 +1,4 @@
-use greyhack_browser_bridge::security::RequestGuard;
+use greyhack_browser_bridge::renderer::RequestGuard;
 
 use crate::support::protection_head;
 

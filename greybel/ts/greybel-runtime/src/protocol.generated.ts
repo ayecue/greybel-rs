@@ -1644,6 +1644,31 @@ export namespace MultilineStringStyle {
     }
   ];
 }
+/** A Greybel feature a simulated run enables. */
+export enum Feature {
+  /** The terminal extension: `greybel:terminal` command responses and execution. */
+  TerminalExtension = 0
+}
+export namespace Feature {
+  export function write(writer: BinaryWriter, value: Feature): void {
+    writer.writeU32(value);
+  }
+  export function read(reader: BinaryReader): Feature {
+    const value = reader.readU32();
+    if (value >= 1) {
+      throw new RangeError(`no member ${value} of \`Feature\``);
+    }
+    return value;
+  }
+  export const docs: string = "A Greybel feature a simulated run enables.";
+  export const tags: ReadonlyArray<Tag> = [];
+  export const members: ReadonlyArray<MemberMetadata> = [{
+    name: "TerminalExtension",
+    value: 0,
+    docs: "The terminal extension: `greybel:terminal` command responses and execution.",
+    tags: []
+  }];
+}
 export enum RuntimePeer {
   Editor = 0,
   Runner = 1
@@ -1799,6 +1824,19 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       },
       docs: "The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is\n1000 × 600. Runs in Grey Hack report the game's terminal.",
       tags: []
+    },
+    {
+      name: "features",
+      property: "features",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => Feature
+        }
+      },
+      docs: "Greybel features the run enables; absent enables all. Without `TerminalExtension` the terminal is\nvanilla Grey Hack: no terminal-extension responses or command execution, and command lines print as text.",
+      tags: []
     }
   ];
   get entry(): string {
@@ -1866,6 +1904,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get terminalSize(): TerminalArea | undefined {
     return this[BODY].terminalSize;
   }
+  /**
+  * Greybel features the run enables; absent enables all. Without `TerminalExtension` the terminal is
+  * vanilla Grey Hack: no terminal-extension responses or command execution, and command lines print as text.
+  */
+  get features(): Feature[] | undefined {
+    return this[BODY].features;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.debug ? 2 : 0) | (body.stopOnEntry ? 4 : 0) | (body.strictMode ? 8 : 0) | (body.disabledSyntax !== undefined ? 16 : 0) | (body.multilineStrings !== undefined ? 32 : 0));
@@ -1904,7 +1949,7 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0));
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0) | (body.features !== undefined ? 64 : 0));
       if (body.profile !== undefined) {
         writer.writeU8(body.profile);
       }
@@ -1916,6 +1961,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       }
       if (body.terminalSize !== undefined) {
         body.terminalSize.write(writer);
+      }
+      if (body.features !== undefined) {
+        const items10 = body.features;
+        writer.writeLength(items10.length);
+        for (const item11 of items10) {
+          Feature.write(writer, item11);
+        }
       }
     }
   }
@@ -1956,8 +2008,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     let fieldPausable: boolean | undefined = undefined;
     let fieldAssets: AssetSettings | undefined = undefined;
     let fieldTerminalSize: TerminalArea | undefined = undefined;
+    let fieldFeatures: Feature[] | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags8 = reader.readFlags(63);
+      const flags8 = reader.readFlags(127);
       const value9 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
       fieldProfile = value9;
       const value10 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
@@ -1968,6 +2021,15 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       fieldAssets = value12;
       const value13 = (flags8 & 32) !== 0 ? TerminalArea.read(reader) : undefined;
       fieldTerminalSize = value13;
+      let value14: Feature[] | undefined = undefined;
+      if ((flags8 & 64) !== 0) {
+        const value15: Feature[] = [];
+        for (let count16 = reader.readLength(); count16 > 0; count16--) {
+          value15.push(Feature.read(reader));
+        }
+        value14 = value15;
+      }
+      fieldFeatures = value14;
     }
     return new Launch({
       entry: fieldEntry,
@@ -1986,7 +2048,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       gameCapture: fieldGameCapture,
       pausable: fieldPausable,
       assets: fieldAssets,
-      terminalSize: fieldTerminalSize
+      terminalSize: fieldTerminalSize,
+      features: fieldFeatures
     });
   }
   static override readonly hasResponse = true;
@@ -2024,6 +2087,7 @@ export namespace Launch {
     pausable?: boolean;
     assets?: AssetSettings;
     terminalSize?: TerminalArea;
+    features?: Feature[];
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -2920,7 +2984,10 @@ export namespace GameFrame {
     printCount?: number;
   }
 }
-/** Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters. */
+/**
+* Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.
+* An extension-only update has zero layout time and characters.
+*/
 export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
   static readonly id = 6;
   static readonly since = 1;
@@ -2928,7 +2995,7 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
   constructor(body: GameLayout.Fields) {
     super(body);
   }
-  static override readonly docs: string = "Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.";
+  static override readonly docs: string = "Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.\nAn extension-only update has zero layout time and characters.";
   static override readonly tags: ReadonlyArray<Tag> = [];
   static override readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -2948,6 +3015,27 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
       property: "characterCount",
       type: { kind: "number" },
       tags: []
+    },
+    {
+      name: "extension_microseconds",
+      property: "extensionMicroseconds",
+      type: { kind: "number" },
+      docs: "Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.",
+      tags: []
+    },
+    {
+      name: "command_character_count",
+      property: "commandCharacterCount",
+      type: { kind: "number" },
+      docs: "Characters in the update's terminal-extension command lines, absent from older hooks and text-only\nupdates.",
+      tags: []
+    },
+    {
+      name: "present_count",
+      property: "presentCount",
+      type: { kind: "number" },
+      docs: "Canvas `present` commands in this terminal update, absent from older hooks.",
+      tags: []
     }
   ];
   get timeMicroseconds(): bigint {
@@ -2959,20 +3047,52 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
   get characterCount(): number {
     return this[BODY].characterCount;
   }
+  /** Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates. */
+  get extensionMicroseconds(): bigint | undefined {
+    return this[BODY].extensionMicroseconds;
+  }
+  /**
+  * Characters in the update's terminal-extension command lines, absent from older hooks and text-only
+  * updates.
+  */
+  get commandCharacterCount(): number | undefined {
+    return this[BODY].commandCharacterCount;
+  }
+  /** Canvas `present` commands in this terminal update, absent from older hooks. */
+  get presentCount(): number | undefined {
+    return this[BODY].presentCount;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte((body.extensionMicroseconds !== undefined ? 1 : 0) | (body.commandCharacterCount !== undefined ? 2 : 0) | (body.presentCount !== undefined ? 4 : 0));
     writer.writeU64(body.timeMicroseconds);
     writer.writeU64(body.layoutMicroseconds);
     writer.writeU32(body.characterCount);
+    if (body.extensionMicroseconds !== undefined) {
+      writer.writeU64(body.extensionMicroseconds);
+    }
+    if (body.commandCharacterCount !== undefined) {
+      writer.writeU32(body.commandCharacterCount);
+    }
+    if (body.presentCount !== undefined) {
+      writer.writeU32(body.presentCount);
+    }
   }
   static read(reader: BinaryReader): GameLayout {
+    const flags0 = reader.readFlags(7);
     const fieldTimeMicroseconds = reader.readU64();
     const fieldLayoutMicroseconds = reader.readU64();
     const fieldCharacterCount = reader.readU32();
+    const fieldExtensionMicroseconds = (flags0 & 1) !== 0 ? reader.readU64() : undefined;
+    const fieldCommandCharacterCount = (flags0 & 2) !== 0 ? reader.readU32() : undefined;
+    const fieldPresentCount = (flags0 & 4) !== 0 ? reader.readU32() : undefined;
     return new GameLayout({
       timeMicroseconds: fieldTimeMicroseconds,
       layoutMicroseconds: fieldLayoutMicroseconds,
-      characterCount: fieldCharacterCount
+      characterCount: fieldCharacterCount,
+      extensionMicroseconds: fieldExtensionMicroseconds,
+      commandCharacterCount: fieldCommandCharacterCount,
+      presentCount: fieldPresentCount
     });
   }
 }
@@ -2981,6 +3101,9 @@ export namespace GameLayout {
     timeMicroseconds: bigint;
     layoutMicroseconds: bigint;
     characterCount: number;
+    extensionMicroseconds?: bigint;
+    commandCharacterCount?: number;
+    presentCount?: number;
   }
 }
 /** Uses the io protocol for stdin/stdout and the documents protocol for files on the same transport. */
@@ -2995,7 +3118,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 2797315025 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1774719950 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,

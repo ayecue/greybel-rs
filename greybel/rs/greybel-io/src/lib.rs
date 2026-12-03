@@ -1,5 +1,6 @@
 mod batch_summary;
 mod io;
+mod key_capture;
 mod null_io;
 mod output_line_table;
 mod screen;
@@ -15,7 +16,7 @@ pub use io::Io;
 pub use null_io::NullIo;
 pub use output_line_table::{LineChange, LineCursor, OutputLineTable};
 pub use screen::Screen;
-pub use stdin::{InputFuture, Stdin};
+pub use stdin::{InputFuture, KeyPoll, Stdin};
 pub use stdout::Stdout;
 pub use stdout_buffer::{BufferedStdout, DEFAULT_CAPACITY, DEFAULT_INTERVAL};
 pub use terminal_extension::TerminalExtension;

@@ -40,3 +40,6 @@ rs/greybel-bundler: major
 - Running a program in Grey Hack while the player is in a multiplayer game fails with a clear reason (in-game runs need single-player; building and importing work online) instead of the misleading "no active single-player game".
 - The message hook times how long its off-screen copy of Grey Hack's terminal takes to add each output batch of a Greybel program and sends it as `TerminalLayoutRpc`.
 - The message hook decodes each received message once, and release builds no longer build log text.
+- With `greybel.patch`, terminal key capture reports every press, keys still down, command failures and output truncation in snapshots; `user_input` reads typed lines, and window commands report their final layout.
+- The player terminal's canvas region has a 16-pixel collapse bar. Collapsing gives its space to text without changing `term.size`, `term.text_size`, mirror images or snapshots; a red dot marks presents until expansion shows the latest frame.
+- The message hook's `Features` config entry lists enabled Greybel features and defaults to `terminal-extension`. Without it, programs see vanilla terminal behavior and `greybel.is_available` is 0. `greybel setup configure --features <LIST>` and VS Code's setup view change the list, and setup status reports it.

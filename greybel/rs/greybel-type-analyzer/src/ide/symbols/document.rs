@@ -208,6 +208,13 @@ impl DocumentSymbol {
         assignment: NodeId,
         kind: Option<SymbolKind>,
     ) -> Option<Self> {
+        let statement_span = ast.span(statement);
+        // A statement wrapping an assignment, such as `export`, ends with its first line when the assignment opens a
+        // function block.
+        let span = Span::new(
+            statement_span.start,
+            statement_span.end.max(ast.span(assignment).end),
+        );
         let NodeKind::Assignment(assignment) = ast.kind(assignment) else {
             return None;
         };
@@ -254,7 +261,7 @@ impl DocumentSymbol {
         Some(Self {
             name: name.to_owned(),
             kind,
-            range: range(statement),
+            range: ast.lines().range(span, ColumnSettings::default()),
             selection_range: range(assignment.variable),
             children,
         })

@@ -452,6 +452,11 @@ protocol TestSupport = "greyhack_test_support" {
             pid: i32,
             key: string,
         }
+        /// Toggles the player window's canvas region; replies `Reply.Applied`.
+        message TogglePlayerTerminalCanvasRpc {
+            request: u32,
+            pid: i32,
+        }
         /// Closes the window as its close button does; replies `Reply.Applied`.
         message ClosePlayerTerminalRpc {
             request: u32,

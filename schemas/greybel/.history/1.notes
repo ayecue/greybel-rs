@@ -16,6 +16,8 @@
 + struct VariableSettings
 + struct RunSettings
 + enum RunUser
++ enum Feature
++ tag value Feature
 + struct LineLimits
 + struct Format
 + enum Indentation

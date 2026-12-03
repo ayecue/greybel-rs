@@ -9,36 +9,47 @@ namespace GreyHackBrowser.Native
     {
         public readonly uint Id;
 
-        /// <summary>The secret the view's injected scripts pass to <c>__ulb_nc__(token, name, argument)</c>.</summary>
-        public readonly string Token;
-
         public Texture2D Texture { get; private set; }
         public bool IsDisposalComplete { get; private set; }
 
-        /// <summary>A script called <c>__ulb_nc__</c> with the token: the command's name and argument.</summary>
-        public event Action<string, string> Command;
+        /// <summary>
+        /// The view's bootstrap called <c>send(name, argument)</c>; the flag is set if it did so while the renderer
+        /// dispatched the plugin's mouse or keyboard input.
+        /// </summary>
+        public event Action<string, string, bool> Command;
 
         /// <summary>The page requested another cursor, Ultralight's <c>ULCursor</c>.</summary>
         public event Action<int> CursorChange;
 
-        public event Action<BrowserLoadStage, string> LoadProgress;
+        private readonly ClipboardWriteGate clipboardWrites = new ClipboardWriteGate();
 
-        private BrowserView(uint id, string token, int width, int height)
+        private BrowserView(uint id, int width, int height)
         {
             Id = id;
-            Token = token;
             Texture = new Texture2D(width, height, TextureFormat.BGRA32, false);
         }
 
-        public static BrowserView Create(int width, int height)
+        /// <summary>
+        /// Each load of the view runs <paramref name="bootstrap"/> before the page's scripts: a function expression
+        /// that receives <c>send(name, argument)</c>, which raises <see cref="Command"/>.
+        /// </summary>
+        public static BrowserView Create(int width, int height, string bootstrap)
         {
-            byte* token = stackalloc byte[32];
-            uint id = NativeMethods.greyhack_browser_view_create((uint)width, (uint)height, token);
+            byte[] bytes = Encoding.UTF8.GetBytes(bootstrap);
+            uint id;
+
+            fixed (byte* data = bytes)
+                id = NativeMethods.greyhack_browser_view_create(
+                    (uint)width,
+                    (uint)height,
+                    data,
+                    (nuint)bytes.Length
+                );
 
             if (id == 0)
                 return null;
 
-            var view = new BrowserView(id, Encoding.ASCII.GetString(token, 32), width, height);
+            var view = new BrowserView(id, width, height);
 
             BrowserBridge.Add(view);
             return view;
@@ -70,19 +81,49 @@ namespace GreyHackBrowser.Native
         public void FireScroll(BrowserScrollUnit unit, int deltaX, int deltaY, int x, int y) =>
             NativeMethods.greyhack_browser_view_scroll_event(Id, (uint)unit, deltaX, deltaY, x, y);
 
+        /// <summary>A paste during the event reads <paramref name="clipboard"/>; pages read no clipboard otherwise.</summary>
         public void FireKey(
             BrowserKeyAction action,
             int virtualKeyCode,
             BrowserKeyModifier modifiers,
-            char character
-        ) =>
-            NativeMethods.greyhack_browser_view_key_event(
-                Id,
-                (uint)action,
-                virtualKeyCode,
-                (uint)modifiers,
-                character
-            );
+            char character,
+            string clipboard = null,
+            bool authorizeClipboardWrite = false
+        )
+        {
+            ulong operation = authorizeClipboardWrite
+                ? clipboardWrites.CreateOperation(Time.unscaledTimeAsDouble)
+                : 0;
+
+            if (clipboard == null)
+            {
+                NativeMethods.greyhack_browser_view_key_event(
+                    Id,
+                    (uint)action,
+                    virtualKeyCode,
+                    (uint)modifiers,
+                    character,
+                    null,
+                    0,
+                    operation
+                );
+                return;
+            }
+
+            byte[] bytes = Encoding.UTF8.GetBytes(clipboard);
+
+            fixed (byte* data = bytes)
+                NativeMethods.greyhack_browser_view_key_event(
+                    Id,
+                    (uint)action,
+                    virtualKeyCode,
+                    (uint)modifiers,
+                    character,
+                    data,
+                    (nuint)bytes.Length,
+                    operation
+                );
+        }
 
         public void SetFocus(bool hasFocus) =>
             NativeMethods.greyhack_browser_view_set_focus(Id, hasFocus);
@@ -115,17 +156,24 @@ namespace GreyHackBrowser.Native
         {
             switch (browserEvent.kind)
             {
+                case BrowserEventKind.Clipboard:
+                    if (clipboardWrites.Accept(browserEvent.operation, Time.unscaledTimeAsDouble))
+                        GUIUtility.systemCopyBuffer = BrowserBridge.Read(browserEvent.text);
+                    else
+                        Plugin.Log.LogDebug(
+                            "Ignored a clipboard write without a Copy or Cut operation"
+                        );
+
+                    break;
                 case BrowserEventKind.Command:
                     Command?.Invoke(
                         BrowserBridge.Read(browserEvent.name),
-                        BrowserBridge.Read(browserEvent.argument)
+                        BrowserBridge.Read(browserEvent.argument),
+                        browserEvent.trusted_input
                     );
                     break;
                 case BrowserEventKind.Cursor:
                     CursorChange?.Invoke(browserEvent.cursor);
-                    break;
-                case BrowserEventKind.Load:
-                    LoadProgress?.Invoke(browserEvent.stage, BrowserBridge.Read(browserEvent.url));
                     break;
                 case BrowserEventKind.Console
                     when (BrowserMessageLevel)browserEvent.level == BrowserMessageLevel.Error:

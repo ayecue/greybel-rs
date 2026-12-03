@@ -23,7 +23,11 @@ impl GameStatus {
         let hook_version = hook
             .as_deref()
             .and_then(|name| installer.build_version(name));
-        let port = HookConfig::new(game).port();
+        let config = HookConfig::new(game);
+        let port = config.port();
+        let features = config
+            .features()
+            .unwrap_or_else(|| MessageHook::DEFAULT_FEATURES.to_owned());
         let launch_option = bepinex
             .as_ref()
             .filter(|_| platform != Platform::Windows)
@@ -67,6 +71,7 @@ impl GameStatus {
             hook,
             hook_version,
             port,
+            features,
             launch_option,
             duplicate_steam_api,
             readiness,

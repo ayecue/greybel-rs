@@ -27,8 +27,8 @@ use crate::protocol::test_support::{
     SetPhoneAlarmRpc, SetPlayerMoneyRpc, SetRouterKernelRequirementRpc, SetupBlockchainRpc,
     SetupCtfRpc, SetupDebugRpc, SetupForeignCoinRpc, SetupGuildRpc, SetupMailRpc, SetupPlayerRpc,
     SetupTrafficRpc, SetupWalletRpc, SpawnCtfNetworkRpc, SpawnNetworkRpc,
-    TestClient as TestProtocol, TrafficAccidentRpc, TypeInputRpc, UnlockDebugLibraryRpc,
-    WriteFileRpc, WriteRouterKernelRpc, ZeroDayRumorRpc, ZeroDayStateRpc,
+    TestClient as TestProtocol, TogglePlayerTerminalCanvasRpc, TrafficAccidentRpc, TypeInputRpc,
+    UnlockDebugLibraryRpc, WriteFileRpc, WriteRouterKernelRpc, ZeroDayRumorRpc, ZeroDayStateRpc,
 };
 use crate::{TestClientError, TestClientOptions};
 
@@ -167,7 +167,7 @@ impl Connection {
                             RequestKind::RefreshNpcAccount { .. } | RequestKind::ConfigZeroDayInfo { .. } | RequestKind::SetPhoneAlarm { .. } | RequestKind::SetupTraffic | RequestKind::TrafficAccident { .. } | RequestKind::ResetTrafficCooldown | RequestKind::HireRentalAdmin { .. } | RequestKind::SpawnNetwork { .. } | RequestKind::AllowFirewall { .. } | RequestKind::ForceAdminLogin { .. } | RequestKind::AdvanceClock { .. } => send_network_admin(&channel, request, kind),
                             RequestKind::Mission { .. } | RequestKind::ZeroDayRumor | RequestKind::ZeroDayState { .. } | RequestKind::CreateZeroDayChain | RequestKind::CreateProceduralMission | RequestKind::UnlockDebugLibrary { .. } | RequestKind::QueryExploits { .. } | RequestKind::BuyExploit { .. } | RequestKind::RentNetwork { .. } | RequestKind::RentalAdminService { .. } | RequestKind::RunPayments | RequestKind::SetPlayerMoney { .. } | RequestKind::RebootPlayer { .. } | RequestKind::ReportLibraryUpdate { .. } | RequestKind::ReleaseLibraryVersion { .. } | RequestKind::SetupGuild(_) | RequestKind::QueryTraces => send_economy(&channel, request, kind),
                             RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::CaptureMirror { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
-                            RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::ClosePlayerTerminal { .. } => send_window(&channel, request, kind),
+                            RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::TogglePlayerTerminalCanvas { .. } | RequestKind::ClosePlayerTerminal { .. } => send_window(&channel, request, kind),
                         };
                         if let Err(error) = result
                             && let Some(response) = replies.borrow_mut().remove(&request)
@@ -743,6 +743,9 @@ fn send_window(
                 pid,
                 key: key.into(),
             })
+        }
+        RequestKind::TogglePlayerTerminalCanvas { pid } => {
+            channel.send(&TogglePlayerTerminalCanvasRpc { request, pid })
         }
         RequestKind::ClosePlayerTerminal { pid } => {
             channel.send(&ClosePlayerTerminalRpc { request, pid })

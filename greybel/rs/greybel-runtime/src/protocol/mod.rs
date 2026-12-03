@@ -1,5 +1,5 @@
 mod failure;
-#[cfg(feature = "program")]
+#[cfg(feature = "protocol")]
 mod launch;
 #[cfg(feature = "program")]
 mod location;

@@ -150,13 +150,13 @@ impl<'w> Analyzer<'w> {
     }
 
     fn relative_label(file: &Uri, target: &Uri) -> String {
-        let path = target.path();
-        let folder = file
-            .path()
-            .rsplit_once('/')
-            .map_or("", |(folder, _)| folder);
+        let file_path = file.comparable_path();
+        let folder = file_path.rsplit_once('/').map_or("", |(folder, _)| folder);
 
-        path.strip_prefix(folder)
+        target
+            .comparable_path()
+            .starts_with(folder)
+            .then(|| &target.path()[folder.len()..])
             .and_then(|remainder| remainder.strip_prefix('/'))
             .filter(|_| !folder.is_empty())
             .map_or_else(|| target.label(), str::to_owned)

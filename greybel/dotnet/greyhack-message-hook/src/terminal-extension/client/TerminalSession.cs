@@ -13,9 +13,11 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         private readonly System.Func<List<ITerminalDisplay>> findDisplays;
         private readonly CanvasLayer layer = new CanvasLayer();
+        private readonly KeyCapture keyCapture = new KeyCapture();
         private readonly Queue<IEnumerator> showQueue = new Queue<IEnumerator>();
         private List<ITerminalDisplay> displays;
         private bool showActive;
+        private bool deferSnapshots;
 
         public TerminalSession(System.Func<List<ITerminalDisplay>> findDisplays)
         {
@@ -63,6 +65,63 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
+        public bool IsKeyCaptureActive()
+        {
+            return keyCapture.IsActive();
+        }
+
+        public bool HasSnapshotRequest()
+        {
+            return keyCapture.HasSnapshotRequest();
+        }
+
+        public bool CaptureKey(string key)
+        {
+            return keyCapture.RecordKey(key);
+        }
+
+        public void RecordFailure(Command command, string message)
+        {
+            keyCapture.RecordFailure(CommandLine.GetName(command), message);
+        }
+
+        public void RecordTruncation()
+        {
+            keyCapture.RecordTruncation();
+        }
+
+        public void StartBatch(bool hasLayoutChange)
+        {
+            deferSnapshots = hasLayoutChange;
+        }
+
+        public void FinishBatch()
+        {
+            deferSnapshots = false;
+        }
+
+        public Response.Snapshot CreateSnapshot()
+        {
+            if (deferSnapshots || !keyCapture.HasSnapshotRequest() || IsMaximizationPending())
+            {
+                return null;
+            }
+
+            Canvas.ForceUpdateCanvases();
+            Vector2Int size = GetSize();
+            Vector2Int textSize = GetTextSize();
+            return keyCapture.CreateSnapshot(
+                new TerminalState(
+                    ToUint(size.x),
+                    ToUint(size.y),
+                    ToUint(textSize.x),
+                    ToUint(textSize.y),
+                    layer.GetScene().Dock,
+                    layer.GetMemory()
+                )
+            );
+        }
+
         public void Execute(Command command)
         {
             switch (command)
@@ -91,11 +150,18 @@ namespace GreyHackMessageHook.TerminalExtension
                 case Command.ScrollLock scroll:
                     Apply(display => display.SetScrollLock(scroll.IsLocked));
                     break;
+                case Command.KeyCapture capture:
+                    keyCapture.SetActive(capture.IsActive);
+                    break;
+                case Command.State state:
+                    keyCapture.RequestSnapshot(state.Request, state.Acknowledgement);
+                    break;
                 default:
                     if (layer.Apply(command))
                     {
                         CanvasScene scene = layer.GetScene();
-                        Apply(display => display.ShowScene(scene));
+                        bool isPresent = command is Command.Present;
+                        Apply(display => display.ShowScene(scene, isPresent));
                     }
                     break;
             }
@@ -108,6 +174,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Dispose()
         {
+            keyCapture.SetActive(false);
             layer.Clear();
             if (displays == null)
             {
@@ -150,6 +217,11 @@ namespace GreyHackMessageHook.TerminalExtension
         private static int ToInt(uint value)
         {
             return value > int.MaxValue ? int.MaxValue : (int)value;
+        }
+
+        private static uint ToUint(int value)
+        {
+            return value < 0 ? 0u : (uint)value;
         }
 
         private List<ITerminalDisplay> GetDisplays()

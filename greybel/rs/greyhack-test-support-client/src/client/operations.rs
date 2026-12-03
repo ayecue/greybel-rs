@@ -247,6 +247,16 @@ impl TestClient {
         }
     }
 
+    pub async fn toggle_player_terminal_canvas(&self, pid: i32) -> Result<(), TestClientError> {
+        match self
+            .request(RequestKind::TogglePlayerTerminalCanvas { pid })
+            .await?
+        {
+            Reply::Applied => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+        }
+    }
+
     pub async fn close_player_terminal(&self, pid: i32) -> Result<(), TestClientError> {
         match self
             .request(RequestKind::ClosePlayerTerminal { pid })

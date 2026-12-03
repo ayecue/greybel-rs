@@ -23,12 +23,16 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public bool HasCommandLines { get; private set; }
 
+        public int CommandCharacterCount { get; private set; }
+
+        public int PresentCount { get; private set; }
+
         public static bool HasCommandLine(string text)
         {
             return text.IndexOf(CommandLine.Prefix, StringComparison.Ordinal) >= 0;
         }
 
-        public static TerminalOutput Split(string text)
+        public static TerminalOutput Split(string text, bool measure)
         {
             var output = new TerminalOutput();
             if (!HasCommandLine(text))
@@ -61,9 +65,17 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     output.AddText(text, ref textStart, textEnd);
                     output.HasCommandLines = true;
+                    if (measure)
+                    {
+                        output.CommandCharacterCount += lineEnd - lineStart;
+                    }
                     for (int index = 0; index < results.Count; index++)
                     {
                         CommandLine.Result result = results[index];
+                        if (measure && result.Command is Command.Present)
+                        {
+                            output.PresentCount++;
+                        }
                         output.Segments.Add(
                             result.Command == null
                                 ? new TerminalSegment(

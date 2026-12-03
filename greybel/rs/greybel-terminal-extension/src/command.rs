@@ -33,6 +33,8 @@ impl Command {
             Self::LineBatch { .. } => "lines",
             Self::Present { .. } => "present",
             Self::Destroy { .. } => "destroy",
+            Self::KeyCapture { .. } => "key_capture",
+            Self::State { .. } => "state",
         }
     }
 
@@ -54,10 +56,12 @@ impl Command {
 }
 
 impl Response {
+    /// The id of the request this answers; a `Snapshot` answers no single request.
     #[must_use]
-    pub const fn request(&self) -> u32 {
+    pub const fn request(&self) -> Option<u32> {
         match self {
-            Self::Version { request, .. } | Self::Size { request, .. } => *request,
+            Self::Version { request, .. } | Self::Size { request, .. } => Some(*request),
+            Self::Snapshot { .. } => None,
         }
     }
 }

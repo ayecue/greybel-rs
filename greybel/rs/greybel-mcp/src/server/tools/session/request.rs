@@ -8,7 +8,7 @@ use super::command::SessionKind;
 use super::{SessionError, SessionId};
 use crate::server::program::{Program, WatchOptions};
 use crate::server::request::{
-    BreakpointRequest, FramesRequest, InspectionRequest, KeyClock, KeyInput, OptionalText,
+    BreakpointRequest, Feature, FramesRequest, InspectionRequest, KeyClock, KeyInput, OptionalText,
     ProgramSelection, TerminalRequest,
 };
 
@@ -50,6 +50,10 @@ pub struct SessionStartRequest {
     pub prompt_user: bool,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
+    /// Greybel features the session enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
+    /// Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them. Use this to
+    /// test a program's fallback when the terminal extension is unavailable.
+    pub features: Option<Vec<Feature>>,
     /// Input lines read before the session waits for more.
     #[serde(default)]
     pub input: Vec<String>,

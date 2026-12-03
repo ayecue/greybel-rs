@@ -44,6 +44,7 @@ impl SessionStart<'_> {
         let mut project = RequestProject::open(&entry, request.profile.as_deref())?;
 
         project.set_run(request.seed.clone(), request.params.clone());
+        project.set_features(request.features.clone());
 
         let breakpoints = BreakpointRequest::group_by_file(request.breakpoints.clone(), &entry)?;
         let keys = KeyInput::parse_key_presses(&request.keys, place, request.keys_from.clone())?;

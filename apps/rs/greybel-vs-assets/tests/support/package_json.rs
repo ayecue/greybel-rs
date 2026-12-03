@@ -4,13 +4,14 @@ use serde_json::{Number, Value};
 
 use super::vscode_settings::VsCodeSettingTable;
 
-const SCHEMA_PARTS: [&str; 6] = [
+const SCHEMA_PARTS: [&str; 7] = [
     "enum",
     "markdownEnumDescriptions",
     "minimum",
     "maximum",
     "propertyNames",
     "additionalProperties",
+    "items",
 ];
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]

@@ -10,6 +10,7 @@ import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
 import { Watcher } from '../workspace/watcher';
 import type { ProjectReader, Project } from '../project';
 import { Configuration } from '../settings';
+import { UriPath } from '../uri-path';
 
 export class BuildCommand extends Feature {
   readonly #projects: ProjectReader;
@@ -144,10 +145,13 @@ export class BuildCommand extends Feature {
   }
 
   #isProjectSource(project: Project, uri: Uri): boolean {
+    const path = UriPath.get(uri);
+    const outputPath = UriPath.get(project.getOutputFolder());
+
     return (
       project.manifest.entries.length > 0 &&
-      project.manifest.extensions.some((extension) => uri.path.endsWith(`.${extension}`)) &&
-      !uri.path.startsWith(`${project.getOutputFolder().path}/`)
+      project.manifest.extensions.some((extension) => path.endsWith(`.${extension}`)) &&
+      !path.startsWith(`${outputPath}/`)
     );
   }
 

@@ -154,6 +154,7 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         pausable: None,
         assets: None,
         terminal_size: None,
+        features: None,
     }
 }
 

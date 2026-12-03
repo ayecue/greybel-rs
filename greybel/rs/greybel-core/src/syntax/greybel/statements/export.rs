@@ -5,9 +5,7 @@ use crate::diagnostics::GreybelDiagnostic;
 use crate::error::ParseResult;
 use crate::parser::Parser;
 use crate::position::Span;
-use crate::syntax::{
-    Assignment, Identifier, IdentifierKind, Map, Member, Unary, UnaryOp, parse_expression_statement,
-};
+use crate::syntax::{Assignment, Identifier, IdentifierKind, Map, Member, Unary, UnaryOp};
 
 #[derive(Debug, Clone, PartialEq, NodeFieldContainer)]
 pub struct Export {
@@ -40,7 +38,7 @@ impl Export {
 
         parser.advance()?;
 
-        let assignment = parse_expression_statement(parser)?;
+        let assignment = parser.parse_assignment_statement()?;
         let variable = match &parser.stream.nodes.get(assignment).kind {
             NodeKind::Assignment(assignment) if !assignment.shorthand => Some(assignment.variable),
             _ => None,

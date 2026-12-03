@@ -146,6 +146,16 @@ export function HookCard({
         <span class="note">The message hook listens on it; applying also sets greybel.createIngame.port.</span>
       </div>
       {isPortInUse ? <p class="warning">Port {form.port.trim()} is already used on this computer.</p> : null}
+      <label class="option">
+        <input
+          type="checkbox"
+          checked={form.terminalExtension}
+          disabled={isInactive}
+          onChange={(event) => onChange({ ...form, terminalExtension: event.currentTarget.checked })}
+        />
+        Terminal extension
+      </label>
+      <Note>Greybel terminal commands, canvas drawing and key capture in the player's terminal window.</Note>
     </Pane>
   );
 }

@@ -56,10 +56,14 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         _next: NextMessage<StopService>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
-            match daemon.services.stop(&daemon, &message.key) {
-                Ok(info) => responder.respond(info),
-                Err(failure) => responder.fail(failure),
-            }
+            let key = message.key.into_owned();
+
+            daemon.platform.scheduler().spawn(Box::pin(async move {
+                match daemon.services.stop(&daemon, &key).await {
+                    Ok(info) => responder.respond(info),
+                    Err(failure) => responder.fail(failure),
+                }
+            }));
         }
     }
 

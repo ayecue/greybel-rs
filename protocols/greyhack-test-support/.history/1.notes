@@ -112,6 +112,10 @@
 + field provider.PressPlayerTerminalKeyRpc.request
 + field provider.PressPlayerTerminalKeyRpc.pid
 + field provider.PressPlayerTerminalKeyRpc.key
++ message provider.TogglePlayerTerminalCanvasRpc
++ message settings provider.TogglePlayerTerminalCanvasRpc
++ field provider.TogglePlayerTerminalCanvasRpc.request
++ field provider.TogglePlayerTerminalCanvasRpc.pid
 + message provider.ClosePlayerTerminalRpc
 + message settings provider.ClosePlayerTerminalRpc
 + field provider.ClosePlayerTerminalRpc.request

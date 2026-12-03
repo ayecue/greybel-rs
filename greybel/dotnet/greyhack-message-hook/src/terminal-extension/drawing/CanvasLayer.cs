@@ -85,6 +85,11 @@ namespace GreyHackMessageHook.TerminalExtension
             memoryUsage = 0;
         }
 
+        public uint GetMemory()
+        {
+            return memoryUsage > uint.MaxValue ? uint.MaxValue : (uint)memoryUsage;
+        }
+
         public CanvasScene GetScene()
         {
             var placements = new List<CanvasPlacement>(entries.Count);

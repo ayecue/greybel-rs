@@ -19,7 +19,8 @@ namespace GreyHackBrowser.Native
 
 
         /// <summary>
-        ///  `folder` is the plugin folder with Ultralight's libraries and `resources/`.
+        ///  Starts `greyhack-browser-renderer` from the plugin folder `folder`, which also contains Ultralight's libraries and
+        ///  `resources/`, and waits until it is ready.
         ///
         ///  # Safety
         ///  `folder` points to `folder_length` bytes.
@@ -28,7 +29,7 @@ namespace GreyHackBrowser.Native
         internal static extern BrowserStartStatus greyhack_browser_start(byte* folder, nuint folder_length);
 
         /// <summary>
-        ///  Ultralight's renderer stays loaded for a later start.
+        ///  Exits the renderer and its views; kills the renderer after a timeout.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_stop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_stop();
@@ -39,7 +40,7 @@ namespace GreyHackBrowser.Native
 
         /// <summary>
         ///  Makes `&lt;img src="id.imgsrc"&gt;` show an image: `pixels` are premultiplied BGRA rows from the top down,
-        ///  `width * 4` bytes each. The pixels are copied.
+        ///  `width * 4` bytes each. The pixels are copied, and every later renderer receives the image too.
         ///
         ///  # Safety
         ///  `id` points to `id_length` bytes and `pixels` to `width * height * 4` bytes.
@@ -49,14 +50,15 @@ namespace GreyHackBrowser.Native
         internal static extern bool greyhack_browser_register_image(byte* id, nuint id_length, byte* pixels, uint width, uint height);
 
         /// <summary>
-        ///  Creates a view and writes its token, which its scripts pass to `__ulb_nc__(token, name, argument)`, as 32 bytes
-        ///  of text to `token`. Returns 0 if the browser is not running.
+        ///  Creates a view; returns 0 if the browser is not active. Each load of the view runs `bootstrap` before the page's
+        ///  scripts: a function expression that receives `send(name, argument)`, which reports a command event. Page scripts
+        ///  get no reference to `send`.
         ///
         ///  # Safety
-        ///  `token` points to 32 writable bytes.
+        ///  `bootstrap` points to `bootstrap_length` bytes.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_create", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        internal static extern uint greyhack_browser_view_create(uint width, uint height, byte* token);
+        internal static extern uint greyhack_browser_view_create(uint width, uint height, byte* bootstrap, nuint bootstrap_length);
 
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_destroy", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_view_destroy(uint view);
@@ -83,24 +85,29 @@ namespace GreyHackBrowser.Native
         internal static extern void greyhack_browser_view_resize(uint view, uint width, uint height);
 
         /// <summary>
-        ///  `action` is a [`BrowserMouseAction`] and `button` a [`BrowserMouseButton`]; positions are pixels from the top
-        ///  left.
+        ///  `action` is a [`super::BrowserMouseAction`] and `button` a [`super::BrowserMouseButton`]; positions are pixels
+        ///  from the top left.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_mouse_event", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_view_mouse_event(uint view, uint action, int x, int y, uint button);
 
         /// <summary>
-        ///  `unit` is a [`BrowserScrollUnit`]; `x` and `y` are the pointer's position.
+        ///  `unit` is a [`super::BrowserScrollUnit`]; `x` and `y` are the pointer's position.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_scroll_event", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_view_scroll_event(uint view, uint unit, int delta_x, int delta_y, int x, int y);
 
         /// <summary>
-        ///  `action` is a [`BrowserKeyAction`], `modifiers` a combination of [`BrowserKeyModifier`] bits and `character` the
-        ///  Unicode scalar of a [`BrowserKeyAction::Character`] event.
+        ///  `action` is a [`super::BrowserKeyAction`], `modifiers` a combination of [`super::BrowserKeyModifier`] bits and
+        ///  `character` the Unicode scalar of a [`super::BrowserKeyAction::Character`] event. A paste during the event reads
+        ///  `clipboard`, if `clipboard` is not null; pages read no clipboard otherwise. `write_operation` is nonzero for one
+        ///  authorized Copy or Cut operation.
+        ///
+        ///  # Safety
+        ///  `clipboard` is null or points to `clipboard_length` bytes.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_key_event", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        internal static extern void greyhack_browser_view_key_event(uint view, uint action, int virtual_key_code, uint modifiers, uint character);
+        internal static extern void greyhack_browser_view_key_event(uint view, uint action, int virtual_key_code, uint modifiers, uint character, byte* clipboard, nuint clipboard_length, ulong write_operation);
 
         [DllImport(__DllName, EntryPoint = "greyhack_browser_view_set_focus", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_view_set_focus(uint view, [MarshalAs(UnmanagedType.U1)] bool focus);
@@ -149,6 +156,15 @@ namespace GreyHackBrowser.Native
         public int error_code;
         public uint line;
         public uint column;
+        public int exit_code;
+        /// <summary>
+        ///  The renderer dispatched the bridge's mouse or keyboard input when the page sent the command.
+        /// </summary>
+        [MarshalAs(UnmanagedType.U1)] public bool trusted_input;
+        /// <summary>
+        ///  The Copy or Cut operation that authorized a clipboard write.
+        /// </summary>
+        public ulong operation;
         public BrowserText name;
         public BrowserText argument;
         public BrowserText message;
@@ -156,6 +172,7 @@ namespace GreyHackBrowser.Native
         public BrowserText url;
         public BrowserText description;
         public BrowserText domain;
+        public BrowserText text;
     }
 
     /// <summary>
@@ -173,15 +190,26 @@ namespace GreyHackBrowser.Native
     {
         Success = 0,
         AlreadyActive = 1,
+        /// <summary>
+        ///  Ultralight's libraries are missing or incomplete.
+        /// </summary>
         LibraryFailure = 2,
         RendererFailure = 3,
         InvalidFolder = 4,
+        /// <summary>
+        ///  The operating system refused the renderer's sandbox.
+        /// </summary>
+        SandboxFailure = 5,
+        /// <summary>
+        ///  The renderer process failed to start; a log event has the reason.
+        /// </summary>
+        ProcessFailure = 6,
     }
 
     internal enum BrowserEventKind : uint
     {
         /// <summary>
-        ///  `view`, `name`, `argument`.
+        ///  `view`, `name`, `argument`, `trusted_input`.
         /// </summary>
         Command = 0,
         /// <summary>
@@ -200,6 +228,14 @@ namespace GreyHackBrowser.Native
         ///  `level` ([`BrowserLogLevel`]), `message`.
         /// </summary>
         Log = 4,
+        /// <summary>
+        ///  `view`, `operation`, `text`: a page wrote `text` during a Copy or Cut operation.
+        /// </summary>
+        Clipboard = 5,
+        /// <summary>
+        ///  `exit_code`, -1 without one: the renderer exited while active, with its views.
+        /// </summary>
+        Exit = 6,
     }
 
     internal enum BrowserLoadStage : uint
@@ -237,7 +273,7 @@ namespace GreyHackBrowser.Native
         NoNewFrame = 0,
         NewFrame = 1,
         /// <summary>
-        ///  `frame` carries the frame's size.
+        ///  `frame` has the frame's size.
         /// </summary>
         SizeMismatch = 2,
         UnknownView = 3,

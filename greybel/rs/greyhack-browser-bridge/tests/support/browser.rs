@@ -1,16 +1,19 @@
 #![allow(unsafe_code)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use greyhack_browser_bridge::exports::{
     BrowserEvent, BrowserEventKind, BrowserFrame, BrowserFrameStatus, BrowserKeyAction,
-    BrowserLoadStage, BrowserStartStatus, BrowserText, greyhack_browser_next_event,
-    greyhack_browser_register_image, greyhack_browser_start, greyhack_browser_stop,
-    greyhack_browser_view_copy_frame, greyhack_browser_view_create,
+    BrowserLoadStage, BrowserMouseAction, BrowserMouseButton, BrowserStartStatus, BrowserText,
+    greyhack_browser_next_event, greyhack_browser_register_image, greyhack_browser_start,
+    greyhack_browser_stop, greyhack_browser_view_copy_frame, greyhack_browser_view_create,
     greyhack_browser_view_evaluate_script, greyhack_browser_view_key_event,
-    greyhack_browser_view_load_html, greyhack_browser_view_set_focus,
+    greyhack_browser_view_load_html, greyhack_browser_view_mouse_event,
+    greyhack_browser_view_set_focus,
 };
+
+use super::PluginFolder;
 
 /// An event with owned text.
 #[derive(Clone, Debug)]
@@ -21,6 +24,9 @@ pub struct EventRecord {
     pub name: String,
     pub argument: String,
     pub message: String,
+    pub text: String,
+    pub trusted_input: bool,
+    pub operation: u64,
 }
 
 pub struct Frame {
@@ -41,18 +47,22 @@ impl Frame {
     }
 }
 
-/// A browser on a plugin folder of the Ultralight SDK from `ULTRALIGHT_SDK`; stops on drop.
+/// A browser on a plugin folder of the Ultralight SDK from `ULTRALIGHT_SDK` and the renderer; stops on drop.
 pub struct Browser {
-    folder: PathBuf,
+    folder: PluginFolder,
     pub events: Vec<EventRecord>,
 }
+
+/// Lets page scripts report values with `report(name, value)`.
+const TEST_BOOTSTRAP: &str =
+    "(function (send) { window.report = function (name, value) { send(name, String(value)); }; })";
 
 // The methods take `self` so they only run after `start`.
 #[allow(clippy::unused_self)]
 impl Browser {
     pub fn start() -> Self {
-        let folder = Self::create_plugin_folder();
-        let text = folder.to_str().expect("the folder is UTF-8");
+        let folder = PluginFolder::create_with_ultralight();
+        let text = folder.path().to_str().expect("the folder is UTF-8");
         // SAFETY: the text is valid for its length.
         let status = unsafe { greyhack_browser_start(text.as_ptr(), text.len()) };
         let mut browser = Self {
@@ -67,20 +77,23 @@ impl Browser {
     }
 
     pub fn folder(&self) -> &Path {
-        &self.folder
+        self.folder.path()
     }
 
-    pub fn create_view(&self, width: u32, height: u32) -> (u32, String) {
-        let mut token = [0_u8; 32];
-        // SAFETY: the token buffer is 32 bytes.
-        let view = unsafe { greyhack_browser_view_create(width, height, token.as_mut_ptr()) };
+    /// A view whose pages can call `report(name, value)`.
+    pub fn create_view(&self, width: u32, height: u32) -> u32 {
+        self.create_view_with(width, height, TEST_BOOTSTRAP)
+    }
+
+    pub fn create_view_with(&self, width: u32, height: u32, bootstrap: &str) -> u32 {
+        // SAFETY: the text is valid for its length.
+        let view = unsafe {
+            greyhack_browser_view_create(width, height, bootstrap.as_ptr(), bootstrap.len())
+        };
 
         assert_ne!(view, 0, "the view is created");
 
-        (
-            view,
-            String::from_utf8(token.to_vec()).expect("the token is text"),
-        )
+        view
     }
 
     pub fn load_html(&self, view: u32, html: &str) {
@@ -95,19 +108,56 @@ impl Browser {
 
     /// Focuses the view and fires a key's raw down and up events, as the plugin does for a key without text.
     pub fn press_key(&self, view: u32, virtual_key_code: i32, modifiers: u32) {
+        self.press_key_event(view, virtual_key_code, modifiers, None, 0);
+    }
+
+    /// Like [`Self::press_key`]; a paste during the key reads `clipboard`.
+    pub fn press_key_with_clipboard(
+        &self,
+        view: u32,
+        virtual_key_code: i32,
+        modifiers: u32,
+        clipboard: Option<&str>,
+    ) {
+        self.press_key_event(view, virtual_key_code, modifiers, clipboard, 0);
+    }
+
+    /// Fires a key with a Copy or Cut operation identifier.
+    pub fn press_key_with_write_operation(
+        &self,
+        view: u32,
+        virtual_key_code: i32,
+        modifiers: u32,
+        operation: u64,
+    ) {
+        self.press_key_event(view, virtual_key_code, modifiers, None, operation);
+    }
+
+    fn press_key_event(
+        &self,
+        view: u32,
+        virtual_key_code: i32,
+        modifiers: u32,
+        clipboard: Option<&str>,
+        operation: u64,
+    ) {
         greyhack_browser_view_set_focus(view, true);
-        greyhack_browser_view_key_event(
+        fire_key(
             view,
-            BrowserKeyAction::RawDown as u32,
+            BrowserKeyAction::RawDown,
             virtual_key_code,
             modifiers,
             0,
+            clipboard,
+            operation,
         );
-        greyhack_browser_view_key_event(
+        fire_key(
             view,
-            BrowserKeyAction::Up as u32,
+            BrowserKeyAction::Up,
             virtual_key_code,
             modifiers,
+            0,
+            None,
             0,
         );
     }
@@ -115,13 +165,30 @@ impl Browser {
     /// Focuses the view and fires a character event, as the plugin does for text input.
     pub fn type_character(&self, view: u32, character: char) {
         greyhack_browser_view_set_focus(view, true);
-        greyhack_browser_view_key_event(
+        fire_key(
             view,
-            BrowserKeyAction::Character as u32,
+            BrowserKeyAction::Character,
             0,
             0,
             character as u32,
+            None,
+            0,
         );
+    }
+
+    pub fn click(&self, view: u32, x: i32, y: i32) {
+        for action in [
+            BrowserMouseAction::Move,
+            BrowserMouseAction::Press,
+            BrowserMouseAction::Release,
+        ] {
+            let button = match action {
+                BrowserMouseAction::Move => BrowserMouseButton::None,
+                _ => BrowserMouseButton::Left,
+            };
+
+            greyhack_browser_view_mouse_event(view, action as u32, x, y, button as u32);
+        }
     }
 
     pub fn register_image(&self, id: &str, width: u32, height: u32, pixels: &[u8]) -> bool {
@@ -177,7 +244,6 @@ impl Browser {
         }
     }
 
-    /// Waits for the view's next frame.
     pub fn await_frame(&mut self, view: u32) -> Frame {
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut image = Frame {
@@ -201,12 +267,26 @@ impl Browser {
         }
     }
 
-    /// The commands from page scripts.
     pub fn commands(&self) -> Vec<(u32, String, String)> {
+        self.trusted_commands()
+            .into_iter()
+            .map(|(view, name, argument, _)| (view, name, argument))
+            .collect()
+    }
+
+    /// The commands from page scripts, and whether they were sent during input from the bridge.
+    pub fn trusted_commands(&self) -> Vec<(u32, String, String, bool)> {
         self.events
             .iter()
             .filter(|event| event.kind == BrowserEventKind::Command)
-            .map(|event| (event.view, event.name.clone(), event.argument.clone()))
+            .map(|event| {
+                (
+                    event.view,
+                    event.name.clone(),
+                    event.argument.clone(),
+                    event.trusted_input,
+                )
+            })
             .collect()
     }
 
@@ -252,39 +332,44 @@ impl Browser {
                 name: read(&event.name),
                 argument: read(&event.argument),
                 message: read(&event.message),
+                text: read(&event.text),
+                trusted_input: event.trusted_input,
+                operation: event.operation,
             });
         }
-    }
-
-    /// A temporary plugin folder linking the SDK's libraries and resources.
-    fn create_plugin_folder() -> PathBuf {
-        let sdk = PathBuf::from(
-            std::env::var_os("ULTRALIGHT_SDK").expect("ULTRALIGHT_SDK names the extracted SDK"),
-        );
-        let folder =
-            std::env::temp_dir().join(format!("greyhack-browser-bridge-{}", std::process::id()));
-
-        let _ = std::fs::remove_dir_all(&folder);
-
-        std::fs::create_dir_all(&folder).expect("the plugin folder is created");
-
-        for entry in std::fs::read_dir(sdk.join("bin")).expect("the SDK has a bin folder") {
-            let entry = entry.expect("the SDK's bin folder is readable");
-
-            link(&entry.path(), &folder.join(entry.file_name()));
-        }
-
-        link(&sdk.join("resources"), &folder.join("resources"));
-
-        folder
     }
 }
 
 impl Drop for Browser {
     fn drop(&mut self) {
         greyhack_browser_stop();
+    }
+}
 
-        let _ = std::fs::remove_dir_all(&self.folder);
+fn fire_key(
+    view: u32,
+    action: BrowserKeyAction,
+    virtual_key_code: i32,
+    modifiers: u32,
+    character: u32,
+    clipboard: Option<&str>,
+    operation: u64,
+) {
+    let (clipboard, clipboard_length) =
+        clipboard.map_or((std::ptr::null(), 0), |text| (text.as_ptr(), text.len()));
+
+    // SAFETY: the clipboard text is null or valid for its length.
+    unsafe {
+        greyhack_browser_view_key_event(
+            view,
+            action as u32,
+            virtual_key_code,
+            modifiers,
+            character,
+            clipboard,
+            clipboard_length,
+            operation,
+        );
     }
 }
 
@@ -296,25 +381,4 @@ fn read(text: &BrowserText) -> String {
     // SAFETY: the bridge's text is valid until the next event is read.
     String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.data, text.length) })
         .into_owned()
-}
-
-#[cfg(unix)]
-fn link(source: &Path, link: &Path) {
-    std::os::unix::fs::symlink(source, link).expect("the SDK file is linked");
-}
-
-#[cfg(windows)]
-fn link(source: &Path, link: &Path) {
-    if source.is_dir() {
-        std::fs::create_dir_all(link).expect("the folder is created");
-
-        for entry in std::fs::read_dir(source).expect("the folder is readable") {
-            let entry = entry.expect("the folder entry is readable");
-
-            std::fs::copy(entry.path(), link.join(entry.file_name()))
-                .expect("the SDK file is copied");
-        }
-    } else {
-        std::fs::copy(source, link).expect("the SDK file is copied");
-    }
 }

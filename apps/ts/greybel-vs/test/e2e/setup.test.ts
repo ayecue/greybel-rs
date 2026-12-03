@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import * as vscode from 'vscode';
 
 import type { ControlCenterRequest } from '../../src/control-center/messages';
@@ -46,7 +46,7 @@ describe('setting up Grey Hack', function () {
 
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'retain' }, hook: { kind: 'remove' }, port: '7777', removeSteamApi: false }
+        form: { bepinex: { kind: 'retain' }, hook: { kind: 'remove' }, port: '7777', terminalExtension: true, removeSteamApi: false }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
@@ -72,7 +72,7 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7788', removeSteamApi: false }
+        form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7788', terminalExtension: true, removeSteamApi: false }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
@@ -81,6 +81,29 @@ describe('setting up Grey Hack', function () {
       assert.strictEqual(recorder.state.settingPort, 7788);
     } finally {
       await config().update('createIngame.port', undefined, vscode.ConfigurationTarget.Global);
+      game.remove();
+    }
+  });
+
+  it('terminal feature setting', async function () {
+    if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
+
+    const game = new FakeGame(['BepInEx/core/BepInEx.dll', 'BepInEx/plugins/GreyHackMessageHook5.dll']);
+    const recorder = new SessionRecorder();
+
+    try {
+      await recorder.session.receive({ type: 'ready' });
+      await recorder.session.receive({
+        type: 'apply',
+        form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7777', terminalExtension: false, removeSteamApi: false }
+      });
+
+      assert.deepStrictEqual(recorder.getEvents('failure'), []);
+      assert.strictEqual(recorder.report?.status.features, '');
+      assert.ok(
+        readFileSync(game.path('BepInEx/config/GreyHackMessageHook.cfg'), 'utf8').includes('Features = ')
+      );
+    } finally {
       game.remove();
     }
   });
@@ -95,7 +118,7 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'remove' }, hook: { kind: 'release' }, port: '7777', removeSteamApi: false }
+        form: { bepinex: { kind: 'remove' }, hook: { kind: 'release' }, port: '7777', terminalExtension: true, removeSteamApi: false }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), [

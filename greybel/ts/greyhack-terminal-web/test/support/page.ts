@@ -130,6 +130,11 @@ export async function open(wasm: string): Promise<void> {
   openedConnection = { terminal: page, program: channel };
 }
 
+export async function redraw(): Promise<void> {
+  await getConnection().terminal.redraw();
+  await awaitFrame();
+}
+
 export async function print(text: string): Promise<void> {
   const textDraw = awaitTextDraw();
 
@@ -174,6 +179,27 @@ export async function readScreenshotPixel(image: string, x: number, y: number): 
   context.drawImage(imageElement, 0, 0);
 
   return Array.from(context.getImageData(x, y, 1, 1).data);
+}
+
+export async function readTextRows(image: string): Promise<number[]> {
+  const imageElement = document.createElement('img');
+
+  imageElement.src = `data:image/png;base64,${image}`;
+  await imageElement.decode();
+
+  const context = new OffscreenCanvas(imageElement.width, imageElement.height).getContext('2d')!;
+
+  context.drawImage(imageElement, 0, 0);
+
+  const { data } = context.getImageData(0, 0, imageElement.width, imageElement.height);
+  const rows = new Set<number>();
+
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index] !== 255 || data[index + 1] !== 255 || data[index + 2] !== 255) continue;
+    rows.add(Math.floor(index / 4 / imageElement.width));
+  }
+
+  return [...rows].sort((a, b) => a - b);
 }
 
 export function setLineLimits(limits: LineLimits.Fields | undefined): void {

@@ -12,7 +12,7 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(int.MaxValue, 4100, 4200, "player.log", "hash"));
+        session.Write(new SessionRecord(int.MaxValue, 4100, 4200, "player.log", "hash", null));
 
         SessionRecord? live = session.ReadLive();
 
@@ -26,7 +26,9 @@ public class SessionFileTests
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
         int port = LocalPort.Resolve(0);
-        session.Write(new SessionRecord(Environment.ProcessId, port, port, "player.log", "hash"));
+        session.Write(
+            new SessionRecord(Environment.ProcessId, port, port, "player.log", "hash", null)
+        );
 
         SessionRecord? live = session.ReadLive();
 
@@ -38,7 +40,9 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash"));
+        session.Write(
+            new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash", null)
+        );
         session.UpdateLastUse();
 
         bool idleNow = session.IsIdle(TimeSpan.FromMinutes(1));
@@ -53,7 +57,9 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash"));
+        session.Write(
+            new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash", null)
+        );
         session.RequestStop();
 
         bool hasStopRequest = session.HasStopRequest;

@@ -24,7 +24,7 @@ fn should_point_definitions_into_a_library_module_and_read_its_source() {
 
     assert_eq!(locations[0].uri.0, "greybel:util");
     assert!(
-        source.is_some_and(|text| text.contains("greybel.is_available = function")),
+        source.is_some_and(|text| text.contains("export is_available = ")),
         "the module's source"
     );
     assert_eq!(absent, None);
@@ -38,7 +38,7 @@ fn should_hover_inside_an_open_library_module() {
         .expect("the module's source");
     let line = source
         .lines()
-        .position(|line| line.starts_with("greybel.is_available"))
+        .position(|line| line.starts_with("export is_available"))
         .expect("the function");
 
     client.notify_value(
@@ -81,7 +81,9 @@ fn should_still_type_a_library_module_after_its_editor_closes() {
     };
 
     assert!(
-        content.value.contains("function(): number"),
+        content
+            .value
+            .contains("function(timeout: number = 2): number"),
         "{}",
         content.value
     );
@@ -112,7 +114,9 @@ fn should_read_library_modules_with_every_syntax_feature_in_a_project_without_ty
     );
     assert!(client.collect_codes("greybel:util").is_empty());
     assert!(
-        content.value.contains("is_available: function(): number"),
+        content
+            .value
+            .contains("is_available: function(timeout: number = 2): number"),
         "{}",
         content.value
     );
@@ -134,7 +138,9 @@ fn should_read_library_modules_with_every_syntax_feature_when_the_editor_turns_t
     };
 
     assert!(
-        content.value.contains("is_available: function(): number"),
+        content
+            .value
+            .contains("is_available: function(timeout: number = 2): number"),
         "{}",
         content.value
     );
@@ -153,7 +159,9 @@ fn should_read_library_modules_in_the_greyscript_dialect() {
     };
 
     assert!(
-        content.value.contains("is_available: function(): number"),
+        content
+            .value
+            .contains("is_available: function(timeout: number = 2): number"),
         "{}",
         content.value
     );

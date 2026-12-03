@@ -1,6 +1,7 @@
 import { Uri, type Webview } from 'vscode';
 
 const SCRIPT = 'dist/preview.js';
+const STYLE = 'dist/preview.css';
 const WASM = 'dist/preview.wasm';
 
 const TERMINAL_ICON = `<svg class="window-icon" viewBox="0 0 48 43" aria-hidden="true">
@@ -12,6 +13,7 @@ const TERMINAL_ICON = `<svg class="window-icon" viewBox="0 0 48 43" aria-hidden=
 /** Matches Grey Hack's default terminal theme (TextFiles/DefaultTheme) and its window prefab layout. */
 export function createPreviewPage(webview: Webview, extensionUri: Uri): string {
   const script = webview.asWebviewUri(Uri.joinPath(extensionUri, SCRIPT));
+  const style = webview.asWebviewUri(Uri.joinPath(extensionUri, STYLE));
   const wasm = webview.asWebviewUri(Uri.joinPath(extensionUri, WASM));
   const policy = [
     "default-src 'none'",
@@ -19,7 +21,8 @@ export function createPreviewPage(webview: Webview, extensionUri: Uri): string {
     `connect-src ${webview.cspSource}`,
 
     'worker-src blob:',
-    "style-src 'unsafe-inline'"
+    `style-src ${webview.cspSource} 'unsafe-inline'`,
+    `font-src ${webview.cspSource}`
   ].join('; ');
 
   return `<!DOCTYPE html>
@@ -29,6 +32,7 @@ export function createPreviewPage(webview: Webview, extensionUri: Uri): string {
     <meta http-equiv="Content-Security-Policy" content="${policy}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Grey Hack Output Preview</title>
+    <link rel="stylesheet" href="${style}">
     <style>
       html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--vscode-editor-background, #1e1e1e); }
       .window {

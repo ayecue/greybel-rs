@@ -29,6 +29,7 @@ pub struct TerminalRuntime {
     pub split_rule: LineSplitRule,
     pub capture: Option<Rc<RefCell<TextScreen>>>,
     pub feed: Option<FrameFeed>,
+    pub is_extension_active: bool,
 }
 
 impl TerminalRuntime {
@@ -40,10 +41,11 @@ impl TerminalRuntime {
         let clock: Rc<dyn Clock> = Rc::new(TokioScheduler::new());
         let feed = self.feed.clone();
         let has_game_frame = Rc::new(Cell::new(false));
-        let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(
-            RichTextScreen::new(self.split_rule, self.capture).with_feed(self.feed),
-            clock,
-        ));
+        let screen = RichTextScreen::new(self.split_rule, self.capture).with_feed(self.feed);
+
+        screen.set_extension_active(self.is_extension_active);
+
+        let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(screen, clock));
         let stdin = Rc::new(TerminalStdin::new(Rc::clone(&stdout)));
         let documents =
             FsProvider::new(PathResolution::new(Vec::<String>::new()).with_folders([self.root]))

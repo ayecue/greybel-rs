@@ -300,7 +300,7 @@ namespace GreyHackMessageHook
 
         public void ClearLines() { }
 
-        public void ShowScene(CanvasScene scene)
+        public void ShowScene(CanvasScene scene, bool isPresent)
         {
             canvasScene = scene;
             RequestFrame();
@@ -371,7 +371,7 @@ namespace GreyHackMessageHook
 
         public void Release()
         {
-            ShowScene(CanvasScene.Empty);
+            ShowScene(CanvasScene.Empty, false);
         }
 
         public void AddOutput(string text, bool replace)
@@ -394,7 +394,10 @@ namespace GreyHackMessageHook
                         contextId,
                         GetTimeMicroseconds(),
                         layoutMicroseconds,
-                        text.Length
+                        text.Length,
+                        null,
+                        null,
+                        0
                     )
                 );
             }
@@ -436,6 +439,29 @@ namespace GreyHackMessageHook
         public bool HasCapture()
         {
             return mirror != null;
+        }
+
+        public void PublishExtensionTime(
+            long extensionMicroseconds,
+            int commandCharacterCount,
+            int presentCount
+        )
+        {
+            if (mirror == null)
+            {
+                return;
+            }
+            Proxy.Publish(
+                new TerminalLayoutRpc(
+                    contextId,
+                    GetTimeMicroseconds(),
+                    0,
+                    0,
+                    extensionMicroseconds,
+                    commandCharacterCount,
+                    presentCount
+                )
+            );
         }
 
         public void PublishFinalImage()

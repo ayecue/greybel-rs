@@ -21,7 +21,8 @@ protocol Daemon = "greybel-daemon" {
             key: string(1..=256),
             flatten task: TaskDescription,
         } -> Result<ServiceInfo, StartFailure>
-        /// Ends the connections of tasks connected to it; the next request starts it again.
+        /// Ends the connections of tasks connected to it and responds once its program has ended, so the files it used
+        /// are released; the next request starts it again.
         message StopService {
             key: string(1..=256),
         } -> Result<TaskInfo, ServiceStopFailure>

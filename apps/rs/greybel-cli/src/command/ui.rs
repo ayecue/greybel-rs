@@ -32,11 +32,7 @@ impl UiCommand {
 
             command
         } else if cfg!(windows) {
-            let mut command = Command::new("cmd");
-
-            command.args(["/C", "start", "", url]);
-
-            command
+            Self::create_windows_browser_command(url)
         } else {
             let mut command = Command::new("xdg-open");
 
@@ -44,5 +40,37 @@ impl UiCommand {
 
             command
         }
+    }
+
+    fn create_windows_browser_command(url: &str) -> Command {
+        let mut command = Command::new("cmd");
+
+        command.args(["/C", "start", ""]);
+        command.arg(format!("\"{url}\""));
+
+        command
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::UiCommand;
+
+    #[test]
+    fn should_quote_the_windows_browser_url() {
+        let url = "https://editor.greyscript.org/?theme=dark&file=main.src";
+        let command = UiCommand::create_windows_browser_command(url);
+        let arguments: Vec<_> = command.get_args().collect();
+
+        assert_eq!(command.get_program(), "cmd");
+        assert_eq!(
+            arguments,
+            [
+                "/C",
+                "start",
+                "",
+                "\"https://editor.greyscript.org/?theme=dark&file=main.src\""
+            ]
+        );
     }
 }

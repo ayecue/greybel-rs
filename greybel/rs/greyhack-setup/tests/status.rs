@@ -49,6 +49,22 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
 }
 
 #[test]
+fn feature_status() {
+    let folder = TemporaryFolder::new();
+    let cache = TemporaryFolder::new();
+    let downloader = Downloader::new(cache.path().to_path_buf());
+    let setup = Setup::new(folder.create_game(), Platform::Linux, &downloader);
+
+    assert_eq!(setup.status().features, MessageHook::DEFAULT_FEATURES);
+    setup.configure_features("", &mut |_| {}).expect("none");
+    assert_eq!(setup.status().features, "");
+    setup
+        .configure_features(MessageHook::TERMINAL_EXTENSION, &mut |_| {})
+        .expect("terminal extension");
+    assert_eq!(setup.status().features, MessageHook::TERMINAL_EXTENSION);
+}
+
+#[test]
 fn should_start_an_intel_only_bepinex_from_steam_without_a_processor_choice() {
     let folder = TemporaryFolder::new();
     let cache = TemporaryFolder::new();

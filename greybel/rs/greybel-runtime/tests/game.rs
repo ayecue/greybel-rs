@@ -1,4 +1,5 @@
 mod images;
+mod key_capture;
 mod parity;
 mod player_window;
 mod terminal_extension;

@@ -56,4 +56,9 @@ internal static class GameMethod
         "ResetPollInput",
         BindingFlags.Instance | BindingFlags.NonPublic
     );
+
+    public static readonly FieldInfo AppLauncherProgram = typeof(AppLauncher).GetField(
+        "program",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
 }

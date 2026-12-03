@@ -156,3 +156,25 @@ fn should_give_no_path_of_a_uri_of_another_scheme() {
 
     assert_eq!(PathResolution::strip_folder(&folder, &file), None);
 }
+
+#[test]
+fn should_give_the_path_of_a_uri_in_a_folder_of_another_drive_letter_case() {
+    let folder = Uri::parse("file:///c%3A/work").expect("parses");
+    let file = Uri::file("C:/work/src/data.src");
+
+    assert_eq!(
+        PathResolution::strip_folder(&folder, &file),
+        Some("src/data.src")
+    );
+}
+
+#[test]
+fn should_join_an_absolute_import_to_a_folder_of_another_drive_letter_case() {
+    let resolution =
+        PathResolution::default().with_folders([Uri::parse("file:///c%3A/work").expect("parses")]);
+    let source = Uri::file("C:/work/src/main.src");
+
+    let uri = resolution.join(&source, "/src/data.src");
+
+    assert_eq!(uri, Uri::file("C:/work/src/data.src"));
+}

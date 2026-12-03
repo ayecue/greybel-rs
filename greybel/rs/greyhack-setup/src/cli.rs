@@ -41,11 +41,14 @@ pub enum SetupCommand {
     /// Install or remove the message hook plugin
     #[command(subcommand)]
     Hook(HookCommand),
-    /// Set the port the message hook listens on
+    /// Set message hook options
     Configure {
         /// The port (the hook's default is 7777)
-        #[arg(long)]
-        port: u32,
+        #[arg(long, required_unless_present = "features")]
+        port: Option<u32>,
+        /// Comma-separated enabled features, or an empty string for none
+        #[arg(long, value_name = "LIST", required_unless_present = "port")]
+        features: Option<String>,
     },
     /// Remove the libsteam_api.dylib in the game's folder that crashes Grey Hack under BepInEx on macOS
     RemoveDuplicateSteamApi,
@@ -179,7 +182,15 @@ impl SetupCli {
                 setup.install_hook(*bepinex, &source, &mut progress)?;
             }
             SetupCommand::Hook(HookCommand::Remove) => setup.remove_hook(&mut progress)?,
-            SetupCommand::Configure { port } => setup.configure_port(*port, &mut progress)?,
+            SetupCommand::Configure { port, features } => {
+                if let Some(port) = port {
+                    setup.configure_port(*port, &mut progress)?;
+                }
+
+                if let Some(features) = features {
+                    setup.configure_features(features, &mut progress)?;
+                }
+            }
             SetupCommand::RemoveDuplicateSteamApi => {
                 setup.remove_duplicate_steam_api(&mut progress)?
             }
@@ -285,6 +296,7 @@ impl Output {
                     |port| port.to_string()
                 )
             ),
+            format!("Features: {}", status.features),
             format!(
                 "Plugins: {}",
                 if status.plugins.is_empty() {

@@ -62,6 +62,7 @@ export interface RunOptions {
   readonly seed: string;
   readonly isDebug: boolean;
   readonly isProfileEnabled: boolean;
+  readonly isTerminalExtensionActive: boolean;
 }
 
 export interface SessionListener {
@@ -151,7 +152,8 @@ export class RuntimeSession {
           {
             debug: options.isDebug,
             profileFlags: options.isProfileEnabled ? PROFILE_FUNCTIONS : undefined,
-            terminalSize: this.#terminal.getSize()
+            terminalSize: this.#terminal.getSize(),
+            features: options.isTerminalExtensionActive ? undefined : []
           }
         )
       );

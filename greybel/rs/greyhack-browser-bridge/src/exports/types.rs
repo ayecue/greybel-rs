@@ -1,4 +1,4 @@
-use crate::service::{Event, LoadStage, LogLevel};
+use crate::bridge::{Event, LoadStage, LogLevel, MessageLevel};
 
 #[repr(C)]
 pub struct BrowserText {
@@ -11,15 +11,20 @@ pub struct BrowserText {
 pub enum BrowserStartStatus {
     Success = 0,
     AlreadyActive = 1,
+    /// Ultralight's libraries are missing or incomplete.
     LibraryFailure = 2,
     RendererFailure = 3,
     InvalidFolder = 4,
+    /// The operating system refused the renderer's sandbox.
+    SandboxFailure = 5,
+    /// The renderer process failed to start; a log event has the reason.
+    ProcessFailure = 6,
 }
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrowserEventKind {
-    /// `view`, `name`, `argument`.
+    /// `view`, `name`, `argument`, `trusted_input`.
     Command = 0,
     /// `view`, `level` ([`BrowserMessageLevel`]), `message`, `source`, `line`, `column`.
     Console = 1,
@@ -29,6 +34,10 @@ pub enum BrowserEventKind {
     Load = 3,
     /// `level` ([`BrowserLogLevel`]), `message`.
     Log = 4,
+    /// `view`, `operation`, `text`: a page wrote `text` during a Copy or Cut operation.
+    Clipboard = 5,
+    /// `exit_code`, -1 without one: the renderer exited while active, with its views.
+    Exit = 6,
 }
 
 #[repr(u32)]
@@ -73,6 +82,11 @@ pub struct BrowserEvent {
     pub error_code: i32,
     pub line: u32,
     pub column: u32,
+    pub exit_code: i32,
+    /// The renderer dispatched the bridge's mouse or keyboard input when the page sent the command.
+    pub trusted_input: bool,
+    /// The Copy or Cut operation that authorized a clipboard write.
+    pub operation: u64,
     pub name: BrowserText,
     pub argument: BrowserText,
     pub message: BrowserText,
@@ -80,6 +94,7 @@ pub struct BrowserEvent {
     pub url: BrowserText,
     pub description: BrowserText,
     pub domain: BrowserText,
+    pub text: BrowserText,
 }
 
 #[repr(u32)]
@@ -87,7 +102,7 @@ pub struct BrowserEvent {
 pub enum BrowserFrameStatus {
     NoNewFrame = 0,
     NewFrame = 1,
-    /// `frame` carries the frame's size.
+    /// `frame` has the frame's size.
     SizeMismatch = 2,
     UnknownView = 3,
 }
@@ -145,7 +160,7 @@ impl BrowserText {
         length: 0,
     };
 
-    pub(super) fn of(text: &str) -> Self {
+    pub(super) fn from_text(text: &str) -> Self {
         Self {
             data: text.as_ptr(),
             length: text.len(),
@@ -154,7 +169,7 @@ impl BrowserText {
 }
 
 impl BrowserEvent {
-    fn empty(kind: BrowserEventKind) -> Self {
+    fn with_kind(kind: BrowserEventKind) -> Self {
         Self {
             kind,
             view: 0,
@@ -164,6 +179,9 @@ impl BrowserEvent {
             error_code: 0,
             line: 0,
             column: 0,
+            exit_code: 0,
+            trusted_input: false,
+            operation: 0,
             name: BrowserText::EMPTY,
             argument: BrowserText::EMPTY,
             message: BrowserText::EMPTY,
@@ -171,20 +189,23 @@ impl BrowserEvent {
             url: BrowserText::EMPTY,
             description: BrowserText::EMPTY,
             domain: BrowserText::EMPTY,
+            text: BrowserText::EMPTY,
         }
     }
 
-    pub(super) fn describe(event: &Event) -> Self {
+    pub(super) fn from_event(event: &Event) -> Self {
         match event {
             Event::Command {
                 view,
                 name,
                 argument,
+                trusted_input,
             } => Self {
                 view: *view,
-                name: BrowserText::of(name),
-                argument: BrowserText::of(argument),
-                ..Self::empty(BrowserEventKind::Command)
+                name: BrowserText::from_text(name),
+                argument: BrowserText::from_text(argument),
+                trusted_input: *trusted_input,
+                ..Self::with_kind(BrowserEventKind::Command)
             },
             Event::Console {
                 view,
@@ -195,17 +216,23 @@ impl BrowserEvent {
                 column,
             } => Self {
                 view: *view,
-                level: *level,
-                message: BrowserText::of(message),
-                source: BrowserText::of(source),
+                level: match level {
+                    MessageLevel::Log => BrowserMessageLevel::Log,
+                    MessageLevel::Warning => BrowserMessageLevel::Warning,
+                    MessageLevel::Error => BrowserMessageLevel::Error,
+                    MessageLevel::Debug => BrowserMessageLevel::Debug,
+                    MessageLevel::Information => BrowserMessageLevel::Information,
+                } as u32,
+                message: BrowserText::from_text(message),
+                source: BrowserText::from_text(source),
                 line: *line,
                 column: *column,
-                ..Self::empty(BrowserEventKind::Console)
+                ..Self::with_kind(BrowserEventKind::Console)
             },
             Event::Cursor { view, cursor } => Self {
                 view: *view,
                 cursor: *cursor,
-                ..Self::empty(BrowserEventKind::Cursor)
+                ..Self::with_kind(BrowserEventKind::Cursor)
             },
             Event::Load {
                 view,
@@ -222,14 +249,14 @@ impl BrowserEvent {
                         LoadStage::DomReady => BrowserLoadStage::DomReady,
                         LoadStage::WindowObjectReady => BrowserLoadStage::WindowObjectReady,
                     },
-                    url: BrowserText::of(url),
-                    ..Self::empty(BrowserEventKind::Load)
+                    url: BrowserText::from_text(url),
+                    ..Self::with_kind(BrowserEventKind::Load)
                 };
 
                 if let Some(failure) = failure {
                     load.error_code = failure.code;
-                    load.description = BrowserText::of(&failure.description);
-                    load.domain = BrowserText::of(&failure.domain);
+                    load.description = BrowserText::from_text(&failure.description);
+                    load.domain = BrowserText::from_text(&failure.domain);
                 }
 
                 load
@@ -242,8 +269,22 @@ impl BrowserEvent {
                     LogLevel::Information => BrowserLogLevel::Information,
                     LogLevel::Debug => BrowserLogLevel::Debug,
                 } as u32,
-                message: BrowserText::of(message),
-                ..Self::empty(BrowserEventKind::Log)
+                message: BrowserText::from_text(message),
+                ..Self::with_kind(BrowserEventKind::Log)
+            },
+            Event::Clipboard {
+                view,
+                operation,
+                text,
+            } => Self {
+                view: *view,
+                operation: *operation,
+                text: BrowserText::from_text(text),
+                ..Self::with_kind(BrowserEventKind::Clipboard)
+            },
+            Event::Exit { code } => Self {
+                exit_code: code.unwrap_or(-1),
+                ..Self::with_kind(BrowserEventKind::Exit)
             },
         }
     }

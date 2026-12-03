@@ -111,6 +111,20 @@ impl<D: Driver> TaskTable<D> {
         receiver
     }
 
+    /// Resolves once task `id` has ended, or at once when it has ended or is unknown.
+    pub(in crate::daemon) fn create_end_event(&self, id: u64) -> oneshot::Receiver<()> {
+        let (sender, receiver) = oneshot::channel();
+
+        match self.entries.borrow_mut().get_mut(&id) {
+            Some(entry) if entry.info.end.is_none() => entry.end_senders.push(sender),
+            _ => {
+                let _ = sender.send(());
+            }
+        }
+
+        receiver
+    }
+
     pub(in crate::daemon) fn has_active_tasks(&self) -> bool {
         self.entries
             .borrow()
@@ -272,6 +286,10 @@ impl<D: Driver> TaskTable<D> {
 
         entry.reports = None;
         entry.ready_sender = None;
+
+        for sender in entry.end_senders.drain(..) {
+            let _ = sender.send(());
+        }
 
         let controller = entry.controller.take();
 

@@ -5,9 +5,17 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use greyhack_setup::game::GameLayout;
+use greyhack_setup::game::{GameLayout, GameProcess};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
+
+pub struct TestGameProcess(pub bool);
+
+impl GameProcess for TestGameProcess {
+    fn is_active(&self, _game: &GameLayout) -> bool {
+        self.0
+    }
+}
 
 pub struct TemporaryFolder {
     path: PathBuf,

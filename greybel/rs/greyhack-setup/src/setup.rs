@@ -160,6 +160,23 @@ impl<'a> Setup<'a> {
         Ok(())
     }
 
+    pub fn configure_features(
+        &self,
+        features: &str,
+        progress: &mut dyn FnMut(String),
+    ) -> SetupResult<()> {
+        let config = HookConfig::new(&self.game);
+
+        config.set_features(features)?;
+        progress(format!(
+            "Set features to '{}' in {}",
+            config.features().unwrap_or_default(),
+            config.path().display()
+        ));
+
+        Ok(())
+    }
+
     pub fn remove_duplicate_steam_api(&self, progress: &mut dyn FnMut(String)) -> SetupResult<()> {
         if let Some(path) = self.status().duplicate_steam_api {
             std::fs::remove_file(&path).map_err(SetupError::map_io(Path::new(&path)))?;

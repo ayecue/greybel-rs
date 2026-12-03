@@ -157,6 +157,16 @@ impl Parser<'_> {
             return self.require_statement_end();
         }
 
+        let item = self.parse_assignment_statement()?;
+        let closed = self.stream.nodes.get(item).span.is_closed();
+
+        self.emit_statement(depth, item, closed);
+
+        self.require_statement_end()
+    }
+
+    /// An assignment or expression statement, with an optional `let` or `const` and a type after the name.
+    pub(crate) fn parse_assignment_statement(&mut self) -> ParseResult<NodeId> {
         let declaration = self.declaration_prefix()?;
         let with_type = match declaration {
             Some(_) => self.parse_typed_declaration()?,
@@ -174,11 +184,7 @@ impl Parser<'_> {
             self.declare(item, declaration, keyword)?;
         }
 
-        let closed = self.stream.nodes.get(item).span.is_closed();
-
-        self.emit_statement(depth, item, closed);
-
-        self.require_statement_end()
+        Ok(item)
     }
 
     fn declaration_prefix(&mut self) -> ParseResult<Option<(Declaration, Span)>> {

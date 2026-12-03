@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
@@ -14,6 +15,9 @@ export function createVitestConfig(folders: FolderTable): ViteUserConfig {
       testTimeout: 60_000,
       hookTimeout: 60_000,
       expect: { poll: { timeout: 30_000 } },
+      // The default cache is shared by the workspace, and `pnpm -r test` starts every package at once: after a lockfile
+      // change each package clears it while the others write to it (ENOTEMPTY).
+      fsModuleCachePath: join(process.cwd(), 'node_modules', '.vitest-cache'),
       provide: Object.fromEntries(Object.entries(folders).map(([name, url]) => [name, fileURLToPath(url)]))
     }
   });

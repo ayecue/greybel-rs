@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: package-browser-plugin.sh <version> <platform> <native-folder> <output-folder>
-#   native-folder: the bridge and Ultralight's libraries, resources/ and ultralight-licenses/ (see release.yml).
+#   native-folder: the bridge, the renderer and Ultralight's libraries, resources/ and ultralight-licenses/ (see
+#   release.yml).
 # The plugin's Release builds for BepInEx 5 and 6 must exist below greybel/dotnet/greyhack-browser/src/bin.
 set -euo pipefail
 
@@ -26,6 +27,10 @@ for major in 5 6; do
   mkdir -p "$plugin"
   cp "$dlls/$assembly.dll" "$dlls/HtmlAgilityPack.dll" "$plugin/"
   cp -R "$native/." "$plugin/"
+  # Workflow artifacts lose the executable bit.
+  if [ -f "$plugin/greyhack-browser-renderer" ]; then
+    chmod +x "$plugin/greyhack-browser-renderer"
+  fi
   cp LICENSE "$plugin/"
   (cd "$root/$name" && zip -qr -X "$name.zip" BepInEx)
   mv "$root/$name/$name.zip" "$output/"

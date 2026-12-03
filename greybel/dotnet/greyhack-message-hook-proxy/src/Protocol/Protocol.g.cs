@@ -16388,7 +16388,8 @@ public sealed class TerminalSizeReportRpc : global::Duplex.Message
 
 /// <summary>
 /// Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch
-/// of a context: the time Grey Hack's terminal spends drawing that output.
+/// of a context: the time Grey Hack's terminal spends drawing that output. An extension-only update has zero
+/// layout time and characters.
 /// </summary>
 public sealed class TerminalLayoutRpc : global::Duplex.Message
 {
@@ -16402,15 +16403,18 @@ public sealed class TerminalLayoutRpc : global::Duplex.Message
         hasStream: false,
         read: reader => Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1209u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalLayoutRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("time_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).TimeMicroseconds), new global::Typedef.Core.Tags.FieldType("layout_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).LayoutMicroseconds), new global::Typedef.Core.Tags.FieldType("character_count", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((TerminalLayoutRpc)instance).CharacterCount) },
-        create: values => new TerminalLayoutRpc((string)values[0]!, (long)values[1]!, (long)values[2]!, (int)values[3]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalLayoutRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("time_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).TimeMicroseconds), new global::Typedef.Core.Tags.FieldType("layout_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).LayoutMicroseconds), new global::Typedef.Core.Tags.FieldType("character_count", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((TerminalLayoutRpc)instance).CharacterCount), new global::Typedef.Core.Tags.FieldType("extension_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).ExtensionMicroseconds), new global::Typedef.Core.Tags.FieldType("command_character_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).CommandCharacterCount), new global::Typedef.Core.Tags.FieldType("present_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).PresentCount) },
+        create: values => new TerminalLayoutRpc((string)values[0]!, (long)values[1]!, (long)values[2]!, (int)values[3]!, (long?)values[4], (int?)values[5], (int?)values[6]));
 
-    public TerminalLayoutRpc(string contextId, long timeMicroseconds, long layoutMicroseconds, int characterCount)
+    public TerminalLayoutRpc(string contextId, long timeMicroseconds, long layoutMicroseconds, int characterCount, long? extensionMicroseconds, int? commandCharacterCount, int? presentCount)
     {
         ContextId = contextId;
         TimeMicroseconds = timeMicroseconds;
         LayoutMicroseconds = layoutMicroseconds;
         CharacterCount = characterCount;
+        ExtensionMicroseconds = extensionMicroseconds;
+        CommandCharacterCount = commandCharacterCount;
+        PresentCount = presentCount;
     }
 
     public string ContextId { get; }
@@ -16421,23 +16425,71 @@ public sealed class TerminalLayoutRpc : global::Duplex.Message
 
     public int CharacterCount { get; }
 
+    /// <summary>
+    /// Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.
+    /// </summary>
+    public long? ExtensionMicroseconds { get; }
+
+    /// <summary>
+    /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
+    /// updates.
+    /// </summary>
+    public int? CommandCharacterCount { get; }
+
+    /// <summary>
+    /// Canvas `present` commands in this terminal update, absent from older hooks.
+    /// </summary>
+    public int? PresentCount { get; }
+
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
     public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
+        writer.WriteByte((byte)((this.ExtensionMicroseconds != null ? 1 : 0) | (this.CommandCharacterCount != null ? 2 : 0) | (this.PresentCount != null ? 4 : 0)));
         writer.WriteString(this.ContextId);
         writer.WriteI64(this.TimeMicroseconds);
         writer.WriteI64(this.LayoutMicroseconds);
         writer.WriteI32(this.CharacterCount);
+        if (this.ExtensionMicroseconds != null)
+        {
+            writer.WriteI64(this.ExtensionMicroseconds.Value);
+        }
+        if (this.CommandCharacterCount != null)
+        {
+            writer.WriteI32(this.CommandCharacterCount.Value);
+        }
+        if (this.PresentCount != null)
+        {
+            writer.WriteI32(this.PresentCount.Value);
+        }
     }
 
     public static TerminalLayoutRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
+        var flags0 = reader.ReadFlags(7);
         string fieldContextId = reader.ReadString();
         long fieldTimeMicroseconds = reader.ReadI64();
         long fieldLayoutMicroseconds = reader.ReadI64();
         int fieldCharacterCount = reader.ReadI32();
-        return new TerminalLayoutRpc(fieldContextId, fieldTimeMicroseconds, fieldLayoutMicroseconds, fieldCharacterCount);
+        long? fieldExtensionMicroseconds = null;
+        if ((flags0 & 1) != 0)
+        {
+            var value1 = reader.ReadI64();
+            fieldExtensionMicroseconds = value1;
+        }
+        int? fieldCommandCharacterCount = null;
+        if ((flags0 & 2) != 0)
+        {
+            var value2 = reader.ReadI32();
+            fieldCommandCharacterCount = value2;
+        }
+        int? fieldPresentCount = null;
+        if ((flags0 & 4) != 0)
+        {
+            var value3 = reader.ReadI32();
+            fieldPresentCount = value3;
+        }
+        return new TerminalLayoutRpc(fieldContextId, fieldTimeMicroseconds, fieldLayoutMicroseconds, fieldCharacterCount, fieldExtensionMicroseconds, fieldCommandCharacterCount, fieldPresentCount);
     }
 }
 
@@ -16662,7 +16714,7 @@ public static class GreyHack
         channelId: 3501595719u,
         version: new global::Duplex.VersionNumber(1, 1),
         core: new global::Duplex.VersionNumber(1, 0),
-        versions: new[] { new global::Duplex.VersionInfo(68354183u, null, false), new global::Duplex.VersionInfo(1327463957u, null, false) },
+        versions: new[] { new global::Duplex.VersionInfo(68354183u, null, false), new global::Duplex.VersionInfo(3296850781u, null, false) },
         messages: new[] { new[] { SendTerminalWaitingClientRpc.MessageType, SendMissionsCTFClientRpc.MessageType, EnableEthernetClientRpc.MessageType, SendConfigOSClientRpc.MessageType, PrepAutoRunClientRpc.MessageType, ResumeRecordClientRpc.MessageType, MsgDisconnectGameClientRpc.MessageType, AdminMsgClientRpc.MessageType, ActiveGameOverClientRpc.MessageType, NotifyTraceMonitorClientRpc.MessageType, CrearPlayerPcClientRpc.MessageType, DisconnPlayersClientRpc.MessageType, InviteLinkClientRpc.MessageType, SendChatMsgClientRpc.MessageType, SendPrivateMsgClientRpc.MessageType, NickNameClientRpc.MessageType, SendChatUsersClientRpc.MessageType, ExitGuildClientRpc.MessageType, SendChatLogClientRpc.MessageType, CheckInicioClientRpc.MessageType, PlayerRecibeMailAlterClientRpc.MessageType, UpdateRepClientRpc.MessageType, RefreshBankPageClientRpc.MessageType, UpdateMailClientRpc.MessageType, LeerFichaClientRpc.MessageType, ConfigLanClientRpc.MessageType, SendMsgClientsClientRpc.MessageType, GuildInfoClientRpc.MessageType, ResumeTransactionClientRpc.MessageType, ErrorTransactionClientRpc.MessageType, ScanLanClientRpc.MessageType, SendPDFClientRpc.MessageType, SendImageClientRpc.MessageType, ScanIPClientRpc.MessageType, VisualRoutersCercClientRpc.MessageType, MapComputerAddClientRpc.MessageType, HardwareReadyClientRpc.MessageType, CheckStoreHardwareClientRpc.MessageType, ShowNotificationClientRpc.MessageType, SendExploitsShopClientRpc.MessageType, CustomMessageClientRpc.MessageType, EndDownloadClientRpc.MessageType, SendRouterFirewallClientRpc.MessageType, BuyHardwareClientRpc.MessageType, SendLocalWebClientRpc.MessageType, PlayerLoginBankClientRpc.MessageType, ResumeRegMailClientRpc.MessageType, ResumeRegistroClientRpc.MessageType, ShowMessageClientRpc.MessageType, SendMissionsInfoClientRpc.MessageType, AdminMonitorClientRpc.MessageType, OpenPanelToolsClientRpc.MessageType, FilesShopClientRpc.MessageType, SendRouterConfigClientRpc.MessageType, AcessWebClientRpc.MessageType, AccessCctvClientRpc.MessageType, ShowCctvPassClientRpc.MessageType, ResumeSearchWebClientRpc.MessageType, SuccessWindowClientRpc.MessageType, SendTextClientRpc.MessageType, DisconnectMessageClientRpc.MessageType, CrearNuevoPlayerClientRpc.MessageType, PassiveGameOverClientRpc.MessageType, PlayerLoadClientRpc.MessageType, SyncRentalServersClientRpc.MessageType, CloseConnectionClientRpc.MessageType, IwconfigClientRpc.MessageType, SendCommandClientRpc.MessageType, CdTerminalClientRpc.MessageType, SendOutputClientRpc.MessageType, CancelCommandClientRpc.MessageType, CancelClientCommandClientRpc.MessageType, SendFileSizeClientRpc.MessageType, FailedDiskClientRpc.MessageType, DecipherTimeClientRpc.MessageType, FailedProcessClientRpc.MessageType, ClearScreenClientRpc.MessageType, InputSentClientRpc.MessageType, PrintSentClientRpc.MessageType, SendPendingFoldersClientRpc.MessageType, UpdateWidgetsClientRpc.MessageType, CloseProgramClientRpc.MessageType, EndDecipherClientRpc.MessageType, RoutersCercanosClientRpc.MessageType, ResumeDeleteMailClientRpc.MessageType, PlayerRecibeMailClientRpc.MessageType, SendPrevIpClientRpc.MessageType, UpdateWindowClientRpc.MessageType, CloseChatOtherClientRpc.MessageType, AutoCompleteClientRpc.MessageType, BrowserCTFClientRpc.MessageType, RegCTFAccountClientRpc.MessageType, TrafficNetLinkClientRpc.MessageType, TrafficNetLocClientRpc.MessageType, SendManualDeviceClientRpc.MessageType, SendNpcAccidentClientRpc.MessageType, SendStockCompClientRpc.MessageType, GetCompaniesForHiringClientRpc.MessageType, GetNpcsForHiringClientRpc.MessageType, SendHardwareForSaleClientRpc.MessageType, SendDebugToolsOfferClientRpc.MessageType, SendBankLogClientRpc.MessageType, SendConfigClockPhoneClientRpc.MessageType, SendWarningUserClientRpc.MessageType, UpdateTerminalRemoteClientRpc.MessageType, SendRebootClientRpc.MessageType, CloseWindowsClientRpc.MessageType, SendScanLanInfoClientRpc.MessageType, SendChatHistClientRpc.MessageType, SendGiftFileInfoClientRpc.MessageType, ConfigChatPlayerClientRpc.MessageType, SetPollInputModeClientRpc.MessageType, ResumeDeleteAllMailClientRpc.MessageType, GuildBankInfoClientRpc.MessageType, SendGuildRankingClientRpc.MessageType, AdminCompanyRestoreClientRpc.MessageType, CreatedContextRpc.MessageType, FinishedContextRpc.MessageType, ContextRuntimeStateClientRpc.MessageType, ContextBreakpointRpc.MessageType, ContextOpenInternalFileRpc.MessageType, ContextUnexpectedErrorRpc.MessageType, ContextEvaluatedRpc.MessageType, DisposedContextRpc.MessageType, CreatedBuildRpc.MessageType, AddedResourceToBuildRpc.MessageType, AddedScriptToBuildRpc.MessageType, BuildStateClientRpc.MessageType, BuildFinishedRpc.MessageType, DisposedBuildRpc.MessageType, StatusRpc.MessageType, InvalidAction.MessageType, BuildProgressRpc.MessageType, TerminalImageRpc.MessageType, TerminalFrameRpc.MessageType, TerminalImageSupportRpc.MessageType, ProfileSupportRpc.MessageType, FileContentRpc.MessageType, DeletedFileRpc.MessageType, TerminalSizeReportRpc.MessageType, TerminalLayoutRpc.MessageType, ContextProfileRpc.MessageType, ContextWorkRpc.MessageType, ContextErrorRpc.MessageType, RefusedRequestRpc.MessageType }, new[] { UserLoginServerRpc.MessageType, AcceptMissionCTFServerRpc.MessageType, RateCTFServerRpc.MessageType, GetMissionsCTFServerRpc.MessageType, CreateCoinServerRpc.MessageType, DeleteStorageHwServerRpc.MessageType, DisconnectFromNetworkServerRpc.MessageType, EnableEthernetServerRpc.MessageType, UpdateNetSpeedServerRpc.MessageType, DeleteNetworkServerRpc.MessageType, GetRentalServersIPs.MessageType, AutorunServerRpc.MessageType, RestoreRentedPayServerRpc.MessageType, CancelTradeServerRpc.MessageType, PublishOfferServerRpc.MessageType, GetStocksInfoRpc.MessageType, CrearPlayerPcServerRpc.MessageType, CreateInviteLinkServerRpc.MessageType, JoinGuildServerRpc.MessageType, AcceptGuildInviteServerRpc.MessageType, RegisterGuildServerRpc.MessageType, GuildInfoServerRpc.MessageType, SendChatMSgServerRpc.MessageType, SendPrivateMsgServerRpc.MessageType, NickNameServerRpc.MessageType, JoinChannelChatServerRpc.MessageType, CloseChatTabServerRpc.MessageType, ExitGuildServerRpc.MessageType, GetConfigChatServerRpc.MessageType, ModifyLogServerRpc.MessageType, GetLogFileServerRpc.MessageType, FileCapServerRpc.MessageType, CancelDecipherServerRpc.MessageType, EndDecipherServerRpc.MessageType, CheckIniErrorServerRpc.MessageType, DelRemoteConnsServerRpc.MessageType, SendMailServerRpc.MessageType, DeleteMailServerRpc.MessageType, ChangeSpamFilterServerRpc.MessageType, CreateMailConfigServerRpc.MessageType, ReadMailServerRpc.MessageType, LoginMailServerRpc.MessageType, DelMailBlackListServerRpc.MessageType, AddMailBlackListServerRpc.MessageType, RemoveRoleUserServerRpc.MessageType, RemoveRoleGuildServerRpc.MessageType, UnMuteChatUserServerRpc.MessageType, MuteChatUserServerRpc.MessageType, CheckChatUserServerRpc.MessageType, KickUserGuildServerRpc.MessageType, AddRoleUserServerRpc.MessageType, UpdateFichaServerRpc.MessageType, LeerFichaServerRpc.MessageType, RemoveFichaServerRpc.MessageType, ConfigLanServerRpc.MessageType, RestoreNetworkOrigServerRpc.MessageType, AddRoleGuildServerRpc.MessageType, EditRoleServerRpc.MessageType, RemoveFileServerRpc.MessageType, EnableAdminServerRpc.MessageType, GetUsersServerRpc.MessageType, BankTransactionServerRpc.MessageType, ScanLanServerRpc.MessageType, DeleteRouterEntriesServerRpc.MessageType, InputUserServerRpc.MessageType, GetPDFServerRpc.MessageType, EmptyTrashServerRpc.MessageType, FolderContentsTrashServerRpc.MessageType, CrearArchivoServerRpc.MessageType, ModifyFileServerRpc.MessageType, GetImgFileServerRpc.MessageType, BuildScriptServerRpc.MessageType, ScanIPServerRpc.MessageType, AcceptMissionServerRpc.MessageType, VisualRoutersCercServerRpc.MessageType, AddMapAccountServerRpc.MessageType, RemoveMapAccountServerRpc.MessageType, SaveRouterConfigServerRpc.MessageType, GetSettingsServerRpc.MessageType, InstallHardwareServerRpc.MessageType, CheckStorageHardwareServerRpc.MessageType, ExploitReportServerRpc.MessageType, CancelDownloadServerRpc.MessageType, BuyItemServerRpc.MessageType, DownloadAttachMailServerRpc.MessageType, CheckMoveFileServerRpc.MessageType, CreaThemeFileServerRpc.MessageType, GetExploitListServerRpc.MessageType, CheckScpUploadServerRpc.MessageType, EndDownloadServerRpc.MessageType, SaveRouterFwServerRpc.MessageType, RenameFicheroServerRpc.MessageType, CrearCarpetaServerRpc.MessageType, DeleteFwEntriesServerRpc.MessageType, ReportCrimeServerRpc.MessageType, BuyItemHwServerRpc.MessageType, GetLocalWebContentServerRpc.MessageType, AddBookmarkServerRpc.MessageType, DeleteBookmarkServerRpc.MessageType, UpdateSettingsFichaServerRpc.MessageType, LoginBankServerRpc.MessageType, RegisterMailServerRpc.MessageType, ResetTutorialServerRpc.MessageType, RegisterBankServerRpc.MessageType, RentServerServerRpc.MessageType, RentISPServerRpc.MessageType, GetMissionsServerRpc.MessageType, AdminMonitorServerRpc.MessageType, OpenPanelToolsServerRpc.MessageType, ShowItemsShopServerRpc.MessageType, AccessWebServerRpc.MessageType, SearchWebServerRpc.MessageType, GetConfigFileServerRpc.MessageType, IwconfigUIServerRpc.MessageType, PrepareCommandServerRpc.MessageType, ApplyLanServerRpc.MessageType, FolderContentsServerRpc.MessageType, CloseProgramServerRpc.MessageType, CancelScriptServerRpc.MessageType, AutoCompleteServerRpc.MessageType, CatServerRpc.MessageType, CreateCTFAccountServerRpc.MessageType, CreateCTFServerRpc.MessageType, PublishCTFServerRpc.MessageType, DeleteCTFServerRpc.MessageType, LockMissionCTF.MessageType, GetConfigDataPlayerServerRpc.MessageType, SearchManualDeviceServerRpc.MessageType, GetStocksCompServerRpc.MessageType, PurchaseStockServerRpc.MessageType, RemoveStocksOfferServerRpc.MessageType, GetCompaniesForHiringServerRpc.MessageType, GetNpcsForHiringServerRpc.MessageType, HireNpcServerRpc.MessageType, FireNpcServerRpc.MessageType, WithDrawStocksServerRpc.MessageType, SellHardwareServerRpc.MessageType, GetHardwareForSaleServerRpc.MessageType, RemoveSellHardwareServerRpc.MessageType, CreateSymLinkServerRpc.MessageType, GetRumorServerRpc.MessageType, BackupNetworkServerRpc.MessageType, RestoreNetworkServerRpc.MessageType, GetOfferDebugToolsCredsServerRpc.MessageType, BuyDebugToolsCredsServerRpc.MessageType, SellDebugToolsCredsServerRpc.MessageType, ModifyBankLogServerRpc.MessageType, GetConfigClockPhoneServerRpc.MessageType, ModifyClockPhoneServerRpc.MessageType, EnableCarAccidentServerRpc.MessageType, PurchaseStockHwServerRpc.MessageType, PrepareTerminalServerRpc.MessageType, HireAdminRentalServerRpc.MessageType, FireAdminRentalServerRpc.MessageType, AddPlayerBlackListServerRpc.MessageType, RemovePlayerBlackListServerRpc.MessageType, UpdatePermissionsFileServerRpc.MessageType, UpdateOwnerFileServerRpc.MessageType, UpdateGroupFileServerRpc.MessageType, GetGuildBankInfoServerRpc.MessageType, BuyGuildPerkServerRpc.MessageType, GetGuildRankingServerRpc.MessageType, GetAdminCompanyCompaniesServerRpc.MessageType, AdminCompanyNetworkServerRpc.MessageType, AdminCompanyOpenRshellServerRpc.MessageType, AdminCompanySetAdminRestoreServerRpc.MessageType, AdminCompanyUpdateNetSpeedServerRpc.MessageType, GetNewsServerRpc.MessageType, DonateGuildBankServerRpc.MessageType, HireCrownShieldServerRpc.MessageType, ReturnStocksToCompanyServerRpc.MessageType, CreateContextRpc.MessageType, ContextRuntimeStateServerRpc.MessageType, ContextStepRpc.MessageType, ContextDebugModeRpc.MessageType, ContextInjectCodeRpc.MessageType, ContextPassBreakpointRpc.MessageType, ContextSetBreakpointsRpc.MessageType, ContextEvaluateRpc.MessageType, DisposeContextRpc.MessageType, CreateBuildRpc.MessageType, AddResourceToBuildRpc.MessageType, AddScriptToBuildRpc.MessageType, BuildStateServerRpc.MessageType, PerformBuildRpc.MessageType, DisposeBuildRpc.MessageType, HealthCheckRpc.MessageType, CaptureTerminalRpc.MessageType, TerminalFrameConfigRpc.MessageType, TerminalImageCapabilityRpc.MessageType, ProfileCapabilityRpc.MessageType, ReadFileRpc.MessageType, DeleteFileRpc.MessageType, TerminalSizeRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),

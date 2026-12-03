@@ -33,7 +33,7 @@ impl CodeProject {
             .join_path(&[greybel_project::Project::FILE_NAME])
             .unwrap_or_else(|_| folder.clone());
         let project = RequestProject::open(&manifest_location, None)?;
-        let is_in_current = folder.to_string().starts_with(&current.to_string());
+        let is_in_current = PathResolution::contains(&current, &folder);
         let root = project
             .root
             .clone()
@@ -133,6 +133,17 @@ impl CodeProject {
 
     pub fn resolve_file(&self, path: &str) -> Result<Uri, CodeError> {
         let uri = Library::resolve(path).unwrap_or_else(|| FsProvider::create_uri(Path::new(path)));
+
+        if Library::is_module(&uri) && !Library::is_public(&uri) {
+            let public: Vec<String> = Library::public_names()
+                .map(|name| format!("`{}:{name}`", Library::SCHEME))
+                .collect();
+
+            return Err(CodeError::InternalModule(
+                path.to_owned(),
+                public.join(", "),
+            ));
+        }
 
         if self.workspace.file(&uri).is_some() {
             Ok(uri)

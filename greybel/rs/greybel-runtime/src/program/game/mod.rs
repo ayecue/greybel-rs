@@ -443,6 +443,15 @@ impl<'r, H: Host> GameProgram<'r, H> {
             time_microseconds: u64::try_from(layout.time_microseconds).unwrap_or(0),
             layout_microseconds: u64::try_from(layout.layout_microseconds).unwrap_or(0),
             character_count: u32::try_from(layout.character_count).unwrap_or(0),
+            extension_microseconds: layout
+                .extension_microseconds
+                .and_then(|time| u64::try_from(time).ok()),
+            command_character_count: layout
+                .command_character_count
+                .and_then(|count| u32::try_from(count).ok()),
+            present_count: layout
+                .present_count
+                .and_then(|count| u32::try_from(count).ok()),
         });
     }
 

@@ -4,6 +4,7 @@
 + struct Column
 + struct Span
 + struct Line
++ struct Failure
 + enum DockSide
 + union Command
 + union Response

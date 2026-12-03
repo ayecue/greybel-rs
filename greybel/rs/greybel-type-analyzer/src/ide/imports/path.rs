@@ -72,7 +72,12 @@ impl RelativePath {
         let same_root =
             from_path.scheme() == to_path.scheme() && from_path.authority() == to_path.authority();
 
-        same_root.then(|| Self::resolve_paths(from_path.path(), to_path.path()))
+        same_root.then(|| {
+            Self::resolve_paths(
+                from_path.comparable_path().as_ref(),
+                to_path.comparable_path().as_ref(),
+            )
+        })
     }
 
     fn resolve_paths(from_path: &str, to_path: &str) -> String {

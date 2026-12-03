@@ -1,5 +1,6 @@
 mod base_manifest;
 mod diagnostics;
+mod paths;
 mod profile;
 mod syntax;
 mod types;
@@ -7,6 +8,7 @@ mod variables;
 
 pub use base_manifest::BaseManifest;
 pub use diagnostics::DiagnosticSettings;
+pub use paths::ManifestPathError;
 pub use profile::ProfileError;
 pub use syntax::SyntaxSettings;
 use typecast_core::ValidatedDecode;
@@ -14,9 +16,9 @@ use typecast_json::JsonReader;
 use typedef_core::Validation;
 pub use types::{
     BuildMode, BuildSettings, BuildSettingsOverlay, DeploySettings, DiagnosticCode,
-    DiagnosticLevel, Format, Indentation, InstallerSettings, LineLimits, ListFormat, Manifest,
-    ManifestOverlay, MultilineStringStyle, Profile, RunSettings, RunSettingsOverlay, RunUser,
-    SourceSettings, SourceSettingsOverlay, SyntaxFeature, VariableSettings,
+    DiagnosticLevel, Feature, Format, Indentation, InstallerSettings, LineLimits, ListFormat,
+    Manifest, ManifestOverlay, MultilineStringStyle, Profile, RunSettings, RunSettingsOverlay,
+    RunUser, SourceSettings, SourceSettingsOverlay, SyntaxFeature, VariableSettings,
 };
 pub use variables::VariableFile;
 

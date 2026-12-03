@@ -267,15 +267,24 @@ impl Server {
             excluded_tags: Vec::new().into(),
         });
         let rank_order = NameRank::new(&params.query);
+        let sections = ApiReference::instance().sections();
         let mut entries: Vec<(u8, String)> = result
             .types
             .iter()
             .map(|name| (rank_order.rank(name), format!("type {name}")))
             .chain(result.members.iter().map(|path| {
-                (
-                    rank_order.rank(&path.name),
-                    format!("{}.{}", path.owner, path.name),
-                )
+                let binding = sections
+                    .iter()
+                    .find(|section| section.name == path.owner)
+                    .map(Section::member_owner)
+                    .filter(|binding| *binding != path.owner);
+                let name = format!("{}.{}", binding.unwrap_or(&path.owner), path.name);
+                let rank = rank_order.rank(&path.name).min(rank_order.rank(&name));
+
+                match binding {
+                    Some(_) => (rank, format!("{name} ({})", path.owner)),
+                    None => (rank, name),
+                }
             }))
             .collect();
 

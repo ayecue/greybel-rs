@@ -61,6 +61,7 @@ impl ReplCommand {
             split_rule,
             capture: None,
             feed: None,
+            is_extension_active: launch.has_terminal_extension(),
         };
 
         Failure::check_exit(runtime.block_on(async move {

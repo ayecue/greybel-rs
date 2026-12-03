@@ -22,7 +22,13 @@ internal static class GameSession
         {
             ReportPreviousEnd(session);
         }
-        if (record is not null && record.SourceHash != PluginBuildTable.ComputeSourceHash())
+        if (
+            record is not null
+            && (
+                record.SourceHash != PluginBuildTable.ComputeSourceHash()
+                || record.Features != options.Features
+            )
+        )
         {
             StopHost(session);
             record = null;
@@ -162,5 +168,8 @@ internal static class GameSession
             idleTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture),
             "--display",
             options.Display.ToString(),
+            .. options.Features is null
+                ? Array.Empty<string>()
+                : new[] { "--features", options.Features },
         ];
 }

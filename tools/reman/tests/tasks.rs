@@ -1,7 +1,9 @@
 use reman::tasks::{Mode, RunOptions};
 
 use crate::support::Fixture;
-use crate::support::tasks::{create_step, create_workspace, select_commands};
+use crate::support::tasks::{
+    create_cyclic_workspaces, create_step, create_workspace, select_commands,
+};
 
 #[test]
 fn should_stop_at_the_first_failure_when_failing_fast() {
@@ -98,5 +100,21 @@ fn should_generate_before_the_builds_that_read_the_generated_files() {
     assert_eq!(
         commands,
         ["rs: bindings -p app -p core", "rs: build -p app -p core"]
+    );
+}
+
+#[test]
+fn should_order_a_workspace_after_a_dependency_cycle_it_needs() {
+    let fixture = create_cyclic_workspaces();
+
+    let commands = select_commands(&fixture.repository(), Mode::Run, &["unit"], None);
+
+    assert_eq!(
+        commands,
+        [
+            "b: nextest --workspace",
+            "c: nextest --workspace",
+            "a: nextest --workspace"
+        ]
     );
 }

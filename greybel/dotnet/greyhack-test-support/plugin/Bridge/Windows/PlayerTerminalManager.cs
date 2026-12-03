@@ -1,6 +1,8 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using GreyHackMessageHook;
+using GreyHackMessageHook.TerminalExtension;
 using GreyHackTestSupport.Plugin.Bridge.Connection;
 using GreyHackTestSupport.Plugin.Bridge.Game;
 using GreyHackTestSupport.Protocol;
@@ -8,6 +10,7 @@ using NetworkMessages;
 using TerminalPoolSystem;
 using UI.Dialogs;
 using UnityEngine;
+using UnityEngine.UI;
 using GameProtocol = GreyHackMessageHook.Protocol;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Windows;
@@ -70,12 +73,63 @@ internal sealed class PlayerTerminalManager(MainThread main)
             () =>
             {
                 Terminal terminal = FindTerminal(request.Pid);
+                string key = request.Key;
+                if (key.StartsWith("timed:", StringComparison.Ordinal))
+                {
+                    HelperScript helper = PlayerServerEx.Current.greyScriptHelper.helperScript[
+                        request.Pid
+                    ];
+                    object program = GameMethod.AppLauncherProgram.GetValue(
+                        helper.GetAppLauncher()
+                    );
+                    var interpreter = (GreyInterpreter)
+                        program.GetType().GetField("interpreter").GetValue(program);
+                    key =
+                        key.Substring(6)
+                        + ";"
+                        + interpreter
+                            .vm.GetRuntimeClock()
+                            .Elapsed.TotalSeconds.ToString("R", CultureInfo.InvariantCulture);
+                }
+                if (key.StartsWith("up:", StringComparison.Ordinal))
+                {
+                    GameMethod.TerminalResetPollInput.Invoke(terminal, new object[] { true });
+                    return new Reply.Applied();
+                }
+                bool isTap = !key.StartsWith("down:", StringComparison.Ordinal);
+                if (!isTap)
+                {
+                    key = key.Substring(5);
+                }
                 GameMethod.TerminalUpdatePollInput.Invoke(
                     terminal,
-                    new object[] { KeyCode.None, request.Key }
+                    new object[] { KeyCode.None, key }
                 );
-                GameMethod.TerminalResetPollInput.Invoke(terminal, new object[] { true });
+                if (isTap)
+                {
+                    GameMethod.TerminalResetPollInput.Invoke(terminal, new object[] { true });
+                }
                 return new Reply.Applied();
+            }
+        );
+    }
+
+    public void ToggleCanvas(Requester requester, TogglePlayerTerminalCanvasRpc request)
+    {
+        main.Respond(
+            requester,
+            () =>
+            {
+                Terminal terminal = FindTerminal(request.Pid);
+                foreach (Button button in terminal.GetComponentsInChildren<Button>(true))
+                {
+                    if (button.name == CanvasRegionBar.ToggleName)
+                    {
+                        button.onClick.Invoke();
+                        return new Reply.Applied();
+                    }
+                }
+                throw new InvalidOperationException("The Terminal has no canvas toggle");
             }
         );
     }

@@ -97,9 +97,14 @@ public class CommandLineTest
         string present = CommandLine.WriteCommands(new Command[] { new Command.Present(1) });
         string unknown = CommandLine.Prefix + "\u4000\u4001\u4063" + CommandLine.Suffix;
 
-        TerminalOutput output = TerminalOutput.Split("a\nb\n" + present + "\n" + unknown + "\nc");
+        TerminalOutput output = TerminalOutput.Split(
+            "a\nb\n" + present + "\n" + unknown + "\nc",
+            true
+        );
 
         Assert.True(output.HasCommandLines);
+        Assert.Equal(present.Length + unknown.Length, output.CommandCharacterCount);
+        Assert.Equal(1, output.PresentCount);
         Assert.Equal(4, output.Segments.Count);
         Assert.Equal("a\nb", output.Segments[0].Text);
         Assert.IsType<Command.Present>(output.Segments[1].Command);
@@ -109,16 +114,18 @@ public class CommandLineTest
             output.Segments[2].Text
         );
         Assert.Equal("c", output.Segments[3].Text);
-        Assert.False(TerminalOutput.Split("plain").HasCommandLines);
+        Assert.False(TerminalOutput.Split("plain", false).HasCommandLines);
     }
 
     [Fact]
     public void ShouldRetainEmptyLinesAroundCommandLines()
     {
         string present = CommandLine.WriteCommands(new Command[] { new Command.Present(1) });
-        TerminalOutput output = TerminalOutput.Split("\n" + present + "\n");
+        TerminalOutput output = TerminalOutput.Split("\n" + present + "\n", false);
 
         Assert.Equal(3, output.Segments.Count);
+        Assert.Equal(0, output.CommandCharacterCount);
+        Assert.Equal(0, output.PresentCount);
         Assert.Equal("", output.Segments[0].Text);
         Assert.Equal("", output.Segments[2].Text);
     }

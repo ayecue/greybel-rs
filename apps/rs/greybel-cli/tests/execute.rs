@@ -45,6 +45,48 @@ fn should_interpret_terminal_extension_lines() {
 }
 
 #[test]
+fn should_report_the_terminal_extension_unavailable_without_features() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+    )]);
+
+    let run = project.run(&["execute", "main.src", "--features"], "");
+
+    assert!(run.success(), "{run:?}");
+    assert!(run.stdout().contains("available 0"), "{run:?}");
+}
+
+#[test]
+fn should_report_the_terminal_extension_available_with_the_feature() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+    )]);
+
+    let run = project.run(
+        &["execute", "main.src", "--features", "terminal-extension"],
+        "",
+    );
+
+    assert!(run.success(), "{run:?}");
+    assert_eq!(run.stdout(), "available 1\n");
+}
+
+#[test]
+fn should_print_terminal_extension_lines_as_text_without_features() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import term from \"greybel:terminal\"\nprint(\"one\")\nterm.replace_line(0, \"done\")",
+    )]);
+
+    let run = project.run(&["execute", "main.src", "--features"], "");
+
+    assert!(run.success(), "{run:?}");
+    assert!(run.stdout().contains("\u{1b}]gb;"), "{run:?}");
+}
+
+#[test]
 fn should_give_the_admin_object_through_greybel_admin() {
     let project = Project::new(&[(
         "main.src",

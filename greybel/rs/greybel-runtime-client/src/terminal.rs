@@ -74,11 +74,15 @@ impl TerminalServer {
             }
         });
         channel.handle(move |_: PollKey, response, _next| {
-            let key = stdin.try_read_key("");
+            let poll = stdin.try_read_keys("");
 
             tokio::task::spawn_local(async move {
+                let poll = poll.await.unwrap_or_default();
+
                 response.respond(KeyPollResult {
-                    key: key.await.ok().flatten(),
+                    key: poll.presses.last().copied().or(poll.pressed_key),
+                    presses: Some(poll.presses),
+                    pressed_key: poll.pressed_key,
                 });
             });
         });

@@ -197,8 +197,10 @@ impl Order {
         }
     }
 
+    /// Items of a dependency cycle come after everything the cycle needs, in key order among themselves.
     fn sequence(&self, key: impl Fn(usize) -> PathBuf) -> Vec<usize> {
         let count = self.needs.len();
+        let components = self.find_components();
         let mut in_order = vec![false; count];
         let mut order = Vec::with_capacity(count);
         let mut by_key = (0..count).collect::<Vec<_>>();
@@ -207,7 +209,10 @@ impl Order {
 
         while order.len() < count {
             let ready = by_key.iter().copied().find(|index| {
-                !in_order[*index] && self.needs[*index].iter().all(|need| in_order[*need])
+                !in_order[*index]
+                    && self.needs[*index]
+                        .iter()
+                        .all(|need| in_order[*need] || components[*need] == components[*index])
             });
             let next = ready.unwrap_or_else(|| {
                 by_key
@@ -222,5 +227,75 @@ impl Order {
         }
 
         order
+    }
+
+    /// The strongly connected component of each item (Tarjan's algorithm).
+    fn find_components(&self) -> Vec<usize> {
+        struct Search<'a> {
+            needs: &'a [BTreeSet<usize>],
+            indexes: Vec<Option<usize>>,
+            lowlinks: Vec<usize>,
+            stack: Vec<usize>,
+            is_on_stack: Vec<bool>,
+            components: Vec<usize>,
+            next_index: usize,
+            next_component: usize,
+        }
+
+        impl Search<'_> {
+            fn visit(&mut self, item: usize) {
+                self.indexes[item] = Some(self.next_index);
+                self.lowlinks[item] = self.next_index;
+                self.next_index += 1;
+                self.stack.push(item);
+                self.is_on_stack[item] = true;
+
+                for &need in self.needs[item].iter() {
+                    match self.indexes[need] {
+                        None => {
+                            self.visit(need);
+                            self.lowlinks[item] = self.lowlinks[item].min(self.lowlinks[need]);
+                        }
+                        Some(index) if self.is_on_stack[need] => {
+                            self.lowlinks[item] = self.lowlinks[item].min(index);
+                        }
+                        Some(_) => {}
+                    }
+                }
+
+                if Some(self.lowlinks[item]) == self.indexes[item] {
+                    while let Some(member) = self.stack.pop() {
+                        self.is_on_stack[member] = false;
+                        self.components[member] = self.next_component;
+
+                        if member == item {
+                            break;
+                        }
+                    }
+
+                    self.next_component += 1;
+                }
+            }
+        }
+
+        let count = self.needs.len();
+        let mut search = Search {
+            needs: &self.needs,
+            indexes: vec![None; count],
+            lowlinks: vec![0; count],
+            stack: Vec::new(),
+            is_on_stack: vec![false; count],
+            components: vec![0; count],
+            next_index: 0,
+            next_component: 0,
+        };
+
+        for item in 0..count {
+            if search.indexes[item].is_none() {
+                search.visit(item);
+            }
+        }
+
+        search.components
     }
 }

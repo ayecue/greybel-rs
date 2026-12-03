@@ -5,15 +5,17 @@ use typedef_schema::{Name, NumberKind, TypeShape};
 
 use crate::code::GreyScriptCode;
 
-/// `GreyScript` encoders and decoders of the termbase codec for chosen unions of a schema, as one module: a map named
-/// `termbase` with the shared helpers of `runtime.src`, `encode_<variant>` functions of the encoded unions and
-/// `decode_<union>` functions of the decoded ones. A struct field of a variant becomes one parameter per field of the
+/// `GreyScript` encoders and decoders of the termbase codec for chosen unions of a schema: a map that inherits the
+/// helpers of the `termbase` map of [`Self::RUNTIME`] (`new termbase`), with `encode_<variant>` functions of the
+/// encoded unions and `decode_<union>` functions of the decoded ones. The code reads `termbase` as a variable, so the
+/// module that contains it imports the runtime under that name, and uses Greybel's destructuring syntax. A struct field of a variant becomes one parameter per field of the
 /// struct, `<field>_<struct field>`; a struct in a list is a list of its fields in their recorded order. A list may
 /// also contain its items already encoded, as strings; a list of numbers may be one string of encoded items, which
 /// counts one item per character. Enumeration members and decoded variant kinds are their `snake_case` names.
 pub struct GreyScriptCodec<'a> {
     pub(crate) layout: &'a BinaryLayout<'a>,
     minor: u16,
+    pub(crate) name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,27 +32,43 @@ impl std::error::Error for UnsupportedItem {}
 impl<'a> GreyScriptCodec<'a> {
     pub(crate) const FIRST_CHARACTER: u32 = 16_384;
     pub const FLAG_WIDTH: FlagWidth = FlagWidth::new(15);
+    /// The helpers of [`Self::RUNTIME`] the generated code calls, read once into module variables prefixed with `_`.
+    const HELPERS: &[&str] = &[
+        "uint",
+        "int",
+        "text",
+        "read_byte",
+        "read_uint",
+        "read_int",
+        "read_text",
+        "read_unit",
+    ];
     pub(crate) const MODULE: &str = "termbase";
     const RESERVED_NAMES: &[&str] = &[
         "and", "break", "continue", "else", "end", "false", "for", "function", "globals", "if",
         "in", "isa", "locals", "new", "not", "null", "or", "outer", "params", "return", "self",
         "super", "then", "true", "while",
     ];
-    const RUNTIME: &str = include_str!("runtime.src");
+    /// The schema-independent helpers as a map named `termbase`, for a module of its own.
+    pub const RUNTIME: &str = include_str!("runtime.src");
     pub(crate) const SINGLE_UNIT_VALUE_COUNT: u32 = 16_384;
 
     /// # Panics
     ///
     /// When `layout` has another flag width than [`Self::FLAG_WIDTH`].
     #[must_use]
-    pub fn new(layout: &'a BinaryLayout<'a>, minor: u16) -> Self {
+    pub fn new(layout: &'a BinaryLayout<'a>, minor: u16, name: &str) -> Self {
         assert_eq!(
             layout.flag_width(),
             Self::FLAG_WIDTH,
             "the layout has termbase's flag width"
         );
 
-        Self { layout, minor }
+        Self {
+            layout,
+            minor,
+            name: name.to_owned(),
+        }
     }
 
     pub fn generate(
@@ -60,14 +78,19 @@ impl<'a> GreyScriptCodec<'a> {
     ) -> Result<String, UnsupportedItem> {
         let mut code = GreyScriptCode::default();
 
-        code.write_line(&format!("{} = {{}}", Self::MODULE));
-        code.write_line(&format!("{}.MINOR = {}", Self::MODULE, self.minor));
+        code.write_line(&format!("{} = new {}", self.name, Self::MODULE));
+        code.write_line(&format!(
+            "const {{ {} }} = {}",
+            Self::HELPERS
+                .iter()
+                .map(|helper| format!("{helper} as _{helper}"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            Self::MODULE
+        ));
+        code.write_line(&format!("{}.MINOR = {}", self.name, self.minor));
         code.write_line("");
         self.write_enumerations(&mut code, encoder_unions.iter().chain(decoder_unions))?;
-
-        for line in Self::RUNTIME.lines() {
-            code.write_line(line);
-        }
 
         for name in encoder_unions {
             code.write_line("");
@@ -153,17 +176,15 @@ impl<'a> GreyScriptCodec<'a> {
 
             code.write_line(&format!(
                 "{}.{constant}_MEMBERS = {{{}}}",
-                Self::MODULE,
+                self.name,
                 entries.join(", ")
             ));
             code.write_line(&format!(
                 "{}.{constant}_NAMES = {{{}}}",
-                Self::MODULE,
+                self.name,
                 values.join(", ")
             ));
         }
-
-        code.write_line("");
 
         Ok(())
     }

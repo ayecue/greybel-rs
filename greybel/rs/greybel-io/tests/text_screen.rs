@@ -294,3 +294,17 @@ fn should_preserve_output_line_conversion_through_line_replacement_or_removal() 
 
     assert_eq!(plain.lines(), ["x\ny", "c", ""]);
 }
+
+#[test]
+fn should_print_command_lines_as_text_without_the_extension() {
+    let mut screen = TextScreen::default();
+
+    screen.set_extension_active(false);
+
+    let command_line = CommandLine::write_commands(&[Command::ScrollLock { is_locked: true }]);
+
+    print(&mut screen, &format!("a\n{command_line}\nb"), false);
+
+    assert_eq!(screen.lines(), ["a", command_line.as_str(), "b", ""]);
+    assert!(!screen.is_scroll_lock_active());
+}

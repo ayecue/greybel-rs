@@ -22,6 +22,8 @@ pub enum SetupError {
         sha256: String,
         actual: String,
     },
+    #[error("Grey Hack is running. Close it before changing BepInEx or the message hook.")]
+    GameActive,
     #[error("BepInEx isn't installed. Install it first.")]
     BepInExMissing,
     #[error("{0} isn't a valid port. Use a number from 1 to 65535.")]

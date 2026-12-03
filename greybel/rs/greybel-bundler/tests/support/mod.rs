@@ -1,12 +1,15 @@
 #![allow(dead_code)]
 
+mod file_provider;
 pub mod installer;
 
 use greybel_bundler::{AutoCompile, Build, BuildOptions, BuildOutput, Result};
 use greybel_core::{Dialect, ParserOptions};
-use greybel_documents::Uri;
+use greybel_documents::{ResourceProvider, Uri};
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_transpiler::TranspileOptions;
+
+pub use self::file_provider::FileMemoryProvider;
 
 pub const MAIN: &str = "/project/src/main.src";
 
@@ -51,7 +54,15 @@ pub fn build_with_provider(
 ) -> Result<BuildOutput> {
     let entries: Vec<Uri> = entries.iter().map(|path| create_uri(path)).collect();
 
-    Build::new(options, &mut fastrand::Rng::with_seed(7), &entries).run(&entries, provider)
+    build_with_uris(options, provider, &entries)
+}
+
+pub fn build_with_uris(
+    options: BuildOptions,
+    provider: &impl ResourceProvider,
+    entries: &[Uri],
+) -> Result<BuildOutput> {
+    Build::new(options, &mut fastrand::Rng::with_seed(7), entries).run(entries, provider)
 }
 
 pub fn build(options: BuildOptions) -> BuildOutput {

@@ -104,6 +104,12 @@ impl Server {
             options.parser.environment = project.create_environment();
         }
 
+        options.resolution = self
+            .projects
+            .resolution(uri)
+            .cloned()
+            .unwrap_or_else(|| self.access.resolution().clone());
+
         options
     }
 

@@ -4,6 +4,16 @@ use greybel_builder::SourceMapIndex;
 use greybel_source_map::{LineMap, Location, SourceMap};
 
 #[test]
+fn should_match_a_relative_path_with_windows_separators() {
+    let index = SourceMapIndex {
+        ingame_directory: "/root/build".to_owned(),
+        files: BTreeMap::from([("build/main.src".to_owned(), LineMap::default())]),
+    };
+
+    assert_eq!(index.file_path("build\\main.src"), Some("build/main.src"));
+}
+
+#[test]
 fn should_write_each_mapping_as_first_last_source_and_line() {
     let map = SourceMap::from_lines([
         Some(Location::new("file:///p/a.src", 3)),

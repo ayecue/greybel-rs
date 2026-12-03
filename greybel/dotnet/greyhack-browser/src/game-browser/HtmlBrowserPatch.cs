@@ -15,7 +15,11 @@ namespace GreyHackBrowser.GameBrowser
 
         [HarmonyPrefix]
         [HarmonyPatch("LoadWebpage")]
-        static bool LoadWebpagePrefix(HtmlBrowser __instance, string contenidoWeb)
+        static bool LoadWebpagePrefix(
+            HtmlBrowser __instance,
+            string contenidoWeb,
+            bool loadListener
+        )
         {
             if (!Plugin.Active.Value)
                 return true;
@@ -27,7 +31,7 @@ namespace GreyHackBrowser.GameBrowser
                 if (view == null)
                     return true;
 
-                view.LoadHtml(RedactCompanyName(__instance, contenidoWeb));
+                view.LoadHtml(RedactCompanyName(__instance, contenidoWeb), loadListener);
                 return false;
             }
             catch (Exception exception)
@@ -37,7 +41,7 @@ namespace GreyHackBrowser.GameBrowser
             }
         }
 
-        /// <summary>PowerUI's listeners of the page's buttons; the view's scripts replace them.</summary>
+        /// <summary>PowerUI's listeners of the page's buttons; the view's bootstrap and <see cref="PageButtons"/> replace them.</summary>
         [HarmonyPrefix]
         [HarmonyPatch("AddListeners")]
         static bool AddListenersPrefix(HtmlBrowser __instance) =>
@@ -92,7 +96,13 @@ namespace GreyHackBrowser.GameBrowser
             int id = htmlBrowser.GetInstanceID();
 
             if (Views.TryGetValue(id, out var view))
-                return view;
+            {
+                // The renderer ended and took the view with it; a new one starts with the next page.
+                if (!view.IsDisposalComplete)
+                    return view;
+
+                Views.Remove(id);
+            }
 
             view = GameBrowserView.Create(htmlBrowser);
 

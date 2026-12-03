@@ -161,6 +161,29 @@ impl Harness {
         self.queue.advance(by);
     }
 
+    pub async fn wait_on_io_with_advance<F: Future>(
+        &mut self,
+        future: F,
+        limit: std::time::Duration,
+        step: std::time::Duration,
+    ) -> F::Output {
+        let mut future = pin!(future);
+        let deadline = std::time::Instant::now() + limit;
+
+        while std::time::Instant::now() < deadline {
+            if let Poll::Ready(output) = poll(&mut future) {
+                return output;
+            }
+
+            self.poll_serve();
+            self.queue.deliver();
+            self.queue.advance(step);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+
+        panic!("nothing happened within {limit:?}");
+    }
+
     pub async fn wait_on_io<F: Future>(
         &mut self,
         future: F,
@@ -250,6 +273,10 @@ impl Harness {
         let _ = poll(&mut self.serve);
     }
 
+    pub fn page(&self) -> Channel<Page, Memory> {
+        self._page.clone()
+    }
+
     pub fn launch(
         &mut self,
         debug: bool,
@@ -329,6 +356,7 @@ impl Harness {
                 pausable: pausable.then_some(true),
                 assets: None,
                 terminal_size: None,
+                features: None,
             })
             .expect("the launch is sent")
     }
@@ -463,6 +491,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         pausable: None,
         assets: None,
         terminal_size: None,
+        features: None,
     }
 }
 

@@ -1,4 +1,4 @@
-use greyhack_browser_bridge::security::RequestGuard;
+use greyhack_browser_bridge::renderer::RequestGuard;
 
 /// The elements [`RequestGuard::protect`] places in a page.
 pub fn protection_head() -> String {

@@ -25,5 +25,5 @@ pub(crate) use key_input::{KeyClock, KeyInput};
 pub(crate) use location::{BuildFailureText, LaunchFailureText, Location};
 pub(crate) use optional_text::OptionalText;
 pub(crate) use program_selection::ProgramSelection;
-pub(crate) use project::{OutputMode, RequestProject};
+pub(crate) use project::{Feature, OutputMode, RequestProject};
 pub(crate) use source_document::SourceDocument;

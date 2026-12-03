@@ -19,9 +19,13 @@ pub struct Uri {
 }
 
 impl Uri {
-    fn identity(&self) -> (&str, &str, std::borrow::Cow<'_, str>, &str, &str) {
+    /// The path as equality compares it: a file path's drive letter in lowercase. The text has the path's length, so
+    /// an offset in it is an offset in [`Uri::path`].
+    #[must_use]
+    pub fn comparable_path(&self) -> std::borrow::Cow<'_, str> {
         let components = &*self.components;
-        let path = match components.path.as_bytes() {
+
+        match components.path.as_bytes() {
             [b'/', letter, b':', ..]
                 if components.scheme == Self::FILE && letter.is_ascii_uppercase() =>
             {
@@ -32,12 +36,16 @@ impl Uri {
                 ))
             }
             _ => std::borrow::Cow::Borrowed(components.path.as_str()),
-        };
+        }
+    }
+
+    fn identity(&self) -> (&str, &str, std::borrow::Cow<'_, str>, &str, &str) {
+        let components = &*self.components;
 
         (
             &components.scheme,
             &components.authority,
-            path,
+            self.comparable_path(),
             &components.query,
             &components.fragment,
         )

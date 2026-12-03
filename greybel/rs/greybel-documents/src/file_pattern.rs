@@ -54,16 +54,7 @@ impl FilePattern {
     }
 
     fn strip_folder<'a>(folder: &Uri, uri: &'a Uri) -> Option<&'a str> {
-        if folder.scheme() != uri.scheme() || folder.authority() != uri.authority() {
-            return None;
-        }
-
-        let prefix = folder.path().trim_end_matches('/');
-
-        uri.path()
-            .strip_prefix(prefix)?
-            .strip_prefix('/')
-            .filter(|relative| !relative.is_empty())
+        crate::PathResolution::strip_folder(folder, uri).filter(|relative| !relative.is_empty())
     }
 
     fn is_excluded(&self, relative: &str) -> bool {

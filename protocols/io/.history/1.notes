@@ -26,3 +26,5 @@
 + message settings provider.ProgramStart
 + struct KeyPollResult
 + field KeyPollResult.key
++ field KeyPollResult.presses
++ field KeyPollResult.pressed_key

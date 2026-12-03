@@ -153,7 +153,7 @@ Typecast turns typedef values into raw form and back.
 | `typecast-binary-layout-cs` | Generate the C# codec of a binary-layout codec as a typedef-cs `CsCodec`: the `Write`/`Read` members of classes (`BinaryCodec`), for the reader, writer and flag units of a `BinaryLayoutCodec`. |
 | `typecast-binary-cs` | Binary's `BinaryLayoutCodec` for C# (`Binary`): `Typecast.Binary`'s reader and writer, flags in bytes. |
 | `typecast-termbase-cs` | Termbase's `BinaryLayoutCodec` for C# (`Termbase`): `Typecast.Termbase`'s reader and writer, flags in 15-bit units. |
-| `typecast-termbase-greyscript` | Generate GreyScript encoders and decoders of chosen unions in the termbase codec from a layout of 15-bit flag units (`GreyScriptCodec`); greybel-library's `greybel:codec` is its output. |
+| `typecast-termbase-greyscript` | Generate GreyScript encoders and decoders of chosen unions in the termbase codec from a layout of 15-bit flag units (`GreyScriptCodec`); greybel-library's `greybel:termbase` (the helpers, `GreyScriptCodec::RUNTIME`) and `greybel:termbase/terminal-extension` (a schema's codec, `new termbase`) are its output. |
 | `typecast-json-cs` | Generate the C# JSON codec as a typedef-cs `CsCodec`: the JSON `WriteJson`/`ReadJson` members (`JsonCodec`). |
 
 ## Rendering and assets

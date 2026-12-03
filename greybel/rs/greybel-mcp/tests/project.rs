@@ -27,6 +27,12 @@ fn should_run_the_chosen_entry_of_a_project() {
                 json!({ "project": project, "entry": "src/server.src" }),
             )
             .await;
+        let (windows_output, _) = client
+            .call(
+                "run",
+                json!({ "project": project, "entry": ".\\src\\server.src" }),
+            )
+            .await;
         let (choice, is_choice_error) = client.call("run", json!({ "project": project })).await;
         let (unknown_entry_error, is_unknown_entry_error) = client
             .call("run", json!({ "project": project, "entry": "admin.src" }))
@@ -40,6 +46,7 @@ fn should_run_the_chosen_entry_of_a_project() {
             (
                 by_name_output.as_str(),
                 as_listed_output.as_str(),
+                windows_output.as_str(),
                 choice,
                 is_choice_error,
                 unknown_entry_error,
@@ -49,6 +56,7 @@ fn should_run_the_chosen_entry_of_a_project() {
             ),
             (
                 "The program completed.\n\nTerminal:\nclient\n",
+                "The program completed.\n\nTerminal:\nserver\n",
                 "The program completed.\n\nTerminal:\nserver\n",
                 format!(
                     "{manifest} has several `entries`; choose one with `entry`: src/server.src, src/client.src."

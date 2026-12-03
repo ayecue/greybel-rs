@@ -16,14 +16,26 @@ describe("the project's greybel.json", function () {
       () => workspaceValue('autoCompile') === false && workspaceValue('transpiler.installer.active') === false
     );
 
-  before(removeManifest);
+  const syncedKeys = [
+    'transpiler.obfuscation',
+    'interpreter.seed',
+    'autoCompile',
+    'transpiler.installer.active',
+    'rootFile'
+  ];
+
+  // An interrupted run can leave a value in the fixture's workspace settings; updating a setting to that value fires
+  // no change, so nothing would be synchronized.
+  before(async () => {
+    await removeManifest();
+
+    for (const key of syncedKeys) await settings().update(key, undefined, vscode.ConfigurationTarget.Workspace);
+  });
 
   afterEach(async () => {
     await removeManifest();
     await waitFor('the synchronized workspace settings to be cleared', () =>
-      ['transpiler.obfuscation', 'interpreter.seed', 'autoCompile', 'transpiler.installer.active', 'rootFile'].every(
-        (key) => workspaceValue(key) === undefined
-      )
+      syncedKeys.every((key) => workspaceValue(key) === undefined)
     );
     await vscode.workspace.fs.delete(fixture('dist'), { recursive: true }).then(undefined, () => undefined);
   });

@@ -8,5 +8,6 @@ internal sealed record GameOptions(
     int Port,
     int TestPort,
     TimeSpan Timeout,
-    GameDisplay Display
+    GameDisplay Display,
+    string? Features
 );

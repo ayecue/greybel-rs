@@ -34,6 +34,9 @@ protocol Runtime = "greybel-runtime" {
             /// The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is
             /// 1000 × 600. Runs in Grey Hack report the game's terminal.
             terminal_size?: TerminalArea,
+            /// Greybel features the run enables; absent enables all. Without `TerminalExtension` the terminal is
+            /// vanilla Grey Hack: no terminal-extension responses or command execution, and command lines print as text.
+            features?: list<Feature>,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -109,10 +112,18 @@ protocol Runtime = "greybel-runtime" {
             print_count?: u32,
         }
         /// Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.
+        /// An extension-only update has zero layout time and characters.
         message GameLayout {
             time_microseconds: u64,
             layout_microseconds: u64,
             character_count: u32,
+            /// Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.
+            extension_microseconds?: u64,
+            /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
+            /// updates.
+            command_character_count?: u32,
+            /// Canvas `present` commands in this terminal update, absent from older hooks.
+            present_count?: u32,
         }
     }
 }
@@ -322,4 +333,10 @@ enum MultilineStringStyle {
     Concatenation,
     /// `__MSTR(["a","b"])`, which joins the lines with `char(10)`.
     Join,
+}
+
+/// A Greybel feature a simulated run enables.
+enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension,
 }

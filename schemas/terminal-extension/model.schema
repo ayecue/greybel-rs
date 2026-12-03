@@ -37,6 +37,12 @@ struct Line {
     color: u16,
 }
 
+struct Failure {
+    /// The command's name, such as `blit`.
+    kind: string,
+    message: string,
+}
+
 enum DockSide {
     Top,
     Bottom,
@@ -85,6 +91,13 @@ union Command {
     /// Shows the canvas's back buffer.
     Present { canvas: u32 },
     Destroy { canvas: u32 },
+    /// While active, key presses reach the program only through `Snapshot` responses (`greybel.patch`). Deactivating
+    /// it cancels a pending `State` and writes nothing to the program's input, so it is safe before `user_input`.
+    KeyCapture { is_active: bool },
+    /// Requests a `Snapshot` once anything changed since the last one, or right away when `request` is newer than the
+    /// last snapshot's. `acknowledgement` is the newest snapshot the program decoded; later snapshots omit the presses
+    /// and failures up to it. A snapshot requested after a window command reports the window's final layout.
+    State { request: u32, acknowledgement: u32 },
 }
 
 /// The response to a request, delivered as one input text of the program's terminal, framed like a command batch.
@@ -92,4 +105,29 @@ union Response {
     Version { request: u32, version: u32 },
     /// A size in UI pixels.
     Size { request: u32, width: u32, height: u32 },
+    /// The terminal's state during key capture. It repeats every press and failure after the acknowledged snapshot, so
+    /// a snapshot that overwrites an unread one in Grey Hack's input still carries its records.
+    Snapshot {
+        number: u32,
+        /// The newest `State` request processed before this snapshot.
+        request: u32,
+        width: u32,
+        height: u32,
+        text_width: u32,
+        text_height: u32,
+        dock: DockSide,
+        /// Oldest first, named as `poll_input` names them.
+        presses: list<string>,
+        /// The count of presses recorded before `presses[0]`.
+        press_offset: u32,
+        /// Keys pressed and not released yet.
+        pressed_keys: list<string>,
+        failures: list<Failure>,
+        failure_offset: u32,
+        /// Grey Hack truncated the program's output after the acknowledged snapshot: an update passed 160,000
+        /// characters, so the oldest ones, which may include commands, were dropped.
+        is_output_truncated: bool,
+        /// Bytes of the canvas buffers and images.
+        memory: u32,
+    },
 }

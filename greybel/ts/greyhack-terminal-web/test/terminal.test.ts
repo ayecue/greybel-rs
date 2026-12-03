@@ -1,7 +1,40 @@
+import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 
 import { WIDTH, openPage, readRecordedCase, takeScreenshot } from './support/browser.js';
-import { CANVAS_COMMANDS, CASE_INDICES, DOCK_AT_BOTTOM, MEAN, OVER_LIMIT } from './support/terminal.js';
+import {
+  CANVAS_COMMANDS,
+  CASE_INDICES,
+  DOCK_AT_BOTTOM,
+  LARGE_CANVAS_COMMANDS,
+  MEAN,
+  OVER_LIMIT
+} from './support/terminal.js';
+
+async function takeTerminalScreenshot(page: Page): Promise<string> {
+  const bar = page.locator('.canvas-collapse');
+  const visibility = await bar.evaluate((element) => element.style.visibility);
+
+  await bar.evaluate((element) => (element.style.visibility = 'hidden'));
+
+  const shot = await takeScreenshot(page);
+
+  await bar.evaluate((element, value) => (element.style.visibility = value), visibility);
+
+  return shot;
+}
+
+async function readTerminalPixel(page: Page, x: number, y: number): Promise<number[]> {
+  const shot = await takeTerminalScreenshot(page);
+
+  return page.evaluate(({ image, x, y }) => terminalPage.readScreenshotPixel(image, x, y), { image: shot, x, y });
+}
+
+async function readTerminalTextRows(page: Page): Promise<number[]> {
+  const shot = await takeScreenshot(page);
+
+  return page.evaluate((image) => terminalPage.readTextRows(image), shot);
+}
 
 describe('the terminal', () => {
   it.each(CASE_INDICES)('should draw recorded case %i the way Unity draws it', async (index) => {
@@ -98,6 +131,102 @@ describe('the terminal', () => {
     } else {
       expect(await page.evaluate(() => terminalPage.readPixel(6, 77))).toEqual([255, 0, 0, 255]);
     }
+  });
+
+  it.each([true, false])('should collapse the canvas region and grow the text area (WebGL: %s)', async (webgl) => {
+    const page = await openPage(100, 64, { webgl });
+    const canvas = page.locator('#terminal');
+
+    expect(await page.locator('.canvas-collapse').count()).toBe(0);
+    await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_CANVAS_COMMANDS);
+    await page.evaluate(() => terminalPage.print('<color=#ffffff>first\nsecond</color>'));
+
+    const bar = page.locator('.canvas-collapse');
+    const toggle = bar.getByRole('button', { name: 'Collapse canvas' });
+
+    expect(await bar.isVisible()).toBe(true);
+    expect(await toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(await toggle.locator('.codicon-chevron-up').count()).toBe(1);
+    expect((await bar.boundingBox())?.y).toBe(20);
+    expect((await bar.boundingBox())?.height).toBe(16);
+    await expect
+      .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
+      .toMatchObject({
+        textY: 20,
+        textHeight: 44
+      });
+
+    const size = await canvas.evaluate((element) => ({ width: element.clientWidth, height: element.clientHeight }));
+    const textRows = await readTerminalTextRows(page);
+
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([255, 0, 0, 255]);
+    await page.evaluate(() => terminalPage.expectDraw());
+    await toggle.click();
+    await page.evaluate(() => terminalPage.awaitDraw());
+
+    const expandToggle = bar.getByRole('button', { name: 'Expand canvas' });
+
+    expect(await expandToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(await expandToggle.locator('.codicon-chevron-down').count()).toBe(1);
+    expect((await bar.boundingBox())?.y).toBe(0);
+    expect(await canvas.evaluate((element) => ({ width: element.clientWidth, height: element.clientHeight }))).toEqual(
+      size
+    );
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([4, 8, 26, 255]);
+
+    const collapseTextRows = await readTerminalTextRows(page);
+
+    expect(collapseTextRows[0]).toBe(textRows[0]! - 20);
+    await expect
+      .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
+      .toMatchObject({
+        textY: 20,
+        textHeight: 44
+      });
+
+    await page.evaluate(() => terminalPage.expectDraw());
+    await expandToggle.click();
+    await page.evaluate(() => terminalPage.awaitDraw());
+    expect(await bar.getByRole('button', { name: 'Collapse canvas' }).getAttribute('aria-expanded')).toBe('true');
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([255, 0, 0, 255]);
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), DOCK_AT_BOTTOM);
+
+    const bottomBar = page.locator('.canvas-collapse');
+
+    expect((await bottomBar.boundingBox())?.y).toBe(28);
+    expect(await bottomBar.locator('.codicon-chevron-down').count()).toBe(1);
+    await page.evaluate(() => terminalPage.expectDraw());
+    await bottomBar.getByRole('button', { name: 'Collapse canvas' }).click();
+    await page.evaluate(() => terminalPage.awaitDraw());
+    expect((await bottomBar.boundingBox())?.y).toBe(48);
+    expect(await bottomBar.locator('.codicon-chevron-up').count()).toBe(1);
+    expect(await readTerminalPixel(page, 6, 48)).toEqual([4, 8, 26, 255]);
+  });
+
+  it('should mark presents during collapse and show the latest frame on expand', async () => {
+    const page = await openPage(20, 40);
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+
+    const bar = page.locator('.canvas-collapse');
+    const dot = bar.locator('.canvas-present-dot');
+    const initialShot = await takeTerminalScreenshot(page);
+
+    await bar.getByRole('button', { name: 'Collapse canvas' }).click();
+    expect(await dot.isVisible()).toBe(false);
+    await page.evaluate(() => terminalPage.redraw());
+    expect(await dot.isVisible()).toBe(false);
+    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+    expect(await dot.isVisible()).toBe(true);
+    expect(await dot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 0, 0)');
+    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 4 });
+    await page.evaluate(() => terminalPage.expectDraw());
+    await bar.getByRole('button', { name: 'Expand canvas' }).click();
+    await page.evaluate(() => terminalPage.awaitDraw());
+    expect(await dot.isVisible()).toBe(false);
+    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 4 });
+    expect(await takeTerminalScreenshot(page)).toBe(initialShot);
   });
 
   it('should cut long lines by the line limits set', async () => {

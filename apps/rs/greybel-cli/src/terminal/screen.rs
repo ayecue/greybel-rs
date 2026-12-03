@@ -44,6 +44,10 @@ impl RichTextScreen {
         self
     }
 
+    pub fn set_extension_active(&self, is_active: bool) {
+        self.text.borrow_mut().set_extension_active(is_active);
+    }
+
     pub fn create_split_rule(limits: Option<&ProjectLineLimits>) -> LineSplitRule {
         limits.map_or(LineSplitRule::Game, |limits| {
             LineSplitRule::Limits(LineLimits::new(
@@ -63,7 +67,8 @@ impl Screen for RichTextScreen {
     }
 
     fn show(&self, batch: &[Output]) {
-        let has_commands = TextScreen::has_commands(batch);
+        let has_commands =
+            self.text.borrow().is_extension_active() && TextScreen::has_commands(batch);
         let previous = self.text.borrow().text();
 
         self.text.borrow_mut().apply(batch);

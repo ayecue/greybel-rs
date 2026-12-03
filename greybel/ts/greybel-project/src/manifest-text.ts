@@ -3,6 +3,7 @@ import { JsonDecodeError, JsonReader, JsonValidationError, JsonWriter } from 'ty
 
 import { BuildSettings, Manifest } from './manifest.generated.js';
 import { ManifestError, ProfileError } from './manifest-error.js';
+import { ManifestPathValidation } from './manifest-path-validation.js';
 import { ProfileChain } from './profile-chain.js';
 
 export class ManifestText {
@@ -34,6 +35,8 @@ export class ManifestText {
 
       throw error;
     }
+
+    new ManifestPathValidation(manifest).verify();
 
     return ManifestText.normalize(manifest);
   }

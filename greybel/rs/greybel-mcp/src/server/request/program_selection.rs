@@ -154,13 +154,13 @@ impl EntryTable {
                 }),
             },
             Some(entry) => {
-                let name = entry.trim_start_matches("./");
+                let name = Self::normalize_name(entry);
 
                 self.entries
                     .into_iter()
                     .find(|(entry_name, uri)| {
-                        entry_name.trim_start_matches("./") == name
-                            || Path::new(&uri.fs_path()).ends_with(name)
+                        Self::normalize_name(entry_name) == name
+                            || Path::new(&uri.fs_path()).ends_with(&name)
                     })
                     .map(|(_, uri)| uri)
                     .ok_or_else(|| RequestError::UnknownEntry {
@@ -170,6 +170,12 @@ impl EntryTable {
                     })
             }
         }
+    }
+
+    fn normalize_name(name: &str) -> String {
+        name.trim_start_matches("./")
+            .trim_start_matches(".\\")
+            .replace('\\', "/")
     }
 
     pub fn into_files(self) -> Result<Vec<Uri>, RequestError> {

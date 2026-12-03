@@ -1,5 +1,5 @@
 use greybel_core::{ColumnSettings, Position, Span};
-use greybel_documents::Uri;
+use greybel_documents::{PathResolution, Uri};
 
 use super::{CompletionItem, CompletionItemKind};
 use crate::analyzer::Analyzer;
@@ -29,7 +29,11 @@ impl Analyzer<'_> {
                 let other = other.uri(db);
                 let relative = RelativePath::resolve(uri, other)?;
                 let label = if target.prefix.starts_with('/') {
-                    other.path().to_owned()
+                    let resolution = &file.project(db).options(db).resolution;
+                    let folder = resolution.find_folder(uri)?;
+                    let path = PathResolution::strip_folder(folder, other)?;
+
+                    format!("/{path}")
                 } else {
                     relative
                 };

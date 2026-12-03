@@ -94,6 +94,7 @@ impl<P: Platform> TaskStart<'_, P> {
             output: TextTail::new(TaskEntry::<P::Driver>::OUTPUT_LINES),
             reports,
             ready_sender: None,
+            end_senders: Vec::new(),
         });
 
         let weak_daemon = Rc::downgrade(daemon);

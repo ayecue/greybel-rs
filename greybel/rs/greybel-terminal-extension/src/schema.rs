@@ -12,4 +12,4 @@ mod schema_types {
     );
 }
 
-pub use schema_types::{Area, Column, Command, DockSide, Line, Response, Span};
+pub use schema_types::{Area, Column, Command, DockSide, Failure, Line, Response, Span};

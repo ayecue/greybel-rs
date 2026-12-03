@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Driver, Error};
 use duplex_driver_web::PostMessageDriver;
-use greybel_io::{Echo, InputFuture, Key, ReadFailure, Stdin, Stdout};
+use greybel_io::{Echo, InputFuture, Key, KeyPoll, ReadFailure, Stdin, Stdout};
 
 use crate::protocol::{PollKey, Program, ReadKey, ReadLine};
 
@@ -69,6 +69,30 @@ impl<D: Driver> Stdin for PageStdin<D> {
             };
 
             Ok(response.await.ok().and_then(|result| result.key))
+        })
+    }
+
+    fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
+        let response = self.channel.send(&PollKey {});
+
+        Box::pin(async move {
+            let Ok(response) = response else {
+                return Ok(KeyPoll::default());
+            };
+            let Ok(result) = response.await else {
+                return Ok(KeyPoll::default());
+            };
+
+            Ok(match result.presses {
+                Some(presses) => KeyPoll {
+                    presses,
+                    pressed_key: result.pressed_key,
+                },
+                None => KeyPoll {
+                    presses: result.key.into_iter().collect(),
+                    pressed_key: None,
+                },
+            })
         })
     }
 }

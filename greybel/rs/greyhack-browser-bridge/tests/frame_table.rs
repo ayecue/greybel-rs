@@ -1,19 +1,17 @@
-use greyhack_browser_bridge::service::{FrameCopy, FrameTable};
+use greyhack_browser_bridge::bridge::{FrameCopy, FrameTable};
 
 #[test]
-fn should_store_rows_from_the_bottom_up_without_padding() {
+fn should_drop_frames_whose_size_differs_from_their_pixels() {
     let frames = FrameTable::new();
-    let padded_rows = [[1, 1, 1, 1, 9, 9], [2, 2, 2, 2, 9, 9]].concat();
     let mut destination = [0_u8; 8];
 
     frames.insert(1);
-    frames.store(1, 1, 2, 6, &padded_rows);
+    frames.store(1, 1, 2, vec![1, 2, 3, 4]);
 
     assert_eq!(
         frames.copy(1, &mut destination, 1, 2),
-        (FrameCopy::NewFrame, 1, 2)
+        (FrameCopy::NoNewFrame, 0, 0)
     );
-    assert_eq!(destination, [2, 2, 2, 2, 1, 1, 1, 1]);
 }
 
 #[test]
@@ -22,7 +20,7 @@ fn should_copy_each_frame_once() {
     let mut destination = [0_u8; 4];
 
     frames.insert(1);
-    frames.store(1, 1, 1, 4, &[1, 2, 3, 4]);
+    frames.store(1, 1, 1, vec![1, 2, 3, 4]);
     frames.copy(1, &mut destination, 1, 1);
 
     assert_eq!(
@@ -39,7 +37,7 @@ fn should_report_the_size_on_a_size_mismatch() {
     let mut fitting = [0_u8; 16];
 
     frames.insert(1);
-    frames.store(1, 4, 1, 16, &[7; 16]);
+    frames.store(1, 4, 1, vec![7; 16]);
 
     assert_eq!(
         frames.copy(1, &mut small, 1, 1),

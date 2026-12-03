@@ -298,7 +298,8 @@ fn should_report_unused_and_shadowing_locals() {
             (
                 DiagnosticKind::UnusedParameter,
                 2,
-                "Unused parameter \"unused\".".to_owned()
+                "Unused parameter \"unused\"; name it \"_unused\" if callers need the parameter."
+                    .to_owned()
             ),
             (
                 DiagnosticKind::UnusedLocal,

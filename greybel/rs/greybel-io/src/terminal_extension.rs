@@ -5,13 +5,15 @@ use std::time::Duration;
 
 use greybel_terminal_extension::{CanvasLayer, Command, CommandLine, Response, TerminalSize};
 
-use crate::{BatchSummary, Echo, InputFuture, Io, Key, PrintOptions, Stdin, Stdout};
+use crate::key_capture::{KeyCapture, TerminalState};
+use crate::{BatchSummary, Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout};
 
 /// Grey Hack delivers terminal-extension responses through input; `poll_input` and `user_input` read them before keys.
 pub struct TerminalExtension {
     responses: RefCell<VecDeque<String>>,
     size: Cell<TerminalSize>,
     canvas: RefCell<CanvasLayer>,
+    key_capture: RefCell<KeyCapture>,
 }
 
 struct ExtensionStdout {
@@ -36,6 +38,7 @@ impl TerminalExtension {
             responses: RefCell::default(),
             size: Cell::new(size),
             canvas: RefCell::default(),
+            key_capture: RefCell::default(),
         })
     }
 
@@ -72,8 +75,12 @@ impl TerminalExtension {
     }
 
     fn respond_to(&self, command: &Command) {
-        if !matches!(command, Command::Resize { .. }) {
-            let _ = self.canvas.borrow_mut().apply(command);
+        if !matches!(command, Command::Resize { .. })
+            && let Err(error) = self.canvas.borrow_mut().apply(command)
+        {
+            self.key_capture
+                .borrow_mut()
+                .record_failure(command.name(), error.to_string());
         }
 
         let size = match *command {
@@ -91,6 +98,21 @@ impl TerminalExtension {
             }
             Command::Resize { width, height } => {
                 self.size.set(TerminalSize::new(width, height));
+
+                return;
+            }
+            Command::KeyCapture { is_active } => {
+                self.key_capture.borrow_mut().set_active(is_active);
+
+                return;
+            }
+            Command::State {
+                request,
+                acknowledgement,
+            } => {
+                self.key_capture
+                    .borrow_mut()
+                    .request_snapshot(request, acknowledgement);
 
                 return;
             }
@@ -113,6 +135,22 @@ impl TerminalExtension {
 
     fn take_response(&self) -> Option<String> {
         self.responses.borrow_mut().pop_front()
+    }
+
+    fn capture_keys(&self, presses: Vec<String>, pressed_keys: Vec<String>) -> String {
+        self.key_capture
+            .borrow_mut()
+            .poll(presses, pressed_keys, || {
+                let canvas = self.canvas.borrow();
+                let size = self.size.get();
+
+                TerminalState {
+                    size,
+                    text_size: canvas.text_size(size),
+                    dock: canvas.dock(),
+                    memory: u32::try_from(canvas.memory()).unwrap_or(u32::MAX),
+                }
+            })
     }
 }
 
@@ -167,6 +205,10 @@ impl Stdout for ExtensionStdout {
     }
 
     fn report_output_limit(&self, excess_units: usize) {
+        if excess_units > 0 {
+            self.extension.key_capture.borrow_mut().record_truncation();
+        }
+
         self.inner.report_output_limit(excess_units);
     }
 }
@@ -186,5 +228,17 @@ impl Stdin for ExtensionStdin {
 
     fn take_response(&self) -> Option<String> {
         self.extension.take_response()
+    }
+
+    fn try_read_keys(&self, prompt: &str) -> InputFuture<KeyPoll> {
+        self.inner.try_read_keys(prompt)
+    }
+
+    fn is_capturing_keys(&self) -> bool {
+        self.extension.key_capture.borrow().is_active()
+    }
+
+    fn capture_keys(&self, presses: Vec<String>, pressed_keys: Vec<String>) -> String {
+        self.extension.capture_keys(presses, pressed_keys)
     }
 }

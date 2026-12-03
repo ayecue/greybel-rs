@@ -54,6 +54,9 @@ internal static class SetupTool
     public static void SetPort(GameLayout game, int port) =>
         Run(["configure", "--port", port.ToString(), "--game", game.Folder]);
 
+    public static void SetFeatures(GameLayout game, string features) =>
+        Run(["configure", "--features", features, "--game", game.Folder]);
+
     private static StatusReport Run(IEnumerable<string> arguments)
     {
         ExternalProcess run = ExternalProcess.Run(

@@ -56,7 +56,7 @@ describe('language client', function () {
       await vscode.window.showTextDocument(document);
       await waitFor(
         'the type of greybel.is_available',
-        async () => (await hoverAt(document, position)).some((text) => text.includes('function(): number')),
+        async () => (await hoverAt(document, position)).some((text) => text.includes('function(timeout: number = 2): number')),
         async () => JSON.stringify(await hoverAt(document, position))
       );
 
@@ -73,12 +73,12 @@ describe('language client', function () {
 
       await vscode.window.showTextDocument(module);
       await waitFor('the GreyScript language of the module', () => module.languageId === 'greyscript');
-      assert.ok(module.getText().includes('greybel.is_available = function'), module.getText());
+      assert.ok(module.getText().includes('export is_available = '), module.getText());
 
       const line = module
         .getText()
         .split('\n')
-        .findIndex((text) => text.startsWith('greybel.is_available'));
+        .findIndex((text) => text.startsWith('export is_available'));
 
       await waitFor(
         'a hover inside the module',

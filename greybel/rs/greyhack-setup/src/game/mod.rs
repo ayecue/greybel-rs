@@ -1,9 +1,11 @@
 mod locator;
+mod process;
 mod steam;
 
 use std::path::{Path, PathBuf};
 
 pub use self::locator::GameLocator;
+pub use self::process::{GameProcess, SystemGameProcess};
 pub use self::steam::SteamLibraryCatalog;
 use crate::error::{SetupError, SetupResult};
 

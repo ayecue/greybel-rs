@@ -54,6 +54,11 @@ union Output {
 struct KeyPollResult {
     /// Absent when no key was pressed since the previous poll and none is down.
     key?: Key,
+    /// Every press since the previous poll, oldest first, for terminal-extension key capture; absent from a page that
+    /// reports only `key`.
+    presses?: list<Key>,
+    /// The key that is still down.
+    pressed_key?: Key,
 }
 
 struct PrintOptions {

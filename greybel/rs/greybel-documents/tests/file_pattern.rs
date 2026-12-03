@@ -23,6 +23,15 @@ fn should_include_a_file_of_a_folder_outside_excluded_folders() {
 }
 
 #[test]
+fn should_match_drive_letters_without_case() {
+    let pattern = FilePattern::new("**/*.src", None).expect("a glob");
+    let folder = Uri::parse("file:///c%3A/w").expect("a URI");
+    let file = Uri::file("C:/w/src/a.src");
+
+    assert!(pattern.includes_uri(&[folder], &file));
+}
+
+#[test]
 fn should_match_only_the_same_scheme() {
     let pattern = FilePattern::new("**/*.src", None).expect("a glob");
     let folder = Uri::parse("vscode-vfs://github/project").expect("a URI");

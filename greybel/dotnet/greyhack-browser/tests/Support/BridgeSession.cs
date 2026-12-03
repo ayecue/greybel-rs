@@ -31,13 +31,15 @@ internal sealed unsafe class BridgeSession : IDisposable
 
         Directory.CreateDirectory(folder);
 
+        // Copies, as the renderer's sandbox doesn't follow symbolic links out of the plugin folder.
         foreach (string file in Directory.GetFiles(Path.Combine(sdk, "bin")))
-            File.CreateSymbolicLink(Path.Combine(folder, Path.GetFileName(file)), file);
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
 
-        Directory.CreateSymbolicLink(
-            Path.Combine(folder, "resources"),
-            Path.Combine(sdk, "resources")
-        );
+        CopyFolder(Path.Combine(sdk, "resources"), Path.Combine(folder, "resources"));
+
+        string renderer = $"greyhack-browser-renderer{(OperatingSystem.IsWindows() ? ".exe" : "")}";
+
+        File.Copy(Path.Combine(TargetFolder, renderer), Path.Combine(folder, renderer));
 
         byte[] path = Encoding.UTF8.GetBytes(folder);
         BrowserStartStatus status;
@@ -49,13 +51,47 @@ internal sealed unsafe class BridgeSession : IDisposable
         Assert.Equal(BrowserStartStatus.Success, status);
     }
 
-    public (uint View, string Token) CreateView(uint width, uint height)
+    public uint CreateView(uint width, uint height, string bootstrap)
     {
-        byte* token = stackalloc byte[32];
-        uint view = NativeMethods.greyhack_browser_view_create(width, height, token);
+        byte[] bytes = Encoding.UTF8.GetBytes(bootstrap);
+        uint view;
+
+        fixed (byte* data = bytes)
+            view = NativeMethods.greyhack_browser_view_create(
+                width,
+                height,
+                data,
+                (nuint)bytes.Length
+            );
 
         Assert.NotEqual(0u, view);
-        return (view, Encoding.ASCII.GetString(token, 32));
+        return view;
+    }
+
+    /// <summary>Presses and releases the left mouse button at <paramref name="x"/>, <paramref name="y"/>.</summary>
+    public static void Click(uint view, int x, int y)
+    {
+        NativeMethods.greyhack_browser_view_mouse_event(
+            view,
+            (uint)BrowserMouseAction.Move,
+            x,
+            y,
+            0
+        );
+        NativeMethods.greyhack_browser_view_mouse_event(
+            view,
+            (uint)BrowserMouseAction.Press,
+            x,
+            y,
+            (uint)BrowserMouseButton.Left
+        );
+        NativeMethods.greyhack_browser_view_mouse_event(
+            view,
+            (uint)BrowserMouseAction.Release,
+            x,
+            y,
+            (uint)BrowserMouseButton.Left
+        );
     }
 
     public void LoadHtml(uint view, string html)
@@ -131,7 +167,7 @@ internal sealed unsafe class BridgeSession : IDisposable
             Directory.Delete(folder, true);
     }
 
-    private void Poll()
+    public void Poll()
     {
         BrowserEvent browserEvent;
 
@@ -144,7 +180,9 @@ internal sealed unsafe class BridgeSession : IDisposable
                     browserEvent.stage,
                     Read(browserEvent.name),
                     Read(browserEvent.argument),
-                    Read(browserEvent.message)
+                    Read(browserEvent.message),
+                    Read(browserEvent.text),
+                    browserEvent.trusted_input
                 )
             );
         }
@@ -153,24 +191,45 @@ internal sealed unsafe class BridgeSession : IDisposable
     private static string Read(BrowserText text) =>
         text.length == 0 ? "" : Encoding.UTF8.GetString(text.data, (int)text.length);
 
+    /// <summary>Cargo's debug output folder with the bridge and the renderer.</summary>
+    private static string TargetFolder
+    {
+        get
+        {
+            string rust = typeof(BridgeSession)
+                .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(attribute => attribute.Key == "GreybelRust")
+                .Value!;
+            string target =
+                Environment.GetEnvironmentVariable("CARGO_TARGET_DIR")
+                ?? Path.Combine(rust, "..", "..", "target");
+
+            return Path.Combine(target, "debug");
+        }
+    }
+
+    private static void CopyFolder(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+
+        foreach (string file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+
+        foreach (string folder in Directory.GetDirectories(source))
+            CopyFolder(folder, Path.Combine(target, Path.GetFileName(folder)));
+    }
+
     private static IntPtr ResolveBridge(
         string name,
         Assembly assembly,
         DllImportSearchPath? searchPath
     )
     {
-        string rust = typeof(BridgeSession)
-            .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(attribute => attribute.Key == "GreybelRust")
-            .Value!;
-        string target =
-            Environment.GetEnvironmentVariable("CARGO_TARGET_DIR")
-            ?? Path.Combine(rust, "..", "..", "target");
         string file =
             RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? $"{name}.dll"
             : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? $"lib{name}.dylib"
             : $"lib{name}.so";
 
-        return NativeLibrary.Load(Path.Combine(target, "debug", file));
+        return NativeLibrary.Load(Path.Combine(TargetFolder, file));
     }
 }

@@ -75,6 +75,9 @@ impl SourceMapIndex {
 
     #[must_use]
     pub fn file_path(&self, file: &str) -> Option<&str> {
+        let file = file.replace('\\', "/");
+        let file = file.as_str();
+
         if let Some((path, _)) = self.files.get_key_value(file) {
             return Some(path);
         }

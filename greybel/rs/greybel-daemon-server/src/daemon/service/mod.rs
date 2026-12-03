@@ -122,7 +122,8 @@ impl ServiceRegistry {
         self.table.remove_task_service(task);
     }
 
-    pub(super) fn stop<P: Platform>(
+    /// Responds once the service's program has ended, so its files, such as a world's lock, are released.
+    pub(super) async fn stop<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
         key: &str,
@@ -131,9 +132,12 @@ impl ServiceRegistry {
             .table
             .find_active_service(key)
             .ok_or(ServiceStopFailure::UnknownService)?;
+        let end = daemon.tasks.create_end_event(info.task);
 
         Self::stop_tasks(daemon, &[info.task], "it was stopped");
         self.table.remove_task_service(info.task);
+
+        let _ = end.await;
 
         daemon
             .tasks

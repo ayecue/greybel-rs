@@ -1,4 +1,4 @@
-use greyhack_browser_bridge::service::{EventQueue, LogLevel};
+use greyhack_browser_bridge::bridge::EventQueue;
 
 use crate::support::log;
 
@@ -23,12 +23,4 @@ fn should_drop_the_oldest_events_once_full() {
     }
 
     assert_eq!(events.pop(), Some(log(5000 - 4096)));
-}
-
-#[test]
-fn should_map_ultralight_log_levels() {
-    assert_eq!(LogLevel::from_ultralight(0), LogLevel::Fatal);
-    assert_eq!(LogLevel::from_ultralight(2), LogLevel::Warning);
-    assert_eq!(LogLevel::from_ultralight(4), LogLevel::Debug);
-    assert_eq!(LogLevel::from_ultralight(9), LogLevel::Debug);
 }

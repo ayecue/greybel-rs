@@ -7,7 +7,11 @@ fn should_resolve_and_read_greybel_modules() {
         let uri = Library::resolve(&format!("greybel:{name}")).expect("a module");
 
         assert_eq!(uri.to_string(), format!("greybel:{name}"));
-        assert!(Library::read(&uri).is_some_and(|source| source.contains("module.exports")));
+        assert!(
+            Library::read(&uri).is_some_and(
+                |source| source.contains("module.exports") || source.contains("export ")
+            ),
+        );
     }
 
     assert_eq!(Library::resolve("greybel:missing"), None);

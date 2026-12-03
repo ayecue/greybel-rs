@@ -83,21 +83,37 @@ impl Game {
     }
 
     fn start_process(folder: &Path, display: GameDisplay) -> Self {
+        Self::start_process_with_features(folder, display, None)
+    }
+
+    fn start_process_with_features(
+        folder: &Path,
+        display: GameDisplay,
+        features: Option<&str>,
+    ) -> Self {
         let major = Self::read_bepinex_major();
-        let work_folder = folder.join(display.copy_name(&major, 0));
-        let mut tool = Tool::start(
-            folder,
-            [
-                OsStr::new("game"),
-                OsStr::new("run"),
-                OsStr::new("--bepinex"),
-                OsStr::new(&major),
-                OsStr::new("--work-folder"),
-                work_folder.as_os_str(),
-                OsStr::new("--display"),
-                OsStr::new(display.name()),
-            ],
-        );
+        let copy_name = display.copy_name(&major, 0);
+        let work_folder = if features.is_some() {
+            folder.join(format!("{copy_name}-features"))
+        } else {
+            folder.join(copy_name)
+        };
+        let mut arguments = vec![
+            OsStr::new("game"),
+            OsStr::new("run"),
+            OsStr::new("--bepinex"),
+            OsStr::new(&major),
+            OsStr::new("--work-folder"),
+            work_folder.as_os_str(),
+            OsStr::new("--display"),
+            OsStr::new(display.name()),
+        ];
+
+        if let Some(features) = features {
+            arguments.extend([OsStr::new("--features"), OsStr::new(features)]);
+        }
+
+        let mut tool = Tool::start(folder, arguments);
 
         Self {
             stdin: tool.stdin.take(),
@@ -128,6 +144,17 @@ impl Game {
         display: GameDisplay,
     ) -> (Self, Client) {
         let mut game = Self::start_with_display(folder, display);
+        let client = game.connect_player().await;
+
+        (game, client)
+    }
+
+    pub async fn start_process_with_display_and_player_and_features(
+        folder: impl AsRef<Path>,
+        display: GameDisplay,
+        features: &str,
+    ) -> (Self, Client) {
+        let mut game = Self::start_process_with_features(folder.as_ref(), display, Some(features));
         let client = game.connect_player().await;
 
         (game, client)

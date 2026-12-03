@@ -2,6 +2,7 @@ using System;
 using GreyHackMessageHook.Game;
 using NetworkMessages;
 using TerminalPoolSystem;
+using TMPro;
 using UI.Dialogs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,8 +24,11 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly TerminalLineTable lines;
         private readonly Action close;
         private CanvasOverlay overlay;
+        private CanvasRegionBar regionBar;
         private CanvasScene scene = CanvasScene.Empty;
         private bool hasScrollLock;
+        private bool isRegionCollapsed;
+        private bool hasCollapsedPresent;
         private bool? maximizeRequest;
 
         public PlayerTerminal(int pid, PlayerClient playerClient, Terminal terminal, Action close)
@@ -87,12 +91,25 @@ namespace GreyHackMessageHook.TerminalExtension
             hasScrollLock = lockScroll;
         }
 
-        public void ShowScene(CanvasScene scene)
+        public void ShowScene(CanvasScene scene, bool isPresent)
         {
             this.scene = scene;
             if (adapter != null && overlay == null && !scene.IsEmpty())
             {
                 overlay = CanvasOverlay.Create(adapter.transform.parent, close);
+                regionBar = new CanvasRegionBar(
+                    adapter.transform.parent,
+                    adapter.GetComponentInChildren<TMP_Text>(),
+                    ToggleRegion
+                );
+            }
+            if (isPresent && isRegionCollapsed && !scene.IsEmpty())
+            {
+                hasCollapsedPresent = true;
+            }
+            if (scene.IsEmpty())
+            {
+                hasCollapsedPresent = false;
             }
             PlaceRegion();
         }
@@ -112,7 +129,11 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return Vector2Int.zero;
             }
-            return Vector2Int.RoundToInt(((RectTransform)adapter.transform).rect.size);
+            var content = (RectTransform)adapter.transform.parent;
+            float height = scene.GetRegionHeight(content.rect.height);
+            return Vector2Int.RoundToInt(
+                new Vector2(content.rect.width, Math.Max(0f, content.rect.height - height))
+            );
         }
 
         public void Resize(int width, int height)
@@ -200,6 +221,8 @@ namespace GreyHackMessageHook.TerminalExtension
             CanvasOverlay removal = overlay;
             overlay = null;
             removal?.Dispose();
+            regionBar?.Dispose();
+            regionBar = null;
         }
 
         private void Print(string text, bool replace)
@@ -224,11 +247,19 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             var text = (RectTransform)adapter.transform;
             float height = scene.GetRegionHeight(((RectTransform)text.parent).rect.height);
+            float inset =
+                scene.IsEmpty() ? 0f
+                : isRegionCollapsed ? CanvasRegionBar.Height
+                : height + CanvasRegionBar.Height;
             Vector2 offsetMin =
-                scene.Dock == DockSide.Bottom ? new Vector2(0f, height) : Vector2.zero;
-            Vector2 offsetMax =
-                scene.Dock == DockSide.Top ? new Vector2(0f, -height) : Vector2.zero;
+                scene.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
+            Vector2 offsetMax = scene.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
             overlay?.Show(scene, height);
+            if (overlay != null)
+            {
+                overlay.gameObject.SetActive(!isRegionCollapsed);
+            }
+            regionBar?.Show(scene, height, isRegionCollapsed, hasCollapsedPresent);
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;
@@ -240,6 +271,16 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 adapter.ScrollTo(adapter.Data.Count - 1, 1f, 1f);
             }
+        }
+
+        private void ToggleRegion()
+        {
+            isRegionCollapsed = !isRegionCollapsed;
+            if (!isRegionCollapsed)
+            {
+                hasCollapsedPresent = false;
+            }
+            PlaceRegion();
         }
 
         /// <summary>

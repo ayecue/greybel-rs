@@ -34,6 +34,8 @@ pub enum CodeError {
     AmbiguousSymbol { name: String, candidates: String },
     #[error("{0} is not a GreyScript file of the project.")]
     UnknownFile(String),
+    #[error("{0} is internal to Greybel's library modules; the public ones are {1}.")]
+    InternalModule(String, String),
     #[error("\"{0}\" is not a valid name.")]
     InvalidName(String),
     #[error("There is no fix {0}; quick_fixes lists them.")]

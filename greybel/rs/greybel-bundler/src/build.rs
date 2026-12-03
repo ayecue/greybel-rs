@@ -105,9 +105,9 @@ impl Build {
             let outputs = transpiler.transpile_graph(graph)?;
 
             for (index, output) in outputs.into_iter().enumerate() {
-                let mut path = mapping
-                    .relative_path(&output.target)
-                    .unwrap_or_else(|| output.target.label());
+                let mut path = mapping.relative_path(&output.target).ok_or_else(|| {
+                    BuildError::NoCommonFolder(root.clone(), output.target.clone())
+                })?;
 
                 if index == 0 {
                     if let Some(name) = &self.options.output_name {
@@ -195,7 +195,7 @@ impl Build {
 
 struct CommonFolder<'a> {
     first: &'a Uri,
-    segments: Vec<&'a str>,
+    segments: Vec<String>,
 }
 
 impl<'a> CommonFolder<'a> {
@@ -219,6 +219,12 @@ impl<'a> CommonFolder<'a> {
             .take_while(|(left, right)| left == right)
             .count();
 
+        // Without a shared drive the output paths would start with a drive letter, and joining such a path onto the
+        // output folder replaces the folder on Windows.
+        if common == 0 && (Self::has_drive(&self.segments) || Self::has_drive(&other)) {
+            return Err(BuildError::NoCommonFolder(self.first.clone(), uri.clone()));
+        }
+
         self.segments.truncate(common);
 
         Ok(())
@@ -237,13 +243,20 @@ impl<'a> CommonFolder<'a> {
             .map_err(|_| BuildError::NoCommonFolder(self.first.clone(), self.first.clone()))
     }
 
-    fn split_folder(uri: &Uri) -> Vec<&str> {
-        let path = uri.path();
+    fn has_drive(segments: &[String]) -> bool {
+        segments.first().is_some_and(
+            |segment| matches!(segment.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic()),
+        )
+    }
+
+    fn split_folder(uri: &Uri) -> Vec<String> {
+        let path = uri.comparable_path();
         let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
 
         folder
             .split('/')
             .filter(|segment| !segment.is_empty())
+            .map(str::to_owned)
             .collect()
     }
 }

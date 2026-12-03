@@ -18,10 +18,7 @@ fn should_find_and_read_greybel_library_modules_in_the_api_reference() {
             .await;
         let (codec, _) = client.call("api_search", json!({ "query": "codec" })).await;
 
-        assert_eq!(
-            matches,
-            "No type or member is named `gfx.columns`; these names contain it:\ngreybel:canvas.columns\n"
-        );
+        assert_eq!(matches, "gfx.columns (greybel:canvas)\n");
         assert!(!is_function_error, "{function}");
         assert!(
             function.starts_with(

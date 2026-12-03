@@ -224,11 +224,19 @@ impl FrameLog {
     }
 
     pub fn format_statistics(&self) -> String {
+        self.format_statistics_with("Frames", "frame")
+    }
+
+    pub fn format_terminal_update_statistics(&self) -> String {
+        self.format_statistics_with("Terminal updates", "terminal update")
+    }
+
+    fn format_statistics_with(&self, title: &str, unit: &str) -> String {
         let Some(last) = self.frames.last() else {
-            return "Frames: none; the program sent no output.".to_owned();
+            return format!("{title}: none; the program sent no output.");
         };
         let mut text = format!(
-            "Frames: {} in {:.2} s",
+            "{title}: {} in {:.2} s",
             self.next_number() - 1,
             last.time.as_secs_f64()
         );
@@ -252,7 +260,7 @@ impl FrameLog {
 
             let _ = write!(
                 text,
-                "; interval median {:.3} s, max {:.3} s before frame {number} at {:.2} s",
+                "; interval median {:.3} s, max {:.3} s before {unit} {number} at {:.2} s",
                 durations[durations.len() / 2].as_secs_f64(),
                 longest.as_secs_f64(),
                 self.frames[number - self.drop_count - 1].time.as_secs_f64()
@@ -265,7 +273,7 @@ impl FrameLog {
 
         let _ = write!(
             text,
-            ".\nOutput per frame: median {} characters, max {}; Grey Hack keeps {} per batch.",
+            ".\nOutput per {unit}: median {} characters, max {}; Grey Hack keeps {} per batch.",
             units[units.len() / 2],
             units[units.len() - 1],
             Self::BATCH_LIMIT

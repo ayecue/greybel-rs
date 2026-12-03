@@ -8,11 +8,16 @@ internal sealed record SessionRecord(
     int Port,
     int TestPort,
     string Log,
-    string? SourceHash
+    string? SourceHash,
+    string? Features
 )
 {
-    public static SessionRecord Create(int pid, GameConnection connection, string sourceHash) =>
-        new(pid, connection.Port, connection.TestPort, connection.Log, sourceHash);
+    public static SessionRecord Create(
+        int pid,
+        GameConnection connection,
+        string sourceHash,
+        string? features
+    ) => new(pid, connection.Port, connection.TestPort, connection.Log, sourceHash, features);
 
     public static SessionRecord? Parse(string json)
     {

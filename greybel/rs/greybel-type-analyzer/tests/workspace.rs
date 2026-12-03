@@ -1,7 +1,8 @@
 use greybel_core::Position;
+use greybel_documents::PathResolution;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_test_support::future::block_on;
-use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
+use greybel_type_analyzer::{Analyzer, CompletionItemKind, DiagnosticKind, Dialect};
 
 use crate::support::features::completion_labels;
 use crate::support::workspace::{
@@ -630,11 +631,17 @@ fn should_complete_include_paths_relative_to_the_document() {
 #[test]
 fn should_complete_absolute_import_paths() {
     let mut workspace = load_project();
+    let mut options = Analyzer::document_options(Dialect::Greybel);
 
+    options.resolution = PathResolution::default().with_folders([uri("/project")]);
+    workspace.set_options(options);
     type_in_tool(&mut workspace, &[INCLUDE_PREFIX]);
-    workspace.set_file(&uri(TOOL), IMPORT_PREFIX);
 
-    let completions = file_completions(&workspace, IMPORT_PREFIX);
+    let source = "#import Log from \"/sh";
+
+    workspace.set_file(&uri(TOOL), source);
+
+    let completions = file_completions(&workspace, source);
 
     for (label, _, new_text) in &completions {
         assert_eq!(new_text, label);
@@ -645,7 +652,30 @@ fn should_complete_absolute_import_paths() {
         .map(|(label, detail, _)| (label, detail))
         .collect();
 
-    assert_eq!(paths, [(LOG.to_owned(), LOG.to_owned())]);
+    assert_eq!(paths, [("/shared/log.src".to_owned(), LOG.to_owned())]);
+}
+
+#[test]
+fn should_complete_absolute_imports_from_a_nested_document() {
+    let mut workspace = load_project();
+    let mut options = Analyzer::document_options(Dialect::Greybel);
+
+    options.resolution = PathResolution::default().with_folders([uri("/project")]);
+    workspace.set_options(options);
+
+    let document = uri("/project/src/editor/tool.src");
+    let source = "#include \"/sh";
+
+    workspace.set_file(&document, source);
+
+    let labels: Vec<String> = Analyzer::new(&workspace)
+        .completions(&document, Position::new(1, 14))
+        .into_iter()
+        .filter(|item| item.kind == CompletionItemKind::File)
+        .map(|item| item.label)
+        .collect();
+
+    assert_eq!(labels, ["/shared/log.src"]);
 }
 
 #[test]
@@ -840,7 +870,7 @@ fn should_report_what_any_entry_running_a_file_finds() {
         messages,
         [
             "Cannot find \"helper\". (when run from /app/other.src)",
-            "Unused parameter \"unused\".",
+            "Unused parameter \"unused\"; name it \"_unused\" if callers need the parameter.",
         ],
         "an error of one entry names it; one found by every entry appears once, as is"
     );

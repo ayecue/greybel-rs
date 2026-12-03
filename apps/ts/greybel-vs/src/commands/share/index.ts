@@ -3,6 +3,7 @@ import vscode, { Uri } from 'vscode';
 
 import { Feature } from '../../feature';
 import type { ProjectReader } from '../../project';
+import { SharePath } from './paths';
 
 const MANIFEST_NAME = 'greybel.json';
 const OPEN_LINK = 'Open link';
@@ -46,40 +47,22 @@ export class ShareCommand extends Feature {
     const project = await this.#projects.read(document);
     const scripts = [document, ...(await this.#projects.getImportedFiles(document))];
     const manifest = project.root === undefined ? undefined : Uri.joinPath(Uri.from(project.root), MANIFEST_NAME);
-    const base = this.#findBase([...scripts, ...(manifest === undefined ? [] : [manifest])], Uri.from(project.folder));
+    const base = SharePath.findBase(
+      [...scripts, ...(manifest === undefined ? [] : [manifest])],
+      Uri.from(project.folder)
+    );
     const files: Record<string, string> = {};
 
     for (const script of scripts) {
-      files[this.#getRelativePath(base, script)] = (await vscode.workspace.openTextDocument(script)).getText();
+      files[SharePath.getRelativePath(base, script)] = (await vscode.workspace.openTextDocument(script)).getText();
     }
 
     if (manifest !== undefined) {
-      files[this.#getRelativePath(base, manifest)] = new TextDecoder().decode(
+      files[SharePath.getRelativePath(base, manifest)] = new TextDecoder().decode(
         await vscode.workspace.fs.readFile(manifest)
       );
     }
 
-    return new Workspace({ entry: this.#getRelativePath(base, document), files });
-  }
-
-  #findBase(uris: readonly Uri[], folder: Uri): Uri {
-    if (uris.every((uri) => uri.path.startsWith(`${folder.path}/`))) return folder;
-
-    const folders = uris.map((uri) => uri.path.split('/').slice(0, -1));
-    const commonSegments = folders.reduce((prefix, segments) => {
-      let length = 0;
-
-      while (length < prefix.length && prefix[length] === segments[length]) length++;
-
-      return prefix.slice(0, length);
-    });
-
-    return uris[0]!.with({ path: commonSegments.join('/') || '/' });
-  }
-
-  #getRelativePath(base: Uri, uri: Uri): string {
-    const prefix = base.path.endsWith('/') ? base.path : `${base.path}/`;
-
-    return uri.path.startsWith(prefix) ? uri.path.slice(prefix.length) : uri.path.replace(/^\/+/, '');
+    return new Workspace({ entry: SharePath.getRelativePath(base, document), files });
   }
 }

@@ -389,6 +389,15 @@
 + tag value client.TerminalLayoutRpc.layout_microseconds
 + field client.TerminalLayoutRpc.character_count
 + tag value client.TerminalLayoutRpc.character_count
++ field client.TerminalLayoutRpc.extension_microseconds
++ tag value client.TerminalLayoutRpc.extension_microseconds
++ tag value client.TerminalLayoutRpc.extension_microseconds
++ field client.TerminalLayoutRpc.command_character_count
++ tag value client.TerminalLayoutRpc.command_character_count
++ tag value client.TerminalLayoutRpc.command_character_count
++ field client.TerminalLayoutRpc.present_count
++ tag value client.TerminalLayoutRpc.present_count
++ tag value client.TerminalLayoutRpc.present_count
 + message client.ContextProfileRpc
 + message settings client.ContextProfileRpc
 + tag value client.ContextProfileRpc

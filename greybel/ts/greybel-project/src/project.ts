@@ -10,6 +10,7 @@ import {
 import {
   AssetSettings as LaunchedAssetSettings,
   Environment,
+  Feature as LaunchedFeature,
   Launch,
   MultilineStringStyle as LaunchedStyle,
   RunUser as LaunchedUser,
@@ -19,6 +20,7 @@ import { URI, Utils } from 'vscode-uri';
 
 import {
   BuildMode,
+  Feature,
   Indentation,
   Manifest,
   MultilineStringStyle,
@@ -44,6 +46,9 @@ const LAUNCHED_STYLES: Readonly<Record<MultilineStringStyle, LaunchedStyle>> = {
 const LAUNCHED_USERS: Readonly<Record<RunUser, LaunchedUser>> = {
   [RunUser.User]: LaunchedUser.User,
   [RunUser.Root]: LaunchedUser.Root
+};
+const LAUNCHED_FEATURES: Readonly<Record<Feature, LaunchedFeature>> = {
+  [Feature.TerminalExtension]: LaunchedFeature.TerminalExtension
 };
 
 export type FileRead = (uri: URI) => Promise<string | undefined>;
@@ -86,6 +91,8 @@ export interface LaunchOptions {
   readonly params?: readonly string[];
   /** The simulated terminal's text area in UI pixels. */
   readonly terminalSize?: TerminalArea.Fields;
+  /** Overrides `run.features`; an empty list runs with a vanilla Grey Hack terminal. */
+  readonly features?: readonly LaunchedFeature[];
 }
 
 export interface BuildOptions {
@@ -319,6 +326,7 @@ export class Project {
       disabledSyntax: this.disabledSyntax,
       multilineStrings: LAUNCHED_STYLES[build.multilineStrings],
       terminalSize: options.terminalSize === undefined ? undefined : new TerminalArea(options.terminalSize),
+      features: [...(options.features ?? run.features.map((feature) => LAUNCHED_FEATURES[feature]))],
       assets: this.#mapAssets((body) => new LaunchedAssetSettings(body))
     });
   }

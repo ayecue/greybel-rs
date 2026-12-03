@@ -2967,7 +2967,10 @@ export namespace Service {
     detached: boolean;
   }
 }
-/** Ends the connections of tasks connected to it; the next request starts it again. */
+/**
+* Ends the connections of tasks connected to it and responds once its program has ended, so the files it used
+* are released; the next request starts it again.
+*/
 export class StopService extends Message<DaemonPeer.Client, StopService.Fields, ValueResponse<TaskInfo, ServiceStopFailure>> {
   static readonly id = 2;
   static readonly since = 0;
@@ -2976,7 +2979,7 @@ export class StopService extends Message<DaemonPeer.Client, StopService.Fields, 
     super(body);
   }
   static override readonly limit = 1048576;
-  static override readonly docs: string = "Ends the connections of tasks connected to it; the next request starts it again.";
+  static override readonly docs: string = "Ends the connections of tasks connected to it and responds once its program has ended, so the files it used\nare released; the next request starts it again.";
   static override readonly tags: ReadonlyArray<Tag> = [];
   static override readonly fields: ReadonlyArray<FieldMetadata> = [{
     name: "key",

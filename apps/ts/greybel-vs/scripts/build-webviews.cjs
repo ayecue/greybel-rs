@@ -16,6 +16,8 @@ esbuild
     target: 'ES2022',
     minify: true,
     sourcemap: false,
+    loader: { '.ttf': 'file' },
+    assetNames: '[name]',
     define: {
       'process.env.GREYBEL_DOCUMENTATION_URL': JSON.stringify(GREYBEL_DOCUMENTATION_URL)
     }

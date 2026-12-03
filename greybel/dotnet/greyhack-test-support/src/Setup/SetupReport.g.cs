@@ -346,10 +346,10 @@ public sealed class GameStatus
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameStatus",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Folder), new global::Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Executable), new global::Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Bepinex), new global::Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Plugins), new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Hook), new global::Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).HookVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Port), new global::Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).LaunchOption), new global::Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).DuplicateSteamApi), new global::Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Readiness) },
-        values => new GameStatus((string)values[0]!, (string)values[1]!, (BepInExInstallation?)values[2], (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (string?)values[4], (string?)values[5], (ushort?)values[6], (string?)values[7], (string?)values[8], (Readiness)values[9]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Folder), new global::Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Executable), new global::Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Bepinex), new global::Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Plugins), new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Hook), new global::Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).HookVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Port), new global::Typedef.Core.Tags.FieldType("features", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Features), new global::Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).LaunchOption), new global::Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).DuplicateSteamApi), new global::Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Readiness) },
+        values => new GameStatus((string)values[0]!, (string)values[1]!, (BepInExInstallation?)values[2], (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (string?)values[4], (string?)values[5], (ushort?)values[6], (string)values[7]!, (string?)values[8], (string?)values[9], (Readiness)values[10]!));
 
-    public GameStatus(string folder, string executable, BepInExInstallation? bepinex, global::System.Collections.Generic.IReadOnlyList<string> plugins, string? hook, string? hookVersion, ushort? port, string? launchOption, string? duplicateSteamApi, Readiness readiness)
+    public GameStatus(string folder, string executable, BepInExInstallation? bepinex, global::System.Collections.Generic.IReadOnlyList<string> plugins, string? hook, string? hookVersion, ushort? port, string features, string? launchOption, string? duplicateSteamApi, Readiness readiness)
     {
         Folder = folder;
         Executable = executable;
@@ -358,6 +358,7 @@ public sealed class GameStatus
         Hook = hook;
         HookVersion = hookVersion;
         Port = port;
+        Features = features;
         LaunchOption = launchOption;
         DuplicateSteamApi = duplicateSteamApi;
         Readiness = readiness;
@@ -384,6 +385,11 @@ public sealed class GameStatus
     public ushort? Port { get; }
 
     /// <summary>
+    /// Comma-separated Greybel features enabled in the message hook.
+    /// </summary>
+    public string Features { get; }
+
+    /// <summary>
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
     /// </summary>
     public string? LaunchOption { get; }
@@ -402,6 +408,7 @@ public sealed class GameStatus
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonHookCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonHookVersionCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<ushort?> JsonPortCodec = global::Typecast.Json.Values.JsonValue.CreateNullableValue(global::Typecast.Json.Values.JsonValue.U16);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonLaunchOptionCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonDuplicateSteamApiCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<Readiness> JsonReadinessCodec = new global::Typecast.Json.Values.JsonCodec<Readiness>((output, item) => item.WriteJson(output), Readiness.ReadJson);
@@ -423,6 +430,8 @@ public sealed class GameStatus
         JsonHookVersionCodec.Write(writer, this.HookVersion);
         writer.WriteKey("port");
         JsonPortCodec.Write(writer, this.Port);
+        writer.WriteKey("features");
+        JsonFeaturesCodec.Write(writer, this.Features);
         writer.WriteKey("launchOption");
         JsonLaunchOptionCodec.Write(writer, this.LaunchOption);
         writer.WriteKey("duplicateSteamApi");
@@ -449,6 +458,8 @@ public sealed class GameStatus
         var hasfieldHookVersion = false;
         ushort? fieldPort = default!;
         var hasfieldPort = false;
+        string fieldFeatures = default!;
+        var hasfieldFeatures = false;
         string? fieldLaunchOption = default!;
         var hasfieldLaunchOption = false;
         string? fieldDuplicateSteamApi = default!;
@@ -501,6 +512,12 @@ public sealed class GameStatus
                     hasfieldPort = true;
                     break;
                 }
+                case "features":
+                {
+                    fieldFeatures = JsonFeaturesCodec.Read(reader);
+                    hasfieldFeatures = true;
+                    break;
+                }
                 case "launchOption":
                 {
                     fieldLaunchOption = JsonLaunchOptionCodec.Read(reader);
@@ -542,7 +559,7 @@ public sealed class GameStatus
         {
             throw reader.FailMissingField(scope.Offset, "readiness");
         }
-        return new GameStatus(fieldFolder, fieldExecutable, hasfieldBepinex ? fieldBepinex : null, hasfieldPlugins ? fieldPlugins : global::System.Array.Empty<string>(), hasfieldHook ? fieldHook : null, hasfieldHookVersion ? fieldHookVersion : null, hasfieldPort ? fieldPort : null, hasfieldLaunchOption ? fieldLaunchOption : null, hasfieldDuplicateSteamApi ? fieldDuplicateSteamApi : null, fieldReadiness);
+        return new GameStatus(fieldFolder, fieldExecutable, hasfieldBepinex ? fieldBepinex : null, hasfieldPlugins ? fieldPlugins : global::System.Array.Empty<string>(), hasfieldHook ? fieldHook : null, hasfieldHookVersion ? fieldHookVersion : null, hasfieldPort ? fieldPort : null, hasfieldFeatures ? fieldFeatures : "terminal-extension", hasfieldLaunchOption ? fieldLaunchOption : null, hasfieldDuplicateSteamApi ? fieldDuplicateSteamApi : null, fieldReadiness);
     }
 }
 

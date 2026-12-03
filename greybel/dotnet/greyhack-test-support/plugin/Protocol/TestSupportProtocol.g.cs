@@ -9627,13 +9627,57 @@ public sealed class PressPlayerTerminalKeyRpc : global::Duplex.Message
 }
 
 /// <summary>
+/// Toggles the player window's canvas region; replies `Reply.Applied`.
+/// </summary>
+public sealed class TogglePlayerTerminalCanvasRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "TogglePlayerTerminalCanvasRpc",
+        id: 74,
+        since: 1,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        read: reader => Read(reader),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalCanvasRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalCanvasRpc)instance).Pid) },
+        create: values => new TogglePlayerTerminalCanvasRpc((uint)values[0]!, (int)values[1]!));
+
+    public TogglePlayerTerminalCanvasRpc(uint request, int pid)
+    {
+        Request = request;
+        Pid = pid;
+    }
+
+    public uint Request { get; }
+
+    public int Pid { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+    {
+        writer.WriteU32(this.Request);
+        writer.WriteI32(this.Pid);
+    }
+
+    public static TogglePlayerTerminalCanvasRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldRequest = reader.ReadU32();
+        int fieldPid = reader.ReadI32();
+        return new TogglePlayerTerminalCanvasRpc(fieldRequest, fieldPid);
+    }
+}
+
+/// <summary>
 /// Closes the window as its close button does; replies `Reply.Applied`.
 /// </summary>
 public sealed class ClosePlayerTerminalRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ClosePlayerTerminalRpc",
-        id: 74,
+        id: 75,
         since: 1,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -9722,8 +9766,8 @@ public static class TestSupport
         channelId: 3416832380u,
         version: new global::Duplex.VersionNumber(1, 1),
         core: new global::Duplex.VersionNumber(1, 0),
-        versions: new[] { new global::Duplex.VersionInfo(1491749797u, null, false), new global::Duplex.VersionInfo(654230588u, null, false) },
-        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, ClosePlayerTerminalRpc.MessageType } },
+        versions: new[] { new global::Duplex.VersionInfo(1491749797u, null, false), new global::Duplex.VersionInfo(4087284026u, null, false) },
+        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalCanvasRpc.MessageType, ClosePlayerTerminalRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
@@ -9879,6 +9923,8 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
 
     public virtual void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) { }
 
+    public virtual void HandleTogglePlayerTerminalCanvasRpc(TogglePlayerTerminalCanvasRpc message) { }
+
     public virtual void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) { }
 
     public override void Notify(global::Duplex.Message message)
@@ -9959,6 +10005,7 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
             case RunInPlayerTerminalRpc notification: HandleRunInPlayerTerminalRpc(notification); return;
             case CapturePlayerTerminalRpc notification: HandleCapturePlayerTerminalRpc(notification); return;
             case PressPlayerTerminalKeyRpc notification: HandlePressPlayerTerminalKeyRpc(notification); return;
+            case TogglePlayerTerminalCanvasRpc notification: HandleTogglePlayerTerminalCanvasRpc(notification); return;
             case ClosePlayerTerminalRpc notification: HandleClosePlayerTerminalRpc(notification); return;
         }
     }

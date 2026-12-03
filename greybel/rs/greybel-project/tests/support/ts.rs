@@ -36,6 +36,7 @@ impl ProjectCase {
         let mut cases = Self::create_valid_cases();
 
         cases.extend(Self::create_invalid_cases());
+        cases.extend(Self::create_path_cases());
 
         cases
     }
@@ -101,6 +102,29 @@ impl ProjectCase {
                     (".env", "# comment\nA=file\nB=file\n\nC\nD=\n E = spaced\n"),
                     ("run.env", "R=run\r\n"),
                 ],
+                None,
+            ),
+        ]
+    }
+
+    fn create_path_cases() -> Vec<Self> {
+        vec![
+            Self::new(
+                "entry with a backslash",
+                &[("greybel.json", r#"{ "entries": ["src\\main.src"] }"#)],
+                None,
+            ),
+            Self::new(
+                "output on a drive",
+                &[("greybel.json", r#"{ "build": { "output": "D:/out" } }"#)],
+                None,
+            ),
+            Self::new(
+                "profile asset pattern with a backslash",
+                &[(
+                    "greybel.json",
+                    r#"{ "profiles": { "a": { "build": { "assets": { "files": ["maps\\*.txt"] } } } } }"#,
+                )],
                 None,
             ),
         ]

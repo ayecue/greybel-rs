@@ -11,6 +11,7 @@ export async function run(): Promise<void> {
   await import('../project.test');
   await import('../terminal.test');
   await import('../terminal-extension.test');
+  await import('../run-features.test');
   await import('../world.test');
   await new Promise<void>((resolve, reject) => {
     mocha.run((failures) => (failures > 0 ? reject(new Error(`${failures} tests failed`)) : resolve()));

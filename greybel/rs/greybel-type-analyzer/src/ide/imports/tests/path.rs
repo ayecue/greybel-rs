@@ -56,6 +56,17 @@ fn should_relate_paths() {
 }
 
 #[test]
+fn should_relate_drive_letters_without_case() {
+    let from = Uri::parse("file:///C:/p/a.src").expect("a URI");
+    let to = Uri::parse("file:///c%3A/p/lib.src").expect("a URI");
+
+    assert_eq!(
+        RelativePath::resolve(&from, &to).as_deref(),
+        Some("lib.src")
+    );
+}
+
+#[test]
 fn should_relate_only_uris_of_one_root() {
     let main = Uri::memory("/app/main.src");
 

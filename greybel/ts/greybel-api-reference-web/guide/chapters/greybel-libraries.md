@@ -18,7 +18,7 @@ The simulator and message hook execute the full command set. A command that fail
 
 ## Availability
 
-[greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returns 1 when the terminal has the extension and 0 otherwise. The first call prints an invisible request and waits up to [greybel.TIMEOUT](#GREYBELUTIL_TIMEOUT) seconds (2) for the response, so without the extension it costs that time and one empty line; in Grey Hack the response usually takes about 0.25 s but has taken over 0.6 s, so set a lower `greybel.TIMEOUT` before the first call only if a slower start without the extension matters more than a wrong result; later calls return the stored result. Select the renderer once at start:
+[greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE) returns 1 when the terminal has the extension and 0 otherwise. The first call prints an invisible request and waits up to its `timeout` argument, 2 seconds by default, for the response, so without the extension it costs that time and one empty line; in Grey Hack the response usually takes about 0.25 s but has taken over 0.6 s, so pass a lower timeout, such as `greybel.is_available(1)`, only if a slower start without the extension matters more than a wrong result; later calls return the stored result. Select the renderer once at start:
 
 ```
 #import greybel from "greybel:util"
@@ -43,13 +43,15 @@ Keys pressed while a request waits are stored. [greybel.poll_input](#GREYBEL:UTI
 ## greybel:util
 
 - [greybel.is_available](#GREYBEL:UTIL_IS_AVAILABLE)`(): number`: 1 with the terminal extension, else 0.
-- [greybel.poll_input](#GREYBEL:UTIL_POLL_INPUT)`(): string`: `poll_input` with the stored keys first and without responses.
-- [greybel.flush](#GREYBEL:UTIL_FLUSH)`()`: prints the queued commands as one line, or as several with a short `wait` between them when they pass `greybel.UPDATE_LIMIT` characters.
-- [greybel.version](#GREYBELUTIL_VERSION): the terminal's extension version after `greybel.is_available`, 0 without the extension.
+- [greybel.patch](#GREYBEL:UTIL_PATCH)`()`: replaces `print`, `poll_input`, `user_input`, `clear_screen` and `wait` and starts key capture, described under Key capture below.
+- [greybel.poll_input](#GREYBEL:UTIL_POLL_INPUT)`(): string`: `poll_input` with the stored keys first and without responses; after `greybel.patch` it is `poll_input`.
+- [greybel.flush](#GREYBEL:UTIL_FLUSH)`()`: prints the queued commands as one line, or as several with a short `wait` between them when they pass 140,000 characters.
+- [greybel.version](#GREYBEL:UTIL_VERSION)`(): number|null`: the terminal's extension version after `greybel.is_available`, 0 without the extension.
 
 `greybel:terminal` and `greybel:canvas` queue their commands through `greybel:util`; programs use their functions rather than building commands.
 ## greybel:terminal
 
+- [term.state](#GREYBEL:TERMINAL_STATE)`(): TerminalState|null`: after `greybel.patch`, the terminal's sizes, dock side, canvas memory, failed commands and truncated output from its newest snapshot, without a request; null before.
 - [term.size](#GREYBEL:TERMINAL_SIZE)`(): TerminalSize|null`: the entire usable window's `width` and `height` in pixels, a [TerminalSize](#TERMINALSIZE).
 - [term.text_size](#GREYBEL:TERMINAL_TEXT_SIZE)`(): TerminalSize|null`: the text area remaining after the docked region.
 - [term.resize](#GREYBEL:TERMINAL_RESIZE)`(width, height)`: resizes the window so its text area has that size, limited to the screen.
@@ -62,6 +64,28 @@ Keys pressed while a request waits are stored. [greybel.poll_input](#GREYBEL:UTI
 - [term.scroll_lock](#GREYBEL:TERMINAL_SCROLL_LOCK)`(is_locked)`: 1 locks the scroll position, 0 follows new output.
 
 Lines are counted as printed: Grey Hack shows a printed line longer than 256 visible characters or 2,048 tag characters as several terminal lines, but `term.remove_lines` and `term.replace_line` still count it as one.
+
+## Key capture
+
+Without key capture, a response and the player's keys share Grey Hack's one input value, which `poll_input` reads at most every 0.25 s: a key pressed before the program reads a response overwrites it, so the request returns null after its timeout, and only the latest key since the previous read reaches the program.
+
+After [greybel.patch](#GREYBEL:UTIL_PATCH) the terminal sends the program's keys in snapshots instead. A snapshot carries every key press the program has not acknowledged, the keys still pressed, the window and text sizes, the dock side, canvas memory, failed commands and whether Grey Hack truncated an update. The library acknowledges each snapshot it reads with its next command batch, so a snapshot that replaces an unread one still carries its presses. `poll_input` then returns every press in order, then a key that is still pressed, as Grey Hack does; `term.state`, `term.size` and `term.text_size` read the newest snapshot without a request, and after `term.resize`, `term.maximize`, `term.restore` or `term.dock` they wait for the snapshot that reports the new layout. The terminal writes a snapshot only after the program asked for one, so it never reaches a `user_input`; `user_input` pauses key capture while it waits for the line.
+
+`greybel.patch` replaces the built-ins in `globals`, so code in every file calls the library's versions: `print` and `clear_screen` print the queued commands first, so text and drawing keep their order, and `print` counts toward the 160,000 characters of a terminal update. Code that read a built-in with `@` before the patch, such as `f = @print`, retains the built-in. A snapshot is at most about 0.5 s old, as Grey Hack sends a program's output every 0.2 s and `poll_input` reads input every 0.25 s.
+
+```greyscript
+#import greybel from "greybel:util"
+#import term from "greybel:terminal"
+
+if greybel.is_available then greybel.patch
+while true
+	key = poll_input
+	if key == "Escape" then break
+	state = term.state
+	if state != null and state.failure_count > 0 then print(state.failures[-1].message)
+	wait(0.05)
+end while
+```
 
 ## greybel:canvas
 
@@ -87,7 +111,7 @@ Uploading textures once and drawing walls with `gfx.columns` moves the per-pixel
 
 Canvas buffers and images of one terminal share 16,777,216 bytes: an image uses 4 bytes per pixel and a canvas 8, for its hidden and its shown buffer. A command that would pass the budget fails with `terminal extension: canvas and image buffers would use more than 16777216 bytes`; `gfx.destroy` frees a canvas, and uploading an image again under the same `id` replaces it. The simulator and the message hook enforce the same budget, and Greybel MCP's `performance` reports the use at the end of a run.
 
-Command lines are printed lines, so they count toward Grey Hack's 160,000 characters per terminal update, described in the GreyScript chapter's `Terminal output` section. An update over that drops its oldest lines, command lines included, and a command line cut at its start shows as text. `greybel:canvas` splits the commands it queues so each update stays below `greybel.UPDATE_LIMIT` (140,000 characters), waiting between the parts, but the program's own prints in the same update count too: `wait` between large prints and drawing. One command is never split across lines, so an image of more pixels than the limit (about 140,000) has to be uploaded as several images. Greybel MCP's `performance` warns about updates over the limit that contained command lines.
+Command lines are printed lines, so they count toward Grey Hack's 160,000 characters per terminal update, described in the GreyScript chapter's `Terminal output` section. An update over that drops its oldest lines, command lines included, and a command line cut at its start shows as text. `greybel:canvas` splits the commands it queues so each update stays below 140,000 characters, waiting between the parts, but the program's own prints in the same update count too: `wait` between large prints and drawing. One command is never split across lines, so an image of more pixels than the limit (about 140,000) has to be uploaded as several images. Greybel MCP's `performance` warns about updates over the limit that contained command lines.
 
 ## greybel:admin
 

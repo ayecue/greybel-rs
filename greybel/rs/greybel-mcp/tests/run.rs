@@ -5,6 +5,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
+use greybel_terminal_extension::{Command, CommandLine};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
@@ -48,6 +49,66 @@ fn should_run_a_program_with_its_params_and_input() {
             text,
             "The program completed.\n\nTerminal:\nName: Ada\nhi Ada p1\n"
         );
+    });
+}
+
+#[test]
+fn should_run_with_the_terminal_extension_by_default() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .call_for_result(
+                "run",
+                json!({
+                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_ne!(result["isError"], true, "{text}");
+        assert!(text.contains("available 1"), "{text}");
+    });
+}
+
+#[test]
+fn should_run_without_the_terminal_extension() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .call_for_result(
+                "run",
+                json!({
+                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+                    "features": [],
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_ne!(result["isError"], true, "{text}");
+        assert!(text.contains("available 0"), "{text}");
+    });
+}
+
+#[test]
+fn should_print_command_lines_as_text_without_the_terminal_extension() {
+    let command_line = CommandLine::write_commands(&[Command::ScrollLock { is_locked: true }]);
+    let literal = command_line
+        .replace('"', "\"\"")
+        .replace('\u{1b}', "\" + char(27) + \"")
+        .replace('\u{7}', "\" + char(7) + \"");
+    let code = format!("print(\"{literal}\")");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .call_for_result("run", json!({ "code": code, "features": [] }))
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_ne!(result["isError"], true, "{text}");
+        assert!(text.contains("]gb;"), "{text}");
     });
 }
 
@@ -410,6 +471,58 @@ fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() 
         assert_eq!(pixel(100, 20), [255, 0, 0, 255]);
         assert_eq!(pixel(119, 29), [255, 0, 0, 255]);
         assert_ne!(pixel(120, 30), [255, 0, 0, 255]);
+    });
+}
+
+#[test]
+fn should_capture_every_key_press_and_report_the_terminal_state_after_patching() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import greybel from \"greybel:util\"",
+            "#import gfx from \"greybel:canvas\"",
+            "#import term from \"greybel:terminal\"",
+            "greybel.patch",
+            "gfx.palette([\"ff0000\"])",
+            "gfx.canvas(1, 0, 0, 4, 4, 4)",
+            "gfx.blit(1, 99, 0, 0, 4, 4, 0, 0, 4, 4)",
+            "gfx.present(1)",
+            "term.resize(500, 300)",
+            "state = term.state",
+            "print(\"state \" + state.width + \"x\" + state.height + \" text \" + state.text_height + \" failure \" + state.failures[0].kind)",
+            "keys = []",
+            "start = time",
+            "while time - start < 1.5",
+            "\tkey = poll_input",
+            "\tif key != \"\" then keys.push(key)",
+            "\twait(0.05)",
+            "end while",
+            "print(\"keys \" + keys.join(\",\"))",
+            "print(\"name \" + user_input(\"name? \"))",
+        ]
+        .join("\n");
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "terminal": "full",
+                    "input": ["neo"],
+                    "keys": [
+                        { "at_seconds": 0.3, "key": "a" },
+                        { "at_seconds": 0.35, "key": "b" },
+                        { "at_seconds": 0.9, "key": "c" },
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("state 500x300 text 284 failure blit\nkeys a,b,c\nname? neo\nname neo"),
+            "{text}"
+        );
     });
 }
 

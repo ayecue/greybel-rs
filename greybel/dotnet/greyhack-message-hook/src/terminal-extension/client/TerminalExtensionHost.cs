@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using BepInEx;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
@@ -20,32 +21,59 @@ namespace GreyHackMessageHook.TerminalExtension
     /// </summary>
     public static class TerminalExtensionHost
     {
-        private const float SizeRequestTimeout = 2f;
+        private const float LayoutTimeout = 2f;
+        private const int OutputTruncationLength = 160000;
 
         private static readonly ConcurrentDictionary<int, TerminalSession> Sessions =
             new ConcurrentDictionary<int, TerminalSession>();
+        private static readonly TerminalFeatureMap FeatureMap = new TerminalFeatureMap(() =>
+            Plugin.IsFeatureEnabled(FeatureList.TerminalExtension)
+        );
 
         /// <summary>True when the extension shows the print instead of the game; called on the network reader thread.</summary>
         public static bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             int pid = print.WindowPid;
-            TerminalPrint terminalPrint = TerminalPrint.Read(print);
-            if (!Sessions.TryGetValue(pid, out TerminalSession session))
+            if (!FeatureMap.IsEnabled(pid))
             {
-                if (
-                    !TerminalOutput.HasCommandLine(terminalPrint.Text)
-                    || !terminalPrint.GetOutput().HasCommandLines
-                )
-                {
-                    return false;
-                }
+                return false;
+            }
+            ContextTerminal context = ContextRegistry.GetContextByPid(pid)?.Terminal;
+            bool measure = context != null && context.HasCapture();
+            TerminalPrint terminalPrint = TerminalPrint.Read(print);
+            long decodeStart = measure ? Stopwatch.GetTimestamp() : 0;
+            bool hasSession = Sessions.TryGetValue(pid, out TerminalSession session);
+            if (!hasSession && !TerminalOutput.HasCommandLine(terminalPrint.Text))
+            {
+                return false;
+            }
+
+            TerminalOutput output = terminalPrint.GetOutput(measure);
+            if (!hasSession && !output.HasCommandLines)
+            {
+                return false;
+            }
+            if (!hasSession)
+            {
                 session = Sessions.GetOrAdd(pid, _ => CreateSession(pid, playerClient));
             }
 
-            TerminalOutput output = terminalPrint.GetOutput();
+            long decodeMicroseconds = measure
+                ? (Stopwatch.GetTimestamp() - decodeStart) * 1000000L / Stopwatch.Frequency
+                : 0;
             bool replace = print.ReplaceText;
             ThreadingHelper.Instance.StartSyncInvoke(() =>
-                session.EnqueueShow(Show(session, output, replace, pid))
+                session.EnqueueShow(
+                    Show(
+                        session,
+                        output,
+                        replace,
+                        pid,
+                        measure,
+                        decodeMicroseconds,
+                        terminalPrint.Text.Length >= OutputTruncationLength
+                    )
+                )
             );
             return true;
         }
@@ -53,6 +81,28 @@ namespace GreyHackMessageHook.TerminalExtension
         public static bool HasSession(int pid)
         {
             return Sessions.ContainsKey(pid);
+        }
+
+        public static bool IsKeyCaptureActive(int pid)
+        {
+            return Sessions.TryGetValue(pid, out TerminalSession session)
+                && session.IsKeyCaptureActive();
+        }
+
+        public static bool CaptureKey(int pid, string key)
+        {
+            if (!Sessions.TryGetValue(pid, out TerminalSession session) || !session.CaptureKey(key))
+            {
+                return false;
+            }
+
+            TryRespondToSnapshotRequest(pid, session);
+            return true;
+        }
+
+        public static void EnqueueKeyCapture(int pid, string key)
+        {
+            ThreadingHelper.Instance.StartSyncInvoke(() => CaptureKey(pid, key));
         }
 
         public static void ProcessClear(int pid)
@@ -72,6 +122,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public static void Remove(int pid)
         {
+            FeatureMap.Remove(pid);
             if (Sessions.TryRemove(pid, out TerminalSession session))
             {
                 session.Dispose();
@@ -80,6 +131,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public static void Clear()
         {
+            FeatureMap.Clear();
             foreach (int pid in Sessions.Keys)
             {
                 Remove(pid);
@@ -111,9 +163,20 @@ namespace GreyHackMessageHook.TerminalExtension
             TerminalSession session,
             TerminalOutput output,
             bool replace,
-            int pid
+            int pid,
+            bool measure,
+            long decodeMicroseconds,
+            bool isOutputTruncated
         )
         {
+            session.StartBatch(HasLayoutChange(output));
+            if (isOutputTruncated)
+            {
+                session.RecordTruncation();
+                TryRespondToSnapshotRequest(pid, session);
+            }
+
+            long extensionMicroseconds = decodeMicroseconds;
             if (replace && output.Segments[0].Command != null)
             {
                 session.AddText("", true);
@@ -129,25 +192,81 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 if (segment.Command is Command.Size || segment.Command is Command.TextSize)
                 {
-                    float deadline = Time.realtimeSinceStartup + SizeRequestTimeout;
+                    float deadline = Time.realtimeSinceStartup + LayoutTimeout;
                     while (session.IsMaximizationPending() && Time.realtimeSinceStartup < deadline)
                     {
                         yield return null;
                     }
                     Canvas.ForceUpdateCanvases();
                 }
+                long commandStart = measure ? Stopwatch.GetTimestamp() : 0;
                 try
                 {
                     Execute(session, segment.Command, pid);
                 }
                 catch (TerminalCommandException error)
                 {
-                    session.AddText(
-                        CommandLine.DescribeFailure(segment.Index, segment.Command, error),
-                        false
+                    string message = CommandLine.DescribeFailure(
+                        segment.Index,
+                        segment.Command,
+                        error
                     );
+                    session.RecordFailure(segment.Command, message);
+                    session.AddText(message, false);
+                    TryRespondToSnapshotRequest(pid, session);
+                }
+                if (
+                    segment.Command is Command.Resize
+                    || segment.Command is Command.Maximize
+                    || segment.Command is Command.Restore
+                    || segment.Command is Command.Dock
+                )
+                {
+                    TryRespondToSnapshotRequest(pid, session);
+                }
+                if (measure)
+                {
+                    extensionMicroseconds +=
+                        (Stopwatch.GetTimestamp() - commandStart) * 1000000L / Stopwatch.Frequency;
                 }
             }
+            if (session.HasSnapshotRequest())
+            {
+                float deadline = Time.realtimeSinceStartup + LayoutTimeout;
+                while (session.IsMaximizationPending() && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+            }
+            session.FinishBatch();
+            TryRespondToSnapshotRequest(pid, session);
+            if (measure)
+            {
+                ContextRegistry
+                    .GetContextByPid(pid)
+                    ?.Terminal.PublishExtensionTime(
+                        extensionMicroseconds,
+                        output.CommandCharacterCount,
+                        output.PresentCount
+                    );
+            }
+        }
+
+        private static bool HasLayoutChange(TerminalOutput output)
+        {
+            foreach (TerminalSegment segment in output.Segments)
+            {
+                if (
+                    segment.Command is Command.Resize
+                    || segment.Command is Command.Maximize
+                    || segment.Command is Command.Restore
+                    || segment.Command is Command.Dock
+                )
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static void Execute(TerminalSession session, Command command, int pid)
@@ -155,13 +274,13 @@ namespace GreyHackMessageHook.TerminalExtension
             switch (command)
             {
                 case Command.Hello hello:
-                    Respond(pid, new Response.Version(hello.Request, CommandLine.Version));
+                    Respond(session, pid, new Response.Version(hello.Request, CommandLine.Version));
                     break;
                 case Command.Size size:
-                    Respond(pid, CreateSize(size.Request, session.GetSize()));
+                    Respond(session, pid, CreateSize(size.Request, session.GetSize()));
                     break;
                 case Command.TextSize textSize:
-                    Respond(pid, CreateSize(textSize.Request, session.GetTextSize()));
+                    Respond(session, pid, CreateSize(textSize.Request, session.GetTextSize()));
                     break;
                 default:
                     session.Execute(command);
@@ -174,11 +293,22 @@ namespace GreyHackMessageHook.TerminalExtension
             return new Response.Size(request, (uint)Math.Max(0, size.x), (uint)Math.Max(0, size.y));
         }
 
-        /// <summary>Sends the response as input text, then an empty input as a released key does.</summary>
-        private static void Respond(int pid, Response response)
+        private static void TryRespondToSnapshotRequest(int pid, TerminalSession session)
+        {
+            Response.Snapshot snapshot = session.CreateSnapshot();
+            if (snapshot != null)
+            {
+                SendInput(pid, CommandLine.WriteResponse(snapshot));
+            }
+        }
+
+        private static void Respond(TerminalSession session, int pid, Response response)
         {
             SendInput(pid, CommandLine.WriteResponse(response));
-            SendInput(pid, "");
+            if (!session.IsKeyCaptureActive())
+            {
+                SendInput(pid, "");
+            }
         }
 
         private static void SendInput(int pid, string text)

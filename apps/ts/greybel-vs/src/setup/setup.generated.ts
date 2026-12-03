@@ -325,6 +325,13 @@ export class GameStatus {
       tags: []
     },
     {
+      name: "features",
+      property: "features",
+      type: { kind: "string" },
+      docs: "Comma-separated Greybel features enabled in the message hook.",
+      tags: []
+    },
+    {
       name: "launch_option",
       property: "launchOption",
       type: {
@@ -363,6 +370,7 @@ export class GameStatus {
       hook: body.hook === undefined ? null : body.hook,
       hookVersion: body.hookVersion === undefined ? null : body.hookVersion,
       port: body.port === undefined ? null : body.port,
+      features: body.features ?? "terminal-extension",
       launchOption: body.launchOption === undefined ? null : body.launchOption,
       duplicateSteamApi: body.duplicateSteamApi === undefined ? null : body.duplicateSteamApi
     };
@@ -389,6 +397,10 @@ export class GameStatus {
   }
   get port(): number | null {
     return this[BODY].port;
+  }
+  /** Comma-separated Greybel features enabled in the message hook. */
+  get features(): string {
+    return this[BODY].features;
   }
   /** The Steam launch option macOS and Linux need to start the game with BepInEx. */
   get launchOption(): string | null {
@@ -433,6 +445,10 @@ export class GameStatus {
       codec: JsonValue.createNullable(JsonValue.u16)
     },
     {
+      property: "features",
+      codec: JsonValue.string
+    },
+    {
       property: "launchOption",
       codec: JsonValue.createNullable(JsonValue.string)
     },
@@ -463,6 +479,7 @@ export namespace GameStatus {
     hook: string | null;
     hookVersion: string | null;
     port: number | null;
+    features: string;
     launchOption: string | null;
     duplicateSteamApi: string | null;
     readiness: Readiness;
@@ -475,6 +492,7 @@ export namespace GameStatus {
     hook?: string | null;
     hookVersion?: string | null;
     port?: number | null;
+    features?: string;
     launchOption?: string | null;
     duplicateSteamApi?: string | null;
     readiness: Readiness;

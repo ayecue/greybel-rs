@@ -1,0 +1,277 @@
+// The command channel of Greybel's terminal extension that greybel:util, greybel:canvas and greybel:terminal share:
+// the command queue, printing within Grey Hack's terminal update limit, requests and key capture.
+#import codec from "greybel:termbase/terminal-extension"
+
+const { decode_response, encode_hello, encode_key_capture, encode_state, MINOR } = codec
+const { uint } = codec
+
+const PREFIX = char(27) + "]gb;"
+const SUFFIX = char(7)
+// Printed before requests so a terminal without the extension shows an empty line.
+const PROBE = "<alpha=#00>"
+const VERSION = 1
+// Characters of command lines printed per terminal update, below Grey Hack's 160,000 so the program's own text
+// fits beside them.
+const UPDATE_LIMIT = 140000
+const FAILURE_LIMIT = 16
+
+// The built-in functions, read before greybel.patch replaces them.
+const native_print = @print
+const native_poll_input = @poll_input
+const native_user_input = @user_input
+const native_clear_screen = @clear_screen
+const native_wait = @wait
+
+type ExtensionState
+	// The terminal's extension version: null before is_available, 0 without the extension.
+	version: number|null
+	request_count: number
+	// Key presses not returned by poll_input yet.
+	keys: list<string>
+	// Encoded commands waiting for flush.
+	queue: list<string>
+	queue_length: number
+	// Characters printed since the library last waited, which Grey Hack may still send in one update with the next
+	// line.
+	update_length: number
+	print_time: number
+	// 1 after greybel.patch.
+	is_patched: number
+	// The newest snapshot of the terminal, as decode_response returns it.
+	snapshot: map|null
+	snapshot_number: number
+	// The `request` of State commands; a window command increments it so the next snapshot reports its result.
+	snapshot_request: number
+	// The snapshot number the latest State command acknowledged, -1 to send one.
+	acknowledgement: number
+	press_count: number
+	failure_count: number
+	// The newest failed commands, as maps with `kind` and `message`.
+	failures: list<map<string, string>>
+end type
+
+export let state: ExtensionState = {
+	"version": null,
+	"request_count": 0,
+	"keys": [],
+	"queue": [],
+	"queue_length": 0,
+	"update_length": 0,
+	"print_time": 0,
+	"is_patched": 0,
+	"snapshot": null,
+	"snapshot_number": 0,
+	"snapshot_request": 0,
+	"acknowledgement": -1,
+	"press_count": 0,
+	"failure_count": 0,
+	"failures": [],
+}
+
+export queue_command = function(command: string): null
+	state.queue.push(command)
+	state.queue_length += command.len
+end function
+
+export create_line = (commands: list<string>) => PREFIX + uint(MINOR) + uint(commands.len) + commands.join("") + SUFFIX
+
+// Grey Hack sends a program's prints at most every 0.2 s or at a wait, together, and drops the oldest characters
+// past 160,000; a line that would pass UPDATE_LIMIT with the lines printed before it therefore waits first, so
+// earlier commands such as image uploads aren't lost.
+export print_line = function(line: string, replace_text: number = 0): null
+	if time - state.print_time >= 0.2 then state.update_length = 0
+	if state.update_length > 0 and state.update_length + line.len > UPDATE_LIMIT then
+		native_wait(0.01)
+		state.update_length = 0
+	end if
+	native_print(line, replace_text)
+	state.update_length += line.len
+	state.print_time = time
+end function
+
+// A command is never split, so one larger than UPDATE_LIMIT is a line of its own.
+export flush = function(): null
+	commands = state.queue
+	if commands.len == 0 then return
+	length = state.queue_length
+	state.queue = []
+	state.queue_length = 0
+	if length <= UPDATE_LIMIT then
+		print_line(create_line(commands))
+		return
+	end if
+	part = []
+	length = 0
+	for command in commands
+		if length + command.len > UPDATE_LIMIT and part.len > 0 then
+			print_line(create_line(part))
+			part = []
+			length = 0
+		end if
+		part.push(command)
+		length += command.len
+	end for
+	print_line(create_line(part))
+end function
+
+export send = function(command: string): null
+	queue_command(command)
+	flush
+end function
+
+export create_request_id = function(): number
+	state.request_count += 1
+	return state.request_count
+end function
+
+export decode = (input: string) => decode_response(input[PREFIX.len + 1 : -1])
+
+// Waits up to `timeout` seconds for the response to request `id`; keys pressed meanwhile are stored for poll_input.
+export request = function(id: number, command: string, timeout: number): map|null
+	flush
+	print_line(PROBE + create_line([command]))
+	wait_start = time
+	while time - wait_start < timeout
+		input = native_poll_input
+		if input.indexOf(PREFIX) == 0 then
+			response = decode(input)
+			if response?.kind == "snapshot" then
+				read_snapshot(response)
+			else if response?.request == id then
+				return response
+			end if
+		else if input != "" then
+			state.keys.push(input)
+		end if
+		native_wait(0.01)
+		state.update_length = 0
+	end while
+	return null
+end function
+
+export is_available = function(timeout: number): number
+	if state.version == null then
+		id = create_request_id
+		response = request(id, encode_hello(id, VERSION), timeout)
+		state.version = response?.kind == "version" ? response.version : 0
+	end if
+	return state.version > 0
+end function
+
+// Requests the next snapshot with a State command: with the queued commands when there are any, else on its own.
+export request_snapshot = function(): null
+	state.acknowledgement = state.snapshot_number
+	command = encode_state(state.snapshot_request, state.snapshot_number)
+	if state.queue.len > 0 then queue_command(command) else send(command)
+end function
+
+// Queues a command that changes the window's layout; during key capture the next snapshot reports its result.
+export queue_layout = function(command: string): null
+	queue_command(command)
+	if not state.is_patched then return
+	state.snapshot_request += 1
+	request_snapshot
+end function
+
+// Takes the key presses and failures of `snapshot` that an earlier snapshot didn't carry.
+read_snapshot = function(snapshot: map): null
+	if snapshot.number <= state.snapshot_number then return
+	state.snapshot_number = snapshot.number
+	state.snapshot = snapshot
+	for i in snapshot.presses.indexes
+		if snapshot.press_offset + i >= state.press_count then state.keys.push(snapshot.presses[i])
+	end for
+	press_end = snapshot.press_offset + snapshot.presses.len
+	if press_end > state.press_count then state.press_count = press_end
+	for i in snapshot.failures.indexes
+		if snapshot.failure_offset + i >= state.failure_count then state.failures.push(snapshot.failures[i])
+	end for
+	failure_end = snapshot.failure_offset + snapshot.failures.len
+	if failure_end > state.failure_count then state.failure_count = failure_end
+	while state.failures.len > FAILURE_LIMIT
+		state.failures.pull
+	end while
+end function
+
+export update = function(): null
+	if not state.is_patched then return
+	input = native_poll_input
+	if input.indexOf(PREFIX) == 0 then
+		response = decode(input)
+		if response?.kind == "snapshot" then read_snapshot(response)
+	end if
+	if state.acknowledgement != state.snapshot_number then request_snapshot
+end function
+
+// The newest snapshot, waiting up to `timeout` seconds for one that reports the last window command; null before
+// greybel.patch.
+export read_layout = function(timeout: number): map|null
+	if not state.is_patched then return null
+	update
+	wait_start = time
+	while state.snapshot == null or state.snapshot.request < state.snapshot_request
+		if time - wait_start >= timeout then return state.snapshot
+		native_wait(0.01)
+		update
+	end while
+	return state.snapshot
+end function
+
+export poll_key = function(): string
+	if state.is_patched then
+		update
+		if state.keys.len > 0 then return state.keys.pull
+		pressed_keys = state.snapshot?.pressed_keys ?? []
+		return pressed_keys.len > 0 ? pressed_keys[0] : ""
+	end if
+	if state.keys.len > 0 then return state.keys.pull
+	input = native_poll_input
+	return input.indexOf(PREFIX) == 0 ? "" : input
+end function
+
+export patched_print = function(text: any = "", replace_text: number = 0): null
+	flush
+	print_line(str(text), replace_text)
+end function
+
+export patched_clear_screen = function(): null
+	flush
+	native_clear_screen
+end function
+
+export patched_wait = function(seconds: number = 1): null
+	native_wait(seconds)
+	state.update_length = 0
+end function
+
+export patched_user_input = function(message: string = "", is_password: number = 0, any_key: number = 0): string
+	if not state.is_patched then return native_user_input(message, is_password, any_key)
+	send(encode_key_capture(0))
+	input = native_user_input(message, is_password, any_key)
+	while input.indexOf(PREFIX) == 0
+		response = decode(input)
+		if response?.kind == "snapshot" then read_snapshot(response)
+		input = native_user_input(message, is_password, any_key)
+	end while
+	queue_command(encode_key_capture(1))
+	request_snapshot
+	return input
+end function
+
+export patch = function(): null
+	if state.is_patched then return
+	state.is_patched = 1
+	queue_command(encode_key_capture(1))
+	request_snapshot
+	flush
+	// @ignore native-override
+	globals.print = @patched_print
+	// @ignore native-override
+	globals.poll_input = @poll_key
+	// @ignore native-override
+	globals.user_input = @patched_user_input
+	// @ignore native-override
+	globals.clear_screen = @patched_clear_screen
+	// @ignore native-override
+	globals.wait = @patched_wait
+end function

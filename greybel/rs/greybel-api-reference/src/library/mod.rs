@@ -124,7 +124,9 @@ impl ModuleReader<'_> {
         let documentation = self.analyzer.file_documentation(&uri).unwrap_or_default();
 
         Some(LibraryModule {
-            binding: self.find_binding(file, exports),
+            binding: Library::binding(&uri)
+                .map(str::to_owned)
+                .or_else(|| self.find_binding(file, exports)),
             description: documentation.description,
             examples: documentation.examples,
             exports: exported_types,

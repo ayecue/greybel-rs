@@ -1,7 +1,8 @@
+use greyhack_setup::SetupError;
 use greyhack_setup::bepinex::BepInExMajor;
 use greyhack_setup::hook::{HookConfig, HookInstaller, HookRelease, MessageHook};
 
-use crate::support::TemporaryFolder;
+use crate::support::{TemporaryFolder, TestGameProcess};
 
 #[test]
 fn should_replace_the_build_of_the_other_major() {
@@ -49,6 +50,32 @@ fn should_install_into_a_game_without_a_plugins_folder() {
     assert_eq!(
         HookInstaller::new(&game).assemblies(),
         ["GreyHackMessageHook5"]
+    );
+}
+
+#[test]
+fn should_refuse_to_install_while_grey_hack_runs() {
+    let folder = TemporaryFolder::new();
+    let game = folder.create_game();
+
+    folder.write("BepInEx/plugins/GreyHackMessageHook5.dll", "old");
+
+    let build = folder.write("build/GreyHackMessageHook.dll", "new");
+
+    let error = HookInstaller::with_process(&game, &TestGameProcess(true))
+        .install(BepInExMajor::Beta, &build)
+        .expect_err("Grey Hack is running");
+
+    assert!(matches!(error, SetupError::GameActive));
+    assert_eq!(
+        std::fs::read_to_string(folder.join("BepInEx/plugins/GreyHackMessageHook5.dll"))
+            .expect("the old plugin"),
+        "old"
+    );
+    assert!(
+        !folder
+            .join("BepInEx/plugins/GreyHackMessageHook.dll")
+            .exists()
     );
 }
 
@@ -113,6 +140,43 @@ fn should_add_the_general_section_to_a_config_without_it() {
     assert_eq!(
         config_with_port,
         "[Other]\nValue = 1\n\n[General]\n\nPort = 7797\n"
+    );
+}
+
+#[test]
+fn feature_config() {
+    let folder = TemporaryFolder::new();
+    let game = folder.create_game();
+    let config = HookConfig::new(&game);
+
+    config
+        .set_features(" other, terminal-extension, ,")
+        .expect("set");
+
+    assert_eq!(
+        std::fs::read_to_string(config.path()).expect("the config"),
+        "[General]\n\nFeatures = other,terminal-extension\n"
+    );
+    assert_eq!(
+        config.features().as_deref(),
+        Some("other,terminal-extension")
+    );
+
+    config.set_features("").expect("none");
+    assert_eq!(config.features().as_deref(), Some(""));
+}
+
+#[test]
+fn feature_replacement() {
+    let config = "[General]\n\nPort = 7777\nFeatures = terminal-extension\n";
+
+    assert_eq!(
+        HookConfig::replace_features(config, ""),
+        "[General]\n\nPort = 7777\nFeatures = \n"
+    );
+    assert_eq!(
+        HookConfig::replace_port(config, 7797),
+        config.replace("7777", "7797")
     );
 }
 

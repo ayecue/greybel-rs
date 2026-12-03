@@ -38,7 +38,7 @@ impl GameEstimate {
         Workload {
             name: "Drawing one frame of a raycast 3D game on a terminal extension canvas",
             min_factor: 13.0,
-            max_factor: 16.0,
+            max_factor: 20.0,
         },
         Workload {
             name: "Numeric loop",

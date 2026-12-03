@@ -1,10 +1,10 @@
 use greybel_documents::Uri;
 use greybel_runtime::protocol::{
-    AssetSettings, Environment, Launch, MultilineStringStyle as LaunchedStyle,
-    RunUser as LaunchedUser,
+    AssetSettings, Environment, Feature as LaunchedFeature, Launch,
+    MultilineStringStyle as LaunchedStyle, RunUser as LaunchedUser,
 };
 
-use crate::manifest::{MultilineStringStyle, RunUser};
+use crate::manifest::{Feature, MultilineStringStyle, RunUser};
 use crate::project::Project;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +62,15 @@ impl Project {
                     ingame_folder,
                 }),
             terminal_size: None,
+            features: Some(
+                run.features
+                    .iter()
+                    .map(|feature| match feature {
+                        Feature::TerminalExtension => LaunchedFeature::TerminalExtension,
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            ),
         }
     }
 }

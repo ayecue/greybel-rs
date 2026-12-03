@@ -2,6 +2,7 @@ import vscode, { FileType, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
 import type { ProjectReader } from '../project';
+import { UriPath } from '../uri-path';
 
 const FILE_NAME = 'greybel.json';
 const REPLACE = 'Replace';
@@ -59,10 +60,10 @@ export class CreateManifestCommand extends Feature {
 
   #findActiveEntry(folder: Uri): string[] | undefined {
     const document = vscode.window.activeTextEditor?.document;
-    const prefix = `${folder.path.replace(/\/$/, '')}/`;
+    const prefix = `${UriPath.get(folder).replace(/\/$/, '')}/`;
 
     if (document?.languageId !== 'greyscript' || document.uri.scheme !== folder.scheme) return undefined;
-    if (!document.uri.path.startsWith(prefix)) return undefined;
+    if (!UriPath.get(document.uri).startsWith(prefix)) return undefined;
 
     return [document.uri.path.slice(prefix.length)];
   }

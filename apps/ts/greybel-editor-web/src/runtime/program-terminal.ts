@@ -30,6 +30,7 @@ export class ProgramTerminal {
   script: string | undefined;
   profile: string | undefined;
   isProfileActive = false;
+  isTerminalExtensionActive = true;
   profileReport: ProfileReport | undefined;
 
   state: ProgramState = 'idle';

@@ -29,6 +29,7 @@
 + field provider.Launch.pausable
 + field provider.Launch.assets
 + field provider.Launch.terminal_size
++ field provider.Launch.features
 + message provider.ResizeTerminal
 + message settings provider.ResizeTerminal
 + field provider.ResizeTerminal.size
@@ -58,6 +59,9 @@
 + field client.GameLayout.time_microseconds
 + field client.GameLayout.layout_microseconds
 + field client.GameLayout.character_count
++ field client.GameLayout.extension_microseconds
++ field client.GameLayout.command_character_count
++ field client.GameLayout.present_count
 + const PROFILE_FUNCTIONS
 + const PROFILE_LINES
 + struct TerminalArea
@@ -96,3 +100,5 @@
 + field LineProfile.hits
 + field LineProfile.self_microseconds
 + field Breakpoint.request_line
++ enum Feature
++ member Feature.TerminalExtension

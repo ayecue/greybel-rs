@@ -95,6 +95,7 @@ impl TranspileOptions {
             },
             unsafe_mode: false,
             native_imports: NativeImportMode::Emission,
+            resolution: PathResolution::default(),
         }
     }
 

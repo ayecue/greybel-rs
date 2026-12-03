@@ -149,6 +149,11 @@ impl CanvasLayer {
     }
 
     #[must_use]
+    pub const fn dock(&self) -> DockSide {
+        self.dock
+    }
+
+    #[must_use]
     pub fn memory(&self) -> usize {
         self.entries
             .values()

@@ -393,3 +393,24 @@ fn should_take_the_exports_of_export_statements() {
 
     assert_eq!(types, ["number", "string"]);
 }
+
+#[test]
+fn should_take_the_declared_type_of_an_export_with_let() {
+    let workspace = load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import {state} from \"lib.src\"\nn = state.count",
+            ),
+            (
+                "/lib.src",
+                "type State\n  count: number\nend type\nexport let state: State = {}\nexport const LIMIT = 3",
+            ),
+        ],
+    );
+
+    let types = globals_in(&workspace, "/main.src", &["n"]);
+
+    assert_eq!(types, ["number"]);
+}

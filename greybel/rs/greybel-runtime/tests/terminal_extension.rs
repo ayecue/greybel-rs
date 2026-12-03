@@ -3,14 +3,14 @@ use std::time::Duration;
 
 use greybel_terminal_extension::{Area, Column, Command, CommandLine, DockSide, Line, Span};
 
-use crate::support::editor::{Exit as EditorExit, Launch, ResizeTerminal, TerminalArea};
+use crate::support::editor::{Exit as EditorExit, Feature, Launch, ResizeTerminal, TerminalArea};
 use crate::support::{Harness, MAIN, create_mock_launch};
 
 #[test]
 fn should_encode_commands_in_greyscript_like_rust() {
     let batches = create_batches();
     let mut code = String::from(
-        "#import greybel from \"greybel:util\"\n#import termbase from \"greybel:codec\"\n",
+        "#import extension from \"greybel:extension\"\n#import codec from \"greybel:termbase/terminal-extension\"\n",
     );
 
     for batch in &batches {
@@ -18,7 +18,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
 
         let _ = writeln!(
             code,
-            "print(\"line:\" + greybel.create_line([{}]))",
+            "print(\"line:\" + extension.create_line([{}]))",
             calls.join(", ")
         );
     }
@@ -43,7 +43,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
 #[test]
 fn should_decode_responses_in_greyscript() {
     let code = format!(
-        "#import termbase from \"greybel:codec\"\nfor text in [\"{}\", \"{}\", \"x\"]\n\tresponse = termbase.decode_response(text[6:-1])\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"version\" then print(\"version \" + response.request + \" \" + response.version)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\nend for",
+        "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"x\"]\n\tresponse = codec.decode_response(text[6:-1])\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"version\" then print(\"version \" + response.request + \" \" + response.version)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\nend for",
         escape(&CommandLine::write_response(
             &greybel_terminal_extension::Response::Version {
                 request: 3,
@@ -180,6 +180,11 @@ fn create_batches() -> Vec<Vec<Command>> {
             },
             Command::Present { canvas: 1 },
             Command::Destroy { canvas: 70000 },
+            Command::KeyCapture { is_active: true },
+            Command::State {
+                request: 70000,
+                acknowledgement: 3,
+            },
         ],
     ]
 }
@@ -195,55 +200,52 @@ fn create_call(command: &Command) -> String {
 
     match command {
         Command::Hello { request, version } => {
-            format!("termbase.encode_hello({request}, {version})")
+            format!("codec.encode_hello({request}, {version})")
         }
-        Command::Size { request } => format!("termbase.encode_size({request})"),
-        Command::TextSize { request } => format!("termbase.encode_text_size({request})"),
-        Command::Resize { width, height } => format!("termbase.encode_resize({width}, {height})"),
-        Command::Maximize => "termbase.encode_maximize".to_owned(),
-        Command::Restore => "termbase.encode_restore".to_owned(),
-        Command::Move { x, y } => format!("termbase.encode_move({x}, {y})"),
-        Command::Title { text } => format!("termbase.encode_title(\"{}\")", escape(text)),
+        Command::Size { request } => format!("codec.encode_size({request})"),
+        Command::TextSize { request } => format!("codec.encode_text_size({request})"),
+        Command::Resize { width, height } => format!("codec.encode_resize({width}, {height})"),
+        Command::Maximize => "codec.encode_maximize".to_owned(),
+        Command::Restore => "codec.encode_restore".to_owned(),
+        Command::Move { x, y } => format!("codec.encode_move({x}, {y})"),
+        Command::Title { text } => format!("codec.encode_title(\"{}\")", escape(text)),
         Command::Dock { side } => format!(
-            "termbase.encode_dock(\"{}\")",
+            "codec.encode_dock(\"{}\")",
             if *side == DockSide::Top {
                 "top"
             } else {
                 "bottom"
             }
         ),
-        Command::RemoveLines { count } => format!("termbase.encode_remove_lines({count})"),
+        Command::RemoveLines { count } => format!("codec.encode_remove_lines({count})"),
         Command::ReplaceLine { index, text } => {
-            format!(
-                "termbase.encode_replace_line({index}, \"{}\")",
-                escape(text)
-            )
+            format!("codec.encode_replace_line({index}, \"{}\")", escape(text))
         }
         Command::ScrollLock { is_locked } => {
-            format!("termbase.encode_scroll_lock({})", u8::from(*is_locked))
+            format!("codec.encode_scroll_lock({})", u8::from(*is_locked))
         }
         Command::Palette { colors } => {
             let colors: Vec<String> = colors.iter().map(ToString::to_string).collect();
 
-            format!("termbase.encode_palette([{}])", colors.join(", "))
+            format!("codec.encode_palette([{}])", colors.join(", "))
         }
         Command::Canvas {
             canvas,
             area: canvas_area,
             scale,
         } => format!(
-            "termbase.encode_canvas({canvas}, {}, {scale})",
+            "codec.encode_canvas({canvas}, {}, {scale})",
             area(canvas_area)
         ),
         Command::Frame { canvas, pixels } => {
-            format!("termbase.encode_frame({canvas}, {})", numbers(pixels))
+            format!("codec.encode_frame({canvas}, {})", numbers(pixels))
         }
         Command::Patch {
             canvas,
             area: patch_area,
             pixels,
         } => format!(
-            "termbase.encode_patch({canvas}, {}, {})",
+            "codec.encode_patch({canvas}, {}, {})",
             area(patch_area),
             numbers(pixels)
         ),
@@ -251,17 +253,14 @@ fn create_call(command: &Command) -> String {
             canvas,
             area: fill_area,
             color,
-        } => format!(
-            "termbase.encode_fill({canvas}, {}, {color})",
-            area(fill_area)
-        ),
+        } => format!("codec.encode_fill({canvas}, {}, {color})", area(fill_area)),
         Command::Image {
             image,
             width,
             height,
             pixels,
         } => format!(
-            "termbase.encode_image({image}, {width}, {height}, {})",
+            "codec.encode_image({image}, {width}, {height}, {})",
             numbers(pixels)
         ),
         Command::Blit {
@@ -271,7 +270,7 @@ fn create_call(command: &Command) -> String {
             source,
             shade,
         } => format!(
-            "termbase.encode_blit({canvas}, {image}, {}, {}, {shade})",
+            "codec.encode_blit({canvas}, {image}, {}, {}, {shade})",
             area(target),
             area(source)
         ),
@@ -291,7 +290,7 @@ fn create_call(command: &Command) -> String {
                 .collect();
 
             format!(
-                "termbase.encode_column_batch({canvas}, {image}, [{}])",
+                "codec.encode_column_batch({canvas}, {image}, [{}])",
                 columns.join(", ")
             )
         }
@@ -311,7 +310,7 @@ fn create_call(command: &Command) -> String {
                 .collect();
 
             format!(
-                "termbase.encode_span_batch({canvas}, {image}, [{}])",
+                "codec.encode_span_batch({canvas}, {image}, [{}])",
                 spans.join(", ")
             )
         }
@@ -326,13 +325,17 @@ fn create_call(command: &Command) -> String {
                 })
                 .collect();
 
-            format!(
-                "termbase.encode_line_batch({canvas}, [{}])",
-                lines.join(", ")
-            )
+            format!("codec.encode_line_batch({canvas}, [{}])", lines.join(", "))
         }
-        Command::Present { canvas } => format!("termbase.encode_present({canvas})"),
-        Command::Destroy { canvas } => format!("termbase.encode_destroy({canvas})"),
+        Command::Present { canvas } => format!("codec.encode_present({canvas})"),
+        Command::Destroy { canvas } => format!("codec.encode_destroy({canvas})"),
+        Command::KeyCapture { is_active } => {
+            format!("codec.encode_key_capture({})", u8::from(*is_active))
+        }
+        Command::State {
+            request,
+            acknowledgement,
+        } => format!("codec.encode_state({request}, {acknowledgement})"),
     }
 }
 
@@ -388,4 +391,57 @@ fn should_report_terminal_size_after_editor_resize() {
 
     assert_eq!(exit, Ok(EditorExit::Completion));
     assert_eq!(visible_lines(&harness), ["before 400x120", "after 800x500"]);
+}
+
+fn output_with_features(code: &str, features: Option<Vec<Feature>>) -> String {
+    let mut harness = Harness::new(&[(MAIN, code)]);
+    let mut launch = create_mock_launch(false, false);
+
+    launch.features = features.map(|features| features.into());
+
+    let future = harness.send_launch(&launch);
+    let exit = harness.wait_with_advance(future, Duration::from_millis(50));
+    let output = harness.terminal.print_log.borrow().join("\n");
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+
+    output
+}
+
+#[test]
+fn should_report_the_terminal_extension_available_by_default() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+        None,
+    );
+
+    assert!(output.contains("available 1"), "{output:?}");
+}
+
+#[test]
+fn should_report_the_terminal_extension_unavailable_without_the_feature() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+        Some(Vec::new()),
+    );
+
+    assert!(output.contains("available 0"), "{output:?}");
+}
+
+#[test]
+fn should_report_the_terminal_extension_available_with_the_feature() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)",
+        Some(vec![Feature::TerminalExtension]),
+    );
+
+    assert!(output.contains("available 1"), "{output:?}");
+}
+
+#[test]
+fn should_print_command_lines_as_text_without_the_feature() {
+    let code = "#import extension from \"greybel:extension\"\n#import codec from \"greybel:termbase/terminal-extension\"\nprint(extension.create_line([codec.encode_scroll_lock(1)]))";
+    let output = output_with_features(code, Some(Vec::new()));
+
+    assert!(output.contains("]gb;"), "{output:?}");
 }

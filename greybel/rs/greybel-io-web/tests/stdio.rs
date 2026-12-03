@@ -108,6 +108,8 @@ fn should_poll_keys_through_the_page() {
     page.handle(move |_: PollKey, response, _next| {
         response.respond(KeyPollResult {
             key: keys.borrow_mut().pop(),
+            presses: None,
+            pressed_key: None,
         });
     });
 

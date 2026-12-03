@@ -29,6 +29,8 @@ struct GameStatus {
     hook: string? = null,
     hook_version: string? = null,
     port: u16? = null,
+    /// Comma-separated Greybel features enabled in the message hook.
+    features: string = "terminal-extension",
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
     launch_option: string? = null,
     /// A `libsteam_api.dylib` in the game folder crashes the game under BepInEx on macOS (Steam's library found twice).

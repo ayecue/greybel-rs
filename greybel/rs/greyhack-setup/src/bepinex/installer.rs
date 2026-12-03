@@ -6,10 +6,11 @@ use zip::ZipArchive;
 
 use super::{BepInExInstallation, BepInExLauncher, BepInExRelease};
 use crate::error::{SetupError, SetupResult};
-use crate::game::GameLayout;
+use crate::game::{GameLayout, GameProcess, SystemGameProcess};
 
 pub struct BepInExInstaller<'a> {
     game: &'a GameLayout,
+    process: &'a dyn GameProcess,
 }
 
 impl<'a> BepInExInstaller<'a> {
@@ -28,7 +29,12 @@ impl<'a> BepInExInstaller<'a> {
 
     #[must_use]
     pub fn new(game: &'a GameLayout) -> Self {
-        Self { game }
+        Self::with_process(game, &SystemGameProcess)
+    }
+
+    #[must_use]
+    pub fn with_process(game: &'a GameLayout, process: &'a dyn GameProcess) -> Self {
+        Self { game, process }
     }
 
     #[must_use]
@@ -50,7 +56,8 @@ impl<'a> BepInExInstaller<'a> {
             return Err(SetupError::ArchiveNotBepInEx(archive.to_path_buf()));
         }
 
-        self.remove()?;
+        self.check_process()?;
+        self.remove_files()?;
         self.extract(archive, &mut zip)?;
 
         let installation = BepInExInstallation::detect(self.game)
@@ -67,6 +74,20 @@ impl<'a> BepInExInstaller<'a> {
     }
 
     pub fn remove(&self) -> SetupResult<()> {
+        self.check_process()?;
+
+        self.remove_files()
+    }
+
+    fn check_process(&self) -> SetupResult<()> {
+        if self.process.is_active(self.game) {
+            return Err(SetupError::GameActive);
+        }
+
+        Ok(())
+    }
+
+    fn remove_files(&self) -> SetupResult<()> {
         let folder = self.game.folder();
         let bepinex = self.game.bepinex_folder();
 

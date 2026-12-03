@@ -5,7 +5,7 @@ using BepInEx.Logging;
 
 namespace GreyHackBrowser.Native
 {
-    /// <summary>Dispatch Ultralight events on Unity's main thread.</summary>
+    /// <summary>Dispatch the renderer's events on Unity's main thread.</summary>
     internal static unsafe class BrowserBridge
     {
         private static readonly Dictionary<uint, BrowserView> Views =
@@ -101,14 +101,26 @@ namespace GreyHackBrowser.Native
 
         private static void Dispatch(BrowserEvent browserEvent)
         {
-            if (browserEvent.kind == BrowserEventKind.Log)
+            switch (browserEvent.kind)
             {
-                Log((BrowserLogLevel)browserEvent.level, Read(browserEvent.message));
-                return;
-            }
+                case BrowserEventKind.Log:
+                    Log((BrowserLogLevel)browserEvent.level, Read(browserEvent.message));
+                    break;
+                case BrowserEventKind.Exit:
+                    Plugin.Log.LogError(
+                        $"The browser's renderer ended with exit code {browserEvent.exit_code}; the next page starts a new one"
+                    );
 
-            if (Views.TryGetValue(browserEvent.view, out var view))
-                view.Receive(browserEvent);
+                    foreach (var staleView in new List<BrowserView>(Views.Values))
+                        staleView.Dispose();
+
+                    break;
+                default:
+                    if (Views.TryGetValue(browserEvent.view, out var view))
+                        view.Receive(browserEvent);
+
+                    break;
+            }
         }
 
         private static void Log(BrowserLogLevel level, string message)

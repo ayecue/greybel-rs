@@ -6,12 +6,25 @@ use crate::types::{Output, PrintOptions};
 const NEW_LINE: char = '\n';
 
 /// Clearing removes output lines but retains the terminal-extension state.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TextScreen {
     line_table: OutputLineTable,
     canvas_layer: CanvasLayer,
     size: Option<TerminalSize>,
     is_scroll_lock_active: bool,
+    is_extension_active: bool,
+}
+
+impl Default for TextScreen {
+    fn default() -> Self {
+        Self {
+            line_table: OutputLineTable::default(),
+            canvas_layer: CanvasLayer::default(),
+            size: None,
+            is_scroll_lock_active: false,
+            is_extension_active: true,
+        }
+    }
 }
 
 impl TextScreen {
@@ -38,6 +51,16 @@ impl TextScreen {
     #[must_use]
     pub const fn is_scroll_lock_active(&self) -> bool {
         self.is_scroll_lock_active
+    }
+
+    #[must_use]
+    pub const fn is_extension_active(&self) -> bool {
+        self.is_extension_active
+    }
+
+    /// A vanilla Grey Hack terminal prints command lines as text instead of executing them.
+    pub fn set_extension_active(&mut self, is_active: bool) {
+        self.is_extension_active = is_active;
     }
 
     pub fn apply(&mut self, batch: &[Output]) {
@@ -67,7 +90,7 @@ impl TextScreen {
     pub fn print(&mut self, text: &str, options: PrintOptions) -> Vec<LineChange> {
         let mut changes = Vec::new();
 
-        if !Self::has_command_lines(text) {
+        if !self.is_extension_active || !Self::has_command_lines(text) {
             self.show(
                 LineChange::Text {
                     text: text.to_owned(),

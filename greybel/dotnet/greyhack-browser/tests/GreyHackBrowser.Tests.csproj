@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Calls the Rust bridge through the plugin's generated NativeMethods.g.cs; needs ULTRALIGHT_SDK, an extracted Ultralight SDK. -->
+  <!-- Calls the Rust bridge through the plugin's generated NativeMethods.g.cs and tests the input gates, which need no Unity; the bridge tests need ULTRALIGHT_SDK, an extracted Ultralight SDK. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <Compile Include="../src/native/NativeMethods.g.cs" Link="NativeMethods.g.cs" />
+    <Compile Include="../src/game-browser/ButtonPressGate.cs" Link="ButtonPressGate.cs" />
+    <Compile Include="../src/native/ClipboardWriteGate.cs" Link="ClipboardWriteGate.cs" />
   </ItemGroup>
 
   <Target Name="BuildBridge" BeforeTargets="Build">

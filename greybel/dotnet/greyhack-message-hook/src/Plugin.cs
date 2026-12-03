@@ -13,6 +13,7 @@ namespace GreyHackMessageHook
         public static Harmony Harmony = new Harmony("mod.greyhack_message_hook");
         public static ConfigEntry<int> Port;
         public static ConfigEntry<string> FileExtensions;
+        public static ConfigEntry<string> Features;
 
         void Awake()
         {
@@ -48,8 +49,20 @@ namespace GreyHackMessageHook
                 "Supported file extensions"
             );
 
+            Features = Config.Bind(
+                "General",
+                "Features",
+                FeatureList.TerminalExtension,
+                "Enabled Greybel features, separated by commas"
+            );
+
             Harmony.PatchAll();
             Proxy.RegisterMessageListener(ContextRegistry.HandleTerminalMessage);
+        }
+
+        public static bool IsFeatureEnabled(string feature)
+        {
+            return Features == null || FeatureList.Contains(Features.Value, feature);
         }
     }
 

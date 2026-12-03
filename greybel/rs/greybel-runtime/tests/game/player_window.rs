@@ -10,7 +10,7 @@ use greyhack_test_support_client::protocol::test_support::{ImageArea, WindowImag
 use greyhack_test_support_client::{TestClient, TestClientOptions};
 
 use super::parity::{InkRow, decode_png, measure_rows, pixel};
-use crate::support::game::run_game_capture_test;
+use crate::support::game::{run_game_capture_test, run_game_feature_test};
 
 const PROGRAM: &str = "/project/window.src";
 const PROGRAM_NAME: &str = "window";
@@ -69,6 +69,35 @@ step("maximize")
 term.restore
 step("restore")
 "#;
+const COLLAPSE_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import gfx from "greybel:canvas"
+#import term from "greybel:terminal"
+
+step = function(name)
+	size = term.size
+	text = term.text_size
+	term.title(name + ";" + greybel.is_available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	while greybel.poll_input != "n"
+		wait(0.05)
+	end while
+end function
+
+greybel.is_available
+term.resize(640, 360)
+gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+gfx.canvas(1, 0, 0, 4, 4, 8)
+gfx.frame(1, gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+gfx.present(1)
+print("first")
+print("second")
+print("third")
+step("expanded")
+gfx.frame(1, gfx.encode([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
+gfx.present(1)
+step("presented")
+term.dock("bottom")
+step("bottom-collapse")
+"#;
 const PALETTE: [[u8; 4]; 4] = [
     [255, 0, 0, 255],
     [0, 255, 0, 255],
@@ -101,7 +130,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         top.assert_sizes(640, 360, 360 - REGION_HEIGHT);
         top.assert_canvas(0);
 
-        let top_rows = top.measure_text_rows(0, REGION_HEIGHT, 360);
+        let top_rows = top.measure_text_rows(0, REGION_HEIGHT + 16, 360);
 
         assert!(top_rows.len() >= 3, "printed rows: {top_rows:?}");
 
@@ -110,7 +139,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         assert_eq!(bottom.text_size, top.text_size, "{}", bottom.title);
         bottom.assert_canvas(360 - REGION_HEIGHT);
 
-        let bottom_rows = bottom.measure_text_rows(0, 0, 360 - REGION_HEIGHT);
+        let bottom_rows = bottom.measure_text_rows(0, 0, 360 - REGION_HEIGHT - 16);
 
         assert_eq!(
             bottom_rows.len(),
@@ -119,7 +148,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         );
 
         let edit_step = WindowStep::capture(&client, pid, "edited").await;
-        let edit_rows = edit_step.measure_text_rows(0, 0, 360 - REGION_HEIGHT);
+        let edit_rows = edit_step.measure_text_rows(0, 0, 360 - REGION_HEIGHT - 16);
 
         assert_eq!(
             edit_rows.len(),
@@ -186,6 +215,147 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
 }
 
 #[test]
+fn disabled_terminal_extension() {
+    run_game_feature_test(env!("CARGO_TARGET_TMPDIR"), "", |port| async move {
+        let client = TestClient::connect(TestClientOptions {
+            request_timeout: REQUEST_TIME,
+            ..TestClientOptions::with_port(port)
+        })
+        .await
+        .expect("the test-support client connects");
+        let result = client
+            .execute(
+                &WindowProgram::build(
+                    "#import greybel from \"greybel:util\"\nprint(greybel.is_available)",
+                ),
+                PROGRAM,
+                "/project",
+                PROGRAM_NAME,
+            )
+            .await
+            .expect("the program runs");
+
+        assert!(!result.failed, "{}", result.output);
+        assert_eq!(result.output.lines().last(), Some("0"), "{}", result.output);
+        client.shutdown();
+    });
+}
+
+#[test]
+fn canvas_region_toggle() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = TestClient::connect(TestClientOptions {
+            request_timeout: REQUEST_TIME,
+            ..TestClientOptions::with_port(port)
+        })
+        .await
+        .expect("the test-support client connects");
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(COLLAPSE_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+
+        let expanded = WindowStep::capture_step(&client, pid, "expanded", "expanded", false).await;
+
+        expanded.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        expanded.assert_canvas(0);
+        expanded.assert_bar(REGION_HEIGHT);
+
+        let expanded_rows = expanded.measure_text_rows(0, REGION_HEIGHT + 16, 360);
+
+        client
+            .toggle_player_terminal_canvas(pid)
+            .await
+            .expect("the region collapses");
+
+        let collapsed =
+            WindowStep::capture_step(&client, pid, "expanded", "collapsed", false).await;
+
+        assert_eq!(collapsed.size, expanded.size, "{}", collapsed.title);
+        assert_eq!(
+            collapsed.text_size, expanded.text_size,
+            "{}",
+            collapsed.title
+        );
+        collapsed.assert_bar(0);
+        collapsed.assert_no_canvas(0);
+
+        let collapsed_rows = collapsed.measure_text_rows(0, 16, 360);
+
+        assert_eq!(collapsed_rows.len(), expanded_rows.len());
+        assert!(
+            collapsed_rows
+                .first()
+                .zip(expanded_rows.first())
+                .is_some_and(|(collapsed, expanded)| collapsed.top == expanded.top),
+            "the text moves up by the region height: {collapsed_rows:?} versus {expanded_rows:?}"
+        );
+
+        client
+            .press_player_terminal_key(pid, "n")
+            .await
+            .expect("the program presents while collapsed");
+
+        let presented =
+            WindowStep::capture_step(&client, pid, "presented", "present-dot", false).await;
+
+        presented.assert_no_canvas(0);
+        assert_eq!(
+            presented.read_content_pixel(presented.content.width - 9, 8),
+            [255, 0, 0, 255],
+            "the collapsed bar has a red present marker"
+        );
+
+        client
+            .toggle_player_terminal_canvas(pid)
+            .await
+            .expect("the region expands");
+
+        let restored = WindowStep::capture_step(&client, pid, "presented", "restored", false).await;
+
+        restored.assert_canvas_color(0, PALETTE[1]);
+        restored.assert_bar(REGION_HEIGHT);
+        assert_ne!(
+            restored.read_content_pixel(restored.content.width - 9, REGION_HEIGHT + 8),
+            [255, 0, 0, 255],
+            "expansion clears the present marker"
+        );
+        assert_eq!(restored.text_size, expanded.text_size, "{}", restored.title);
+
+        client
+            .press_player_terminal_key(pid, "n")
+            .await
+            .expect("the region docks at the bottom");
+
+        let bottom =
+            WindowStep::capture_step(&client, pid, "bottom-collapse", "bottom-expanded", false)
+                .await;
+
+        bottom.assert_canvas_color(360 - REGION_HEIGHT, PALETTE[1]);
+        bottom.assert_bar(360 - REGION_HEIGHT - 16);
+        client
+            .toggle_player_terminal_canvas(pid)
+            .await
+            .expect("the bottom region collapses");
+
+        let bottom_collapsed =
+            WindowStep::capture_step(&client, pid, "bottom-collapse", "bottom-collapsed", false)
+                .await;
+
+        bottom_collapsed.assert_no_canvas(360 - REGION_HEIGHT);
+        bottom_collapsed.assert_bar(360 - 16);
+        assert_eq!(bottom_collapsed.text_size, bottom.text_size);
+
+        client
+            .close_player_terminal(pid)
+            .await
+            .expect("the window closes");
+        client.shutdown();
+    });
+}
+
+#[test]
 fn should_report_maximize_and_restore_sizes_in_a_player_terminal_window() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = TestClient::connect(TestClientOptions {
@@ -225,11 +395,11 @@ fn should_report_maximize_and_restore_sizes_in_a_player_terminal_window() {
     });
 }
 
-struct WindowProgram;
+pub(super) struct WindowProgram;
 
 impl WindowProgram {
     /// The program with its `greybel:` modules inlined, as the runtime builds it for the game.
-    fn build(source: &str) -> String {
+    pub(super) fn build(source: &str) -> String {
         let mut provider = MemoryProvider::new();
 
         provider.insert(PROGRAM, source);
@@ -270,26 +440,38 @@ struct WindowStep {
 
 impl WindowStep {
     async fn capture(client: &TestClient, pid: i32, name: &str) -> Self {
+        Self::capture_step(client, pid, name, name, true).await
+    }
+
+    async fn capture_step(
+        client: &TestClient,
+        pid: i32,
+        title_prefix: &str,
+        image_name: &str,
+        advance: bool,
+    ) -> Self {
         let WindowImageReply {
             png,
             title,
             content,
         } = client
-            .capture_player_terminal(pid, &format!("{name};"))
+            .capture_player_terminal(pid, &format!("{title_prefix};"))
             .await
-            .unwrap_or_else(|error| panic!("the {name} window image: {error}"));
+            .unwrap_or_else(|error| panic!("the {title_prefix} window image: {error}"));
 
-        Self::write_png(name, &png.0);
-        client
-            .press_player_terminal_key(pid, "n")
-            .await
-            .expect("the key is pressed");
+        Self::write_png(image_name, &png.0);
+        if advance {
+            client
+                .press_player_terminal_key(pid, "n")
+                .await
+                .expect("the key is pressed");
+        }
 
         let mut parts = title.split(';').skip(1).map(str::to_owned);
         let (Some(available), Some(size), Some(text_size)) =
             (parts.next(), parts.next(), parts.next())
         else {
-            panic!("the {name} title has no sizes: {title}");
+            panic!("the {title_prefix} title has no sizes: {title}");
         };
 
         Self {
@@ -355,12 +537,7 @@ impl WindowStep {
                     region_top + row * CANVAS_SCALE + y,
                 );
 
-                assert_eq!(
-                    self.read_content_pixel(x, y),
-                    color,
-                    "{}: canvas pixel {column},{row} at {x},{y}",
-                    self.title
-                );
+                Self::assert_color(self.read_content_pixel(x, y), color);
             }
         }
 
@@ -369,6 +546,48 @@ impl WindowStep {
         assert!(
             beside.is_empty(),
             "{}: nothing but the canvas is in the docked region: {beside:?}",
+            self.title
+        );
+    }
+
+    fn assert_canvas_color(&self, region_top: u32, color: [u8; 4]) {
+        for (x, y) in [(1, 1), (CANVAS_SCALE - 2, CANVAS_SCALE - 2)] {
+            Self::assert_color(self.read_content_pixel(x, region_top + y), color);
+        }
+    }
+
+    fn assert_color(actual: [u8; 4], target: [u8; 4]) {
+        assert!(
+            (0..4).all(|channel| actual[channel].abs_diff(target[channel]) <= 1),
+            "pixel {actual:?} differs from {target:?}"
+        );
+    }
+
+    fn assert_no_canvas(&self, region_top: u32) {
+        for (index, _) in FRAME.bytes().enumerate() {
+            let index = u32::try_from(index).expect("a small frame");
+            let (column, row) = (index % CANVAS_SIZE, index / CANVAS_SIZE);
+            let color = self.read_content_pixel(
+                column * CANVAS_SCALE + 1,
+                region_top + row * CANVAS_SCALE + 1,
+            );
+
+            assert!(
+                PALETTE.iter().all(|expected| {
+                    (0..3).any(|channel| color[channel].abs_diff(expected[channel]) > 1)
+                }),
+                "a canvas pixel remains visible"
+            );
+        }
+    }
+
+    fn assert_bar(&self, top: u32) {
+        let center = self.content.width / 2;
+        let rows = self.measure_text_rows(center - 10, top, top + 16);
+
+        assert!(
+            !rows.is_empty(),
+            "{}: no toggle icon at y={top}",
             self.title
         );
     }

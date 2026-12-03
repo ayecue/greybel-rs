@@ -32,11 +32,11 @@ impl<'a> GreyScriptCodec<'a> {
         code.write_comment(plan.declaration.docs.lines());
 
         code.write_block(
-            &format!("{}.decode_{name} = function(text)", Self::MODULE),
+            &format!("{}.decode_{name} = function(text)", self.name),
             "end function",
             |code| {
                 code.write_line(&format!("_reader = {}.reader(text)", Self::MODULE));
-                code.write_line(&format!("_variant = {}.read_uint(_reader)", Self::MODULE));
+                code.write_line("_variant = _read_uint(_reader)");
                 code.write_line("_value = null");
 
                 for (position, variant) in variants.iter().enumerate() {
@@ -90,10 +90,7 @@ impl<'a> GreyScriptCodec<'a> {
     ) -> Result<(), UnsupportedItem> {
         for block in &fields.blocks {
             for unit in 0..block.flags.len() {
-                code.write_line(&format!(
-                    "_flags{depth}_{unit} = {}.read_unit(_reader)",
-                    Self::MODULE
-                ));
+                code.write_line(&format!("_flags{depth}_{unit} = _read_unit(_reader)"));
             }
 
             for field in &block.fields {
@@ -130,19 +127,15 @@ impl<'a> GreyScriptCodec<'a> {
         target: &Target<'_>,
         depth: usize,
     ) -> Result<(), UnsupportedItem> {
-        let module = Self::MODULE;
-
         match shape {
             TypeShape::Bool => {
-                code.write_line(&target.assign(&format!("{module}.read_byte(_reader) == 1")));
+                code.write_line(&target.assign("_read_byte(_reader) == 1"));
             }
             TypeShape::Number(NumberKind::U8, _) => {
-                code.write_line(&target.assign(&format!("{module}.read_byte(_reader)")));
+                code.write_line(&target.assign("_read_byte(_reader)"));
             }
             TypeShape::Number(NumberKind::I8, _) => {
-                code.write_line(
-                    &target.assign(&format!("({module}.read_byte(_reader) + 128) % 256 - 128")),
-                );
+                code.write_line(&target.assign("(_read_byte(_reader) + 128) % 256 - 128"));
             }
             TypeShape::Number(kind, _) => {
                 let function = if Self::is_signed(*kind)? {
@@ -151,16 +144,16 @@ impl<'a> GreyScriptCodec<'a> {
                     "read_uint"
                 };
 
-                code.write_line(&target.assign(&format!("{module}.{function}(_reader)")));
+                code.write_line(&target.assign(&format!("_{function}(_reader)")));
             }
             TypeShape::String(_) => {
-                code.write_line(&target.assign(&format!("{module}.read_text(_reader)")));
+                code.write_line(&target.assign("_read_text(_reader)"));
             }
             TypeShape::Enumeration(name) => {
-                let names = format!("{module}.{}_NAMES", Self::to_constant(name));
+                let names = format!("{}.{}_NAMES", self.name, Self::to_constant(name));
                 let member = format!("_member{depth}");
 
-                code.write_line(&format!("{member} = {module}.read_uint(_reader)"));
+                code.write_line(&format!("{member} = _read_uint(_reader)"));
                 code.write_line(&format!(
                     "if {names}.hasIndex({member}) then {} else _reader.is_valid = false",
                     target.assign(&format!("{names}[{member}]"))
@@ -181,7 +174,7 @@ impl<'a> GreyScriptCodec<'a> {
                 let count = format!("_count{depth}");
 
                 code.write_line(&format!("{list} = []"));
-                code.write_line(&format!("{count} = {module}.read_uint(_reader)"));
+                code.write_line(&format!("{count} = _read_uint(_reader)"));
                 code.write_block(
                     &format!("while {list}.len < {count} and _reader.is_valid"),
                     "end while",

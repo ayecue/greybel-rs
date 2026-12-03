@@ -63,6 +63,10 @@ pub struct Simulation {
     /// Account the program runs as on the player's computer [default: user].
     #[arg(long, value_enum, ignore_case = true)]
     pub user: Option<User>,
+    /// Greybel features the run enables [default: greybel.json's, all features]. `--features` with no value enables
+    /// none, so the terminal is vanilla Grey Hack and a program's fallback runs.
+    #[arg(long, value_enum, ignore_case = true, num_args = 0.., value_delimiter = ',')]
+    pub features: Option<Vec<Feature>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -71,6 +75,12 @@ pub enum User {
     User,
     /// `root`, as after `sudo -s` in the game.
     Root,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension,
 }
 
 impl Simulation {
@@ -91,6 +101,15 @@ impl Simulation {
                 text_per_line: text_per_line.get(),
                 tags_per_line: self.tags_per_line,
             });
+        }
+
+        if let Some(features) = &self.features {
+            manifest.run.features = features
+                .iter()
+                .map(|feature| match feature {
+                    Feature::TerminalExtension => greybel_project::Feature::TerminalExtension,
+                })
+                .collect();
         }
     }
 }

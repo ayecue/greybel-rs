@@ -69,6 +69,36 @@ fn should_report_a_greybel_json_it_cant_read() {
 }
 
 #[test]
+fn should_report_a_path_separated_by_backslashes() {
+    let error = FileTable(&BTreeMap::from([(
+        "/work/greybel.json",
+        r#"{ "build": { "assets": { "files": ["maps\\*.txt"] } } }"#,
+    )]))
+    .open("/work/main.src")
+    .expect_err("a backslash");
+
+    assert_eq!(
+        error.to_string(),
+        r#"file:///work/greybel.json: build.assets.files[0] "maps\*.txt": greybel.json paths are separated by "/", also on Windows"#
+    );
+}
+
+#[test]
+fn should_report_a_path_on_a_drive_in_a_profile() {
+    let error = FileTable(&BTreeMap::from([(
+        "/work/greybel.json",
+        r#"{ "profiles": { "release": { "build": { "output": "D:/out" } } } }"#,
+    )]))
+    .open("/work/main.src")
+    .expect_err("a drive");
+
+    assert_eq!(
+        error.to_string(),
+        r#"file:///work/greybel.json: profiles.release.build.output "D:/out": greybel.json paths are relative to the project folder, without a drive letter"#
+    );
+}
+
+#[test]
 fn should_resolve_entries_in_the_projects_folder() {
     let files = BTreeMap::from([(
         "/work/greybel.json",

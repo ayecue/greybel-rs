@@ -1,11 +1,12 @@
 use greybel_bundler::{Build, BuildError, BuildOptions, Destination};
+use greybel_documents::Uri;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_test_support::future::poll_ready_output;
 use greybel_transpiler::{BuildMode, UglifyOptions};
 
 use crate::support::{
-    MAIN, build, build_with_provider, create_auto_compile_options, create_options, create_project,
-    create_uri, paths,
+    FileMemoryProvider, MAIN, build, build_with_provider, build_with_uris,
+    create_auto_compile_options, create_options, create_project, create_uri, paths,
 };
 
 #[test]
@@ -109,6 +110,42 @@ fn should_root_at_a_folder_that_contains_imported_code_outside_the_entry_folder(
         build_with_provider(create_options(), &provider, &["/p/src/main.src"]).expect("builds");
 
     assert_eq!(paths(&output), ["src/main.src", "lib/tool.src"]);
+}
+
+#[test]
+fn should_build_one_drive_with_either_drive_letter_case() {
+    let provider = FileMemoryProvider::new(&[("C:/p/a.src", "print 1"), ("c:/p/b.src", "print 2")]);
+    let entries = [Uri::file("C:/p/a.src"), Uri::file("c:/p/b.src")];
+    let output = build_with_uris(create_options(), &provider, &entries).expect("builds");
+
+    assert_eq!(
+        (paths(&output), output.root.path()),
+        (vec!["a.src", "b.src"], "/c:/p")
+    );
+    assert!(output.files.iter().all(|file| {
+        !std::path::Path::new(&file.path).is_absolute()
+            && file.path.as_bytes().get(1) != Some(&b':')
+    }));
+}
+
+#[test]
+fn should_refuse_entries_on_different_drives() {
+    let provider = FileMemoryProvider::new(&[("C:/p/a.src", "print 1"), ("D:/p/b.src", "print 2")]);
+    let entries = [Uri::file("C:/p/a.src"), Uri::file("D:/p/b.src")];
+    let result = build_with_uris(create_options(), &provider, &entries);
+
+    assert!(matches!(result, Err(BuildError::NoCommonFolder(_, _))));
+}
+
+#[test]
+fn should_build_entries_whose_only_common_folder_is_the_root() {
+    let provider: MemoryProvider = [("/a/main.src", "print 1"), ("/b/main.src", "print 2")]
+        .into_iter()
+        .collect();
+    let output = build_with_provider(create_options(), &provider, &["/a/main.src", "/b/main.src"])
+        .expect("builds");
+
+    assert_eq!(paths(&output), ["a/main.src", "b/main.src"]);
 }
 
 #[test]

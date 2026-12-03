@@ -9,5 +9,7 @@ internal sealed record BridgeEventRecord(
     BrowserLoadStage Stage,
     string Name,
     string Argument,
-    string Message
+    string Message,
+    string Text,
+    bool TrustedInput
 );

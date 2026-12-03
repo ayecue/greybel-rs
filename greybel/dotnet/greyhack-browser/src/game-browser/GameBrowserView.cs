@@ -71,26 +71,15 @@ html, body { height: 100%; background: #0a0a0f; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style></head><body><div class=""container""><div class=""spinner""></div><div class=""text"">LOADING</div></div></body></html>";
 
-        private const string ListenerScript =
-            @"(function (token) {
-    document.querySelectorAll('.btn.btn-primary').forEach(function (button) {
-        button.addEventListener('mousedown', function () { __ulb_nc__(token, 'button', this.id || ''); });
-    });
-    document.addEventListener('selectionchange', function () {
-        var selection = window.getSelection();
-        __ulb_nc__(token, 'selection', selection ? selection.toString() : '');
-    });
-})";
-
         private readonly HtmlBrowser htmlBrowser;
         private readonly RawImage image;
         private readonly BrowserView view;
+        private readonly ButtonPressGate buttonPresses = new ButtonPressGate();
         private int width;
         private int height;
         private int targetWidth;
         private int targetHeight;
         private float resizeDelay;
-        private string selection = string.Empty;
 
         public bool IsDisposalComplete => view.IsDisposalComplete;
 
@@ -110,7 +99,6 @@ html, body { height: 100%; background: #0a0a0f; }
 
             view.Command += ReceiveCommand;
             view.CursorChange += GameCursor.Show;
-            view.LoadProgress += ReceiveLoad;
         }
 
         public static GameBrowserView Create(HtmlBrowser htmlBrowser)
@@ -122,25 +110,27 @@ html, body { height: 100%; background: #0a0a0f; }
 
             var image = htmlBrowser.GetComponent<RawImage>();
             var (width, height) = MeasureImage(image);
-            var view = BrowserView.Create(width, height);
+            var view = BrowserView.Create(width, height, ButtonPressGate.Bootstrap);
 
             return view == null
                 ? null
                 : new GameBrowserView(htmlBrowser, image, view, width, height);
         }
 
-        public void LoadHtml(string html) => view.LoadHtml(ToRenderableHtml(html));
+        /// <summary>The game loads company pages <paramref name="hasListeners"/>, with working buttons.</summary>
+        public void LoadHtml(string html, bool hasListeners)
+        {
+            string page = ToRenderableHtml(html);
+
+            buttonPresses.Load(page, hasListeners);
+            view.LoadHtml(page);
+        }
 
         public void ShowProgressScreen()
         {
             MouseCursor.Singleton?.SetNormalCursor();
+            buttonPresses.Load(ProgressHtml, false);
             view.LoadHtml(ProgressHtml);
-        }
-
-        public void CopySelection()
-        {
-            if (!string.IsNullOrEmpty(selection))
-                GUIUtility.systemCopyBuffer = selection;
         }
 
         public void SetFocus(bool hasFocus) => view.SetFocus(hasFocus);
@@ -149,7 +139,13 @@ html, body { height: 100%; background: #0a0a0f; }
             Vector2 position,
             BrowserMouseAction action,
             BrowserMouseButton button
-        ) => view.FireMouse(action, (int)position.x, (int)position.y, button);
+        )
+        {
+            if (action == BrowserMouseAction.Press && button == BrowserMouseButton.Left)
+                buttonPresses.RecordPress(Time.unscaledTimeAsDouble);
+
+            view.FireMouse(action, (int)position.x, (int)position.y, button);
+        }
 
         /// <summary>Scrolls by pixels at the view's center.</summary>
         public void Scroll(int deltaX, int deltaY) =>
@@ -228,23 +224,15 @@ html, body { height: 100%; background: #0a0a0f; }
                 );
         }
 
-        private void ReceiveLoad(BrowserLoadStage stage, string url)
+        private void ReceiveCommand(string name, string argument, bool isTrustedInput)
         {
-            if (stage == BrowserLoadStage.DomReady)
-                view.EvaluateScript($"{ListenerScript}('{view.Token}');");
-        }
+            if (name != "button")
+                return;
 
-        private void ReceiveCommand(string name, string argument)
-        {
-            switch (name)
-            {
-                case "button":
-                    PressButton(argument);
-                    break;
-                case "selection":
-                    selection = argument;
-                    break;
-            }
+            if (buttonPresses.Accept(argument, isTrustedInput, Time.unscaledTimeAsDouble))
+                PressButton(argument);
+            else
+                Plugin.Log.LogDebug($"Ignored the page's press of button '{argument}'");
         }
 
         private void PressButton(string id)

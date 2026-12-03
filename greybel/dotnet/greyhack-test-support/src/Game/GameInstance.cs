@@ -16,6 +16,7 @@ internal sealed class GameInstance : IDisposable
     private readonly List<PosixSignalRegistration> signals = [];
     private HeadlessGame? headless;
     private string sourceHash = "";
+    private string? features;
 
     private GameInstance(WorkFolder folder)
     {
@@ -55,7 +56,9 @@ internal sealed class GameInstance : IDisposable
     public int RunAsSession(TimeSpan idleTimeout)
     {
         var session = new SessionFile(folder);
-        session.Write(SessionRecord.Create(Environment.ProcessId, Connection, sourceHash));
+        session.Write(
+            SessionRecord.Create(Environment.ProcessId, Connection, sourceHash, features)
+        );
         foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT })
         {
             signals.Add(
@@ -128,6 +131,11 @@ internal sealed class GameInstance : IDisposable
         int port = LocalPort.Resolve(options.Port);
         int testPort = LocalPort.Resolve(options.TestPort);
         SetupTool.SetPort(game, port);
+        features = options.Features;
+        if (options.Features is not null)
+        {
+            SetupTool.SetFeatures(game, options.Features);
+        }
         TestSupportConfig.SetPorts(game, testPort, LocalPort.Resolve(0));
         Steam.Start(SteamStartTimeout);
         timer.Finish("steam-start");

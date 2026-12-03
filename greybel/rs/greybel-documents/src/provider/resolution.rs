@@ -64,10 +64,14 @@ impl PathResolution {
             return None;
         }
 
-        match uri
-            .path()
-            .strip_prefix(folder.path().trim_end_matches('/'))?
-        {
+        let folder_path = folder.comparable_path();
+        let prefix = folder_path.trim_end_matches('/');
+
+        if !uri.comparable_path().starts_with(prefix) {
+            return None;
+        }
+
+        match &uri.path()[prefix.len()..] {
             "" => Some(""),
             remainder => remainder.strip_prefix('/'),
         }

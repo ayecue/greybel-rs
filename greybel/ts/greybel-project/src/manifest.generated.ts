@@ -1460,6 +1460,22 @@ export class RunSettings {
       }]
     },
     {
+      name: "features",
+      property: "features",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => Feature
+        }
+      },
+      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.features"
+      }]
+    },
+    {
       name: "line_limits",
       property: "lineLimits",
       type: {
@@ -1498,6 +1514,7 @@ export class RunSettings {
       seed: body.seed ?? "test",
       memoryLimit: body.memoryLimit ?? 1024,
       user: body.user ?? RunUser.User,
+      features: body.features ?? [Feature.TerminalExtension],
       lineLimits: body.lineLimits === undefined ? null : body.lineLimits,
       variables: body.variables ?? new VariableSettings({})
     };
@@ -1527,6 +1544,13 @@ export class RunSettings {
   */
   get user(): RunUser {
     return this[BODY].user;
+  }
+  /**
+  * Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
+  * is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+  */
+  get features(): Feature[] {
+    return this[BODY].features;
   }
   /**
   * Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
@@ -1561,6 +1585,10 @@ export class RunSettings {
       codec: JsonValue.createEnumeration("RunUser", () => RunUser)
     },
     {
+      property: "features",
+      codec: JsonValue.createList(JsonValue.createEnumeration("Feature", () => Feature))
+    },
+    {
       property: "lineLimits",
       codec: JsonValue.createNullable(JsonValue.createDeclaredCodec(() => LineLimits))
     },
@@ -1584,6 +1612,7 @@ export namespace RunSettings {
     seed: string;
     memoryLimit: number;
     user: RunUser;
+    features: Feature[];
     lineLimits: LineLimits | null;
     variables: VariableSettings;
   }
@@ -1593,6 +1622,7 @@ export namespace RunSettings {
     seed?: string;
     memoryLimit?: number;
     user?: RunUser;
+    features?: Feature[];
     lineLimits?: LineLimits | null;
     variables?: VariableSettings;
   }
@@ -1616,6 +1646,22 @@ export namespace RunUser {
     name: "Root",
     value: 1,
     docs: "`root`, with its home folder `/root`.",
+    tags: []
+  }];
+}
+/** A Greybel feature a simulated run enables. */
+export enum Feature {
+  /** The terminal extension: `greybel:terminal` command responses and execution. */
+  TerminalExtension = 0
+}
+export namespace Feature {
+  export const jsonTexts: ReadonlyMap<number, string> = new Map([[0, "terminal-extension"]]);
+  export const docs: string = "A Greybel feature a simulated run enables.";
+  export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
+  export const members: ReadonlyArray<MemberMetadata> = [{
+    name: "TerminalExtension",
+    value: 0,
+    docs: "The terminal extension: `greybel:terminal` command responses and execution.",
     tags: []
   }];
 }
@@ -3482,6 +3528,22 @@ export class RunSettingsOverlay {
       }]
     },
     {
+      name: "features",
+      property: "features",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => Feature
+        }
+      },
+      docs: "Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal\nis vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.features"
+      }]
+    },
+    {
       name: "line_limits",
       property: "lineLimits",
       type: {
@@ -3542,6 +3604,13 @@ export class RunSettingsOverlay {
     return this[BODY].user;
   }
   /**
+  * Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
+  * is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+  */
+  get features(): Feature[] | undefined {
+    return this[BODY].features;
+  }
+  /**
   * Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
   * 0.9.5683; absent splits them as the game does now.
   */
@@ -3559,6 +3628,7 @@ export class RunSettingsOverlay {
       seed: this.seed === undefined ? original.seed : this.seed,
       memoryLimit: this.memoryLimit === undefined ? original.memoryLimit : this.memoryLimit,
       user: this.user === undefined ? original.user : this.user,
+      features: this.features === undefined ? original.features : this.features,
       lineLimits: this.lineLimits === undefined ? original.lineLimits : this.lineLimits === null ? null : this.lineLimits.apply(original.lineLimits ?? new LineLimits({})),
       variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables)
     });
@@ -3585,6 +3655,10 @@ export class RunSettingsOverlay {
       codec: JsonValue.createEnumeration("RunUser", () => RunUser)
     },
     {
+      property: "features",
+      codec: JsonValue.createList(JsonValue.createEnumeration("Feature", () => Feature))
+    },
+    {
       property: "lineLimits",
       codec: JsonValue.createNullable(JsonValue.createDeclaredCodec(() => LineLimitsOverlay))
     },
@@ -3608,6 +3682,7 @@ export namespace RunSettingsOverlay {
     seed?: string;
     memoryLimit?: number;
     user?: RunUser;
+    features?: Feature[];
     lineLimits?: LineLimitsOverlay | null;
     variables?: VariableSettingsOverlay;
   }

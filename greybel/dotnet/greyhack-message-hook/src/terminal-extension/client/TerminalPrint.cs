@@ -35,9 +35,9 @@ namespace GreyHackMessageHook.TerminalExtension
             return last;
         }
 
-        public TerminalOutput GetOutput()
+        public TerminalOutput GetOutput(bool measure)
         {
-            return output ??= TerminalOutput.Split(Text);
+            return output ??= TerminalOutput.Split(Text, measure);
         }
     }
 }

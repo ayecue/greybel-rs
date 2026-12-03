@@ -1,4 +1,4 @@
-use greyhack_browser_bridge::service::{Event, LogLevel};
+use greyhack_browser_bridge::bridge::{Event, LogLevel};
 
 /// A log event whose message is `index`.
 pub fn log(index: usize) -> Event {

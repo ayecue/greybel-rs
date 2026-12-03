@@ -239,6 +239,74 @@ end for
 }
 
 #[test]
+fn should_measure_terminal_extension_work_and_present_commands_per_update() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = r#"#import greybel from "greybel:util"
+#import gfx from "greybel:canvas"
+greybel.is_available
+gfx.palette(["ff0000", "00ff00"])
+gfx.canvas(11, 0, 0, 8, 8, 1)
+gfx.fill(11, 0, 0, 8, 8, 0)
+gfx.present(11)
+gfx.present(11)
+wait(0.3)
+gfx.fill(11, 0, 0, 8, 8, 1)
+gfx.present(11)
+gfx.present(11)
+gfx.present(11)
+wait(0.3)
+"#;
+        let mut harness = Harness::new(&[(MAIN, source)]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let updates: Vec<_> = harness
+            .game_layouts
+            .borrow()
+            .iter()
+            .filter(|layout| {
+                layout
+                    .command_character_count
+                    .is_some_and(|count| count > 0)
+            })
+            .copied()
+            .collect();
+        let presents: Vec<u32> = updates
+            .iter()
+            .filter_map(|layout| layout.present_count)
+            .collect();
+        let times: Vec<u64> = updates
+            .iter()
+            .filter_map(|layout| layout.extension_microseconds)
+            .collect();
+        let characters: Vec<u32> = updates
+            .iter()
+            .filter_map(|layout| layout.command_character_count)
+            .collect();
+
+        assert!(updates.len() >= 2, "command updates: {updates:?}");
+        assert_eq!(presents.iter().sum::<u32>(), 5, "updates: {updates:?}");
+        assert!(presents.iter().any(|&count| count >= 2), "{updates:?}");
+        assert_eq!(times.len(), updates.len(), "updates: {updates:?}");
+        assert!(times.iter().all(|&time| time > 0), "updates: {updates:?}");
+        assert_eq!(characters.len(), updates.len(), "updates: {updates:?}");
+        println!("TERMINAL_EXTENSION_US={times:?}");
+        println!("TERMINAL_EXTENSION_COMMAND_CHARS={characters:?}");
+        println!("TERMINAL_EXTENSION_PRESENTS={presents:?}");
+    });
+}
+
+#[test]
 #[ignore = "real-game performance measurement"]
 fn measure_canvas_and_rich_text_costs() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
@@ -314,7 +382,7 @@ end for
 
 const SPAN_AND_LINE_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import gfx from "greybel:canvas"
-#import termbase from "greybel:codec"
+#import codec from "greybel:termbase/terminal-extension"
 greybel.is_available
 gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
 gfx.canvas(1, 0, 0, 320, 200, 1)
@@ -339,13 +407,13 @@ span_texts = []
 for span in spans
     text = ""
     for value in span[:7]
-        text = text + termbase.int(value)
+        text = text + codec.int(value)
     end for
-    span_texts.push(text + termbase.uint(span[7]))
+    span_texts.push(text + codec.uint(span[7]))
 end for
 line_texts = []
 for line in lines
-    line_texts.push(termbase.int(line[0]) + termbase.int(line[1]) + termbase.int(line[2]) + termbase.int(line[3]) + termbase.uint(line[4]))
+    line_texts.push(codec.int(line[0]) + codec.int(line[1]) + codec.int(line[2]) + codec.int(line[3]) + codec.uint(line[4]))
 end for
 pixel_text = gfx.encode(pixels)
 

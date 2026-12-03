@@ -11,13 +11,14 @@ public class SessionRecordTests
         var record = SessionRecord.Create(
             7,
             new GameConnection(4100, 4200, "/work/player.log"),
-            "hash"
+            "hash",
+            "terminal-extension"
         );
 
         string json = record.ToJson();
 
         Assert.Equal(
-            "{\"pid\":7,\"port\":4100,\"testPort\":4200,\"log\":\"/work/player.log\",\"sourceHash\":\"hash\"}",
+            "{\"pid\":7,\"port\":4100,\"testPort\":4200,\"log\":\"/work/player.log\",\"sourceHash\":\"hash\",\"features\":\"terminal-extension\"}",
             json
         );
     }
@@ -25,7 +26,14 @@ public class SessionRecordTests
     [Fact]
     public void ShouldReadBackASessionRecord()
     {
-        var record = new SessionRecord(7, 4100, 4200, "/work/player.log", "hash");
+        var record = new SessionRecord(
+            7,
+            4100,
+            4200,
+            "/work/player.log",
+            "hash",
+            "terminal-extension"
+        );
 
         SessionRecord? parsedRecord = SessionRecord.Parse(record.ToJson());
 

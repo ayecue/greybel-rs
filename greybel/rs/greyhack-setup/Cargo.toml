@@ -20,6 +20,7 @@ greyhack-message-hook-client = { workspace = true, default-features = false }
 pelite.workspace = true
 serde_json.workspace = true
 sha2 = { workspace = true, features = ["std"] }
+sysinfo.workspace = true
 thiserror.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true

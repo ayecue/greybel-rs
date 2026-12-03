@@ -1,16 +1,17 @@
+using GreyHackBrowser.GameBrowser;
 using GreyHackBrowser.Native;
 using GreyHackBrowser.Tests.Support;
 
 namespace GreyHackBrowser.Tests;
 
-/// <summary>The plugin's generated bindings against the Rust bridge and a real Ultralight.</summary>
+/// <summary>The plugin's generated bindings against the Rust bridge, its renderer and a real Ultralight.</summary>
 public class BridgeTests
 {
     [Fact]
     public void ShouldLoadPagesAndReportTheirStages()
     {
         using var session = new BridgeSession();
-        var (view, _) = session.CreateView(40, 20);
+        uint view = session.CreateView(40, 20, TestPages.ReportBootstrap);
 
         session.LoadHtml(view, "<p>stages</p>");
         session.WaitFor(e =>
@@ -18,27 +19,87 @@ public class BridgeTests
         );
 
         Assert.Equal(
-            [BrowserLoadStage.Begin, BrowserLoadStage.DomReady, BrowserLoadStage.Finish],
+            [
+                BrowserLoadStage.Begin,
+                BrowserLoadStage.WindowObjectReady,
+                BrowserLoadStage.DomReady,
+                BrowserLoadStage.Finish,
+            ],
             session.Events.Where(e => e.Kind == BrowserEventKind.Load).Select(e => e.Stage)
         );
     }
 
     [Fact]
-    public void ShouldPassCommandsWithTheViewToken()
+    public void ShouldPassCommandsFromTheBootstrap()
     {
         using var session = new BridgeSession();
-        var (view, token) = session.CreateView(40, 20);
+        uint view = session.CreateView(40, 20, TestPages.ReportBootstrap);
 
         session.LoadHtml(view, "<p>commands</p>");
-        session.EvaluateScript(view, "__ulb_nc__('wrong', 'button', 'Main')");
-        session.EvaluateScript(view, $"__ulb_nc__('{token}', 'button', 'Main ünïcode')");
+        session.EvaluateScript(view, "report('button', 'Main ünïcode')");
         session.WaitFor(e => e.Kind == BrowserEventKind.Command);
 
         var command = Assert.Single(session.Events, e => e.Kind == BrowserEventKind.Command);
 
         Assert.Equal(
-            (view, "button", "Main ünïcode"),
-            (command.View, command.Name, command.Argument)
+            (view, "button", "Main ünïcode", false),
+            (command.View, command.Name, command.Argument, command.TrustedInput)
+        );
+    }
+
+    [Fact]
+    public void ShouldReportTheButtonThePlayerPressed()
+    {
+        using var session = new BridgeSession();
+        uint view = session.CreateView(100, 40, ButtonPressGate.Bootstrap);
+
+        session.LoadHtml(view, TestPages.Buttons);
+        session.WaitFor(e =>
+            e.Kind == BrowserEventKind.Load && e.Stage == BrowserLoadStage.DomReady
+        );
+        BridgeSession.Click(view, 10, 25);
+        session.WaitFor(e => e.Kind == BrowserEventKind.Command);
+
+        var command = Assert.Single(session.Events, e => e.Kind == BrowserEventKind.Command);
+
+        Assert.Equal(
+            ("button", "HackShopTools", true),
+            (command.Name, command.Argument, command.TrustedInput)
+        );
+    }
+
+    [Fact]
+    public void ShouldReportTheRealButtonDespiteThePagesScripts()
+    {
+        using var session = new BridgeSession();
+        uint view = session.CreateView(100, 40, ButtonPressGate.Bootstrap);
+
+        session.LoadHtml(
+            view,
+            TestPages.Buttons
+                + "<script>"
+                + "Element.prototype.closest = function () { return document.getElementById('Main'); };"
+                + "Object.defineProperty(Event.prototype, 'target', { get: function () { return document.getElementById('Main'); } });"
+                + "Object.defineProperty(Element.prototype, 'id', { get: function () { return 'Main'; } });"
+                + "Function.prototype.call = function () { return document.getElementById('Main'); };"
+                + "window.addEventListener('mousedown', function () {"
+                + "  document.getElementById('Main').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));"
+                + "}, true);"
+                + "</script>"
+        );
+        session.WaitFor(e =>
+            e.Kind == BrowserEventKind.Load && e.Stage == BrowserLoadStage.DomReady
+        );
+        BridgeSession.Click(view, 10, 25);
+        session.WaitFor(e => e.Kind == BrowserEventKind.Command);
+        Thread.Sleep(300);
+        session.Poll();
+
+        var command = Assert.Single(session.Events, e => e.Kind == BrowserEventKind.Command);
+
+        Assert.Equal(
+            ("button", "HackShopTools", true),
+            (command.Name, command.Argument, command.TrustedInput)
         );
     }
 
@@ -46,7 +107,7 @@ public class BridgeTests
     public void ShouldCopyFramesFromTheBottomRowUp()
     {
         using var session = new BridgeSession();
-        var (view, _) = session.CreateView(40, 20);
+        uint view = session.CreateView(40, 20, TestPages.ReportBootstrap);
 
         session.LoadHtml(
             view,

@@ -196,6 +196,10 @@ struct RunSettings {
     /// in the game.
     @vscode_setting("greybel.interpreter.user")
     user: RunUser = User,
+    /// Greybel features a simulated run enables; the default enables all. Without `terminal-extension` the terminal
+    /// is vanilla Grey Hack: `greybel.is_available` returns 0, command lines print as text, and nothing executes them.
+    @vscode_setting("greybel.features")
+    features: list<Feature> = [TerminalExtension],
     /// Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
     /// 0.9.5683; absent splits them as the game does now.
     @vscode_section("greybel.interpreter.lineLimits")
@@ -211,6 +215,13 @@ enum RunUser {
     User,
     /// `root`, with its home folder `/root`.
     Root,
+}
+
+/// A Greybel feature a simulated run enables.
+@kebab_case
+enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension,
 }
 
 /// Splits a line whose visible text exceeds `textPerLine` or whose tags exceed `tagsPerLine` UTF-16 code units into

@@ -46,6 +46,10 @@ pub enum SymbolScope {
 
 impl SymbolScope {
     fn contains(&self, uri: &Uri) -> bool {
+        if Library::is_module(uri) && !Library::is_public(uri) {
+            return false;
+        }
+
         match self {
             Self::File(files) => files.contains(uri),
             Self::Folder(folder) => {
@@ -73,7 +77,20 @@ impl SymbolIndex {
         let mut modules = Vec::new();
 
         for uri in project.files().iter().chain(project.library_files()) {
-            Self::add(uri, None, analyzer.document_symbols(uri), &mut symbols);
+            let mut document_symbols = analyzer.document_symbols(uri);
+
+            if let Some(binding) = Library::binding(uri) {
+                for symbol in &mut document_symbols {
+                    let is_qualified =
+                        symbol.name == binding || symbol.name.starts_with(&format!("{binding}."));
+
+                    if !is_qualified {
+                        symbol.name = format!("{binding}.{}", symbol.name);
+                    }
+                }
+            }
+
+            Self::add(uri, None, document_symbols, &mut symbols);
             modules.extend(
                 analyzer
                     .module_bindings(uri)

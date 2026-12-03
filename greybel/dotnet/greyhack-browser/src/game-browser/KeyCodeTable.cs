@@ -111,7 +111,10 @@ namespace GreyHackBrowser.GameBrowser
             { KeyCode.RightAlt, 0x12 },
         };
 
-        /// <summary>Ultralight recommends raw key events for physical keys and character events for text.</summary>
+        /// <summary>
+        /// Ultralight recommends raw key events for physical keys and character events for text. The paste shortcut
+        /// offers the page the system clipboard; pages read no clipboard otherwise.
+        /// </summary>
         public static void Fire(BrowserView view, Event keyEvent)
         {
             var modifiers = ToModifiers(keyEvent);
@@ -129,7 +132,18 @@ namespace GreyHackBrowser.GameBrowser
                 return;
 
             if (hasMapping)
-                view.FireKey(BrowserKeyAction.RawDown, virtualKeyCode, modifiers, '\0');
+            {
+                string clipboard = IsPaste(keyEvent) ? GUIUtility.systemCopyBuffer : null;
+
+                view.FireKey(
+                    BrowserKeyAction.RawDown,
+                    virtualKeyCode,
+                    modifiers,
+                    '\0',
+                    clipboard,
+                    IsClipboardWrite(keyEvent)
+                );
+            }
 
             char character = keyEvent.character;
 
@@ -145,6 +159,13 @@ namespace GreyHackBrowser.GameBrowser
             )
                 view.FireKey(BrowserKeyAction.Character, 0, modifiers, character);
         }
+
+        private static bool IsPaste(Event keyEvent) =>
+            keyEvent.keyCode == KeyCode.V && (keyEvent.control || keyEvent.command);
+
+        private static bool IsClipboardWrite(Event keyEvent) =>
+            (keyEvent.keyCode == KeyCode.C || keyEvent.keyCode == KeyCode.X)
+            && (keyEvent.control || keyEvent.command);
 
         private static BrowserKeyModifier ToModifiers(Event keyEvent)
         {

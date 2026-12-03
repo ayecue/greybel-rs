@@ -56,6 +56,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [],
@@ -135,6 +138,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [],
@@ -215,6 +221,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [],
@@ -293,6 +302,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [],
@@ -378,6 +390,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": {
             "tagsPerLine": null,
             "textPerLine": 100
@@ -487,6 +502,9 @@
           }
         },
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [
@@ -577,6 +595,9 @@
         },
         "profiles": {},
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": null,
           "memoryLimit": 1024,
           "params": [],
@@ -738,6 +759,9 @@
           }
         },
         "run": {
+          "features": [
+            "terminal-extension"
+          ],
           "lineLimits": {
             "tagsPerLine": null,
             "textPerLine": 100
@@ -817,6 +841,36 @@
     },
     "name": "unknown profile",
     "profile": "missing",
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"entries\": [\"src\\\\main.src\"] }"
+    },
+    "name": "entry with a backslash",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"output\": \"D:/out\" } }"
+    },
+    "name": "output on a drive",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"profiles\": { \"a\": { \"build\": { \"assets\": { \"files\": [\"maps\\\\*.txt\"] } } } } }"
+    },
+    "name": "profile asset pattern with a backslash",
+    "profile": null,
     "result": {
       "error": true
     }

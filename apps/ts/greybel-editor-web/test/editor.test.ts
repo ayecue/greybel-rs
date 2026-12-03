@@ -89,7 +89,7 @@ describe('the editor', () => {
         },
         { timeout: 30_000 }
       )
-      .toContain('function(): number');
+      .toContain('function(timeout: number = 2): number');
 
     await jumpTo('double');
     await expect.poll(() => editor.getTabPaths()).toContain('lib.src');
@@ -98,7 +98,7 @@ describe('the editor', () => {
     await editor.getTab('main.src').click();
     await jumpTo('is_available');
     await expect.poll(() => page.locator('.tab.active').getAttribute('data-path')).toBe('greybel:util');
-    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('greybel.is_available = function');
+    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('export is_available = ');
     expect(await page.locator('.cm-content').getAttribute('aria-readonly')).toBe('true');
   });
 

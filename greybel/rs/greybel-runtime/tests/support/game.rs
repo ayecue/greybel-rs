@@ -21,6 +21,24 @@ pub fn run_game_capture_test<F: Future<Output = ()>>(
     });
 }
 
+pub fn run_game_feature_test<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    features: &str,
+    test: impl FnOnce(u16) -> F,
+) {
+    run_local(async {
+        let (game, client) = Game::start_process_with_display_and_player_and_features(
+            folder,
+            GameDisplay::Offscreen,
+            features,
+        )
+        .await;
+
+        client.shutdown().await;
+        test(game.test_port()).await;
+    });
+}
+
 pub fn run_game_image_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
     test: impl FnOnce(u16) -> F,

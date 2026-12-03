@@ -3,7 +3,7 @@ use greyhack_setup::bepinex::{
 };
 use greyhack_setup::{Platform, SetupError};
 
-use crate::support::TemporaryFolder;
+use crate::support::{TemporaryFolder, TestGameProcess};
 
 #[test]
 fn should_replace_the_loader_and_core_but_not_the_plugins_and_config() {
@@ -153,6 +153,44 @@ fn should_remove_the_loader_and_core_but_not_the_plugins_and_config() {
     assert!(!folder.join("winhttp.dll").exists());
     assert!(game.plugins_folder().join("Mine.dll").exists());
     assert!(game.config_folder().join("Mine.cfg").exists());
+}
+
+#[test]
+fn should_refuse_to_install_while_grey_hack_runs() {
+    let folder = TemporaryFolder::new();
+    let game = folder.create_game();
+
+    folder.write("BepInEx/core/Old.dll", "old");
+
+    let archive = folder.create_archive("stable.zip", &[("BepInEx/core/BepInEx.dll", "new")]);
+
+    let error = BepInExInstaller::with_process(&game, &TestGameProcess(true))
+        .install(&archive)
+        .expect_err("Grey Hack is running");
+
+    assert!(matches!(error, SetupError::GameActive));
+    assert_eq!(
+        std::fs::read_to_string(folder.join("BepInEx/core/Old.dll")).expect("the old assembly"),
+        "old"
+    );
+    assert!(!folder.join("BepInEx/core/BepInEx.dll").exists());
+}
+
+#[test]
+fn should_refuse_to_remove_while_grey_hack_runs() {
+    let folder = TemporaryFolder::new();
+    let game = folder.create_game();
+
+    folder.write("BepInEx/core/BepInEx.dll", "old");
+    folder.write("winhttp.dll", "old");
+
+    let error = BepInExInstaller::with_process(&game, &TestGameProcess(true))
+        .remove()
+        .expect_err("Grey Hack is running");
+
+    assert!(matches!(error, SetupError::GameActive));
+    assert!(folder.join("BepInEx/core/BepInEx.dll").exists());
+    assert!(folder.join("winhttp.dll").exists());
 }
 
 #[test]

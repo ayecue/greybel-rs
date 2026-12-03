@@ -79,7 +79,8 @@
     "url": "https://github.com/ayecue/greybel-rs/issues"
   },
   "activationEvents": [
-    "onLanguage:greyscript"
+    "onLanguage:greyscript",
+    "onDebugResolve:greyscript"
   ],
   "contributes": {
     "themes": [
@@ -736,6 +737,20 @@
             "default": "test",
             "description": "Seed for the mock world of debug sessions. Sessions use the shared world server when it runs this seed, and a world server for this window otherwise."
           },
+          "greybel.features": {
+            "scope": "resource",
+            "type": "array",
+            "items": {
+              "enum": [
+                "terminal-extension"
+              ],
+              "type": "string"
+            },
+            "default": [
+              "terminal-extension"
+            ],
+            "description": "Greybel features a simulated run enables. Without terminal-extension the terminal is vanilla Grey Hack: greybel.is_available returns 0, command lines print as text, and nothing executes them."
+          },
           "greybel.interpreter.environmentVariables": {
             "type": "object",
             "default": {},
@@ -831,7 +846,10 @@
             "type": "array",
             "default": [],
             "description": "Names excluded from uglification.",
-            "scope": "resource"
+            "scope": "resource",
+            "items": {
+              "type": "string"
+            }
           },
           "greybel.transpiler.multilineStrings": {
             "type": "string",
@@ -902,21 +920,21 @@
           },
           "greybel.transpiler.assets.files": {
             "type": "array",
-            "items": {
-              "type": "string"
-            },
             "default": [],
             "description": "Project-relative glob patterns of data files the build copies unchanged into the game, each at most 160,000 characters.",
-            "scope": "resource"
+            "scope": "resource",
+            "items": {
+              "type": "string"
+            }
           },
           "greybel.transpiler.assets.exclude": {
             "type": "array",
-            "items": {
-              "type": "string"
-            },
             "default": [],
             "description": "Project-relative glob patterns removed from the asset matches.",
-            "scope": "resource"
+            "scope": "resource",
+            "items": {
+              "type": "string"
+            }
           },
           "greybel.transpiler.assets.ingameFolder": {
             "type": "string",

@@ -36,6 +36,11 @@ internal static class GameCommand
         DefaultValueFactory = _ => 120,
     };
 
+    private static readonly Option<string?> Features = new("--features")
+    {
+        Description = "Comma-separated Greybel features to enable in the message hook",
+    };
+
     private static readonly Option<GameDisplay> Display = new("--display")
     {
         Description =
@@ -58,6 +63,7 @@ internal static class GameCommand
         WorkFolderOption,
         Timeout,
         Display,
+        Features,
     ];
 
     public static Command Create() =>
@@ -146,7 +152,8 @@ internal static class GameCommand
             result.GetValue(Port),
             result.GetValue(TestPort),
             TimeSpan.FromSeconds(result.GetValue(Timeout)),
-            result.GetValue(Display)
+            result.GetValue(Display),
+            result.GetValue(Features)
         );
 
     private static WorkFolder ReadWorkFolder(ParseResult result) =>

@@ -67,6 +67,7 @@ pub fn run_in_mock(
                 pausable: None,
                 assets: None,
                 terminal_size: None,
+                features: None,
             })
             .expect("the launch is sent");
         let mut launch = pin!(launch);

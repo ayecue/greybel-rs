@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use greybel_io::{
-    BatchSummary, Echo, InputFuture, Key, LineChange, OutputLineTable, PrintOptions, Stdin, Stdout,
-    TextScreen,
+    BatchSummary, Echo, InputFuture, Key, KeyPoll, LineChange, OutputLineTable, PrintOptions,
+    Stdin, Stdout, TextScreen,
 };
 use greybel_runtime::protocol::GameFrame;
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
@@ -262,7 +262,7 @@ impl ScreenCapture {
         self.batch_prints += 1;
         self.has_batch_replacement |= options.replace;
 
-        if TextScreen::has_command_lines(text) {
+        if self.rich.is_extension_active() && TextScreen::has_command_lines(text) {
             self.has_batch_command_lines = true;
             self.extension_use.has_command_lines = true;
             self.extension_use.command_log.record_text(text);
@@ -459,6 +459,37 @@ impl Stdin for ScreenStdin {
     }
 
     /// Matches Grey Hack's terminal: returns the latest key press since the previous poll, or the key that remains down.
+    fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
+        if !self.input.is_clock_active() {
+            return Box::pin(std::future::ready(Ok(KeyPoll::default())));
+        }
+
+        let elapsed = self.input.start().elapsed();
+        let mut down_key = self.down_key.borrow_mut();
+        let mut presses: Vec<Key> = self.input.read_poll_key().into_iter().collect();
+        let due_presses = self.input.drain_due_keys(elapsed);
+
+        if let Some(press) = due_presses.last() {
+            *down_key = Some(*press);
+        }
+
+        presses.extend(due_presses.iter().map(|press| press.key));
+
+        let pressed_key = down_key
+            .filter(|press| press.time + press.duration > elapsed)
+            .map(|press| press.key);
+
+        if let Some(key) = presses.last().copied().or(pressed_key) {
+            self.input
+                .record_poll_key(key, self.screen.borrow().find_frame_number());
+        }
+
+        Box::pin(std::future::ready(Ok(KeyPoll {
+            presses,
+            pressed_key,
+        })))
+    }
+
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
         if !self.input.is_clock_active() {
             return Box::pin(std::future::ready(Ok(None)));

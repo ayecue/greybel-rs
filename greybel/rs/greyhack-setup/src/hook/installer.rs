@@ -4,10 +4,11 @@ use super::MessageHook;
 use crate::assembly::Assembly;
 use crate::bepinex::BepInExMajor;
 use crate::error::{SetupError, SetupResult};
-use crate::game::GameLayout;
+use crate::game::{GameLayout, GameProcess, SystemGameProcess};
 
 pub struct HookInstaller<'a> {
     game: &'a GameLayout,
+    process: &'a dyn GameProcess,
 }
 
 impl<'a> HookInstaller<'a> {
@@ -15,7 +16,12 @@ impl<'a> HookInstaller<'a> {
 
     #[must_use]
     pub fn new(game: &'a GameLayout) -> Self {
-        Self { game }
+        Self::with_process(game, &SystemGameProcess)
+    }
+
+    #[must_use]
+    pub fn with_process(game: &'a GameLayout, process: &'a dyn GameProcess) -> Self {
+        Self { game, process }
     }
 
     pub fn install(&self, major: BepInExMajor, assembly: &Path) -> SetupResult<PathBuf> {
@@ -29,7 +35,8 @@ impl<'a> HookInstaller<'a> {
             });
         }
 
-        self.remove()?;
+        self.check_process()?;
+        self.remove_files()?;
 
         let plugins = self.game.plugins_folder();
         let target = plugins.join(format!("{name}.dll"));
@@ -48,6 +55,20 @@ impl<'a> HookInstaller<'a> {
     }
 
     pub fn remove(&self) -> SetupResult<()> {
+        self.check_process()?;
+
+        self.remove_files()
+    }
+
+    fn check_process(&self) -> SetupResult<()> {
+        if self.process.is_active(self.game) {
+            return Err(SetupError::GameActive);
+        }
+
+        Ok(())
+    }
+
+    fn remove_files(&self) -> SetupResult<()> {
         let plugins = self.game.plugins_folder();
 
         for major in BepInExMajor::ALL {

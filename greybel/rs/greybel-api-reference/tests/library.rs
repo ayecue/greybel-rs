@@ -31,16 +31,14 @@ fn should_list_each_module_with_the_types_it_declares_in_the_libraries_tab() {
         ("greybel:terminal", None),
         ("TerminalSize", Some("greybel:terminal")),
         ("greybel:util", None),
-        ("GreybelUtil", Some("greybel:util")),
+        ("TerminalState", Some("greybel:terminal")),
     ] {
         assert!(libraries.contains(&(name, module)), "{name}: {libraries:?}");
     }
 
     assert!(canvas.members.contains(&"columns".to_owned()));
     assert!(
-        !libraries
-            .iter()
-            .any(|(name, _)| name.contains("codec") || *name == "termbase"),
+        !libraries.iter().any(|(name, _)| name.contains("termbase")),
         "{libraries:?}"
     );
 }

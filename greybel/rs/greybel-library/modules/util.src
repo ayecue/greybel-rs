@@ -1,11 +1,9 @@
-// Detects Greybel's terminal extension and carries its commands. Greybel's simulator and Grey Hack with Greybel's
-// message hook have the extension: their terminal draws canvases (greybel:canvas) and controls its window
-// (greybel:terminal). A vanilla Grey Hack terminal has neither, so check greybel.is_available once and give the
-// program a plain-text fallback.
-// Use greybel.poll_input instead of poll_input in a program that uses the extension: it returns keys pressed while
-// a request waited for its response.
-// The remaining functions are the command channel the other modules use: commands are queued until greybel.flush
-// prints them as one line, which the extension executes instead of showing.
+// Detects Greybel's terminal extension. Greybel's simulator and Grey Hack with Greybel's message hook have the
+// extension: their terminal draws canvases (greybel:canvas) and controls its window (greybel:terminal). A vanilla
+// Grey Hack terminal has neither, so check greybel.is_available once and give the program a plain-text fallback.
+// A program that uses the extension calls greybel.patch after greybel.is_available: it replaces print, poll_input,
+// user_input, clear_screen and wait, so text keeps its order with drawing commands, no key press is lost to the
+// extension's responses, and term.state reports the terminal without waiting.
 // @example
 // #import greybel from "greybel:util"
 //
@@ -14,158 +12,41 @@
 // else
 // 	print("Vanilla terminal: drawing with rich text instead")
 // end if
-#import termbase from "greybel:codec"
+#import extension from "greybel:extension"
 
-type GreybelUtil
-	readonly PREFIX: string
-	readonly SUFFIX: string
-	// Printed before requests so a terminal without the extension shows an empty line.
-	readonly PROBE: string
-	// The extension version this module speaks.
-	readonly VERSION: number
-	// Seconds a request waits for its response, 2 by default; a program may change it, such as
-	// `greybel.TIMEOUT = 5`. In Grey Hack a response usually takes about 0.25 s and has taken over 0.6 s, as output
-	// reaches the terminal at most every 0.2 s and poll_input reads keys every 0.25 s.
-	TIMEOUT: number
-	// Characters of command lines printed per terminal update, below Grey Hack's 160,000 so the program's own text
-	// fits beside them.
-	readonly UPDATE_LIMIT: number
-	request_count: number
-	// The terminal's extension version: null before is_available, 0 without the extension.
-	version: number|null
-	// Keys pressed while a request waited, returned first by greybel.poll_input.
-	keys: list<string>
-	// Encoded commands waiting for greybel.flush.
-	queue: list<string>
-	// Characters of the queued commands.
-	queue_length: number
-	// Characters of command lines printed since the library last waited, which Grey Hack may still send in one
-	// update with the next line.
-	update_length: number
-	// When the library last printed a command line.
-	print_time: number
-end type
-
-let greybel: GreybelUtil = {
-	"PREFIX": char(27) + "]gb;",
-	"SUFFIX": char(7),
-	"PROBE": "<alpha=#00>",
-	"VERSION": 1,
-	"TIMEOUT": 2,
-	"UPDATE_LIMIT": 140000,
-	"request_count": 0,
-	"version": null,
-	"keys": [],
-	"queue": [],
-	"queue_length": 0,
-	"update_length": 0,
-	"print_time": 0,
-}
-
-// Queues a command encoded by a termbase.encode_ function of greybel:codec for the next greybel.flush. The
-// functions of greybel:canvas queue their drawing commands this way.
-greybel.queue_command = function(command: string): null
-	greybel.queue.push(command)
-	greybel.queue_length = greybel.queue_length + command.len
-end function
-
-// The printed line that carries the encoded `commands`.
-greybel.create_line = function(commands: list<string>): string
-	return greybel.PREFIX + termbase.uint(termbase.MINOR) + termbase.uint(commands.len) + commands.join("") + greybel.SUFFIX
-end function
-
-// Prints a command line. Grey Hack sends a program's prints at most every 0.2 s or at a wait, together, and cuts
-// the oldest characters past 160,000; a line that would pass greybel.UPDATE_LIMIT with the lines printed before it
-// therefore waits first, so earlier commands such as image uploads aren't lost.
-greybel.print_line = function(line: string): null
-	if time - greybel.print_time >= 0.2 then greybel.update_length = 0
-	if greybel.update_length > 0 and greybel.update_length + line.len > greybel.UPDATE_LIMIT then
-		wait(0.01)
-		greybel.update_length = 0
-	end if
-	print(line)
-	greybel.update_length = greybel.update_length + line.len
-	greybel.print_time = time
-end function
-
-// Prints the queued commands as one line, or as several lines with a short wait between them when they pass
-// greybel.UPDATE_LIMIT characters. A command is never split, so one larger than the limit is a line of its own.
-// gfx.present, gfx.destroy, gfx.flush and every greybel:terminal function call it.
-greybel.flush = function(): null
-	commands = greybel.queue
-	if commands.len == 0 then return
-	length = greybel.queue_length
-	greybel.queue = []
-	greybel.queue_length = 0
-	if length <= greybel.UPDATE_LIMIT then
-		greybel.print_line(greybel.create_line(commands))
-		return
-	end if
-	part = []
-	length = 0
-	for command in commands
-		if length + command.len > greybel.UPDATE_LIMIT and part.len > 0 then
-			greybel.print_line(greybel.create_line(part))
-			part = []
-			length = 0
-		end if
-		part.push(command)
-		length = length + command.len
-	end for
-	greybel.print_line(greybel.create_line(part))
-end function
-
-// Queues an encoded command and flushes the queue, so the command takes effect in order with the program's text.
-// The functions of greybel:terminal send their commands this way.
-greybel.send = function(command: string): null
-	greybel.queue_command(command)
-	greybel.flush
-end function
-
-// The next request id, for a termbase.encode_ function of a request such as termbase.encode_size.
-greybel.create_request_id = function(): number
-	greybel.request_count = greybel.request_count + 1
-	return greybel.request_count
-end function
-
-// Prints the encoded request `command` with id `id` invisibly and waits up to `timeout` seconds for its response:
-// a map from termbase.decode_response, or null without one. Keys pressed meanwhile are stored for
-// greybel.poll_input.
-greybel.request = function(id: number, command: string, timeout: number): map|null
-	greybel.flush
-	greybel.print_line(greybel.PROBE + greybel.create_line([command]))
-	start = time
-	while time - start < timeout
-		input = poll_input
-		if input.indexOf(greybel.PREFIX) == 0 then
-			response = termbase.decode_response(input[greybel.PREFIX.len + 1 : -1])
-			if response != null and response.request == id then return response
-		else if input != "" then
-			greybel.keys.push(input)
-		end if
-		wait(0.01)
-		greybel.update_length = 0
-	end while
-	return null
-end function
-
-// Whether the terminal has the extension: 1 or 0. The first call queries the terminal and takes up to
-// greybel.TIMEOUT seconds without the extension; later calls reuse the result. Without the extension the query
-// prints one empty line.
+// Whether the terminal has the extension: 1 or 0. The first call queries the terminal and waits up to `timeout`
+// seconds without the extension; later calls reuse the result. In Grey Hack the response usually takes about
+// 0.25 s and has taken over 0.6 s. Without the extension the query prints one empty line.
 // @example
 // if not greybel.is_available then exit("This program needs Greybel's terminal extension.")
-greybel.is_available = function(): number
-	if greybel.version == null then
-		id = greybel.create_request_id
-		response = greybel.request(id, termbase.encode_hello(id, greybel.VERSION), greybel.TIMEOUT)
-		greybel.version = 0
-		if response != null and response.kind == "version" then greybel.version = response.version
-	end if
-	return greybel.version > 0
+export is_available = (timeout: number = 2) => extension.is_available(timeout)
+
+// The terminal's extension version: null before greybel.is_available, 0 without the extension.
+export version = () => extension.state.version
+
+// Replaces print, poll_input, user_input, clear_screen and wait with greybel.print, greybel.poll_input,
+// greybel.user_input, greybel.clear_screen and greybel.wait, and starts key capture: the terminal sends key presses
+// with its state in snapshots instead of as input, so they reach the program even while it waits for a response.
+// Does nothing without the extension. Code that read a built-in with @ before, such as `f = @print`, retains it.
+// @example
+// #import greybel from "greybel:util"
+// #import term from "greybel:terminal"
+//
+// if greybel.is_available then greybel.patch
+// while true
+// 	key = poll_input
+// 	if key == "Escape" then break
+// 	state = term.state
+// 	if state != null then print("Terminal: " + state.width + " × " + state.height + " px", true)
+// 	wait(0.05)
+// end while
+export patch = function(): null
+	if extension.is_available(2) then extension.patch
 end function
 
-// poll_input for programs that use the extension: it first returns keys pressed while a request waited, and never
-// returns a response line of the extension.
+// poll_input for programs that use the extension, and poll_input itself after greybel.patch: the oldest key press
+// not returned yet, else a key that is still pressed in Grey Hack, else "". It never returns a response of the
+// extension.
 // @example
 // while true
 // 	key = greybel.poll_input
@@ -173,11 +54,31 @@ end function
 // 	if key != "" then print("Key: " + key)
 // 	wait(0.05)
 // end while
-greybel.poll_input = function(): string
-	if greybel.keys.len > 0 then return greybel.keys.pull
-	input = poll_input
-	if input.indexOf(greybel.PREFIX) == 0 then return ""
-	return input
-end function
+// @ignore native-override
+export poll_input = @extension.poll_key
 
-module.exports = greybel
+// print after greybel.patch: prints the queued commands first, so text and drawing keep the program's order, and
+// counts the text toward Grey Hack's 160,000 characters per terminal update.
+// @ignore native-override
+export print = @extension.patched_print
+
+// clear_screen after greybel.patch, after the queued commands.
+// @ignore native-override
+export clear_screen = @extension.patched_clear_screen
+
+// wait after greybel.patch. Grey Hack sends the pending output while a program waits, so the next terminal update
+// starts empty.
+// @ignore native-override
+export wait = @extension.patched_wait
+
+// user_input after greybel.patch: pauses key capture so the typed line reaches the program, then resumes it.
+// @ignore native-override
+export user_input = @extension.patched_user_input
+
+// Prints the queued commands as one line, or as several lines with a short wait between them when they pass
+// Grey Hack's terminal update limit. gfx.present, gfx.destroy, gfx.flush and every greybel:terminal function call it.
+export flush = @extension.flush
+
+// Reads the terminal's newest snapshot after greybel.patch and requests the next one. poll_input, gfx.present and
+// term.state call it; Grey Hack's poll_input reads a new one at most every 0.25 s.
+export update = @extension.update

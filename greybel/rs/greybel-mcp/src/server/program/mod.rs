@@ -234,6 +234,10 @@ impl Program {
     ) -> Result<ProgramRuntime, LaunchFailure> {
         let mut capture = ScreenCapture::new(self.split_rule);
 
+        capture
+            .rich
+            .set_extension_active(self.launch.has_terminal_extension());
+
         if self.has_frame_log {
             capture = capture.with_frame_log();
         }

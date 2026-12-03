@@ -134,14 +134,7 @@ namespace GreyHackBrowser.GameBrowser
             if (keyEvent.type != EventType.KeyDown && keyEvent.type != EventType.KeyUp)
                 return;
 
-            if (
-                keyEvent.type == EventType.KeyDown
-                && keyEvent.keyCode == KeyCode.C
-                && (keyEvent.command || keyEvent.control)
-            )
-                view.CopySelection();
-            else
-                view.FireKey(keyEvent);
+            view.FireKey(keyEvent);
 
             keyEvent.Use();
         }

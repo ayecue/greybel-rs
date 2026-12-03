@@ -229,16 +229,23 @@ impl<'r, H: Host> MockProgram<'r, H> {
         world: &ServerConnection,
         user: &str,
     ) -> Result<MockGame<H>, LaunchFailure> {
-        let size = launch
-            .terminal_size
-            .as_ref()
-            .map_or(TerminalSize::DEFAULT, |area| {
-                TerminalSize::new(area.width, area.height)
-            });
-        let terminal = TerminalExtension::new(size);
-        let Io { stdout, stdin } = Rc::clone(&terminal).wrap(self.state.host.io());
+        let io = if launch.has_terminal_extension() {
+            let size = launch
+                .terminal_size
+                .as_ref()
+                .map_or(TerminalSize::DEFAULT, |area| {
+                    TerminalSize::new(area.width, area.height)
+                });
+            let terminal = TerminalExtension::new(size);
+            let io = Rc::clone(&terminal).wrap(self.state.host.io());
 
-        self.state.terminal.replace(Some(terminal));
+            self.state.terminal.replace(Some(terminal));
+
+            io
+        } else {
+            self.state.host.io()
+        };
+        let Io { stdout, stdin } = io;
 
         self.state.host.report_program_start();
 

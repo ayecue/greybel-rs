@@ -26,6 +26,24 @@ fn call(vm: &mut Vm, _args: &ArgContainer) -> NativeFuture {
         return NativeOutput::ready(response);
     }
 
+    if stdin.is_capturing_keys() {
+        return Box::pin(async move {
+            let poll = stdin.try_read_keys("").await.unwrap_or_default();
+            let presses = poll
+                .presses
+                .into_iter()
+                .filter_map(PollInputWatch::key_name)
+                .collect();
+            let pressed_keys = poll
+                .pressed_key
+                .and_then(PollInputWatch::key_name)
+                .into_iter()
+                .collect();
+
+            NativeOutput::new(stdin.capture_keys(presses, pressed_keys))
+        });
+    }
+
     Box::pin(async move {
         let result = stdin
             .try_read_key("")
