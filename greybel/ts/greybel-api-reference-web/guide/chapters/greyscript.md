@@ -43,7 +43,7 @@ print time - started >= 0.5 // 1
 
 ## Performance estimates
 
-Greybel's simulated interpreter is much faster than Grey Hack's, and there is no useful single conversion factor. Paired benchmarks against the released (optimized) simulator, using each program's own `time` readings without profiling, measured these Grey Hack to simulator time ratios on an Apple-silicon Mac (2026-11-29), with the game running natively:
+Greybel's simulated interpreter is much faster than Grey Hack's, and the ratio depends on workload and host. Approximate Grey Hack to simulator time ratios, measured on an Apple-silicon Mac:
 
 | Workload | Grey Hack time / simulator time |
 |---|---:|
@@ -54,13 +54,7 @@ Greybel's simulated interpreter is much faster than Grey Hack's, and there is no
 | A numeric loop | 110–129× |
 | Recursive function calls (`fib`) | 43–59× |
 
-They were measured in a copy of the game without a window. Other machines differ, since Grey Hack's interpreter runs on Unity's Mono runtime and its speed depends on the processor; a player's game drawing its window ran the same programs up to about 1.5 times as long, and Steam starts the game on an Apple-silicon Mac as an Intel program under Rosetta, which adds another 10–25%.
-
-Local variables cost the same at any call depth, but reading a global variable gets slower the deeper the call stack is: a loop reading a global took about 15–20% longer six calls deeper than at the top level.
-
-A numeric loop of one million iterations takes about 1.8 s in Grey Hack. `for i in range(1, n)`, a `while` loop with a counter and `for` over an existing list took the same time within 5% in Grey Hack at 1,000, 100,000 and 1,000,000 iterations, with no consistent winner. `range` builds the entire list first, about 25 ms per million elements in Grey Hack (about 1% of such a loop) plus the list's memory; a range of more than 16,777,215 elements fails with `list too large`. The simulator runs `for` over a range about 15% faster than the `while` loop, a difference Grey Hack doesn't show.
-
-Use these only as rough planning ranges. Data structures, call count, output size and the host machine all matter, and built-in calls such as `join`, `split` and slicing cost relatively less in Grey Hack than script statements: a raycaster that spent most of its frame in them took about 8 times its simulated time. The raycast row comes from such a program: a Doom-style renderer took a median 10.1 ms of work per terminal update in Grey Hack, each update carrying 1 to 2 frames (1.55 on average), against a median 0.50 ms of work per frame in the simulator, while encoding drawing commands one call at a time took 30–40 times as long in Grey Hack (`blit` 40 µs against 1.0 µs), so a frame whose time goes into script arithmetic and per-call encoding rather than string slicing is closer to the other rows. Greybel MCP's `performance` in a simulated run measures the interpreter's work per frame, without time spent in `wait` and input, and multiplies it by each of these ranges; it is an estimate, not a game measurement. Use `in_game: true` with `performance` for real function profiles and frame timing; in the game, function profiling adds about 30–40% to a drawing game's frame time (a Doom-style renderer went from 115 to 150 ms), and line profiling together with it about 45–50%.
+Built-in calls such as `join`, `split` and slicing cost relatively less in Grey Hack than script statements, so a frame whose time goes into script arithmetic and per-call drawing commands rather than string slicing is closer to the other rows. An index truncates a fractional number itself, so `texture[v % height]` with a non-negative `v` needs no `floor` call: in a Doom-style renderer's floor loop, a texel took 2.2 µs in Grey Hack this way and 5.6 µs with `floor`. Greybel MCP's `performance` estimates Grey Hack time from simulated interpreter work; use `in_game: true` for measurements in Grey Hack.
 
 ## Terminal output
 
@@ -120,9 +114,9 @@ The terminal supports these TextMesh Pro color and layout tags. Values in `px` a
 | `<indent>` | Moves the pen to the indent and starts every later row of the printed line there, after `<br>` or wrapping, until `</indent>`. | `<indent=200px>first<br>second` |
 | `<mark>` | Draws a highlight over primary-font text. Use only 6- or 8-digit hex colors (`#RRGGBB` or `#RRGGBBAA`); shorter forms such as `<mark=#f00>` draw white, unlike short text colors. | `<mark=#00ff0080>marked</mark>` |
 
-Scaled `█` grids can show hairline seams where adjacent glyph edges meet. This is rasterization of abutting edges, not a narrower glyph metric: the block's width and advance are both 22.203125 font units. At the terminal component's 16.5 px size, both are 9.901394 px before `<scale>` and about 17.18881 px at `<scale=1.736>`; the simulator's stored advance is 17.188812 px. At `<scale=1.9>`, the simulator measures an 18.812653 px outline and advance. Adding `<cspace=-0.95px>` reduces the advance to 17.862640 px, so adjacent ink overlaps by 0.950013 px. In a game screenshot of cyan blocks, internal boundary pixels at scale 1.736 had green intensity 147–159 against 255 inside a block; at scale 1.9 with that overlap, the boundary intensity was 219–222.
+Scaled `█` grids can show hairline seams where adjacent glyph edges meet. This is rasterization of abutting edges, not a narrower glyph metric.
 
-For a block grid, start with a `<cspace>` pixel value of `-0.5 × scale`: use `<cspace=-0.866px>` at scale 1.736 or `<cspace=-0.95px>` at scale 1.9. This overlap is in screen pixels and does not change glyph size. Check a zoomed screenshot and adjust its magnitude slightly for the rasterized result. The negative spacing also makes the grid's advance narrower, so account for it when positioning following text or a border.
+For a block grid, start with a `<cspace>` pixel value of `-0.5 × scale`, then check a zoomed screenshot and adjust it. Negative spacing also reduces the advance, so account for following text and borders.
 
 The game adds its terminal line-spacing setting to every explicit `<line-height>`: `4.5 × 0.01 × the terminal component's font size`. At the default component size of 16.5 px this adds 0.7425 px to the spacing between row baselines. `<size>` and `<scale>` tags do not change that component-level addition, so, for example, size 9.5 with `<scale=1.40>` and `<line-height=12px>` places row baselines 12.7425 px apart. `report: "geometry"` may show this as 12.74 after rounding.
 
@@ -151,7 +145,7 @@ print "<b>" + table + "</b>"
 
 ## Launching programs
 
-[launch](#SHELL_LAUNCH) runs another program and waits until it ends. It returns `1` once the program started, whether it then completes or fails, and `0` or an error message when it could not start, for example when its file is missing or isn't executable. On a remote shell, the program starts in that shell user's home folder. A program launched at more than 32 levels of nesting is interrupted with "Too many stack calls."
+[launch](#SHELL_LAUNCH) runs another program and waits until it ends. It returns `1` once the program started, whether it then completes or fails, and `0` or an error message when it could not start, for example when its file is missing or isn't executable. On a remote shell, the program starts in that shell user's home folder. A program launched at more than 32 levels of nesting is interrupted with "Program interrupted. Too many stack calls."
 
 A launched program sees its own path as [program_path](#GENERAL_PROGRAM_PATH) and the path of the program that launched it as [launch_path](#GENERAL_LAUNCH_PATH); a program started from the terminal sees its own path in both. Values pass between them through [get_custom_object](#GENERAL_GET_CUSTOM_OBJECT), a map shared by a program and every program it launches. [Errors and pitfalls](#guide-errors) shows how to use this to run code that may fail.
 

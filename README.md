@@ -87,6 +87,9 @@ Each language workspace builds independently. Path dependencies connect the work
 | [`mono/`](mono) | Grey Hack-compatible Mono number, string, collection, random, and regex behavior. |
 | [`common/`](common) | Shared utilities. |
 | [`tools/`](tools) | Repository tooling, including the reman release and task manager. |
+| [`typedef/`](typedef) | The type language and its schema, history, and code generators. |
+| [`typecast/`](typecast) | Codecs that encode typedef values as binary, JSON, or termbase text. |
+| [`schemas/`](schemas) | Shared typedef schemas for project settings and protocol payloads. |
 
 Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and offers to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
 

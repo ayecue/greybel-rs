@@ -54,7 +54,7 @@
     ]
   },
   "hire_admin": {
-    "description": "Hires an administrator for this network, a rented server's, as its owner does on the bank website: one of the people of a newly generated network, who intercepts every attack on the server while alive. The player pays the first month, $2500, from their bank account, without coupons, and the same amount is added to their monthly admin charge; an administrator who died or was fired is removed first, with their charge. Returns `1`, or why none can be hired as a `string`. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Hires an administrator for this rented server network, as its owner does on the bank website. The administrator is a person from a newly generated network and intercepts every attack on the server while alive. The player pays the first month, $2500, from their bank account, without coupons, and the same amount is added to their monthly admin charge; an administrator who died or was fired is removed first, with their charge. Returns `1`, or why none can be hired as a `string`. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",

@@ -12,11 +12,11 @@ greybel mcp call run '{"code":"print(\"hi\")","screenshot":true}' --image-folder
 
 ## Source: `code`, `path` or `project`
 
-Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`, each of the `programs` of `run`) take exactly one of:
+Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`, each of the `programs` of `run`) accept `path` or `project`; all except `build` also accept `code`. `code` may be combined with `project`, but `path` cannot be combined with another source. With no source, the tools use the current folder's project.
 
-- `code`: GreyScript source as text. It runs as the file `code.src` in the folder the MCP server was started in, so its imports resolve from that folder.
+- `code`: GreyScript source as text. Without `project`, it runs as `code.src` in the MCP server's folder. With `project`, its virtual `code.src` is in the first entry's folder or the folder selected by `entry`, and the project's imports, settings, assets and packs apply.
 - `path`: a file on disk. Its imports resolve from the file, and its project is found from it.
-- `project`: a project folder (or its `greybel.json`) with `entry`, one of its `entries` as listed (`src/main.src`) or by file name (`main.src`). omit `entry` when the project has one entry; `build` then builds all of them.
+- `project`: a project folder or its `greybel.json`. Select one of its `entries` with `entry`, either as listed (`src/main.src`) or by file name (`main.src`). Other tools can omit `entry` for a one-entry project; `build` omits it to build every entry.
 
 ```json
 { "project": "/home/me/tools", "entry": "scanner.src" }
@@ -24,7 +24,7 @@ Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`
 
 Omit the others. An empty or blank optional text field counts as absent, so `"path": ""` next to `code` is fine, but don't put source code into `path`.
 
-`build` takes no `code`; `quick_fixes`, `apply_fix`, `document_symbols` and the game tools take files only.
+`build` takes no `code`. `quick_fixes` and `apply_fix` take files only; `document_symbols` also accepts a public library module such as `greybel:scene`.
 
 ## Project
 
@@ -42,4 +42,4 @@ Runs time out after `timeout_seconds`: 10 by default, at most 120.
 
 ## Game tools
 
-`import_into_game`, `game_setup` and `run` or `session_start` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't request that the user enable it unless the task needs the real game.
+`import_into_game`, `game_setup` and `run`, `run_tests`, `session_start` or `benchmark` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't request that the user enable it unless the task needs the real game.

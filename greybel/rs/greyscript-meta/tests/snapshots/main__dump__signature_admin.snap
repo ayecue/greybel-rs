@@ -97,7 +97,7 @@ definitions:
           opt: false
           types:
             - string
-      description: "Answers a zero-day social-engineering message to NPC `user` on the network at `public_ip` as `Persona.ProcesaCredsDebug` does. `from_mail` must be the sender address and `answer` either `GOOD` or `BAD`, matching the NPC's company alignment. The NPC's own address, an unrecognized sender, and the wrong alignment return the game's refusal text; a correct aligned answer returns `ANSWER_ZERODAY_OK` with the player's reusable NPC `GetNpcPassword` credentials substituted. Returns `null` when the network, NPC, or mail account is missing or when called on anything but the `admin` object. Invalid argument types or an alignment other than `GOOD` or `BAD` raise `answer_zero_day: Invalid arguments`."
+      description: "Responds to a zero-day social-engineering message to NPC `user` on the network at `public_ip`. `from_mail` must be the sender address and the response must be `GOOD` or `BAD`, matching the NPC's company alignment. The NPC's own address, an unrecognized sender, and the wrong alignment return the game's refusal text; a correct aligned response returns the game's success text with the player's reusable NPC credentials substituted. Returns `null` when the network, NPC, or mail account is missing or when called on anything but the `admin` object. Invalid argument types or an alignment other than `GOOD` or `BAD` raise an invalid-arguments error."
       example:
         - "#import admin from \"greybel:admin\""
         - "print(admin.answer_zero_day(\"1.2.3.4\", \"surname\", \"contact@example.com\", \"GOOD\"))"
@@ -136,7 +136,7 @@ definitions:
           opt: false
           types:
             - number
-      description: "Buys the offer from `seller` at `price` as `BankHelperServer.BuyDebugToolsCredsServerRpc` and `ZeroDaySystem.BuyOfferCreds` do. The first successful buyer binds the NPC debug-tools credentials, marks the offer purchased, and receives its user and password; refused purchases return the exact game error text."
+      description: "Buys the offer from `seller` at `price`. The first successful buyer binds the NPC debug-tools credentials, marks the offer purchased, and receives its user and password; refused purchases return the exact game error text."
       example:
         - "#import admin from \"greybel:admin\""
         - "print(admin.buy_debug_offer(\"npcUser\", 1000))"
@@ -566,7 +566,7 @@ definitions:
           opt: false
           types:
             - number
-      description: "Reads the best offer as `BankHelperServer.GetOfferDebugToolsCredsServerRpc` does, or posts credentials and `price` as `BankHelperServer.SellDebugToolsCredsServerRpc` does. With no `user`, returns the cheapest unused offer or `null`; with credentials, returns the best offer after posting. Offers are available only while `ZeroDaySystem.IsRumorTime` is true. Returns the offer map or the exact `ZeroDaySystem.AddOfferCreds` error text."
+      description: "Reads the best debug-tools offer, or posts credentials and `price`. With no `user`, returns the cheapest unused offer or `null`; with credentials, returns the best offer after posting. Offers are available only during the zero-day rumor window. Returns the offer map or the game's error text."
       example:
         - "#import admin from \"greybel:admin\""
         - print(admin.debug_offer())
@@ -986,7 +986,7 @@ definitions:
     id: request_zero_day_mission
     json:
       arguments: []
-      description: "Requests the zero-day mission as `MissionsHelperServer.GetRumorServerRpc` does. Lazily creates or removes the final Neurobox network as the rumor window opens or closes, applies the per-player thirty-day request rule, creates a first-rumor Police, University, or MobileShop network, and sends `EMAIL_FIRST_RUMOR` to the player's mail account. Returns a map with `public_ip`, `lan_ip`, `sender`, and `body`; on refusal returns `You need to have an email account to continue.` or `There are no rumors at the moment.`. Returns `null` when called on anything but the `admin` object."
+      description: "Requests the zero-day mission. Lazily creates or removes the final Neurobox network as the rumor window opens or closes, applies the per-player thirty-day request rule, creates a first-rumor Police, University, or MobileShop network, and sends the first-rumor email to the player's mail account. Returns a map with `public_ip`, `lan_ip`, `sender`, and `body`; on refusal returns `You need to have an email account to continue.` or `There are no rumors at the moment.`. Returns `null` when called on anything but the `admin` object."
       example:
         - "#import admin from \"greybel:admin\""
         - print(admin.request_zero_day_mission())
@@ -1200,7 +1200,7 @@ definitions:
           opt: false
           types:
             - string
-      description: "Visits the website at `public_ip` as `NetworkHelperServer.AccessWebServerRpc` does and returns `1` only when it is a HackShop whose zero-day access is available to this player under the thirty-day request rule. Other networks return `0` without triggering the lazy rumor lifecycle. A non-string address raises `visit_zero_day_hack_shop: Invalid arguments`. Returns `null` when called on anything but the `admin` object."
+      description: "Visits the website at `public_ip` and returns `1` only when it is a HackShop whose zero-day access is available to this player under the thirty-day request rule. Other networks return `0` without triggering the lazy rumor lifecycle. A non-string address raises `visit_zero_day_hack_shop: Invalid arguments`. Returns `null` when called on anything but the `admin` object."
       example:
         - "#import admin from \"greybel:admin\""
         - "print(admin.visit_zero_day_hack_shop(\"1.2.3.4\"))"
@@ -1265,12 +1265,12 @@ descriptions:
       - "#import admin from \"greybel:admin\""
       - "print(admin.accept_mission(\"1.2.3.4\"))"
   answer_zero_day:
-    description: "Answers a zero-day social-engineering message to NPC `user` on the network at `public_ip` as `Persona.ProcesaCredsDebug` does. `from_mail` must be the sender address and `answer` either `GOOD` or `BAD`, matching the NPC's company alignment. The NPC's own address, an unrecognized sender, and the wrong alignment return the game's refusal text; a correct aligned answer returns `ANSWER_ZERODAY_OK` with the player's reusable NPC `GetNpcPassword` credentials substituted. Returns `null` when the network, NPC, or mail account is missing or when called on anything but the `admin` object. Invalid argument types or an alignment other than `GOOD` or `BAD` raise `answer_zero_day: Invalid arguments`."
+    description: "Responds to a zero-day social-engineering message to NPC `user` on the network at `public_ip`. `from_mail` must be the sender address and the response must be `GOOD` or `BAD`, matching the NPC's company alignment. The NPC's own address, an unrecognized sender, and the wrong alignment return the game's refusal text; a correct aligned response returns the game's success text with the player's reusable NPC credentials substituted. Returns `null` when the network, NPC, or mail account is missing or when called on anything but the `admin` object. Invalid argument types or an alignment other than `GOOD` or `BAD` raise an invalid-arguments error."
     example:
       - "#import admin from \"greybel:admin\""
       - "print(admin.answer_zero_day(\"1.2.3.4\", \"surname\", \"contact@example.com\", \"GOOD\"))"
   buy_debug_offer:
-    description: "Buys the offer from `seller` at `price` as `BankHelperServer.BuyDebugToolsCredsServerRpc` and `ZeroDaySystem.BuyOfferCreds` do. The first successful buyer binds the NPC debug-tools credentials, marks the offer purchased, and receives its user and password; refused purchases return the exact game error text."
+    description: "Buys the offer from `seller` at `price`. The first successful buyer binds the NPC debug-tools credentials, marks the offer purchased, and receives its user and password; refused purchases return the exact game error text."
     example:
       - "#import admin from \"greybel:admin\""
       - "print(admin.buy_debug_offer(\"npcUser\", 1000))"
@@ -1326,7 +1326,7 @@ descriptions:
       - "#import admin from \"greybel:admin\""
       - print(admin.create_zero_day_chain())
   debug_offer:
-    description: "Reads the best offer as `BankHelperServer.GetOfferDebugToolsCredsServerRpc` does, or posts credentials and `price` as `BankHelperServer.SellDebugToolsCredsServerRpc` does. With no `user`, returns the cheapest unused offer or `null`; with credentials, returns the best offer after posting. Offers are available only while `ZeroDaySystem.IsRumorTime` is true. Returns the offer map or the exact `ZeroDaySystem.AddOfferCreds` error text."
+    description: "Reads the best debug-tools offer, or posts credentials and `price`. With no `user`, returns the cheapest unused offer or `null`; with credentials, returns the best offer after posting. Offers are available only during the zero-day rumor window. Returns the offer map or the game's error text."
     example:
       - "#import admin from \"greybel:admin\""
       - print(admin.debug_offer())
@@ -1387,7 +1387,7 @@ descriptions:
       - "#import admin from \"greybel:admin\""
       - "print(admin.report_exploit(\"libssh.so\", \"0x1A2B3C\", \"buffer\"))"
   request_zero_day_mission:
-    description: "Requests the zero-day mission as `MissionsHelperServer.GetRumorServerRpc` does. Lazily creates or removes the final Neurobox network as the rumor window opens or closes, applies the per-player thirty-day request rule, creates a first-rumor Police, University, or MobileShop network, and sends `EMAIL_FIRST_RUMOR` to the player's mail account. Returns a map with `public_ip`, `lan_ip`, `sender`, and `body`; on refusal returns `You need to have an email account to continue.` or `There are no rumors at the moment.`. Returns `null` when called on anything but the `admin` object."
+    description: "Requests the zero-day mission. Lazily creates or removes the final Neurobox network as the rumor window opens or closes, applies the per-player thirty-day request rule, creates a first-rumor Police, University, or MobileShop network, and sends the first-rumor email to the player's mail account. Returns a map with `public_ip`, `lan_ip`, `sender`, and `body`; on refusal returns `You need to have an email account to continue.` or `There are no rumors at the moment.`. Returns `null` when called on anything but the `admin` object."
     example:
       - "#import admin from \"greybel:admin\""
       - print(admin.request_zero_day_mission())
@@ -1425,7 +1425,7 @@ descriptions:
       - "#import admin from \"greybel:admin\""
       - print(admin.traffic_accident)
   visit_zero_day_hack_shop:
-    description: "Visits the website at `public_ip` as `NetworkHelperServer.AccessWebServerRpc` does and returns `1` only when it is a HackShop whose zero-day access is available to this player under the thirty-day request rule. Other networks return `0` without triggering the lazy rumor lifecycle. A non-string address raises `visit_zero_day_hack_shop: Invalid arguments`. Returns `null` when called on anything but the `admin` object."
+    description: "Visits the website at `public_ip` and returns `1` only when it is a HackShop whose zero-day access is available to this player under the thirty-day request rule. Other networks return `0` without triggering the lazy rumor lifecycle. A non-string address raises `visit_zero_day_hack_shop: Invalid arguments`. Returns `null` when called on anything but the `admin` object."
     example:
       - "#import admin from \"greybel:admin\""
       - "print(admin.visit_zero_day_hack_shop(\"1.2.3.4\"))"

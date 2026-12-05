@@ -228,7 +228,7 @@ definitions:
     id: net_speed
     json:
       arguments: []
-      description: "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25` (`ISPPanel.PackID`). Returns `null` when the router cannot be resolved."
+      description: "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25`. Returns `null` when the router cannot be resolved."
       example:
         - router = get_router
         - print(router.net_speed)
@@ -459,7 +459,7 @@ descriptions:
       - localIp = router.local_ip
       - "print(\"Local IP: \" + localIp)"
   net_speed:
-    description: "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25` (`ISPPanel.PackID`). Returns `null` when the router cannot be resolved."
+    description: "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25`. Returns `null` when the router cannot be resolved."
     example:
       - router = get_router
       - print(router.net_speed)

@@ -1,8 +1,8 @@
 # GreyScript emulation
 
 `greyscript-intrinsics` implements Grey Hack's GreyScript intrinsics against a
-shared, persistent world. It is a de facto emulation for running and testing
-scripts, not a claim of exact parity with every game code path.
+shared, persistent world. It emulates the script-visible behaviour of the game
+for running and testing scripts; it does not reproduce every game code path.
 
 The main pieces are:
 
@@ -56,8 +56,8 @@ limit unrelated random-stream disturbances, and stable derived seeds cover
 content that must survive independent generation order. Algorithms that depend
 on .NET randomness use the Mono-compatible implementation. The persisted world
 secret keys DNS and licence-plate derivation. Identical options produce
-identical generated worlds; different operation or tick order can of course
-produce different subsequent states.
+identical generated worlds; different operation or tick order can produce
+different subsequent states.
 
 The default `PlayerOptions` is a sandbox fixture, not an exact new-game player:
 it supplies `test`/`test`, mail and bank accounts, extra libraries, 2048 MB RAM,
@@ -79,11 +79,14 @@ exception described below.
 The world clock is independent of the host calendar and advances only when the
 host drives it:
 
-- `World::advance_clock(seconds)` moves time without running work.
+- `world.modules.routines.advance_clock(seconds)` moves time without running
+  work.
 - `World::tick(seconds)` advances time and runs all routines due by then.
-- `World::run_due_routines(budget)` runs a bounded number without advancing time.
-- `World::advance_ticks(ticks, rate)` converts ticks at the game's time scale of
-  14 world seconds per real second, carrying fractional seconds between ticks.
+- `world.modules.routines.run_due_routines(budget)` runs a bounded number without
+  advancing time.
+- `world.modules.routines.advance_ticks(ticks, rate)` converts ticks at the
+  game's time scale of 14 world seconds per real second, carrying fractional
+  seconds between ticks.
 - `WorldServer::tick()` runs ticks due on its supplied scheduler clock. Attaching
   a runtime also starts its cooperative ticker; hosts with a manual clock can
   drive the same method themselves.
@@ -102,9 +105,7 @@ older ticks rather than trying to run an unbounded backlog.
 
 VM timing is related but separate. `wait`, `poll_input`'s 250 ms suppression,
 Wi-Fi reconnection, camera-link throttling, and MetaMail's two-second cooldown
-use the interpreter/host clock. These throttles must not be implemented by
-reading a native clock inside world generation or by spawning a thread per
-script.
+use the interpreter/host clock.
 
 ## Persistence and reopen behavior
 
@@ -122,11 +123,9 @@ still has explicit commit points; browser storage is not durable across a page
 reload unless the host exports and later restores the rows.
 
 Opening a database creates missing tables with `CREATE TABLE IF NOT EXISTS`.
-There is no general column-level migration or schema-version mechanism in the
-current implementation. In particular, adding a column to an existing table is
-not automatically handled by opening an older database; such a change requires
-an explicit migration outside this schema initializer. Do not infer blanket
-backward compatibility from the save/load tests, which use the current schema.
+There is no column-level migration or schema-version mechanism: an older
+database that lacks a column needs an explicit migration outside this schema
+initializer; the save/load tests use the current schema.
 
 Reopening deliberately removes state tied to live programs:
 
@@ -337,9 +336,9 @@ a Grey Hack library. The module exports the result of the internal global
 `__get_internal_greybel`, which completion and the API reference omit;
 builds for Grey Hack and runs in the game refuse the module. The object is
 enabled by default in `GreyHackInterpreter`, and `with_admin(false)` makes the
-global return `null` to approximate a normal game. Its methods exist to
-construct, inspect, and drive worlds from tests and sandboxes; they must not be
-cited as game-intrinsic parity.
+global return `null` to approximate a normal game. Its methods construct,
+inspect, and drive worlds from tests and sandboxes; they are not game
+intrinsics.
 
 World-level helpers are `seed`, `snapshot`, `tick`, `set_date`,
 `traffic_accident`, `networks`, `network`, `create_network`, `sudo`,
@@ -347,14 +346,15 @@ World-level helpers are `seed`, `snapshot`, `tick`, `set_date`,
 `create_mail_account`, `create_ctf_account`, `accept_mission`, `deposit`,
 `grant_coins`, `create_ctf_event`, `rate_ctf_event`, `create_guild`,
 `release_library_version`, `report_exploit`, `debug_offer`, `buy_debug_offer`,
+`create_zero_day_chain`, `create_procedural_mission`, `get_mail_account`,
 `request_zero_day_mission`, `answer_zero_day`, and `visit_zero_day_hack_shop`.
 
 `admin.network(public_ip)` returns an `adminNetwork` with `computer`,
 `add_computer`, `fire_npc`, `hire_npc`, `hire_admin`, `fire_admin`, `remove`,
 `set_net_speed`, `set_phone_alarm`, `phone_alarm`, `report_library_update`,
-`set_company_shares`, `hire_crown_shield`, and `set_admin_restore`. Network and
-computer addresses are properties of these handles rather than repeated method
-arguments.
+`set_company_shares`, `hire_crown_shield`, `set_admin_restore`, and
+`unlock_debug_library`. Network and computer addresses are properties of these
+handles rather than repeated method arguments.
 
 `network.computer(lan_ip)` returns an `adminComputer` with `shell`, `login`,
 `npc_login`, `add_npc`, `add_net_card`, `add_smart_appliance`,

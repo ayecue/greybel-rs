@@ -29,7 +29,7 @@ print format(7, "n=")   // n=7
 print format()           // missing
 ```
 
-Grey Hack requires literal defaults: numbers, strings, `true`, `false` and `null`, also in parentheses. It compiles an `@name` default too, but the parameter then holds the unevaluated reference itself: it prints as `@name`, `typeof` gives `"undefined"`, and it isn't the function (`@x == @name` gives `null`), so GreyScript rejects it as a non-literal default. Only Greybel's own dialect accepts a function reference such as `@name`, outside strict mode, and there the parameter receives `null`. Lists, maps, calculations, and other non-literal defaults are invalid; default to `null` and create the value in the function instead, which also gives each call a new list or map. Parameters are local variables of the function call.
+Grey Hack accepts only literal default values, including literals in parentheses. Greybel also accepts function-reference defaults outside strict mode and assigns `null` for them. Other expressions are invalid; use `null` and create lists or maps inside the function when each call needs a new value.
 
 ```
 collect = function(item, items = null)

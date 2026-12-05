@@ -8,7 +8,7 @@ The complete workflow is in [Game testing](../../../docs/game-testing.md).
 
 ## Prerequisites
 
-- macOS or Linux for the headless game runner.
+- Windows, macOS or Linux for the headless game runner.
 - .NET 10 SDK, Grey Hack and a logged-in Steam client.
 - `GREY_HACK_PATH` for plugin builds. Alternatively, use `GREY_HACK_MANAGED_PATH` together with a game discoverable through Steam as app 605230.
 - Network access for the initial pinned BepInEx download.
@@ -18,8 +18,8 @@ The complete workflow is in [Game testing](../../../docs/game-testing.md).
 From this folder:
 
 ```sh
-dotnet run --project src -- game run [--bepinex 5|6] [--port N] [--test-port N] [--work-folder D] [--timeout S]
-dotnet run --project src -- game start [--bepinex 5|6] [--port N] [--test-port N] [--work-folder D] [--timeout S] [--idle-timeout S]
+dotnet run --project src -- game run [--bepinex 5|6] [--port N] [--test-port N] [--work-folder D] [--timeout S] [--display none|offscreen|window] [--features LIST]
+dotnet run --project src -- game start [--bepinex 5|6] [--port N] [--test-port N] [--work-folder D] [--timeout S] [--display none|offscreen|window] [--features LIST] [--idle-timeout S]
 dotnet run --project src -- game stop [--bepinex 5|6] [--work-folder D]
 dotnet run --project src -- proxy [--port N]
 dotnet test --project tests

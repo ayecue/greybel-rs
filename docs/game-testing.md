@@ -101,7 +101,8 @@ the previous session ended. The host ignores SIGHUP and starts the game through
 
 The Rust `greybel-test-support::game::Game` harness uses shared sessions by
 default. It maintains up to `GREYHACK_TEST_COPIES` copies (default 4), named
-`greyhack-game-<major>-<n>` below the test target folder. A cross-process
+`greyhack-game-<major>-<n>` below the test target folder, or
+`greyhack-game-<major>-offscreen-<n>` for offscreen tests. A cross-process
 `test.lock` gives each test exclusive use of one copy, so nextest's `game`
 group can run up to four tests concurrently without sharing a live world.
 Tests from different processes and crates using the same target folder join
@@ -169,7 +170,7 @@ assert_eq!(state.content, "hello");
 let execution = client
     .execute("print(\"hello\")", "/project/test.src", "/project", "test")
     .await?;
-assert!(!execution.failed);
+assert!(!execution.is_failed);
 
 client.shutdown();
 # Ok(())

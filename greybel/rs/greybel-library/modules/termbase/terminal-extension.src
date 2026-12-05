@@ -129,9 +129,9 @@ TRANSACTION_STATUS_NAMES = {0: "Success", 1: "Incomplete", 2: "OverLimit", 3: "A
 // of images, scene pixels and object data (7 bytes per image pixel, 8 per pixel blended translucently into an image,
 // 2 per tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
 // side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
-// pixels high; positions, sizes and texel offsets finite and within ±65,536 pixels or world units; scales 1/256 to 64
-// (a negative scale -1/256 to -64); fields of view 30 to 120 degrees; camera pitches within ±85 degrees; angles
-// finite.
+// pixels high; positions and texel offsets finite and within ±65,536; sizes, radii, widths and fade distances finite
+// and within 0 to 65,536 pixels or world units; scales 1/256 to 64 (a negative scale -1/256 to -64); fields of view
+// 30 to 120 degrees; camera pitches within ±85 degrees; angles finite.
 enum Command
 	Hello = 0
 	Size = 1

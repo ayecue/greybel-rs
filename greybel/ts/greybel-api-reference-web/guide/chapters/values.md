@@ -42,7 +42,7 @@ print roll >= 1 and roll <= 6 // 1
 
 ## Strings
 
-A string is an immutable sequence of text positions. String literals and escaping are described in [Syntax](#guide-syntax). Indexing starts at zero, and a negative index counts backward from the end.
+A string is an immutable sequence of text positions. String literals and escaping are described in [Syntax](#guide-syntax). Indexing starts at zero, and a negative index counts backward from the end. A fractional index is truncated toward zero before that, for strings and lists alike: `"abcdef"[1.7]` is `"b"`, `"abcdef"[-0.5]` is `"a"` and `"abcdef"[-1.5]` is `"f"`.
 
 ```
 text = "GreyScript"
@@ -188,7 +188,7 @@ print pairs // [[2, "a"], [10, "b"]]
 
 ## Maps
 
-A map associates unique string or number keys with values. Values can have any type. Reassigning an existing key replaces its value. Do not rely on a particular iteration order for a map with multiple entries.
+A map associates unique keys with values. Keys and values can have any type. Reassigning an existing key replaces its value. Do not rely on a particular iteration order for a map with multiple entries.
 
 ```
 player = {"name": "Ada", "level": 3}

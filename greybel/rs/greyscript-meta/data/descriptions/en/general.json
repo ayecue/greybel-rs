@@ -28,7 +28,7 @@
     ]
   },
   "mail_login": {
-    "description": "Returns a `MetaMail` entity if the login was successful. On failure a `string` with details gets returned. In case any of the provided values deviate from the types defined in the signature this method will return `null`. Utilizing this method in an SSH encryption process will trigger an error, halting further script execution.",
+    "description": "Returns a `MetaMail` entity if the login was successful. On failure a `string` with details gets returned. Invalid argument types return `null`. Using it in an SSH encryption process raises an error.",
     "example": [
       "metaMail = mail_login(\"test@test.com\", \"test\")",
       "if typeof(metaMail) != \"MetaMail\" then",
@@ -39,13 +39,13 @@
     ]
   },
   "parent_path": {
-    "description": "Returns a `string` containing the parent of the provided path. An empty path returns an empty `string`. A non-string path returns `\"parent_path: Invalid arguments\"` instead of raising a runtime error.",
+    "description": "Returns a `string` containing the parent of the provided path. An empty path returns an empty `string`. A non-string path returns `\"parent_path: Invalid arguments\"`.",
     "example": [
       "print(\"Is proper parent path: \" + (parent_path(\"/my/test/path\") == \"/my/test\"))"
     ]
   },
   "hasIndex": {
-    "description": "Verifies if an index is available within an object. In case of success this method will return a `number` with the value one. In case of failure the value will be a zero. This method supports `map`s, `list`s and `string`s. Each passed type may result in different behavior therefore it is advisable to take a look at each of their specific signatures. In case an unsupported value gets passed this method will return `null`.",
+    "description": "Verifies if an index is available within an object. In case of success this method will return a `number` with the value one. In case of failure the value will be a zero. This method supports `map`s, `list`s and `string`s. Behavior differs by type; see each type's entry. In case an unsupported value gets passed this method will return `null`.",
     "example": [
       "print(\"List has index: \" + hasIndex([1, 2, 3], 2))"
     ]
@@ -143,7 +143,7 @@
     ]
   },
   "indexOf": {
-    "description": "Lookups index of value within `map`s, `list`s, or `string`s. For `list`s and `string`s, the behavior is very similar. On success, you'll receive a `number` representing the found index. On failure, it will return `null`. For `map`s, it's a bit different since the returned value could be of any type. On failure, it will return `null` as well. If a value gets passed that is not supported, this method returns `null`.",
+    "description": "Returns the index of a value in a `list` or `string`, or the key of the first matching value in a `map`. Returns `null` when no match exists or the value is unsupported.",
     "example": [
       "index = indexOf(\"test\", \"e\")",
       "print(\"e is at: \" + index)"
@@ -157,7 +157,7 @@
     ]
   },
   "shuffle": {
-    "description": "Randomizes content of an object. Valid data types for this method are `list` and `map`. In case a map-like object such as a `file` or `computer` a runtime exception will be thrown.",
+    "description": "Randomizes content of an object. Valid data types for this method are `list` and `map`. A map-like object such as a `file` or `computer` raises a runtime error.",
     "example": [
       "list = [0, 1, 2, 3, 4, 5]",
       "shuffle(list)",
@@ -193,14 +193,14 @@
     ]
   },
   "pop": {
-    "description": "When passing a `list` to this method, it will return the value at the last index and remove it from the `list`. Additionally, if a `map` is passed, it will always return the value corresponding to the first matching key and mutate the `map` object accordingly. However, passing a map-like object such as `file` or `computer` will result in an error, interrupting further script execution. If the passed object is empty or is anything other than a `map` or `list`, the method will return `null`.",
+    "description": "For a list, returns and removes the last item. For a map, returns and removes the first key. Empty collections and unsupported values return `null`. Game objects such as `file` and `computer` raise a runtime error.",
     "example": [
       "list = [0, 1, 2, 3, 4, 5]",
       "print(\"The last item is: \" + pop(list))"
     ]
   },
   "pull": {
-    "description": "When passing a `list` to this method, it will return the value at the first index and remove it from the `list`. Additionally, if a `map` is passed, it will always return the value corresponding to the first matching key and mutate the `map` object accordingly. However, passing a map-like object such as `file` or `computer` will result in an error, interrupting further script execution. If the passed object is empty or is anything other than a `map` or `list`, the method will return `null`.",
+    "description": "For a list, returns and removes the first item. For a map, returns and removes the first key. Empty collections and unsupported values return `null`. Game objects such as `file` and `computer` raise a runtime error.",
     "example": [
       "list = [0, 1, 2, 3, 4, 5]",
       "print(\"The first item is: \" + pull(list))"
@@ -223,7 +223,7 @@
     ]
   },
   "remove": {
-    "description": "Depending on the data type, this function will remove a value in the provided object, potentially mutating the object. This method works with `map`s, `list`s, and `string`s. Each passed type may support different types for the `k` argument. For example, using this method on a string would treat the key as a character index. Therefore, it is advised to review the signatures of each type. Passing a key with the type `null` may cause an error to be thrown, preventing further script execution. The same will happen if the passed self value deviates from being a `map`, `list`, or `string`.",
+    "description": "Depending on the data type, this function will remove a value in the provided object, potentially mutating the object. This method works with `map`s, `list`s, and `string`s. Each passed type may support different types for the `k` argument. On a string it returns the string without the first occurrence of the key. Therefore, it is advised to review the signatures of each type. Passing a key with the type `null` may cause an error to be thrown, preventing further script execution. The same will happen if the passed self value deviates from being a `map`, `list`, or `string`.",
     "example": [
       "list = [9, 3, 5, 7]",
       "remove(list, 2)",
@@ -255,7 +255,7 @@
     ]
   },
   "include_lib": {
-    "description": "Loads a library binary and returns its library object, or `null` when it cannot be loaded. An empty or non-string path returns `\"include_lib: Invalid arguments\"`. The chat service and `libchat.so` are no longer available. Greybel's admin object comes from `#import admin from \"greybel:admin\"` in the simulator, not from `include_lib`.",
+    "description": "Loads a library binary and returns its library object, or `null` when it cannot be loaded. An empty or non-string path returns `\"include_lib: Invalid arguments\"`. Greybel's admin object comes from `#import admin from \"greybel:admin\"` in the simulator, not from `include_lib`.",
     "example": [
       "crypto = include_lib(\"/lib/crypto.so\")",
       "if crypto == null then",
@@ -269,7 +269,7 @@
     "description": "Internal to `greybel:admin`, which exports its result: Greybel's admin object, or `null` when the host disables it. Programs import `greybel:admin` instead."
   },
   "import_code": {
-    "description": "Enables to import code from different sources into one file. This is useful in case you want to split code into different files and also to avoid any limitation in regards to text file character limits. Note that `import_code` requires an absolute path and is called while compiling the file into a binary instead of during runtime. Additionally `import_code` cannot be nested. Code can be either imported from plain text files or binaries that have `\"allow import\"` enabled. `import_code` is also parsed wherever it is found, not even a `//` comment will prevent it being evaluated.",
+    "description": "`import_code` imports source while compiling, not at runtime. It requires an absolute path and cannot be nested. Text files and binaries with `allow import` enabled can be imported. Grey Hack scans for `import_code(` throughout the file, including strings and comments; only `//import_code` with no space after `//` is skipped.",
     "example": [
       "//Content of main.src",
       "import_code(\"/home/user/my_module.src\")",
@@ -279,7 +279,7 @@
     ]
   },
   "exit": {
-    "description": "Stops execution of the currently running script. Optionally a message can be provided which will be shown in the Terminal. There is also the possibility of styling output by using [TextMeshPro rich-text tags](https://docs.unity3d.com/Packages/com.unity.textmeshpro@4.0/manual/index.html).",
+    "description": "Stops execution of the currently running script. Optionally a message can be provided which will be shown in the Terminal. The message supports [TextMeshPro rich-text tags](https://docs.unity3d.com/Packages/com.unity.textmeshpro@4.0/manual/index.html).",
     "example": [
       "while (true)",
       "   shouldExit = lower(user_input(\"Want to exit? (Y/N)\"))",
@@ -302,7 +302,7 @@
     ]
   },
   "whois": {
-    "description": "Returns administrator information for an IP address or an error `string`. Invalid or empty arguments return `\"whois: Invalid arguments\"`. The result no longer appends `[Neurobox Network]` for Neurobox networks.",
+    "description": "Returns administrator information for an IP address or an error `string`. Invalid or empty arguments return `\"whois: Invalid arguments\"`.",
     "example": [
       "adminInfo = whois(\"12.12.12.12\")",
       "infoLines = adminInfo.split(char(10))",
@@ -315,7 +315,7 @@
     ]
   },
   "wait": {
-    "description": "Pauses the script execution. Optionally, the duration can be provided via the `time` argument. By default, the duration will be 1 second. The duration cannot be below 0.01 or above 300; otherwise, this method will throw a runtime exception.",
+    "description": "Pauses the script execution. Optionally, the duration can be provided via the `seconds` argument. By default, the duration will be 1 second. The duration cannot be below 0.01 or above 300; otherwise, this method will throw a runtime exception.",
     "example": [
       "start = time",
       "wait(5)",
@@ -344,7 +344,7 @@
     ]
   },
   "format_columns": {
-    "description": "Returns a `string` which is the formatted version of the provided text. Keep in mind that [TextMeshPro rich-text tags](https://docs.unity3d.com/Packages/com.unity.textmeshpro@4.0/manual/index.html) might screw up the output. When using tags consider applying these after formatting. Passing anything other than a `string` will result in an empty `string`.",
+    "description": "Returns text formatted into columns. Apply [TextMeshPro rich-text tags](https://docs.unity3d.com/Packages/com.unity.textmeshpro@4.0/manual/index.html) after formatting because tags break the column alignment. Non-string input returns an empty string.",
     "example": [
       "text = \"FIRST SECOND THIRD",
       "1 2 3\"",
@@ -379,7 +379,7 @@
     ]
   },
   "bitwise": {
-    "description": "Returns a `number` by performing bitwise operations. Supported operators are: `\"~\"`, `\"&\"`, `\"|\"`, `\"^\"`, `\"<<\"`, `\">>\"`, `\">>>\"`. In case you want to use the tilde operator you only need to provide the operator and the left argument. If any of the required arguments is `null` this method will return `null`. Warning: If either operand is >= `0x80000000`, it'll always returns 0.",
+    "description": "Returns a `number` by performing bitwise operations. Supported operators are: `\"~\"`, `\"&\"`, `\"|\"`, `\"^\"`, `\"<<\"`, `\">>\"`, `\">>>\"`. For the tilde operator, provide only the operator and the left argument. A `null` required argument returns `null`. Operands are converted to signed 64-bit integers before the operation.",
     "example": [
       "num = 5",
       "isOdd = bitwise(\"&\", num, 1) == 1",
@@ -413,7 +413,7 @@
     "example": [
       "opposite = 6",
       "hypotenuse = 10",
-      "calcAngle = acos(opposite / hypotenuse)",
+      "calcAngle = asin(opposite / hypotenuse)",
       "print(\"Angle: \" + calcAngle)"
     ]
   },
@@ -444,7 +444,7 @@
     ]
   },
   "code": {
-    "description": "Returns the Unicode `number` of the first character of the string. In case an empty `string` is provided the script execution will crash.",
+    "description": "Returns the Unicode `number` of the first character of the string. An empty `string` raises a runtime error.",
     "example": [
       "key = user_input(\"Press a key!\", false, true)",
       "isA = key.code == 97",
@@ -456,7 +456,7 @@
     ]
   },
   "char": {
-    "description": "Returns the UTF-16 character `string` related to the provided unicode `number`. The provided `number` needs to be between 0 and 65535. Any `number` which is outside this range will cause the script to throw a runtime error. Beware when passing non-ASCII values to intrinsics as they will likely get re-encoded as UTF-8. For example, `md5(char(255))` will actually return the hash of the two-byte sequence `0xC3` `0xBF`.",
+    "description": "Returns the UTF-16 character `string` related to the provided unicode `number`. The provided `number` needs to be between 0 and 65535. Any `number` which is outside this range will cause the script to throw a runtime error. Non-ASCII values passed to intrinsics are re-encoded as UTF-8. For example, `md5(char(255))` will actually return the hash of the two-byte sequence `0xC3` `0xBF`.",
     "example": [
       "key = user_input(\"Press a key!\", false, true)",
       "isA = key == char(97)",
@@ -485,7 +485,7 @@
     ]
   },
   "range": {
-    "description": "Generates a `list` where each item is a `number`. By default, if only one argument is provided, the list starts at the given value and decrements by one for each item. You can optionally define a start and end value, as well as customize the incremental value. However, if the incremental value is zero, or if the list exceeds `16777215L` items, or if start/end is `null`, the function will throw a runtime error.",
+    "description": "Generates a `list` where each item is a `number`. By default, if only one argument is provided, the list starts at the given value and decrements by one for each item. Optional start, end, and step arguments set the range. A zero step, a list larger than 16777215 items, or a `null` start/end raises a runtime error.",
     "example": [
       "print(\"Countdown:\")",
       "for num in range(10)",
@@ -551,7 +551,7 @@
     ]
   },
   "pi": {
-    "description": "Returns the `number` PI to the precision of six.",
+    "description": "Returns the mathematical constant pi as a full-precision `number`.",
     "example": [
       "radius = 10",
       "circumference = 2 * pi * radius",
@@ -610,25 +610,25 @@
     ]
   },
   "bitAnd": {
-    "description": "Performs a bitwise AND for the provided values. Returns a `number`. Warning: If either operand is >= `0x80000000`, it'll always return 0.",
+    "description": "Performs a bitwise AND for the provided values. Returns a `number`. Both operands are converted to signed 32-bit integers before the operation.",
     "example": [
       "print(\"Result of bitwise AND: \" + bitAnd(1, 2))"
     ]
   },
   "bitOr": {
-    "description": "Performs a bitwise OR for the provided values. Returns a `number`. Warning: If either operand is >= `0x80000000`, it'll always return 0.",
+    "description": "Performs a bitwise OR for the provided values. Returns a `number`. Both operands are converted to signed 32-bit integers before the operation.",
     "example": [
       "print(\"Result of bitwise OR: \" + bitOr(1, 2))"
     ]
   },
   "bitXor": {
-    "description": "Performs a bitwise XOR for the provided values. Returns a `number`. Warning: If either operand is >= `0x80000000`, it'll always return 0.",
+    "description": "Performs a bitwise XOR for the provided values. Returns a `number`. Both operands are converted to signed 32-bit integers before the operation.",
     "example": [
       "print(\"Result of bitwise XOR: \" + bitXor(1, 2))"
     ]
   },
   "log": {
-    "description": "Returns the natural logarithm of a `number`. By default, the base is 10. Optionally the base can be changed.",
+    "description": "Returns the logarithm of `x` in base 10 by default. The optional `base` selects another base; base `e` gives the natural logarithm.",
     "example": [
       "a = 2",
       "b = 8",
@@ -637,7 +637,7 @@
     ]
   },
   "yield": {
-    "description": "Waits for the next tick.",
+    "description": "Yields execution until the host's next execution cycle.",
     "example": [
       "while (true)",
       "   yield",
@@ -646,7 +646,7 @@
     ]
   },
   "get_custom_object": {
-    "description": "Returns `map` which is shared throughout script execution. Can be helpful if it desired to pass or receive values when using `launch`. Using this method in a SSH encryption process will cause an error to be thrown preventing further script execution.",
+    "description": "Returns `map` which is shared throughout script execution. Use it to pass values to and from programs started with `launch`. Using this method in a SSH encryption process will cause an error to be thrown preventing further script execution.",
     "example": [
       "get_custom_object.didScriptFail = true",
       "someScriptContent = [",
@@ -1145,7 +1145,7 @@
     ]
   },
   "touch": {
-    "description": "Creates an empty text `file` at the provided path. Certain limitations apply to file creation: the `file` name must be alphanumeric and below 128 characters. Creation will fail if a `file` already exists at the specified path or if there are insufficient permissions. Additionally, there is a file limit of about 250 per folder and 3125 files overall on the computer. If successful, it returns a `number` with the value one. On failure, it returns a `string` with details. Using this method in an SSH encryption process will cause an error to be thrown, preventing further script execution. If an invalid `computer` object is passed, this method will return `null`.",
+    "description": "Creates an empty text `file` at the provided path. File names can contain ASCII letters, digits, `_`, `.` and `-`, and can be at most 128 characters. Creation will fail if a `file` already exists at the specified path or if there are insufficient permissions. Additionally, there is a file limit of about 250 per folder and 3125 files overall on the computer. If successful, it returns a `number` with the value one. On failure, it returns a `string` with details. Using this method in an SSH encryption process will cause an error to be thrown, preventing further script execution. If an invalid `computer` object is passed, this method will return `null`.",
     "example": [
       "path = home_dir + \"/Desktop\"",
       "computer = host_computer(get_shell)",
@@ -1362,7 +1362,7 @@
     ]
   },
   "aireplay": {
-    "description": "Injects wireless frames and writes `file.cap` when stopped. Invalid arguments and a disabled Wi-Fi card now return error strings instead of raising. Success returns `null`.",
+    "description": "Injects wireless frames and writes `file.cap` when stopped. Invalid arguments and a disabled Wi-Fi card return error strings instead of raising. Success returns `null`.",
     "example": [
       "crypto = include_lib(\"/lib/crypto.so\")",
       "networks = wifi_networks(host_computer(get_shell), \"wlan0\")",
@@ -1384,7 +1384,7 @@
     ]
   },
   "decipher": {
-    "description": "Returns a decrypted password via the provided password MD5 hash. Keep in mind that this method is not decrypting a password but rather checking for existing passwords within the game world with a matching MD5 hash. So in case a password does not exist in the game world, the decryption will fail. On failure, this method will return `null`. Using this method in an SSH encryption process will cause an error to be thrown, aborting further script execution.",
+    "description": "Searches the game world's known passwords for one whose MD5 hash matches and returns that password. Returns `null` when no match exists. Use during SSH encryption raises a runtime error.",
     "example": [
       "crypto = include_lib(\"/lib/crypto.so\")",
       "computer = host_computer(get_shell(\"root\", \"test\"))",
@@ -1472,7 +1472,7 @@
     ]
   },
   "rename": {
-    "description": "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new filename has to be below 128 characters and alphanumeric. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null` or an invalid `file` object is passed, this method will return a `number` with the value zero.",
+    "description": "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new name can contain ASCII letters, digits, `_`, `.` and `-`, and can be at most 128 characters. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null` or an invalid `file` object is passed, this method will return a `number` with the value zero.",
     "example": [
       "computer = host_computer(get_shell(\"root\", \"test\"))",
       "passwdFile = File(computer, \"/etc/passwd\")",
@@ -1572,7 +1572,7 @@
     ]
   },
   "delete": {
-    "description": "Deletes every matching ID in a `list` of mail ID strings. Returns one if at least one mail was deleted and `null` if none matched or the list is invalid. The account is refreshed first; refresh failures return `\"MetaMail: Unable to refresh mail account.\"`. Every mail method enforces a two-second cooldown after the previous mail use and returns `\"MetaMail: Wait 2 seconds before using mail again.\"` when called too soon.",
+    "description": "Deletes a file or folder and returns an empty string on complete success. Partial deletion returns `\"Warning: one or more files or folders cannot be deleted.\"`; denied access cancels the operation with `\"Deletion cancelled: permission denied: \"` followed by the path, and nothing is deleted. Execute permission is required on every parent folder.",
     "example": [
       "computer = host_computer(get_shell)",
       "lsBinary = File(computer, \"/bin/ls\")",
@@ -1644,7 +1644,7 @@
     ]
   },
   "group": {
-    "description": "Returns a `string` with the name of the group to which this file belongs. Group permissions get applied to whoever is the owner of a file. In case the current file gets deleted or an invalid `file` object gets passed, this method will return `null`.",
+    "description": "Returns a `string` with the name of the group to which this file belongs. Group permissions apply to users who belong to the file's group. In case the current file gets deleted or an invalid `file` object gets passed, this method will return `null`.",
     "example": [
       "computer = host_computer(get_shell)",
       "lsBinary = File(computer, \"/bin/ls\")",
@@ -1665,7 +1665,7 @@
     ]
   },
   "size": {
-    "description": "Returns a `string` with the size of the file in bytes. There is no correlation between file size and actual file content. Instead, the file size is depending on the name of the file. In case the current file gets deleted or an invalid `file` object gets passed, this method will return `null`.",
+    "description": "Returns the file size as a string. Text-file size is the content's UTF-16 length; binary files store a size, and generated binaries derive it from their names. Returns `null` when the file no longer exists or the receiver is invalid.",
     "example": [
       "computer = host_computer(get_shell)",
       "lsBinary = File(computer, \"/bin/ls\")",
@@ -1804,7 +1804,7 @@
     ]
   },
   "dump_lib": {
-    "description": "Returns the `metaLib` associated with the remote service. For example if the `metaxpoit` method `net_use` was used on a ssh port it will return the `metaLib` related to the ssh service. In case the port was zero is will return a `metaLib` related to the kernel router. If an invalid `netSession` gets passed this method will return `null`.",
+    "description": "Returns the `metaLib` associated with the remote service. A session opened on an SSH port returns the SSH service's library. Port zero returns the router kernel's library. Invalid `netSession` input returns `null`.",
     "example": [
       "metax = include_lib(\"/lib/metaxploit.so\")",
       "ports = used_ports(get_router(\"12.12.12.12\"))",
@@ -2039,7 +2039,7 @@
     ]
   },
   "connect_service": {
-    "description": "Connects to SSH or FTP and returns a shell, or an error `string` on failure. Invalid arguments and missing internet now return strings. Valid credentials for a dead or fired NPC return `\"This account is disabled.\"`; SSH encryption still raises.",
+    "description": "Connects to SSH or FTP and returns a shell, or an error `string` on failure. Invalid arguments and missing internet return strings. Valid credentials for a dead or fired NPC return `\"This account is disabled.\"`; SSH encryption still raises.",
     "example": [
       "shell = get_shell",
       "connectionResult = connect_service(shell, \"12.12.12.12\", 22, \"test\", \"test\")",
@@ -2186,7 +2186,7 @@
     ]
   },
   "get_balance": {
-    "description": "Returns a `number` of coins of a given currency. In case of error, a `string` with the details is returned. Returns a `number` of coins of a given currency. In case of error, a `string` with the details is returned. Any deviation from the method signature will result in a `null`.",
+    "description": "Returns the balance for the specified currency, an error string on failure, or `null` for a signature mismatch.",
     "example": [
       "blockchain = include_lib(\"/lib/blockchain.so\")",
       "wallet = login_wallet(blockchain, \"test\", \"test\")",
@@ -2331,7 +2331,7 @@
       "for mail in mails",
       "   segments = split(mail, char(10))",
       "   mailId = segments[2][8:]",
-      "   print(delete_mail(metaMail, mailId))",
+      "   print(delete_mail(metaMail, [mailId]))",
       "end for",
       "print(\"Deleted every mail!\")"
     ]
@@ -2363,7 +2363,7 @@
       "for mail in mails",
       "   segments = split(mail, char(10))",
       "   mailId = segments[2][8:]",
-      "   print(read(metaMail, mailId))",
+      "   print(read(metaMail, [mailId]))",
       "end for"
     ]
   },
@@ -2541,7 +2541,7 @@
     ]
   },
   "locate_vehicle": {
-    "description": "Locates a vehicle by its opaque 17-character license plate. Camera cooldown failures now report 12 hours. Returns one when a camera shows the vehicle, otherwise an error `string` or `null`.",
+    "description": "Locates a vehicle by its opaque 17-character license plate. Camera cooldown failures report 12 hours. Returns one when a camera shows the vehicle, otherwise an error `string` or `null`.",
     "example": [
       "libTraffic = include_lib(\"/lib/libtrafficnet.so\")",
       "camera_link_system(libTraffic)",
@@ -2709,7 +2709,7 @@
     "description": "Returns the file timestamp as `\"dd/MMM/yyyy HH:mm\"` using invariant English month abbreviations, for example `\"05/Mar/2026 14:07\"`. Returns `null` if the file no longer exists. Symlinks are not followed and no permission check is performed."
   },
   "net_speed": {
-    "description": "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25` (`ISPPanel.PackID`). Returns `null` when the router cannot be resolved.",
+    "description": "Returns the network connection-speed pack number: `3`, `6`, `12`, `20`, or `25`. Returns `null` when the router cannot be resolved.",
     "example": [
       "router = get_router",
       "print(router.net_speed)"

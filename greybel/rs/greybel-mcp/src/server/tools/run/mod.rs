@@ -70,9 +70,10 @@ pub struct RunRequest {
     #[serde(flatten)]
     pub source: ProgramSelection,
     /// 2 to 8 programs started together in one simulated world instead of one program, such as a server and its
-    /// client. Each has its own `params`, input and start delay; the result lists each program's exit and terminal.
-    /// These options require one program instead: `in_game`, `breakpoints`, `watch`, `max_stops`, `report`,
-    /// `screenshot`, `screenshot_path`, `terminal: "none"`, `performance` and `frames`.
+    /// client. Each has its own `params`, input, keys and start delay; the result lists each program's exit and
+    /// terminal. Game execution, debugging, output capture (`report`, `screenshot`, `screenshot_path`, `text_path` or
+    /// `compare_image`), `terminal` values other than `auto`, profiling options, `repeat` and `frames` require one
+    /// program.
     #[serde(default)]
     pub programs: Vec<GroupProgram>,
     /// Where to stop. With `breakpoints`, `watch` or `max_stops` the run also stops at `debugger` statements and
@@ -168,8 +169,8 @@ pub struct RunRequest {
     pub commands: bool,
     /// Runs the program this many times, 2 to 10, and reports each work figure (per frame in the simulator, per
     /// terminal update in the game) as the median across the runs with its lowest and highest value, for
-    /// comparisons that are robust to timing noise; the other figures are the first run's. Runs without breakpoints
-    /// only; requires `performance`.
+    /// comparisons that are robust to timing noise; the other figures are the first run's. Requires `performance`;
+    /// cannot be combined with `breakpoints`, `watch` or `max_stops`.
     pub repeat: Option<u8>,
 }
 
@@ -308,7 +309,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. With `code` and `project`, the snippet is a virtual `code.src` in the first entry's folder, or the folder of the entry chosen by `entry`; relative and absolute imports, project settings, assets and `build.pack` apply. A project's `build.assets` files and `build.pack` upload files are written into the world or game first; `code` alone writes them only with `assets: true` and otherwise never changes the world's asset folder. A run imports the `build.pack` modules its entries generate from the current PNG files and notes a project module that differs. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures, or terminal updates and their scene `Show` commands in-game, where profiling makes the run about 30–40% slower (45–50% with `line_profile`); `commands` lists the terminal-extension commands the program printed. `features` selects the Greybel features the run enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs a GreyScript `code`, `path`, or `project` program in the simulated world, or in Grey Hack with `in_game`. `code` may combine with `project` to use an entry's folder, imports, settings, assets and packs. Returns the exit status, world details and terminal text. Supports preset input and keys, concurrent `programs`, breakpoints and watch expressions, reports (`report`: `summary`, `styles`, `geometry` or `lines`), screenshots, saved text and images, frame images, performance profiles and terminal-extension command logs. Game execution never switches to simulation."
     )]
     async fn run(
         &self,

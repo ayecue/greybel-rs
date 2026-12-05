@@ -10,7 +10,7 @@ Its language server provides syntax highlighting, completion, inline documentati
 
 ## Command line
 
-The `greybel` command provides project builds, execution, debugging, imports, and related tools:
+The `greybel` command provides project builds, execution, debugging, imports, image packing, and related tools:
 
 | Command                         | Purpose                                                                                                                                                                                                                                                                            |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Data that a program reads at run time, such as maps, level tables or pictures en
 map = get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content
 ```
 
-A build copies the assets into its output folder and its installer, and deploys them with an in-game build; auto-compilation does not copy them. Every run, in the simulated world or the game, writes them before the program starts. Each asset folder contains `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game retains the edit until its project file changes; delete `.greybel-assets` to upload every asset again. An older message hook gets every asset each time. Simulated runs start as a normal user by default, who can't read `/root`; use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
+A build copies the assets into its output folder and its installer, and deploys them with an in-game build; auto-compilation does not copy them. Every run, in the simulated world or the game, writes them before the program starts. Each asset folder contains `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game is written again when its hash differs from the project asset. Deleting `.greybel-assets` does not force unchanged assets to be written. An older message hook gets every asset each time. Simulated runs start as a normal user by default, who can't read `/root`; use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
 
 ## Running a program
 

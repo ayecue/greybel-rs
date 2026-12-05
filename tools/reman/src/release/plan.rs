@@ -40,7 +40,7 @@ pub struct Note {
 
 impl Change {
     pub fn resolve(repository: &Repository, file: &ChangeFile) -> Result<Change> {
-        let mut levels = Vec::new();
+        let mut levels: Vec<(usize, Level)> = Vec::new();
 
         for (name, level) in &file.levels {
             let node = repository
@@ -55,7 +55,11 @@ impl Change {
                 );
             }
 
-            levels.push((node, *level));
+            // A project named twice, for example by its id and by its name, gets the higher level.
+            match levels.iter_mut().find(|(other, _)| *other == node) {
+                Some((_, current)) => *current = (*current).max(*level),
+                None => levels.push((node, *level)),
+            }
         }
 
         Ok(Change {

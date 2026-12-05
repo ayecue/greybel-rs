@@ -22,5 +22,5 @@ and host helpers that instantiate and serve their WebAssembly. See the
 [`greybel/ts` workspace](../../greybel/ts/README.md) for its build and export
 conventions.
 
-The `emitter` and `handle-error` packages are copies of axialcode's packages;
-avoid unrelated formatting or cleanup changes to that imported code.
+The `emitter` and `handle-error` packages are imported third-party code; avoid
+unrelated formatting or cleanup changes to them.

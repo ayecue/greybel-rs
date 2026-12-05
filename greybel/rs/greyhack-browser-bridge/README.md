@@ -1,7 +1,7 @@
 # greyhack-browser-bridge
 
 The native side of the [browser plugin](../../dotnet/greyhack-browser/README.md), which renders HTML with
-[Ultralight](https://ultralig.ht) 2.0 for C#. It replaces the earlier C++ `ulbridge` and has two parts:
+[Ultralight](https://ultralig.ht) 2.0 for C#. It has two parts:
 
 - **The bridge**, the library the plugin calls (`greyhack_browser_bridge.dll`, `libgreyhack_browser_bridge.so` or
   `.dylib`). It starts the renderer, sends it the plugin's views, pages and input, and stores the events and frames the
@@ -10,8 +10,7 @@ The native side of the [browser plugin](../../dotnet/greyhack-browser/README.md)
   operating system's sandbox. Bridge and renderer communicate over the
   [`greyhack-browser`](../../../protocols/browser/model.protocol) protocol on the renderer's standard input and output.
 
-Pages are written by other players and run JavaScript, so the design contains pages that exploit Ultralight. The
-renderer executable and the local plugin installation are trusted; in-game page content is the attack source.
+Pages come from other players and run JavaScript, so the bridge and the renderer restrict what a page can do:
 
 - **Loading:** the renderer loads Ultralight's libraries at run time from the plugin folder (`libloading`), never
   linked: the crate builds and its unit tests run without the SDK.
@@ -66,7 +65,6 @@ requests in Ultralight itself:
 - New windows and downloads are refused, and views use a session that stores nothing on disk.
 
 `tests/ultralight.rs` makes 35 kinds of requests from pages against a local server and checks that none arrives.
-Without these protections, 24 of them reach the server.
 
 ## C# bindings
 

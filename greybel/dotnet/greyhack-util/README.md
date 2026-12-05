@@ -23,7 +23,7 @@ From `greybel/dotnet`, the repository-path equivalents are:
 
 ```sh
 make extract
-make generate                 # PROTOCOL_VERSION=1.0 by default
+make generate                 # writes the model; `duplex commit` records its version
 make contracts                # extract + generate
 make assets
 make test
@@ -102,8 +102,7 @@ UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::
 Message IDs in the duplex protocol are positions in their role blocks. For an
 addition-only minor version, the writer preserves the previous major's order
 and appends new messages. Removed messages or other incompatible changes fail
-generation and require a new major; select it with, for example,
-`make generate PROTOCOL_VERSION=2.0`.
+generation and require a new major, which `duplex commit` records.
 
 See the [contracts README](../../contracts/README.md) and
 [message format guide](../../../docs/greyhack-integration.md#message-proxy-and-message-format).

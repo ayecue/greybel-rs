@@ -3,7 +3,7 @@
 // program a rich-text fallback for a vanilla terminal.
 // The terminal stores the scene's objects: sprites of images, shapes, texts and tile maps in a Scene; walls, planes,
 // billboards and backgrounds in a Level, and meshes too in a Space. A program creates them once and afterwards sends only what changes, such as
-// a sprite's move or the camera, then shows the frame with show; place moves many objects with one command. A
+// a sprite's move or the camera, then shows the frame with show; place moves many objects in batches. A
 // terminal has one scene; its background is opaque.
 // Images are palette-indexed pixels uploaded once, as scene.Image, and changed with their pixel methods (fill, blit,
 // columns, spans, lines), so a program can also draw a picture into an image that a sprite shows. Colors of images are
@@ -343,7 +343,7 @@ class SceneObject
 	rotation = 0
 	scale_x = 1
 	scale_y = 1
-	// Objects of a higher order are drawn over those of a lower one; of the same order, the later object.
+	// Objects of a higher order are drawn over those of a lower one; ties are drawn by ascending object id.
 	order = 0
 	tint_color = "ffffffff"
 	is_hidden = 0
@@ -580,8 +580,8 @@ end class
 class Screen
 	is_destroyed = 0
 
-	// Moves and turns many objects with one command, from their x, y and rotation fields, which cost far less to send
-	// than a move and a rotate per object. Set the fields of the objects that changed, then place them.
+	// Moves and turns many objects in batches of at most 256, from their x, y and rotation fields, which cost far less
+	// to send than a move and a rotate per object. Set the fields of the objects that changed, then place them.
 	// @example
 	// ball = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// view = scene.Scene.create(0, 0, 80, 40)
@@ -1071,7 +1071,7 @@ class World
 	end function
 
 	// Darkens walls, planes, meshes and billboards with their distance along the camera's direction, linearly to
-	// `level` (0 to 255) of their light at `distance` world units and beyond; distance 0 turns the fade off. Walls and
+	// `level` / 255 of their light at `distance` world units and beyond; distance 0 turns the fade off. Walls and
 	// planes are drawn as triangles no longer than distance / 8, which count against the terminal's 20,000 triangles.
 	// @example
 	// level = scene.Level.create(0, 0, 320, 200)
@@ -1145,8 +1145,8 @@ class World
 		return backdrop
 	end function
 
-	// Moves many billboards and screen objects with one command per kind, from their fields (x, y and z; for screen
-	// objects x, y and rotation), which costs far less to send than a move per object. Set the fields of the objects
+	// Moves many billboards and screen objects in batches of at most 256 per kind, from their fields (x, y and z; for
+	// screen objects x, y and rotation), which costs far less to send than a move per object. Set the fields of the objects
 	// that moved, then place them.
 	// @example
 	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
@@ -1220,9 +1220,9 @@ class Space extends World
 		return mesh
 	end function
 
-	// Moves and turns many billboards, meshes and screen objects with one command per kind, from their fields (x, y
-	// and z; for meshes also yaw, pitch and roll; for screen objects x, y and rotation), which costs far less to send
-	// than a move per object.
+	// Moves and turns many billboards, meshes and screen objects in batches of at most 256 per kind, from their fields
+	// (x, y and z; for meshes also yaw, pitch and roll; for screen objects x, y and rotation), which costs far less to
+	// send than a move per object.
 	// @example
 	// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// space = scene.Space.create(0, 0, 160, 100)

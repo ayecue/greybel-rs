@@ -30,6 +30,8 @@ Rust uses Cargo workspace dependencies, TypeScript uses pnpm links, and .NET use
 | `apps/ts/greybel-editor-web` | Browser editor. |
 | `apps/ts/greybel-api-reference-site` | API reference and scripting guide. |
 | `apps/rs/greyhack-setup-wizard` | `greyhack-setup`: Grey Hack setup in a window or on the command line. |
+| `apps/rs/greybel-editor-service` | The editor service that stores the projects the web editor saves and greybel-vs shares. |
+| `apps/ts/greybel-home-site` | The main.greyscript.org home page. |
 
 Each application has its own version and release. Rust application binaries are built with `apps/rs/Cargo.lock`.
 
@@ -60,7 +62,7 @@ TypeScript packages live in [`greybel/ts`](../greybel/ts/README.md). They includ
 
 ## Grey Hack components
 
-The world crates are listed in layer order: base behavior and infrastructure, core, the eleven domains, the composition root, and finally the server.
+The world crates are listed in layer order: base behavior and infrastructure, core, the twelve domains, the composition root, and finally the server.
 
 | Component | Responsibility |
 |---|---|
@@ -93,6 +95,7 @@ The world crates are listed in layer order: base behavior and infrastructure, co
 | `greybel/dotnet/greyhack-message-hook` | BepInEx plugin that connects external tools to Grey Hack. |
 | `greybel/dotnet/greyhack-test-support` | Headless game and test-plugin infrastructure. |
 | `greybel/dotnet/greyhack-util` | Contract, asset, and protocol extraction and generation. |
+| `greybel/dotnet/greyhack-browser` | BepInEx plugin that renders Grey Hack's in-game browser pages with Ultralight, through the `greyhack-browser-bridge` renderer. |
 
 See [Grey Hack integration](greyhack-integration.md) and [Headless game testing](game-testing.md).
 
@@ -120,7 +123,7 @@ Typedef is the type language duplex protocols are written in: structs, unions, e
 | Project | Responsibility |
 |---|---|
 | `typedef-schema-definition` | Parse and check `.schema` files; `SchemaParser` and `SchemaCheck` parse and check the types of languages built on it, such as duplex definitions. `TypeShape` resolves a type reference, `RequirementTable` holds what a schema's values are validated against, and `Name` converts names between cases. `Version`, `AdditionTable` and migration rule data live beside the model because `Field::fill` holds a `FillSource`. `Schema::parse` rejects imports; `Schema::parse_in` resolves them through the crate's `ImportResolver` trait without file I/O. `use typedef 1.0;` declares generator tags such as `@overlay`, whose generated `apply(original)` applies an overlay's changes. |
-| `typedef-schema-history` | Read and write `.history` folders without a typecast dependency. `HistoryDefinition` gives a definition's entries, newest-version footer and entry descriptions; `SchemaEntryReader` and `SchemaEntryWriter` construct and record schema models directly. `MajorData` reads and writes frozen format 4 `M.data` directly with `HistoryReader` and `HistoryWriter`: any byte-level change requires a format 5 implementation and converter, and checked-in golden fixtures reject silent drift. a `TDH` header, length-delimited record and footer regions, typed literal data, explicit codec-neutral slots and a reserved encoding revision in every hashed record header. FNV-1a hash chains cover each record's revision and body plus its predecessor's hash. The unhashed footer belongs to the newest version of its major; its item order preserves declaration order, and commit refreshes docs, ordinary tags, duplex statuses and an FNV-1a model-source hash there without changing locks. Model hashing normalizes CRLF to LF and stays outside record locks. `HistoryFolder` verifies and replays records and writes records and notes; `MajorChangelog` generates `M.notes` for every commit and lock. |
+| `typedef-schema-history` | Read and write `.history` folders without a typecast dependency. `HistoryDefinition` exposes a definition's entries and newest-version footer; `SchemaEntryReader` and `SchemaEntryWriter` construct and record schema models. `MajorData` reads and writes the frozen format 4 `M.data`: a `TDH` header, length-delimited record and footer regions, typed literal data, codec-neutral slots, and a reserved encoding revision in each hashed record header. A byte-level change requires a format 5 converter, and golden fixtures reject drift. FNV-1a hash chains link each record to its predecessor. `HistoryFolder` verifies and replays records; `MajorChangelog` generates `M.notes` for every commit and lock. |
 | `typedef-schema` | The interface and compatibility facade, re-exporting the definition and history crates. `SchemaLibrary` implements `ImportResolver` by loading only root and transitive `.data` files and resolves `use name;`, `use name M;` and `use name M.m;` imports. After loading, it hashes raw root/imported model bytes with normalized line endings and rejects uncommitted edits with the exact commit command; it never parses those bytes. `VersionHistory` constructs every locked or open version directly from replayed entries and footers, derives addition minors from patches, and applies recorded migrations without reparsing source or rerunning semantic comparison. `DefinitionHistory`, `TypeComparison` and `VersionedDefinition` parse the current model only for commit/check, compare it with the newest locked version, and commit and lock versions. The `typedef` command (`typedef-cli`) and the `duplex` command (`duplex-cli`) run `status`, `commit`, `lock`, `check`, `diff` and `show`. A major's first version records `VersionMigration` from `MigrationSurvey` responses; a minor can record constant, copy or exhaustive map fills for mandatory additions. Generated decoders apply `Field::fill` when a minor block or JSON key is absent. `TypeMigration` pairs items of consecutive majors and decides which conversions are automatic, hand-written or unavailable. |
 | `typedef-rs` | Generate Rust declarations of typedef types: structs, enums and constants with derives, `Default`, validation and tag metadata. `RustDeclarationBuilder` writes them, and a codec adds its implementations to each type through `RustCodec`, as duplex-macros adds the binary codec. `RustMigrationBuilder` generates the conversions between two majors as trait methods `up_x`/`down_x` returning `Result<_, MigrationError>`, with a body when the conversion is automatic. |
 | `typedef-macros` | `include_schema!("$SCHEMAS/name", major = 1)` declares the typedef-rs declarations of the newest minor of a major of a `.schema` folder, read through typedef-rs' `DefinitionFolder`, and makes Cargo rebuild when its own or an imported model or `.data` file changes; `imports = { name = path }` names the module declaring the types of each imported schema (`ImportModuleTable`), which the generated code references instead of declaring them again. |

@@ -28,7 +28,7 @@ assert_eq!(state.content, "hello");
 let execution = client
     .execute("print(\"hello\")", "/project/test.src", "/project", "test")
     .await?;
-assert!(!execution.failed);
+assert!(!execution.is_failed);
 
 let network = client.create_network("45.45.45.45").await?;
 assert_eq!(network.public_ip, "45.45.45.45");
@@ -57,10 +57,7 @@ cargo test -p greyhack-test-support-client --features game --test main parity_
 UPDATE_CS=1 cargo test -p greyhack-test-support-client --test main cs::
 ```
 
-Game tests need .NET, Grey Hack and logged-in Steam. By default, tests share up
-to `GREYHACK_TEST_COPIES` sessions (default 4), each reserved by a cross-process
-lock. Set `GREYHACK_TEST_REUSE=0` for isolated children and `BEPINEX=6` for
-BepInEx 6. Stop a shared session with `greyhack-test-support game stop` and the
+Game tests need .NET, Grey Hack and logged-in Steam. Stop a shared session with `greyhack-test-support game stop` and the
 same work folder; idle sessions also expire.
 
 The [.NET harness README](../../dotnet/greyhack-test-support/README.md) lists

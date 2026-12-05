@@ -55,7 +55,7 @@ pub struct TestCase {
     /// How the program must end: `completion` (default), `crash`, or `any`.
     #[serde(default)]
     pub expected_exit: ExitExpectation,
-    /// This case's terminal text in the results, overriding the request's `terminal`: `full`, `text` or `none`.
+    /// This case's terminal text in the results, overriding the request's `terminal`: `auto`, `full`, `text` or `none`.
     pub terminal: Option<TerminalDetail>,
     /// Saves the terminal at exit as a PNG file, drawn by Grey Hack in an in-game run, so the cases of one call
     /// can capture several views, such as one camera position per case's `params`.

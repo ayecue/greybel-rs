@@ -79,7 +79,8 @@ pub enum ImageDetail {
     /// Returns images as inline MCP image content.
     #[default]
     Inline,
-    /// Omits inline images. `screenshot_path`, `compare_path` and `frames.folder` still save them and list their paths.
+    /// Omits inline images. `screenshot_path`, `compare_path`, `frames.folder` and `frames.sheet_path` still save them
+    /// and list their paths.
     #[serde(rename = "saved")]
     Files,
 }
@@ -343,7 +344,7 @@ pub struct InspectionRequest {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub text_path: Option<String>,
     /// Image delivery: `inline` (default) or `saved`. `saved` omits inline screenshot, comparison and frame images;
-    /// `screenshot_path`, `compare_path` and `frames.folder` still save them and list their paths.
+    /// `screenshot_path`, `compare_path`, `frames.folder` and `frames.sheet_path` still save them and list their paths.
     #[serde(default)]
     pub images: ImageDetail,
     /// Crops screenshots and every saved frame to this rectangle in window pixels before scaling.

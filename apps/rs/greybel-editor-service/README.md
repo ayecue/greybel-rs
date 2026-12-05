@@ -3,7 +3,7 @@
 Stores the projects the web editor saves and greybel-vs shares, in Postgres. It replaces greybel-editor-be and
 reads the projects it saved, so existing `?id=` links keep working.
 
-It is its own Cargo workspace, outside `apps/rs`, so a deployment builds only this folder.
+It is its own Cargo workspace, excluded from `apps/rs`, so a deployment builds only this folder.
 
 ## API
 

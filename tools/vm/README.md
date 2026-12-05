@@ -41,7 +41,7 @@ game suite (`cargo vm test windows game`) needs to find Grey Hack.
 `vm` shares the repository with the machine, read-write: Windows sees it as `\\Mac\<folder name>`, Linux as
 `/media/psf/<folder name>`. The guest builds in its own clone (`repository`), since builds in a shared folder are slow
 and can't create links. Linux runs commands under `xvfb-run` when there's no display, as CI does. Guest builds skip
-debug info, which is most of a build folder's size (the Windows suite's took 73 GB with it).
+debug info, which is most of a build folder's size.
 
 ## Commands
 

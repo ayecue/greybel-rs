@@ -18,7 +18,7 @@ A session is a program that continues running between tool calls, so input can b
 
 ## The state
 
-Every reply starts with the session's state, then `Printed:` with the output since the previous reply:
+Replies start with the session's state and include `Printed:` when there is new output since the previous reply:
 
 - `Session 1 is running.`: it is still working; `session_wait` lets it run longer.
 - `Session 1 waits for a line of input after the prompt "Name:"`: respond with `session_input` and `line`. Hidden input, such as a password, says so.
@@ -26,7 +26,7 @@ Every reply starts with the session's state, then `Printed:` with the output sin
 - `Session 1 is stopped at main.src:12:3 (breakpoint).` with calls, locals and watch values; `Session 1 is ready` for a `repl` session.
 - `Session 1 has ended.` with how and the full terminal; the session no longer exists.
 
-Each call lets the program run up to `wait_seconds` (default 3, at most 120), and returns earlier when it stops, waits for input or ends. `session_start`, `session_input`, `session_wait`, `session_end`, `session_pause`, `session_continue` and `session_step` accept `terminal` as `run` does: `"auto"` (default), `"full"`, `"text"` or `"none"`; `none` omits both new output and the final terminal without changing the session. With `wait_seconds: 0`, `session_pause` can say the pause was requested but the program has not stopped yet; use `session_wait` to reach the stop.
+Calls that accept `wait_seconds` let the program run for that duration (default 3, at most 120), and return earlier when it stops, waits for input or ends. `session_start`, `session_input`, `session_wait`, `session_end`, `session_pause`, `session_continue` and `session_step` accept `terminal` as `run` does: `"auto"` (default), `"full"`, `"text"` or `"none"`; `none` omits both new output and the final terminal without changing the session. With `wait_seconds: 0`, `session_pause` can say the pause was requested but the program has not stopped yet; use `session_wait` to reach the stop.
 
 ## Giving input
 

@@ -9,7 +9,7 @@ line, `greybel setup` and the VS Code extension use it.
 |---|---|
 | `game` | `GameLocator` (`GREY_HACK_PATH`, then the Steam libraries with app 605230), `GameLayout` |
 | `bepinex` | Pinned `BepInExRelease`s with SHA-256, `BepInExInstaller`, `BepInExInstallation`, `BepInExLauncher` (`run_bepinex.sh`) |
-| `hook` | `HookRelease` (GitHub releases, checked against their digest), `HookInstaller`, `HookConfig` (`General.Port`) |
+| `hook` | `HookRelease` (GitHub releases, checked against their digest), `HookInstaller`, `HookConfig` (`General.Port` and `General.Features`) |
 | `Setup`, `GameStatus` | The steps for one game and what it has of the setup |
 | `cli` (feature `cli`) | The `setup` command line, as text or JSON lines |
 

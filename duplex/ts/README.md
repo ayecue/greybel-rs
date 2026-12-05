@@ -97,7 +97,7 @@ Response errors are `ChannelError` values:
 
 ### Options, transports, and relays
 
-`ChannelOptions` controls health checks, limits, stream window, maximum message size, validation, and batching. Use `{ bundle: Bundle.key(1) }` to assign a channel or message to a batching bundle. Channels sharing a driver also share its `Transport`, and every transport in a realm shares `Hub.current`. Hubs schedule inbound handling and outbound writes according to the [runtime specification](../SPEC.md#runtime).
+`ChannelOptions` controls health checks, limits, stream window, maximum message size, validation, and batching. Use `{ bundle: Bundle.createWithKey(1) }` to assign a channel or message to a batching bundle. Channels sharing a driver also share its `Transport`, and every transport in a realm shares `Hub.current`. Hubs schedule inbound handling and outbound writes according to the [runtime specification](../SPEC.md#runtime).
 
 Construct a `Transport` with `{ security }` to enable the Noise handshake, encrypted batches, Ed25519 identities, and optional signed batches. The security contract and failure behavior are in [`SPEC.md`](../SPEC.md#security).
 
@@ -105,7 +105,7 @@ Construct a `Transport` with `{ security }` to enable the Noise handshake, encry
 
 ### Migrations
 
-`duplex_ts::Module::migration(older, newer, olderModule, newerModule)` generates an abstract migration class for consecutive majors. Identical segments have default rewrites; override generated methods for incompatible segments.
+`duplex_ts::Module::generate_migration(older_versions, newer_versions, older_module, newer_module)` generates an abstract migration class for consecutive majors. Identical segments have default rewrites; override generated methods for incompatible segments.
 
 Register a migration on a provider channel:
 

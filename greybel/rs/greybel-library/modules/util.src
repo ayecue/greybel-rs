@@ -3,7 +3,7 @@
 // Grey Hack terminal has neither, so call greybel.init once and give the program a plain-text fallback when it returns
 // 0. With the extension, greybel.init replaces print, poll_input, user_input, clear_screen and wait: the terminal
 // writes its key presses, keys down and state into the program's input as snapshots, so text stays in order with
-// drawing commands, no key press is lost and term.state reports the terminal without waiting.
+// drawing commands, key history records unread presses and term.state reports the terminal without waiting.
 // @example
 // #import greybel from "greybel:util"
 //
@@ -101,9 +101,8 @@ end function
 // The key presses poll_input didn't return yet, oldest first, each with its `key` as poll_input returns it and its
 // `age`: the milliseconds between the press and the snapshot that carried it. They count as read afterwards. A
 // snapshot carries the presses of its last second, so a program that reads less than once a second misses some;
-// term.state counts them. Every press is here, also a tap too short for greybel.active_keys to show, but as late as
-// snapshots arrive: in Grey Hack up to 100 ms after the press plus up to 250 ms until poll_input refreshes the
-// program's input (see greybel.active_keys).
+// term.state counts them. A tap too short for greybel.active_keys to show appears here unless it expired unread.
+// Snapshots arrive as late as greybel.active_keys describes.
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -144,7 +143,7 @@ export user_input = function(message: string = "", is_password: number = 0, any_
 end function
 
 // Prints the queued commands as one line, or as several lines with a short wait between them when they pass
-// Grey Hack's terminal update limit. Scene.show, Scene.destroy and every greybel:terminal function call it.
+// Grey Hack's terminal update limit. Scene.show, Scene.destroy and terminal commands call it.
 export flush = function(): null
 	extension.flush
 end function
@@ -275,8 +274,8 @@ export upload = function(pack: map): TransactionResult|null
 end function
 
 // Calls `callback` with a map for each event `name` until greybel.off removes it:
-// "upload" after each line greybel.upload prints: `name` (the upload file's name), `part`, `part_count`, `progress` and
-// `total` (characters);
+// "upload" after each line greybel.upload prints: `name` (the first upload file's base name), `part`, `part_count`,
+// `progress` and `total` (characters);
 // "transaction" when a transaction's result is read: `transaction`, `is_applied`, `arrival_count`, `command_count` and
 // `failures`;
 // "wait" when the library pauses so a terminal update stays below 160,000 characters: `characters` (printed since

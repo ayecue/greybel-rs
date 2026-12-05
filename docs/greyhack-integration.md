@@ -41,7 +41,7 @@ before you confirm:
 ```sh
 greybel setup status
 greybel setup bepinex install --bepinex 5
-greybel setup bepinex install --zip BepInEx_macos_x64_5.4.23.6.zip
+greybel setup bepinex install --zip BepInEx_macos_universal_5.4.23.6.zip
 greybel setup hook install
 greybel setup configure --port 7777
 ```
@@ -96,9 +96,10 @@ Linux, set the game's Steam launch option (Properties, Launch Options) to the
 one `greybel setup status` shows, `"<game folder>/run_bepinex.sh" %command%`,
 or run `run_bepinex.sh` with the game executable as its argument from the game
 folder. On Apple Silicon with BepInEx 5 the option is
-`/usr/bin/arch -arm64 /bin/sh "<game folder>/run_bepinex.sh" %command%`:
-Steam starts the script as an Intel program and the game would inherit that,
-running under Rosetta, which made scripts 9 to 25% slower. Check a running
+`/usr/bin/arch -arm64 /bin/sh "<game folder>/run_bepinex.sh" %command%`.
+`arch -arm64` starts the script, and with it the game, as a native Apple Silicon
+program; without it Steam starts the script as an Intel program and the game
+runs under Rosetta. Check a running
 game with `vmmap --summary <pid> | grep "Code Type"` (`ARM64` is native). For
 example, from the game folder:
 

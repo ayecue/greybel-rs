@@ -15,7 +15,8 @@ termbase.U = function()
 	return termbase.U
 end function
 
-// An unsigned integer: 14 bits per character, low first, bit 14 set on every character but the last.
+// An unsigned integer: 14 bits per character, least significant group first. Characters before the last are U+8000
+// to U+BFFF; the last is U+4000 to U+7FFF.
 termbase.uint = function(value)
 	if value < 16384 then return termbase.U[value]
 	text = ""

@@ -58,7 +58,7 @@ into_tool_contents!(SessionError);
 #[tool_router(router = session_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Starts an interactive session: a GreyScript program in the simulated world, or the game with `in_game`, that the client drives call by call. Without `--allow-game`, `in_game` returns a tool error before any session starts. With access enabled but no responding hook, a session is created and can first report running; `session_start` or `session_wait` later reports that it ended with the hook connection failure, not a tool error, and never switches to simulation. Kinds: `run` takes input when the program requests it (session_input) and can be paused and resumed; `debug` also stops at breakpoints and `debugger` statements and can be stepped and inspected; `repl` runs the code to its end and evaluates code there (session_evaluate). With `group`, sessions are waited for, paused and ended together; `all_entries` starts every entry of a `project` in one group. Sessions of one seed share its world, so their programs see each other's files and services. Returns the world seed and scope, the session id, its state (running, waiting for input with the prompt, stopped with the location and variables, or ended) and the output. With `prompt_user`, the client prompts its user for the program's input; with `stream`, the terminal streams live over HTTP for players such as VLC or a browser. `features` selects the Greybel features the session enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback."
+        description = "Starts a `run`, `debug` or `repl` session for a GreyScript program in the simulated world, or in Grey Hack with `in_game`. Returns session ids, state and output. Sessions accept later input, support groups and share a world per seed. `debug` sessions stop at breakpoints and support stepping and evaluation; `repl` sessions evaluate code after the initial program ends. `prompt_user` enables client input prompts and `stream` serves the terminal over HTTP. Without `--allow-game`, `in_game` fails before a session starts; an unavailable hook ends the session with a connection failure."
     )]
     async fn session_start(
         &self,
@@ -196,7 +196,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Pauses the running programs of a `run` or `debug` session, or of every such session of a `group`, and returns where each stopped with its call stack and variables. Use session_continue to resume; statement steps require `debug`."
+        description = "Pauses the running programs of a `run` or `debug` session, or of every such session of a `group`, and returns where each stopped with its call stack and `watch` values. `debug` stops include local variables by default; `locals: true` on `session_start` adds them for `run`. Use session_continue to resume; statement steps require `debug`."
     )]
     async fn session_pause(
         &self,
@@ -293,7 +293,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns a session's terminal as it is now, with `terminal: \"none\"` to omit its text, with `report`, `screenshot`, `screenshot_path` and `images` as for `run`, and with `frames` images of the frames since the previous call, without letting the program run."
+        description = "Returns a session's terminal as it is now, with `terminal: \"none\"` to omit its text, with `report`, `screenshot`, `screenshot_path` and `images` as for `run`, and with `frames` images of the frames since the previous `session_screen` with `frames`, without letting the program run."
     )]
     async fn session_screen(
         &self,

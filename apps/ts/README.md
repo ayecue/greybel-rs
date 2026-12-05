@@ -1,6 +1,6 @@
 # TypeScript apps
 
-This pnpm workspace contains the released TypeScript applications. Its `pnpm-workspace.yaml` links packages from [`common/ts`](../../common/ts), [`duplex/ts`](../../duplex/ts), and [`greybel/ts`](../../greybel/ts); install and build those workspaces first.
+This pnpm workspace contains the released TypeScript applications. Its `pnpm-workspace.yaml` links packages from [`common/ts`](../../common/ts), [`typedef/ts`](../../typedef/ts), [`typecast/ts`](../../typecast/ts), [`duplex/ts`](../../duplex/ts), and [`greybel/ts`](../../greybel/ts); install and build those workspaces first.
 
 | App | Purpose |
 |---|---|

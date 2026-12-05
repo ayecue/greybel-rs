@@ -10,7 +10,7 @@ Runs on pull requests, on pushes to `main` and manually.
 | Job | Runs |
 |---|---|
 | `changes` | `cargo reman check --since <base>` and `cargo reman impact --since <base>` |
-| `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale; op-lint is not part of CI |
+| `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale |
 | `rust` | `cargo reman test unit integration --language rust`, with `NEXTEST_FAILURE_OUTPUT=immediate-final` so each workspace's run repeats the output of its failed tests at its end |
 | `dotnet` | `cargo reman test unit --language dotnet` |
 | `typescript` | `cargo reman run build --language typescript`, Playwright's Chromium (`cargo reman run install --task browsers`), the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
@@ -73,13 +73,13 @@ Runs when a push to `main` changes `.changes/release.toml`, which `cargo reman r
    browser plugin's **browser-native** job builds the bridge per platform and adds the Ultralight SDK that
    `.github/scripts/download-ultralight.sh` pins.
 
-4. **marketplaces:** once approved (environment `marketplaces`), and after **finish** has uploaded greybel's release to
-   Spaces, publishes the VSIX to the Visual Studio Marketplace and Open VSX.
-5. **finish:** once approved (environment `github-release`), adds `SHA256SUMS` to each release, publishes the
+4. **finish:** once approved (environment `github-release`), adds `SHA256SUMS` to each release, publishes the
    drafts and marks greyhack-message-hook's release as the latest (its `reman.toml` sets `latest = true`). A greybel
    release's archives then go to Spaces as `releases/greybel/<version>/`, with `releases/greybel/latest.json` naming
    the version and each target's archive, SHA-256 and size, which `greybel update` reads
    (`.github/scripts/upload-cli-release.sh`).
+5. **marketplaces:** once approved (environment `marketplaces`), and after **finish** has uploaded greybel's release to
+   Spaces, publishes the VSIX to the Visual Studio Marketplace and Open VSX.
 
 A release stays a draft while any job fails. Re-run the failed jobs, or the workflow at the same commit: publish then
 lists the apps tagged at that commit again (`is_new: false`) and the jobs rebuild them; attaching uses `--clobber`,

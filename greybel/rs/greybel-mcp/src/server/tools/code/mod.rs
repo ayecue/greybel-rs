@@ -119,7 +119,7 @@ const REFERENCE_LIMIT: usize = 200;
 #[tool_router(router = code_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Lists the symbols of a GreyScript file or of a Greybel library module (`greybel:util`, `greybel:scene`, `greybel:terminal`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes and types, with their types and lines."
+        description = "Lists the symbols of a GreyScript file or of a public Greybel library module (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes, enums and types, with their types and lines."
     )]
     async fn document_symbols(
         &self,
@@ -143,7 +143,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Finds GreyScript symbols of a project and of Greybel's library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`) by name: each with its kind, full name such as `App.utils.format` or `scene.palette`, type, location and description, and its code with `include_code`, which shows how a library function formats and queues its command."
+        description = "Finds GreyScript symbols of a project and of Greybel's public library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) by name: each with its kind, full name such as `App.utils.format` or `scene.palette`, type, location and description, and its code with `include_code`, which can show how a library function formats and queues its command."
     )]
     async fn find_symbol(
         &self,
@@ -186,7 +186,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists every use of a GreyScript symbol across the project, with the line it is on. Give the symbol by name, or by path, line and column."
+        description = "Lists up to 200 uses of a GreyScript symbol across the project, with their lines, and reports how many more were found. Give the symbol by name, or by path, line and column."
     )]
     async fn find_references(
         &self,

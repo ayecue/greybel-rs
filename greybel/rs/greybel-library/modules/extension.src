@@ -206,7 +206,7 @@ class Requests
 	// Sends `command` as the request line of a user_input prompt, to which a terminal with the extension responds at once
 	// without showing it; a terminal without it shows `text` and returns what the player enters, and this returns
 	// null. A snapshot the terminal wrote just before the prompt can become its text: the snapshot is read and the
-	// request progress again, and the terminal responds again without running it twice.
+	// request is sent again, and the terminal responds again without running it twice.
 	// `kind` is the response's kind, such as "size".
 	send(command: TermbaseValue, kind: string, text: string = "", any_key: number = 0): Response|null
 		self.extension.flush
@@ -353,6 +353,8 @@ class Extension
 	// The sizes requests returned, by "window" and "text": the change counts they reflect, the snapshot count read
 	// before them and the size, which term.size returns until a newer snapshot arrives.
 	sizes = {} as map<string, map>
+	// When the last command line was printed: Grey Hack may still hold it for up to 0.2 s.
+	command_time = -1
 	events = null as EventEmitter
 	queue = null as CommandQueue
 	budget = null as UpdateBudget
@@ -394,6 +396,7 @@ class Extension
 		for line in self.queue.take_lines
 			self.budget.print(line)
 		end for
+		self.command_time = time
 	end function
 
 	send(command: TermbaseValue): null
@@ -418,8 +421,11 @@ class Extension
 		self.budget.print(str(text), replace_text)
 	end function
 
+	// Grey Hack's clear_screen drops the output it didn't send yet, so command lines printed in the last 0.2 s are
+	// sent first.
 	clear_screen(): null
 		self.flush
+		if time - self.command_time < 0.2 then self.budget.wait(0.01)
 		native_clear_screen
 	end function
 

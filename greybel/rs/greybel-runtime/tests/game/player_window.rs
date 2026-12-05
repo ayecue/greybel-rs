@@ -99,6 +99,25 @@ step("shown")
 term.dock(term.DockSide.Bottom)
 step("bottom-collapse")
 "#;
+const CLEARED_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+
+greybel.init
+term.resize(640, 360)
+clear_screen
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 4, 8)
+view.add_sprite(picture, 0, 0)
+view.show
+size = term.size
+text = term.text_size
+term.title("cleared;" + greybel.init + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+while greybel.poll_input != "n"
+	wait(0.05)
+end while
+"#;
 const PALETTE: [[u8; 4]; 4] = [
     [255, 0, 0, 255],
     [0, 255, 0, 255],
@@ -211,6 +230,34 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
                 .is_some_and(|row| row.top < REGION_HEIGHT),
             "the text moves into the region's place: {destroy_rows:?}"
         );
+
+        client
+            .close_player_terminal(pid)
+            .await
+            .expect("the window closes");
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_show_a_scene_in_a_player_terminal_window_cleared_before_its_first_line() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = TestClient::connect(TestClientOptions {
+            request_timeout: REQUEST_TIME,
+            ..TestClientOptions::with_port(port)
+        })
+        .await
+        .expect("the test-support client connects");
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(CLEARED_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+
+        let cleared = WindowStep::capture(&client, pid, "cleared").await;
+
+        cleared.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        cleared.assert_canvas(0);
 
         client
             .close_player_terminal(pid)

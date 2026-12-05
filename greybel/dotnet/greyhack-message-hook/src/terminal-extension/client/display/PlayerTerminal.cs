@@ -96,8 +96,9 @@ namespace GreyHackMessageHook.TerminalExtension
             region = frame;
             if (adapter != null && overlay == null && !frame.IsEmpty())
             {
-                TMP_Text text = adapter.GetComponentInChildren<TMP_Text>();
-                overlay = CanvasOverlay.Create(adapter.transform.parent, text.font, close);
+                TMP_Text text = FindTextSource();
+                TMP_FontAsset font = text != null ? text.font : TMP_Settings.defaultFontAsset;
+                overlay = CanvasOverlay.Create(adapter.transform.parent, font, close);
                 regionBar = new CanvasRegionBar(adapter.transform.parent, text, ToggleRegion);
             }
             if (hasNewFrame && isRegionCollapsed && !frame.IsEmpty())
@@ -109,6 +110,20 @@ namespace GreyHackMessageHook.TerminalExtension
                 hasFrameUpdate = false;
             }
             PlaceRegion();
+        }
+
+        /// <summary>
+        /// A terminal that hasn't printed a line yet has no active line item, so pooled inactive items and the
+        /// input line are searched as well.
+        /// </summary>
+        private TMP_Text FindTextSource()
+        {
+            TMP_Text text = adapter.GetComponentInChildren<TMP_Text>(true);
+            if (text == null && terminal != null)
+            {
+                text = terminal.GetComponentInChildren<TMP_Text>(true);
+            }
+            return text;
         }
 
         public Vector2Int GetSize()

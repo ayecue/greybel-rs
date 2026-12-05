@@ -10,7 +10,6 @@ Install the tools required by the workspaces you modify:
 - Node.js and pnpm for TypeScript packages.
 - The .NET SDK for C# projects and proxy tests.
 - `wasm-bindgen-cli` for WebAssembly tests.
-- A local checkout of [op-lint](https://github.com/ayecue/op-lint) for repository structure and naming checks.
 
 ```sh
 rustup toolchain install nightly --component rustfmt
@@ -20,7 +19,7 @@ cargo install --locked wasm-bindgen-cli --version 0.2.130
 make install
 ```
 
-`make install` runs `pnpm install` in the TypeScript workspaces and restores .NET tools. The op-lint tasks read `OP_LINT_ROOT`, which defaults to `../op-lint`.
+`make install` runs `pnpm install` in the TypeScript workspaces and restores .NET tools.
 
 ## Repository checks
 
@@ -28,7 +27,7 @@ Run commands from the repository root. The `Makefile` invokes [reman](../tools/r
 
 | Command | Purpose |
 |---|---|
-| `make lint` | Run op-lint, rustfmt, Clippy, ESLint, Prettier, and CSharpier checks. |
+| `make lint` | Run the repository's lint checks. |
 | `make format` | Apply the configured Rust, TypeScript, and C# formatters. |
 | `make test-unit` | Run Rust source and doc tests, TypeScript tests, and .NET tests. |
 | `make test-integration` | Run configured Rust integration, WebAssembly, proxy, and VS Code extension tests. |
@@ -73,7 +72,7 @@ See the workspace READMEs for package-specific build and regeneration commands.
 
 ## Formatting
 
-- Rust uses nightly rustfmt, followed by op-lint's padding rules.
+- Rust uses nightly rustfmt.
 - TypeScript uses ESLint fixes and Prettier, including the repository's early-exit and padding rules.
 - C# uses CSharpier; files excluded by `.csharpierignore` are not formatted.
 - Generated `*.generated.ts` and `*.g.cs` files remain in generator output format.

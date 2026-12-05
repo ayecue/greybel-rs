@@ -43,6 +43,26 @@ fn should_bump_by_the_furthest_level_of_its_change_files() {
 }
 
 #[test]
+fn should_bump_a_project_named_twice_in_one_change_file_by_its_furthest_level() {
+    let fixture = create_diamond();
+
+    fixture.write_change_file("twice", &[("rs/app", "major"), ("app", "patch")], "Twice.");
+
+    let repository = fixture.repository();
+    let plan = create_plan(&repository);
+
+    assert_eq!(
+        format_versions(&repository, &plan),
+        ["rs/app 0.1.0 -> 1.0.0"]
+    );
+    apply(&repository);
+    assert_eq!(
+        fixture.read("rs/app/CHANGELOG.md"),
+        "# app\n\n## 1.0.0 · 2026-02-02\n\n### Major changes\n\n- Twice.\n"
+    );
+}
+
+#[test]
 fn should_not_release_a_project_named_none() {
     let fixture = create_diamond();
 

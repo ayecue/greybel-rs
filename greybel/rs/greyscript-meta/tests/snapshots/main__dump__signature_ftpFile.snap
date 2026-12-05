@@ -230,7 +230,7 @@ definitions:
     id: group
     json:
       arguments: []
-      description: "Returns a `string` with the name of the group to which this file belongs. Group permissions get applied to whoever is the owner of a file. In case the current file gets deleted, this method will return `null`."
+      description: "Returns a `string` with the name of the group to which this file belongs. Group permissions apply to users who belong to the file's group. In case the current file gets deleted, this method will return `null`."
       example:
         - shell = get_shell
         - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"
@@ -626,7 +626,7 @@ definitions:
           opt: false
           types:
             - string
-      description: "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new filename has to be below 128 characters and alphanumeric. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null`, this method will return a `number` with the value zero."
+      description: "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new name can contain ASCII letters, digits, `_`, `.` and `-`, and can be at most 128 characters. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null`, this method will return a `number` with the value zero."
       example:
         - shell = get_shell
         - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"
@@ -669,7 +669,7 @@ definitions:
     id: size
     json:
       arguments: []
-      description: "Returns a `string` with the size of the file in bytes. There is no correlation between file size and actual file content. Instead, the file size is depending on the name of the file. In case the current file gets deleted, this method will return `null`."
+      description: "Returns the file size as a string. Text-file size is the content's UTF-16 length; binary files store a size, and generated binaries derive it from their names. Returns `null` when the file no longer exists."
       example:
         - shell = get_shell
         - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"
@@ -774,7 +774,7 @@ descriptions:
       - "   print(folder.path)"
       - end for
   group:
-    description: "Returns a `string` with the name of the group to which this file belongs. Group permissions get applied to whoever is the owner of a file. In case the current file gets deleted, this method will return `null`."
+    description: "Returns a `string` with the name of the group to which this file belongs. Group permissions apply to users who belong to the file's group. In case the current file gets deleted, this method will return `null`."
     example:
       - shell = get_shell
       - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"
@@ -875,7 +875,7 @@ descriptions:
       - "print(\"Group permissions: \" + permissionsForGroup)"
       - "print(\"Other permissions: \" + permissionsForOther)"
   rename:
-    description: "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new filename has to be below 128 characters and alphanumeric. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null`, this method will return a `number` with the value zero."
+    description: "Rename the file with the name provided. Files can only be renamed if the user has write permissions or is root. The new name can contain ASCII letters, digits, `_`, `.` and `-`, and can be at most 128 characters. On failure, this method will return a `string` with details. Otherwise, this method will return an empty string. If this method is used within an SSH encryption process, an error will be thrown, causing the script execution to be interrupted. In case the provided name is `null`, this method will return a `number` with the value zero."
     example:
       - shell = get_shell
       - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"
@@ -888,7 +888,7 @@ descriptions:
       - "   print(\"File got renamed successfully.\")"
       - end if
   size:
-    description: "Returns a `string` with the size of the file in bytes. There is no correlation between file size and actual file content. Instead, the file size is depending on the name of the file. In case the current file gets deleted, this method will return `null`."
+    description: "Returns the file size as a string. Text-file size is the content's UTF-16 length; binary files store a size, and generated binaries derive it from their names. Returns `null` when the file no longer exists."
     example:
       - shell = get_shell
       - "ftpShell = shell.connect_service(\"172.8.0.5\", 21, \"test\", \"test\", \"ftp\")"

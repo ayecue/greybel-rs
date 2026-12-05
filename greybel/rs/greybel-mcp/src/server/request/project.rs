@@ -35,7 +35,8 @@ impl From<OutputMode> for BuildMode {
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Feature {
-    /// The terminal extension: `greybel:terminal` command responses and execution.
+    /// The terminal extension: command responses and execution for `greybel:util`, `greybel:terminal` and
+    /// `greybel:scene`.
     TerminalExtension,
 }
 
