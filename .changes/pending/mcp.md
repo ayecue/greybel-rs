@@ -70,6 +70,10 @@ Elsewhere:
 - `performance` notes a program that draws more than two scene frames or replacing prints per terminal update, in simulated runs and in-game, with the frames it drew against the updates the run measured, since the terminal shows only the last frame of each update.
 - With `--allow-game` and a responding single-player game, simulated `run` with `performance` and `benchmark` give their Grey Hack estimate as one line with the range and a pointer to `in_game: true`. A program that shows a `greybel:scene` scene is estimated with the slowdown measured on scene programs alone (12–26×: sprites, turning meshes and levels), instead of the 13–129× of every workload.
 - In-game `performance` results, the `run` tool description and the running skill state how much profiling slows a run in Grey Hack: about 30–40% with `performance` and 45–50% with `line_profile` too.
+- `run_tests` takes `window_width` and `window_height` per call or per case, as `run` does.
+- In-game `run` and `run_tests` lay out the game's terminal at `window_width` × `window_height` (default 1000 × 600), so the program's `term.size`, `report` and screenshots agree.
+- A differing `build.pack` module is noted once per module in a server session, across runs, sessions, program groups and test cases, until the module its files generate changes.
+- A simulated run whose rich-text frames print at least 2,000 characters at median is estimated with the slowdown measured on rich-text frame programs (16–37×) and names the class it applied.
 
 - **Upgrade:** `TerminalView` moved from `greyhack-terminal-web` to `greyhack-terminal-text`; `BuildOutput::find_oversized_file` is `OutputFile::size_violation`.
 - The `pack` tool packs a project's `build.pack` images into upload files and rewrites their modules, with `level` overriding every entry's, and reports each entry's images, files and characters; `build` does the same before transpiling and lists the module it rewrote. `run` with `commands: true` lists terminal-extension transactions with their results.

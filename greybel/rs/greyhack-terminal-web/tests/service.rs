@@ -160,7 +160,7 @@ fn should_carry_and_compose_the_shown_placements() {
             region.text_y,
             region.text_height
         ),
-        (0.0, 1000.0, 5.5, 5.5, 294.5)
+        (0.0, 1000.0, 5.5, 21.5, 278.5)
     );
 }
 
@@ -181,7 +181,7 @@ fn should_offset_the_region_to_the_bottom() {
 
     assert_eq!(
         (region.y, region.height, region.text_y, region.text_height),
-        (294.5, 5.5, 0.0, 294.5)
+        (294.5, 5.5, 0.0, 278.5)
     );
 
     let image = harness.paint();

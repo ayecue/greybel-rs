@@ -9,7 +9,9 @@ use greybel_terminal_extension::{
     SceneRectangle, ShapeArea, Span, TransactionHistory, TransactionResult, TransactionStatus,
 };
 
-use crate::support::editor::{Exit as EditorExit, Feature, Launch, ResizeTerminal, TerminalArea};
+use crate::support::editor::{
+    Exit as EditorExit, Feature, Launch, ResizeTerminal, TerminalArea, Terminate,
+};
 use crate::support::{Harness, MAIN, create_mock_launch};
 
 #[test]
@@ -812,6 +814,59 @@ fn should_report_terminal_size_after_editor_resize() {
     assert_eq!(visible_lines(&harness), ["before 400x120", "after 800x500"]);
 }
 
+#[test]
+fn should_start_each_program_without_the_images_of_the_previous_one() {
+    let code = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+greybel.init
+transaction = greybel.Transaction.create
+transaction.begin
+scene.palette(["ff0000", "00ff00"])
+pixels = scene.encode([1]) * 32768
+for i in range(1, 64)
+	scene.Image.create(256, 128, pixels)
+end for
+print("upload " + transaction.commit.is_applied)
+for i in range(1, 20)
+	wait(0.05)
+end for"#;
+    let mut harness = Harness::new(&[(MAIN, code)]);
+    let uploads = |harness: &Harness| -> Vec<String> {
+        harness
+            .terminal
+            .print_log
+            .borrow()
+            .iter()
+            .filter(|line| line.starts_with("upload "))
+            .cloned()
+            .collect()
+    };
+    let mut terminated = Box::pin(harness.send_launch(&create_mock_launch(false, false)));
+
+    while uploads(&harness).is_empty() {
+        harness.advance(Duration::from_millis(10));
+        harness.run_for(10);
+    }
+
+    harness.editor.send(&Terminate {}).expect("sent");
+
+    assert_eq!(
+        harness.wait(terminated.as_mut()),
+        Ok(EditorExit::Termination)
+    );
+
+    for _ in 0..2 {
+        let launch = harness.send_launch(&create_mock_launch(false, false));
+
+        assert_eq!(
+            harness.wait_with_advance(launch, Duration::from_millis(50)),
+            Ok(EditorExit::Completion)
+        );
+    }
+
+    assert_eq!(uploads(&harness), ["upload 1"; 3]);
+}
+
 fn output_with_features(code: &str, features: Option<Vec<Feature>>) -> String {
     let mut harness = Harness::new(&[(MAIN, code)]);
     let mut launch = create_mock_launch(false, false);
@@ -1265,7 +1320,7 @@ fn should_show_a_scene_and_report_a_failing_object_change_in_the_simulator() {
         .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
         .collect();
 
-    assert_eq!(lines, ["drawn", "failures 1 set_sprite 78"], "{output}");
+    assert_eq!(lines, ["drawn", "failures 1 set_sprite 74"], "{output}");
 }
 
 #[test]

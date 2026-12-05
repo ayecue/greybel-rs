@@ -244,6 +244,7 @@ impl ProgramRun {
 
                 messages
             },
+            pack_notes: std::mem::take(&mut notices.pack_notes),
             frames: None,
             game_image: None,
             function_profile: None,

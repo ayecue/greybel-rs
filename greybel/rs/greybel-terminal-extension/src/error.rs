@@ -58,6 +58,8 @@ pub enum CommandError {
     },
     #[error("field of view {0} is outside 30 to 120 degrees")]
     FieldOfView(f64),
+    #[error("shift {shift} is outside -{height} to {height} scene pixels")]
+    Shift { shift: f64, height: u32 },
     #[error("angle {0} isn't a finite number of degrees")]
     Angle(f64),
     #[error("a wall's bottom {bottom} is above its top {top}")]

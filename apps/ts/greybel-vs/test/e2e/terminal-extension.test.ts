@@ -71,7 +71,7 @@ describe('the preview terminal extension', function () {
 
     const launchSize = { width: Number(sizeMatch[1]), height: Number(sizeMatch[2]) };
 
-    assert.ok(text.includes(`text size ${launchSize.width}x${launchSize.height - 28}`), text);
+    assert.ok(text.includes(`text size ${launchSize.width}x${launchSize.height - 44}`), text);
     assert.ok(text.includes('replaced'), text);
     assert.ok(!text.includes('replace me'), text);
     assert.ok(!text.includes('\x1b]gb;'), text);
@@ -91,8 +91,8 @@ describe('the preview terminal extension', function () {
         y: 0,
         width: viewSize.width,
         height: 28,
-        textY: 28,
-        textHeight: viewSize.height - 28
+        textY: 44,
+        textHeight: viewSize.height - 44
       }
     );
 

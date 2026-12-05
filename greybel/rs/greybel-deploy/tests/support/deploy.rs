@@ -192,7 +192,10 @@ pub fn describe(batches: &[Vec<Command>]) -> Vec<Vec<String>> {
                     } => format!("compile {entry} {destination} {allow_import}"),
                     Command::Cleanup => "cleanup".to_owned(),
                     Command::Finish { folder } => format!("finish {folder}"),
-                    Command::Plan { write_count } => format!("plan {write_count}"),
+                    Command::Plan {
+                        write_count,
+                        compile_count,
+                    } => format!("plan {write_count} {compile_count}"),
                 })
                 .collect()
         })

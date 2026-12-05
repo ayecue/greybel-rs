@@ -2,6 +2,7 @@ import { Mesh, Scene, type Color, type Image } from './protocol.generated.js';
 
 type Background = Color.Fields;
 
+/** `RegionFrame::BAR_HEIGHT` of greybel-terminal-extension, which lays out the text area below or above the bar. */
 export const CANVAS_BAR_HEIGHT = 16;
 
 const VERTEX_STRIDE = 24;
@@ -12,10 +13,7 @@ export function placeScene(scene: Scene, canvasCollapse: boolean): Scene {
 
   if (region === undefined || scene.placements.length === 0) return scene;
 
-  let offset: number;
-
-  if (region.textY === 0) offset = canvasCollapse ? 0 : -CANVAS_BAR_HEIGHT;
-  else offset = canvasCollapse ? CANVAS_BAR_HEIGHT - region.textY : CANVAS_BAR_HEIGHT;
+  const offset = getTextOffset(region, canvasCollapse);
 
   const meshes = scene.meshes.map((mesh) => {
     if (offset === 0) return mesh;
@@ -75,10 +73,7 @@ export function placeImage(image: Image, background: Background, canvasCollapse:
   fill(target, 0, 0, image.width, image.height);
   for (const { left, top, right, bottom } of rectangles) fill(source, left, top, right, bottom);
 
-  let offset: number;
-
-  if (region.textY === 0) offset = canvasCollapse ? 0 : -CANVAS_BAR_HEIGHT;
-  else offset = canvasCollapse ? CANVAS_BAR_HEIGHT - region.textY : CANVAS_BAR_HEIGHT;
+  const offset = getTextOffset(region, canvasCollapse);
 
   const pixelOffset = Math.round(offset * ratio);
 
@@ -105,4 +100,9 @@ export function placeImage(image: Image, background: Background, canvasCollapse:
   }
 
   return target;
+}
+
+/** A collapsed region at the top gives its place to the text, which then starts below the bar. */
+function getTextOffset(region: { textY: number }, canvasCollapse: boolean): number {
+  return canvasCollapse && region.textY !== 0 ? CANVAS_BAR_HEIGHT - region.textY : 0;
 }

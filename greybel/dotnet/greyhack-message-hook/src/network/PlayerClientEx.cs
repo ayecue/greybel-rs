@@ -166,7 +166,7 @@ namespace GreyHackMessageHook
             // Sent when the VM returns to bash: the program that registered ended.
             if (message is GreyHackMessageHook.Protocol.UpdateTerminalRemoteClientRpc status)
             {
-                TerminalExtension.TerminalExtensionHost.EndRegistration(status.WindowPid);
+                TerminalExtension.TerminalExtensionHost.EndProgram(status.WindowPid);
             }
 
             if (

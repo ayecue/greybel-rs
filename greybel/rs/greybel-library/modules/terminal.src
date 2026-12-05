@@ -124,7 +124,8 @@ export size = function(): TerminalSize|null
 	return read_size(0)
 end function
 
-// The size of the text area beside the canvas region, for printed lines, in pixels; null without the extension.
+// The size of the text area beside the canvas region and its 16-pixel bar, for printed lines, in pixels; with a
+// scene at least 34, a whole 24-pixel line above the terminal's 10-pixel padding; null without the extension.
 // Without a scene it equals term.size. Right after a window command, term.dock or a scene that appears, moves or
 // goes it sends a request, as term.size does.
 // @example

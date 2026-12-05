@@ -32,6 +32,7 @@ rs/greyscript-intrinsics: patch
 ---
 
 - The type analyzer resolves `globals[name] = ...` inside `for name in ["a", "b"]` to exactly those names, and a name that only an entry under a computed key can supply gets a `dynamic-reference` note pointing at that write.
+- Inside `if x.hasIndex("k")` or `if hasIndex(x, "k")`, also joined with `and`, reading `x.k` or `x["k"]` no longer reports `Cannot find "k" in this map.`
 - Hovers, completions, signature help, inlay hints, the call hierarchy and code actions cover every program a file belongs to; differing types show `(when run from main.src)`.
 - `globals`, `locals` and `outer` are scope maps whose entries share types, references, completions and rename with variables, including aliases, returned scopes and unions; assignments to `globals` or `locals` are errors, and assigning `outer` warns that reads still use the enclosing scope.
 - Build source maps give block-closing lines such as `end if`, `end for` and `end function` the last line of their block, so `source_position` and game errors on them name a source line.

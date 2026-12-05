@@ -10,7 +10,16 @@ pub struct GameEstimate {
     max: Duration,
     max_frame: (usize, Duration),
     frame_count: usize,
-    is_scene: bool,
+    basis: EstimateBasis,
+}
+
+/// Which measured slowdown the estimate applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EstimateBasis {
+    Scene,
+    /// The frames' median output in UTF-16 units.
+    TextFrames(usize),
+    Workloads,
 }
 
 struct Workload {
@@ -33,6 +42,32 @@ impl GameEstimate {
         min_factor: 12.0,
         max_factor: 26.0,
     };
+    /// A frame of at least this many UTF-16 units at median redraws about a terminal of text (24 lines of 100
+    /// characters at 1000 × 600 pixels), so the program draws text frames.
+    const TEXT_FRAME_UNITS: usize = 2_000;
+    /// Grey Hack's work per update over a release simulator's work per frame, both with `performance` and one frame
+    /// per update, in 30 interleaved rounds on an M5 Max with a load average of 3 to 6 (2026-12-05). The ranges use the
+    /// rounds whose simulated time was within 1.25× of the workload's fastest (14, 14 and 11 of 30): on the slower of
+    /// its core types the simulator ran 2–3× slower while the game's times stayed within 15%. Raycaster, 100 × 36
+    /// cells: simulated 3.6–4.1 ms, game 110–125 ms. Floor, 120 × 36 characters: 1.1–1.3 ms and 34–47 ms. Interface,
+    /// 120 lines: 0.37–0.41 ms and 6.5–8.0 ms.
+    const TEXT_WORKLOADS: [Workload; 3] = [
+        Workload {
+            name: "a raycaster building per-column strings with `join`",
+            min_factor: 29.0,
+            max_factor: 34.0,
+        },
+        Workload {
+            name: "a per-pixel floor loop with string indexing",
+            min_factor: 29.0,
+            max_factor: 37.0,
+        },
+        Workload {
+            name: "a text interface frame",
+            min_factor: 16.0,
+            max_factor: 18.0,
+        },
+    ];
     const WORKLOADS: [Workload; 6] = [
         Workload {
             name: "String building",
@@ -91,8 +126,27 @@ impl GameEstimate {
             max,
             max_frame: (max_frame, max_time),
             frame_count: work_times.len(),
-            is_scene: frames.frames().iter().any(|frame| frame.show_count > 0),
+            basis: Self::select_basis(frames),
         })
+    }
+
+    fn select_basis(frames: &FrameLog) -> EstimateBasis {
+        if frames.frames().iter().any(|frame| frame.show_count > 0) {
+            return EstimateBasis::Scene;
+        }
+
+        let mut units: Vec<usize> = frames
+            .list_from(2)
+            .into_iter()
+            .map(|(_, frame)| frame.units)
+            .collect();
+
+        units.sort_unstable();
+
+        match units.get(units.len() / 2) {
+            Some(&median) if median >= Self::TEXT_FRAME_UNITS => EstimateBasis::TextFrames(median),
+            _ => EstimateBasis::Workloads,
+        }
     }
 
     /// Grey Hack sends output at most every 200 ms or at a `wait`, so one terminal update can carry several of the
@@ -117,10 +171,13 @@ impl GameEstimate {
         let (max_frame, max_time) = self.max_frame;
         let median = Self::to_milliseconds(self.median);
         let (min_factor, max_factor) = self.select_factor_range();
-        let basis = if self.is_scene {
-            "measured on programs that draw with greybel:scene"
-        } else {
-            "by workload"
+        let basis = match self.basis {
+            EstimateBasis::Scene => "measured on programs that draw with greybel:scene".to_owned(),
+            EstimateBasis::TextFrames(units) => format!(
+                "measured on programs that draw rich-text frames, as this one's frames print a median {units} \
+                 characters without greybel:scene"
+            ),
+            EstimateBasis::Workloads => "by workload".to_owned(),
         };
 
         format!(
@@ -162,18 +219,22 @@ impl GameEstimate {
     }
 
     fn select_factor_range(&self) -> (f64, f64) {
-        if self.is_scene {
-            (
+        match self.basis {
+            EstimateBasis::Scene => (
                 Self::SCENE_WORKLOAD.min_factor,
                 Self::SCENE_WORKLOAD.max_factor,
-            )
-        } else {
-            Self::factor_range()
+            ),
+            EstimateBasis::TextFrames(_) => Self::combine_ranges(&Self::TEXT_WORKLOADS),
+            EstimateBasis::Workloads => Self::factor_range(),
         }
     }
 
     fn factor_range() -> (f64, f64) {
-        Self::WORKLOADS
+        Self::combine_ranges(&Self::WORKLOADS)
+    }
+
+    fn combine_ranges(workloads: &[Workload]) -> (f64, f64) {
+        workloads
             .iter()
             .fold((f64::MAX, 0.0), |(low, high), workload| {
                 (low.min(workload.min_factor), high.max(workload.max_factor))
@@ -207,8 +268,10 @@ impl GameEstimate {
     }
 
     pub fn format(&self) -> String {
-        if self.is_scene {
-            return self.format_scene();
+        match self.basis {
+            EstimateBasis::Scene => return self.format_scene(),
+            EstimateBasis::TextFrames(units) => return self.format_text_frames(units),
+            EstimateBasis::Workloads => {}
         }
 
         let (max_frame, max_time) = self.max_frame;
@@ -270,6 +333,45 @@ impl GameEstimate {
             percentile_90 * workload.max_factor,
             max * workload.min_factor,
             max * workload.max_factor,
+            Self::format_build_note(),
+        )
+    }
+
+    /// A text-drawing program's estimate, from the slowdown measured on rich-text frame programs alone, since other
+    /// workloads' ranges span 13–129×.
+    fn format_text_frames(&self, units: usize) -> String {
+        let (max_frame, max_time) = self.max_frame;
+        let (min_factor, max_factor) = Self::combine_ranges(&Self::TEXT_WORKLOADS);
+        let [median, percentile_90, max] =
+            [self.median, self.percentile_90, self.max].map(Self::to_milliseconds);
+        let workloads = Self::TEXT_WORKLOADS
+            .iter()
+            .map(|workload| {
+                format!(
+                    "{} {}–{}×",
+                    workload.name, workload.min_factor, workload.max_factor
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+
+        format!(
+            "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
+             first: median {median:.2} ms, 90th percentile {percentile_90:.2} ms, max {max:.2} ms (frame #{max_frame}, \
+             shown at {:.2} s; a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, \
+             simulated work × the slowdown measured on programs that draw rich-text frames ({min_factor}–{max_factor}×; \
+             not a game measurement), applied because the frames print a median {units} characters without \
+             greybel:scene: median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.\n  Measured \
+             per workload: {workloads}. The simulator's own time varies with the processor core it runs on (2–3× \
+             between an M5 Max's core types), which changes this estimate as much; `repeat` shows that spread.{}",
+            self.frame_count,
+            max_time.as_secs_f64(),
+            median * min_factor,
+            median * max_factor,
+            percentile_90 * min_factor,
+            percentile_90 * max_factor,
+            max * min_factor,
+            max * max_factor,
             Self::format_build_note(),
         )
     }

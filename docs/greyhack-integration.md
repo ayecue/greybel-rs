@@ -157,29 +157,32 @@ breakpoints, stepping and evaluation. Project defaults in `greybel.json` and
 
 The hook adds an icon to the tray of the desktop's top bar, after the chat
 icon. Its badge counts the ongoing deploys and in-game runs. A click opens a
-menu with the About Greybel entry, then the ongoing runs (program name, state
-and the time since the start) and deploys (project and progress):
+panel below the icon, as the network icon opens its panel: the hook's version,
+the game's version and mode, the `protocols/greyhack` version it serves, the
+listen address with the count of connections and the enabled features, then the
+ongoing jobs, which update while the panel is open: each run with its program
+name, state and the time since its start, and each deploy with its project and
+progress. A click outside the panel or on the icon closes it.
 
-- **About Greybel** opens a read-only window with the hook's version, the
-  `protocols/greyhack` version it serves, the game's version and mode, the
-  listen address, the count of connections, the enabled features and the
-  ongoing deploys and runs.
 - **A deploy** brings its installer window to the front. Every import, build
   and asset sync opens one: the project folder's name (or the entry's file name
-  without a project) in its title, the file it writes, a bar of the files
-  written out of the files the deploy writes, and Cancel, which stops the
-  deploy. At the end it shows the deploy's counts or its failure; it closes
-  after 8 seconds unless the deploy failed. The code editor and the terminal
-  that run the deploy script are hidden and have no taskbar buttons.
+  without a project) in its title, a bar for each step of the deploy (checking
+  the assets, deleting the removed ones, writing the files, compiling the
+  programs, finishing) with its count or its outcome, and Cancel, which stops
+  the deploy. A step with nothing to do shows so. The window closes at the end of
+  a deploy without failure; after a failure or Cancel it stays on the failure
+  until the player closes it. The code editor and the terminal that run the
+  deploy script are hidden and have no taskbar buttons.
 - **A run** (single-player) opens its run monitor: the state (running, waiting
   for input, paused at a line, ended), the time since the start and a read-only
   view of the program's terminal with its canvas. Stop ends the run as Greybel's
   stop does; closing the monitor doesn't.
 
-The windows and the menu are built from the game's own parts: the window
+The windows and the panel are built from the game's own parts: the window
 frame, glow, title bar and buttons of the game's windows, the progress bar of
-its file copy window and the entries of its context menu, with the current
-theme's colors. Applying another theme in the Appearance settings recolors them
+its file copy window and the rows of its network panel, with the current
+theme's colors. The windows open and close with the animations of the game's
+windows. Applying another theme in the Appearance settings recolors them
 with the game's windows. They exist on the player's client only: the game's
 server and other players never see them, and they use no RAM of the player's
 computer.

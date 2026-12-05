@@ -10,7 +10,7 @@ namespace GreyHackMessageHook.TerminalExtension
     /// </summary>
     public sealed class SceneLayer
     {
-        public const int MemoryLimit = 16 * 1024 * 1024;
+        public const int MemoryLimit = 64 * 1024 * 1024;
         public const int ObjectLimit = 4096;
         public const double ObjectScaleLimit = 64;
         public const int PaletteLimit = 4096;
@@ -160,25 +160,31 @@ namespace GreyHackMessageHook.TerminalExtension
                     return false;
                 case Command.Frame replacement:
                     SceneImage target = FindImage(replacement.Image);
-                    target.Replace(
-                        palette.ReadPixels(replacement.Pixels, (long)target.Width * target.Height)
+                    ushort[] replacementPixels = palette.ReadPixels(
+                        replacement.Pixels,
+                        (long)target.Width * target.Height
                     );
+                    PrepareImage(replacement.Image, SceneImage.NeedsWide(replacementPixels), false)
+                        .Replace(replacementPixels);
                     return false;
                 case Command.Patch patch:
                     ushort[] pixels = palette.ReadPixels(
                         patch.Pixels,
                         (long)patch.Area.Width * patch.Area.Height
                     );
-                    FindImage(patch.Image).Patch(patch.Area, pixels);
+                    PrepareImage(patch.Image, SceneImage.NeedsWide(pixels), false)
+                        .Patch(patch.Area, pixels);
                     return false;
                 case Command.Fill fill:
                     palette.FindColor(fill.Color);
-                    FindImage(fill.Image).Fill(fill.Area, fill.Color);
+                    PrepareImage(fill.Image, SceneImage.IsWideIndex(fill.Color), false)
+                        .Fill(fill.Area, fill.Color);
                     return false;
                 case Command.Blit blit:
                     Draw(
                         blit.Image,
                         blit.Source,
+                        blit.Shade < byte.MaxValue,
                         (image, source) =>
                             image.Blit(source, blit.Area, blit.SourceArea, blit.Shade, palette)
                     );
@@ -187,6 +193,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     Draw(
                         batch.Image,
                         batch.Source,
+                        HasShade(batch.Columns),
                         (image, source) => image.DrawColumns(source, batch.Columns, palette)
                     );
                     return false;
@@ -194,15 +201,18 @@ namespace GreyHackMessageHook.TerminalExtension
                     Draw(
                         batch.Image,
                         batch.Source,
+                        HasShade(batch.Spans),
                         (image, source) => image.DrawSpans(source, batch.Spans, palette)
                     );
                     return false;
                 case Command.LineBatch batch:
+                    bool isWide = false;
                     foreach (Line line in batch.Lines)
                     {
                         palette.FindColor(line.Color);
+                        isWide |= SceneImage.IsWideIndex(line.Color);
                     }
-                    FindImage(batch.Image).DrawLines(batch.Lines);
+                    PrepareImage(batch.Image, isWide, false).DrawLines(batch.Lines);
                     return false;
                 case Command.DestroyImage destroy:
                     DestroyImage(destroy.Image);
@@ -484,7 +494,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 );
             }
             long count = (long)width * height;
-            CheckMemory(SceneImage.GetMemory(count), previous?.GetMemory() ?? 0);
+            CheckMemory(SceneImage.GetUploadMemory(count, pixels), previous?.GetMemory() ?? 0);
             images[id] = new SceneImage((int)width, (int)height, palette.ReadPixels(pixels, count))
             {
                 Pivot = pivot,
@@ -520,11 +530,57 @@ namespace GreyHackMessageHook.TerminalExtension
         }
 
         /// <summary>Draws from image <paramref name="source"/> into image <paramref name="target"/>, which may be the same image.</summary>
-        private void Draw(uint target, uint source, Action<SceneImage, SceneImage> draw)
+        /// <summary>
+        /// A drawing from a wide image widens the target, and one with a shade below 255 or from a shaded image
+        /// shades it.
+        /// </summary>
+        private void Draw(
+            uint target,
+            uint source,
+            bool isShaded,
+            Action<SceneImage, SceneImage> draw
+        )
         {
             SceneImage sourceImage = FindImage(source);
-            SceneImage targetImage = FindImage(target);
+            SceneImage targetImage = PrepareImage(
+                target,
+                sourceImage.IsWide,
+                isShaded || sourceImage.HasShades
+            );
             draw(targetImage, target == source ? sourceImage.Copy() : sourceImage);
+        }
+
+        /// <summary>Widens <paramref name="id"/>'s indices and adds its shades as needed when the memory limit allows.</summary>
+        private SceneImage PrepareImage(uint id, bool isWide, bool isShaded)
+        {
+            SceneImage image = FindImage(id);
+            CheckMemory(image.GetGrowth(isWide, isShaded), 0);
+            image.Prepare(isWide, isShaded);
+            return image;
+        }
+
+        private static bool HasShade(IReadOnlyList<Column> columns)
+        {
+            foreach (Column column in columns)
+            {
+                if (column.Shade < byte.MaxValue)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasShade(IReadOnlyList<Span> spans)
+        {
+            foreach (Span span in spans)
+            {
+                if (span.Shade < byte.MaxValue)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void CreateScene(SceneKind kind, SceneRectangle area, double scale, uint background)
@@ -991,6 +1047,16 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
+        private static void CheckShift(double shift, uint height)
+        {
+            if (!(shift >= -(double)height && shift <= height))
+            {
+                throw new TerminalCommandException(
+                    $"shift {FormatNumber(shift)} is outside -{height} to {height} scene pixels"
+                );
+            }
+        }
+
         private static void CheckSceneArea(SceneRectangle area, double scale)
         {
             CheckPosition(area.X);
@@ -1234,6 +1300,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 );
             }
             SceneState state = FindScene();
+            CheckShift(camera.Shift, state.Area.Height);
             state.Level = new LevelSettings(
                 new LevelCamera(
                     camera.X,
@@ -1241,7 +1308,8 @@ namespace GreyHackMessageHook.TerminalExtension
                     camera.Z,
                     camera.Angle,
                     camera.Pitch,
-                    camera.FieldOfView
+                    camera.FieldOfView,
+                    camera.Shift
                 ),
                 state.Level.FadeDistance,
                 state.Level.FadeLevel,

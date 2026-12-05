@@ -84,6 +84,14 @@ impl SceneParity {
         difference
     }
 
+    /// The game's color under each scene pixel's center, row by row.
+    pub fn read_scene(&self, game: &[u8], game_width: u32) -> Vec<[u8; 4]> {
+        (0..self.height)
+            .flat_map(|y| (0..self.width).map(move |x| (x, y)))
+            .map(|(x, y)| self.read_game(game, game_width, x, y))
+            .collect()
+    }
+
     pub fn save(&self, name: &str, game: &[u8], game_width: u32) -> PathBuf {
         let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")

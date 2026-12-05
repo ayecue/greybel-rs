@@ -566,7 +566,7 @@ fn should_capture_every_key_press_and_report_the_terminal_state_after_init() {
 
         assert!(!is_error, "{text}");
         assert!(
-            text.contains("state 500x300 text 284 failure sprite\nkeys a,b,c\nname? neo\nname neo"),
+            text.contains("state 500x300 text 268 failure sprite\nkeys a,b,c\nname? neo\nname neo"),
             "{text}"
         );
     });
@@ -581,7 +581,7 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
             "scene.palette([\"ff0000\"])",
             "view = scene.Scene.create(0, 0, 1, 1)",
             "px = scene.encode([0]) * 65536",
-            "for i in range(1, 40)",
+            "for i in range(1, 210)",
             "\tscene.Image.create(256, 256, px)",
             "\tif i % 20 == 0 then wait(0.01)",
             "end for",
@@ -597,7 +597,7 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
 
         assert!(!text.contains("AAAA"), "{text}");
         assert!(
-            text.contains("(image): images and the scene would use more than 16777216 bytes\n"),
+            text.contains("(image): images and the scene would use more than 67108864 bytes\n"),
             "{text}"
         );
         assert_eq!(text.matches("there is no image 999").count(), 1, "{text}");
@@ -613,6 +613,7 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
             "#import scene from \"greybel:scene\"",
             "scene.palette([\"ff0000\"])",
             "screen = scene.Image.create(400, 300, scene.encode([0]) * 120000)",
+            "screen.blit(screen, 0, 0, 1, 1, 0, 0, 1, 1, 128)",
             "view = scene.Scene.create(0, 0, 400, 300, 1)",
             "wait(0.3)",
             "print(\"x\" * 170000)",
@@ -628,7 +629,7 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
             .await;
 
         assert!(
-            text.contains("\nImages and scene: 1.3 MB of 16.8 MB at the end"),
+            text.contains("\nImages and scene: 1.2 MB of 67.1 MB at the end"),
             "{text}"
         );
         assert!(
@@ -1497,6 +1498,61 @@ fn should_run_a_project_with_the_build_pack_modules_of_its_current_files() {
 }
 
 #[test]
+fn should_note_a_differing_build_pack_module_once_per_content() {
+    let folder = create_pack_project("pack-note");
+    let project = folder.display().to_string();
+    let note = "The build.pack module art.src doesn't match its entry's files";
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut call = async |tool: &str, arguments: serde_json::Value| {
+            let (text, is_error) = client.call(tool, arguments).await;
+
+            assert!(!is_error, "{text}");
+
+            text.matches(note).count()
+        };
+        let single = json!({ "project": project });
+        let group = json!({ "programs": [{ "project": project }, { "project": project }] });
+        let tests = json!({ "project": project, "cases": [{ "contains": ["art/"] }] });
+
+        let first = call("run", single.clone()).await;
+        let second = call("run", single.clone()).await;
+        let session = call("session_start", single.clone()).await;
+        let programs = call("run", group.clone()).await;
+        let cases = call("run_tests", tests.clone()).await;
+
+        std::fs::write(folder.join("art/b.png"), create_png([0, 0, 255])).expect("writes");
+
+        let programs_after_addition = call("run", group.clone()).await;
+        let session_after_addition = call("session_start", single.clone()).await;
+        let cases_after_addition = call("run_tests", tests.clone()).await;
+
+        std::fs::remove_file(folder.join("art/a.png")).expect("removes");
+
+        let cases_after_removal = call("run_tests", tests).await;
+        let run_after_removal = call("run", single.clone()).await;
+
+        std::fs::write(folder.join("art/c.png"), create_png([255, 0, 0])).expect("writes");
+
+        let session_after_change = call("session_start", single.clone()).await;
+        let run_after_change = call("run", single).await;
+
+        assert_eq!((first, second, session, programs, cases), (1, 0, 0, 0, 0));
+        assert_eq!(
+            (
+                programs_after_addition,
+                session_after_addition,
+                cases_after_addition
+            ),
+            (1, 0, 0)
+        );
+        assert_eq!((cases_after_removal, run_after_removal), (1, 0));
+        assert_eq!((session_after_change, run_after_change), (1, 0));
+    });
+}
+
+#[test]
 fn should_run_code_in_a_project_with_imports_and_assets() {
     let folder = create_project_from_files(
         "project-snippet",
@@ -1582,6 +1638,77 @@ fn should_save_terminal_text_and_reduce_screenshots() {
             u32::from_be_bytes(png[16..20].try_into().expect("width")),
             200
         );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_size_the_terminal_window_of_test_cases() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-case-window-{}", std::process::id()));
+    let code = "#import greybel from \"greybel:util\"\n#import term from \"greybel:terminal\"\ngreybel.init\nsize = \
+                term.size\nprint(\"size \" + size.width + \"x\" + size.height)\nprint(\"x\" * 150)";
+    let case = |name: &str, window_width: Option<u16>| {
+        let mut case = json!({
+            "name": name,
+            "screenshot_path": folder.join(format!("{name}.png")).display().to_string(),
+        });
+
+        if let Some(width) = window_width {
+            case["window_width"] = json!(width);
+        }
+
+        case
+    };
+    let find_case = |text: &str, name: &str| -> String {
+        let start = text.find(&format!("\"{name}\"")).unwrap_or(text.len());
+        let part = &text[start..];
+        let end = ["\nPASS ", "\nFAIL "]
+            .iter()
+            .filter_map(|label| part.find(label))
+            .min()
+            .unwrap_or(part.len());
+
+        part[..end].to_owned()
+    };
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (default, is_default_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": code,
+                    "cases": [case("narrow", None), case("wide", Some(2400))],
+                    "terminal_on_pass": true,
+                }),
+            )
+            .await;
+        let (call, is_call_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": code,
+                    "window_width": 2400,
+                    "cases": [case("wide", None), case("narrow", Some(1000))],
+                    "terminal_on_pass": true,
+                }),
+            )
+            .await;
+
+        assert!(!is_default_error, "{default}");
+        assert!(!is_call_error, "{call}");
+
+        for text in [&default, &call] {
+            let narrow = find_case(text, "narrow");
+            let wide = find_case(text, "wide");
+
+            assert!(narrow.contains("size 1000x600"), "{text}");
+            assert!(narrow.contains("wraps"), "{text}");
+            assert!(wide.contains("size 2400x600"), "{text}");
+            assert!(!wide.contains("wraps"), "{text}");
+        }
     });
 
     let _ = std::fs::remove_dir_all(&folder);
@@ -3145,6 +3272,50 @@ fn should_estimate_a_scene_program_with_the_slowdown_of_scene_programs() {
             brief.contains("\nGrey Hack estimate per frame: median ")
                 && brief.contains(" measured on programs that draw with greybel:scene")
                 && brief.contains("; the game is available, so `in_game: true` measures it."),
+            "{brief}"
+        );
+    });
+}
+
+#[test]
+fn should_estimate_a_rich_text_frame_program_with_the_slowdown_of_text_frames() {
+    run(async {
+        let code = "line = \"<color=#ff0000>\" + \"x\" * 100 + \"</color>\"\nfor i in range(1, 5)\n  print(([line] * \
+                    30).join(char(10)), true)\n  wait(0.05)\nend for";
+        let arguments = json!({ "code": code, "performance": true, "terminal": "none" });
+        let mut client = Client::connect(create_options()).await;
+        let full = client.call("run", arguments.clone()).await.0;
+        let small = client
+            .call(
+                "run",
+                json!({ "code": "for i in range(1, 5)\n  print(i, true)\n  wait(0.05)\nend for", "performance": true }),
+            )
+            .await
+            .0;
+        let hook = start_single_player_hook();
+        let mut game_client = Client::connect(ServerOptions {
+            allow_game: true,
+            port: hook.port,
+            ..create_options()
+        })
+        .await;
+        let brief = game_client.call("run", arguments).await.0;
+
+        assert!(
+            full.contains(
+                "\nGrey Hack estimate per frame, simulated work × the slowdown measured on programs that draw \
+                 rich-text frames (16–37×; not a game measurement), applied because the frames print a median 3719 \
+                 characters without greybel:scene: median "
+            ) && full.contains("a text interface frame 16–18×")
+                && !full.contains("String building"),
+            "{full}"
+        );
+        assert!(small.contains("String building"), "{small}");
+        assert!(
+            brief.contains(
+                "(simulated work × 16–37 measured on programs that draw rich-text frames, as this one's frames print \
+                 a median 3719 characters without greybel:scene"
+            ),
             "{brief}"
         );
     });

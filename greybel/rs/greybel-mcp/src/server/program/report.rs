@@ -10,6 +10,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use super::input::ProgramInput;
 use super::notices::NoticeContainer;
+use super::pack_notes::PackNoteLog;
 use super::screen::ScreenCapture;
 use super::{FunctionProfileTable, LineProfileTable};
 use crate::server::request::HookVersionWarning;
@@ -19,6 +20,7 @@ pub struct ProgramReport {
     pub(super) screen: Rc<RefCell<ScreenCapture>>,
     pub(super) stops: UnboundedSender<StopNotice>,
     pub(super) notices: Rc<RefCell<NoticeContainer>>,
+    pub(super) pack_notes: Rc<PackNoteLog>,
 }
 
 impl RuntimeReport for ProgramReport {
@@ -28,6 +30,14 @@ impl RuntimeReport for ProgramReport {
 
     fn log(&self, message: &LogMessage<'_>) {
         let mut notices = self.notices.borrow_mut();
+
+        if let Some(module) = &message.pack_module {
+            if self.pack_notes.insert(module) {
+                notices.pack_notes.push(message.text.to_string());
+            }
+
+            return;
+        }
 
         match &message.location {
             Some(location) => notices.line_messages.push((

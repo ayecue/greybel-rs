@@ -162,6 +162,25 @@ impl PackModule {
     pub fn describe_contents(&self) -> String {
         format!("{} images", self.image_count)
     }
+
+    /// The note of a run that used this module's content instead of the project's differing module file at `path`.
+    #[must_use]
+    pub fn describe_difference(path: &str) -> String {
+        format!(
+            "The build.pack module {path} doesn't match its entry's files; the run used the module they generate \
+             now, which a build writes to the project."
+        )
+    }
+
+    /// FNV-1a hash of `content`, the same in every process.
+    #[must_use]
+    pub fn hash_content(&self) -> u64 {
+        self.content
+            .bytes()
+            .fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+                (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+            })
+    }
 }
 
 struct PackPalette {

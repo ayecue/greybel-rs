@@ -13,6 +13,7 @@ Get the user's approval before installing or removing anything: it changes their
 ## Running and importing
 
 - `run` with `in_game: true` builds the program and runs it in the game's single-player terminal, with the same `params`, `input` and `keys` as a simulated run (keys reach `poll_input` as a player's keys would: the key's name while it is down, then `""`; `at_poll` is for simulated runs only), and returns its ending and terminal text. The game must be running with a single-player save loaded.
+- `window_width` and `window_height` (default 1000 × 600) set the in-game terminal's size: Grey Hack lays the program's output out at that size, `term.size` and `term.text_size` report it after `greybel.init`, and `report` and screenshots show it; `run_tests` takes them for every case or per case. To test at a player's window, pass a size from `game_setup_status`'s `terminalAreaText`, which gives the text area of a new and of a maximised terminal window on the player's screen, such as 640 × 358 and 1793 × 993.
 - `run` with `breakpoints` and `session_start` take `in_game: true` as well: breakpoints, stepping and `repl` sessions then work in the game's own interpreter, and a session responds to the game's `user_input` prompts as they arrive.
 - `import_into_game` copies a file or folder unchanged into the game's file system under `ingame_directory` (default `/root/`). To put a built program into the game, `build` it with `output` first and import that folder.
 

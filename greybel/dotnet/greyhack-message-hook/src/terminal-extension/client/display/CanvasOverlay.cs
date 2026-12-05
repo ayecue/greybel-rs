@@ -12,8 +12,18 @@ namespace GreyHackMessageHook.TerminalExtension
         private RectTransform sceneRoot;
         private RawImage image;
         private Action close;
+        private Action relayout;
+        private Vector2 parentSize;
 
-        public static CanvasOverlay Create(Transform parent, TMP_FontAsset font, Action close)
+        /// <param name="relayout">
+        /// Places the region again after its parent changed size, as a maximize does over several frames.
+        /// </param>
+        public static CanvasOverlay Create(
+            Transform parent,
+            TMP_FontAsset font,
+            Action close,
+            Action relayout
+        )
         {
             var owner = new GameObject(
                 "GreybelCanvasRegion",
@@ -25,6 +35,7 @@ namespace GreyHackMessageHook.TerminalExtension
             root.localScale = Vector3.one;
             CanvasOverlay overlay = owner.AddComponent<CanvasOverlay>();
             overlay.close = close;
+            overlay.relayout = relayout;
             overlay.view = new SceneView(font);
             var sceneOwner = new GameObject(
                 "GreybelScene",
@@ -50,6 +61,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public void Show(RegionFrame frame, float height)
         {
             var root = (RectTransform)transform;
+            parentSize = ((RectTransform)root.parent).rect.size;
             float edge = frame.Dock == DockSide.Top ? 1f : 0f;
             root.anchorMin = new Vector2(0f, edge);
             root.anchorMax = new Vector2(1f, edge);
@@ -76,11 +88,16 @@ namespace GreyHackMessageHook.TerminalExtension
             view?.Dispose();
             view = null;
             close = null;
+            relayout = null;
             Object.Destroy(gameObject);
         }
 
         private void LateUpdate()
         {
+            if (((RectTransform)transform.parent).rect.size != parentSize)
+            {
+                relayout?.Invoke();
+            }
             view?.RenderNextFrame();
             if (view != null)
             {

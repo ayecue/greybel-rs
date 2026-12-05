@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use super::SceneLayer;
 use crate::scene::image::SceneImage;
+use crate::scene::pixel_indices::PixelIndices;
 use crate::scene::shaded_palette::ShadedPalette;
 use crate::{Area, Command, CommandError, Point, Rgba};
 
@@ -38,11 +39,12 @@ impl SceneLayer {
                 Ok(())
             }
             Command::Frame { image, pixels } => {
-                let target = Self::find_image(&mut self.images, *image)?;
+                let target = Self::check_image(&self.images, *image)?;
 
                 self.palette
                     .check_pixels(pixels, target.width() as usize * target.height() as usize)?;
-                target.replace_pixels(pixels);
+                self.prepare_image(*image, PixelIndices::needs_wide(pixels), false)?
+                    .replace_pixels(pixels);
 
                 Ok(())
             }
@@ -53,49 +55,81 @@ impl SceneLayer {
             } => {
                 self.palette
                     .check_pixels(pixels, area.width as usize * area.height as usize)?;
-                Self::find_image(&mut self.images, *image)?.patch(*area, pixels);
+                self.prepare_image(*image, PixelIndices::needs_wide(pixels), false)?
+                    .patch(*area, pixels);
 
                 Ok(())
             }
             Command::Fill { image, area, color } => {
                 self.palette.find_color(*color)?;
-                Self::find_image(&mut self.images, *image)?.fill(*area, *color);
+                self.prepare_image(*image, PixelIndices::is_wide_index(*color), false)?
+                    .fill(*area, *color);
 
                 Ok(())
             }
+            Command::Blit { .. } | Command::ColumnBatch { .. } | Command::SpanBatch { .. } => {
+                self.apply_copy(command)
+            }
+            Command::LineBatch { image, lines } => {
+                for line in lines {
+                    self.palette.find_color(line.color)?;
+                }
+
+                let is_wide = lines
+                    .iter()
+                    .any(|line| PixelIndices::is_wide_index(line.color));
+
+                self.prepare_image(*image, is_wide, false)?
+                    .draw_lines(lines);
+
+                Ok(())
+            }
+            Command::DestroyImage { image } => self.destroy_image(*image),
+            _ => Ok(()),
+        }
+    }
+
+    /// `Blit`, `ColumnBatch` and `SpanBatch`, which draw one image into another.
+    fn apply_copy(&mut self, command: &Command) -> Result<(), CommandError> {
+        match command {
             Command::Blit {
                 image,
                 source,
                 area,
                 source_area,
                 shade,
-            } => self.draw(*image, *source, |target, source, palette| {
-                target.blit(source, *area, *source_area, *shade, palette);
-            }),
+            } => self.draw(
+                *image,
+                *source,
+                *shade < u8::MAX,
+                |target, source, palette| {
+                    target.blit(source, *area, *source_area, *shade, palette);
+                },
+            ),
             Command::ColumnBatch {
                 image,
                 source,
                 columns,
-            } => self.draw(*image, *source, |target, source, palette| {
-                target.draw_columns(source, columns, palette);
-            }),
+            } => self.draw(
+                *image,
+                *source,
+                columns.iter().any(|column| column.shade < u8::MAX),
+                |target, source, palette| {
+                    target.draw_columns(source, columns, palette);
+                },
+            ),
             Command::SpanBatch {
                 image,
                 source,
                 spans,
-            } => self.draw(*image, *source, |target, source, palette| {
-                target.draw_spans(source, spans, palette);
-            }),
-            Command::LineBatch { image, lines } => {
-                for line in lines {
-                    self.palette.find_color(line.color)?;
-                }
-
-                Self::find_image(&mut self.images, *image)?.draw_lines(lines);
-
-                Ok(())
-            }
-            Command::DestroyImage { image } => self.destroy_image(*image),
+            } => self.draw(
+                *image,
+                *source,
+                spans.iter().any(|span| span.shade < u8::MAX),
+                |target, source, palette| {
+                    target.draw_spans(source, spans, palette);
+                },
+            ),
             _ => Ok(()),
         }
     }
@@ -152,7 +186,10 @@ impl SceneLayer {
 
         let previous = self.images.get(&id).map_or(0, SceneImage::memory);
 
-        self.check_memory(SceneImage::compute_size_memory(width, height), previous)?;
+        self.check_memory(
+            SceneImage::compute_upload_memory(width, height, pixels),
+            previous,
+        )?;
         self.palette
             .check_pixels(pixels, width as usize * height as usize)?;
         self.images
@@ -181,13 +218,38 @@ impl SceneLayer {
             .map(|(id, _)| id)
     }
 
+    /// Widens `id`'s indices for `is_wide` and adds its shades for `is_shaded` when the memory limit allows.
+    fn prepare_image(
+        &mut self,
+        id: u32,
+        is_wide: bool,
+        is_shaded: bool,
+    ) -> Result<&mut SceneImage, CommandError> {
+        let growth = Self::check_image(&self.images, id)?.compute_growth(is_wide, is_shaded);
+
+        self.check_memory(growth, 0)?;
+
+        let image = Self::find_image(&mut self.images, id)?;
+
+        image.prepare(is_wide, is_shaded);
+
+        Ok(image)
+    }
+
+    /// A drawing from a wide image widens the target, and one with a shade below 255 or from a shaded image shades
+    /// it.
     fn draw(
         &mut self,
         target: u32,
         source: u32,
+        is_shaded: bool,
         draw: impl FnOnce(&mut SceneImage, &SceneImage, &ShadedPalette),
     ) -> Result<(), CommandError> {
-        Self::check_image(&self.images, source)?;
+        let source_image = Self::check_image(&self.images, source)?;
+        let is_wide = source_image.is_wide();
+        let is_shaded = is_shaded || source_image.has_shades();
+
+        self.prepare_image(target, is_wide, is_shaded)?;
 
         let mut target_image = self
             .images

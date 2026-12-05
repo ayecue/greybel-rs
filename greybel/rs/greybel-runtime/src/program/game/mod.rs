@@ -187,6 +187,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
         self.state.host.report_log(&LogMessage {
             text: text.into(),
             location: None,
+            pack_module: None,
         });
     }
 
@@ -271,8 +272,8 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
         collection.add_modules(&mut self.provider);
 
-        for text in collection.describe_module_differences() {
-            self.report_message(text);
+        for message in collection.create_difference_messages() {
+            self.state.host.report_log(&message);
         }
 
         let Some(assets) = collection.bundle else {

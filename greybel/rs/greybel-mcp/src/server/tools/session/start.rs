@@ -11,7 +11,7 @@ use super::program::ProgramSession;
 use super::request::SessionStartRequest;
 use super::table::SessionInfo;
 use super::user_prompt::UserPrompt;
-use crate::server::program::{Program, RuntimeEnvironment, TerminalInspection};
+use crate::server::program::{Program, ServerRuntime, TerminalInspection};
 use crate::server::request::{BreakpointRequest, KeyInput, RequestProject, SourceDocument};
 
 pub(super) struct SessionStart<'a> {
@@ -24,7 +24,7 @@ pub(super) struct SessionStart<'a> {
 impl SessionStart<'_> {
     pub(super) async fn launch(
         self,
-        runtime: &RuntimeEnvironment,
+        runtime: &ServerRuntime,
         place: LaunchTarget,
         peer: &Peer<RoleServer>,
     ) -> Result<(ProgramSession, SessionInfo, String), SessionError> {

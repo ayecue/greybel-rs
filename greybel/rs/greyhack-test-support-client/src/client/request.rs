@@ -282,8 +282,8 @@ pub(super) enum RequestKind {
         pid: i32,
     },
     QueryHook,
-    OpenHookMenu,
-    PressHookMenuEntry {
+    OpenHookPanel,
+    PressHookPanelEntry {
         label: String,
     },
     PressHookButton {
@@ -292,10 +292,12 @@ pub(super) enum RequestKind {
     },
     CaptureDesktop {
         area: String,
+        delay: u32,
     },
     ApplyTheme {
         name: String,
     },
+    QueryMemory,
 }
 
 #[derive(Debug, Clone, Default)]

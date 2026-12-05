@@ -1,10 +1,10 @@
 use greybel_bundler::{
-    AssetBundle, AssetSelection, BundleLayout, BundleModule, PackBundle, PackEntry, PackOverlay,
-    PackSelection,
+    AssetBundle, AssetSelection, BundleLayout, BundleModule, PackBundle, PackEntry, PackModule,
+    PackOverlay, PackSelection,
 };
 use greybel_documents::{AsyncResourceProvider, Uri};
 
-use crate::protocol::{Launch, LaunchFailure};
+use crate::protocol::{Launch, LaunchFailure, LogMessage, PackModuleDifference};
 use crate::uri::EditorUri as _;
 
 #[derive(Default)]
@@ -15,29 +15,33 @@ pub(crate) struct AssetCollection {
 }
 
 impl AssetCollection {
-    pub(crate) fn describe_module_differences(&self) -> Vec<String> {
+    pub(crate) fn create_difference_messages(&self) -> Vec<LogMessage<'static>> {
         let pack = self
             .pack
             .modules
             .iter()
             .filter(|module| !module.is_current)
-            .map(|module| {
-                format!(
-                    "The build.pack module {} doesn't match its entry's files; the run used the module they \
-                     generate now, which a build writes to the project.",
-                    module.path
-                )
+            .map(|module| LogMessage {
+                text: PackModule::describe_difference(&module.path).into(),
+                location: None,
+                pack_module: Some(PackModuleDifference {
+                    path: module.path.clone(),
+                    content_hash: module.hash_content(),
+                }),
             });
         let bundle = self
             .bundle_module
             .iter()
             .filter(|module| !module.is_current)
-            .map(|module| {
-                format!(
+            .map(|module| LogMessage {
+                text: format!(
                     "The build.assets.bundle module {} doesn't match the assets; the run used the module they \
                      generate now, which a build writes to the project.",
                     module.path
                 )
+                .into(),
+                location: None,
+                pack_module: None,
             });
 
         pack.chain(bundle).collect()

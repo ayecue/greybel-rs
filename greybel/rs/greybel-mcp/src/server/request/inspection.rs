@@ -376,10 +376,12 @@ pub struct InspectionRequest {
     /// diagnostics omit pairs with one of them, in every line.
     #[serde(default)]
     pub ignore_overlap_glyphs: Vec<char>,
-    /// Terminal window width in pixels for `report` and `screenshot`: default 1000, from 100 to 4000.
+    /// Terminal window width in pixels: default 1000, from 100 to 4000. `report` and `screenshot` use it, it is the
+    /// size `term.size` of `greybel:terminal` reports, and `in_game` runs lay out the game's terminal at it;
+    /// `game_setup_status`'s `terminalAreaText` gives a player's new and maximised window sizes to pass here.
     pub window_width: Option<u16>,
-    /// Terminal window height in pixels for `report` and `screenshot`: default 600, from 100 to 4000. The window
-    /// shows the end of the output.
+    /// Terminal window height in pixels: default 600, from 100 to 4000, used as `window_width` is. The window shows
+    /// the end of the output.
     pub window_height: Option<u16>,
 }
 

@@ -9,6 +9,7 @@ mod player_window;
 mod probe;
 mod rich_text_mark;
 mod scene_level;
+mod scene_memory;
 mod scene_screen;
 mod snapshot_push;
 mod terminal_extension;

@@ -9,8 +9,9 @@ namespace GreyHackMessageHook
     /// <summary>
     /// A draggable window on the game's desktop, among the game's windows, built as the game's windows are: the glow
     /// outline, the container, the title bar with the icon, the title and the minimize and close buttons, and the
-    /// viewport around the content, with the game's sprites (<see cref="GameSkin"/>) and the theme's colors. The game
-    /// knows nothing of it: it has no process, uses no RAM and stays on the player's client.
+    /// viewport around the content, with the game's sprites (<see cref="GameSkin"/>) and the theme's colors. It opens and
+    /// closes with the animations of the game's windows, played by the game's animator controller. The game knows
+    /// nothing of it: it has no process, uses no RAM and stays on the player's client.
     /// </summary>
     public sealed class HookWindow
     {
@@ -24,6 +25,9 @@ namespace GreyHackMessageHook
         private readonly RectTransform viewport;
         private readonly RectTransform content;
         private readonly Text title;
+        private readonly HookWindowFrame frame;
+        private readonly CanvasGroup group;
+        private readonly Animator animator;
         private RectTransform buttonRow;
         private Action close;
 
@@ -37,9 +41,18 @@ namespace GreyHackMessageHook
                 NamePrefix + id,
                 typeof(VerticalLayoutGroup),
                 typeof(ContentSizeFitter),
+                typeof(CanvasGroup),
                 typeof(HookWindowFrame)
             );
             owner = root.gameObject;
+            frame = owner.GetComponent<HookWindowFrame>();
+            group = owner.GetComponent<CanvasGroup>();
+            if (skin.Animator != null)
+            {
+                animator = owner.AddComponent<Animator>();
+                animator.runtimeAnimatorController = skin.Animator;
+                animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+            }
             root.anchorMin = new Vector2(0.5f, 0.5f);
             root.anchorMax = new Vector2(0.5f, 0.5f);
             root.pivot = new Vector2(0.5f, 0.5f);
@@ -164,6 +177,7 @@ namespace GreyHackMessageHook
 
             root.anchoredPosition = Vector2.zero;
             root.SetAsLastSibling();
+            animator?.Play(skin.ShowAnimation);
         }
 
         public RectTransform GetContent()
@@ -187,9 +201,10 @@ namespace GreyHackMessageHook
             return buttonRow;
         }
 
+        /// <summary>False from the start of the close animation.</summary>
         public bool IsOpen()
         {
-            return owner != null && owner.activeSelf;
+            return owner != null && owner.activeSelf && !frame.IsClosing();
         }
 
         public bool IsCollapsed()
@@ -221,9 +236,15 @@ namespace GreyHackMessageHook
             this.close = close;
         }
 
+        /// <summary>Called once the window is gone, after its close animation.</summary>
+        public void SetEnd(Action end)
+        {
+            frame.End = end;
+        }
+
         public void Focus()
         {
-            if (owner != null)
+            if (IsOpen())
             {
                 root.SetAsLastSibling();
             }
@@ -234,7 +255,10 @@ namespace GreyHackMessageHook
             viewport.gameObject.SetActive(!viewport.gameObject.activeSelf);
         }
 
-        /// <summary><paramref name="isRequest"/>: the player pressed the title bar's close button.</summary>
+        /// <summary>
+        /// <paramref name="isRequest"/>: the player pressed the title bar's close button. As <c>uDialog.Close</c>, the
+        /// window stops taking input and plays the close animation before it goes.
+        /// </summary>
         public void Close(bool isRequest = false)
         {
             if (isRequest && close != null)
@@ -242,7 +266,20 @@ namespace GreyHackMessageHook
                 close();
                 return;
             }
-            HookStyle.Destroy(owner);
+            if (!IsOpen())
+            {
+                return;
+            }
+            frame.Tick = null;
+            if (animator == null || !owner.activeInHierarchy)
+            {
+                HookStyle.Destroy(owner);
+                return;
+            }
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            animator.Play(GameSkin.Find().CloseAnimation);
+            frame.EndAfter(GameSkin.CloseSeconds);
         }
 
         /// <summary>The parent of the game's windows, as <c>ProgramWindow.Procesar</c> places them.</summary>

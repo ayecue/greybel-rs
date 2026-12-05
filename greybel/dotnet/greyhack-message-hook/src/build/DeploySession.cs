@@ -77,8 +77,13 @@ namespace GreyHackMessageHook
             {
                 return "Waiting for the previous deploy";
             }
-            InstallerProgress progress = installer.GetProgress();
-            return progress.IsComplete() ? progress.GetStatusText() : progress.GetCountText();
+            return installer.GetProgress().Describe();
+        }
+
+        /// <summary>On Unity's main thread; from 0 to 1.</summary>
+        public float GetFraction()
+        {
+            return installer == null ? 0f : installer.GetProgress().GetFraction();
         }
 
         /// <summary>On Unity's main thread.</summary>

@@ -38,6 +38,7 @@
 + message settings provider.CaptureGameTerminal
 + field provider.CaptureGameTerminal.width
 + field provider.CaptureGameTerminal.height
++ field client.LogMessage.pack_module
 + message client.HookVersionNotice
 + message settings client.HookVersionNotice
 + field client.HookVersionNotice.version
@@ -110,6 +111,9 @@
 + field PackEntry.module
 + field PackEntry.first_image
 + field PackEntry.level
++ struct PackModuleDifference
++ field PackModuleDifference.path
++ field PackModuleDifference.content_hash
 + struct LineProfile
 + field LineProfile.uri
 + field LineProfile.line

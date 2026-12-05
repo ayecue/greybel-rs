@@ -5,6 +5,8 @@ mod breakpoints;
 mod build;
 mod check;
 mod code;
+#[cfg(feature = "game-tests")]
+mod game;
 mod guide;
 mod import;
 mod project;

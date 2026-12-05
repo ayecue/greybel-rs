@@ -72,7 +72,7 @@ describe('the terminal', () => {
   });
 
   it.each([true, false])('should carry and draw canvas placements beside text (WebGL: %s)', async (webgl) => {
-    const page = await openPage(20, 40, { webgl, pixelRatio: 2 });
+    const page = await openPage(20, 60, { webgl, pixelRatio: 2 });
 
     await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
 
@@ -94,8 +94,8 @@ describe('the terminal', () => {
         y: 0,
         width: 20,
         height: 5.5,
-        textY: 5.5,
-        textHeight: 34.5
+        textY: 21.5,
+        textHeight: 38.5
       });
 
     if (webgl) {
@@ -116,26 +116,26 @@ describe('the terminal', () => {
     await expect
       .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
       .toEqual({
-        y: 34.5,
+        y: 54.5,
         width: 20,
         height: 5.5,
         textY: 0,
-        textHeight: 34.5
+        textHeight: 38.5
       });
 
     if (webgl) {
       const shot = await takeScreenshot(page);
 
-      expect(await page.evaluate((image) => terminalPage.readScreenshotPixel(image, 6, 77), shot)).toEqual([
+      expect(await page.evaluate((image) => terminalPage.readScreenshotPixel(image, 6, 117), shot)).toEqual([
         255, 0, 0, 255
       ]);
     } else {
-      expect(await page.evaluate(() => terminalPage.readPixel(6, 77))).toEqual([255, 0, 0, 255]);
+      expect(await page.evaluate(() => terminalPage.readPixel(6, 117))).toEqual([255, 0, 0, 255]);
     }
   });
 
   it.each([true, false])('should collapse the canvas region and grow the text area (WebGL: %s)', async (webgl) => {
-    const page = await openPage(100, 64, { webgl });
+    const page = await openPage(100, 96, { webgl });
     const canvas = page.locator('#terminal');
 
     expect(await page.locator('.canvas-collapse').count()).toBe(0);
@@ -153,8 +153,8 @@ describe('the terminal', () => {
     await expect
       .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
       .toMatchObject({
-        textY: 20,
-        textHeight: 44
+        textY: 36,
+        textHeight: 60
       });
 
     const size = await canvas.evaluate((element) => ({ width: element.clientWidth, height: element.clientHeight }));
@@ -181,8 +181,8 @@ describe('the terminal', () => {
     await expect
       .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
       .toMatchObject({
-        textY: 20,
-        textHeight: 44
+        textY: 36,
+        textHeight: 60
       });
 
     await page.evaluate(() => terminalPage.expectDraw());
@@ -195,18 +195,18 @@ describe('the terminal', () => {
 
     const bottomBar = page.locator('.canvas-collapse');
 
-    expect((await bottomBar.boundingBox())?.y).toBe(28);
+    expect((await bottomBar.boundingBox())?.y).toBe(60);
     expect(await bottomBar.locator('.codicon-chevron-down').count()).toBe(1);
     await page.evaluate(() => terminalPage.expectDraw());
     await bottomBar.getByRole('button', { name: 'Collapse canvas' }).click();
     await page.evaluate(() => terminalPage.awaitDraw());
-    expect((await bottomBar.boundingBox())?.y).toBe(48);
+    expect((await bottomBar.boundingBox())?.y).toBe(80);
     expect(await bottomBar.locator('.codicon-chevron-up').count()).toBe(1);
-    expect(await readTerminalPixel(page, 6, 48)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 6, 80)).toEqual([4, 8, 26, 255]);
   });
 
   it('should mark new frames during collapse and show the latest frame on expand', async () => {
-    const page = await openPage(20, 40);
+    const page = await openPage(20, 60);
 
     await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
 

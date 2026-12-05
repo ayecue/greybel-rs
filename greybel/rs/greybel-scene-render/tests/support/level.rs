@@ -13,11 +13,16 @@ impl ReferenceScene {
     }
 
     pub fn show_world(kind: SceneKind, commands: &[Command]) -> Arc<SceneFrame> {
+        Self::show_sized_world(kind, Self::LEVEL_HEIGHT, commands)
+    }
+
+    /// A world `height` scene pixels high, as wide as the others.
+    pub fn show_sized_world(kind: SceneKind, height: u32, commands: &[Command]) -> Arc<SceneFrame> {
         let mut layer = SceneLayer::default();
         let setup = Self::create_level_images().into_iter().chain([
             Command::Scene {
                 kind,
-                area: Self::create_scene_rectangle(Self::LEVEL_WIDTH, Self::LEVEL_HEIGHT),
+                area: Self::create_scene_rectangle(Self::LEVEL_WIDTH, height),
                 scale: 1.0,
                 background: 0x1020_30ff,
             },
@@ -60,6 +65,10 @@ impl ReferenceScene {
                     Self::create_level_camera(0.0, 0.0, 32.0, 22.5),
                     Self::create_wall(2, [128.0, -16.0, 128.0, 16.0], [0.0, 24.0], 255),
                 ],
+            },
+            Self {
+                name: "level-shift",
+                commands: Self::create_shift_view(),
             },
             Self {
                 name: "level-fade",
@@ -149,6 +158,13 @@ impl ReferenceScene {
     }
 
     pub const fn create_pitch_camera(x: f64, y: f64, z: f64, angle: f64, pitch: f64) -> Command {
+        Self::create_shift_camera([x, y, z, angle, pitch], 0.0)
+    }
+
+    /// `x`, `y`, `z`, `angle` and `pitch` of `place`.
+    pub const fn create_shift_camera(place: [f64; 5], shift: f64) -> Command {
+        let [x, y, z, angle, pitch] = place;
+
         Command::LevelCamera {
             x,
             y,
@@ -156,6 +172,7 @@ impl ReferenceScene {
             angle,
             pitch,
             field_of_view: 90.0,
+            shift,
         }
     }
 
@@ -280,6 +297,26 @@ impl ReferenceScene {
                     .collect(),
             },
         ]
+    }
+
+    /// The room with its planes, billboards and a background, seen from a pitched camera shifted 10 scene pixels
+    /// down.
+    pub fn create_shift_view() -> Vec<Command> {
+        Self::create_room()
+            .into_iter()
+            .chain(Self::create_planes())
+            .chain([
+                Self::create_billboard(40, 112.0, 0.0, 0.0, 255),
+                Self::create_billboard(41, 88.0, 10.0, 0.0, 96),
+                Command::Background {
+                    object: 30,
+                    image: 4,
+                    turn_width: 64,
+                    top: -12.0,
+                },
+                Self::create_shift_camera([0.0, 0.0, 32.0, 0.0, 8.0], 10.0),
+            ])
+            .collect()
     }
 
     pub fn create_room() -> Vec<Command> {

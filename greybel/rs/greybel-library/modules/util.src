@@ -16,7 +16,7 @@
 #import codec from "greybel:termbase/terminal-extension"
 
 const { encode_commit, TransactionStatus } = codec
-const MEMORY_LIMIT = 16777216
+const MEMORY_LIMIT = 67108864
 // Read once: poll_input and user_input are hot paths, and the snapshots never change.
 const snapshots = extension.snapshots
 

@@ -113,7 +113,7 @@ impl GameDeployment<'_> {
                     |line| {
                         for step in DeployLine::read::<Progress>(line).unwrap_or_default() {
                             match step {
-                                Progress::Plan { write_count } => write_total = write_count,
+                                Progress::Plan { write_count, .. } => write_total = write_count,
                                 Progress::Write { .. } => write_count += 1,
                                 _ => {}
                             }
@@ -255,7 +255,7 @@ impl DeployProgress<'static> {
         };
 
         Some(match step {
-            Progress::Plan { .. } => return None,
+            Progress::Plan { .. } | Progress::Comparison { .. } => return None,
             Progress::Check {
                 match_count,
                 change_count,

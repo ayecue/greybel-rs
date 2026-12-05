@@ -10,8 +10,16 @@ use crate::model::{KeyRef, MapId, MapOrigin};
 use crate::types::{Type, TypeId};
 
 impl Inference<'_> {
-    pub(crate) fn validate_member(&mut self, node: NodeId, base: TypeId, key: KeyRef<'_>) {
-        if !self.is_missing_member(base, key) {
+    /// `access` is the member or index expression; a flow fact on its path, such as from a `hasIndex` guard, shows
+    /// the key exists.
+    pub(crate) fn validate_member(
+        &mut self,
+        access: NodeId,
+        node: NodeId,
+        base: TypeId,
+        key: KeyRef<'_>,
+    ) {
+        if !self.is_missing_member(base, key) || self.member_fact(access, Some(base)).is_some() {
             return;
         }
 

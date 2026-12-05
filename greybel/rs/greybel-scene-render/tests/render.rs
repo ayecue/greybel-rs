@@ -118,11 +118,11 @@ fn should_compose_the_scene_at_its_scale_in_the_docked_region() {
         layer.apply(&command).expect("a scene command");
     }
 
-    let mut rgba = [0, 0, 0, 255].repeat(6 * 30);
+    let mut rgba = [0, 0, 0, 255].repeat(6 * 60);
 
-    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 30, 1.0);
+    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 60, 1.0);
 
-    let red: Vec<(usize, usize)> = (0..(6 * 30))
+    let red: Vec<(usize, usize)> = (0..(6 * 60))
         .filter(|index| rgba[index * 4] == 255)
         .map(|index| (index % 6, index / 6))
         .collect();
@@ -140,7 +140,7 @@ fn should_compose_the_scene_at_its_scale_in_the_docked_region() {
             (4, 2)
         ]
     );
-    SceneRender::compose(&RegionFrame::new(), &mut rgba, 6, 30, 1.0);
+    SceneRender::compose(&RegionFrame::new(), &mut rgba, 6, 60, 1.0);
 }
 
 #[test]
@@ -164,11 +164,11 @@ fn should_compose_a_scene_at_a_fractional_position_on_the_pixels_whose_centers_i
         layer.apply(&command).expect("a scene command");
     }
 
-    let mut rgba = [0, 0, 0, 255].repeat(6 * 30);
+    let mut rgba = [0, 0, 0, 255].repeat(6 * 60);
 
-    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 30, 1.0);
+    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 60, 1.0);
 
-    let red: Vec<(usize, usize)> = (0..(6 * 30))
+    let red: Vec<(usize, usize)> = (0..(6 * 60))
         .filter(|index| rgba[index * 4] == 255)
         .map(|index| (index % 6, index / 6))
         .collect();

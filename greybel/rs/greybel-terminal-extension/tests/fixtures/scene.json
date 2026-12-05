@@ -309,7 +309,23 @@
       "1": {"width": 1, "height": 1, "pixels": ["80007fff"]},
       "3": {"width": 1, "height": 1, "pixels": ["80007fff"]}
     },
-    "memory": 37
+    "memory": 31
+  },
+  {
+    "name": "an image stores a byte per index until an index of 256 or more, and shades from its first shaded drawing",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 65535]}},
+      {"Image": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
+      {"Image": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1]}},
+      {"Blit": {"image": 2, "source": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 128}},
+      {"Patch": {"image": 1, "area": {"x": 1, "y": 0, "width": 1, "height": 1}, "pixels": [256]}},
+      {"Blit": {"image": 2, "source": 1, "area": {"x": 1, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 1, "y": 0, "width": 1, "height": 1}, "shade": 255}}
+    ],
+    "images": {
+      "1": {"width": 2, "height": 1, "pixels": ["ff0000ff", "0000ffff"]},
+      "2": {"width": 2, "height": 1, "pixels": ["800000ff", "0000ffff"]}
+    },
+    "memory": 26
   },
   {
     "name": "a scene has an opaque background and a centered camera",
@@ -606,7 +622,7 @@
       {"index": 10, "message": "the command has 1 tiles; 2 are needed"},
       {"index": 11, "message": "tile area -1, 0, 1 × 1 isn't inside the 2 × 2 tiles of object 6"}
     ],
-    "memory": 256036,
+    "memory": 256028,
     "objects": [
       {"id": 6, "kind": "tile map", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "image": 1, "tileWidth": 2, "tileHeight": 1, "columns": 2, "rows": 2, "tiles": [1, 2, 7, 8]}
     ]
@@ -665,7 +681,7 @@
     "commands": [
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}}
     ],
-    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0], "fade": [0.0, 0], "flash": "00000000"}}
+    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0], "fade": [0.0, 0], "flash": "00000000"}}
   },
   {
     "name": "commands of the other scene kind fail, and a level takes 2D objects in its screen layer",
@@ -675,7 +691,7 @@
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
-      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0}},
+      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0, "shift": 0.0}},
       {"Fade": {"distance": 1.0, "level": 0}},
       {"Flash": {"color": 4278190335}},
       {"Light": {"object": 1, "level": 3}},
@@ -704,22 +720,26 @@
     "triangles": 2
   },
   {
-    "name": "a level camera sees 30° to 120°",
+    "name": "a level camera sees 30° to 120° and shifts at most the scene's height",
     "level_case": true,
     "commands": [
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
-      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 29.99}},
-      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 120.01}},
-      {"LevelCamera": {"x": 65536.00390625, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0}},
-      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 30.0}},
-      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 120.0}}
+      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 29.99, "shift": 0.0}},
+      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 120.01, "shift": 0.0}},
+      {"LevelCamera": {"x": 65536.00390625, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0, "shift": 0.0}},
+      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 30.0, "shift": 40.0}},
+      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 120.0, "shift": 40.5}},
+      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 120.0, "shift": -40.01}},
+      {"LevelCamera": {"x": -1.0, "y": 2.0, "z": 56.0, "angle": -90.0, "pitch": 0.0, "fieldOfView": 120.0, "shift": -40.0}}
     ],
     "errors": [
       {"index": 1, "message": "field of view 29.99 is outside 30 to 120 degrees"},
       {"index": 2, "message": "field of view 120.01 is outside 30 to 120 degrees"},
-      {"index": 3, "message": "65536.00390625 is outside -65536 to 65536 pixels or world units"}
+      {"index": 3, "message": "65536.00390625 is outside -65536 to 65536 pixels or world units"},
+      {"index": 5, "message": "shift 40.5 is outside -40 to 40 scene pixels"},
+      {"index": 6, "message": "shift -40.01 is outside -40 to 40 scene pixels"}
     ],
-    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [-1.0, 2.0, 56.0, -90.0, 0.0, 120.0], "fade": [0.0, 0], "flash": "00000000"}}
+    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [-1.0, 2.0, 56.0, -90.0, 0.0, 120.0, -40.0], "fade": [0.0, 0], "flash": "00000000"}}
   },
   {
     "name": "fade, flash and level camera show in the frame",
@@ -728,10 +748,10 @@
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Fade": {"distance": 1024.0, "level": 64}},
       {"Flash": {"color": 4278190144}},
-      {"LevelCamera": {"x": 2.0, "y": 1.0, "z": 40.0, "angle": 45.0, "pitch": 0.0, "fieldOfView": 90.0}},
+      {"LevelCamera": {"x": 2.0, "y": 1.0, "z": 40.0, "angle": 45.0, "pitch": 0.0, "fieldOfView": 90.0, "shift": 0.0}},
       {"Show": {}}
     ],
-    "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [], "images": [], "level": {"camera": [2.0, 1.0, 40.0, 45.0, 0.0, 90.0], "fade": [1024.0, 64], "flash": "ff000040"}}
+    "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [], "images": [], "level": {"camera": [2.0, 1.0, 40.0, 45.0, 0.0, 90.0, 0.0], "fade": [1024.0, 64], "flash": "ff000040"}}
   },
   {
     "name": "walls, planes, billboards and backgrounds are checked when created",
@@ -874,7 +894,7 @@
       {"index": 8, "message": "the scene would use more than 20000 triangles"}
     ],
     "triangles": 271,
-    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0], "fade": [8.0, 0], "flash": "00000000"}}
+    "scene": {"kind": "Level", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0], "fade": [8.0, 0], "flash": "00000000"}}
   },
   {
     "name": "an unchanged show keeps the frame; images, the palette, objects and the camera change it",
@@ -886,7 +906,7 @@
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
       {"Show": {}},
       {"Show": {}},
-      {"LevelCamera": {"x": 1.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0}},
+      {"LevelCamera": {"x": 1.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 0.0, "fieldOfView": 90.0, "shift": 0.0}},
       {"Show": {}},
       {"Show": {}},
       {"Light": {"object": 1, "level": 4}},
@@ -899,7 +919,7 @@
       {"Dock": {"side": "Bottom"}},
       {"Show": {}}
     ],
-    "frame": {"version": 5, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [1], "images": [1], "level": {"camera": [1.0, 0.0, 0.0, 0.0, 0.0, 90.0], "fade": [0.0, 0], "flash": "00000000"}}
+    "frame": {"version": 5, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [1], "images": [1], "level": {"camera": [1.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0], "fade": [0.0, 0], "flash": "00000000"}}
   },
   {
     "name": "a space scene takes the level objects, meshes and a pitched camera",
@@ -913,12 +933,12 @@
       {"Billboard": {"object": 3, "image": 1, "source": {"x": 0, "y": 0, "width": 4, "height": 4}, "hasPivot": true, "pivot": {"x": 2.0, "y": 4.0}, "x": 0.0, "y": 0.0, "z": 0.0, "scaleX": 1.0, "scaleY": 1.0, "light": 255}},
       {"Background": {"object": 4, "image": 1, "turnWidth": 1024, "top": 0.0}},
       {"Mesh": {"object": 5, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 2.0, "y": -1.0, "z": 4.0, "yaw": 45.0, "pitch": -22.5, "roll": 90.0, "scale": 2.0, "light": 77}},
-      {"LevelCamera": {"x": 1.0, "y": 2.0, "z": 3.0, "angle": 5.625, "pitch": 85.0, "fieldOfView": 120.0}},
+      {"LevelCamera": {"x": 1.0, "y": 2.0, "z": 3.0, "angle": 5.625, "pitch": 85.0, "fieldOfView": 120.0, "shift": 0.0}},
       {"Show": {}}
     ],
-    "memory": 10480,
+    "memory": 10448,
     "triangles": 11,
-    "scene": {"kind": "Space", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [1.0, 2.0, 3.0, 5.625, 85.0, 120.0], "fade": [0.0, 0], "flash": "00000000"}},
+    "scene": {"kind": "Space", "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "level": {"camera": [1.0, 2.0, 3.0, 5.625, 85.0, 120.0, 0.0], "fade": [0.0, 0], "flash": "00000000"}},
     "objects": [
       {"id": 1, "kind": "wall", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "image": 1, "start": [0.0, 0.0], "end": [10.0, 0.0], "bottom": 0.0, "top": 4.0, "texel": [0.0, 0.0], "light": 255},
       {"id": 2, "kind": "plane", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "image": 1, "points": [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], "z": 0.0, "texel": [0.0, 0.0], "light": 255},
@@ -961,8 +981,8 @@
       {"Mesh": {"object": 5, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 0.0, "light": 255}},
       {"Mesh": {"object": 6, "image": 9, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}},
       {"Mesh": {"object": 7, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": -65536.00390625, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}},
-      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 85.01, "fieldOfView": 90.0}},
-      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": -85.01, "fieldOfView": 90.0}},
+      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": 85.01, "fieldOfView": 90.0, "shift": 0.0}},
+      {"LevelCamera": {"x": 0.0, "y": 0.0, "z": 0.0, "angle": 0.0, "pitch": -85.01, "fieldOfView": 90.0, "shift": 0.0}},
       {"Mesh": {"object": 8, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}}
     ],
     "errors": [
@@ -1111,6 +1131,6 @@
       {"id": 3, "kind": "text", "placement": [2.0, 33.0, 90.0, 1.0, 1.0], "order": 0, "tint": "80808080", "isVisible": true, "text": "AMMO", "size": 8, "color": "ffffffff"},
       {"id": 4, "kind": "shape", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": -1, "tint": "ffffffff", "isVisible": true, "points": [[0.0, 0.0], [64.0, 0.0], [64.0, 8.0], [0.0, 8.0]], "fill": "ff0000ff", "outline": "00000000", "outlineWidth": 0.0}
     ],
-    "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [4, 1, 3, 2], "images": [1], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0], "fade": [0.0, 0], "flash": "00000000"}}
+    "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [4, 1, 3, 2], "images": [1], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0], "fade": [0.0, 0], "flash": "00000000"}}
   }
 ]

@@ -183,7 +183,7 @@ fn should_dock_the_region_and_reserve_a_text_line() {
     assert_eq!(frame.dock, DockSide::Bottom);
     assert_eq!(
         (region.y, region.height, region.text_y, region.text_height),
-        (24.0, 576.0, 0.0, 24.0)
+        (50.0, 550.0, 0.0, 34.0)
     );
 }
 
@@ -333,33 +333,26 @@ fn should_refuse_shapes_past_the_triangle_limit() {
 #[test]
 fn should_refuse_images_scenes_and_tiles_past_the_memory_limit() {
     let mut layer = SceneLayer::default();
-    let image = |image: u32, width: u32, height: u32| Command::Image {
-        image,
-        width,
-        height,
-        has_pivot: false,
-        pivot: Point { x: 0.0, y: 0.0 },
-        pixels: vec![0; width as usize * height as usize],
-    };
 
-    layer
-        .apply(&Command::Palette {
-            colors: vec![0xff00_00ff],
-        })
-        .expect("a palette");
+    layer.apply(&create_wide_palette()).expect("a palette");
 
-    // 2,396,745 pixels of 7 bytes and one byte below the limit.
-    for id in 0..2 {
+    // 13,421,771 pixels of 5 bytes and 3 of 6, one byte below the limit.
+    for id in 0..12 {
         layer
-            .apply(&image(id, 1024, 1024))
+            .apply(&create_image(id, 1024, 1024, 0))
             .expect("images within the limit");
     }
 
-    layer.apply(&image(2, 1024, 292)).expect("an image");
-    layer.apply(&image(3, 585, 1)).expect("an image");
+    layer
+        .apply(&create_image(12, 1024, 819, 0))
+        .expect("an image");
+    layer.apply(&create_image(13, 201, 1, 0)).expect("an image");
+    layer
+        .apply(&create_image(14, 3, 1, 256))
+        .expect("a wide image");
     assert_eq!(layer.memory(), SceneLayer::MEMORY_LIMIT - 1);
     assert_eq!(
-        layer.apply(&image(4, 2, 1)),
+        layer.apply(&create_image(15, 1, 1, 0)),
         Err(CommandError::MemoryLimit(SceneLayer::MEMORY_LIMIT))
     );
     assert_eq!(
@@ -378,8 +371,170 @@ fn should_refuse_images_scenes_and_tiles_past_the_memory_limit() {
     );
     assert_eq!(
         CommandError::MemoryLimit(SceneLayer::MEMORY_LIMIT).to_string(),
-        "images and the scene would use more than 16777216 bytes"
+        "images and the scene would use more than 67108864 bytes"
     );
+}
+
+#[test]
+fn should_count_one_byte_per_index_below_256_and_no_shades_until_a_shaded_drawing() {
+    let mut layer = SceneLayer::default();
+
+    layer.apply(&create_wide_palette()).expect("a palette");
+    layer
+        .apply(&create_image(1, 10, 10, 255))
+        .expect("an image");
+    layer.apply(&create_image(2, 10, 10, 0)).expect("an image");
+    layer
+        .apply(&create_blit(2, 1, u8::MAX))
+        .expect("an unshaded blit");
+
+    let image = layer.image(2).expect("an image");
+
+    assert!(!image.is_wide());
+    assert!(!image.has_shades());
+    assert_eq!(layer.memory(), 2 * 100 * 5);
+}
+
+#[test]
+fn should_widen_the_indices_at_the_first_index_of_256_or_more() {
+    let mut layer = SceneLayer::default();
+
+    layer.apply(&create_wide_palette()).expect("a palette");
+    layer.apply(&create_image(1, 10, 10, 0)).expect("an image");
+    layer
+        .apply(&Command::Fill {
+            image: 1,
+            area: Area {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+            color: 255,
+        })
+        .expect("a fill below 256");
+    assert_eq!(layer.memory(), 100 * 5);
+    layer
+        .apply(&Command::Fill {
+            image: 1,
+            area: Area {
+                x: 9,
+                y: 9,
+                width: 1,
+                height: 1,
+            },
+            color: 256,
+        })
+        .expect("a fill of 256");
+    assert!(layer.image(1).expect("an image").is_wide());
+    assert_eq!(layer.memory(), 100 * 6);
+    layer.apply(&create_image(2, 10, 10, 0)).expect("an image");
+    layer
+        .apply(&create_blit(2, 1, u8::MAX))
+        .expect("a blit from a wide image");
+    assert!(layer.image(2).expect("an image").is_wide());
+    assert_eq!(layer.memory(), 2 * 100 * 6);
+    layer
+        .apply(&create_image(1, 10, 10, 0))
+        .expect("a narrow replacement");
+    assert_eq!(layer.memory(), 100 * 5 + 100 * 6);
+}
+
+#[test]
+fn should_count_a_shade_per_pixel_from_the_first_shaded_drawing() {
+    let mut layer = SceneLayer::default();
+
+    layer.apply(&create_wide_palette()).expect("a palette");
+
+    for id in 1..=3 {
+        layer.apply(&create_image(id, 10, 10, 1)).expect("an image");
+    }
+
+    layer.apply(&create_blit(2, 1, 128)).expect("a shaded blit");
+    assert!(layer.image(2).expect("an image").has_shades());
+    assert_eq!(layer.memory(), 3 * 100 * 5 + 100);
+    layer
+        .apply(&create_blit(3, 2, u8::MAX))
+        .expect("a blit from a shaded image");
+    assert!(layer.image(3).expect("an image").has_shades());
+    assert_eq!(layer.memory(), 3 * 100 * 5 + 2 * 100);
+}
+
+#[test]
+fn should_refuse_a_widening_or_shading_past_the_memory_limit() {
+    let mut layer = SceneLayer::default();
+
+    layer.apply(&create_wide_palette()).expect("a palette");
+
+    // 13,422,060 pixels of 5 bytes and 698,372 of 6, two bytes below the limit.
+    for id in 0..12 {
+        layer
+            .apply(&create_image(id, 1024, 1024, 0))
+            .expect("images within the limit");
+    }
+
+    for (id, width, height, index) in [
+        (12, 1024, 682, 256),
+        (13, 2, 1, 0),
+        (14, 812, 1, 0),
+        (15, 4, 1, 256),
+    ] {
+        layer
+            .apply(&create_image(id, width, height, index))
+            .expect("an image");
+    }
+
+    assert_eq!(layer.memory(), SceneLayer::MEMORY_LIMIT - 2);
+    layer
+        .apply(&create_blit(13, 0, 128))
+        .expect("2 shade bytes");
+    assert_eq!(layer.memory(), SceneLayer::MEMORY_LIMIT);
+    assert_eq!(
+        layer.apply(&create_blit(13, 12, u8::MAX)),
+        Err(CommandError::MemoryLimit(SceneLayer::MEMORY_LIMIT))
+    );
+    assert!(!layer.image(13).expect("an image").is_wide());
+    assert_eq!(
+        layer.apply(&create_blit(0, 0, 128)),
+        Err(CommandError::MemoryLimit(SceneLayer::MEMORY_LIMIT))
+    );
+    assert!(!layer.image(0).expect("an image").has_shades());
+}
+
+fn create_wide_palette() -> Command {
+    Command::Palette {
+        colors: vec![0xff00_00ff; 300],
+    }
+}
+
+/// An image of `width` × `height` pixels of palette index `index`.
+fn create_image(image: u32, width: u32, height: u32, index: u16) -> Command {
+    Command::Image {
+        image,
+        width,
+        height,
+        has_pivot: false,
+        pivot: Point { x: 0.0, y: 0.0 },
+        pixels: vec![index; width as usize * height as usize],
+    }
+}
+
+/// Draws the top left pixel of `source` into the top left pixel of `image`.
+const fn create_blit(image: u32, source: u32, shade: u8) -> Command {
+    let pixel = Area {
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+    };
+
+    Command::Blit {
+        image,
+        source,
+        area: pixel,
+        source_area: pixel,
+        shade,
+    }
 }
 
 #[test]

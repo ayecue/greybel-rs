@@ -24,6 +24,11 @@ namespace GreyHackMessageHook
         private const string MinimizeMark = "Text";
         private const string ProgressTrack = "FillerBg";
         private const string ProgressLabel = "Label";
+        private const string PanelHeader = "WifiStatus";
+        private const string PanelEntry = "wifi_network";
+        private const string PanelSeparator = "Separador";
+        private const string PanelEntryName = "essid";
+        private const string PanelEntryState = "porcentaje";
 
         /// <summary>The alpha of a disabled menu entry's text, as <c>OpcionContextual.SetColors</c> sets it.</summary>
         public const byte MenuDisabledAlpha = 130;
@@ -38,6 +43,20 @@ namespace GreyHackMessageHook
 
         public Sprite WindowButton { get; private set; } =
             HookStyle.FindSprite("uDialog_kOS_CloseButton");
+
+        /// <summary>
+        /// The animations of the game's windows, states of the controller that <c>uDialog.PlayAnimation</c> plays on
+        /// the dialog; they scale the dialog and fade its canvas group.
+        /// </summary>
+        public RuntimeAnimatorController Animator { get; private set; }
+        public string ShowAnimation { get; private set; } = nameof(eShowAnimation.Grow);
+        public string CloseAnimation { get; private set; } = nameof(eCloseAnimation.Close);
+
+        /// <summary>
+        /// How long a closing window stays, as in <c>uDialog.DisableWhenAnimationIsComplete</c>; its animations
+        /// last 25 frames at 60 per second.
+        /// </summary>
+        public const float CloseSeconds = 0.5f;
 
         /// <summary>How far the outline's glow reaches beyond the window on each side.</summary>
         public float OutlineSize { get; private set; } = 8f;
@@ -92,6 +111,36 @@ namespace GreyHackMessageHook
 
         public float MenuTextStart { get; private set; } = 20f;
 
+        /// <summary>
+        /// The network panel that hangs below the tray's network icon (<c>NetworksUI</c>): its sprite, its place
+        /// relative to the top right corner of its icon, its header rows with a separator line at their bottom and its
+        /// network entries with a name and a state.
+        /// </summary>
+        public Sprite PanelSprite { get; private set; } =
+            HookStyle.FindSprite(HookStyle.PanelSprite);
+        public float PanelWidth { get; private set; } = 280f;
+        public Vector2 PanelPosition { get; private set; } = new Vector2(-109.5f, -28.04f);
+        public Vector2 PanelPivot { get; private set; } = new Vector2(0.5f, 1f);
+        public RectOffset PanelPadding { get; private set; } = new RectOffset(0, 0, 0, 0);
+        public float PanelHeaderHeight { get; private set; } = 38f;
+        public TMP_FontAsset PanelHeaderFont { get; private set; } =
+            HookStyle.FindFont(HookStyle.Font);
+        public float PanelHeaderFontSize { get; private set; } = 18f;
+
+        /// <summary>The header text's left margin; its right margin makes room for the network switch.</summary>
+        public float PanelTextInset { get; private set; } = 16f;
+        public Sprite PanelSeparatorSprite { get; private set; } =
+            HookStyle.FindSprite(HookStyle.PanelSprite);
+        public float PanelSeparatorHeight { get; private set; } = 1.5f;
+        public Color PanelSeparatorColor { get; private set; } = new Color(1f, 1f, 1f, 0.3f);
+        public float PanelEntryHeight { get; private set; } = 35f;
+        public TMP_FontAsset PanelEntryFont { get; private set; } =
+            HookStyle.FindFont(HookStyle.Font);
+        public float PanelEntryFontSize { get; private set; } = 16f;
+        public TMP_FontAsset PanelStateFont { get; private set; } =
+            HookStyle.FindFont(HookStyle.Font);
+        public float PanelStateFontSize { get; private set; } = 14f;
+
         /// <summary>Read once; the game's prefabs don't change while it runs.</summary>
         public static GameSkin Find()
         {
@@ -101,6 +150,7 @@ namespace GreyHackMessageHook
                 current.ReadWindow();
                 current.ReadProgress();
                 current.ReadMenu();
+                current.ReadPanel();
             }
             return current;
         }
@@ -147,6 +197,9 @@ namespace GreyHackMessageHook
                 Logger.LogError("Greybel's windows: the game has no window to take the style of");
                 return;
             }
+            Animator = dialog.RuntimeAnimatorController;
+            ShowAnimation = dialog.ShowAnimation.ToString();
+            CloseAnimation = dialog.CloseAnimation.ToString();
             Base = dialog.GO_Container.sprite;
             Outline = dialog.GO_Outline.sprite;
             OutlineSize = dialog.GO_Outline.rectTransform.offsetMax.x;
@@ -278,6 +331,62 @@ namespace GreyHackMessageHook
                 MenuFont = text.font;
                 MenuFontSize = text.fontSize;
                 MenuTextStart = text.margin.x;
+            }
+        }
+
+        private void ReadPanel()
+        {
+            NetworksUI panel = Resources
+                .FindObjectsOfTypeAll<NetworksUI>()
+                .OrderBy(candidate => candidate.gameObject.scene.IsValid() ? 0 : 1)
+                .FirstOrDefault();
+            if (panel == null)
+            {
+                return;
+            }
+            var root = (RectTransform)panel.transform;
+            PanelSprite = panel.GetComponent<Image>().sprite;
+            PanelWidth = root.sizeDelta.x;
+            PanelPosition = root.anchoredPosition;
+            PanelPivot = root.pivot;
+            VerticalLayoutGroup layout = panel.GetComponent<VerticalLayoutGroup>();
+            if (layout != null)
+            {
+                PanelPadding = layout.padding;
+            }
+            if (root.Find(PanelHeader) is RectTransform header)
+            {
+                PanelHeaderHeight = header.sizeDelta.y;
+                TMP_Text text = header.GetComponentInChildren<TMP_Text>(true);
+                if (text != null)
+                {
+                    PanelHeaderFont = text.font;
+                    PanelHeaderFontSize = text.fontSize;
+                    PanelTextInset = text.margin.x;
+                }
+                Image line = header.Find(PanelSeparator)?.GetComponent<Image>();
+                if (line != null)
+                {
+                    PanelSeparatorSprite = line.sprite;
+                    PanelSeparatorHeight = line.rectTransform.sizeDelta.y;
+                    PanelSeparatorColor = line.color;
+                }
+            }
+            if (root.Find(PanelEntry) is RectTransform entry)
+            {
+                PanelEntryHeight = entry.sizeDelta.y;
+                TMP_Text name = entry.Find(PanelEntryName)?.GetComponent<TMP_Text>();
+                if (name != null)
+                {
+                    PanelEntryFont = name.font;
+                    PanelEntryFontSize = name.fontSize;
+                }
+                TMP_Text state = entry.Find(PanelEntryState)?.GetComponent<TMP_Text>();
+                if (state != null)
+                {
+                    PanelStateFont = state.font;
+                    PanelStateFontSize = state.fontSize;
+                }
             }
         }
     }

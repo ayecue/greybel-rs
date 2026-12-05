@@ -5,7 +5,7 @@ const { decode_command, encode_response_check, encode_response_write, encode_com
 const { encode_cleanup, encode_finish, encode_response_failure, encode_skip, MINOR } = codec
 const { encode_response_plan, encode_progress_plan } = codec
 const { encode_progress_check, encode_deletion, encode_progress_write, encode_compilation_start } = codec
-const { encode_compilation_end, encode_progress_failure, encode_completion } = codec
+const { encode_compilation_end, encode_progress_failure, encode_completion, encode_comparison } = codec
 
 // DeployScript.render replaces this placeholder.
 const TEMPORARY_FOLDER = "$TEMPORARY_FOLDER"
@@ -91,6 +91,8 @@ read_record = function(folder: string): list<string>
 end function
 
 check = function(command)
+	total = command.files.len
+	report(encode_comparison(0, total), "checking " + total + " assets")
 	current = {}
 	for asset in command.files
 		current[asset.path] = 1
@@ -106,7 +108,9 @@ check = function(command)
 		deletions.push(path)
 	end for
 	differences = []
+	step = ceil(total / 10)
 	for index in command.files.indexes
+		if index > 0 and index % step == 0 then report(encode_comparison(index, total), "compared " + index + " of " + total + " assets")
 		asset = command.files[index]
 		file = computer.File(command.folder + "/" + asset.path)
 		if file == null or file.is_folder or file.is_binary then
@@ -175,7 +179,7 @@ finish = function(command)
 end function
 
 plan = function(command)
-	report(encode_progress_plan(command.write_count), "writing " + command.write_count + " files")
+	report(encode_progress_plan(command.write_count, command.compile_count), "writing " + command.write_count + " files, compiling " + command.compile_count)
 	return encode_response_plan
 end function
 

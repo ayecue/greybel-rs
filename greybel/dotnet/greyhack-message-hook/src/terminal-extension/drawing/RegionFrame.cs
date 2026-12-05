@@ -5,7 +5,11 @@ namespace GreyHackMessageHook.TerminalExtension
     /// <summary>Immutable, so captures can share it.</summary>
     public sealed class RegionFrame
     {
-        public const float MinTextHeightPixels = 24f;
+        /// <summary>A printed line (24) and the list's padding below its newest line (10), so that line shows complete.</summary>
+        public const float MinTextHeightPixels = 34f;
+
+        /// <summary>The bar that collapses the region, between the region and the text area.</summary>
+        public const float BarHeightPixels = 16f;
 
         public static readonly RegionFrame Empty = new RegionFrame(null, DockSide.Top);
 
@@ -23,12 +27,27 @@ namespace GreyHackMessageHook.TerminalExtension
             return Scene == null;
         }
 
-        /// <summary>Retains MinTextHeightPixels for text.</summary>
+        /// <summary>Retains the bar and MinTextHeightPixels, as greybel-terminal-extension's <c>RegionFrame</c>.</summary>
         public float GetRegionHeightPixels(float windowHeightPixels)
         {
-            float bottom =
-                Scene == null ? 0f : (float)Scene.Area.Y + Scene.Area.Height * Scene.Scale;
-            return Math.Max(0f, Math.Min(bottom, windowHeightPixels - MinTextHeightPixels));
+            if (Scene == null)
+            {
+                return 0f;
+            }
+            float bottom = (float)Scene.Area.Y + Scene.Area.Height * Scene.Scale;
+            float limit = windowHeightPixels - MinTextHeightPixels - BarHeightPixels;
+            return Math.Max(0f, Math.Min(bottom, limit));
+        }
+
+        /// <summary>The region and its bar; the text area is the remainder of the window.</summary>
+        public float GetTextInsetPixels(float windowHeightPixels)
+        {
+            return Scene == null ? 0f : GetRegionHeightPixels(windowHeightPixels) + BarHeightPixels;
+        }
+
+        public float GetTextHeightPixels(float windowHeightPixels)
+        {
+            return Math.Max(0f, windowHeightPixels - GetTextInsetPixels(windowHeightPixels));
         }
     }
 }

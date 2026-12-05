@@ -106,7 +106,7 @@ namespace GreyHackMessageHook.TerminalExtension
     public readonly struct LevelSettings
     {
         public static readonly LevelSettings Default = new LevelSettings(
-            new LevelCamera(0, 0, 0, 0, 0, 90),
+            new LevelCamera(0, 0, 0, 0, 0, 90, 0),
             0,
             0,
             default
@@ -128,7 +128,10 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
-    /// <summary>Coordinates in world units; angles in degrees. FieldOfView spans the scene width.</summary>
+    /// <summary>
+    /// Coordinates in world units; angles in degrees. FieldOfView spans the scene width. Shift is the scene pixels
+    /// the picture moves down, an off-centre projection that doesn't turn the camera.
+    /// </summary>
     public readonly struct LevelCamera
     {
         public readonly double X;
@@ -137,6 +140,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly double Angle;
         public readonly double Pitch;
         public readonly double FieldOfView;
+        public readonly double Shift;
 
         public LevelCamera(
             double x,
@@ -144,7 +148,8 @@ namespace GreyHackMessageHook.TerminalExtension
             double z,
             double angle,
             double pitch,
-            double fieldOfView
+            double fieldOfView,
+            double shift
         )
         {
             X = x;
@@ -153,6 +158,7 @@ namespace GreyHackMessageHook.TerminalExtension
             Angle = angle;
             Pitch = pitch;
             FieldOfView = fieldOfView;
+            Shift = shift;
         }
     }
 }

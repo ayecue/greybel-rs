@@ -66,6 +66,7 @@ impl<H: Host> RuntimeState<H> {
         self.host.report_log(&LogMessage {
             text: text.into(),
             location: Some(location.clone()),
+            pack_module: None,
         });
     }
 }

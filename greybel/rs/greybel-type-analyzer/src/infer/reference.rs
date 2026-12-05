@@ -70,7 +70,12 @@ impl<'a> Inference<'a> {
                         let slots = self.lookup().entry_slots(base, key);
 
                         if slots.is_empty() {
-                            self.validate_member(member.identifier, base, KeyRef::String(name));
+                            self.validate_member(
+                                node,
+                                member.identifier,
+                                base,
+                                KeyRef::String(name),
+                            );
                             self.validate_value_member(member.identifier, base, name);
                         }
 
@@ -110,7 +115,7 @@ impl<'a> Inference<'a> {
                 let ty = match self.constant_key(index.index) {
                     Some(key) => {
                         self.infer_value(index.index);
-                        self.validate_member(index.index, base, key.as_key_ref());
+                        self.validate_member(node, index.index, base, key.as_key_ref());
 
                         let ty = self.index_type(base, Some(key.as_key_ref()), TypeId::UNKNOWN);
 

@@ -18,9 +18,6 @@ internal sealed class HookDesktopManager(MainThread main)
     private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>Windows and menus lay out in the frames after they change.</summary>
-    private static readonly TimeSpan LayoutDelay = TimeSpan.FromMilliseconds(300);
-
     private const int TrayMarginPixels = 24;
 
     public void Query(Requester requester, QueryHookRpc request)
@@ -28,7 +25,7 @@ internal sealed class HookDesktopManager(MainThread main)
         main.Respond(requester, () => new Reply.HookState(ReadState()));
     }
 
-    public void OpenMenu(Requester requester, OpenHookMenuRpc request)
+    public void OpenPanel(Requester requester, OpenHookPanelRpc request)
     {
         main.Respond(
             requester,
@@ -43,25 +40,25 @@ internal sealed class HookDesktopManager(MainThread main)
         );
     }
 
-    public void PressMenuEntry(Requester requester, PressHookMenuEntryRpc request)
+    public void PressPanelEntry(Requester requester, PressHookPanelEntryRpc request)
     {
         main.Respond(
             requester,
             () =>
             {
-                HookMenu menu =
-                    HookDesktop.GetMenu()
-                    ?? throw new InvalidOperationException("The Greybel tray menu is closed");
-                List<Button> entries = FindMenuEntries();
+                TrayPanel panel =
+                    HookDesktop.GetPanel()
+                    ?? throw new InvalidOperationException("The Greybel tray panel is closed");
+                List<Button> entries = FindJobs(panel);
                 Button entry =
                     entries.Find(button =>
-                        ReadLabel(button).StartsWith(request.Label, StringComparison.Ordinal)
+                        ReadJob(button).StartsWith(request.Label, StringComparison.Ordinal)
                     )
                     ?? throw new InvalidOperationException(
-                        "The tray menu has no entry starting with \""
+                        "The tray panel has no job starting with \""
                             + request.Label
                             + "\" among "
-                            + string.Join(", ", entries.Select(ReadLabel))
+                            + string.Join(", ", entries.Select(ReadJob))
                     );
                 entry.onClick.Invoke();
                 return new Reply.HookState(ReadState());
@@ -117,17 +114,17 @@ internal sealed class HookDesktopManager(MainThread main)
                     },
                     () => "Nothing on the desktop is \"" + request.Area + "\""
                 );
-                await Task.Delay(LayoutDelay);
+                await Task.Delay(TimeSpan.FromMilliseconds(request.Delay));
                 Canvas canvas = FindCanvas();
                 using CanvasRender render = new CanvasRender(canvas);
                 RectInt area = render.GetScreenArea((RectTransform)canvas.transform);
                 if (request.Area == TrayArea)
                 {
                     RectInt tray = render.GetScreenArea(target);
-                    GameObject menu = GameObject.Find(HookMenu.Name);
-                    if (menu != null)
+                    TrayPanel panel = HookDesktop.GetPanel();
+                    if (panel != null)
                     {
-                        tray = Unite(tray, render.GetScreenArea((RectTransform)menu.transform));
+                        tray = Unite(tray, render.GetScreenArea((RectTransform)panel.transform));
                     }
                     area = Expand(area, tray);
                 }
@@ -204,17 +201,31 @@ internal sealed class HookDesktopManager(MainThread main)
                 badge = marker.GetComponentInChildren<TMP_Text>(true).text;
             }
         }
-        List<string> menu =
-            HookDesktop.GetMenu() == null
-                ? new List<string>()
-                : FindMenuEntries().Select(ReadLabel).ToList();
+        TrayPanel panel = HookDesktop.GetPanel();
+        var lines = new List<string>();
+        var jobs = new List<string>();
+        if (panel != null)
+        {
+            List<Button> entries = FindJobs(panel);
+            jobs.AddRange(entries.Select(ReadJob));
+            foreach (TMP_Text text in panel.GetComponentsInChildren<TMP_Text>())
+            {
+                if (
+                    text.text.Length > 0
+                    && !entries.Any(entry => text.transform.IsChildOf(entry.transform))
+                )
+                {
+                    lines.Add(text.text);
+                }
+            }
+        }
         List<HookWindowState> windows = FindWindows().Select(ReadWindow).ToList();
         uDialog_TaskBar taskBar = UnityEngine.Object.FindObjectOfType<uDialog_TaskBar>();
         List<string> taskbar =
             taskBar == null
                 ? new List<string>()
                 : taskBar.Tasks.Where(task => task != null).Select(task => task.TitleText).ToList();
-        return new HookStateReply(tray != null, badge, menu, windows, taskbar);
+        return new HookStateReply(tray != null, badge, lines, jobs, windows, taskbar);
     }
 
     private static HookWindowState ReadWindow(HookWindowFrame window)
@@ -244,7 +255,10 @@ internal sealed class HookDesktopManager(MainThread main)
             window.Title.text,
             lines,
             buttons,
-            !content.gameObject.activeSelf
+            !content.gameObject.activeSelf,
+            window.transform.localScale.x,
+            window.GetComponent<CanvasGroup>().alpha,
+            window.IsClosing()
         );
     }
 
@@ -260,21 +274,19 @@ internal sealed class HookDesktopManager(MainThread main)
         return true;
     }
 
-    private static List<Button> FindMenuEntries()
+    private static List<Button> FindJobs(TrayPanel panel)
     {
-        GameObject menu = GameObject.Find(HookMenu.Name);
-        return menu == null
-            ? new List<Button>()
-            : menu.GetComponentsInChildren<Button>()
-                .Where(button =>
-                    button.name.StartsWith(HookMenu.EntryPrefix, StringComparison.Ordinal)
-                )
-                .ToList();
+        return panel
+            .GetComponentsInChildren<Button>()
+            .Where(button => button.name.StartsWith(TrayPanel.JobPrefix, StringComparison.Ordinal))
+            .ToList();
     }
 
-    private static string ReadLabel(Button button)
+    private static string ReadJob(Button button)
     {
-        return button.GetComponentInChildren<TMP_Text>(true).text;
+        return button.transform.Find(TrayPanel.JobName).GetComponent<TMP_Text>().text
+            + HookStyle.Separator
+            + button.transform.Find(TrayPanel.JobState).GetComponent<TMP_Text>().text;
     }
 
     private static string ReadText(Graphic graphic)

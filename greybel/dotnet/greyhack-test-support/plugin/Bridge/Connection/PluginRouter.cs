@@ -37,11 +37,11 @@ internal sealed class PluginRouter(
     public override void HandleQueryHookRpc(QueryHookRpc message) =>
         hookDesktop.Query(CreateRequester(message.Request, message), message);
 
-    public override void HandleOpenHookMenuRpc(OpenHookMenuRpc message) =>
-        hookDesktop.OpenMenu(CreateRequester(message.Request, message), message);
+    public override void HandleOpenHookPanelRpc(OpenHookPanelRpc message) =>
+        hookDesktop.OpenPanel(CreateRequester(message.Request, message), message);
 
-    public override void HandlePressHookMenuEntryRpc(PressHookMenuEntryRpc message) =>
-        hookDesktop.PressMenuEntry(CreateRequester(message.Request, message), message);
+    public override void HandlePressHookPanelEntryRpc(PressHookPanelEntryRpc message) =>
+        hookDesktop.PressPanelEntry(CreateRequester(message.Request, message), message);
 
     public override void HandlePressHookButtonRpc(PressHookButtonRpc message) =>
         hookDesktop.PressButton(CreateRequester(message.Request, message), message);
@@ -51,6 +51,9 @@ internal sealed class PluginRouter(
 
     public override void HandleApplyThemeRpc(ApplyThemeRpc message) =>
         Respond(message.Request, message, () => themes.Apply(message));
+
+    public override void HandleQueryMemoryRpc(QueryMemoryRpc message) =>
+        Respond(message.Request, message, MemoryReader.Read);
 
     public override void HandleSetupPlayerRpc(SetupPlayerRpc message) =>
         setup.ReplaceComputer(CreateRequester(message.Request, message));

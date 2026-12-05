@@ -7,14 +7,14 @@ namespace GreyHackMessageHook.TerminalExtension
     /// <summary>
     /// An image's pixels as palette indices with a shade each, so a palette change recolors them when they are
     /// resolved. Drawing a translucent color, or a source pixel that has one, stores the blended color by pixel
-    /// instead. Mirrors the Rust greybel-terminal-extension <c>SceneImage</c>.
+    /// instead. Indices take a byte each until a command writes one of 256 or more, and shades exist only after a
+    /// shaded drawing. Mirrors the Rust greybel-terminal-extension <c>SceneImage</c>.
     /// </summary>
     public sealed class SceneImage
     {
-        public const ushort NoIndex = ushort.MaxValue;
-
-        /// <summary>Bytes per pixel: its index and shade, and its color in the texture.</summary>
-        public const long PixelMemory = 2 + 1 + 4;
+        /// <summary>Bytes per pixel of the texture the image is drawn into.</summary>
+        public const long ColorMemory = 4;
+        public const long ShadeMemory = 1;
 
         /// <summary>Bytes per blended pixel, a position and a color, as the Rust layer counts them.</summary>
         public const long OverlayMemory = 4 + 4;
@@ -22,15 +22,18 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly int Width;
         public readonly int Height;
 
-        /// <summary>A palette index per pixel, <see cref="NoIndex"/> where it is transparent or the overlay has its color.</summary>
-        public readonly ushort[] Indices;
+        /// <summary>A palette index per pixel while all of them are below 256, else null.</summary>
+        private byte[] narrowIndices;
 
-        /// <summary>The multiply shade of each pixel's index; 255 for unshaded pixels.</summary>
-        public readonly byte[] Shades;
+        /// <summary>A palette index per pixel once one is 256 or more, else null.</summary>
+        private ushort[] wideIndices;
+
+        /// <summary>The multiply shade of each pixel's index; null while every pixel is unshaded.</summary>
+        private byte[] shades;
 
         /// <summary>
-        /// By pixel, the color where a translucent color was blended, else alpha 0; such a pixel's index is
-        /// <see cref="NoIndex"/>. Null until the first blend.
+        /// By pixel, the color where a translucent color was blended, else alpha 0; it hides the pixel's index. Null
+        /// until the first blend.
         /// </summary>
         private Rgba[] overlay;
         private int overlayCount;
@@ -60,19 +63,108 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             Width = width;
             Height = height;
-            Indices = indices;
-            Shades = new byte[indices.Length];
-            Array.Fill(Shades, byte.MaxValue);
+            if (NeedsWide(indices))
+            {
+                wideIndices = indices;
+            }
+            else
+            {
+                narrowIndices = new byte[indices.Length];
+                for (int pixel = 0; pixel < indices.Length; pixel++)
+                {
+                    narrowIndices[pixel] = (byte)indices[pixel];
+                }
+            }
         }
 
-        public static long GetMemory(long pixelCount)
+        private SceneImage(int width, int height)
         {
-            return pixelCount * PixelMemory;
+            Width = width;
+            Height = height;
+        }
+
+        /// <summary>Whether the image stores 2 bytes per index.</summary>
+        public bool IsWide => wideIndices != null;
+
+        public bool HasShades => shades != null;
+
+        private int PixelCount => Width * Height;
+
+        public static bool IsWideIndex(ushort index)
+        {
+            return index > byte.MaxValue;
+        }
+
+        public static bool NeedsWide(IReadOnlyList<ushort> pixels)
+        {
+            for (int index = 0; index < pixels.Count; index++)
+            {
+                if (IsWideIndex(pixels[index]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The memory of a new image of <paramref name="pixels"/>, which may not match its size.</summary>
+        public static long GetUploadMemory(long pixelCount, IReadOnlyList<ushort> pixels)
+        {
+            return pixelCount * (GetIndexMemory(NeedsWide(pixels)) + ColorMemory);
         }
 
         public long GetMemory()
         {
-            return GetMemory(Indices.Length) + overlayCount * OverlayMemory;
+            return (long)PixelCount
+                    * (GetIndexMemory(IsWide) + ColorMemory + (HasShades ? ShadeMemory : 0))
+                + overlayCount * OverlayMemory;
+        }
+
+        /// <summary>The bytes <see cref="Prepare"/> adds for these needs.</summary>
+        public long GetGrowth(bool isWide, bool isShaded)
+        {
+            long indexGrowth = isWide && !IsWide ? GetIndexMemory(true) - GetIndexMemory(false) : 0;
+            long shadeGrowth = isShaded && !HasShades ? ShadeMemory : 0;
+            return PixelCount * (indexGrowth + shadeGrowth);
+        }
+
+        /// <summary>Widens the indices for an index of 256 or more and adds unshaded shades for a shaded drawing.</summary>
+        public void Prepare(bool isWide, bool isShaded)
+        {
+            if (isWide && narrowIndices != null)
+            {
+                wideIndices = new ushort[narrowIndices.Length];
+                for (int pixel = 0; pixel < narrowIndices.Length; pixel++)
+                {
+                    wideIndices[pixel] = narrowIndices[pixel];
+                }
+                narrowIndices = null;
+            }
+            if (isShaded && shades == null)
+            {
+                shades = new byte[PixelCount];
+                Array.Fill(shades, byte.MaxValue);
+            }
+        }
+
+        private static long GetIndexMemory(bool isWide)
+        {
+            return isWide ? 2 : 1;
+        }
+
+        private ushort GetIndex(int pixel)
+        {
+            return narrowIndices != null ? narrowIndices[pixel] : wideIndices[pixel];
+        }
+
+        private byte GetShade(int pixel)
+        {
+            return shades != null ? shades[pixel] : byte.MaxValue;
+        }
+
+        private bool HasOverlay(int pixel)
+        {
+            return overlayCount > 0 && overlay[pixel].A != 0;
         }
 
         public void ClearColors()
@@ -87,19 +179,27 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return colors;
             }
-            Rgba[] result = spareColors ?? new Rgba[Indices.Length];
+            Rgba[] result = spareColors ?? new Rgba[PixelCount];
             int paletteLength = palette.Colors.Length;
             Rgba[][] rows = palette.Rows;
             Rgba[] blends = overlayCount > 0 ? overlay : null;
+            byte[] narrow = narrowIndices;
+            ushort[] wide = wideIndices;
+            byte[] pixelShades = shades;
             for (int pixel = 0; pixel < result.Length; pixel++)
             {
-                int index = Indices[pixel];
-                if (index >= paletteLength)
+                if (blends != null && blends[pixel].A != 0)
                 {
-                    result[pixel] = blends == null ? default : blends[pixel];
+                    result[pixel] = blends[pixel];
                     continue;
                 }
-                byte shade = Shades[pixel];
+                int index = narrow != null ? narrow[pixel] : wide[pixel];
+                if (index >= paletteLength)
+                {
+                    result[pixel] = default;
+                    continue;
+                }
+                byte shade = pixelShades != null ? pixelShades[pixel] : byte.MaxValue;
                 Rgba[] row = rows[shade] ?? palette.GetRow(shade);
                 result[pixel] = row[index];
             }
@@ -110,10 +210,24 @@ namespace GreyHackMessageHook.TerminalExtension
             return result;
         }
 
+        /// <summary>Indices of 256 or more need <see cref="Prepare"/> first, as every write of an index does.</summary>
         public void Replace(ushort[] indices)
         {
-            Array.Copy(indices, Indices, Indices.Length);
-            Array.Fill(Shades, byte.MaxValue);
+            if (narrowIndices != null)
+            {
+                for (int pixel = 0; pixel < narrowIndices.Length; pixel++)
+                {
+                    narrowIndices[pixel] = (byte)indices[pixel];
+                }
+            }
+            else
+            {
+                Array.Copy(indices, wideIndices, wideIndices.Length);
+            }
+            if (shades != null)
+            {
+                Array.Fill(shades, byte.MaxValue);
+            }
             if (overlay != null)
             {
                 Array.Clear(overlay, 0, overlay.Length);
@@ -201,8 +315,13 @@ namespace GreyHackMessageHook.TerminalExtension
             PaletteShadeTable palette
         )
         {
-            ushort[] sourcePixels = source.Indices;
-            byte[] sourceShades = source.Shades;
+            byte[] sourceNarrow = source.narrowIndices;
+            ushort[] sourceWide = source.wideIndices;
+            byte[] sourceShades = source.shades;
+            bool sourceHasOverlay = source.overlayCount > 0;
+            byte[] narrow = narrowIndices;
+            ushort[] wide = wideIndices;
+            byte[] targetShades = shades;
             int sourceWidth = source.Width;
             int sourceHeight = source.Height;
             Rgba[] paletteColors = palette.Colors;
@@ -212,7 +331,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     continue;
                 }
-                bool hasOverlay = overlayCount > 0;
+                bool hasOverlay = overlayCount > 0 || sourceHasOverlay;
                 long bottom = Math.Min((long)column.Top + column.Height, Height);
                 int top = Math.Max(0, column.Top);
                 long position = column.V + (long)column.Dv * ((long)top - column.Top);
@@ -229,22 +348,33 @@ namespace GreyHackMessageHook.TerminalExtension
                         row += sourceHeight;
                     }
                     int sourcePixel = row * sourceWidth + (int)column.SourceX;
-                    ushort index = sourcePixels[sourcePixel];
+                    ushort index =
+                        sourceNarrow != null ? sourceNarrow[sourcePixel] : sourceWide[sourcePixel];
                     // An opaque unshaded source pixel inline, any other through Draw: a call per pixel is costly in Unity's Mono.
                     if (
                         !hasOverlay
                         && index < paletteColors.Length
                         && paletteColors[index].A == byte.MaxValue
-                        && sourceShades[sourcePixel] == byte.MaxValue
+                        && (sourceShades == null || sourceShades[sourcePixel] == byte.MaxValue)
                     )
                     {
                         int pixel = y * Width + column.X;
-                        Indices[pixel] = index;
-                        Shades[pixel] = column.Shade;
+                        if (narrow != null)
+                        {
+                            narrow[pixel] = (byte)index;
+                        }
+                        else
+                        {
+                            wide[pixel] = index;
+                        }
+                        if (targetShades != null)
+                        {
+                            targetShades[pixel] = column.Shade;
+                        }
                         continue;
                     }
                     Draw(column.X, y, source, sourcePixel, column.Shade, palette);
-                    hasOverlay = overlayCount > 0;
+                    hasOverlay = overlayCount > 0 || sourceHasOverlay;
                 }
             }
             Change();
@@ -256,8 +386,13 @@ namespace GreyHackMessageHook.TerminalExtension
             PaletteShadeTable palette
         )
         {
-            ushort[] sourcePixels = source.Indices;
-            byte[] sourceShades = source.Shades;
+            byte[] sourceNarrow = source.narrowIndices;
+            ushort[] sourceWide = source.wideIndices;
+            byte[] sourceShades = source.shades;
+            bool sourceHasOverlay = source.overlayCount > 0;
+            byte[] narrow = narrowIndices;
+            ushort[] wide = wideIndices;
+            byte[] targetShades = shades;
             int sourceWidth = source.Width;
             int sourceHeight = source.Height;
             Rgba[] paletteColors = palette.Colors;
@@ -267,7 +402,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     continue;
                 }
-                bool hasOverlay = overlayCount > 0;
+                bool hasOverlay = overlayCount > 0 || sourceHasOverlay;
                 int first = Math.Max(0, span.X1);
                 int end = (int)Math.Min(span.X2, (long)Width);
                 long u = span.U + (long)span.Du * ((long)first - span.X1);
@@ -295,20 +430,31 @@ namespace GreyHackMessageHook.TerminalExtension
                         sourceY += sourceHeight;
                     }
                     int sourcePixel = sourceY * sourceWidth + sourceX;
-                    ushort index = sourcePixels[sourcePixel];
+                    ushort index =
+                        sourceNarrow != null ? sourceNarrow[sourcePixel] : sourceWide[sourcePixel];
                     if (
                         !hasOverlay
                         && index < paletteColors.Length
                         && paletteColors[index].A == byte.MaxValue
-                        && sourceShades[sourcePixel] == byte.MaxValue
+                        && (sourceShades == null || sourceShades[sourcePixel] == byte.MaxValue)
                     )
                     {
-                        Indices[rowStart + x] = index;
-                        Shades[rowStart + x] = span.Shade;
+                        if (narrow != null)
+                        {
+                            narrow[rowStart + x] = (byte)index;
+                        }
+                        else
+                        {
+                            wide[rowStart + x] = index;
+                        }
+                        if (targetShades != null)
+                        {
+                            targetShades[rowStart + x] = span.Shade;
+                        }
                         continue;
                     }
                     Draw(x, span.Y, source, sourcePixel, span.Shade, palette);
-                    hasOverlay = overlayCount > 0;
+                    hasOverlay = overlayCount > 0 || sourceHasOverlay;
                 }
             }
             Change();
@@ -326,8 +472,12 @@ namespace GreyHackMessageHook.TerminalExtension
         /// <summary>Snapshots source pixels for self-draws.</summary>
         public SceneImage Copy()
         {
-            var copy = new SceneImage(Width, Height, (ushort[])Indices.Clone());
-            Array.Copy(Shades, copy.Shades, Shades.Length);
+            var copy = new SceneImage(Width, Height)
+            {
+                narrowIndices = (byte[])narrowIndices?.Clone(),
+                wideIndices = (ushort[])wideIndices?.Clone(),
+                shades = (byte[])shades?.Clone(),
+            };
             if (overlay != null)
             {
                 copy.overlay = (Rgba[])overlay.Clone();
@@ -354,11 +504,22 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
+        /// <summary>Narrow indices take only indices below 256 and an image without shades only shade 255: <see cref="Prepare"/> adds what a command needs first.</summary>
         private void Set(int pixel, ushort color, byte shade)
         {
-            Indices[pixel] = color;
-            Shades[pixel] = shade;
-            if (overlayCount > 0 && overlay[pixel].A != 0)
+            if (narrowIndices != null)
+            {
+                narrowIndices[pixel] = (byte)color;
+            }
+            else
+            {
+                wideIndices[pixel] = color;
+            }
+            if (shades != null)
+            {
+                shades[pixel] = shade;
+            }
+            if (HasOverlay(pixel))
             {
                 overlay[pixel] = default;
                 overlayCount--;
@@ -367,16 +528,16 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private Rgba ResolvePixel(int pixel, PaletteShadeTable palette)
         {
-            if (overlayCount > 0 && overlay[pixel].A != 0)
+            if (HasOverlay(pixel))
             {
                 return overlay[pixel];
             }
-            ushort index = Indices[pixel];
+            ushort index = GetIndex(pixel);
             if (index >= palette.Colors.Length)
             {
                 return default;
             }
-            return palette.GetRow(Shades[pixel])[index];
+            return palette.GetRow(GetShade(pixel))[index];
         }
 
         /// <summary>
@@ -394,13 +555,8 @@ namespace GreyHackMessageHook.TerminalExtension
         )
         {
             int pixel = y * Width + x;
-            ushort index = source.Indices[sourcePixel];
-            if (index == NoIndex)
+            if (source.HasOverlay(sourcePixel))
             {
-                if (source.overlayCount == 0 || source.overlay[sourcePixel].A == 0)
-                {
-                    return;
-                }
                 Rgba blend = source.overlay[sourcePixel].Darken(shade);
                 if (blend.A != byte.MaxValue)
                 {
@@ -409,6 +565,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 SetOverlay(pixel, blend);
                 return;
             }
+            ushort index = source.GetIndex(sourcePixel);
             if (index >= palette.Colors.Length)
             {
                 return;
@@ -418,7 +575,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return;
             }
-            byte shadeProduct = CombineShades(source.Shades[sourcePixel], shade);
+            byte shadeProduct = CombineShades(source.GetShade(sourcePixel), shade);
             if (color.A == byte.MaxValue)
             {
                 Set(pixel, index, shadeProduct);
@@ -432,13 +589,12 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private void SetOverlay(int pixel, Rgba color)
         {
-            overlay ??= new Rgba[Indices.Length];
+            overlay ??= new Rgba[PixelCount];
             if (overlay[pixel].A == 0)
             {
                 overlayCount++;
             }
             overlay[pixel] = color;
-            Indices[pixel] = NoIndex;
         }
 
         /// <summary>The shade of a source pixel shaded <paramref name="first"/> drawn with shade <paramref name="second"/>.</summary>

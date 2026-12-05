@@ -67,6 +67,10 @@ pub struct TestCase {
     /// With `compare_image`: where to save the picture beside the screenshot as a PNG file.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_path: Option<String>,
+    /// Terminal window width in pixels for this case, overriding the request's `window_width`: from 100 to 4000.
+    pub window_width: Option<u16>,
+    /// Terminal window height in pixels for this case, overriding the request's `window_height`: from 100 to 4000.
+    pub window_height: Option<u16>,
 }
 
 /// A number in the terminal at exit and the range it must be in.
@@ -126,6 +130,8 @@ pub enum ExitExpectation {
 pub struct CaseResult {
     label: String,
     problems: Vec<String>,
+    /// Notes the case's summary doesn't already show, since it passed.
+    pack_notes: Vec<String>,
     capture: String,
     screen: String,
     terminal: Option<TerminalDetail>,
@@ -228,19 +234,32 @@ impl TestCase {
         CaseResult {
             label,
             problems,
+            pack_notes: if exit_matches {
+                outcome.pack_notes.clone()
+            } else {
+                Vec::new()
+            },
             capture: String::new(),
             screen: outcome.screen.clone(),
             terminal: self.terminal,
         }
     }
 
+    /// The window size in pixels: the case's, else the request's, else the default.
+    pub fn select_window_size(&self, width: Option<u16>, height: Option<u16>) -> (u16, u16) {
+        TerminalInspection::clamp_window_size(
+            self.window_width.or(width),
+            self.window_height.or(height),
+        )
+    }
+
     /// The screenshot and comparison the case requests, if any.
-    pub fn create_inspection(&self) -> Option<TerminalInspection> {
+    pub fn create_inspection(&self, (width, height): (u16, u16)) -> Option<TerminalInspection> {
         if self.screenshot_path.is_none() && self.compare_image.is_none() {
             return None;
         }
 
-        let (width, height) = TerminalInspection::compute_window_size(None, None);
+        let (width, height) = (f32::from(width), f32::from(height));
 
         Some(TerminalInspection {
             terminal: TerminalDetail::None,
@@ -289,6 +308,10 @@ impl TestCase {
 
             for problem in &result.problems {
                 let _ = write!(text, "\n  {}", problem.replace('\n', "\n  "));
+            }
+
+            for note in &result.pack_notes {
+                let _ = write!(text, "\n  {note}");
             }
 
             for line in result

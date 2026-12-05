@@ -1,11 +1,16 @@
 using System;
 using GreyHackMessageHook.Game;
+using HarmonyLib;
 using NetworkMessages;
 using TerminalPoolSystem;
 using TMPro;
 using UI.Dialogs;
 using UnityEngine;
 using UnityEngine.UI;
+using TerminalList = Com.TheFallenGames.OSA.Core.OSA<
+    Com.TheFallenGames.OSA.CustomParams.BaseParamsWithPrefab,
+    TerminalPoolSystem.TerminalListItemViewsHolder
+>;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
@@ -16,6 +21,15 @@ namespace GreyHackMessageHook.TerminalExtension
     /// </summary>
     public sealed class PlayerTerminal : ITerminalDisplay
     {
+        /// <summary>
+        /// The list takes a new size in its next <c>Update</c> and then restores its first line's position, which undoes
+        /// an earlier scroll to the end; with the size applied at once, the scroll to the end shows the newest line
+        /// complete above the list's bottom padding, as the simulator's text area does.
+        /// </summary>
+        private static readonly Action<TerminalList> ApplyListSize = AccessTools.MethodDelegate<
+            Action<TerminalList>
+        >(AccessTools.Method(typeof(TerminalList), "MyUpdate"));
+
         private readonly int pid;
         private readonly PlayerClient playerClient;
         private readonly Terminal terminal;
@@ -98,8 +112,8 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 TMP_Text text = FindTextSource();
                 TMP_FontAsset font = text != null ? text.font : TMP_Settings.defaultFontAsset;
-                overlay = CanvasOverlay.Create(adapter.transform.parent, font, close);
-                regionBar = new CanvasRegionBar(adapter.transform.parent, text, ToggleRegion);
+                overlay = CanvasOverlay.Create(adapter.transform.parent, font, close, PlaceRegion);
+                regionBar = new CanvasRegionBar(adapter.transform.parent, ToggleRegion);
             }
             if (hasNewFrame && isRegionCollapsed && !frame.IsEmpty())
             {
@@ -142,9 +156,8 @@ namespace GreyHackMessageHook.TerminalExtension
                 return Vector2Int.zero;
             }
             var content = (RectTransform)adapter.transform.parent;
-            float height = region.GetRegionHeightPixels(content.rect.height);
             return Vector2Int.RoundToInt(
-                new Vector2(content.rect.width, Math.Max(0f, content.rect.height - height))
+                new Vector2(content.rect.width, region.GetTextHeightPixels(content.rect.height))
             );
         }
 
@@ -249,11 +262,12 @@ namespace GreyHackMessageHook.TerminalExtension
                 return;
             }
             var text = (RectTransform)adapter.transform;
-            float height = region.GetRegionHeightPixels(((RectTransform)text.parent).rect.height);
+            float windowHeight = ((RectTransform)text.parent).rect.height;
+            float height = region.GetRegionHeightPixels(windowHeight);
             float inset =
                 region.IsEmpty() ? 0f
-                : isRegionCollapsed ? CanvasRegionBar.Height
-                : height + CanvasRegionBar.Height;
+                : isRegionCollapsed ? RegionFrame.BarHeightPixels
+                : region.GetTextInsetPixels(windowHeight);
             Vector2 offsetMin =
                 region.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
             Vector2 offsetMax =
@@ -271,9 +285,10 @@ namespace GreyHackMessageHook.TerminalExtension
             text.offsetMin = offsetMin;
             text.offsetMax = offsetMax;
             Canvas.ForceUpdateCanvases();
+            ApplyListSize(adapter);
             if (!hasScrollLock && adapter.Data.Count > 0)
             {
-                adapter.ScrollTo(adapter.Data.Count - 1, 1f, 1f);
+                adapter.SetNormalizedPosition(0);
             }
         }
 

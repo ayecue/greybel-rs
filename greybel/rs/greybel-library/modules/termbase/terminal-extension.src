@@ -68,7 +68,7 @@ enum TransactionStatus
 	Success = 0
 	// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
 	Incomplete = 1
-	// The collected commands would have used more than 16,777,216 bytes with the images and the scene.
+	// The collected commands would have used more than 67,108,864 bytes with the images and the scene.
 	OverLimit = 2
 	// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
 	Abandonment = 3
@@ -125,13 +125,16 @@ TRANSACTION_STATUS_NAMES = {0: "Success", 1: "Incomplete", 2: "OverLimit", 3: "A
 //
 // Limits, checked before anything is drawn: 4,096 objects and 20,000 triangles (a rectangle 2, a circle 30, a
 // polygon of n points n - 2, a segment 2, an outline 2 per side, a circle's 64, a wall 2 per segment, a plane the
-// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 16,777,216 bytes
-// of images, scene pixels and object data (7 bytes per image pixel, 8 per pixel blended translucently into an image,
-// 2 per tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
+// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 67,108,864 bytes
+// of images, scene pixels and object data (5 bytes per image pixel: an index byte and 4 of color; 1 more per pixel
+// once the image has an index of 256 or more, from an `Image`, `Frame`, `Patch`, `Fill` or `LineBatch` or a drawing
+// from such an image, and 1 more once a `Blit`, `ColumnBatch` or `SpanBatch` with a shade below 255 or from a shaded
+// image drew into it, both until an `Image` replaces it; 8 per pixel blended translucently into an image, 2 per
+// tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
 // side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
 // pixels high; positions and texel offsets finite and within ±65,536; sizes, radii, widths and fade distances finite
 // and within 0 to 65,536 pixels or world units; scales 1/256 to 64 (a negative scale -1/256 to -64); fields of view
-// 30 to 120 degrees; camera pitches within ±85 degrees; angles finite.
+// 30 to 120 degrees; camera pitches within ±85 degrees; camera shifts within ± the scene's height; angles finite.
 enum Command
 	Hello = 0
 	Size = 1
@@ -482,9 +485,12 @@ end function
 // The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
 // looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
 // scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
-// / 2) scene pixels. A new scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view.
-export encode_level_camera = function(x: number, y: number, z: number, angle: number, pitch: number, field_of_view: number): TermbaseValue
-	return [[48, x, y, z, angle, pitch, field_of_view].join(","), ""]
+// / 2) scene pixels. `shift` moves the picture of the world, the horizon and backgrounds with it, `shift` scene
+// pixels down (negative up) without turning the camera, so vertical walls stay vertical, as Doom looks up and
+// down; the depth, the light and the screen layer don't change. At most the scene's height either way. A new
+// scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view and no shift.
+export encode_level_camera = function(x: number, y: number, z: number, angle: number, pitch: number, field_of_view: number, shift: number): TermbaseValue
+	return [[48, x, y, z, angle, pitch, field_of_view, shift].join(","), ""]
 end function
 
 // Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world

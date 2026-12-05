@@ -125,6 +125,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 state.host.report_log(&LogMessage {
                     text: misplacement.into(),
                     location: None,
+                    pack_module: None,
                 });
             }
         }
@@ -156,11 +157,8 @@ impl<'r, H: Host> MockProgram<'r, H> {
     ) -> Result<(Option<AssetBundle>, AssetCollection), LaunchFailure> {
         let mut collection = launch.collect_assets(&self.state.provider(launch)).await?;
 
-        for text in collection.describe_module_differences() {
-            self.state.host.report_log(&LogMessage {
-                text: text.into(),
-                location: None,
-            });
+        for message in collection.create_difference_messages() {
+            self.state.host.report_log(&message);
         }
 
         let Some(assets) = collection
@@ -189,6 +187,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         self.state.host.report_log(&LogMessage {
             text: report.summarize_assets(&assets).into(),
             location: None,
+            pack_module: None,
         });
 
         Ok((Some(assets), collection))

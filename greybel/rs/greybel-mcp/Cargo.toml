@@ -42,9 +42,13 @@ typecast-json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 
+[features]
+# Requires GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session.
+game-tests = []
+
 [dev-dependencies]
 base64.workspace = true
-greybel-test-support = { workspace = true, features = ["programs", "message-hook"] }
+greybel-test-support = { workspace = true, features = ["programs", "message-hook", "game"] }
 png.workspace = true
 typedef-core.workspace = true
 serde_json.workspace = true

@@ -5,7 +5,7 @@ use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_runtime::protocol::{LaunchFailure, SourceBreakpoint};
 
-use crate::server::program::{Outcome, Program, ProgramEvent, RuntimeEnvironment, StopReport};
+use crate::server::program::{Outcome, Program, ProgramEvent, ServerRuntime, StopReport};
 
 pub struct DebugRun {
     breakpoints: BTreeMap<Uri, Vec<SourceBreakpoint>>,
@@ -37,7 +37,7 @@ impl DebugRun {
     pub async fn run(
         mut self,
         program: &Program,
-        environment: &RuntimeEnvironment,
+        environment: &ServerRuntime,
         timeout: Duration,
     ) -> Result<(String, Outcome), LaunchFailure> {
         let runtime = program.start_runtime(environment).await?;

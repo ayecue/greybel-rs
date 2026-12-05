@@ -56,6 +56,14 @@ Greybel's simulated interpreter is much faster than Grey Hack's, and the ratio d
 
 Built-in calls such as `join`, `split` and slicing cost relatively less in Grey Hack than script statements, so a frame whose time goes into script arithmetic and per-call drawing commands rather than string slicing is closer to the other rows. An index truncates a fractional number itself, so `texture[v % height]` with a non-negative `v` needs no `floor` call: in a Doom-style renderer's floor loop, a texel took 2.2 µs in Grey Hack this way and 5.6 µs with `floor`. Greybel MCP's `performance` estimates Grey Hack time from simulated interpreter work; use `in_game: true` for measurements in Grey Hack.
 
+Programs that draw rich-text frames, one replacing print per frame, measured as Grey Hack's work per terminal update against the simulator's work per frame:
+
+| Rich-text frame workload | Grey Hack work / simulator work |
+|---|---:|
+| A raycaster building per-column strings with `join` | 29–34× |
+| A per-pixel floor loop with string indexing | 29–37× |
+| A text interface frame of 120 formatted lines | 16–18× |
+
 ## Terminal output
 
 The game doesn't send each print to the terminal on its own. Prints collect in a batch, which the terminal is sent every 200 ms the program runs, when the program waits ([wait](#GENERAL_WAIT), [user_input](#GENERAL_USER_INPUT), or a transfer, decipher or scan of the game), and when it ends. A program it launches prints into the same batch.

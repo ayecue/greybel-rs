@@ -13,6 +13,7 @@ use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
 pub use program::RuntimeEnvironment;
+use program::ServerRuntime;
 use request::{ArgumentCheck, EnumSchema, RequestError};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
@@ -56,7 +57,7 @@ pub struct ServerOptions {
 #[derive(Clone)]
 pub struct Server {
     options: ServerOptions,
-    runtime: Rc<RuntimeEnvironment>,
+    runtime: Rc<ServerRuntime>,
     sessions: SessionTable,
     game_queue: GameQueue,
     tool_router: ToolRouter<Self>,
@@ -96,7 +97,7 @@ impl Server {
         }
 
         Self {
-            runtime: Rc::new(options.runtime.clone()),
+            runtime: Rc::new(ServerRuntime::new(options.runtime.clone())),
             options,
             sessions: SessionTable::default(),
             game_queue: GameQueue::default(),

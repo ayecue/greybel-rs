@@ -1,3 +1,4 @@
+use greybel_terminal_extension::{Command, RegionFrame, SceneKind, SceneLayer, SceneRectangle};
 use greyhack_terminal_text::TerminalView;
 use text_mesh_core::{LineLimits, LineSplitRule};
 
@@ -148,4 +149,43 @@ fn should_split_long_lines_by_its_split_rule() {
     view.set_text(&text);
 
     assert_eq!((game_lines, view.line_count()), (34, 1));
+}
+
+#[test]
+fn should_show_the_newest_line_whole_in_the_smallest_text_area_beside_a_region() {
+    let mut layer = SceneLayer::default();
+
+    for command in [
+        Command::Scene {
+            kind: SceneKind::Flat,
+            area: SceneRectangle {
+                x: 0.0,
+                y: 0.0,
+                width: 1,
+                height: 100,
+            },
+            scale: 4.0,
+            background: 0xff,
+        },
+        Command::Show,
+    ] {
+        layer.apply(&command).expect("a scene command");
+    }
+
+    let region = layer.region_frame().region_for(WIDTH, 200.0);
+    let mut view = TerminalView::new(WIDTH, 200.0);
+
+    view.set_text(&create_output(40));
+    view.resize(WIDTH, region.text_height);
+
+    let line = view.lines().last().expect("a line");
+    let top = line.top() - view.scroll();
+
+    assert_eq!(region.text_height, RegionFrame::MIN_TEXT_HEIGHT);
+    assert!(
+        top >= 0.0 && top + line.layout().height <= region.text_height,
+        "the newest line spans {top} to {} of a {}-pixel text area",
+        top + line.layout().height,
+        region.text_height
+    );
 }

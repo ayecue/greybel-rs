@@ -343,10 +343,10 @@ namespace GreyHackMessageHook
                     region.sizeDelta.y / (scene.Area.Height * scene.Scale)
                 );
             }
+            float inset = frame.GetTextInsetPixels(target.height);
             Vector2 offsetMin =
-                frame.Dock == DockSide.Bottom ? new Vector2(0f, height) : Vector2.zero;
-            Vector2 offsetMax =
-                frame.Dock == DockSide.Top ? new Vector2(0f, -height) : Vector2.zero;
+                frame.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
+            Vector2 offsetMax = frame.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;

@@ -4,7 +4,7 @@ use std::time::Duration;
 use greybel_runtime::protocol::LaunchFailure;
 use tokio::time::Instant;
 
-use crate::server::program::{Outcome, Program, RuntimeEnvironment};
+use crate::server::program::{Outcome, Program, RuntimeEnvironment, ServerRuntime};
 use crate::server::request::LaunchFailureText;
 
 #[derive(Default)]
@@ -47,7 +47,7 @@ impl ProgramGroup {
 
     pub async fn run(
         self,
-        source: &RuntimeEnvironment,
+        source: &ServerRuntime,
         timeout: Duration,
     ) -> Result<String, LaunchFailure> {
         let mut runtimes = Vec::with_capacity(self.members.len());

@@ -29,10 +29,10 @@ public class DeployPrintTests
     [Fact]
     public void ShouldReadTheProgressValuesOfALine()
     {
-        List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|7,25|\u0007");
+        List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|7,25,2|\u0007");
 
         var plan = Assert.IsType<Progress.Plan>(Assert.Single(steps));
-        Assert.Equal(25u, plan.WriteCount);
+        Assert.Equal((25u, 2u), (plan.WriteCount, plan.CompileCount));
     }
 
     [Fact]

@@ -107,7 +107,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>Call on any thread after program exit or a prompt without a request.</summary>
+        /// <summary>Call on any thread after a prompt without a request.</summary>
         public static void EndRegistration(int pid)
         {
             TerminalSession session = FindSession(pid);
@@ -117,6 +117,21 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             session.StopSnapshots();
             ThreadingHelper.Instance.StartSyncInvoke(session.QueueEndRegistration);
+        }
+
+        /// <summary>
+        /// Call on any thread when the terminal returns to bash, after a program's end or Ctrl+C. The next program
+        /// starts with an empty scene layer, as each simulated program does, so its images fit the memory limit.
+        /// </summary>
+        public static void EndProgram(int pid)
+        {
+            TerminalSession session = FindSession(pid);
+            if (session == null)
+            {
+                return;
+            }
+            session.StopSnapshots();
+            ThreadingHelper.Instance.StartSyncInvoke(session.QueueEndProgram);
         }
 
         public static void ProcessClear(int pid)

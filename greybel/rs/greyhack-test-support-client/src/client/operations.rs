@@ -4,7 +4,7 @@ use crate::protocol::test_support::{
     BlockchainReadyReply, CtfRatingReply, DebugReadyReply, ExecutionResultReply,
     ExploitPurchaseReply, ExploitsReply, FileStateReply, FileWriteReply, FixtureLibraryReply,
     FixtureNetworkReply, FixtureTarget, FixtureWeakness, GameEndReply, GuildsReply, HookStateReply,
-    KernelReplacementReply, LibraryReleaseReply, LibraryReportReply, MissionReply,
+    KernelReplacementReply, LibraryReleaseReply, LibraryReportReply, MemoryReply, MissionReply,
     NetworkConnectionReply, NetworkCreationReply, NetworkSnapshot, NetworkStateReply,
     PairExecutionResultReply, PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply,
     TracesReply, TrafficReadyReply, WindowImageReply, WordListsReply, ZeroDayRumorReply,
@@ -12,6 +12,9 @@ use crate::protocol::test_support::{
 };
 
 impl TestClient {
+    /// Milliseconds for the game to lay out a Greybel window or panel and end its opening animation.
+    const LAYOUT_DELAY: u32 = 600;
+
     pub async fn setup_player(&self) -> Result<PlayerReadyReply, TestClientError> {
         match self.request(RequestKind::SetupPlayer).await? {
             Reply::PlayerReady(result) => Ok(result),
@@ -272,15 +275,15 @@ impl TestClient {
         self.request_hook_state(RequestKind::QueryHook).await
     }
 
-    pub async fn open_hook_menu(&self) -> Result<HookStateReply, TestClientError> {
-        self.request_hook_state(RequestKind::OpenHookMenu).await
+    pub async fn open_hook_panel(&self) -> Result<HookStateReply, TestClientError> {
+        self.request_hook_state(RequestKind::OpenHookPanel).await
     }
 
-    pub async fn press_hook_menu_entry(
+    pub async fn press_hook_panel_entry(
         &self,
         label: &str,
     ) -> Result<HookStateReply, TestClientError> {
-        self.request_hook_state(RequestKind::PressHookMenuEntry {
+        self.request_hook_state(RequestKind::PressHookPanelEntry {
             label: label.to_owned(),
         })
         .await
@@ -298,10 +301,21 @@ impl TestClient {
         .await
     }
 
+    /// Renders `area` once its layout settles.
     pub async fn capture_desktop(&self, area: &str) -> Result<WindowImageReply, TestClientError> {
+        self.capture_desktop_after(area, Self::LAYOUT_DELAY).await
+    }
+
+    /// Renders `area` `delay` milliseconds after it shows, as during an animation.
+    pub async fn capture_desktop_after(
+        &self,
+        area: &str,
+        delay: u32,
+    ) -> Result<WindowImageReply, TestClientError> {
         match self
             .request(RequestKind::CaptureDesktop {
                 area: area.to_owned(),
+                delay,
             })
             .await?
         {
@@ -316,6 +330,14 @@ impl TestClient {
             name: name.to_owned(),
         })
         .await
+    }
+
+    /// The game's memory after a full garbage collection.
+    pub async fn query_memory(&self) -> Result<MemoryReply, TestClientError> {
+        match self.request(RequestKind::QueryMemory).await? {
+            Reply::Memory(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("Memory")),
+        }
     }
 
     async fn request_hook_state(

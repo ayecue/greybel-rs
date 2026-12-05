@@ -7,6 +7,7 @@
 + peer client
 + union Reply
 + struct PlayerTerminalReply
++ struct MemoryReply
 + struct HookStateReply
 + struct HookWindowState
 + struct WindowImageReply

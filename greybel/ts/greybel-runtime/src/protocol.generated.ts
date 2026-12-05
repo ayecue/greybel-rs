@@ -1253,6 +1253,58 @@ export namespace PackEntry {
     level: number;
   }
 }
+/**
+* A project `build.pack` module that differs from the module its entry's files generate; the run used the generated
+* one.
+*/
+export class PackModuleDifference {
+  static readonly docs: string = "A project `build.pack` module that differs from the module its entry's files generate; the run used the generated\none.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "path",
+    property: "path",
+    type: { kind: "string" },
+    docs: "The module's path relative to the root folder, as in its `PackEntry`.",
+    tags: []
+  }, {
+    name: "content_hash",
+    property: "contentHash",
+    type: { kind: "number" },
+    docs: "FNV-1a hash of the module the entry's files generate.",
+    tags: []
+  }];
+  protected readonly [BODY]: PackModuleDifference.Fields;
+  constructor(body: PackModuleDifference.Fields) {
+    this[BODY] = body;
+  }
+  /** The module's path relative to the root folder, as in its `PackEntry`. */
+  get path(): string {
+    return this[BODY].path;
+  }
+  /** FNV-1a hash of the module the entry's files generate. */
+  get contentHash(): bigint {
+    return this[BODY].contentHash;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.path);
+    writer.writeU64(body.contentHash);
+  }
+  static read(reader: BinaryReader): PackModuleDifference {
+    const fieldPath = reader.readString();
+    const fieldContentHash = reader.readU64();
+    return new PackModuleDifference({
+      path: fieldPath,
+      contentHash: fieldContentHash
+    });
+  }
+}
+export namespace PackModuleDifference {
+  export interface Fields {
+    path: string;
+    contentHash: bigint;
+  }
+}
 export class LineProfile {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
@@ -2971,25 +3023,45 @@ export class LogMessage extends Message<RuntimePeer.Runner, LogMessage.Fields> {
     super(body);
   }
   static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "text",
-    property: "text",
-    type: { kind: "string" },
-    tags: []
-  }, {
-    name: "location",
-    property: "location",
-    type: {
-      kind: "struct",
-      resolve: () => SourceLocation
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "text",
+      property: "text",
+      type: { kind: "string" },
+      tags: []
     },
-    tags: []
-  }];
+    {
+      name: "location",
+      property: "location",
+      type: {
+        kind: "struct",
+        resolve: () => SourceLocation
+      },
+      tags: []
+    },
+    {
+      name: "pack_module",
+      property: "packModule",
+      type: {
+        kind: "struct",
+        resolve: () => PackModuleDifference
+      },
+      docs: "Present when the message notes a project `build.pack` module that differs from the module its entry's\nfiles generate, so a client can show the note once per module and content.",
+      tags: []
+    }
+  ];
   get text(): string {
     return this[BODY].text;
   }
   get location(): SourceLocation | undefined {
     return this[BODY].location;
+  }
+  /**
+  * Present when the message notes a project `build.pack` module that differs from the module its entry's
+  * files generate, so a client can show the note once per module and content.
+  */
+  get packModule(): PackModuleDifference | undefined {
+    return this[BODY].packModule;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -2998,14 +3070,27 @@ export class LogMessage extends Message<RuntimePeer.Runner, LogMessage.Fields> {
     if (body.location !== undefined) {
       body.location.write(writer);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte(body.packModule !== undefined ? 1 : 0);
+      if (body.packModule !== undefined) {
+        body.packModule.write(writer);
+      }
+    }
   }
   static read(reader: BinaryReader): LogMessage {
     const flags0 = reader.readFlags(1);
     const fieldText = reader.readString();
     const fieldLocation = (flags0 & 1) !== 0 ? SourceLocation.read(reader) : undefined;
+    let fieldPackModule: PackModuleDifference | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags1 = reader.readFlags(1);
+      const value2 = (flags1 & 1) !== 0 ? PackModuleDifference.read(reader) : undefined;
+      fieldPackModule = value2;
+    }
     return new LogMessage({
       text: fieldText,
-      location: fieldLocation
+      location: fieldLocation,
+      packModule: fieldPackModule
     });
   }
 }
@@ -3013,6 +3098,7 @@ export namespace LogMessage {
   export interface Fields {
     text: string;
     location?: SourceLocation;
+    packModule?: PackModuleDifference;
   }
 }
 /** The program continues despite the mismatch. */
@@ -3468,7 +3554,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 560328741 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1783516798 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,

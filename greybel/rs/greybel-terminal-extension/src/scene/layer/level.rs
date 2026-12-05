@@ -28,6 +28,7 @@ impl SceneLayer {
                 angle,
                 pitch,
                 field_of_view,
+                shift,
             } => {
                 for value in [x, y, z] {
                     Self::check_position(*value)?;
@@ -45,13 +46,17 @@ impl SceneLayer {
                     return Err(CommandError::FieldOfView(*field_of_view));
                 }
 
-                self.find_scene()?.level.camera = LevelCamera {
+                let scene = self.find_scene()?;
+
+                Self::check_shift(*shift, scene.area.height)?;
+                scene.level.camera = LevelCamera {
                     x: *x,
                     y: *y,
                     z: *z,
                     angle: *angle,
                     pitch: *pitch,
                     field_of_view: *field_of_view,
+                    shift: *shift,
                 };
 
                 Ok(())

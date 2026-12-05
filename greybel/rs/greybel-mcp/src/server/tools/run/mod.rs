@@ -222,6 +222,13 @@ pub struct TestRunRequest {
     /// always write them.
     #[serde(default)]
     pub assets: bool,
+    /// Terminal window width in pixels of every case unless a case sets its own: default 1000, from 100 to 4000. It
+    /// sets the size `greybel:terminal` reports, where screenshots and image comparisons wrap lines, and in-game
+    /// the size Grey Hack lays out the program's terminal at; `game_setup_status`'s `terminalAreaText` gives a
+    /// player's window sizes.
+    pub window_width: Option<u16>,
+    /// Terminal window height in pixels of every case unless a case sets its own: default 600, from 100 to 4000.
+    pub window_height: Option<u16>,
 }
 
 /// One of the `programs` of `run`.
@@ -309,7 +316,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs a GreyScript `code`, `path`, or `project` program in the simulated world, or in Grey Hack with `in_game`. `code` may combine with `project` to use an entry's folder, imports, settings, assets and packs. Returns the exit status, world details and terminal text. Supports preset input and keys, concurrent `programs`, breakpoints and watch expressions, reports (`report`: `summary`, `styles`, `geometry` or `lines`), screenshots, saved text and images, frame images, performance profiles and terminal-extension command logs. Game execution never switches to simulation."
+        description = "Runs a GreyScript `code`, `path`, or `project` program in the simulated world, or in Grey Hack with `in_game`. `code` may combine with `project` to use an entry's folder, imports, settings, assets and packs. Returns the exit status, world details and terminal text. Supports preset input and keys, concurrent `programs`, breakpoints and watch expressions, reports (`report`: `summary`, `styles`, `geometry` or `lines`), screenshots, saved text and images, frame images, performance profiles and terminal-extension command logs. A `build.pack` module that differs from what its files generate is noted once per module until that changes. Game execution never switches to simulation."
     )]
     async fn run(
         &self,
@@ -377,8 +384,8 @@ impl Server {
         let inspection = params.inspection.into_inspection();
         let (width, height) = inspection.pixel_size();
         let program = program.with_terminal_size(width, height);
-        let program = if inspection.screenshot || params.performance || frame_config.is_some() {
-            program.with_game_capture(width, height, params.performance || frame_config.is_some())
+        let program = if params.performance || frame_config.is_some() {
+            program.with_game_capture(width, height, true)
         } else {
             program
         };
@@ -613,7 +620,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all), and a case's own `features` overrides it; without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback."
+        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all), and a case's own `features` overrides it; without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `window_width` and `window_height` set the terminal window of every case, as for `run`, and a case's own values override them."
     )]
     async fn run_tests(
         &self,
@@ -679,17 +686,10 @@ impl Server {
                 case.keys_from.clone(),
             )?);
 
-            let inspection = case.create_inspection();
-            let program = match &inspection {
-                Some(inspection) => {
-                    let (width, height) = inspection.pixel_size();
-
-                    program
-                        .with_terminal_size(width, height)
-                        .with_game_capture(width, height, false)
-                }
-                None => program,
-            };
+            let window = case.select_window_size(params.window_width, params.window_height);
+            let inspection = case.create_inspection(window);
+            let (width, height) = (u32::from(window.0), u32::from(window.1));
+            let program = program.with_terminal_size(width, height);
 
             if world.is_empty() {
                 world = program.format_world(&self.runtime);

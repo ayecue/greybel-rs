@@ -22,12 +22,13 @@ impl ExtensionUse {
 
         #[expect(
             clippy::cast_precision_loss,
-            reason = "Byte counts up to 16 MiB are exact in f64"
+            reason = "Byte counts up to 64 MiB are exact in f64"
         )]
         let mut text = format!(
-            "\nImages and scene: {:.1} MB of {:.1} MB at the end (an image uses 7 bytes per pixel for its palette \
-             indices, shades and texture, plus 8 per pixel of a translucent color; the scene 4 per pixel and a tile map 2 \
-             per tile; Grey Hack's message hook has the same limit).",
+            "\nImages and scene: {:.1} MB of {:.1} MB at the end (an image uses 5 bytes per pixel for its palette \
+             indices and texture, 1 more once it has an index of 256 or more and 1 more once a shaded drawing drew \
+             into it, plus 8 per pixel of a translucent color; the scene 4 per pixel and a tile map 2 per tile; Grey \
+             Hack's message hook has the same limit).",
             self.memory_bytes as f64 / Self::BYTES_PER_MEGABYTE,
             SceneLayer::MEMORY_LIMIT as f64 / Self::BYTES_PER_MEGABYTE
         );

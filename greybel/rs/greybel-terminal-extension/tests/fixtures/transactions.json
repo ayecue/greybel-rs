@@ -269,14 +269,14 @@
             }
           }
         ],
-        "repeat": 2100
+        "repeat": 8200
       },
       {
         "commands": [
           {
             "Commit": {
               "transaction": 3,
-              "commandCount": 2100
+              "commandCount": 8200
             }
           },
           {
@@ -294,7 +294,7 @@
       {
         "transaction": 3,
         "status": "OverLimit",
-        "arrivalCount": 2100,
+        "arrivalCount": 8200,
         "failures": []
       }
     ],

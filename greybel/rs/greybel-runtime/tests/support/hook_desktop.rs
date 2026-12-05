@@ -2,7 +2,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use duplex_test_support::local::run_local;
+use greybel_bundler::{AssetBundle, AssetFile};
 use greybel_deploy::{DeployFile, DeployPlan, DeploySession};
+use greybel_documents::Uri;
 use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::{Game, RUN_TIME};
 use greyhack_message_hook_client::protocol::greyhack::ContextDisposalRpc;
@@ -27,8 +29,11 @@ pub const BASE_THEME: &str = "DefaultTheme";
 pub const TITLE_PIXEL: (u32, i32) = (60, 2);
 pub const VIEWPORT_PIXEL: (u32, i32) = (60, -8);
 
-/// A successful deploy closes its installer after 8 seconds.
-pub const CLOSE_TIME: Duration = Duration::from_secs(10);
+/// A successful deploy closes its installer at its end, and the close animation lasts half a second.
+pub const CLOSE_TIME: Duration = Duration::from_secs(3);
+/// Milliseconds into the open and close animations, which last 25 frames at 60 per second; short, since a game
+/// copy among others in parallel draws few frames a second.
+pub const ANIMATION_DELAY: u32 = 50;
 
 pub const REQUEST_TIME: Duration = Duration::from_secs(90);
 
@@ -59,6 +64,13 @@ pub async fn wait_for_hook(
     }
 }
 
+pub async fn wait_for_window_end(client: &TestClient, id: &str) -> HookStateReply {
+    wait_for_hook(client, |state| {
+        state.windows.iter().all(|window| window.id != id)
+    })
+    .await
+}
+
 pub fn find_window<'a>(state: &'a HookStateReply, id: &str) -> &'a HookWindowState {
     state
         .windows
@@ -76,6 +88,23 @@ pub fn create_plan(folder: &str) -> DeployPlan {
                 is_temporary: false,
             })
             .collect(),
+        ..DeployPlan::default()
+    }
+}
+
+pub fn create_asset_plan(folder: &str) -> DeployPlan {
+    DeployPlan {
+        assets: Some(AssetBundle {
+            ingame_folder: folder.to_owned(),
+            files: ["maps/e1m1.txt", "maps/e1m2.txt", "sounds/door.txt"]
+                .iter()
+                .map(|path| AssetFile {
+                    source: Uri::parse(&format!("file:///project/{path}")).expect("a file URI"),
+                    path: (*path).to_owned(),
+                    content: format!("content of {path}"),
+                })
+                .collect(),
+        }),
         ..DeployPlan::default()
     }
 }

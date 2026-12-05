@@ -40,6 +40,7 @@ namespace GreyHackMessageHook
                 Width - window.GetContentInset()
             );
             terminal.AddView(projection);
+            window.SetEnd(projection.Dispose);
             button = new HookButton(window.GetButtonRow(), "Stop", Stop);
             window.SetPosition(new Vector2(0f, -40f));
             window.SetTick(Tick);
@@ -63,8 +64,11 @@ namespace GreyHackMessageHook
 
         public void Close()
         {
+            if (!window.IsOpen())
+            {
+                return;
+            }
             terminal.RemoveView(projection);
-            projection.Dispose();
             window.Close();
         }
 

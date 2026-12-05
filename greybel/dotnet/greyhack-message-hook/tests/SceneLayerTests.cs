@@ -135,8 +135,14 @@ public class SceneLayerTests
             Assert.Equal(fixture.Value<string>("dock"), frame.Dock.ToString());
             Assert.Equal(fixture["region"]!.Value<float>("height"), regionHeight);
             Assert.Equal(fixture["region"]!.Value<float>("y"), isTop ? 0f : height - regionHeight);
-            Assert.Equal(fixture["text_area"]!.Value<float>("y"), isTop ? regionHeight : 0f);
-            Assert.Equal(fixture["text_area"]!.Value<float>("height"), height - regionHeight);
+            Assert.Equal(
+                fixture["text_area"]!.Value<float>("y"),
+                isTop ? frame.GetTextInsetPixels(height) : 0f
+            );
+            Assert.Equal(
+                fixture["text_area"]!.Value<float>("height"),
+                frame.GetTextHeightPixels(height)
+            );
         }
     }
 
@@ -211,7 +217,7 @@ public class SceneLayerTests
         Assert.False(layer.Apply(new Command.Dock(DockSide.Top)));
         Assert.False(layer.Apply(new Command.Show()));
         Assert.Same(frame, layer.GetRegionFrame().Scene);
-        layer.Apply(new Command.LevelCamera(1, 0, 0, 0, 0, 90));
+        layer.Apply(new Command.LevelCamera(1, 0, 0, 0, 0, 90, 0));
         Assert.True(layer.Apply(new Command.Show()));
         Assert.NotSame(frame, layer.GetRegionFrame().Scene);
     }
@@ -264,24 +270,125 @@ public class SceneLayerTests
     [Fact]
     public void ShouldRefuseImagesScenesAndTilesPastTheMemoryLimit()
     {
-        SceneLayer layer = SceneFixture.Apply(
-            new Command.Palette(new uint[] { 0xff0000ff }),
-            new Command.Image(0, 1024, 1024, false, NoPivot, new ushort[1024 * 1024]),
-            new Command.Image(1, 1024, 1024, false, NoPivot, new ushort[1024 * 1024]),
-            new Command.Image(2, 1024, 292, false, NoPivot, new ushort[1024 * 292]),
-            new Command.Image(3, 585, 1, false, NoPivot, new ushort[585])
-        );
+        // 13,421,771 pixels of 5 bytes and 3 of 6, one byte below the limit.
+        var commands = new List<Command> { CreateWidePalette() };
+        for (uint id = 0; id < 12; id++)
+        {
+            commands.Add(CreateImage(id, 1024, 1024, 0));
+        }
+        commands.Add(CreateImage(12, 1024, 819, 0));
+        commands.Add(CreateImage(13, 201, 1, 0));
+        commands.Add(CreateImage(14, 3, 1, 256));
+        SceneLayer layer = SceneFixture.Apply(commands.ToArray());
 
         TerminalCommandException image = Assert.Throws<TerminalCommandException>(() =>
-            layer.Apply(new Command.Image(4, 2, 1, false, NoPivot, new ushort[2]))
+            layer.Apply(CreateImage(15, 1, 1, 0))
         );
         TerminalCommandException scene = Assert.Throws<TerminalCommandException>(() =>
             layer.Apply(new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 1, 1), 1, 0))
         );
 
         Assert.Equal(SceneLayer.MemoryLimit - 1, layer.GetMemory());
-        Assert.Equal("images and the scene would use more than 16777216 bytes", image.Message);
+        Assert.Equal("images and the scene would use more than 67108864 bytes", image.Message);
         Assert.Equal(image.Message, scene.Message);
+    }
+
+    [Fact]
+    public void ShouldCountOneBytePerIndexBelow256AndNoShadesUntilAShadedDrawing()
+    {
+        SceneLayer layer = SceneFixture.Apply(
+            CreateWidePalette(),
+            CreateImage(1, 10, 10, 255),
+            CreateImage(2, 10, 10, 0),
+            CreateBlit(2, 1, byte.MaxValue)
+        );
+
+        Assert.Equal(2 * 100 * 5, layer.GetMemory());
+    }
+
+    [Fact]
+    public void ShouldWidenTheIndicesAtTheFirstIndexOf256OrMore()
+    {
+        SceneLayer layer = SceneFixture.Apply(
+            CreateWidePalette(),
+            CreateImage(1, 10, 10, 0),
+            new Command.Fill(1, new Area(0, 0, 1, 1), 255)
+        );
+        Assert.Equal(100 * 5, layer.GetMemory());
+
+        layer.Apply(new Command.Fill(1, new Area(9, 9, 1, 1), 256));
+        Assert.Equal(100 * 6, layer.GetMemory());
+
+        layer.Apply(CreateImage(2, 10, 10, 0));
+        layer.Apply(CreateBlit(2, 1, byte.MaxValue));
+        Assert.Equal(2 * 100 * 6, layer.GetMemory());
+
+        layer.Apply(CreateImage(1, 10, 10, 0));
+        Assert.Equal(100 * 5 + 100 * 6, layer.GetMemory());
+    }
+
+    [Fact]
+    public void ShouldCountAShadePerPixelFromTheFirstShadedDrawing()
+    {
+        SceneLayer layer = SceneFixture.Apply(
+            CreateWidePalette(),
+            CreateImage(1, 10, 10, 1),
+            CreateImage(2, 10, 10, 1),
+            CreateImage(3, 10, 10, 1),
+            CreateBlit(2, 1, 128)
+        );
+        Assert.Equal(3 * 100 * 5 + 100, layer.GetMemory());
+
+        layer.Apply(CreateBlit(3, 2, byte.MaxValue));
+        Assert.Equal(3 * 100 * 5 + 2 * 100, layer.GetMemory());
+    }
+
+    [Fact]
+    public void ShouldRefuseAWideningOrShadingPastTheMemoryLimit()
+    {
+        // 13,422,060 pixels of 5 bytes and 698,372 of 6, two bytes below the limit.
+        var commands = new List<Command> { CreateWidePalette() };
+        for (uint id = 0; id < 12; id++)
+        {
+            commands.Add(CreateImage(id, 1024, 1024, 0));
+        }
+        commands.Add(CreateImage(12, 1024, 682, 256));
+        commands.Add(CreateImage(13, 2, 1, 0));
+        commands.Add(CreateImage(14, 812, 1, 0));
+        commands.Add(CreateImage(15, 4, 1, 256));
+        SceneLayer layer = SceneFixture.Apply(commands.ToArray());
+        Assert.Equal(SceneLayer.MemoryLimit - 2, layer.GetMemory());
+
+        layer.Apply(CreateBlit(13, 0, 128));
+        Assert.Equal(SceneLayer.MemoryLimit, layer.GetMemory());
+
+        Assert.Throws<TerminalCommandException>(() =>
+            layer.Apply(CreateBlit(13, 12, byte.MaxValue))
+        );
+        Assert.Throws<TerminalCommandException>(() => layer.Apply(CreateBlit(0, 0, 128)));
+        Assert.Equal(SceneLayer.MemoryLimit, layer.GetMemory());
+    }
+
+    private static Command CreateWidePalette()
+    {
+        uint[] colors = new uint[300];
+        Array.Fill(colors, 0xff0000ffu);
+        return new Command.Palette(colors);
+    }
+
+    /// <summary>An image of <paramref name="width"/> × <paramref name="height"/> pixels of palette index <paramref name="index"/>.</summary>
+    private static Command CreateImage(uint image, uint width, uint height, ushort index)
+    {
+        ushort[] pixels = new ushort[width * height];
+        Array.Fill(pixels, index);
+        return new Command.Image(image, width, height, false, NoPivot, pixels);
+    }
+
+    /// <summary>Draws the top left pixel of <paramref name="source"/> into the top left pixel of <paramref name="image"/>.</summary>
+    private static Command CreateBlit(uint image, uint source, byte shade)
+    {
+        var pixel = new Area(0, 0, 1, 1);
+        return new Command.Blit(image, source, pixel, pixel, shade);
     }
 
     [Fact]

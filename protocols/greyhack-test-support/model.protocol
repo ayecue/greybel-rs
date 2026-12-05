@@ -466,34 +466,39 @@ protocol TestSupport = "greyhack_test_support" {
         message QueryHookRpc {
             request: u32,
         }
-        /// Opens the menu of Greybel's tray icon as a click on the icon does; replies `Reply.HookState`.
-        message OpenHookMenuRpc {
+        /// Opens the panel of Greybel's tray icon as a click on the icon does; replies `Reply.HookState`.
+        message OpenHookPanelRpc {
             request: u32,
         }
-        /// Presses the entry of the open tray menu whose label starts with `label`; replies `Reply.HookState`.
-        message PressHookMenuEntryRpc {
+        /// Presses the job of the open tray panel whose line starts with `label`; replies `Reply.HookState`.
+        message PressHookPanelEntryRpc {
             request: u32,
             label: string,
         }
-        /// Presses the button labelled `label` of the Greybel window `window`, such as `about`,
-        /// `installer:<session id>` or `run:<context id>`; `Close` is also the title bar's close button. Replies
-        /// `Reply.HookState`.
+        /// Presses the button labelled `label` of the Greybel window `window`, such as `installer:<session id>` or
+        /// `run:<context id>`; `Close` is also the title bar's close button. Replies `Reply.HookState`.
         message PressHookButtonRpc {
             request: u32,
             window: string,
             label: string,
         }
-        /// Renders the game's UI and replies `Reply.WindowImage` with the screen when `area` is empty, the tray icon
-        /// and its open menu for `tray`, or else the Greybel window of that id.
+        /// Renders the game's UI `delay` milliseconds after `area` shows and replies `Reply.WindowImage` with the
+        /// screen when `area` is empty, the tray icon and its open panel for `tray`, or else the Greybel window of that
+        /// id, a closing one included.
         message CaptureDesktopRpc {
             request: u32,
             area: string,
+            delay: u32,
         }
         /// Applies the game's built-in color scheme `name` (a theme of the Appearance settings, such as `Workbench`) to
         /// the desktop and every window as the settings' Apply does, without saving it; replies `Reply.Application`.
         message ApplyThemeRpc {
             request: u32,
             name: string,
+        }
+        /// Replies `Reply.Memory` with the game's memory after a full garbage collection.
+        message QueryMemoryRpc {
+            request: u32,
         }
     }
 
@@ -544,19 +549,34 @@ union Reply {
     PlayerTerminal(PlayerTerminalReply),
     WindowImage(WindowImageReply),
     HookState(HookStateReply),
+    Memory(MemoryReply),
 }
 
 struct PlayerTerminalReply {
     pid: i32,
 }
 
-/// Greybel's tray icon, its menu and its windows as the player sees them.
+/// The game's memory in bytes; Unity reports 0 for a figure its player build doesn't track.
+struct MemoryReply {
+    /// Unity's native allocations, textures and render textures included.
+    allocated: u64,
+    /// What Unity reserved from the system for its allocations.
+    reserved: u64,
+    /// The managed heap's live objects.
+    managed: u64,
+    /// The game process's resident memory.
+    resident: u64,
+}
+
+/// Greybel's tray icon, its panel and its windows as the player sees them.
 struct HookStateReply {
     has_tray: bool,
     /// The count on the tray icon's badge; empty while the badge is hidden.
     badge: string,
-    /// The entries of the open tray menu; empty while it is closed.
-    menu: list<string>,
+    /// The lines of the open tray panel above its jobs; empty while it is closed.
+    panel: list<string>,
+    /// The jobs of the open tray panel, a line each.
+    jobs: list<string>,
     windows: list<HookWindowState>,
     /// The titles of the game's taskbar buttons.
     taskbar: list<string>,
@@ -569,6 +589,11 @@ struct HookWindowState {
     lines: list<string>,
     buttons: list<string>,
     is_collapsed: bool,
+    /// The window's scale and opacity, which its opening and closing animate from and to 0.
+    scale: f32,
+    alpha: f32,
+    /// The window closes: its animation runs and its buttons no longer respond.
+    is_closing: bool,
 }
 
 /// A window as the game's UI renders it, cropped to the window, one image pixel per UI pixel.

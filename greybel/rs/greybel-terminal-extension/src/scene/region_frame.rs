@@ -8,7 +8,7 @@ pub struct RegionFrame {
     pub scene: Option<Arc<SceneFrame>>,
 }
 
-/// In UI pixels.
+/// In UI pixels; the region's bar lies between the region and the text area.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasRegion {
     pub y: f32,
@@ -25,8 +25,11 @@ impl Default for RegionFrame {
 }
 
 impl RegionFrame {
-    /// UI pixels the text area has at least, one printed line.
-    pub const MIN_TEXT_HEIGHT: f32 = 24.0;
+    /// UI pixels of the bar that collapses the region, between the region and the text area.
+    pub const BAR_HEIGHT: f32 = 16.0;
+    /// UI pixels the text area has at least: a printed line (24) and the 10 of padding the terminal places below its
+    /// newest line, so that line shows complete.
+    pub const MIN_TEXT_HEIGHT: f32 = 34.0;
 
     #[must_use]
     pub const fn new() -> Self {
@@ -57,18 +60,22 @@ impl RegionFrame {
     )]
     #[must_use]
     pub fn region_for(&self, width: f32, height: f32) -> CanvasRegion {
-        let limit = (height - Self::MIN_TEXT_HEIGHT).max(0.0);
-        let region_height = self
-            .scene
-            .as_ref()
-            .map_or(0.0, |scene| {
-                scene.area.y as f32 + scene.area.height as f32 * scene.scale
-            })
-            .clamp(0.0, limit);
-        let text_height = height - region_height;
+        let Some(scene) = &self.scene else {
+            return CanvasRegion {
+                y: 0.0,
+                width,
+                height: 0.0,
+                text_y: 0.0,
+                text_height: height,
+            };
+        };
+        let limit = (height - Self::MIN_TEXT_HEIGHT - Self::BAR_HEIGHT).max(0.0);
+        let region_height =
+            (scene.area.y as f32 + scene.area.height as f32 * scene.scale).clamp(0.0, limit);
+        let text_height = (height - region_height - Self::BAR_HEIGHT).max(0.0);
         let (y, text_y) = match self.dock {
-            DockSide::Top => (0.0, region_height),
-            DockSide::Bottom => (text_height, 0.0),
+            DockSide::Top => (0.0, region_height + Self::BAR_HEIGHT),
+            DockSide::Bottom => (height - region_height, 0.0),
         };
 
         CanvasRegion {

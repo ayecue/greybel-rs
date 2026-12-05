@@ -9,6 +9,8 @@ use crate::support::{Harness, MAIN};
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
 const REGION_HEIGHT: u32 = 128;
+/// `RegionFrame::BAR_HEIGHT`: the region's bar lies between the region and the text.
+const BAR_HEIGHT: u32 = 16;
 
 #[test]
 fn should_execute_terminal_extension_commands_in_the_game() {
@@ -85,8 +87,8 @@ term.scroll_lock(0)
 
         assert_eq!(rows.len(), 3, "third is removed; rows: {rows:?}");
         assert!(
-            rows.iter().all(|row| row.top >= REGION_HEIGHT),
-            "text starts below the canvas region; rows: {rows:?}"
+            rows.iter().all(|row| row.top >= REGION_HEIGHT + BAR_HEIGHT),
+            "text starts below the canvas region and its bar; rows: {rows:?}"
         );
         assert!(rows[2].color[0] > 200, "replacement is magenta: {rows:?}");
         assert!(rows[2].color[2] > 200, "replacement is magenta: {rows:?}");
@@ -95,8 +97,11 @@ term.scroll_lock(0)
         let output_text = harness.terminal.print_log.borrow().join("\n");
 
         assert!(
-            output_text.contains(&format!("text {WIDTH}x{}", HEIGHT - REGION_HEIGHT)),
-            "text_size is the window minus the region: {output_text}"
+            output_text.contains(&format!(
+                "text {WIDTH}x{}",
+                HEIGHT - REGION_HEIGHT - BAR_HEIGHT
+            )),
+            "text_size is the window minus the region and its bar: {output_text}"
         );
 
         let frames = harness.game_frames.borrow();

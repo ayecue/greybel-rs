@@ -512,20 +512,23 @@ impl Inference<'_> {
         Some((KindSet::MAP, self.object_type(map)))
     }
 
+    /// `x.hasIndex("k")` or `hasIndex(x, "k")`: the path `x.k`.
     fn has_index_test(&mut self, call: &Call) -> Option<AccessPath> {
         let ast = self.ast();
-        let NodeKind::Member(member) = ast.kind(call.base) else {
-            return None;
+        let (subject, argument) = match (ast.kind(call.base), ast.list(call.arguments)) {
+            (NodeKind::Member(member), &[argument])
+                if ast.text(member.identifier) == Some(HAS_INDEX) =>
+            {
+                (member.base, argument)
+            }
+            (NodeKind::Identifier(_), &[subject, argument])
+                if self.identifier_name(call.base) == Some(HAS_INDEX) =>
+            {
+                (subject, argument)
+            }
+            _ => return None,
         };
-        let [argument] = ast.list(call.arguments) else {
-            return None;
-        };
-
-        if ast.text(member.identifier) != Some(HAS_INDEX) {
-            return None;
-        }
-
-        let NodeKind::Literal(literal) = ast.kind(*argument) else {
+        let NodeKind::Literal(literal) = ast.kind(argument) else {
             return None;
         };
         let LiteralValue::String(text) = &literal.value else {
@@ -533,7 +536,7 @@ impl Inference<'_> {
         };
         let name = self.model.insert_name(&ast.read(*text));
 
-        Some(self.access_path(member.base)?.with_member(name))
+        Some(self.access_path(subject)?.with_member(name))
     }
 
     fn read_type(&self, node: NodeId) -> TypeId {

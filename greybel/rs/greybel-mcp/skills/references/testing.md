@@ -8,6 +8,7 @@
 - `contains` / `excludes`: texts that must or must not appear,
 - `numbers`: numbers that must be in a range, each the number after a text, `{"after": "walked ", "min": 32, "max": 200}`; the last occurrence of the text counts, so a program can print a measured value, such as a distance or a frame time, and the case checks it without an exact `contains`,
 - `screenshot_path`, and `compare_image` with `compare_path`: save the terminal at exit as a PNG (drawn by Grey Hack in an in-game run) and compare it with a picture, so one call captures several views, one per case's `params`; paths in a cases file are relative to it,
+- `window_width` / `window_height`: the terminal window in pixels, default 1000 × 600 as for `run`, which sets where screenshots and comparisons wrap lines, the size `greybel:terminal` reports and, in-game, the size Grey Hack lays the program's terminal out at; the top-level values apply to every case and a case's own values override them, so a rich-text layout can be tested at the player's maximised window,
 - `expected_exit`: `completion` (default), `crash` (a runtime error) or `any` (either completion or a runtime crash, but not a timeout or launch failure). `exit` counts as completion, also with a message.
 
 ```json

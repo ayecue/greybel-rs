@@ -59,6 +59,8 @@ pub struct LevelCamera {
     pub angle: f64,
     pub pitch: f64,
     pub field_of_view: f64,
+    /// Scene pixels the picture moves down, an off-centre projection that doesn't turn the camera.
+    pub shift: f64,
 }
 
 impl LevelSettings {
@@ -70,6 +72,7 @@ impl LevelSettings {
             angle: 0.0,
             pitch: 0.0,
             field_of_view: 90.0,
+            shift: 0.0,
         },
         fade_distance: 0.0,
         fade_level: 0,

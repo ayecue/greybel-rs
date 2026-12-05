@@ -1,5 +1,6 @@
-use greybel_type_analyzer::{Analyzer, Dialect};
+use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
+use crate::support::diagnostics::{messages_of_kind, to_owned_messages};
 use crate::support::narrowing::{ITEM, NULLABLE, SHELL, THREE, branches, function_locals};
 use crate::support::{
     PATH, greyscript_globals, locals, miniscript_globals, parse_markers, uri, with_document,
@@ -396,5 +397,71 @@ fn should_narrow_an_untyped_parameter_by_typeof_in_each_branch() {
     assert_eq!(
         types,
         ["file or null or string", "file or null or string", "file"]
+    );
+}
+
+#[test]
+fn should_find_a_map_key_inside_a_has_index_guard() {
+    let source = "info = {\"name\": \"a\"}
+        mo = {}
+        if info.hasIndex(\"scale\") then mo.scale = info.scale
+        if info.hasIndex(\"scale\") then mo.scale = info[\"scale\"]
+        if hasIndex(info, \"scale\") then mo.scale = info.scale";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(messages, to_owned_messages(&[]));
+}
+
+#[test]
+fn should_find_map_keys_of_has_index_guards_joined_by_and() {
+    let source = "info = {\"name\": \"a\"}
+        mo = {}
+        if info.hasIndex(\"scale\") and info.hasIndex(\"size\") then mo.size = info.size + info.scale
+        if rnd and info.hasIndex(\"scale\") then mo.scale = info.scale
+        if info.hasIndex(\"scale\") or rnd then mo.scale = info.scale";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[(5, "Cannot find \"scale\" in this map.")])
+    );
+}
+
+#[test]
+fn should_report_a_map_key_after_a_has_index_guard() {
+    let source = "info = {\"name\": \"a\"}
+        mo = {}
+        if info.hasIndex(\"scale\") then mo.scale = info.scale
+        mo.scale = info.scale";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[(4, "Cannot find \"scale\" in this map.")])
+    );
+}
+
+#[test]
+fn should_report_a_map_key_in_the_else_branch_of_a_has_index_guard() {
+    let source = "info = {\"name\": \"a\"}
+        mo = {}
+        if info.hasIndex(\"scale\") then
+          mo.scale = 1
+        else
+          mo.scale = info.scale
+        end if";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[(6, "Cannot find \"scale\" in this map.")])
     );
 }

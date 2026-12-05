@@ -1,17 +1,21 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use super::pixel_indices::PixelIndices;
 use super::shaded_palette::ShadedPalette;
 use crate::{Area, Column, Line, Point, Rgba, Span};
 
+/// Palette indices, a byte each until a command writes an index of 256 or more, and shades only after a shaded
+/// drawing; the overlay stores the blended color of each pixel a translucent color was drawn over.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneImage {
     width: u32,
     height: u32,
     /// The pixel, from its top left, that the sprites and billboards following the image place at their position.
     pivot: Option<Point>,
-    indices: Vec<u16>,
-    shades: Vec<u8>,
+    indices: PixelIndices,
+    /// Each pixel's shade; `None` while every pixel is unshaded.
+    shades: Option<Vec<u8>>,
     overlay: BTreeMap<usize, Rgba>,
     colors: Option<Arc<[Rgba]>>,
 }
@@ -23,17 +27,18 @@ enum Texel {
 }
 
 impl SceneImage {
-    const NO_INDEX: u16 = u16::MAX;
+    /// Bytes per pixel of the texture the image is drawn into.
+    pub const COLOR_MEMORY: usize = size_of::<Rgba>();
     pub const OVERLAY_MEMORY: usize = size_of::<u32>() + size_of::<Rgba>();
-    pub const PIXEL_MEMORY: usize = size_of::<u16>() + size_of::<u8>() + size_of::<Rgba>();
+    pub const SHADE_MEMORY: usize = size_of::<u8>();
 
     pub(crate) fn new(width: u32, height: u32, pivot: Option<Point>, pixels: &[u16]) -> Self {
         Self {
             width,
             height,
             pivot,
-            indices: pixels.to_vec(),
-            shades: vec![u8::MAX; pixels.len()],
+            indices: PixelIndices::new(pixels),
+            shades: None,
             overlay: BTreeMap::new(),
             colors: None,
         }
@@ -58,14 +63,66 @@ impl SceneImage {
         self.pivot = Some(pivot);
     }
 
+    /// Whether the image stores 2 bytes per index.
+    #[must_use]
+    pub const fn is_wide(&self) -> bool {
+        self.indices.is_wide()
+    }
+
+    #[must_use]
+    pub const fn has_shades(&self) -> bool {
+        self.shades.is_some()
+    }
+
     #[must_use]
     pub fn memory(&self) -> usize {
-        Self::compute_size_memory(self.width, self.height)
+        self.pixel_count()
+            * (PixelIndices::index_memory(self.is_wide())
+                + Self::COLOR_MEMORY
+                + if self.has_shades() {
+                    Self::SHADE_MEMORY
+                } else {
+                    0
+                })
             + self.overlay.len() * Self::OVERLAY_MEMORY
     }
 
-    pub(crate) fn compute_size_memory(width: u32, height: u32) -> usize {
-        width as usize * height as usize * Self::PIXEL_MEMORY
+    /// The memory of a new image of `pixels`, which may not match its size.
+    pub(crate) fn compute_upload_memory(width: u32, height: u32, pixels: &[u16]) -> usize {
+        width as usize
+            * height as usize
+            * (PixelIndices::index_memory(PixelIndices::needs_wide(pixels)) + Self::COLOR_MEMORY)
+    }
+
+    /// The bytes [`Self::prepare`] adds for these needs.
+    pub(crate) fn compute_growth(&self, is_wide: bool, is_shaded: bool) -> usize {
+        let index_growth = if is_wide && !self.is_wide() {
+            PixelIndices::index_memory(true) - PixelIndices::index_memory(false)
+        } else {
+            0
+        };
+        let shade_growth = if is_shaded && !self.has_shades() {
+            Self::SHADE_MEMORY
+        } else {
+            0
+        };
+
+        self.pixel_count() * (index_growth + shade_growth)
+    }
+
+    /// Widens the indices for an index of 256 or more and adds unshaded shades for a shaded drawing.
+    pub(crate) fn prepare(&mut self, is_wide: bool, is_shaded: bool) {
+        if is_wide {
+            self.indices.widen();
+        }
+
+        if is_shaded && self.shades.is_none() {
+            self.shades = Some(vec![u8::MAX; self.pixel_count()]);
+        }
+    }
+
+    fn pixel_count(&self) -> usize {
+        self.width as usize * self.height as usize
     }
 
     /// The pixels' colors, row by row, with `palette`; cached until the image or, through
@@ -77,9 +134,12 @@ impl SceneImage {
 
         let mut row_shade = u8::MAX;
         let mut row = palette.colors();
-        let mut colors: Vec<Rgba> = Vec::with_capacity(self.indices.len());
+        let mut colors: Vec<Rgba> = Vec::with_capacity(self.pixel_count());
+        let shades = self.shades.as_deref();
 
-        for (&index, &shade) in self.indices.iter().zip(&self.shades) {
+        self.indices.for_each(|pixel, index| {
+            let shade = shades.map_or(u8::MAX, |shades| shades[pixel]);
+
             if shade != row_shade {
                 row = palette.row(shade);
                 row_shade = shade;
@@ -90,7 +150,7 @@ impl SceneImage {
                     .copied()
                     .unwrap_or(Rgba::TRANSPARENT),
             );
-        }
+        });
 
         for (&pixel, &color) in &self.overlay {
             colors[pixel] = color;
@@ -108,8 +168,12 @@ impl SceneImage {
     }
 
     pub(crate) fn replace_pixels(&mut self, pixels: &[u16]) {
-        self.indices.copy_from_slice(pixels);
-        self.shades.fill(u8::MAX);
+        self.indices.replace(pixels);
+
+        if let Some(shades) = &mut self.shades {
+            shades.fill(u8::MAX);
+        }
+
         self.overlay.clear();
         self.colors = None;
     }
@@ -263,16 +327,21 @@ impl SceneImage {
 
     fn read(&self, x: i32, y: i32) -> Option<Texel> {
         let pixel = self.index(x, y)?;
-        let index = self.indices[pixel];
 
-        if index == Self::NO_INDEX {
-            return self.overlay.get(&pixel).copied().map(Texel::Color);
+        if !self.overlay.is_empty()
+            && let Some(&color) = self.overlay.get(&pixel)
+        {
+            return Some(Texel::Color(color));
         }
 
         Some(Texel::Index {
-            index,
-            shade: self.shades[pixel],
+            index: self.indices.get(pixel),
+            shade: self.find_shade(pixel),
         })
+    }
+
+    fn find_shade(&self, pixel: usize) -> u8 {
+        self.shades.as_ref().map_or(u8::MAX, |shades| shades[pixel])
     }
 
     fn index(&self, x: i32, y: i32) -> Option<usize> {
@@ -288,9 +357,15 @@ impl SceneImage {
         }
     }
 
+    /// Without shades `shade` is 255: a shaded drawing adds them first.
     fn set(&mut self, pixel: usize, color: u16, shade: u8) {
-        self.indices[pixel] = color;
-        self.shades[pixel] = shade;
+        self.indices.set(pixel, color);
+
+        if let Some(shades) = &mut self.shades {
+            shades[pixel] = shade;
+        } else {
+            debug_assert_eq!(shade, u8::MAX, "an unshaded image takes unshaded pixels");
+        }
 
         if !self.overlay.is_empty() {
             self.overlay.remove(&pixel);
@@ -305,8 +380,8 @@ impl SceneImage {
         }
 
         palette
-            .row(self.shades[pixel])
-            .get(usize::from(self.indices[pixel]))
+            .row(self.find_shade(pixel))
+            .get(usize::from(self.indices.get(pixel)))
             .copied()
             .unwrap_or(Rgba::TRANSPARENT)
     }
@@ -343,7 +418,6 @@ impl SceneImage {
                     pixel,
                     palette.row(shade)[usize::from(index)].blend_over(below),
                 );
-                self.indices[pixel] = Self::NO_INDEX;
             }
             Texel::Color(color) => {
                 if color.a == 0 {
@@ -358,7 +432,6 @@ impl SceneImage {
                 };
 
                 self.overlay.insert(pixel, color);
-                self.indices[pixel] = Self::NO_INDEX;
             }
         }
     }

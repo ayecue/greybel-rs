@@ -1,4 +1,6 @@
 pub mod code;
+#[cfg(feature = "game-tests")]
+pub mod game;
 pub mod project;
 pub mod run;
 pub mod session;

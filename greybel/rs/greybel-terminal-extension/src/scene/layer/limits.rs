@@ -3,7 +3,7 @@ use crate::{CommandError, ObjectContent, Placement, Point, Rgba, SceneRectangle}
 
 /// The message hook enforces the same limits.
 impl SceneLayer {
-    pub const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
+    pub const MEMORY_LIMIT: usize = 64 * 1024 * 1024;
     pub const OBJECT_LIMIT: usize = 4096;
     pub const OBJECT_SCALE_LIMIT: f64 = 64.0;
     pub const PALETTE_LIMIT: usize = 4096;
@@ -96,6 +96,16 @@ impl SceneLayer {
     pub(super) fn check_scale(value: f64) -> Result<(), CommandError> {
         if !(Self::SCALE_MINIMUM..=Self::OBJECT_SCALE_LIMIT).contains(&value.abs()) {
             return Err(CommandError::ObjectScale(value));
+        }
+
+        Ok(())
+    }
+
+    pub(super) fn check_shift(shift: f64, height: u32) -> Result<(), CommandError> {
+        let limit = f64::from(height);
+
+        if !(-limit..=limit).contains(&shift) {
+            return Err(CommandError::Shift { shift, height });
         }
 
         Ok(())

@@ -10,8 +10,7 @@ namespace GreyHackMessageHook
         private static readonly Dictionary<string, RunMonitor> Monitors =
             new Dictionary<string, RunMonitor>();
         private static TrayIcon tray;
-        private static HookMenu menu;
-        private static AboutWindow about;
+        private static TrayPanel panel;
 
         public static void ShowTray(IconBarChat chat)
         {
@@ -33,7 +32,7 @@ namespace GreyHackMessageHook
             return ContextRegistry.GetCount() + DeployRegistry.GetCount();
         }
 
-        public static List<TrayMenuEntry> GetMenuEntries()
+        public static List<TrayJob> GetJobs()
         {
             List<RunSummary> runs = ContextRegistry
                 .GetContexts()
@@ -53,39 +52,51 @@ namespace GreyHackMessageHook
                 .Select(session => new DeploySummary(
                     session.GetId(),
                     session.GetTitle(),
-                    session.DescribeProgress()
+                    session.DescribeProgress(),
+                    session.GetFraction()
                 ))
                 .ToList();
-            return TrayMenuEntryFactory.Create(runs, deploys);
+            return TrayJob.Create(runs, deploys);
         }
 
-        public static HookMenu GetMenu()
+        public static TrayPanel GetPanel()
         {
-            return menu != null && menu.IsOpen() ? menu : null;
+            return panel != null && panel.IsOpen() ? panel : null;
         }
 
-        public static void OpenMenu()
+        /// <summary>A click on the tray icon: opens its panel, or closes the open one.</summary>
+        public static void TogglePanel()
         {
             if (tray == null)
             {
                 return;
             }
-            menu?.Close();
-            var entries = new List<(string Label, Action Press)>();
-            foreach (TrayMenuEntry entry in GetMenuEntries())
+            if (GetPanel() != null)
             {
-                entries.Add((entry.Label, CreateAction(entry)));
+                panel.Close();
+                panel = null;
+                return;
             }
-            menu = new HookMenu(tray.GetRect(), entries);
+            panel = TrayPanel.Create(tray.GetRect());
+            // As NetworksUI.OnShowNetworks, so that the panel shows above the windows.
+            NetworksUI networks = NetworksUI.Singleton;
+            if (networks != null && networks.barraSupDesktop != null)
+            {
+                networks.barraSupDesktop.SetAsLastSibling();
+            }
         }
 
-        public static void OpenAbout()
+        public static void OpenJob(TrayJobKind kind, string id)
         {
-            if (about == null || !about.IsOpen())
+            switch (kind)
             {
-                about = new AboutWindow();
+                case TrayJobKind.Run:
+                    OpenRunMonitor(id);
+                    break;
+                case TrayJobKind.Deploy:
+                    DeployRegistry.Find(id)?.FocusInstaller();
+                    break;
             }
-            about.Focus();
         }
 
         public static void OpenRunMonitor(string contextId)
@@ -110,22 +121,6 @@ namespace GreyHackMessageHook
                 Monitors.Remove(id);
             }
             Monitors[contextId] = new RunMonitor(process);
-        }
-
-        private static Action CreateAction(TrayMenuEntry entry)
-        {
-            string id = entry.Id;
-            switch (entry.Kind)
-            {
-                case TrayMenuEntryKind.About:
-                    return OpenAbout;
-                case TrayMenuEntryKind.Run:
-                    return () => OpenRunMonitor(id);
-                case TrayMenuEntryKind.Deploy:
-                    return () => DeployRegistry.Find(id)?.FocusInstaller();
-                default:
-                    return null;
-            }
         }
     }
 }

@@ -16,7 +16,7 @@ const HELLO: Command = Command::Hello {
 };
 
 #[test]
-fn should_subtract_region_from_text_size() {
+fn should_subtract_the_region_and_its_bar_from_text_size() {
     let io = TerminalExtension::attach(
         Io {
             stdout: Rc::new(NullIo),
@@ -62,7 +62,7 @@ fn should_subtract_region_from_text_size() {
         Some(Response::Size {
             request: 2,
             width: 1000,
-            height: 344,
+            height: 328,
         })
     );
 }

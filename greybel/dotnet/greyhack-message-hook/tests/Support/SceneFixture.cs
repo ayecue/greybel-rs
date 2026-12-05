@@ -107,7 +107,7 @@ internal static class SceneFixture
         return value;
     }
 
-    /// <summary><c>[x, y, z, angle, pitch, field of view]</c>, <c>[fade distance, fade level]</c> and the flash color.</summary>
+    /// <summary><c>[x, y, z, angle, pitch, field of view, shift]</c>, <c>[fade distance, fade level]</c> and the flash color.</summary>
     private static JObject DescribeLevel(LevelSettings level)
     {
         LevelCamera camera = level.Camera;
@@ -119,7 +119,8 @@ internal static class SceneFixture
                 camera.Z,
                 camera.Angle,
                 camera.Pitch,
-                camera.FieldOfView
+                camera.FieldOfView,
+                camera.Shift
             ),
             ["fade"] = new JArray(level.FadeDistance, (int)level.FadeLevel),
             ["flash"] = DescribeColor(level.Flash),

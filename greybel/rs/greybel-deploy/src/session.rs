@@ -246,14 +246,19 @@ impl DeploySession {
 
         commands.push(Command::Finish { folder });
 
-        let write_count = Self::count(
-            commands
-                .iter()
-                .filter(|command| matches!(command, Command::Write { .. }))
-                .count(),
-        );
+        let count = |kind: fn(&Command) -> bool| {
+            Self::count(commands.iter().filter(|command| kind(command)).count())
+        };
+        let write_count = count(|command| matches!(command, Command::Write { .. }));
+        let compile_count = count(|command| matches!(command, Command::Compile { .. }));
 
-        commands.insert(0, Command::Plan { write_count });
+        commands.insert(
+            0,
+            Command::Plan {
+                write_count,
+                compile_count,
+            },
+        );
         self.batches = Self::pack(commands);
     }
 
@@ -337,7 +342,7 @@ impl DeploySession {
             Command::Compile { entry, .. } => format!("Compiling {entry}"),
             Command::Cleanup => "Deleting the temporary folder".to_owned(),
             Command::Finish { .. } => "Writing the asset record".to_owned(),
-            Command::Plan { .. } => "Reporting the count of writes".to_owned(),
+            Command::Plan { .. } => "Reporting the counts of writes and compilations".to_owned(),
         }
     }
 }

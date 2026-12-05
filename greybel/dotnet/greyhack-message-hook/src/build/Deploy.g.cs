@@ -13,7 +13,7 @@ public abstract class Progress
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Progress",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Check", typeof(Check), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("change_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).ChangeCount) }), new global::Typedef.Core.Tags.VariantType("Deletion", typeof(Deletion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Deletion)instance).Path) }), new global::Typedef.Core.Tags.VariantType("Write", typeof(Write), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).Path), new global::Typedef.Core.Tags.FieldType("character_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).CharacterCount) }), new global::Typedef.Core.Tags.VariantType("CompilationStart", typeof(CompilationStart), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("entry", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationStart)instance).Entry) }), new global::Typedef.Core.Tags.VariantType("CompilationEnd", typeof(CompilationEnd), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("binary", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationEnd)instance).Binary) }), new global::Typedef.Core.Tags.VariantType("Failure", typeof(Failure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Command), new global::Typedef.Core.Tags.FieldType("reason", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Reason) }), new global::Typedef.Core.Tags.VariantType("Completion", typeof(Completion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).WriteCount), new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("delete_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).DeleteCount), new global::Typedef.Core.Tags.FieldType("compile_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).CompileCount) }), new global::Typedef.Core.Tags.VariantType("Plan", typeof(Plan), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plan)instance).WriteCount) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Check", typeof(Check), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("change_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).ChangeCount) }), new global::Typedef.Core.Tags.VariantType("Deletion", typeof(Deletion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Deletion)instance).Path) }), new global::Typedef.Core.Tags.VariantType("Write", typeof(Write), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).Path), new global::Typedef.Core.Tags.FieldType("character_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).CharacterCount) }), new global::Typedef.Core.Tags.VariantType("CompilationStart", typeof(CompilationStart), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("entry", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationStart)instance).Entry) }), new global::Typedef.Core.Tags.VariantType("CompilationEnd", typeof(CompilationEnd), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("binary", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationEnd)instance).Binary) }), new global::Typedef.Core.Tags.VariantType("Failure", typeof(Failure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Command), new global::Typedef.Core.Tags.FieldType("reason", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Reason) }), new global::Typedef.Core.Tags.VariantType("Completion", typeof(Completion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).WriteCount), new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("delete_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).DeleteCount), new global::Typedef.Core.Tags.FieldType("compile_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).CompileCount) }), new global::Typedef.Core.Tags.VariantType("Plan", typeof(Plan), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plan)instance).WriteCount), new global::Typedef.Core.Tags.FieldType("compile_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plan)instance).CompileCount) }), new global::Typedef.Core.Tags.VariantType("Comparison", typeof(Comparison), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("compare_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Comparison)instance).CompareCount), new global::Typedef.Core.Tags.FieldType("asset_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Comparison)instance).AssetCount) }) });
 
     private protected Progress() { }
 
@@ -124,16 +124,37 @@ public abstract class Progress
     }
 
     /// <summary>
-    /// The session writes `write_count` files, assets included; printed before the first `Write`.
+    /// The session writes `write_count` files, assets included, and compiles `compile_count` programs; printed before
+    /// the first `Write`.
     /// </summary>
     public sealed class Plan : Progress
     {
-        public Plan(uint writeCount)
+        public Plan(uint writeCount, uint compileCount)
         {
             WriteCount = writeCount;
+            CompileCount = compileCount;
         }
 
         public uint WriteCount { get; }
+
+        public uint CompileCount { get; }
+    }
+
+    /// <summary>
+    /// A `Check` compared `compare_count` of its `asset_count` assets with their MD5; printed when the check starts,
+    /// before its deletions, and after each tenth of the assets.
+    /// </summary>
+    public sealed class Comparison : Progress
+    {
+        public Comparison(uint compareCount, uint assetCount)
+        {
+            CompareCount = compareCount;
+            AssetCount = assetCount;
+        }
+
+        public uint CompareCount { get; }
+
+        public uint AssetCount { get; }
     }
 }
 
@@ -151,6 +172,7 @@ public static class ProgressCodec
             case Progress.Failure variant: FailureCodec.Write(writer, variant); return;
             case Progress.Completion variant: CompletionCodec.Write(writer, variant); return;
             case Progress.Plan variant: PlanCodec.Write(writer, variant); return;
+            case Progress.Comparison variant: ComparisonCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -170,6 +192,7 @@ public static class ProgressCodec
                 case 5: return FailureCodec.Read(reader);
                 case 6: return CompletionCodec.Read(reader);
                 case 7: return PlanCodec.Read(reader);
+                case 8: return ComparisonCodec.Read(reader);
                 default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Progress`");
             }
         }
@@ -328,6 +351,7 @@ public static class ProgressCodec
         {
             writer.WriteU32(7);
             writer.WriteU32(value.WriteCount);
+            writer.WriteU32(value.CompileCount);
         }
 
         public static Progress.Plan Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -335,7 +359,31 @@ public static class ProgressCodec
             reader.EnterField("write_count");
             uint fieldWriteCount = reader.ReadU32();
             reader.Exit();
-            return new Progress.Plan(fieldWriteCount);
+            reader.EnterField("compile_count");
+            uint fieldCompileCount = reader.ReadU32();
+            reader.Exit();
+            return new Progress.Plan(fieldWriteCount, fieldCompileCount);
+        }
+    }
+
+    private static class ComparisonCodec
+    {
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Comparison value)
+        {
+            writer.WriteU32(8);
+            writer.WriteU32(value.CompareCount);
+            writer.WriteU32(value.AssetCount);
+        }
+
+        public static Progress.Comparison Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("compare_count");
+            uint fieldCompareCount = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("asset_count");
+            uint fieldAssetCount = reader.ReadU32();
+            reader.Exit();
+            return new Progress.Comparison(fieldCompareCount, fieldAssetCount);
         }
     }
 }

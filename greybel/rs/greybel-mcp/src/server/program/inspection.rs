@@ -41,9 +41,15 @@ impl TerminalInspection {
     const SIZE_RANGE: (u16, u16) = (100, 4000);
 
     pub fn compute_window_size(width: Option<u16>, height: Option<u16>) -> (f32, f32) {
+        let (width, height) = Self::clamp_window_size(width, height);
+
+        (f32::from(width), f32::from(height))
+    }
+
+    pub fn clamp_window_size(width: Option<u16>, height: Option<u16>) -> (u16, u16) {
         let (low, high) = Self::SIZE_RANGE;
         let clamp_size =
-            |value: Option<u16>, default: u16| f32::from(value.unwrap_or(default).clamp(low, high));
+            |value: Option<u16>, default: u16| value.unwrap_or(default).clamp(low, high);
 
         (
             clamp_size(width, Self::DEFAULT_WIDTH),

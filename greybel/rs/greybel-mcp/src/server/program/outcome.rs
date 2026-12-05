@@ -18,6 +18,8 @@ pub struct Outcome {
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
     pub messages: Vec<String>,
+    /// Notes on `build.pack` modules that no earlier run of this server noted with the same content.
+    pub pack_notes: Vec<String>,
     pub frames: Option<FrameLog>,
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,
     pub function_profile: Option<FunctionProfileTable>,
@@ -43,6 +45,7 @@ impl Outcome {
             is_timeout: false,
             hook_version_warning: None,
             messages: Vec::new(),
+            pack_notes: Vec::new(),
             frames: None,
             game_image: None,
             function_profile: None,
@@ -84,7 +87,7 @@ impl Outcome {
             let _ = write!(text, "\n{warning}");
         }
 
-        for message in &self.messages {
+        for message in self.pack_notes.iter().chain(&self.messages) {
             let _ = write!(text, "\n{message}");
         }
 

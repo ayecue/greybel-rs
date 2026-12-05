@@ -3,12 +3,14 @@ use std::time::Duration;
 
 use greybel_core::Dialect;
 use greybel_documents_memory_provider::MemoryProvider;
+use greybel_terminal_extension::DockSide;
 use greybel_transpiler::{TranspileOptions, Transpiler};
 use greyhack_behaviour::{Import, inline_imports};
 use greyhack_terminal_text::RgbaImage;
 use greyhack_test_support_client::protocol::test_support::{ImageArea, WindowImageReply};
 use greyhack_test_support_client::{TestClient, TestClientOptions};
 
+use super::key_capture::{close, connect, send_key};
 use super::parity::{InkRow, decode_png, measure_rows, pixel};
 use crate::support::game::run_game_capture_test;
 
@@ -118,6 +120,90 @@ while greybel.poll_input != "n"
 	wait(0.05)
 end while
 "#;
+const RERUN_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+
+run = "1"
+if params.len > 0 then run = params[0]
+available = greybel.init
+term.resize(640, 360)
+transaction = greybel.Transaction.create
+transaction.begin
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+pixels = scene.encode([1]) * 32768
+for i in range(1, 64)
+	scene.Image.create(256, 128, pixels)
+end for
+upload = transaction.commit
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 4, 8)
+view.add_sprite(picture, 0, 0)
+view.show
+size = term.size
+text = term.text_size
+term.title("run" + run + ";" + available + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height + ";" + home_dir + ";" + upload.is_applied + ";" + upload.reason)
+while greybel.poll_input != "n"
+	wait(0.05)
+end while
+"#;
+const MAXIMIZE_REGION_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+
+step = function(name)
+	size = term.size
+	text = term.text_size
+	term.title(name + ";" + greybel.init + ";" + size.width + "x" + size.height + ";" + text.width + "x" + text.height)
+	while greybel.poll_input != "n"
+		wait(0.05)
+	end while
+end function
+
+greybel.init
+term.resize(640, 360)
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 128, 8, "ff00ff")
+view.add_sprite(picture, 0, 0)
+view.show
+print("first")
+print("second")
+print("third")
+step("small")
+term.maximize
+step("maximized")
+term.dock(term.DockSide.Bottom)
+step("maximized-bottom")
+term.restore
+step("restored-bottom")
+"#;
+const BAR_SOURCE: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+
+greybel.init
+term.resize(640, 360)
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 4, 8)
+view.add_sprite(picture, 0, 0)
+view.show
+print("first")
+print("second")
+print("third")
+frame = 1
+while true
+	term.title("frame" + frame + ";")
+	while greybel.poll_input != "n"
+		wait(0.05)
+	end while
+	frame += 1
+	picture.frame(scene.encode([frame % 4] * 16))
+	view.show
+end while
+"#;
+const THEMES: [&str; 3] = ["DefaultTheme", "Workbench", "Black Gold"];
 const PALETTE: [[u8; 4]; 4] = [
     [255, 0, 0, 255],
     [0, 255, 0, 255],
@@ -128,6 +214,13 @@ const FRAME: &str = "ABCDBCDACDABDABC";
 const CANVAS_SIZE: u32 = 4;
 const CANVAS_SCALE: u32 = 8;
 const REGION_HEIGHT: u32 = CANVAS_SIZE * CANVAS_SCALE;
+/// The text area a region retains, `RegionFrame::MIN_TEXT_HEIGHT` of the simulator: a printed line and the
+/// list's padding below it.
+const MIN_TEXT_HEIGHT: u32 = 34;
+const LINE_HEIGHT: u32 = 24;
+/// `RegionFrame::BAR_HEIGHT`: the region's bar lies between the region and the text.
+const BAR_HEIGHT: u32 = 16;
+const REGION_BACKGROUND: [u8; 4] = [255, 0, 255, 255];
 const REQUEST_TIME: Duration = Duration::from_secs(120);
 
 #[test]
@@ -147,7 +240,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
 
         let top = WindowStep::capture(&client, pid, "top").await;
 
-        top.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        top.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
         top.assert_canvas(0);
 
         let top_rows = top.measure_text_rows(0, REGION_HEIGHT + 16, 360);
@@ -198,7 +291,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
 
         let resize_step = WindowStep::capture(&client, pid, "resized").await;
 
-        resize_step.assert_sizes(720, 400, 400 - REGION_HEIGHT);
+        resize_step.assert_sizes(720, 400, 400 - REGION_HEIGHT - BAR_HEIGHT);
         assert_eq!(
             (
                 resize_step.image.width - edit_step.image.width,
@@ -256,7 +349,7 @@ fn should_show_a_scene_in_a_player_terminal_window_cleared_before_its_first_line
 
         let cleared = WindowStep::capture(&client, pid, "cleared").await;
 
-        cleared.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        cleared.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
         cleared.assert_canvas(0);
 
         client
@@ -284,7 +377,7 @@ fn canvas_region_toggle() {
 
         let initial = WindowStep::capture_step(&client, pid, "expanded", "expanded", false).await;
 
-        initial.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        initial.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
         initial.assert_canvas(0);
         initial.assert_bar(REGION_HEIGHT);
 
@@ -428,6 +521,142 @@ fn should_report_maximize_and_restore_sizes_in_a_player_terminal_window() {
     });
 }
 
+#[test]
+fn should_show_the_terminal_extension_again_after_ctrl_c_in_a_player_terminal_window() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(RERUN_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+        let first = WindowStep::capture_step(&client, pid, "run1", "kill-first-run", false).await;
+
+        first.assert_rerun();
+        send_key(&client, pid, "focus:on").await;
+        send_key(&client, pid, "keydown:ctrl+C").await;
+        send_key(&client, pid, "keyup:C").await;
+        WindowStep::capture_end(&client, pid, "kill-end").await;
+        first.run_again(&client, pid).await;
+        WindowStep::capture_step(&client, pid, "run2", "kill-second-run", false)
+            .await
+            .assert_rerun();
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_show_the_terminal_extension_again_after_a_program_end_in_a_player_terminal_window() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(RERUN_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+        let first = WindowStep::capture_step(&client, pid, "run1", "end-first-run", true).await;
+
+        first.assert_rerun();
+        WindowStep::capture_end(&client, pid, "end-end").await;
+        first.run_again(&client, pid).await;
+        WindowStep::capture_step(&client, pid, "run2", "end-second-run", false)
+            .await
+            .assert_rerun();
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_end_a_tall_region_at_the_text_size_at_every_player_terminal_window_size() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(MAXIMIZE_REGION_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+        let small = WindowStep::capture(&client, pid, "small").await;
+
+        small.assert_sizes(640, 360, MIN_TEXT_HEIGHT);
+        small.assert_region(DockSide::Top);
+
+        let maximized = WindowStep::capture(&client, pid, "maximized").await;
+
+        maximized.assert_image_size_with_text_height(MIN_TEXT_HEIGHT);
+        assert!(
+            maximized.content.height > 360,
+            "maximize grows the content area: {}",
+            maximized.title
+        );
+        maximized.assert_region(DockSide::Top);
+
+        let bottom = WindowStep::capture(&client, pid, "maximized-bottom").await;
+
+        bottom.assert_image_size_with_text_height(MIN_TEXT_HEIGHT);
+        bottom.assert_region(DockSide::Bottom);
+
+        let restored = WindowStep::capture(&client, pid, "restored-bottom").await;
+
+        restored.assert_sizes(640, 360, MIN_TEXT_HEIGHT);
+        restored.assert_region(DockSide::Bottom);
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+#[test]
+fn should_show_the_canvas_bar_in_the_game_themes() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = client
+            .run_in_player_terminal(&WindowProgram::build(BAR_SOURCE), PROGRAM_NAME)
+            .await
+            .expect("the program runs in a Terminal window")
+            .pid;
+
+        for (index, theme) in THEMES.into_iter().enumerate() {
+            let name = theme.replace(' ', "-").to_lowercase();
+            let frame = index + 1;
+
+            client.apply_theme(theme).await.expect("the theme applies");
+
+            let expanded =
+                WindowStep::capture_bar(&client, pid, frame, &format!("bar-{name}")).await;
+
+            expanded.assert_bar(REGION_HEIGHT);
+            client
+                .toggle_player_terminal_canvas(pid)
+                .await
+                .expect("the region collapses");
+            send_key(&client, pid, "n").await;
+
+            let collapsed =
+                WindowStep::capture_bar(&client, pid, frame + 1, &format!("bar-{name}-collapsed"))
+                    .await;
+
+            collapsed.assert_bar(0);
+            assert_eq!(
+                collapsed.read_content_pixel(collapsed.content.width - 9, 8),
+                [255, 0, 0, 255],
+                "{theme}: the collapsed bar has a red marker for the new frame"
+            );
+            client
+                .toggle_player_terminal_canvas(pid)
+                .await
+                .expect("the region expands");
+        }
+
+        client
+            .apply_theme(THEMES[0])
+            .await
+            .expect("the theme applies");
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
 pub(super) struct WindowProgram;
 
 impl WindowProgram {
@@ -515,6 +744,76 @@ impl WindowStep {
         }
     }
 
+    async fn capture_bar(client: &TestClient, pid: i32, frame: usize, image_name: &str) -> Self {
+        let WindowImageReply {
+            png,
+            title,
+            content,
+        } = client
+            .capture_player_terminal(pid, &format!("frame{frame};"))
+            .await
+            .unwrap_or_else(|error| panic!("the {image_name} window image: {error}"));
+
+        Self::write_png(image_name, &png.0);
+
+        Self {
+            title,
+            available: String::new(),
+            size: String::new(),
+            text_size: String::new(),
+            image: decode_png(&png.0),
+            content,
+        }
+    }
+
+    /// The window gets its title back when the terminal returns to bash, which shows no scene.
+    async fn capture_end(client: &TestClient, pid: i32, image_name: &str) {
+        let WindowImageReply {
+            png,
+            title,
+            content,
+        } = client
+            .capture_player_terminal(pid, "Terminal")
+            .await
+            .unwrap_or_else(|error| panic!("the window after the program: {error}"));
+
+        Self::write_png(image_name, &png.0);
+
+        let end = Self {
+            title,
+            available: String::new(),
+            size: String::new(),
+            text_size: String::new(),
+            image: decode_png(&png.0),
+            content,
+        };
+
+        end.assert_no_canvas(0);
+    }
+
+    /// The program's images of nearly the memory limit fit again, so the previous run's images are gone.
+    fn assert_rerun(&self) {
+        self.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
+        self.assert_canvas(0);
+        assert_eq!(
+            self.title.split(';').skip(5).collect::<Vec<_>>(),
+            ["1", ""],
+            "the upload is applied: {}",
+            self.title
+        );
+    }
+
+    /// Types the program's path with the argument `2` into the window's input line, as the player does.
+    async fn run_again(&self, client: &TestClient, pid: i32) {
+        let home = self
+            .title
+            .split(';')
+            .nth(4)
+            .expect("the title's home folder");
+
+        send_key(client, pid, &format!("{home}/{PROGRAM_NAME} 2")).await;
+    }
+
     fn assert_sizes(&self, width: u32, height: u32, text_height: u32) {
         assert_eq!(self.available, "1", "greybel.init: {}", self.title);
         assert_eq!(
@@ -533,6 +832,61 @@ impl WindowStep {
             self.text_size,
             format!("{width}x{text_height}"),
             "term.text_size is the text area minus the region: {}",
+            self.title
+        );
+    }
+
+    fn assert_image_size_with_text_height(&self, text_height: u32) {
+        assert_eq!(self.available, "1", "greybel.init: {}", self.title);
+        assert_eq!(
+            self.size,
+            format!("{}x{}", self.content.width, self.content.height),
+            "term.size matches the content area: {}",
+            self.title
+        );
+        assert_eq!(
+            self.text_size,
+            format!("{}x{text_height}", self.content.width),
+            "term.text_size: {}",
+            self.title
+        );
+    }
+
+    /// A region of a scene taller than the window leaves the bar and the text area of `term.text_size`, which
+    /// shows the newest printed line whole above the list's 10-pixel padding; rows at the region's edges can blend
+    /// with their neighbors.
+    fn assert_region(&self, dock: DockSide) {
+        let height = self.content.height;
+        let region_height = height - MIN_TEXT_HEIGHT - BAR_HEIGHT;
+        let (region_top, bar_top, text_top) = match dock {
+            DockSide::Top => (0, region_height, region_height + BAR_HEIGHT),
+            DockSide::Bottom => (MIN_TEXT_HEIGHT + BAR_HEIGHT, MIN_TEXT_HEIGHT, 0),
+        };
+
+        for y in [
+            region_top + REGION_HEIGHT + 1,
+            region_top + region_height - 2,
+        ] {
+            Self::assert_color(self.read_content_pixel(4, y), REGION_BACKGROUND);
+        }
+
+        assert_ne!(
+            self.read_content_pixel(4, bar_top + BAR_HEIGHT / 2),
+            REGION_BACKGROUND,
+            "{}: the region ends at {region_height} pixels",
+            self.title
+        );
+        self.assert_bar(bar_top);
+
+        // The newest line's glyphs end near its baseline, 16 to 24 pixels below its top; the text starts 10 pixels
+        // from the left, past the corner of the list's frame.
+        let rows = self.measure_text_rows(6, text_top, text_top + MIN_TEXT_HEIGHT);
+
+        assert!(
+            rows.len() == 1
+                && (16..=LINE_HEIGHT).contains(&(rows[0].top + rows[0].height))
+                && rows[0].height >= 8,
+            "{}: only the newest line shows, whole above the list's padding: {rows:?}",
             self.title
         );
     }
@@ -612,13 +966,39 @@ impl WindowStep {
         }
     }
 
+    /// The bar is a band that differs from the terminal's background, with a chevron in its middle that differs
+    /// from the band.
     fn assert_bar(&self, top: u32) {
-        let center = self.content.width / 2;
-        let rows = self.measure_text_rows(center - 10, top, top + 16);
+        let right = self.content.width - 20;
+        let background = self.read_content_pixel(
+            right,
+            if top >= 4 {
+                top - 4
+            } else {
+                top + BAR_HEIGHT + 4
+            },
+        );
+        let band = self.read_content_pixel(self.content.width / 4, top + BAR_HEIGHT / 2);
 
         assert!(
-            !rows.is_empty(),
-            "{}: no toggle icon at y={top}",
+            color_distance(band, background) >= 40,
+            "{}: the bar at y={top} ({band:?}) stands out from the terminal ({background:?})",
+            self.title
+        );
+
+        for y in top + 2..top + BAR_HEIGHT - 2 {
+            Self::assert_color(self.read_content_pixel(self.content.width / 4, y), band);
+        }
+
+        let center = self.content.width / 2;
+        let has_chevron = (center - 8..center + 8).any(|x| {
+            (top + 3..top + BAR_HEIGHT - 3)
+                .any(|y| color_distance(self.read_content_pixel(x, y), band) >= 120)
+        });
+
+        assert!(
+            has_chevron,
+            "{}: no chevron in the bar at y={top}",
             self.title
         );
     }
@@ -652,4 +1032,10 @@ impl WindowStep {
         std::fs::create_dir_all(&folder).expect("the window image folder");
         std::fs::write(folder.join(format!("{name}.png")), png).expect("a window image writes");
     }
+}
+
+fn color_distance(first: [u8; 4], second: [u8; 4]) -> u32 {
+    (0..3)
+        .map(|channel| u32::from(first[channel].abs_diff(second[channel])))
+        .sum()
 }

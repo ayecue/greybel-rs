@@ -21,6 +21,9 @@ const LEVEL_VIEWS: [(&str, &str, &str); 3] = [
     ("northeast", "230, -100, 48, 150", "ff000040"),
 ];
 
+/// Scene pixels the camera moves the picture down; the first draws the view the others are compared with.
+const SHIFTS: [i32; 3] = [0, 40, -40];
+
 const SPACE_VIEWS: [(&str, &str); 3] = [
     ("west", "24, 0, 40, 0"),
     ("pitch-up", "40, 90, 30, -30, null, 25"),
@@ -77,6 +80,108 @@ fn should_draw_a_level_as_the_simulator_from_several_camera_positions_in_the_gam
                     difference.count,
                     difference.total,
                     folder.display()
+                ));
+            }
+        }
+
+        assert!(failures.is_empty(), "{failures:?}");
+    });
+}
+
+#[test]
+fn should_move_the_level_picture_by_the_camera_shift_in_the_game() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut failures = Vec::new();
+        let mut views = Vec::new();
+
+        for shift in SHIFTS {
+            let name = format!("shift{shift}");
+            let source = LevelProgram::create_level(
+                &format!("24, 0, 40, 0, null, null, {shift}"),
+                "00000000",
+            );
+            let mut harness = Harness::new(&[(MAIN, source.as_str())]);
+            let launch = harness.launch_in_game_with_capture(
+                port,
+                false,
+                Some(GameCapture {
+                    width: WIDTH,
+                    height: HEIGHT,
+                    frames: false,
+                }),
+            );
+            let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+            let output = harness.terminal.print_log.borrow().join("\n");
+
+            assert_eq!(exit, Ok(Exit::Completion), "{name}: {output}");
+
+            let screenshot = harness
+                .request_on_io(&CaptureGameTerminal {
+                    width: WIDTH,
+                    height: HEIGHT,
+                })
+                .await
+                .expect("a game screenshot");
+            let image = decode_png(&screenshot.png.0);
+            let parity = SceneParity::replay(&harness.terminal.print_log.borrow());
+            let difference = parity.compare(&image.rgba, image.width, NO_TEXT);
+            let folder = parity.save(&format!("level-{name}"), &image.rgba, image.width);
+
+            println!(
+                "SHIFT_PARITY {name} differing {} of {}, largest {}; images in {}",
+                difference.count,
+                difference.total,
+                difference.largest,
+                folder.display()
+            );
+
+            if difference.count * 100 > difference.total * 3 {
+                failures.push(format!(
+                    "{name}: {} of {} scene pixels differ from the simulator; images in {}",
+                    difference.count,
+                    difference.total,
+                    folder.display()
+                ));
+            }
+
+            views.push((
+                shift,
+                parity.width as usize,
+                parity.read_scene(&image.rgba, image.width),
+            ));
+        }
+
+        let (_, width, level) = &views[0];
+
+        for (shift, _, view) in &views[1..] {
+            let rows = level.len() / width - shift.unsigned_abs() as usize;
+            let (moved, unmoved) = if *shift > 0 {
+                (
+                    &view[shift.unsigned_abs() as usize * width..],
+                    &level[..rows * width],
+                )
+            } else {
+                (
+                    &view[..rows * width],
+                    &level[shift.unsigned_abs() as usize * width..],
+                )
+            };
+            let count = moved
+                .iter()
+                .zip(unmoved)
+                .filter(|(moved, unmoved)| {
+                    (0..3).any(|channel| {
+                        moved[channel].abs_diff(unmoved[channel]) > SceneParity::TOLERANCE
+                    })
+                })
+                .count();
+
+            println!("SHIFT_MOVE {shift} differing {count} of {}", moved.len());
+
+            if count * 100 > moved.len() * 3 {
+                failures.push(format!(
+                    "shift {shift}: {count} of {} pixels differ from the unshifted view moved by {shift} rows",
+                    moved.len()
                 ));
             }
         }

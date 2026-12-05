@@ -147,7 +147,7 @@ impl SceneFixture {
         let camera = level.camera;
 
         json!({
-            "camera": [camera.x, camera.y, camera.z, camera.angle, camera.pitch, camera.field_of_view],
+            "camera": [camera.x, camera.y, camera.z, camera.angle, camera.pitch, camera.field_of_view, camera.shift],
             "fade": [level.fade_distance, level.fade_level],
             "flash": Self::describe_color(level.flash),
         })

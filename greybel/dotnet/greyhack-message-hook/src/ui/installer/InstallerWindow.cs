@@ -1,30 +1,30 @@
 using System;
+using System.Collections.Generic;
 using GreyHackMessageHook.Deploy;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace GreyHackMessageHook
 {
     /// <summary>
-    /// A deploy's window: what the deploy script writes, from its progress lines, while the code editor and terminal
-    /// that run it stay hidden. Cancel stops the deploy; after its end the window shows the summary or the failure.
+    /// A deploy's window: the deploy script's steps, each a labelled bar, from its progress lines, while the code
+    /// editor and terminal that run it stay hidden. Cancel stops the deploy. A deploy without failure closes the window
+    /// at its end; a failed or stopped one shows the failure until the player closes it.
     /// </summary>
     public sealed class InstallerWindow
     {
         public const string IdPrefix = "installer:";
         public const string Title = "Greybel installer";
-        private const float Width = 420f;
-
-        /// <summary>A deploy that didn't fail closes its window after this time.</summary>
-        private const float CloseSeconds = 8f;
+        private const float Width = 460f;
+        private const float LabelWidth = 128f;
+        private const float BarHeight = 22f;
+        private const float RowSpacing = 10f;
 
         private readonly HookWindow window;
         private readonly InstallerProgress progress = new InstallerProgress();
-        private readonly TextMeshProUGUI status;
-        private readonly ProgressBar bar;
-        private readonly TextMeshProUGUI summary;
+        private readonly List<ProgressBar> bars = new List<ProgressBar>();
         private readonly HookButton button;
-        private float closeTime = float.MaxValue;
 
         public InstallerWindow(string sessionId, string title, Action cancel)
         {
@@ -36,14 +36,12 @@ namespace GreyHackMessageHook
                 cancel
             );
             RectTransform content = window.GetContent();
-            status = HookStyle.CreateLabel(content, "Status");
-            status.enableWordWrapping = false;
-            status.overflowMode = TextOverflowModes.Ellipsis;
-            bar = new ProgressBar(content);
-            summary = HookStyle.CreateLabel(content, "Summary");
+            foreach (InstallerStep step in progress.GetSteps())
+            {
+                bars.Add(CreateRow(content, step.Label));
+            }
             button = new HookButton(window.GetButtonRow(), "Cancel", cancel);
             window.SetPosition(new Vector2(0f, 120f));
-            window.SetTick(Tick);
             Show();
         }
 
@@ -70,12 +68,13 @@ namespace GreyHackMessageHook
             {
                 return;
             }
-            button.Change("Close", Close);
-            window.SetClose(null);
             if (!progress.HasFailure())
             {
-                closeTime = Time.unscaledTime + CloseSeconds;
+                Close();
+                return;
             }
+            button.Change("Close", Close);
+            window.SetClose(null);
             Show();
         }
 
@@ -95,18 +94,30 @@ namespace GreyHackMessageHook
             {
                 return;
             }
-            status.text = progress.GetStatusText();
-            bar.Show(progress.GetFraction(), progress.GetCountText());
-            summary.text = progress.GetSummaryText();
-            summary.gameObject.SetActive(summary.text.Length > 0);
+            IReadOnlyList<InstallerStep> steps = progress.GetSteps();
+            for (int index = 0; index < steps.Count; index++)
+            {
+                bars[index].Show(steps[index].GetFraction(), steps[index].Text);
+            }
         }
 
-        private void Tick()
+        private static ProgressBar CreateRow(Transform parent, string label)
         {
-            if (Time.unscaledTime >= closeTime)
-            {
-                Close();
-            }
+            RectTransform row = HookStyle.CreateRect(parent, label, typeof(HorizontalLayoutGroup));
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = RowSpacing;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            TextMeshProUGUI text = HookStyle.CreateLabel(row, "Label");
+            text.enableWordWrapping = false;
+            text.text = label;
+            var size = text.gameObject.AddComponent<LayoutElement>();
+            size.minWidth = LabelWidth;
+            size.preferredWidth = LabelWidth;
+            return new ProgressBar(row, BarHeight);
         }
     }
 }

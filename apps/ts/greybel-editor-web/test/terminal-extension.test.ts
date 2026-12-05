@@ -18,7 +18,7 @@ describe('the terminal extension', () => {
 
     expect(text).toContain('available 1');
     expect(text).toContain(`size ${size.width}x${size.height}`);
-    expect(text).toContain(`text size ${size.width}x${size.height - 28}`);
+    expect(text).toContain(`text size ${size.width}x${size.height - 44}`);
     expect(text).not.toContain('replace me');
     expect(text).not.toContain('\x1b]gb;');
 

@@ -85,6 +85,11 @@ namespace GreyHackMessageHook.TerminalExtension
             Enqueue(CreateStep(EndRegistration));
         }
 
+        public void QueueEndProgram()
+        {
+            Enqueue(CreateStep(EndProgram));
+        }
+
         /// <summary>Ctrl+C ends the program: the requests that arrived before get no response, which could reach bash.</summary>
         public void CancelRequests()
         {
@@ -313,6 +318,15 @@ namespace GreyHackMessageHook.TerminalExtension
             Keyboard.ReleaseKeys();
             previousRequestLine = null;
             lastResponse = null;
+        }
+
+        private void EndProgram()
+        {
+            EndRegistration();
+            transactions.Clear();
+            layer.Clear();
+            RegionFrame frame = layer.GetRegionFrame();
+            displays.Apply(display => display.ShowRegion(frame, false));
         }
 
         private TransactionResult RunCommand(Command command, int index)

@@ -1,5 +1,5 @@
 use greybel_scene_render::{LevelView, SceneRender};
-use greybel_terminal_extension::{Command, Rgba};
+use greybel_terminal_extension::{Command, Rgba, SceneKind};
 
 use crate::support::ReferenceScene;
 
@@ -95,6 +95,39 @@ fn should_clip_a_wall_that_passes_through_the_camera() {
             .iter()
             .any(|&color| color != Rgba::from_rgba(0x1020_30ff))
     );
+}
+
+#[test]
+fn should_move_the_picture_by_the_shift_without_changing_it() {
+    const HEIGHT: u32 = 120;
+    const SHIFT: u32 = 40;
+
+    let width = ReferenceScene::LEVEL_WIDTH as usize;
+    let render = |shift: f64| {
+        let mut commands = ReferenceScene::create_shift_view();
+
+        commands.pop();
+        commands.push(ReferenceScene::create_shift_camera(
+            [0.0, 0.0, 32.0, 0.0, 8.0],
+            shift,
+        ));
+
+        SceneRender::render(&ReferenceScene::show_sized_world(
+            SceneKind::Level,
+            HEIGHT,
+            &commands,
+        ))
+    };
+    let rows = |pixels: &[Rgba], first: u32| {
+        pixels[first as usize * width..(first + HEIGHT - SHIFT) as usize * width].to_vec()
+    };
+    let level = render(0.0);
+    let down = render(f64::from(SHIFT));
+    let up = render(-f64::from(SHIFT));
+
+    assert_ne!(level, down);
+    assert_eq!(rows(&down, SHIFT), rows(&level, 0));
+    assert_eq!(rows(&up, 0), rows(&level, SHIFT));
 }
 
 #[test]

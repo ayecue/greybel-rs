@@ -67,7 +67,7 @@ namespace GreyHackMessageHook
 
             TrayIcon icon = owner.AddComponent<TrayIcon>();
             icon.CreateBadge(chat);
-            button.onClick.AddListener(HookDesktop.OpenMenu);
+            button.onClick.AddListener(HookDesktop.TogglePanel);
             return icon;
         }
 

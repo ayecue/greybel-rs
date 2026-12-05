@@ -15,7 +15,22 @@ namespace GreyHackMessageHook
 
         /// <summary>The content and the buttons; inactive while the window is collapsed.</summary>
         public RectTransform Viewport;
+
+        /// <summary>Called when the window is destroyed.</summary>
+        public Action End;
         private float nextTick;
+        private float endTime = float.MaxValue;
+
+        public bool IsClosing()
+        {
+            return endTime < float.MaxValue;
+        }
+
+        /// <summary>Destroys the window after <paramref name="seconds"/> of unscaled time.</summary>
+        public void EndAfter(float seconds)
+        {
+            endTime = Time.unscaledTime + seconds;
+        }
 
         public void OnPointerDown(PointerEventData eventData)
         {
@@ -24,6 +39,11 @@ namespace GreyHackMessageHook
 
         private void Update()
         {
+            if (Time.unscaledTime >= endTime)
+            {
+                HookStyle.Destroy(gameObject);
+                return;
+            }
             if (Tick == null || Time.unscaledTime < nextTick)
             {
                 return;
@@ -37,6 +57,20 @@ namespace GreyHackMessageHook
             {
                 Logger.LogError("A Greybel window failed to update: " + error);
                 Tick = null;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            Action end = End;
+            End = null;
+            try
+            {
+                end?.Invoke();
+            }
+            catch (Exception error)
+            {
+                Logger.LogError("A Greybel window failed to end: " + error);
             }
         }
     }

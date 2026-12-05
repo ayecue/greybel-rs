@@ -11,6 +11,7 @@ mod layout_times;
 mod line_profile;
 mod notices;
 mod outcome;
+mod pack_notes;
 mod report;
 mod run;
 mod screen;
@@ -22,7 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use environment::RuntimeEnvironment;
+pub use environment::{RuntimeEnvironment, ServerRuntime};
 pub use extension_use::ExtensionUse;
 pub use frame_sheet::{FrameSheet, FrameSheetConfig};
 pub use function_profile::{FrameWork, FunctionProfileTable};
@@ -43,6 +44,7 @@ pub use layout_times::LayoutTimeList;
 pub use line_profile::LineProfileTable;
 use notices::NoticeContainer;
 pub use outcome::Outcome;
+use pack_notes::PackNoteLog;
 use report::ProgramReport;
 pub use run::{ProgramEvent, ProgramRun, ProgramRuntime};
 pub use screen::{ScreenCapture, ScreenPosition};
@@ -169,12 +171,19 @@ impl Program {
         self
     }
 
-    /// The simulated terminal's text area that `greybel:terminal`'s `size` reports.
+    /// The terminal's text area that `greybel:terminal`'s `size` reports. Grey Hack lays out the hidden terminal of
+    /// an in-game run at its capture size, which its screenshots show; without one the program sees the game's new
+    /// terminal window.
     #[must_use]
     pub fn with_terminal_size(mut self, width: u32, height: u32) -> Self {
+        let frames = self
+            .launch
+            .game_capture
+            .is_some_and(|capture| capture.frames);
+
         self.launch.terminal_size = Some(TerminalArea { width, height });
 
-        self
+        self.with_game_capture(width, height, frames)
     }
 
     #[must_use]
@@ -230,7 +239,7 @@ impl Program {
 
     pub async fn start_runtime(
         &self,
-        source: &RuntimeEnvironment,
+        source: &ServerRuntime,
     ) -> Result<ProgramRuntime, LaunchFailure> {
         let mut capture = ScreenCapture::new(self.split_rule);
 
@@ -280,6 +289,7 @@ impl Program {
                 screen: Rc::clone(&screen),
                 stops,
                 notices: Rc::clone(&notices),
+                pack_notes: Rc::clone(&source.pack_notes),
             }),
         )
         .await
@@ -297,7 +307,7 @@ impl Program {
         })
     }
 
-    pub async fn start(self, source: &RuntimeEnvironment) -> Result<ProgramRun, LaunchFailure> {
+    pub async fn start(self, source: &ServerRuntime) -> Result<ProgramRun, LaunchFailure> {
         let runtime = self.start_runtime(source).await?;
 
         Ok(runtime.launch(&self.launch))
@@ -321,7 +331,7 @@ impl Program {
 
     /// The timeout starts with the program, after the runtime, the world and the assets are ready, so it bounds only
     /// program execution.
-    pub async fn run(self, source: &RuntimeEnvironment, timeout: Duration) -> Outcome {
+    pub async fn run(self, source: &ServerRuntime, timeout: Duration) -> Outcome {
         match self.start(source).await {
             Ok(run) => run.finish(timeout).await,
             Err(failure) => Outcome::from_launch_failure(failure),

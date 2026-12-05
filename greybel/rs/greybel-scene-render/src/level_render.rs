@@ -17,7 +17,7 @@ pub struct LevelRender<'a> {
 }
 
 /// The camera of a `Level` or `Space` frame: from world units to scene pixels. Its right is level; its up and forward
-/// tilt with the pitch.
+/// tilt with the pitch. The shift moves the projection's center, and with it the horizon, down without turning it.
 #[derive(Debug, Clone, Copy)]
 pub struct LevelView {
     eye: Vec3,
@@ -66,6 +66,7 @@ impl LevelView {
         let (pitch_sin, pitch_cos) = pitch.sin_cos();
         let width = frame.area.width as f32;
         let focal = width / 2.0 / (field_of_view / 2.0).tan();
+        let shift = camera.shift as f32;
 
         Self {
             eye: Vec3::new(camera.x as f32, camera.y as f32, camera.z as f32),
@@ -73,8 +74,8 @@ impl LevelView {
             right: Vec3::new(-sin, cos, 0.0),
             up: Vec3::new(-cos * pitch_sin, -sin * pitch_sin, pitch_cos),
             focal,
-            horizon: focal * pitch.tan(),
-            center: Vec2::new(width / 2.0, frame.area.height as f32 / 2.0),
+            horizon: focal * pitch.tan() + shift,
+            center: Vec2::new(width / 2.0, frame.area.height as f32 / 2.0 + shift),
             settings,
         }
     }

@@ -81,8 +81,9 @@ The bridge provides:
 - networks, libraries, routers, firewalls, accounts, economy, NPCs, clocks,
   traffic, appliances and player files;
 - typed player, file and full-network state queries;
-- Greybel's tray icon, tray menu and windows: their state, presses of their
-  entries and buttons, and captures of the screen, the tray or one window;
+- Greybel's tray icon, tray panel and windows: their state, presses of their
+  jobs and buttons, and captures of the screen, the tray or one window, also
+  during an animation;
 - the game's built-in themes, applied without saving them; the next
   `setup_player` restores the theme before.
 

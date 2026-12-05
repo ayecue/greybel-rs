@@ -353,8 +353,7 @@ namespace GreyHackMessageHook
         public Vector2Int GetTextSize()
         {
             Vector2Int size = GetSize();
-            int regionHeight = Mathf.RoundToInt(region.GetRegionHeightPixels(size.y));
-            return new Vector2Int(size.x, Math.Max(0, size.y - regionHeight));
+            return new Vector2Int(size.x, Mathf.RoundToInt(region.GetTextHeightPixels(size.y)));
         }
 
         /// <summary>Images use this size instead of the size in their requests.</summary>

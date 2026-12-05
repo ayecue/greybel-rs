@@ -12,5 +12,6 @@ pub struct NoticeContainer {
     pub breakpoint_reports: Vec<BreakpointReport<'static>>,
     pub layout_times: LayoutTimeList,
     pub messages: Vec<String>,
+    pub pack_notes: Vec<String>,
     pub line_messages: Vec<(String, u32, String)>,
 }

@@ -714,7 +714,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly float RightY;
         public readonly float ForwardZ;
 
-        /// <summary>Scene pixels the horizon moves down by the pitch, which backgrounds follow.</summary>
+        /// <summary>Scene pixels the horizon moves down by the pitch and the shift, which backgrounds follow.</summary>
         public readonly float Horizon;
 
         /// <summary>The camera's angle in turns, 0 to 1.</summary>
@@ -742,7 +742,9 @@ namespace GreyHackMessageHook.TerminalExtension
             ForwardZ = pitchSin;
             RightX = -sin;
             RightY = cos;
-            Horizon = frame.Area.Width / 2f / Mathf.Tan(fieldOfView / 2f) * Mathf.Tan(pitch);
+            float shift = (float)camera.Shift;
+            Horizon =
+                frame.Area.Width / 2f / Mathf.Tan(fieldOfView / 2f) * Mathf.Tan(pitch) + shift;
             double turns = camera.Angle / 360.0;
             AngleTurns = (float)(turns - Math.Floor(turns));
             FieldOfViewTurns = (float)(camera.FieldOfView / 360.0);
@@ -756,12 +758,16 @@ namespace GreyHackMessageHook.TerminalExtension
             ViewMatrix =
                 Matrix4x4.Scale(new Vector3(1f, 1f, -1f))
                 * Matrix4x4.TRS(eye, rotation, Vector3.one).inverse;
-            ProjectionMatrix = Matrix4x4.Perspective(
+            Matrix4x4 projection = Matrix4x4.Perspective(
                 vertical,
                 aspect,
                 LevelView.Near,
                 LevelView.Far
             );
+            // An off-centre projection: clip y gains m12 times the view z, which is -w, so the picture moves down by
+            // shift scene pixels of the 2 clip units per scene height.
+            projection.m12 = 2f * shift / frame.Area.Height;
+            ProjectionMatrix = projection;
         }
 
         public bool HasSameLight(LevelSettings other)

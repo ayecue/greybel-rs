@@ -1,57 +1,69 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Globalization;
 using GreyHackMessageHook.Deploy;
 
 namespace GreyHackMessageHook
 {
+    /// <summary>The deploy script's steps from its progress lines, in the order it runs them.</summary>
     public sealed class InstallerProgress
     {
-        /// <summary>-1 until <c>Plan</c>.</summary>
-        private int writeTotal = -1;
-        private int writeCount;
-        private string status = "Starting the deploy script";
+        private readonly InstallerStep check = new InstallerStep("Check assets");
+        private readonly InstallerStep deletion = new InstallerStep("Delete removed");
+        private readonly InstallerStep write = new InstallerStep("Write files");
+        private readonly InstallerStep compilation = new InstallerStep("Compile");
+        private readonly InstallerStep finish = new InstallerStep("Finish");
+        private readonly InstallerStep[] steps;
         private string? failure;
-        private Progress.Completion? summary;
         private bool isComplete;
+
+        public InstallerProgress()
+        {
+            steps = new[] { check, deletion, write, compilation, finish };
+        }
+
+        public IReadOnlyList<InstallerStep> GetSteps()
+        {
+            return steps;
+        }
 
         public void Apply(Progress step)
         {
             switch (step)
             {
+                case Progress.Comparison comparison:
+                    Compare((int)comparison.CompareCount, (int)comparison.AssetCount);
+                    break;
+                case Progress.Deletion:
+                    Delete();
+                    break;
+                case Progress.Check result:
+                    EndCheck((int)result.MatchCount, (int)result.ChangeCount);
+                    break;
                 case Progress.Plan plan:
-                    writeTotal = (int)plan.WriteCount;
-                    status =
-                        "Writing "
-                        + plan.WriteCount.ToString(CultureInfo.InvariantCulture)
-                        + " files";
+                    Plan((int)plan.WriteCount, (int)plan.CompileCount);
                     break;
-                case Progress.Check check:
-                    status =
-                        "Checked the assets: "
-                        + check.MatchCount.ToString(CultureInfo.InvariantCulture)
-                        + " unchanged, "
-                        + check.ChangeCount.ToString(CultureInfo.InvariantCulture)
-                        + " to write";
+                case Progress.Write:
+                    Write();
                     break;
-                case Progress.Deletion deletion:
-                    status = "Deleted " + deletion.Path;
+                case Progress.CompilationStart start:
+                    StartCompilation(start.Entry);
                     break;
-                case Progress.Write write:
-                    writeCount++;
-                    status = "Written " + write.Path;
-                    break;
-                case Progress.CompilationStart compilation:
-                    status = "Compiling " + compilation.Entry;
-                    break;
-                case Progress.CompilationEnd program:
-                    status = "Compiled " + program.Binary;
+                case Progress.CompilationEnd:
+                    EndCompilation();
                     break;
                 case Progress.Failure error:
-                    failure = error.Command + " failed: " + error.Reason;
-                    status = failure;
+                    Fail(error.Command, error.Reason);
                     break;
-                case Progress.Completion counts:
-                    summary = counts;
+                case Progress.Completion:
+                    foreach (InstallerStep open in steps)
+                    {
+                        if (open != finish && open.State == InstallerStepState.Active)
+                        {
+                            open.Set(InstallerStepState.Complete, open.Text);
+                        }
+                    }
+                    finish.Set(InstallerStepState.Active, "Finishing");
                     break;
             }
         }
@@ -64,7 +76,29 @@ namespace GreyHackMessageHook
             {
                 failure = errorMessage;
             }
-            status = failure ?? "Done";
+            foreach (InstallerStep open in steps)
+            {
+                if (open == finish || !open.IsOpen())
+                {
+                    continue;
+                }
+                if (failure == null)
+                {
+                    open.Set(InstallerStepState.Complete, open.Text);
+                }
+                else
+                {
+                    open.Set(InstallerStepState.Stop, "Stopped");
+                }
+            }
+            if (failure == null)
+            {
+                finish.Set(InstallerStepState.Complete, "Done");
+            }
+            else
+            {
+                finish.Set(InstallerStepState.Failure, failure);
+            }
         }
 
         public bool IsComplete()
@@ -77,46 +111,164 @@ namespace GreyHackMessageHook
             return failure != null;
         }
 
-        /// <summary>From 0 to 1; 0 until the count of writes is known.</summary>
+        /// <summary>The deploy's state in a few words: the current step's, or the end's.</summary>
+        public string Describe()
+        {
+            if (finish.State != InstallerStepState.Idle)
+            {
+                return finish.Text;
+            }
+            foreach (InstallerStep step in steps)
+            {
+                if (step.State == InstallerStepState.Active)
+                {
+                    return step.Text;
+                }
+            }
+            return "Starting";
+        }
+
+        /// <summary>From 0 to 1 over the entire deploy.</summary>
         public float GetFraction()
         {
             if (isComplete && failure == null)
             {
                 return 1f;
             }
-            return writeTotal <= 0 ? 0f : System.Math.Min(1f, (float)writeCount / writeTotal);
+            int finishCount = (check.IsOpen() ? 0 : 1) + write.Count + compilation.Count;
+            int total = 2 + System.Math.Max(write.Total, 0) + System.Math.Max(compilation.Total, 0);
+            return System.Math.Min(1f, (float)finishCount / total);
         }
 
-        public string GetCountText()
+        private void Compare(int count, int total)
         {
-            string count = writeCount.ToString(CultureInfo.InvariantCulture);
-            return writeTotal < 0
-                ? count + " written"
-                : count + " of " + writeTotal.ToString(CultureInfo.InvariantCulture) + " written";
-        }
-
-        public string GetStatusText()
-        {
-            return status;
-        }
-
-        public string GetSummaryText()
-        {
-            if (summary == null)
+            check.SetCount(count, total);
+            check.Set(
+                InstallerStepState.Active,
+                Count(count) + " of " + Count(total) + " compared"
+            );
+            if (deletion.State == InstallerStepState.Idle)
             {
-                return "";
+                deletion.Set(InstallerStepState.Active, "Looking for removed assets");
             }
-            return "Written "
-                + summary.WriteCount.ToString(CultureInfo.InvariantCulture)
-                + HookStyle.Separator
-                + "Unchanged "
-                + summary.MatchCount.ToString(CultureInfo.InvariantCulture)
-                + HookStyle.Separator
-                + "Deleted "
-                + summary.DeleteCount.ToString(CultureInfo.InvariantCulture)
-                + HookStyle.Separator
-                + "Compiled "
-                + summary.CompileCount.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private void Delete()
+        {
+            deletion.SetCount(deletion.Count + 1, -1);
+            deletion.Set(InstallerStepState.Active, Count(deletion.Count) + " deleted");
+        }
+
+        private void EndCheck(int matchCount, int changeCount)
+        {
+            int total = matchCount + changeCount;
+            check.SetCount(total, total);
+            check.Set(
+                InstallerStepState.Complete,
+                Count(matchCount)
+                    + " unchanged"
+                    + HookStyle.Separator
+                    + Count(changeCount)
+                    + " to write"
+            );
+            if (deletion.Count > 0)
+            {
+                deletion.Set(InstallerStepState.Complete, Count(deletion.Count) + " deleted");
+            }
+            else
+            {
+                deletion.Set(InstallerStepState.Skip, "None");
+            }
+        }
+
+        private void Plan(int writeCount, int compileCount)
+        {
+            if (check.State == InstallerStepState.Idle)
+            {
+                check.Set(InstallerStepState.Skip, "No assets");
+                deletion.Set(InstallerStepState.Skip, "No assets");
+            }
+            write.SetCount(write.Count, writeCount);
+            if (writeCount == 0)
+            {
+                write.Set(InstallerStepState.Skip, "Nothing to write");
+            }
+            else
+            {
+                write.Set(InstallerStepState.Active, DescribeWrites());
+            }
+            compilation.SetCount(compilation.Count, compileCount);
+            if (compileCount == 0)
+            {
+                compilation.Set(InstallerStepState.Skip, "Nothing to compile");
+            }
+        }
+
+        private void Write()
+        {
+            write.SetCount(write.Count + 1, write.Total);
+            write.Set(
+                write.Total >= 0 && write.Count >= write.Total
+                    ? InstallerStepState.Complete
+                    : InstallerStepState.Active,
+                DescribeWrites()
+            );
+        }
+
+        private string DescribeWrites()
+        {
+            return write.Total < 0 || write.Count >= write.Total
+                ? Count(write.Count) + " written"
+                : Count(write.Count) + " of " + Count(write.Total) + " written";
+        }
+
+        private void StartCompilation(string entry)
+        {
+            if (write.IsOpen())
+            {
+                write.Set(InstallerStepState.Complete, DescribeWrites());
+            }
+            string name = entry.Substring(entry.LastIndexOf('/') + 1);
+            compilation.Set(
+                InstallerStepState.Active,
+                compilation.Total < 0
+                    ? name
+                    : name
+                        + HookStyle.Separator
+                        + Count(compilation.Count)
+                        + " of "
+                        + Count(compilation.Total)
+            );
+        }
+
+        private void EndCompilation()
+        {
+            compilation.SetCount(compilation.Count + 1, compilation.Total);
+            bool isDone = compilation.Total >= 0 && compilation.Count >= compilation.Total;
+            compilation.Set(
+                isDone ? InstallerStepState.Complete : InstallerStepState.Active,
+                isDone || compilation.Total < 0
+                    ? Count(compilation.Count) + " compiled"
+                    : Count(compilation.Count) + " of " + Count(compilation.Total) + " compiled"
+            );
+        }
+
+        private void Fail(string command, string reason)
+        {
+            failure = command + " failed: " + reason;
+            InstallerStep step = command switch
+            {
+                "check" => check,
+                "write" => write,
+                "compile" => compilation,
+                _ => finish,
+            };
+            step.Set(InstallerStepState.Failure, reason);
+        }
+
+        private static string Count(int count)
+        {
+            return count.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

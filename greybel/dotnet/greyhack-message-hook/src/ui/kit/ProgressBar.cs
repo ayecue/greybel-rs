@@ -12,14 +12,21 @@ namespace GreyHackMessageHook
         private readonly RectTransform fill;
         private readonly Text label;
 
-        public ProgressBar(Transform parent)
+        /// <param name="height">0 for the file copy window's height; the text scales with it.</param>
+        public ProgressBar(Transform parent, float height = 0f)
         {
             GameSkin skin = GameSkin.Find();
+            if (height <= 0f)
+            {
+                height = skin.ProgressHeight;
+            }
             Image frame = HookStyle.CreateImage(parent, "ProgressBar", skin.ProgressFrame);
             frame.color = skin.ProgressFrameColor;
             var layout = frame.gameObject.AddComponent<LayoutElement>();
-            layout.minHeight = skin.ProgressHeight;
-            layout.preferredHeight = skin.ProgressHeight;
+            layout.minHeight = height;
+            layout.preferredHeight = height;
+            layout.flexibleWidth = 1f;
+            Root = frame.rectTransform;
 
             Image track = HookStyle.CreateImage(frame.transform, "Track", skin.ProgressTrackSprite);
             ThemeBinding.Bind(track.gameObject, theme => track.color = theme.buttons_background);
@@ -44,7 +51,7 @@ namespace GreyHackMessageHook
                 frame.transform,
                 "ProgressText",
                 skin.ProgressFont,
-                skin.ProgressFontSize,
+                Mathf.RoundToInt(skin.ProgressFontSize * height / skin.ProgressHeight),
                 TextAnchor.MiddleCenter
             );
             // The file copy window's dark label is hard to read on the track, and a fill in a light theme color
@@ -55,6 +62,8 @@ namespace GreyHackMessageHook
             outline.effectDistance = skin.ButtonShadowDistance;
             HookStyle.Stretch(label.rectTransform);
         }
+
+        public RectTransform Root { get; }
 
         /// <param name="fraction">From 0 to 1.</param>
         public void Show(float fraction, string text)

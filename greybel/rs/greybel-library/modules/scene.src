@@ -967,8 +967,9 @@ class Background extends LevelObject
 end class
 
 // The eye of a level or space: map point x, y at height z, facing `angle` degrees clockwise on the map from +x,
-// looking `pitch` degrees up (negative down, at most 85), seeing `field_of_view` degrees across the scene's width. It
-// starts at 0, 0, 0 facing +x, level, with a 90° field of view.
+// looking `pitch` degrees up (negative down, at most 85), seeing `field_of_view` degrees across the scene's width. Its
+// picture is `shift` scene pixels lower (negative higher) without tilting, as Doom looks up and down. It starts at
+// 0, 0, 0 facing +x, level, with a 90° field of view and no shift.
 // @example
 // level = scene.Level.create(0, 0, 160, 100)
 // level.camera.move(32, 16, 41, 90)
@@ -980,30 +981,33 @@ class LevelCamera
 	angle = 0
 	pitch = 0
 	field_of_view = 90
+	shift = 0
 
 	// The camera of `view`.
 	constructor(view: map)
 		self.scene = view
 	end function
 
-	// Moves the eye to map point x, y at height z facing `angle` degrees; `field_of_view` (30 to 120 degrees) and
-	// `pitch` (-85 to 85 degrees, up from level) stay without one. Backgrounds move with the horizon as the camera looks
-	// up or down.
+	// Moves the eye to map point x, y at height z facing `angle` degrees; `field_of_view` (30 to 120 degrees),
+	// `pitch` (-85 to 85 degrees, up from level) and `shift` (scene pixels the horizon moves down, at most the scene's
+	// height either way) stay without one. Backgrounds move with the horizon as the camera looks up or down or shifts.
 	// @example
 	// level = scene.Level.create(0, 0, 160, 100)
 	// level.camera.move(0, 0, 41, 45, 60)
+	// level.camera.move(0, 0, 41, 45, null, null, 20)
 	// level.destroy
 	// space = scene.Space.create(0, 0, 160, 100)
 	// space.camera.move(0, 0, 41, 45, null, -20)
-	move(x: number, y: number, z: number, angle: number, field_of_view: number|null = null, pitch: number|null = null): null
+	move(x: number, y: number, z: number, angle: number, field_of_view: number|null = null, pitch: number|null = null, shift: number|null = null): null
 		if self.scene.is_destroyed then report_destruction("scene", 1)
 		if field_of_view != null then self.field_of_view = field_of_view
 		if pitch != null then self.pitch = pitch
+		if shift != null then self.shift = shift
 		self.x = x
 		self.y = y
 		self.z = z
 		self.angle = angle
-		queue.add(encode_level_camera(x, y, z, angle, self.pitch, self.field_of_view))
+		queue.add(encode_level_camera(x, y, z, angle, self.pitch, self.field_of_view, self.shift))
 	end function
 end class
 

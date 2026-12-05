@@ -5,6 +5,7 @@ mod kind;
 mod layer;
 mod level_geometry;
 mod object;
+mod pixel_indices;
 mod region_frame;
 mod shaded_palette;
 

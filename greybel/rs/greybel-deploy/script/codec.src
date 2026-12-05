@@ -77,10 +77,11 @@ enum Progress
 	Failure = 5
 	Completion = 6
 	Plan = 7
+	Comparison = 8
 end enum
 // @ignore self-assignment
 export Progress = Progress
-export PROGRESS_NAMES = {0: "check", 1: "deletion", 2: "write", 3: "compilation_start", 4: "compilation_end", 5: "failure", 6: "completion", 7: "plan"}
+export PROGRESS_NAMES = {0: "check", 1: "deletion", 2: "write", 3: "compilation_start", 4: "compilation_end", 5: "failure", 6: "completion", 7: "plan", 8: "comparison"}
 
 // A `Check` found `change_count` assets missing or different and `match_count` as recorded.
 export encode_progress_check = function(match_count: number, change_count: number): TermbaseValue
@@ -116,9 +117,16 @@ export encode_completion = function(write_count: number, match_count: number, de
 	return [[6, write_count, match_count, delete_count, compile_count].join(","), ""]
 end function
 
-// The session writes `write_count` files, assets included; printed before the first `Write`.
-export encode_progress_plan = function(write_count: number): TermbaseValue
-	return [[7, write_count].join(","), ""]
+// The session writes `write_count` files, assets included, and compiles `compile_count` programs; printed before
+// the first `Write`.
+export encode_progress_plan = function(write_count: number, compile_count: number): TermbaseValue
+	return [[7, write_count, compile_count].join(","), ""]
+end function
+
+// A `Check` compared `compare_count` of its `asset_count` assets with their MD5; printed when the check starts,
+// before its deletions, and after each tenth of the assets.
+export encode_comparison = function(compare_count: number, asset_count: number): TermbaseValue
+	return [[8, compare_count, asset_count].join(","), ""]
 end function
 
 // An asset of a `Check`: its path relative to the checked folder and the MD5 of its content as Grey Hack's `md5`
@@ -264,21 +272,23 @@ decode_finish = function(_values: list<string>, _texts: string, _cursor: list<nu
 	return _value
 end function
 
-// Prints `Plan` with `write_count`, the count of `Write` commands of the session, assets included. Greybel sends it
-// once the count is known: first in the batch after `Check`, or first in the session without assets. The response
-// is `Plan`.
+// Prints `Plan` with `write_count`, the count of `Write` commands of the session, assets included, and
+// `compile_count`, the count of its `Compile` commands. Greybel sends it once the counts are known: first in the
+// batch after `Check`, or first in the session without assets. The response is `Plan`.
 type PlanCommand
 	kind: "plan"
 	write_count: number
+	compile_count: number
 end type
 
 decode_plan = function(_values: list<string>, _texts: string, _cursor: list<number>): PlanCommand|null
 	_value = {"kind": "plan"}
 	_i = _cursor[0]
 	_position = _cursor[1]
-	if _i + 1 > _values.len then return null
+	if _i + 2 > _values.len then return null
 	_value.write_count = val(_values[_i])
-	_i = _i + 1
+	_value.compile_count = val(_values[_i + 1])
+	_i = _i + 2
 	_cursor[0] = _i
 	_cursor[1] = _position
 	return _value
