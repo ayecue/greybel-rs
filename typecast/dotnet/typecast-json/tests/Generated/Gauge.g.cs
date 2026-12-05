@@ -32,36 +32,39 @@ public sealed class Gauge
     public Reading? Reading { get; }
 
     public string Label { get; }
+}
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<Ruler> JsonRulerCodec = new global::Typecast.Json.Values.JsonImportCodec<Ruler>(new global::Typecast.Json.Values.JsonCodec<Ruler>((output, item) => item.WriteJson(output), Ruler.ReadJson), 1, 1);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Ruler>> JsonRulersCodec = new global::Typecast.Json.Values.JsonImportCodec<global::System.Collections.Generic.IReadOnlyList<Ruler>>(global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Ruler>((output, item) => item.WriteJson(output), Ruler.ReadJson)), 1, 1);
+public static class GaugeCodec
+{
+    private static readonly global::Typecast.Json.Values.IJsonCodec<Ruler> JsonRulerCodec = new global::Typecast.Json.Values.JsonImportCodec<Ruler>(new global::Typecast.Json.Values.JsonCodec<Ruler>(RulerCodec.Write, RulerCodec.Read), 1, 1);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Ruler>> JsonRulersCodec = new global::Typecast.Json.Values.JsonImportCodec<global::System.Collections.Generic.IReadOnlyList<Ruler>>(global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Ruler>(RulerCodec.Write, RulerCodec.Read)), 1, 1);
     private static readonly global::Typecast.Json.Values.IJsonCodec<Unit> JsonUnitCodec = new global::Typecast.Json.Values.JsonImportCodec<Unit>(UnitCodec.Json, 1, 1);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<Reading> JsonReadingCodec = new global::Typecast.Json.Values.JsonCodec<Reading>((output, item) => item.WriteJson(output), Reading.ReadJson);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<Reading> JsonReadingCodec = new global::Typecast.Json.Values.JsonCodec<Reading>(ReadingCodec.Write, ReadingCodec.Read);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonLabelCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Gauge value)
     {
         writer.BeginObject();
         writer.WriteKey("ruler");
-        JsonRulerCodec.Write(writer, this.Ruler);
+        JsonRulerCodec.Write(writer, value.Ruler);
         writer.WriteKey("rulers");
-        JsonRulersCodec.Write(writer, this.Rulers);
+        JsonRulersCodec.Write(writer, value.Rulers);
         writer.WriteKey("unit");
-        JsonUnitCodec.Write(writer, this.Unit);
-        if (this.Reading != null)
+        JsonUnitCodec.Write(writer, value.Unit);
+        if (value.Reading != null)
         {
             writer.WriteKey("reading");
-            JsonReadingCodec.Write(writer, this.Reading);
+            JsonReadingCodec.Write(writer, value.Reading);
         }
         if (writer.Minor >= 1)
         {
             writer.WriteKey("label");
-            JsonLabelCodec.Write(writer, this.Label);
+            JsonLabelCodec.Write(writer, value.Label);
         }
         writer.EndObject();
     }
 
-    public static Gauge ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Gauge Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         Ruler fieldRuler = default!;
@@ -132,9 +135,35 @@ public abstract class Reading
 
     private protected Reading() { }
 
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
+    public sealed class Measured : Reading
+    {
+        public Measured(Ruler value)
+        {
+            Value = value;
+        }
 
-    public static Reading ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public Ruler Value { get; }
+    }
+
+    public sealed class Missing : Reading
+    {
+        public Missing() { }
+    }
+}
+
+public static class ReadingCodec
+{
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Reading value)
+    {
+        switch (value)
+        {
+            case Reading.Measured variant: MeasuredCodec.Write(writer, variant); return;
+            case Reading.Missing variant: MissingCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Reading Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         Reading? value = null;
@@ -147,44 +176,35 @@ public abstract class Reading
             }
             switch (key)
             {
-                case "Measured": value = Measured.ReadJson(reader); break;
-                case "Missing": value = Missing.ReadJson(reader); break;
+                case "Measured": value = MeasuredCodec.Read(reader); break;
+                case "Missing": value = MissingCodec.Read(reader); break;
                 default: throw reader.FailUnknownVariant(key, "Reading");
             }
         }
         return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
     }
 
-    public sealed class Measured : Reading
+    private static class MeasuredCodec
     {
-        public Measured(Ruler value)
-        {
-            Value = value;
-        }
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Ruler> JsonValueCodec = new global::Typecast.Json.Values.JsonImportCodec<Ruler>(new global::Typecast.Json.Values.JsonCodec<Ruler>(RulerCodec.Write, RulerCodec.Read), 1, 1);
 
-        public Ruler Value { get; }
-
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Ruler> JsonValueCodec = new global::Typecast.Json.Values.JsonImportCodec<Ruler>(new global::Typecast.Json.Values.JsonCodec<Ruler>((output, item) => item.WriteJson(output), Ruler.ReadJson), 1, 1);
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Reading.Measured value)
         {
             writer.BeginObject();
             writer.WriteKey("Measured");
-            JsonValueCodec.Write(writer, this.Value);
+            JsonValueCodec.Write(writer, value.Value);
             writer.EndObject();
         }
 
-        public static new Measured ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Reading.Measured Read(global::Typecast.Json.Read.JsonReader reader)
         {
-            return new Measured(JsonValueCodec.Read(reader));
+            return new Reading.Measured(JsonValueCodec.Read(reader));
         }
     }
 
-    public sealed class Missing : Reading
+    private static class MissingCodec
     {
-        public Missing() { }
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Reading.Missing value)
         {
             writer.BeginObject();
             writer.WriteKey("Missing");
@@ -193,7 +213,7 @@ public abstract class Reading
             writer.EndObject();
         }
 
-        public static new Missing ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Reading.Missing Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -211,7 +231,7 @@ public abstract class Reading
                     }
                 }
             }
-            return new Missing();
+            return new Reading.Missing();
         }
     }
 }

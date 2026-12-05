@@ -12,8 +12,7 @@ pub trait Screen {
 
     fn report_output_limit(&self, _discarded_units: usize) {}
 
-    /// The program printed `original`; the next print is that text with a transaction's commands regrouped.
-    fn report_regrouped_text(&self, _original: &str) {}
+    fn report_text_revision(&self, _original: &str) {}
 
     fn report_transaction(&self, _result: &TransactionResult) {}
 }

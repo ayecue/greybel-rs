@@ -6,7 +6,6 @@ using Object = UnityEngine.Object;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>The canvas region of a player's terminal: the scene's render texture at its place and size.</summary>
     public sealed class CanvasOverlay : MonoBehaviour
     {
         private SceneView view;
@@ -43,7 +42,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return overlay;
         }
 
-        /// <summary>Microseconds of the scene's last render, for profiling.</summary>
         public long GetRenderMicroseconds()
         {
             return view?.RenderMicroseconds ?? 0;
@@ -81,10 +79,9 @@ namespace GreyHackMessageHook.TerminalExtension
             Object.Destroy(gameObject);
         }
 
-        /// <summary>Draws a frame that arrived after this Unity frame's render.</summary>
         private void LateUpdate()
         {
-            view?.RenderPending();
+            view?.RenderNextFrame();
             if (view != null)
             {
                 image.texture = view.GetTexture();

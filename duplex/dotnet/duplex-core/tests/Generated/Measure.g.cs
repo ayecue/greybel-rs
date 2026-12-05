@@ -20,18 +20,21 @@ public sealed class Conversion
     }
 
     public Length Length { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ConversionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Conversion value)
     {
         var importerMinor0 = writer.EnterImportMinor(1);
-        this.Length.Write(writer);
+        LengthCodec.Write(writer, value.Length);
         writer.Minor = importerMinor0;
     }
 
     public static Conversion Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var importerMinor0 = reader.EnterImportMinor(1);
-        Length fieldLength = Length.Read(reader);
+        Length fieldLength = LengthCodec.Read(reader);
         reader.Minor = importerMinor0;
         return new Conversion(fieldLength);
     }
@@ -47,7 +50,8 @@ public sealed class Normalize : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => NormalizeCodec.Write(writer, (Normalize)message),
+        read: reader => NormalizeCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("length", typeof(Length), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Normalize)instance).Length) },
         create: values => new Normalize((Length)values[0]!));
@@ -60,18 +64,21 @@ public sealed class Normalize : global::Duplex.Message
     public Length Length { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class NormalizeCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Normalize value)
     {
         var importerMinor0 = writer.EnterImportMinor(1);
-        this.Length.Write(writer);
+        LengthCodec.Write(writer, value.Length);
         writer.Minor = importerMinor0;
     }
 
     public static Normalize Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var importerMinor0 = reader.EnterImportMinor(1);
-        Length fieldLength = Length.Read(reader);
+        Length fieldLength = LengthCodec.Read(reader);
         reader.Minor = importerMinor0;
         return new Normalize(fieldLength);
     }

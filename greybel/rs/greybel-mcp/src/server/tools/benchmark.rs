@@ -188,7 +188,6 @@ impl Measurement {
         Duration::from_secs_f64(((self.body - self.empty) / self.iterations as f64).max(0.0))
     }
 
-    /// `is_game_available`: a simulated run gives a one-line estimate, as `in_game: true` can measure.
     fn format(&self, is_game: bool, is_game_available: bool) -> String {
         let per_iteration = self.per_iteration();
         let place = if is_game {

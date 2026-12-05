@@ -105,8 +105,6 @@ pub enum Value {
     Record(Vec<(Value, Value)>),
     /// `{}` for a struct: the struct with the default of each field.
     StructDefaults,
-    /// A struct with a value for each of its fields in declaration order, as a tag such as
-    /// `@decimal(units = 256, per = 360)` gives it.
     Struct(Vec<(String, Value)>),
 }
 
@@ -276,8 +274,6 @@ impl Schema {
         Ok((min, max))
     }
 
-    /// `{}`, the defaults of struct `name`, or the struct with `entries` (field names and values) and the defaults
-    /// of the fields they don't name.
     fn resolve_struct_value(
         &self,
         name: &str,
@@ -301,7 +297,7 @@ impl Schema {
             };
         }
 
-        let mut named: Vec<(&str, &Literal)> = Vec::new();
+        let mut arguments: Vec<(&str, &Literal)> = Vec::new();
 
         for (key, value) in entries {
             let Literal::Name(field) = key else {
@@ -317,17 +313,17 @@ impl Schema {
                 });
             }
 
-            if named.iter().any(|(other, _)| other == field) {
+            if arguments.iter().any(|(other, _)| other == field) {
                 return Err(LiteralError::DuplicateKey { key: field.clone() });
             }
 
-            named.push((field, value));
+            arguments.push((field, value));
         }
 
         fields
             .into_iter()
             .map(|field| {
-                let literal = match named.iter().find(|(other, _)| *other == field.name) {
+                let literal = match arguments.iter().find(|(other, _)| *other == field.name) {
                     Some((_, literal)) => *literal,
                     None if field.optional => &Literal::Null,
                     None => field

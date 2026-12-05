@@ -56,9 +56,12 @@ pub async fn compare_step_execution(
     let output = result.output.clone();
     let actual_outcome = Outcome {
         script: script.to_owned(),
-        is_failure: result.failed,
-        error: result.failed.then(|| extract_game_error(&output)).flatten(),
-        output: (!result.failed).then(|| without_ack_counts(&output)),
+        is_failure: result.is_failed,
+        error: result
+            .is_failed
+            .then(|| extract_game_error(&output))
+            .flatten(),
+        output: (!result.is_failed).then(|| without_ack_counts(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);

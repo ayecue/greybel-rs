@@ -654,12 +654,12 @@ fn should_deploy_only_asset_changes_into_the_simulator() {
         ));
     }
 
-    let expected: Vec<_> = ASSET_RUNS
+    let reference: Vec<_> = ASSET_RUNS
         .iter()
         .map(|run| (Some(run.summary.to_owned()), Some(run.types.to_owned())))
         .collect();
 
-    assert_eq!(reports, expected);
+    assert_eq!(reports, reference);
 }
 
 #[test]
@@ -1039,7 +1039,7 @@ fn should_name_the_files_of_a_program_that_launches_itself() {
         ("lib", 7, "/project/lib.src line 3"),
         ("main", 8, "/project/main.src line 17"),
     ];
-    let expected_output: Vec<String> = ["/home/test/myprogram", "/home/test/copy"]
+    let reference_output: Vec<String> = ["/home/test/myprogram", "/home/test/copy"]
         .iter()
         .map(|path| {
             crashes
@@ -1057,5 +1057,5 @@ fn should_name_the_files_of_a_program_that_launches_itself() {
         })
         .collect();
 
-    assert_eq!(*harness.terminal.print_log.borrow(), expected_output);
+    assert_eq!(*harness.terminal.print_log.borrow(), reference_output);
 }

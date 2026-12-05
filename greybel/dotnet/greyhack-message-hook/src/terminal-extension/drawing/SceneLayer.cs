@@ -52,21 +52,19 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private readonly SortedDictionary<uint, SceneImage> images =
             new SortedDictionary<uint, SceneImage>();
-        private ShadedPalette palette = ShadedPalette.Empty;
+        private PaletteShadeTable palette = PaletteShadeTable.Empty;
         private SceneState scene;
         private DockSide dock = DockSide.Top;
         private SceneFrame frame;
         private long showCount;
 
-        /// <summary>A command changed images, the palette or the scene since the last <c>Show</c>.</summary>
-        private bool isChanged;
+        private bool hasChange;
 
         public bool HasScene()
         {
             return scene != null;
         }
 
-        /// <summary>Runs <paramref name="command"/>; true when what the canvas region shows changed.</summary>
         public bool Apply(Command command)
         {
             SceneKind[] kinds = FindKinds(command);
@@ -80,15 +78,14 @@ namespace GreyHackMessageHook.TerminalExtension
                     );
                 }
             }
-            bool isShown = ApplyCommand(command);
+            bool hasVisualChange = ApplyCommand(command);
             if (DrawingCommandList.Contains(command) && !(command is Command.Show))
             {
-                isChanged = true;
+                hasChange = true;
             }
-            return isShown;
+            return hasVisualChange;
         }
 
-        /// <summary>The kind's name in failures.</summary>
         public static string Describe(SceneKind kind)
         {
             switch (kind)
@@ -102,7 +99,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The names of <paramref name="kinds"/> in failures, joined by "or".</summary>
         public static string DescribeList(SceneKind[] kinds)
         {
             return string.Join(" or ", Array.ConvertAll(kinds, Describe));
@@ -218,12 +214,12 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Clear()
         {
-            palette = ShadedPalette.Empty;
+            palette = PaletteShadeTable.Empty;
             dock = DockSide.Top;
             images.Clear();
             scene = null;
             frame = null;
-            isChanged = false;
+            hasChange = false;
         }
 
         /// <summary>Bytes of the images, the scene's pixels and the objects' tiles, as <see cref="MemoryLimit"/> counts them.</summary>
@@ -246,7 +242,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return dock;
         }
 
-        /// <summary>What the canvas region shows.</summary>
         public RegionFrame GetRegionFrame()
         {
             return new RegionFrame(frame, dock);
@@ -257,13 +252,11 @@ namespace GreyHackMessageHook.TerminalExtension
             return images.TryGetValue(id, out SceneImage image) ? image : null;
         }
 
-        /// <summary>The colors of image <paramref name="id"/> with the current palette.</summary>
         public Rgba[] ResolveImage(uint id)
         {
             return FindImage(id).Resolve(palette);
         }
 
-        /// <summary>The scene's kind, area, scale, background and camera, or null.</summary>
         public (
             SceneKind Kind,
             SceneRectangle Area,
@@ -279,7 +272,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return (scene.Kind, scene.Area, scene.Scale, scene.Background, scene.Camera);
         }
 
-        /// <summary>The camera, fade and flash of the scene, or null.</summary>
         public LevelSettings? GetLevel()
         {
             return scene?.Level;
@@ -291,7 +283,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return scene?.TriangleCount ?? 0;
         }
 
-        /// <summary>The scene's objects by id.</summary>
         public IReadOnlyDictionary<uint, SceneObject> GetObjects()
         {
             return scene?.Objects ?? new SortedDictionary<uint, SceneObject>();
@@ -317,10 +308,10 @@ namespace GreyHackMessageHook.TerminalExtension
                     return Show();
                 case Command.DestroyScene _:
                     FindScene();
-                    bool wasShown = frame != null;
+                    bool hasPreviousFrame = frame != null;
                     scene = null;
                     frame = null;
-                    return wasShown;
+                    return hasPreviousFrame;
                 case Command.Sprite _:
                 case Command.Rectangle _:
                 case Command.Circle _:
@@ -465,7 +456,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 result[index] = Rgba.FromRgba(colors[index]);
             }
-            palette = new ShadedPalette(result);
+            palette = new PaletteShadeTable(result);
             foreach (SceneImage image in images.Values)
             {
                 image.ClearColors();
@@ -510,7 +501,6 @@ namespace GreyHackMessageHook.TerminalExtension
             images.Remove(id);
         }
 
-        /// <summary>The first object that draws from image <paramref name="image"/>.</summary>
         private bool FindUser(uint image, out uint user)
         {
             user = 0;
@@ -569,7 +559,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private bool Show()
         {
             SceneState state = FindScene();
-            if (!isChanged && frame != null)
+            if (!hasChange && frame != null)
             {
                 return false;
             }
@@ -578,7 +568,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 if (pair.Value.IsVisible)
                 {
-                    pair.Value.IsShown = true;
+                    pair.Value.IsInFrame = true;
                     objects.Add(new FrameObject(pair.Key, pair.Value));
                 }
             }
@@ -608,7 +598,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
             }
             showCount++;
-            isChanged = false;
+            hasChange = false;
             frame = new SceneFrame(
                 showCount,
                 state.Kind,
@@ -623,7 +613,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>The object a creating command describes, checked against the limits that don't depend on other objects.</summary>
         private (uint Id, SceneObject Object) CreateObject(Command command)
         {
             uint id;
@@ -702,7 +691,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return (id, new SceneObject(content, placement, order));
         }
 
-        /// <summary>The rectangle, circle, polygon or segment a creating command describes.</summary>
         private static (uint, ObjectContent, Placement, int) CreateShape(Command command)
         {
             switch (command)
@@ -781,7 +769,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary>Adds or replaces object <paramref name="id"/> within the object, triangle and memory limits.</summary>
         private void AddObject(uint id, SceneObject sceneObject)
         {
             long memory = GetMemory();
@@ -814,7 +801,7 @@ namespace GreyHackMessageHook.TerminalExtension
             state.Objects[id] = sceneObject;
         }
 
-        /// <summary>Changes object <paramref name="id"/>, a copy of it once a frame shows it.</summary>
+        /// <summary>Copies an object after frame capture before changing it.</summary>
         private void ChangeObject(uint id, Action<SceneObject> change)
         {
             SceneState state = FindScene();
@@ -822,7 +809,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 throw new TerminalCommandException($"there is no object {id}");
             }
-            if (current.IsShown)
+            if (current.IsInFrame)
             {
                 current = current.Copy();
                 state.Objects[id] = current;
@@ -852,7 +839,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary>Object <paramref name="id"/>'s content, which must be a <paramref name="type"/>.</summary>
         private ObjectContent FindContent(uint id, string kind, Type type)
         {
             SceneState state = FindScene();
@@ -1057,7 +1043,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return (long)area.Width * area.Height * ScenePixelMemory;
         }
 
-        /// <summary><paramref name="first"/> plus <paramref name="second"/>, at most <see cref="long.MaxValue"/>.</summary>
         private static long Add(long first, long second)
         {
             return first > long.MaxValue - second ? long.MaxValue : first + second;
@@ -1104,7 +1089,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Moves and turns the objects of <paramref name="places"/>, none when one fails.</summary>
+        /// <summary>Atomic across all placements.</summary>
         private void PlaceObjects(IReadOnlyList<FlatPlace> places)
         {
             foreach (FlatPlace place in places)
@@ -1128,7 +1113,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Moves the billboards of <paramref name="places"/>, none when one fails.</summary>
+        /// <summary>Atomic across all placements.</summary>
         private void PlaceBillboards(IReadOnlyList<LevelPlace> places)
         {
             foreach (LevelPlace place in places)
@@ -1159,7 +1144,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Fails unless object <paramref name="id"/> is a 2D object.</summary>
         private void CheckFlat(uint id)
         {
             if (!FindObject(id).Content.IsFlat)
@@ -1168,7 +1152,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Fails unless object <paramref name="id"/> is a 2D object or a billboard.</summary>
         private void CheckFlatOrBillboard(uint id)
         {
             ObjectContent content = FindObject(id).Content;
@@ -1187,7 +1170,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return sceneObject;
         }
 
-        /// <summary>Fails unless object <paramref name="id"/> is a wall, plane or billboard.</summary>
         private void FindLitContent(uint id)
         {
             SceneState state = FindScene();
@@ -1267,7 +1249,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary>The wall, plane, billboard or background a creating command describes, checked against the limits that don't depend on other objects.</summary>
         private (uint Id, SceneObject Object) CreateLevelObject(Command command)
         {
             switch (command)
@@ -1379,7 +1360,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Moves and turns the meshes of <paramref name="places"/>, none when one fails.</summary>
+        /// <summary>Atomic across all placements.</summary>
         private void PlaceMeshes(IReadOnlyList<SpacePlace> places)
         {
             foreach (SpacePlace place in places)
@@ -1489,7 +1470,6 @@ namespace GreyHackMessageHook.TerminalExtension
                 new SortedDictionary<uint, SceneObject>();
             public long TriangleCount;
 
-            /// <summary>Bytes of the objects' tiles.</summary>
             public long ObjectMemory;
         }
     }

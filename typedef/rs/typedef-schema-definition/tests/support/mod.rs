@@ -39,7 +39,6 @@ pub fn expect_error<T: std::fmt::Debug>(result: Result<T, DefinitionError>) -> S
     result.expect_err("the schema is invalid").to_string()
 }
 
-/// A struct-typed const tag with a defaulted field, on the fields of `Place`.
 pub const DECIMAL: &str = r"
 struct Decimal { units: u32, per: u32 = 1 }
 

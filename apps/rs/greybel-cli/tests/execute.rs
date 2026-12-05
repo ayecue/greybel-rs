@@ -4,8 +4,8 @@ use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
-    CreatedContextRpc, FinishedContextRpc, MessageHookNotification, PrintSentClientRpc, StatusRpc,
-    TerminalImageSupportRpc,
+    ContextCompletionRpc, ContextCreationRpc, MessageHookNotification, PrintSentClientRpc,
+    StatusRpc, TerminalImageSupportRpc,
 };
 use typedef_core::Bytes;
 
@@ -318,7 +318,7 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
                 let context_id = request.context_id.to_string();
 
                 vec![
-                    MockMessageHook::create_reply(CreatedContextRpc {
+                    MockMessageHook::create_reply(ContextCreationRpc {
                         context_id: context_id.clone().into(),
                         terminal_pid: 42,
                     }),
@@ -327,9 +327,9 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
                         replace_text: false,
                         window_pid: 42,
                     }),
-                    MockMessageHook::create_reply(FinishedContextRpc {
+                    MockMessageHook::create_reply(ContextCompletionRpc {
                         context_id: context_id.into(),
-                        failed: false,
+                        is_failed: false,
                     }),
                 ]
             }

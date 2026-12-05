@@ -4,8 +4,7 @@ use greybel_terminal_extension::{
 };
 use serde_json::{Value, json};
 
-/// A case of `tests/fixtures/snapshots.json`, which the message hook's tests run too: each step's `result` is the
-/// snapshot a `push` step took, projected as `describe` does, or null.
+/// `tests/fixtures/snapshots.json` is shared with the message hook tests.
 pub struct SnapshotFixture {
     pub name: String,
     steps: Vec<Value>,
@@ -25,7 +24,7 @@ impl SnapshotFixture {
             .collect()
     }
 
-    pub fn expected_results(&self) -> Vec<Value> {
+    pub fn reference_results(&self) -> Vec<Value> {
         self.steps
             .iter()
             .map(|step| step.get("result").cloned().unwrap_or(Value::Null))
@@ -44,25 +43,25 @@ impl SnapshotFixture {
         self.steps
             .iter()
             .map(|step| {
-                let time = Self::read_number(step, "time");
+                let time = Self::read_field(step, "time");
                 let count = step
                     .get("count")
-                    .map_or(1, |_| Self::read_number(step, "count"));
+                    .map_or(1, |_| Self::read_field(step, "count"));
 
                 match step["action"].as_str().expect("an action") {
                     "press" => recorder.record_press(Self::read_key(step), time),
                     "release" => recorder.record_release(Self::read_key(step)),
-                    "release_all" => recorder.clear_key_down(),
+                    "release_all" => recorder.clear_active_keys(),
                     "failure" => {
                         for _ in 0..count {
-                            recorder.record_failure(Self::read_number(step, "kind"), time);
+                            recorder.record_failure(Self::read_field(step, "kind"), time);
                         }
                     }
                     "transaction" => recorder.record_transaction(
                         TransactionResult {
-                            transaction: Self::read_number(step, "transaction"),
-                            status: TransactionStatus::Applied,
-                            received: 0,
+                            transaction: Self::read_field(step, "transaction"),
+                            status: TransactionStatus::Success,
+                            arrival_count: 0,
                             failures: Vec::new(),
                         },
                         time,
@@ -72,15 +71,15 @@ impl SnapshotFixture {
                     "response" => recorder.finish_prompt(),
                     "state" => {
                         let size = TerminalSize::new(
-                            Self::read_number(step, "width"),
-                            Self::read_number(step, "height"),
+                            Self::read_field(step, "width"),
+                            Self::read_field(step, "height"),
                         );
 
                         state = TerminalState {
                             size,
                             text_size: size,
                             dock: DockSide::Top,
-                            memory: Self::read_number(step, "memory"),
+                            memory: Self::read_field(step, "memory"),
                         };
                     }
                     "push" => {
@@ -102,7 +101,7 @@ impl SnapshotFixture {
             width,
             height,
             memory,
-            key_down,
+            active_keys,
             key_history,
             failures,
             transactions,
@@ -118,7 +117,7 @@ impl SnapshotFixture {
             "width": width,
             "height": height,
             "memory": memory,
-            "key_down": key_down.iter().map(|key| Self::describe_key(*key)).collect::<Vec<_>>(),
+            "active_keys": active_keys.iter().map(|key| Self::describe_key(*key)).collect::<Vec<_>>(),
             "presses": key_history
                 .presses
                 .iter()
@@ -150,7 +149,7 @@ impl SnapshotFixture {
             .0
     }
 
-    fn read_number(step: &Value, name: &str) -> u32 {
+    fn read_field(step: &Value, name: &str) -> u32 {
         step.get(name)
             .and_then(Value::as_u64)
             .map_or(0, |number| u32::try_from(number).expect("a small number"))

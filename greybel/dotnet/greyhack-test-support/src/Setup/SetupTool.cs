@@ -81,7 +81,7 @@ internal static class SetupTool
             {
                 continue;
             }
-            switch (JsonReader.Parse(line).ReadDocument(SetupEvent.ReadJson))
+            switch (JsonReader.Parse(line).ReadDocument(SetupEventCodec.Read))
             {
                 case SetupEvent.Error error:
                     throw new TestSupportException($"greyhack-setup: {error.Message}");

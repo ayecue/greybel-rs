@@ -105,6 +105,7 @@ impl DocComment {
 
         for (index, line) in lines.iter().enumerate() {
             reader.line_start = line.len() - line.trim_start().len();
+
             let indentation = &line[..reader.line_start];
 
             reader.example_indentation.clear();

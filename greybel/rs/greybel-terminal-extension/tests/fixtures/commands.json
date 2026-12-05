@@ -2077,7 +2077,7 @@
             "isTruncated": false
           },
           "height": 800,
-          "keyDown": [
+          "activeKeys": [
             97,
             5
           ],
@@ -2114,13 +2114,13 @@
                     "kind": 18
                   }
                 ],
-                "received": 412,
-                "status": "Applied",
+                "arrivalCount": 412,
+                "status": "Success",
                 "transaction": 7
               },
               {
                 "failures": [],
-                "received": 40,
+                "arrivalCount": 40,
                 "status": "Incomplete",
                 "transaction": 8
               }
@@ -2138,7 +2138,7 @@
         "Transaction": {
           "result": {
             "failures": [],
-            "received": 3,
+            "arrivalCount": 3,
             "status": "OverLimit",
             "transaction": 9
           }
@@ -2151,8 +2151,8 @@
         "Transaction": {
           "result": {
             "failures": [],
-            "received": 0,
-            "status": "Abandoned",
+            "arrivalCount": 0,
+            "status": "Abandonment",
             "transaction": 10
           }
         }

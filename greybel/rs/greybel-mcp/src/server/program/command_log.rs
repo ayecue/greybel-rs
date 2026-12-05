@@ -18,7 +18,6 @@ pub struct CommandLog {
 impl CommandLog {
     const LIST_LIMIT: usize = 8;
     const SAMPLE_LIMIT: usize = 12;
-    /// The name of the command that shows a scene frame.
     pub const SHOW: &str = "show";
     const TRANSACTION_LIMIT: usize = 20;
 
@@ -73,14 +72,14 @@ impl CommandLog {
         }
 
         let status = match result.status {
-            TransactionStatus::Applied => "applied",
+            TransactionStatus::Success => "applied",
             TransactionStatus::Incomplete => "incomplete",
             TransactionStatus::OverLimit => "over the memory limit",
-            TransactionStatus::Abandoned => "abandoned",
+            TransactionStatus::Abandonment => "abandoned",
         };
         let mut text = format!(
             "transaction {}: {status}, {} commands received",
-            result.transaction, result.received
+            result.transaction, result.arrival_count
         );
 
         if !result.failures.is_empty() {
@@ -147,7 +146,6 @@ impl CommandLog {
         text
     }
 
-    /// ` pivot=[x, y]` for an image with a pivot, else nothing.
     fn describe_pivot(has_pivot: bool, pivot: Point) -> String {
         if has_pivot {
             format!(" pivot=[{}, {}]", pivot.x, pivot.y)

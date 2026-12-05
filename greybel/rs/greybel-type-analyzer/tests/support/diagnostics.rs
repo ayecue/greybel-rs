@@ -53,6 +53,50 @@ pub fn with_missing_files() -> MemoryProvider {
     )])
 }
 
+pub const MODULE_SCOPE_MAIN: &str = "#import lib from \"lib.src\"\nlabel = 1\nf = function\n  g = function\n    h = function\n      return label\n    end function\n    return h\n  end function\n  return g\nend function\nlib.create";
+
+pub const MODULE_SCOPE_LIBRARY: &str = "#import shared from \"shared.src\"\n#include \"parts.src\"\nconst LIMIT = 3\nlabel = \"module\"\ncreate = function\n  progress = function(step)\n    print(label + shared + LIMIT + step)\n    render = function\n      print(label + shared)\n    end function\n    render\n  end function\n  progress(1)\n  print(label)\nend function\nmodule.exports = { \"create\": @create }";
+
+pub const MODULE_SCOPE_PARTS: &str = "part_label = \"part\"\ndescribe = function\n  inner = function\n    return part_label\n  end function\n  return @inner\nend function";
+
+pub const MODULE_SCOPE_DEPENDENCY: &str = "module.exports = \"shared\"";
+
+pub const COUNTER: &str = "make_counter = function\n  count = 0\n  step = function\n    inner = function\n      return count\n    end function\n    return @inner\n  end function\n  return @step\nend function\nmake_counter";
+
+pub fn module_reads(
+    workspace: &Workspace<Database>,
+    path: &str,
+) -> Vec<(DiagnosticKind, Severity, u32, String)> {
+    Analyzer::new(workspace)
+        .diagnostics(&uri(path))
+        .into_iter()
+        .filter(|diagnostic| {
+            matches!(
+                diagnostic.kind,
+                DiagnosticKind::ModuleTopLevelRead | DiagnosticKind::ModuleGlobalRead
+            )
+        })
+        .map(|diagnostic| {
+            (
+                diagnostic.kind,
+                diagnostic.severity,
+                diagnostic.range.start.line,
+                diagnostic.message,
+            )
+        })
+        .collect()
+}
+
+pub fn with_module_scope() -> MemoryProvider {
+    MemoryProvider::from_iter([
+        ("/main.src", MODULE_SCOPE_MAIN),
+        ("/lib.src", MODULE_SCOPE_LIBRARY),
+        ("/shared.src", MODULE_SCOPE_DEPENDENCY),
+        ("/parts.src", MODULE_SCOPE_PARTS),
+        ("/counter.src", COUNTER),
+    ])
+}
+
 pub const UNUSED: &str = "f = function(unused)\n  local = 1\nend function";
 
 pub const TEMPLATE_BOUNDS: &str = r#"// @template T extends string

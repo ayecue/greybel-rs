@@ -24,7 +24,6 @@ impl Default for PrintOptions {
 pub trait Stdout {
     fn print(&self, text: &str, options: PrintOptions);
 
-    /// Sends one terminal update through buffered outputs without splitting it at their time interval.
     fn print_batch(&self, lines: &[String], is_replacement: bool) {
         if is_replacement {
             self.clear();
@@ -46,23 +45,17 @@ pub trait Stdout {
 
     fn report_output_batch(&self, _summary: BatchSummary) {}
 
-    /// The interpreter starts awaiting a call; the time until `finish_wait` isn't work time.
     fn start_wait(&self) {}
 
     fn finish_wait(&self) {}
 
     fn use_external_work(&self) {}
 
-    /// Adds external work to the next update.
     fn report_work(&self, _work: Duration) {}
 
-    /// Grey Hack's output limit discards a batch's oldest UTF-16 units before display.
     fn report_output_limit(&self, _discarded_units: usize) {}
 
-    /// The program printed `original`; the next print is that text with the commands of terminal-extension
-    /// transactions moved to their `Commit`.
-    fn report_regrouped_text(&self, _original: &str) {}
+    fn report_text_revision(&self, _original: &str) {}
 
-    /// A terminal-extension transaction ended.
     fn report_transaction(&self, _result: &TransactionResult) {}
 }

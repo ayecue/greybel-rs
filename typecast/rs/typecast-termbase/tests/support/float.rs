@@ -1,7 +1,6 @@
 use std::path::Path;
 
-/// A case of `Floats.tsv`, shared with the C# tests: a text of an `f64` field and the bits of its double, or
-/// `number` or `range`.
+/// Shared with the C# tests. `result` is the double's bits, `number`, or `range`.
 pub struct FloatCase {
     pub text: String,
     pub result: String,

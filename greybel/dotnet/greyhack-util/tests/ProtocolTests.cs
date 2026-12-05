@@ -61,7 +61,8 @@ public class ProtocolTests
 
     [Theory]
     [InlineData("context_id", "Message", "ContextId")]
-    [InlineData("write", "Message", "WriteField")]
+    [InlineData("write", "Message", "Write")]
+    [InlineData("message_type", "Message", "MessageTypeField")]
     [InlineData("log", "Log", "LogField")]
     public void ShouldNameTheCSharpPropertiesAsDuplexCsDoes(
         string field,

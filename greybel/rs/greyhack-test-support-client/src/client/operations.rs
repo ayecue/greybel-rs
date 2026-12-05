@@ -1,11 +1,11 @@
 use super::{GuildSetup, RequestKind, TestClient};
 use crate::TestClientError;
 use crate::protocol::test_support::{
-    BlockchainReadyReply, CtfRatedReply, DebugReadyReply, ExecutionResultReply, ExploitBoughtReply,
-    ExploitsReply, FileStateReply, FileWrittenReply, FixtureLibraryReply, FixtureNetworkReply,
-    FixtureTarget, FixtureWeakness, GameEndedReply, GuildsReply, HookStateReply,
-    KernelReplacedReply, LibraryReleasedReply, LibraryReportedReply, MissionReply,
-    NetworkConnectionReply, NetworkCreatedReply, NetworkSnapshot, NetworkStateReply,
+    BlockchainReadyReply, CtfRatingReply, DebugReadyReply, ExecutionResultReply,
+    ExploitPurchaseReply, ExploitsReply, FileStateReply, FileWriteReply, FixtureLibraryReply,
+    FixtureNetworkReply, FixtureTarget, FixtureWeakness, GameEndReply, GuildsReply, HookStateReply,
+    KernelReplacementReply, LibraryReleaseReply, LibraryReportReply, MissionReply,
+    NetworkConnectionReply, NetworkCreationReply, NetworkSnapshot, NetworkStateReply,
     PairExecutionResultReply, PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply,
     TracesReply, TrafficReadyReply, WindowImageReply, WordListsReply, ZeroDayRumorReply,
     ZeroDayStateReply,
@@ -38,7 +38,7 @@ impl TestClient {
         &self,
         path: &str,
         content: &str,
-    ) -> Result<FileWrittenReply, TestClientError> {
+    ) -> Result<FileWriteReply, TestClientError> {
         match self
             .request(RequestKind::WriteFile {
                 path: path.to_owned(),
@@ -46,23 +46,23 @@ impl TestClient {
             })
             .await?
         {
-            Reply::FileWritten(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("FileWritten")),
+            Reply::FileWrite(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("FileWrite")),
         }
     }
 
     pub async fn create_network(
         &self,
         public_ip: &str,
-    ) -> Result<NetworkCreatedReply, TestClientError> {
+    ) -> Result<NetworkCreationReply, TestClientError> {
         match self
             .request(RequestKind::CreateNetwork {
                 public_ip: public_ip.to_owned(),
             })
             .await?
         {
-            Reply::NetworkCreated(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("NetworkCreated")),
+            Reply::NetworkCreation(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("NetworkCreation")),
         }
     }
 
@@ -118,7 +118,7 @@ impl TestClient {
         event_name: &str,
         quality: i64,
         difficulty: i64,
-    ) -> Result<CtfRatedReply, TestClientError> {
+    ) -> Result<CtfRatingReply, TestClientError> {
         match self
             .request(RequestKind::RateCtf {
                 event_name: event_name.to_owned(),
@@ -127,8 +127,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::CtfRated(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("CtfRated")),
+            Reply::CtfRating(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("CtfRating")),
         }
     }
 
@@ -243,8 +243,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -253,8 +253,8 @@ impl TestClient {
             .request(RequestKind::TogglePlayerTerminalCanvas { pid })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -263,22 +263,19 @@ impl TestClient {
             .request(RequestKind::ClosePlayerTerminal { pid })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
-    /// What Greybel's tray icon, its menu and its windows show.
     pub async fn query_hook(&self) -> Result<HookStateReply, TestClientError> {
         self.request_hook_state(RequestKind::QueryHook).await
     }
 
-    /// Opens the tray icon's menu as a click on the icon does.
     pub async fn open_hook_menu(&self) -> Result<HookStateReply, TestClientError> {
         self.request_hook_state(RequestKind::OpenHookMenu).await
     }
 
-    /// Presses the entry of the open tray menu whose label starts with `label`.
     pub async fn press_hook_menu_entry(
         &self,
         label: &str,
@@ -289,7 +286,6 @@ impl TestClient {
         .await
     }
 
-    /// Presses the button labelled `label` of the Greybel window `window`, once the window shows it.
     pub async fn press_hook_button(
         &self,
         window: &str,
@@ -302,7 +298,6 @@ impl TestClient {
         .await
     }
 
-    /// The screen for an empty `area`, the tray icon and its menu for `tray`, else the Greybel window `area`.
     pub async fn capture_desktop(&self, area: &str) -> Result<WindowImageReply, TestClientError> {
         match self
             .request(RequestKind::CaptureDesktop {
@@ -315,8 +310,7 @@ impl TestClient {
         }
     }
 
-    /// Applies the game's built-in theme `name`, such as `Workbench`, to the desktop and every window without
-    /// saving it; the next player setup restores the previous theme.
+    /// Applies a built-in theme until the next player setup restores the previous theme.
     pub async fn apply_theme(&self, name: &str) -> Result<(), TestClientError> {
         self.apply_fixture(RequestKind::ApplyTheme {
             name: name.to_owned(),
@@ -428,7 +422,7 @@ impl TestClient {
         &self,
         local_ip: &str,
         requirement: u8,
-    ) -> Result<KernelReplacedReply, TestClientError> {
+    ) -> Result<KernelReplacementReply, TestClientError> {
         match self
             .request(RequestKind::SetRouterKernelRequirement {
                 local_ip: local_ip.to_owned(),
@@ -436,8 +430,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::KernelReplaced(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("KernelReplaced")),
+            Reply::KernelReplacement(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("KernelReplacement")),
         }
     }
 
@@ -453,8 +447,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -488,8 +482,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -620,8 +614,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -632,8 +626,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -651,17 +645,17 @@ impl TestClient {
     pub async fn disable_network(
         &self,
         public_ip: &str,
-        disabled: bool,
+        is_disabled: bool,
     ) -> Result<(), TestClientError> {
         match self
             .request(RequestKind::DisableNetwork {
                 public_ip: public_ip.to_owned(),
-                disabled,
+                is_disabled,
             })
             .await?
         {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 
@@ -808,22 +802,22 @@ impl TestClient {
             .await
     }
 
-    pub async fn spawn_network(&self, kind: &str) -> Result<NetworkCreatedReply, TestClientError> {
+    pub async fn spawn_network(&self, kind: &str) -> Result<NetworkCreationReply, TestClientError> {
         match self
             .request(RequestKind::SpawnNetwork {
                 kind: kind.to_owned(),
             })
             .await?
         {
-            Reply::NetworkCreated(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("NetworkCreated")),
+            Reply::NetworkCreation(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("NetworkCreation")),
         }
     }
 
-    pub async fn spawn_ctf_network(&self) -> Result<NetworkCreatedReply, TestClientError> {
+    pub async fn spawn_ctf_network(&self) -> Result<NetworkCreationReply, TestClientError> {
         match self.request(RequestKind::SpawnCtfNetwork).await? {
-            Reply::NetworkCreated(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("NetworkCreated")),
+            Reply::NetworkCreation(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("NetworkCreation")),
         }
     }
 
@@ -911,8 +905,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::ZeroDayUnlocked(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("ZeroDayUnlocked")),
+            Reply::ZeroDayUnlock(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("ZeroDayUnlock")),
         }
     }
 
@@ -940,7 +934,7 @@ impl TestClient {
         exploit: &str,
         folder: &str,
         compile: bool,
-    ) -> Result<ExploitBoughtReply, TestClientError> {
+    ) -> Result<ExploitPurchaseReply, TestClientError> {
         match self
             .request(RequestKind::BuyExploit {
                 library: library.to_owned(),
@@ -951,8 +945,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::ExploitBought(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("ExploitBought")),
+            Reply::ExploitPurchase(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("ExploitPurchase")),
         }
     }
 
@@ -960,7 +954,7 @@ impl TestClient {
         &self,
         public_ip: &str,
         library: &str,
-    ) -> Result<LibraryReportedReply, TestClientError> {
+    ) -> Result<LibraryReportReply, TestClientError> {
         match self
             .request(RequestKind::ReportLibraryUpdate {
                 public_ip: public_ip.to_owned(),
@@ -968,23 +962,23 @@ impl TestClient {
             })
             .await?
         {
-            Reply::LibraryReported(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("LibraryReported")),
+            Reply::LibraryReport(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("LibraryReport")),
         }
     }
 
     pub async fn release_library_version(
         &self,
         library: &str,
-    ) -> Result<LibraryReleasedReply, TestClientError> {
+    ) -> Result<LibraryReleaseReply, TestClientError> {
         match self
             .request(RequestKind::ReleaseLibraryVersion {
                 library: library.to_owned(),
             })
             .await?
         {
-            Reply::LibraryReleased(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("LibraryReleased")),
+            Reply::LibraryRelease(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("LibraryRelease")),
         }
     }
 
@@ -1018,7 +1012,7 @@ impl TestClient {
         &self,
         strikes: u32,
         company_ip: &str,
-    ) -> Result<GameEndedReply, TestClientError> {
+    ) -> Result<GameEndReply, TestClientError> {
         match self
             .request(RequestKind::EndGame {
                 strikes,
@@ -1026,8 +1020,8 @@ impl TestClient {
             })
             .await?
         {
-            Reply::GameEnded(result) => Ok(result),
-            _ => Err(TestClientError::UnexpectedResponse("GameEnded")),
+            Reply::GameEnd(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("GameEnd")),
         }
     }
 
@@ -1040,8 +1034,8 @@ impl TestClient {
 
     async fn apply_fixture(&self, request: RequestKind) -> Result<(), TestClientError> {
         match self.request(request).await? {
-            Reply::Applied => Ok(()),
-            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
         }
     }
 }
@@ -1055,10 +1049,10 @@ pub enum ExecutionStep {
 impl ExecutionStep {
     fn from_reply(reply: Reply) -> Result<Self, TestClientError> {
         match reply {
-            Reply::InputRequested => Ok(Self::Input),
+            Reply::InputRequest => Ok(Self::Input),
             Reply::ExecutionResult(result) => Ok(Self::End(result)),
             _ => Err(TestClientError::UnexpectedResponse(
-                "InputRequested or ExecutionResult",
+                "InputRequest or ExecutionResult",
             )),
         }
     }

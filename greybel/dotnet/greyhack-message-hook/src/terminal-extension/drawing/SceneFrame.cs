@@ -8,7 +8,6 @@ namespace GreyHackMessageHook.TerminalExtension
     /// </summary>
     public sealed class SceneFrame
     {
-        /// <summary>Grows with every <c>Show</c> of the terminal.</summary>
         public readonly long Version;
         public readonly SceneKind Kind;
 
@@ -104,10 +103,8 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
-    /// <summary>The camera, fade and flash of a <c>Level</c> scene.</summary>
     public readonly struct LevelSettings
     {
-        /// <summary>A new scene's: at 0, 0, 0 facing +x with a 90° field of view, no fade and no flash.</summary>
         public static readonly LevelSettings Default = new LevelSettings(
             new LevelCamera(0, 0, 0, 0, 0, 90),
             0,
@@ -131,7 +128,7 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
-    /// <summary>The eye of a <c>Level</c> or <c>Space</c> scene: at X, Y, Z (world units) facing Angle, looking Pitch up, seeing FieldOfView across the scene's width (all in degrees).</summary>
+    /// <summary>Coordinates in world units; angles in degrees. FieldOfView spans the scene width.</summary>
     public readonly struct LevelCamera
     {
         public readonly double X;

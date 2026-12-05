@@ -59,7 +59,6 @@ impl ApiReference {
         &self.overview
     }
 
-    /// The game's API sections, then the libraries tab's.
     #[must_use]
     pub fn sections(&self) -> &[Section] {
         self.sections.get_or_init(|| {
@@ -75,7 +74,6 @@ impl ApiReference {
         })
     }
 
-    /// The library sections that `module`'s page shows after its own, such as `ImageColumn` for `greybel:scene`.
     pub fn module_sections<'a>(
         &'a self,
         module: &'a str,

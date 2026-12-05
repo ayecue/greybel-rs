@@ -82,21 +82,24 @@ public sealed class Scale
     public uint Units { get; }
 
     public uint Per { get; }
+}
 
+public static class ScaleCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonUnitsCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonPerCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Scale value)
     {
         writer.BeginObject();
         writer.WriteKey("units");
-        JsonUnitsCodec.Write(writer, this.Units);
+        JsonUnitsCodec.Write(writer, value.Units);
         writer.WriteKey("per");
-        JsonPerCodec.Write(writer, this.Per);
+        JsonPerCodec.Write(writer, value.Per);
         writer.EndObject();
     }
 
-    public static Scale ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Scale Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldUnits = default!;
@@ -155,21 +158,24 @@ public sealed class LineLimits
     public uint TextPerLine { get; }
 
     public uint? TagsPerLine { get; }
+}
 
+public static class LineLimitsCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)((long)uint.MaxValue));
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint?> JsonTagsPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateNullableValue(global::Typecast.Json.Values.JsonValue.U32);
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, LineLimits value)
     {
         writer.BeginObject();
         writer.WriteKey("textPerLine");
-        JsonTextPerLineCodec.Write(writer, this.TextPerLine);
+        JsonTextPerLineCodec.Write(writer, value.TextPerLine);
         writer.WriteKey("tagsPerLine");
-        JsonTagsPerLineCodec.Write(writer, this.TagsPerLine);
+        JsonTagsPerLineCodec.Write(writer, value.TagsPerLine);
         writer.EndObject();
     }
 
-    public static LineLimits ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static LineLimits Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldTextPerLine = default!;
@@ -260,7 +266,10 @@ public sealed class Settings
     public LineLimits? LineLimits { get; }
 
     public double Ratio { get; }
+}
 
+public static class SettingsCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.CreateLengthCheck(global::Typecast.Json.Values.JsonValue.String, 1L, 16L, null);
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMaxCharsCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)(160000L));
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonGreetingCodec = global::Typecast.Json.Values.JsonValue.String;
@@ -271,46 +280,46 @@ public sealed class Settings
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(FeatureCodec.Json, global::Typecast.Json.Values.JsonValue.Bool);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, string>> JsonVariablesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(global::Typecast.Json.Values.JsonValue.StringKey, global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKeyCodec(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
-    private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimits?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimits>((output, item) => item.WriteJson(output), LineLimits.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimits?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimits>(LineLimitsCodec.Write, LineLimitsCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRatioCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Settings value)
     {
         writer.BeginObject();
         writer.WriteKey("name");
-        JsonNameCodec.Write(writer, this.Name);
+        JsonNameCodec.Write(writer, value.Name);
         writer.WriteKey("maxChars");
-        JsonMaxCharsCodec.Write(writer, this.MaxChars);
+        JsonMaxCharsCodec.Write(writer, value.MaxChars);
         writer.WriteKey("greeting");
-        JsonGreetingCodec.Write(writer, this.Greeting);
-        if (this.Level != null)
+        JsonGreetingCodec.Write(writer, value.Greeting);
+        if (value.Level != null)
         {
             writer.WriteKey("level");
-            JsonLevelCodec.Write(writer, this.Level.Value);
+            JsonLevelCodec.Write(writer, value.Level.Value);
         }
         writer.WriteKey("signal");
-        JsonSignalCodec.Write(writer, this.Signal);
+        JsonSignalCodec.Write(writer, value.Signal);
         writer.WriteKey("extensions");
-        JsonExtensionsCodec.Write(writer, this.Extensions);
+        JsonExtensionsCodec.Write(writer, value.Extensions);
         writer.WriteKey("levels");
-        JsonLevelsCodec.Write(writer, this.Levels);
+        JsonLevelsCodec.Write(writer, value.Levels);
         writer.WriteKey("features");
-        JsonFeaturesCodec.Write(writer, this.Features);
+        JsonFeaturesCodec.Write(writer, value.Features);
         writer.WriteKey("variables");
-        JsonVariablesCodec.Write(writer, this.Variables);
-        if (this.Aliases != null)
+        JsonVariablesCodec.Write(writer, value.Variables);
+        if (value.Aliases != null)
         {
             writer.WriteKey("aliases");
-            JsonAliasesCodec.Write(writer, this.Aliases);
+            JsonAliasesCodec.Write(writer, value.Aliases);
         }
         writer.WriteKey("lineLimits");
-        JsonLineLimitsCodec.Write(writer, this.LineLimits);
+        JsonLineLimitsCodec.Write(writer, value.LineLimits);
         writer.WriteKey("ratio");
-        JsonRatioCodec.Write(writer, this.Ratio);
+        JsonRatioCodec.Write(writer, value.Ratio);
         writer.EndObject();
     }
 
-    public static Settings ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Settings Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldName = default!;
@@ -448,24 +457,27 @@ public sealed class Tool
     public Settings Settings { get; }
 
     public Dialect Dialect { get; }
+}
 
+public static class ToolCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonSchemaCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<Settings> JsonSettingsCodec = new global::Typecast.Json.Values.JsonCodec<Settings>((output, item) => item.WriteJson(output), Settings.ReadJson);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<Settings> JsonSettingsCodec = new global::Typecast.Json.Values.JsonCodec<Settings>(SettingsCodec.Write, SettingsCodec.Read);
     private static readonly global::Typecast.Json.Values.IJsonCodec<Dialect> JsonDialectCodec = DialectCodec.Json;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Tool value)
     {
         writer.BeginObject();
         writer.WriteKey("$schema");
-        JsonSchemaCodec.Write(writer, this.Schema);
+        JsonSchemaCodec.Write(writer, value.Schema);
         writer.WriteKey("settings");
-        JsonSettingsCodec.Write(writer, this.Settings);
+        JsonSettingsCodec.Write(writer, value.Settings);
         writer.WriteKey("dialect");
-        JsonDialectCodec.Write(writer, this.Dialect);
+        JsonDialectCodec.Write(writer, value.Dialect);
         writer.EndObject();
     }
 
-    public static Tool ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Tool Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string? fieldSchema = default!;
@@ -536,30 +548,6 @@ public abstract class Output
 
     private protected Output() { }
 
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
-
-    public static Output ReadJson(global::Typecast.Json.Read.JsonReader reader)
-    {
-        var scope = reader.BeginObject();
-        Output? value = null;
-        while (reader.ReadNextKey(ref scope, out var key))
-        {
-            if (value != null)
-            {
-                reader.Skip();
-                continue;
-            }
-            switch (key)
-            {
-                case "Text": value = Text.ReadJson(reader); break;
-                case "File": value = File.ReadJson(reader); break;
-                case "Nothing": value = Nothing.ReadJson(reader); break;
-                default: throw reader.FailUnknownVariant(key, "Output");
-            }
-        }
-        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
-    }
-
     public sealed class Text : Output
     {
         public Text(string value)
@@ -568,21 +556,6 @@ public abstract class Output
         }
 
         public string Value { get; }
-
-        private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonValueCodec = global::Typecast.Json.Values.JsonValue.String;
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
-        {
-            writer.BeginObject();
-            writer.WriteKey("Text");
-            JsonValueCodec.Write(writer, this.Value);
-            writer.EndObject();
-        }
-
-        public static new Text ReadJson(global::Typecast.Json.Read.JsonReader reader)
-        {
-            return new Text(JsonValueCodec.Read(reader));
-        }
     }
 
     public sealed class File : Output
@@ -596,24 +569,86 @@ public abstract class Output
         public string Path { get; }
 
         public bool Append { get; }
+    }
 
+    public sealed class Nothing : Output
+    {
+        public Nothing() { }
+    }
+}
+
+public static class OutputCodec
+{
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Output value)
+    {
+        switch (value)
+        {
+            case Output.Text variant: TextCodec.Write(writer, variant); return;
+            case Output.File variant: FileCodec.Write(writer, variant); return;
+            case Output.Nothing variant: NothingCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Output Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        Output? value = null;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            if (value != null)
+            {
+                reader.Skip();
+                continue;
+            }
+            switch (key)
+            {
+                case "Text": value = TextCodec.Read(reader); break;
+                case "File": value = FileCodec.Read(reader); break;
+                case "Nothing": value = NothingCodec.Read(reader); break;
+                default: throw reader.FailUnknownVariant(key, "Output");
+            }
+        }
+        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
+    }
+
+    private static class TextCodec
+    {
+        private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonValueCodec = global::Typecast.Json.Values.JsonValue.String;
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Output.Text value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("Text");
+            JsonValueCodec.Write(writer, value.Value);
+            writer.EndObject();
+        }
+
+        public static Output.Text Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            return new Output.Text(JsonValueCodec.Read(reader));
+        }
+    }
+
+    private static class FileCodec
+    {
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonPathCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonAppendCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Output.File value)
         {
             writer.BeginObject();
             writer.WriteKey("File");
             writer.BeginObject();
             writer.WriteKey("path");
-            JsonPathCodec.Write(writer, this.Path);
+            JsonPathCodec.Write(writer, value.Path);
             writer.WriteKey("append");
-            JsonAppendCodec.Write(writer, this.Append);
+            JsonAppendCodec.Write(writer, value.Append);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new File ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Output.File Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldPath = default!;
@@ -651,15 +686,13 @@ public abstract class Output
             {
                 throw reader.FailMissingField(scope.Offset, "path");
             }
-            return new File(fieldPath, hasfieldAppend ? fieldAppend : false);
+            return new Output.File(fieldPath, hasfieldAppend ? fieldAppend : false);
         }
     }
 
-    public sealed class Nothing : Output
+    private static class NothingCodec
     {
-        public Nothing() { }
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Output.Nothing value)
         {
             writer.BeginObject();
             writer.WriteKey("Nothing");
@@ -668,7 +701,7 @@ public abstract class Output
             writer.EndObject();
         }
 
-        public static new Nothing ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Output.Nothing Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -686,7 +719,7 @@ public abstract class Output
                     }
                 }
             }
-            return new Nothing();
+            return new Output.Nothing();
         }
     }
 }
@@ -700,9 +733,35 @@ public abstract class Change
 
     private protected Change() { }
 
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
+    public sealed class SetName : Change
+    {
+        public SetName(string value)
+        {
+            Value = value;
+        }
 
-    public static Change ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public string Value { get; }
+    }
+
+    public sealed class ResetAll : Change
+    {
+        public ResetAll() { }
+    }
+}
+
+public static class ChangeCodec
+{
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Change value)
+    {
+        switch (value)
+        {
+            case Change.SetName variant: SetNameCodec.Write(writer, variant); return;
+            case Change.ResetAll variant: ResetAllCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Change Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         Change? value = null;
@@ -715,44 +774,35 @@ public abstract class Change
             }
             switch (key)
             {
-                case "set-name": value = SetName.ReadJson(reader); break;
-                case "reset-all": value = ResetAll.ReadJson(reader); break;
+                case "set-name": value = SetNameCodec.Read(reader); break;
+                case "reset-all": value = ResetAllCodec.Read(reader); break;
                 default: throw reader.FailUnknownVariant(key, "Change");
             }
         }
         return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
     }
 
-    public sealed class SetName : Change
+    private static class SetNameCodec
     {
-        public SetName(string value)
-        {
-            Value = value;
-        }
-
-        public string Value { get; }
-
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonValueCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Change.SetName value)
         {
             writer.BeginObject();
             writer.WriteKey("set-name");
-            JsonValueCodec.Write(writer, this.Value);
+            JsonValueCodec.Write(writer, value.Value);
             writer.EndObject();
         }
 
-        public static new SetName ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Change.SetName Read(global::Typecast.Json.Read.JsonReader reader)
         {
-            return new SetName(JsonValueCodec.Read(reader));
+            return new Change.SetName(JsonValueCodec.Read(reader));
         }
     }
 
-    public sealed class ResetAll : Change
+    private static class ResetAllCodec
     {
-        public ResetAll() { }
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Change.ResetAll value)
         {
             writer.BeginObject();
             writer.WriteKey("reset-all");
@@ -761,7 +811,7 @@ public abstract class Change
             writer.EndObject();
         }
 
-        public static new ResetAll ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Change.ResetAll Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -779,7 +829,7 @@ public abstract class Change
                     }
                 }
             }
-            return new ResetAll();
+            return new Change.ResetAll();
         }
     }
 }
@@ -801,21 +851,24 @@ public class Program
     public string Name { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<string> Params { get; }
+}
 
+public static class ProgramCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonParamsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
 
-    public virtual void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Program value)
     {
         writer.BeginObject();
         writer.WriteKey("name");
-        JsonNameCodec.Write(writer, this.Name);
+        JsonNameCodec.Write(writer, value.Name);
         writer.WriteKey("params");
-        JsonParamsCodec.Write(writer, this.Params);
+        JsonParamsCodec.Write(writer, value.Params);
         writer.EndObject();
     }
 
-    public static Program ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Program Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldName = default!;
@@ -871,24 +924,27 @@ public class GameProgram : Program
     }
 
     public string User { get; }
+}
 
+public static class GameProgramCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonParamsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonUserCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, GameProgram value)
     {
         writer.BeginObject();
         writer.WriteKey("name");
-        JsonNameCodec.Write(writer, this.Name);
+        JsonNameCodec.Write(writer, value.Name);
         writer.WriteKey("params");
-        JsonParamsCodec.Write(writer, this.Params);
+        JsonParamsCodec.Write(writer, value.Params);
         writer.WriteKey("user");
-        JsonUserCodec.Write(writer, this.User);
+        JsonUserCodec.Write(writer, value.User);
         writer.EndObject();
     }
 
-    public static new GameProgram ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static GameProgram Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldName = default!;
@@ -952,27 +1008,30 @@ public sealed class ScheduledProgram : GameProgram
     }
 
     public uint Delay { get; }
+}
 
+public static class ScheduledProgramCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonParamsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonUserCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonDelayCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, ScheduledProgram value)
     {
         writer.BeginObject();
         writer.WriteKey("name");
-        JsonNameCodec.Write(writer, this.Name);
+        JsonNameCodec.Write(writer, value.Name);
         writer.WriteKey("params");
-        JsonParamsCodec.Write(writer, this.Params);
+        JsonParamsCodec.Write(writer, value.Params);
         writer.WriteKey("user");
-        JsonUserCodec.Write(writer, this.User);
+        JsonUserCodec.Write(writer, value.User);
         writer.WriteKey("delay");
-        JsonDelayCodec.Write(writer, this.Delay);
+        JsonDelayCodec.Write(writer, value.Delay);
         writer.EndObject();
     }
 
-    public static new ScheduledProgram ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static ScheduledProgram Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldName = default!;
@@ -1054,24 +1113,27 @@ public sealed class Profile
     public SettingsOverlay? Settings { get; }
 
     public GameProgramOverlay? Program { get; }
+}
 
+public static class ProfileCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonExtendsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<SettingsOverlay?> JsonSettingsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<SettingsOverlay>((output, item) => item.WriteJson(output), SettingsOverlay.ReadJson));
-    private static readonly global::Typecast.Json.Values.IJsonCodec<GameProgramOverlay?> JsonProgramCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<GameProgramOverlay>((output, item) => item.WriteJson(output), GameProgramOverlay.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<SettingsOverlay?> JsonSettingsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<SettingsOverlay>(SettingsOverlayCodec.Write, SettingsOverlayCodec.Read));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<GameProgramOverlay?> JsonProgramCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<GameProgramOverlay>(GameProgramOverlayCodec.Write, GameProgramOverlayCodec.Read));
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Profile value)
     {
         writer.BeginObject();
         writer.WriteKey("extends");
-        JsonExtendsCodec.Write(writer, this.Extends);
+        JsonExtendsCodec.Write(writer, value.Extends);
         writer.WriteKey("settings");
-        JsonSettingsCodec.Write(writer, this.Settings);
+        JsonSettingsCodec.Write(writer, value.Settings);
         writer.WriteKey("program");
-        JsonProgramCodec.Write(writer, this.Program);
+        JsonProgramCodec.Write(writer, value.Program);
         writer.EndObject();
     }
 
-    public static Profile ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Profile Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string? fieldExtends = default!;
@@ -1139,18 +1201,21 @@ public sealed class Account
     }
 
     public string Login { get; }
+}
 
+public static class AccountCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonLoginCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Account value)
     {
         writer.BeginObject();
         writer.WriteKey("login");
-        JsonLoginCodec.Write(writer, this.Login);
+        JsonLoginCodec.Write(writer, value.Login);
         writer.EndObject();
     }
 
-    public static Account ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Account Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldLogin = default!;
@@ -1208,27 +1273,30 @@ public sealed class LineLimitsOverlay
             TextPerLine is null ? original.TextPerLine : TextPerLine.Value,
             !TagsPerLine.HasValue ? original.TagsPerLine : TagsPerLine.Value);
     }
+}
 
+public static class LineLimitsOverlayCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)((long)uint.MaxValue));
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint?> JsonTagsPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateNullableValue(global::Typecast.Json.Values.JsonValue.U32);
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, LineLimitsOverlay value)
     {
         writer.BeginObject();
-        if (this.TextPerLine != null)
+        if (value.TextPerLine != null)
         {
             writer.WriteKey("textPerLine");
-            JsonTextPerLineCodec.Write(writer, this.TextPerLine.Value);
+            JsonTextPerLineCodec.Write(writer, value.TextPerLine.Value);
         }
-        if (this.TagsPerLine.HasValue)
+        if (value.TagsPerLine.HasValue)
         {
             writer.WriteKey("tagsPerLine");
-            JsonTagsPerLineCodec.Write(writer, this.TagsPerLine.Value);
+            JsonTagsPerLineCodec.Write(writer, value.TagsPerLine.Value);
         }
         writer.EndObject();
     }
 
-    public static LineLimitsOverlay ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static LineLimitsOverlay Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint? fieldTextPerLine = default!;
@@ -1333,7 +1401,10 @@ public sealed class SettingsOverlay
             !LineLimits.HasValue ? original.LineLimits : LineLimits.Value is null ? null : LineLimits.Value.Apply(original.LineLimits ?? new LineLimits()),
             Ratio is null ? original.Ratio : Ratio.Value);
     }
+}
 
+public static class SettingsOverlayCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.CreateLengthCheck(global::Typecast.Json.Values.JsonValue.String, 1L, 16L, null);
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMaxCharsCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)(160000L));
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonGreetingCodec = global::Typecast.Json.Values.JsonValue.String;
@@ -1344,76 +1415,76 @@ public sealed class SettingsOverlay
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(FeatureCodec.Json, global::Typecast.Json.Values.JsonValue.Bool);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, string>> JsonVariablesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(global::Typecast.Json.Values.JsonValue.StringKey, global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKeyCodec(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
-    private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimitsOverlay?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimitsOverlay>((output, item) => item.WriteJson(output), LineLimitsOverlay.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimitsOverlay?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimitsOverlay>(LineLimitsOverlayCodec.Write, LineLimitsOverlayCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRatioCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, SettingsOverlay value)
     {
         writer.BeginObject();
-        if (this.Name != null)
+        if (value.Name != null)
         {
             writer.WriteKey("name");
-            JsonNameCodec.Write(writer, this.Name);
+            JsonNameCodec.Write(writer, value.Name);
         }
-        if (this.MaxChars != null)
+        if (value.MaxChars != null)
         {
             writer.WriteKey("maxChars");
-            JsonMaxCharsCodec.Write(writer, this.MaxChars.Value);
+            JsonMaxCharsCodec.Write(writer, value.MaxChars.Value);
         }
-        if (this.Greeting != null)
+        if (value.Greeting != null)
         {
             writer.WriteKey("greeting");
-            JsonGreetingCodec.Write(writer, this.Greeting);
+            JsonGreetingCodec.Write(writer, value.Greeting);
         }
-        if (this.Level != null)
+        if (value.Level != null)
         {
             writer.WriteKey("level");
-            JsonLevelCodec.Write(writer, this.Level.Value);
+            JsonLevelCodec.Write(writer, value.Level.Value);
         }
-        if (this.Signal != null)
+        if (value.Signal != null)
         {
             writer.WriteKey("signal");
-            JsonSignalCodec.Write(writer, this.Signal.Value);
+            JsonSignalCodec.Write(writer, value.Signal.Value);
         }
-        if (this.Extensions != null)
+        if (value.Extensions != null)
         {
             writer.WriteKey("extensions");
-            JsonExtensionsCodec.Write(writer, this.Extensions);
+            JsonExtensionsCodec.Write(writer, value.Extensions);
         }
-        if (this.Levels != null)
+        if (value.Levels != null)
         {
             writer.WriteKey("levels");
-            JsonLevelsCodec.Write(writer, this.Levels);
+            JsonLevelsCodec.Write(writer, value.Levels);
         }
-        if (this.Features != null)
+        if (value.Features != null)
         {
             writer.WriteKey("features");
-            JsonFeaturesCodec.Write(writer, this.Features);
+            JsonFeaturesCodec.Write(writer, value.Features);
         }
-        if (this.Variables != null)
+        if (value.Variables != null)
         {
             writer.WriteKey("variables");
-            JsonVariablesCodec.Write(writer, this.Variables);
+            JsonVariablesCodec.Write(writer, value.Variables);
         }
-        if (this.Aliases != null)
+        if (value.Aliases != null)
         {
             writer.WriteKey("aliases");
-            JsonAliasesCodec.Write(writer, this.Aliases);
+            JsonAliasesCodec.Write(writer, value.Aliases);
         }
-        if (this.LineLimits.HasValue)
+        if (value.LineLimits.HasValue)
         {
             writer.WriteKey("lineLimits");
-            JsonLineLimitsCodec.Write(writer, this.LineLimits.Value);
+            JsonLineLimitsCodec.Write(writer, value.LineLimits.Value);
         }
-        if (this.Ratio != null)
+        if (value.Ratio != null)
         {
             writer.WriteKey("ratio");
-            JsonRatioCodec.Write(writer, this.Ratio.Value);
+            JsonRatioCodec.Write(writer, value.Ratio.Value);
         }
         writer.EndObject();
     }
 
-    public static SettingsOverlay ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static SettingsOverlay Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string? fieldName = default!;
@@ -1555,27 +1626,30 @@ public sealed class ProgramOverlay
             Name is null ? original.Name : Name,
             Params is null ? original.Params : Params);
     }
+}
 
+public static class ProgramOverlayCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonParamsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, ProgramOverlay value)
     {
         writer.BeginObject();
-        if (this.Name != null)
+        if (value.Name != null)
         {
             writer.WriteKey("name");
-            JsonNameCodec.Write(writer, this.Name);
+            JsonNameCodec.Write(writer, value.Name);
         }
-        if (this.Params != null)
+        if (value.Params != null)
         {
             writer.WriteKey("params");
-            JsonParamsCodec.Write(writer, this.Params);
+            JsonParamsCodec.Write(writer, value.Params);
         }
         writer.EndObject();
     }
 
-    public static ProgramOverlay ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static ProgramOverlay Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string? fieldName = default!;
@@ -1641,33 +1715,36 @@ public sealed class GameProgramOverlay
             Params is null ? original.Params : Params,
             User is null ? original.User : User);
     }
+}
 
+public static class GameProgramOverlayCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonParamsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonUserCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, GameProgramOverlay value)
     {
         writer.BeginObject();
-        if (this.Name != null)
+        if (value.Name != null)
         {
             writer.WriteKey("name");
-            JsonNameCodec.Write(writer, this.Name);
+            JsonNameCodec.Write(writer, value.Name);
         }
-        if (this.Params != null)
+        if (value.Params != null)
         {
             writer.WriteKey("params");
-            JsonParamsCodec.Write(writer, this.Params);
+            JsonParamsCodec.Write(writer, value.Params);
         }
-        if (this.User != null)
+        if (value.User != null)
         {
             writer.WriteKey("user");
-            JsonUserCodec.Write(writer, this.User);
+            JsonUserCodec.Write(writer, value.User);
         }
         writer.EndObject();
     }
 
-    public static GameProgramOverlay ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static GameProgramOverlay Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string? fieldName = default!;

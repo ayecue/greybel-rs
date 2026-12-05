@@ -4,8 +4,6 @@ use typecast_core::NEWEST_MINOR;
 
 use crate::{DecodeFailure, Error, FieldFailure, Unit};
 
-/// Reads values from their numbers, decimal and separated by commas, and the characters of their strings and unit
-/// lists. Failures name the field path of the value, such as `spans[12].u`.
 #[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct TermbaseReader<'a> {
@@ -40,7 +38,6 @@ impl<'a> TermbaseReader<'a> {
         }
     }
 
-    /// A reader whose reads fail with `failure`, for a text that isn't numbers and strings.
     #[must_use]
     pub fn from_failure(failure: DecodeFailure) -> Self {
         Self {
@@ -73,7 +70,6 @@ impl<'a> TermbaseReader<'a> {
         self.path.pop();
     }
 
-    /// At least the number of numbers left, for the capacity of a list.
     #[must_use]
     pub fn unread_values(&self) -> usize {
         if self.has_values {
@@ -101,7 +97,6 @@ impl<'a> TermbaseReader<'a> {
         Ok(())
     }
 
-    /// An integer from `min` to `max`.
     pub fn read_integer(&mut self, min: i128, max: i128) -> Result<i128, Error> {
         let token = self.take_number()?;
         let digits = token.strip_prefix('-').unwrap_or(token);
@@ -151,7 +146,6 @@ impl<'a> TermbaseReader<'a> {
         self.take_text(length).map(str::to_owned)
     }
 
-    /// A unit list: its count of units, then as many units of varuints in the strings.
     pub fn read_units<T: TryFrom<u64>>(&mut self) -> Result<Vec<T>, Error> {
         let count = self.read_length()?;
         let text = self.take_text(count)?;
@@ -188,7 +182,6 @@ impl<'a> TermbaseReader<'a> {
         Ok(values)
     }
 
-    /// `count` bytes that [`crate::TermbaseWriter::write_packed_bytes`] wrote.
     pub fn read_packed_bytes(&mut self, count: usize) -> Result<Vec<u8>, Error> {
         let mut bytes = Vec::with_capacity(count.min(self.buffer.len() * 2));
         let mut characters = self.buffer[self.buffer_position..].chars();
@@ -236,7 +229,6 @@ impl<'a> TermbaseReader<'a> {
         Self::create_failure(message)
     }
 
-    /// The text of the next number.
     fn take_number(&mut self) -> Result<&'a str, Error> {
         self.verify_text()?;
 
@@ -261,7 +253,6 @@ impl<'a> TermbaseReader<'a> {
         })
     }
 
-    /// The next `length` UTF-16 units of the strings.
     fn take_text(&mut self, length: usize) -> Result<&'a str, Error> {
         let start = self.buffer_position;
         let mut units = 0;

@@ -41,7 +41,6 @@ export class KeyboardInput extends PageRouter {
     });
   }
 
-  /** Tracks key presses from the first poll on. */
   override handlePollKey(): KeyPollResult {
     if (this.#keyPoll === undefined) {
       this.#keyPoll = new KeyPoll();

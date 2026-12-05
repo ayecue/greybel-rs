@@ -24,7 +24,7 @@ namespace GreyHackMessageHook
 
         private GameObject badge;
         private TextMeshProUGUI count;
-        private int shownCount = -1;
+        private int currentCount = -1;
 
         public static TrayIcon Create(IconBarChat chat)
         {
@@ -83,11 +83,11 @@ namespace GreyHackMessageHook
 
         private void ShowCount(int value)
         {
-            if (value == shownCount)
+            if (value == currentCount)
             {
                 return;
             }
-            shownCount = value;
+            currentCount = value;
             badge.SetActive(value > 0);
             count.text = value > 99 ? "99+" : value.ToString(CultureInfo.InvariantCulture);
         }
@@ -133,7 +133,6 @@ namespace GreyHackMessageHook
             badge.SetActive(false);
         }
 
-        /// <summary>Greybel's logo, loaded once.</summary>
         public static Sprite LoadLogo()
         {
             if (logo != null)

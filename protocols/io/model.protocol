@@ -29,15 +29,15 @@ protocol Io = "greybel-io" {
         message ProgramStart {}
         /// The text the program printed; the next print is that text with the commands of a terminal-extension
         /// transaction moved to its `Commit`.
-        message RegroupedText {
+        message TextRevision {
             original: string,
         } limit 16MiB
         /// A terminal-extension transaction ended.
         message TransactionEnd {
             transaction: u32,
-            /// The `TransactionStatus` member, such as `Applied`.
+            /// The `TransactionStatus` member, such as `Success`.
             status: string,
-            received: u32,
+            arrival_count: u32,
             /// The variant indexes of the commands that failed while it was applied.
             failures: list<u32>,
         }
@@ -72,7 +72,7 @@ struct KeyPollResult {
     /// reports only `key`.
     presses?: list<Key>,
     /// The keys still down, oldest press first; absent from a page that reports no key-ups.
-    pressed_keys?: list<Key>,
+    active_keys?: list<Key>,
 }
 
 struct PrintOptions {

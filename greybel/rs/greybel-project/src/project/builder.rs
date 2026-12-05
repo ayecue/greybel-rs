@@ -30,8 +30,8 @@ impl Project {
             obfuscation: build.obfuscation,
             strict_mode: manifest.source.strict_mode,
             variables: self.build_variables.clone(),
-            excluded_names: build.excluded_namespaces.clone(),
-            disabled_syntax: manifest.source.syntax_settings().inactive_feature_names(),
+            name_exclusions: build.excluded_namespaces.clone(),
+            syntax_exclusions: manifest.source.syntax_settings().inactive_feature_names(),
             multiline_strings: Some(match build.multiline_strings {
                 MultilineStringStyle::Replace => BuiltStyle::Replace,
                 MultilineStringStyle::Concatenation => BuiltStyle::Concatenation,
@@ -82,7 +82,6 @@ impl Project {
         }
     }
 
-    /// `None` without `build.pack` entries.
     #[must_use]
     pub fn pack_settings(&self) -> Option<PackSettings> {
         let build = &self.manifest.build;

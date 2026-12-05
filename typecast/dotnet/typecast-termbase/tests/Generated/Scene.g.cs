@@ -50,11 +50,14 @@ public sealed class Point
     public int X { get; }
 
     public int Y { get; }
+}
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+public static class PointCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Point value)
     {
-        writer.WriteI32(this.X);
-        writer.WriteI32(this.Y);
+        writer.WriteI32(value.X);
+        writer.WriteI32(value.Y);
     }
 
     public static Point Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -89,12 +92,15 @@ public sealed class Turn
     public double Angle { get; }
 
     public double Scale { get; }
+}
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+public static class TurnCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Turn value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Angle);
-        writer.WriteF64(this.Scale);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Angle);
+        writer.WriteF64(value.Scale);
     }
 
     public static Turn Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -129,11 +135,14 @@ public sealed class Note
     public string Author { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<string> Lines { get; }
+}
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+public static class NoteCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Note value)
     {
-        writer.WriteString(this.Author);
-        var items0 = this.Lines;
+        writer.WriteString(value.Author);
+        var items0 = value.Lines;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -170,41 +179,9 @@ public abstract class Shape
 
     private protected Shape() { }
 
-    public abstract void Write(global::Typecast.Termbase.Write.TermbaseWriter writer);
-
-    public static Shape Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-    {
-        var index = reader.ReadU32();
-        try
-        {
-            switch (index)
-            {
-                case 0: return Empty.Read(reader);
-                case 1: return Dot.Read(reader);
-                case 2: return Label.Read(reader);
-                case 3: return Bitmap.Read(reader);
-                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
-            }
-        }
-        catch (global::Typecast.Termbase.FieldException error)
-        {
-            throw error.WithVariant(index);
-        }
-    }
-
     public sealed class Empty : Shape
     {
         public Empty() { }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
-        {
-            writer.WriteU32(0);
-        }
-
-        public static new Empty Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-        {
-            return new Empty();
-        }
     }
 
     public sealed class Dot : Shape
@@ -218,24 +195,6 @@ public abstract class Shape
         public Point At { get; }
 
         public uint Color { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
-        {
-            writer.WriteU32(1);
-            this.At.Write(writer);
-            writer.WriteU32(this.Color);
-        }
-
-        public static new Dot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-        {
-            reader.EnterField("at");
-            Point fieldAt = Point.Read(reader);
-            reader.Exit();
-            reader.EnterField("color");
-            uint fieldColor = reader.ReadU32();
-            reader.Exit();
-            return new Dot(fieldAt, fieldColor);
-        }
     }
 
     public sealed class Label : Shape
@@ -249,24 +208,6 @@ public abstract class Shape
         public Point At { get; }
 
         public string Text { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
-        {
-            writer.WriteU32(2);
-            this.At.Write(writer);
-            writer.WriteString(this.Text);
-        }
-
-        public static new Label Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-        {
-            reader.EnterField("at");
-            Point fieldAt = Point.Read(reader);
-            reader.Exit();
-            reader.EnterField("text");
-            string fieldText = reader.ReadString();
-            reader.Exit();
-            return new Label(fieldAt, fieldText);
-        }
     }
 
     public sealed class Bitmap : Shape
@@ -280,15 +221,108 @@ public abstract class Shape
         public uint Width { get; }
 
         public global::System.Collections.Generic.IReadOnlyList<uint> Pixels { get; }
+    }
+}
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+public static class ShapeCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Shape value)
+    {
+        switch (value)
         {
-            writer.WriteU32(3);
-            writer.WriteU32(this.Width);
-            writer.WriteUnits(this.Pixels);
+            case Shape.Empty variant: EmptyCodec.Write(writer, variant); return;
+            case Shape.Dot variant: DotCodec.Write(writer, variant); return;
+            case Shape.Label variant: LabelCodec.Write(writer, variant); return;
+            case Shape.Bitmap variant: BitmapCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Shape Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        var index = reader.ReadU32();
+        try
+        {
+            switch (index)
+            {
+                case 0: return EmptyCodec.Read(reader);
+                case 1: return DotCodec.Read(reader);
+                case 2: return LabelCodec.Read(reader);
+                case 3: return BitmapCodec.Read(reader);
+                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
+            }
+        }
+        catch (global::Typecast.Termbase.FieldException error)
+        {
+            throw error.WithVariant(index);
+        }
+    }
+
+    private static class EmptyCodec
+    {
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Shape.Empty value)
+        {
+            writer.WriteU32(0);
         }
 
-        public static new Bitmap Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Shape.Empty Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            return new Shape.Empty();
+        }
+    }
+
+    private static class DotCodec
+    {
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Shape.Dot value)
+        {
+            writer.WriteU32(1);
+            PointCodec.Write(writer, value.At);
+            writer.WriteU32(value.Color);
+        }
+
+        public static Shape.Dot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("at");
+            Point fieldAt = PointCodec.Read(reader);
+            reader.Exit();
+            reader.EnterField("color");
+            uint fieldColor = reader.ReadU32();
+            reader.Exit();
+            return new Shape.Dot(fieldAt, fieldColor);
+        }
+    }
+
+    private static class LabelCodec
+    {
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Shape.Label value)
+        {
+            writer.WriteU32(2);
+            PointCodec.Write(writer, value.At);
+            writer.WriteString(value.Text);
+        }
+
+        public static Shape.Label Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("at");
+            Point fieldAt = PointCodec.Read(reader);
+            reader.Exit();
+            reader.EnterField("text");
+            string fieldText = reader.ReadString();
+            reader.Exit();
+            return new Shape.Label(fieldAt, fieldText);
+        }
+    }
+
+    private static class BitmapCodec
+    {
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Shape.Bitmap value)
+        {
+            writer.WriteU32(3);
+            writer.WriteU32(value.Width);
+            writer.WriteUnits(value.Pixels);
+        }
+
+        public static Shape.Bitmap Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("width");
             uint fieldWidth = reader.ReadU32();
@@ -296,7 +330,7 @@ public abstract class Shape
             reader.EnterField("pixels");
             global::System.Collections.Generic.IReadOnlyList<uint> fieldPixels = reader.ReadUnitsU32();
             reader.Exit();
-            return new Bitmap(fieldWidth, fieldPixels);
+            return new Shape.Bitmap(fieldWidth, fieldPixels);
         }
     }
 }
@@ -357,23 +391,26 @@ public sealed class Scene
     public global::System.Collections.Generic.IReadOnlyList<byte> Levels { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<Turn> Turns { get; }
+}
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+public static class SceneCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Scene value)
     {
-        writer.WriteU64(this.Id);
-        writer.WriteI8(this.Small);
-        writer.WriteU16(this.Count);
-        writer.WriteI64(this.Offset);
-        writer.WriteBool(this.IsVisible);
-        SideCodec.Write(writer, this.Side);
-        this.Origin.Write(writer);
-        var items0 = this.Path;
+        writer.WriteU64(value.Id);
+        writer.WriteI8(value.Small);
+        writer.WriteU16(value.Count);
+        writer.WriteI64(value.Offset);
+        writer.WriteBool(value.IsVisible);
+        SideCodec.Write(writer, value.Side);
+        PointCodec.Write(writer, value.Origin);
+        var items0 = value.Path;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            PointCodec.Write(writer, item1);
         }
-        var items2 = this.Grid;
+        var items2 = value.Grid;
         writer.WriteLength(items2.Count);
         foreach (var item3 in items2)
         {
@@ -384,26 +421,26 @@ public sealed class Scene
                 writer.WriteI16(item5);
             }
         }
-        writer.WriteString(this.Title);
-        var items6 = this.Notes;
+        writer.WriteString(value.Title);
+        var items6 = value.Notes;
         writer.WriteLength(items6.Count);
         foreach (var item7 in items6)
         {
-            item7.Write(writer);
+            NoteCodec.Write(writer, item7);
         }
-        var items8 = this.Shapes;
+        var items8 = value.Shapes;
         writer.WriteLength(items8.Count);
         foreach (var item9 in items8)
         {
-            item9.Write(writer);
+            ShapeCodec.Write(writer, item9);
         }
-        writer.WriteUnits(this.Pixels);
-        writer.WriteUnits(this.Levels);
-        var items10 = this.Turns;
+        writer.WriteUnits(value.Pixels);
+        writer.WriteUnits(value.Levels);
+        var items10 = value.Turns;
         writer.WriteLength(items10.Count);
         foreach (var item11 in items10)
         {
-            item11.Write(writer);
+            TurnCodec.Write(writer, item11);
         }
     }
 
@@ -428,7 +465,7 @@ public sealed class Scene
         Side fieldSide = SideCodec.Read(reader);
         reader.Exit();
         reader.EnterField("origin");
-        Point fieldOrigin = Point.Read(reader);
+        Point fieldOrigin = PointCodec.Read(reader);
         reader.Exit();
         reader.EnterField("path");
         var count1 = reader.ReadLength();
@@ -436,7 +473,7 @@ public sealed class Scene
         for (var index2 = 0; index2 < count1; index2++)
         {
             reader.EnterItem(index2);
-            items0.Add(Point.Read(reader));
+            items0.Add(PointCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<Point> fieldPath = items0;
@@ -469,7 +506,7 @@ public sealed class Scene
         for (var index11 = 0; index11 < count10; index11++)
         {
             reader.EnterItem(index11);
-            items9.Add(Note.Read(reader));
+            items9.Add(NoteCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<Note> fieldNotes = items9;
@@ -480,7 +517,7 @@ public sealed class Scene
         for (var index14 = 0; index14 < count13; index14++)
         {
             reader.EnterItem(index14);
-            items12.Add(Shape.Read(reader));
+            items12.Add(ShapeCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<Shape> fieldShapes = items12;
@@ -497,7 +534,7 @@ public sealed class Scene
         for (var index17 = 0; index17 < count16; index17++)
         {
             reader.EnterItem(index17);
-            items15.Add(Turn.Read(reader));
+            items15.Add(TurnCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<Turn> fieldTurns = items15;

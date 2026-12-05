@@ -10,10 +10,6 @@ namespace GreyHackMessageHook
 {
     public static class DeployPrint
     {
-        /// <summary>
-        /// Adds the progress lines of <paramref name="text"/>, those that start with a line prefix, to
-        /// <paramref name="progressLines"/>; the other lines, or null when there are none.
-        /// </summary>
         public static string Split(string text, List<string> progressLines)
         {
             var visibleLines = new List<string>();
@@ -31,10 +27,7 @@ namespace GreyHackMessageHook
             return visibleLines.Count == 0 ? null : string.Join("\n", visibleLines);
         }
 
-        /// <summary>
-        /// The <c>Progress</c> values of a progress line, framed as schemas/deploy describes; empty for a line that
-        /// doesn't decode.
-        /// </summary>
+        /// <summary>Uses schemas/deploy framing.</summary>
         public static List<Progress> ReadProgress(string line)
         {
             var steps = new List<Progress>();
@@ -80,7 +73,7 @@ namespace GreyHackMessageHook
             {
                 for (int index = 0; index < count; index++)
                 {
-                    steps.Add(Progress.Read(reader));
+                    steps.Add(ProgressCodec.Read(reader));
                 }
             }
             catch (DecodeException)

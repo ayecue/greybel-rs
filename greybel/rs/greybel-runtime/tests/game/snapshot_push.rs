@@ -7,14 +7,13 @@ use super::player_window::WindowProgram;
 use crate::support::game::{run_game_capture_test, run_game_feature_test};
 use crate::support::window_image::WindowImage;
 
-/// A character cell of the blinking block cursor, in pixels; a prompt line, caret or scroll changes far more.
+// Prompt, caret and scroll changes exceed this blinking-cursor tolerance.
 const CURSOR_PIXELS: usize = 400;
-/// Seconds of back-to-back requests, so the window is captured during them.
 const REQUEST_SECONDS: u32 = 5;
 const MEDIAN_SOURCE: &str = r#"median = function(samples)
-	sorted = samples[:]
-	sorted.sort
-	return round(sorted[floor(sorted.len / 2)], 2)
+	values = samples[:]
+	values.sort
+	return round(values[floor(values.len / 2)], 2)
 end function
 "#;
 
@@ -35,17 +34,17 @@ term.title("ready;" + available)
 wait(1)
 term.title("requests;")
 count = 0
-applied = 0
+successes = 0
 start = time
 while time - start < {REQUEST_SECONDS}
 	transaction.begin
 	scene.palette(["ff0000"])
-	if transaction.commit.is_applied then applied += 1
+	if transaction.commit.is_applied then successes += 1
 	count += 1
 end while
 term.maximize
 size = term.size
-term.title("measured;" + (applied == count) + ";" + size.width + "x" + size.height + ";" + count)
+term.title("measured;" + (successes == count) + ";" + size.width + "x" + size.height + ";" + count)
 wait(1)
 term.title("keys;")
 keys = []
@@ -79,20 +78,20 @@ end while
             differences.push(WindowImage::count_differences(&during, &ready));
         }
 
-        let measured = wait_for_title(&client, pid, "measured;").await;
+        let after_measure = wait_for_title(&client, pid, "measured;").await;
 
-        WindowImage::save("request-maximized", &measured);
+        WindowImage::save("request-maximized", &after_measure);
         assert!(
-            measured.title.starts_with(&format!(
+            after_measure.title.starts_with(&format!(
                 "measured;1;{}x{};",
-                measured.content.width, measured.content.height
+                after_measure.content.width, after_measure.content.height
             )),
             "{}",
-            measured.title
+            after_measure.title
         );
-        println!("REQUEST_TITLE {}", measured.title);
+        println!("REQUEST_TITLE {}", after_measure.title);
 
-        let typing = wait_for_title(&client, pid, "keys;").await;
+        let before_input = wait_for_title(&client, pid, "keys;").await;
 
         send_key(&client, pid, "focus:on").await;
         for key in [
@@ -107,11 +106,11 @@ end while
             tokio::time::sleep(Duration::from_millis(30)).await;
         }
 
-        let typed = wait_for_title(&client, pid, "typed;").await;
+        let after_input = wait_for_title(&client, pid, "typed;").await;
 
-        WindowImage::save("request-typed", &typed);
-        differences.push(WindowImage::count_differences(&typed, &typing));
-        assert_eq!(typed.title, "typed;a,b,Enter");
+        WindowImage::save("request-typed", &after_input);
+        differences.push(WindowImage::count_differences(&after_input, &before_input));
+        assert_eq!(after_input.title, "typed;a,b,Enter");
         assert!(
             differences.iter().all(|count| *count <= CURSOR_PIXELS),
             "{differences:?}"
@@ -368,9 +367,6 @@ end while
     });
 }
 
-/// GreyScript that writes a program without `greybel.init` to `plain.src` and builds it into the home folder, setting
-/// `build` to the build's error, "" on success. The program polls three keys and shows each one's length and first
-/// character code in the window's title.
 fn create_plain_program_setup() -> String {
     let source = WindowProgram::build(
         r#"#import term from "greybel:terminal"
@@ -398,7 +394,6 @@ build = get_shell.build(home_dir + "/plain.src", home_dir)"#
     )
 }
 
-/// The home folder of a `name;home;build` title, after checking that the build succeeded.
 fn read_home(title: &str) -> String {
     let parts: Vec<&str> = title.split(';').collect();
 
@@ -407,7 +402,6 @@ fn read_home(title: &str) -> String {
     parts[1].to_owned()
 }
 
-/// Types the plain program's path at the shell prompt, presses `a` three times and returns its title.
 async fn run_plain_program(client: &TestClient, pid: i32, home: &str) -> String {
     client
         .press_player_terminal_key(pid, &format!("{home}/plain"))

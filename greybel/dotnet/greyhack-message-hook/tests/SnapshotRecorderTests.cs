@@ -32,7 +32,7 @@ public class SnapshotRecorderTests
                         recorder.RecordRelease(ReadKey(step));
                         break;
                     case "release_all":
-                        recorder.ClearKeyDown();
+                        recorder.ClearActiveKeys();
                         break;
                     case "failure":
                         for (int index = 0; index < (step.Value<int?>("count") ?? 1); index++)
@@ -44,7 +44,7 @@ public class SnapshotRecorderTests
                         recorder.RecordTransaction(
                             new TransactionResult(
                                 step.Value<uint>("transaction"),
-                                TransactionStatus.Applied,
+                                TransactionStatus.Success,
                                 0,
                                 new List<Failure>()
                             ),
@@ -98,18 +98,18 @@ public class SnapshotRecorderTests
 
         Assert.Equal(
             "before\nafter",
-            RejectedResponseFilter.Remove("before\n" + snapshot + ": command not found\nafter")
+            ResponseRejectionFilter.Remove("before\n" + snapshot + ": command not found\nafter")
         );
-        Assert.Equal("", RejectedResponseFilter.Remove(snapshot + ": command not found"));
-        Assert.Equal("", RejectedResponseFilter.Remove(size + ": command not found"));
+        Assert.Equal("", ResponseRejectionFilter.Remove(snapshot + ": command not found"));
+        Assert.Equal("", ResponseRejectionFilter.Remove(size + ": command not found"));
         Assert.Null(
-            RejectedResponseFilter.Remove(
+            ResponseRejectionFilter.Remove(
                 CommandLine.WriteCommands(new List<Command> { new Command.Show() })
                     + ": command not found"
             )
         );
-        Assert.Null(RejectedResponseFilter.Remove(snapshot));
-        Assert.Null(RejectedResponseFilter.Remove("plain text"));
+        Assert.Null(ResponseRejectionFilter.Remove(snapshot));
+        Assert.Null(ResponseRejectionFilter.Remove("plain text"));
     }
 
     private static ushort ReadKey(JObject step)
@@ -125,7 +125,9 @@ public class SnapshotRecorderTests
             ["width"] = snapshot.Width,
             ["height"] = snapshot.Height,
             ["memory"] = snapshot.Memory,
-            ["key_down"] = new JArray(snapshot.KeyDown.Select(key => TerminalKey.ToText(key))),
+            ["active_keys"] = new JArray(
+                snapshot.ActiveKeys.Select(key => TerminalKey.ToText(key))
+            ),
             ["presses"] = new JArray(
                 snapshot.KeyHistory.Presses.Select(press => new JArray(
                     press.Id,

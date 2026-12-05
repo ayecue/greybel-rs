@@ -38,12 +38,12 @@ fn should_batch_output_by_the_driver_clock() {
     stdout.print("c", PrintOptions::default());
     queue.deliver();
 
-    let expected_batches = [
+    let reference_batches = [
         vec![print("a", true, false)],
         vec![print("b", true, false), print("c", true, false)],
     ];
 
-    assert_eq!(*terminal.batches.borrow(), expected_batches);
+    assert_eq!(*terminal.batches.borrow(), reference_batches);
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn should_poll_keys_through_the_page() {
         response.respond(KeyPollResult {
             key: keys.borrow_mut().pop(),
             presses: None,
-            pressed_keys: None,
+            active_keys: None,
         });
     });
 
@@ -159,7 +159,7 @@ fn should_interrupt_an_input_the_page_fails() {
 }
 
 #[test]
-fn should_show_the_pending_output_before_an_input() {
+fn should_show_queued_output_before_an_input() {
     let (_page, program, queue) = Memory::create_connected_pair::<Page>();
     let stdout = Rc::new(Recorder::default());
     let stdin = PageStdin::new(&program, Rc::clone(&stdout) as Rc<dyn Stdout>);

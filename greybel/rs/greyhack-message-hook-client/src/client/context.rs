@@ -14,7 +14,7 @@ use crate::protocol::greyhack::{
 };
 use crate::protocol::{Breakpoint, DebugValue, GreybelNotification, Payload, StackItem, StepMode};
 
-/// Placeholder terminal PID before `CreatedContext`; actual game PIDs are positive.
+/// Placeholder terminal PID before `ContextCreationRpc`; actual game PIDs are positive.
 const UNKNOWN_PID: i32 = i32::MIN;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,7 +132,7 @@ impl Context {
             let pid = AtomicI32::new(UNKNOWN_PID);
 
             client.subscribe(move |n| {
-                if let GreybelNotification::CreatedContextRpc(creation) = n
+                if let GreybelNotification::ContextCreationRpc(creation) = n
                     && creation.context_id == id
                 {
                     pid.store(creation.terminal_pid, Ordering::Relaxed);
@@ -149,11 +149,11 @@ impl Context {
         let notification = client
             .request(
                 &request,
-                move |n| matches!(n, GreybelNotification::CreatedContextRpc(m) if m.context_id == target_id),
+                move |n| matches!(n, GreybelNotification::ContextCreationRpc(m) if m.context_id == target_id),
                 None,
             )
             .await?;
-        let GreybelNotification::CreatedContextRpc(reply) = notification else {
+        let GreybelNotification::ContextCreationRpc(reply) = notification else {
             return Err(ClientError::UnexpectedResponse(notification.name()));
         };
 
@@ -246,15 +246,15 @@ impl Context {
                     context_id: id.clone().into(),
                     code: Bytes::from_text(code),
                 },
-                move |n| matches!(n, GreybelNotification::ContextEvaluatedRpc(m) if m.context_id == id),
+                move |n| matches!(n, GreybelNotification::ContextEvaluationRpc(m) if m.context_id == id),
                 None,
             )
             .await?;
-        let GreybelNotification::ContextEvaluatedRpc(reply) = notification else {
+        let GreybelNotification::ContextEvaluationRpc(reply) = notification else {
             return Err(ClientError::UnexpectedResponse(notification.name()));
         };
 
-        Ok(if reply.failed {
+        Ok(if reply.is_failed {
             Evaluation::Failure(reply.message.into_owned())
         } else if reply.has_value {
             Evaluation::Value(reply.value.decode_json().unwrap_or_default())
@@ -340,7 +340,7 @@ impl Context {
                     context_id: id.clone().into(),
                     width: i32::try_from(width).unwrap_or(i32::MAX),
                     height: i32::try_from(height).unwrap_or(i32::MAX),
-                    enabled: is_enabled,
+                    is_enabled,
                 },
                 move |n| matches!(n, GreybelNotification::TerminalImageRpc(m) if m.context_id == id),
                 None,

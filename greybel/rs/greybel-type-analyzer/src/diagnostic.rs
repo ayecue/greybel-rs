@@ -118,6 +118,9 @@ diagnostic_kinds! {
     InactiveCode => "inactive-code", Hint;
     UnknownEnvar => "unknown-envar", Warning;
     CrossFileShadow => "shadowing-across-files", Hint;
+    UnreachableLocal => "unreachable-local", Error;
+    ModuleTopLevelRead => "module-top-level-read", Error;
+    ModuleGlobalRead => "module-global-read", Warning;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

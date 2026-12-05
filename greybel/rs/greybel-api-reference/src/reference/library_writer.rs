@@ -65,7 +65,6 @@ impl<'a> LibraryWriter<'a> {
         }
     }
 
-    /// Fields and methods by name, `create` first; members called on the class have the tag `static`.
     fn write_class(&self, class: &LibraryClass) -> Section {
         Section {
             name: class.name.clone(),

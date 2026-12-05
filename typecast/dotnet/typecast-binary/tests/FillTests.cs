@@ -13,10 +13,10 @@ public class FillTest
         var value = new FillTask("root", Level.High, "ignored", 9, 9);
         var writer = new BinaryWriter { Minor = 0 };
 
-        value.Write(writer);
+        TaskCodec.Write(writer, value);
 
         var reader = new BinaryReader(writer.ToArray()) { Minor = 0 };
-        var result = FillTask.Read(reader);
+        var result = TaskCodec.Read(reader);
 
         Assert.Equal("root", result.Owner);
         Assert.Equal(2, result.Priority);

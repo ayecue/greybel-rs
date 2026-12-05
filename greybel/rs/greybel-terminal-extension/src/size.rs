@@ -11,7 +11,6 @@ impl TerminalSize {
     pub const DEFAULT: Self = Self::new(1000, 600);
     pub const LIMIT: u32 = 4000;
 
-    /// Clamped to 1 to 4000 per side.
     #[must_use]
     pub const fn new(width: u32, height: u32) -> Self {
         Self {

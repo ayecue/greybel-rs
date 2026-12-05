@@ -266,7 +266,7 @@ async fn should_match_intrinsics_for_npc_lateness() {
         .expect("the fired NPC");
 
     assert_eq!(npc.late_strikes, 3);
-    assert!(npc.fired);
+    assert!(npc.is_fired);
 
     let (lan_ip, port, password) = snapshot
         .nodes
@@ -282,7 +282,7 @@ async fn should_match_intrinsics_for_npc_lateness() {
             let port = computer
                 .ports
                 .iter()
-                .find(|port| port.service == "ssh" && !port.closed)?;
+                .find(|port| port.service == "ssh" && !port.is_closed)?;
 
             Some((node.local_ip.clone(), port.number, account.password.clone()))
         })

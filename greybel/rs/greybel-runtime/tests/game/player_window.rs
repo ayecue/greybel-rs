@@ -14,7 +14,6 @@ use crate::support::game::run_game_capture_test;
 
 const PROGRAM: &str = "/project/window.src";
 const PROGRAM_NAME: &str = "window";
-// Each step shows its sizes in the window's title and waits for the key `n`.
 const SOURCE: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 #import term from "greybel:terminal"
@@ -236,40 +235,44 @@ fn canvas_region_toggle() {
             .expect("the program runs in a Terminal window")
             .pid;
 
-        let expanded = WindowStep::capture_step(&client, pid, "expanded", "expanded", false).await;
+        let initial = WindowStep::capture_step(&client, pid, "expanded", "expanded", false).await;
 
-        expanded.assert_sizes(640, 360, 360 - REGION_HEIGHT);
-        expanded.assert_canvas(0);
-        expanded.assert_bar(REGION_HEIGHT);
+        initial.assert_sizes(640, 360, 360 - REGION_HEIGHT);
+        initial.assert_canvas(0);
+        initial.assert_bar(REGION_HEIGHT);
 
-        let expanded_rows = expanded.measure_text_rows(0, REGION_HEIGHT + 16, 360);
+        let initial_rows = initial.measure_text_rows(0, REGION_HEIGHT + 16, 360);
 
         client
             .toggle_player_terminal_canvas(pid)
             .await
             .expect("the region collapses");
 
-        let collapsed =
+        let after_collapse =
             WindowStep::capture_step(&client, pid, "expanded", "collapsed", false).await;
 
-        assert_eq!(collapsed.size, expanded.size, "{}", collapsed.title);
         assert_eq!(
-            collapsed.text_size, expanded.text_size,
+            after_collapse.size, initial.size,
             "{}",
-            collapsed.title
+            after_collapse.title
         );
-        collapsed.assert_bar(0);
-        collapsed.assert_no_canvas(0);
+        assert_eq!(
+            after_collapse.text_size, initial.text_size,
+            "{}",
+            after_collapse.title
+        );
+        after_collapse.assert_bar(0);
+        after_collapse.assert_no_canvas(0);
 
-        let collapsed_rows = collapsed.measure_text_rows(0, 16, 360);
+        let after_collapse_rows = after_collapse.measure_text_rows(0, 16, 360);
 
-        assert_eq!(collapsed_rows.len(), expanded_rows.len());
+        assert_eq!(after_collapse_rows.len(), initial_rows.len());
         assert!(
-            collapsed_rows
+            after_collapse_rows
                 .first()
-                .zip(expanded_rows.first())
-                .is_some_and(|(collapsed, expanded)| collapsed.top == expanded.top),
-            "the text moves up by the region height: {collapsed_rows:?} versus {expanded_rows:?}"
+                .zip(initial_rows.first())
+                .is_some_and(|(collapse_row, initial_row)| collapse_row.top == initial_row.top),
+            "the text moves up by the region height: {after_collapse_rows:?} versus {initial_rows:?}"
         );
 
         client
@@ -277,11 +280,11 @@ fn canvas_region_toggle() {
             .await
             .expect("the program shows a frame while collapsed");
 
-        let shown = WindowStep::capture_step(&client, pid, "shown", "show-dot", false).await;
+        let marker = WindowStep::capture_step(&client, pid, "shown", "show-dot", false).await;
 
-        shown.assert_no_canvas(0);
+        marker.assert_no_canvas(0);
         assert_eq!(
-            shown.read_content_pixel(shown.content.width - 9, 8),
+            marker.read_content_pixel(marker.content.width - 9, 8),
             [255, 0, 0, 255],
             "the collapsed bar has a red show marker"
         );
@@ -291,16 +294,20 @@ fn canvas_region_toggle() {
             .await
             .expect("the region expands");
 
-        let restored = WindowStep::capture_step(&client, pid, "shown", "restored", false).await;
+        let after_expand = WindowStep::capture_step(&client, pid, "shown", "restored", false).await;
 
-        restored.assert_canvas_color(0, PALETTE[1]);
-        restored.assert_bar(REGION_HEIGHT);
+        after_expand.assert_canvas_color(0, PALETTE[1]);
+        after_expand.assert_bar(REGION_HEIGHT);
         assert_ne!(
-            restored.read_content_pixel(restored.content.width - 9, REGION_HEIGHT + 8),
+            after_expand.read_content_pixel(after_expand.content.width - 9, REGION_HEIGHT + 8),
             [255, 0, 0, 255],
             "expansion clears the show marker"
         );
-        assert_eq!(restored.text_size, expanded.text_size, "{}", restored.title);
+        assert_eq!(
+            after_expand.text_size, initial.text_size,
+            "{}",
+            after_expand.title
+        );
 
         client
             .press_player_terminal_key(pid, "n")
@@ -318,13 +325,13 @@ fn canvas_region_toggle() {
             .await
             .expect("the bottom region collapses");
 
-        let bottom_collapsed =
+        let bottom_after_collapse =
             WindowStep::capture_step(&client, pid, "bottom-collapse", "bottom-collapsed", false)
                 .await;
 
-        bottom_collapsed.assert_no_canvas(360 - REGION_HEIGHT);
-        bottom_collapsed.assert_bar(360 - 16);
-        assert_eq!(bottom_collapsed.text_size, bottom.text_size);
+        bottom_after_collapse.assert_no_canvas(360 - REGION_HEIGHT);
+        bottom_after_collapse.assert_bar(360 - 16);
+        assert_eq!(bottom_after_collapse.text_size, bottom.text_size);
 
         client
             .close_player_terminal(pid)
@@ -377,7 +384,6 @@ fn should_report_maximize_and_restore_sizes_in_a_player_terminal_window() {
 pub(super) struct WindowProgram;
 
 impl WindowProgram {
-    /// The program with its `greybel:` modules inlined, as the runtime builds it for the game.
     pub(super) fn build(source: &str) -> String {
         let mut provider = MemoryProvider::new();
 
@@ -407,7 +413,6 @@ impl WindowProgram {
     }
 }
 
-/// One capture of the window: `title` is `name;available;size;text size` from the program.
 struct WindowStep {
     title: String,
     available: String,
@@ -552,8 +557,8 @@ impl WindowStep {
             );
 
             assert!(
-                PALETTE.iter().all(|expected| {
-                    (0..3).any(|channel| color[channel].abs_diff(expected[channel]) > 1)
+                PALETTE.iter().all(|target| {
+                    (0..3).any(|channel| color[channel].abs_diff(target[channel]) > 1)
                 }),
                 "a canvas pixel remains visible"
             );
@@ -571,8 +576,6 @@ impl WindowStep {
         );
     }
 
-    /// The first content row of `row`, measured by `measure_text_rows` from the content's top left, with a pixel
-    /// that `is_match` accepts.
     fn find_top(&self, row: &InkRow, is_match: impl Fn([u8; 4]) -> bool) -> Option<u32> {
         (row.top..row.top + row.height).find(|y| {
             (row.left..=row.right)

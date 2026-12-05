@@ -1,6 +1,3 @@
-//! The termbase layout of a schema's types: the types and fields the termbase codec has a form for, the variant and
-//! member numbers, and the fields tagged [`TermbaseLayout::UNIT_LIST_TAG`]. Every value is written field by field in
-//! recorded order, as numbers and strings.
 mod error;
 mod fields;
 mod types;
@@ -19,8 +16,6 @@ pub struct TermbaseLayout<'s> {
 }
 
 impl<'s> TermbaseLayout<'s> {
-    /// The field tag of a list written one termbase unit per item, declared by the schema as
-    /// `const tag unit_list on field;`.
     pub const UNIT_LIST_TAG: &'static str = "unit_list";
 
     pub fn new(schema: &'s Schema, additions: &'s AdditionTable) -> Result<Self, LayoutError> {
@@ -63,8 +58,6 @@ impl<'s> TermbaseLayout<'s> {
         self.types.iter().find(|plan| plan.name() == name)
     }
 
-    /// The fields of struct `name`.
-    ///
     /// # Panics
     ///
     /// When the schema has no struct `name`.
@@ -152,11 +145,9 @@ impl<'s> TermbaseLayout<'s> {
         }
 
         match ty {
-            TypeRef::Number(NumberKind::F32 | NumberKind::Fixed32 | NumberKind::Fixed64, _) => {
-                Err(LayoutError::new(format!(
-                    "the number type of {path}; use integers or f64"
-                )))
-            }
+            TypeRef::Number(NumberKind::F32 | NumberKind::Fixed32 | NumberKind::Fixed64, _) => Err(
+                LayoutError::new(format!("the number type of {path}; use integers or f64")),
+            ),
             TypeRef::Bool | TypeRef::String(_) | TypeRef::Declaration(_) | TypeRef::Number(..) => {
                 Ok(())
             }

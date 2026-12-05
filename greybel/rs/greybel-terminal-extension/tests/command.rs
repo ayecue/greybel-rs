@@ -124,18 +124,18 @@ fn should_compress_a_batch_of_images_to_fewer_characters() {
         pixels: (0..4096).map(|index| u16::from(index % 64 < 32)).collect(),
     }];
     let plain = CommandLine::write_commands(&commands);
-    let compressed = CommandLine::new()
+    let deflate_line = CommandLine::new()
         .with_compression(Compression::Deflate { level: 9 })
         .write(&commands);
 
     assert!(
-        compressed.chars().count() * 10 < plain.chars().count(),
+        deflate_line.chars().count() * 10 < plain.chars().count(),
         "{} against {}",
-        compressed.chars().count(),
+        deflate_line.chars().count(),
         plain.chars().count()
     );
     assert_eq!(
-        CommandLine::read_commands(&compressed),
+        CommandLine::read_commands(&deflate_line),
         Some(commands.into_iter().map(Ok).collect())
     );
 }
@@ -186,12 +186,12 @@ fn should_name_the_failing_command() {
 #[test]
 fn should_record_the_newest_minor_of_the_schema() {
     let notes = include_str!("../../../../schemas/terminal-extension/.history/1.notes");
-    let heading = notes
+    let header = notes
         .lines()
         .filter_map(|line| line.strip_prefix("# 1."))
         .next_back()
-        .expect("a version heading");
-    let minor: u16 = heading
+        .expect("a version header");
+    let minor: u16 = header
         .split_whitespace()
         .next()
         .and_then(|minor| minor.parse().ok())
@@ -221,21 +221,21 @@ fn should_tell_the_requests_that_a_prompt_sends() {
 
 #[test]
 fn should_refuse_a_batch_that_inflates_past_the_scene_memory_limit() {
-    let compressed =
+    let deflate_data =
         miniz_oxide::deflate::compress_to_vec(&vec![0; SceneLayer::MEMORY_LIMIT + 1], 9);
     let mut writer = typecast_termbase::TermbaseWriter::new();
 
-    writer.write_packed_bytes(&compressed);
+    writer.write_packed_bytes(&deflate_data);
 
     assert_eq!(
         CommandLine::read_commands(&format!(
             "{}0,1,1,{}||{}{}",
             BatchLine::PREFIX,
-            compressed.len(),
+            deflate_data.len(),
             writer.buffer(),
             BatchLine::SUFFIX
         )),
-        Some(vec![Err(CommandError::InflatedLimit(
+        Some(vec![Err(CommandError::InflationLimit(
             SceneLayer::MEMORY_LIMIT
         ))])
     );

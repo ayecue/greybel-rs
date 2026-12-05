@@ -41,7 +41,6 @@ export class ManifestText {
     return ManifestText.normalize(manifest);
   }
 
-  /** Compact JSON. */
   static write(manifest: Manifest): string {
     const writer = new JsonWriter();
 

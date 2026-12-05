@@ -16,17 +16,14 @@ pub enum Error {
     NonFinite,
 }
 
-/// A number or string that isn't its field's value, such as `spans[12].u is 0.5, not an integer`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct FieldFailure {
-    /// The index of the outermost union variant being read.
     pub variant: Option<u32>,
     pub message: String,
 }
 
 impl Error {
-    /// Records that the failure happened inside union variant `index`.
     #[must_use]
     pub fn with_variant(self, index: u32) -> Self {
         match self {

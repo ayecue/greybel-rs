@@ -38,15 +38,15 @@ impl Terminal {
     }
 
     pub fn show(&mut self, output: &[Output]) -> String {
-        let was_locked = self.screen.is_scroll_lock_active();
+        let scroll_lock_before = self.screen.is_scroll_lock_active();
 
         self.screen.apply(output);
 
-        let is_locked = self.screen.is_scroll_lock_active();
+        let scroll_lock_after = self.screen.is_scroll_lock_active();
 
-        if is_locked {
+        if scroll_lock_after {
             self.view.set_follow(false);
-        } else if was_locked {
+        } else if scroll_lock_before {
             self.view.set_follow(true);
         }
 
@@ -69,7 +69,7 @@ impl Terminal {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "Viewport dimensions are clamped positive and converted to whole physical pixels"
+        reason = "Viewport dimensions are clamped positive and converted to integer physical pixels"
     )]
     pub fn draw(&mut self, viewport: &Viewport) -> Scene {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
@@ -132,8 +132,7 @@ impl Terminal {
         }
     }
 
-    /// The scene's frame as the canvas region's one placement, at the nearest UI pixel: the terminal protocol's
-    /// placements have integer positions.
+    /// Terminal protocol placements require integer UI pixel positions.
     #[expect(
         clippy::cast_possible_truncation,
         reason = "a scene's position is within ±65,536 UI pixels"

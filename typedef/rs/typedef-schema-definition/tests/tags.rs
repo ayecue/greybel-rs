@@ -43,8 +43,9 @@ fn should_read_the_map_form_and_a_trailing_comma_of_a_struct_tag_value() {
         &DECIMAL.replace("@decimal(units = 256)", "@decimal({ per: 2, units: 256 })"),
     )
     .expect("the schema");
-    let named = Schema::parse(&DECIMAL.replace("@decimal(units = 256)", "@decimal(units = 256,)"))
-        .expect("the schema");
+    let argument_form =
+        Schema::parse(&DECIMAL.replace("@decimal(units = 256)", "@decimal(units = 256,)"))
+            .expect("the schema");
 
     assert_eq!(
         find_field_tag(&schema, "Place", "x"),
@@ -54,7 +55,7 @@ fn should_read_the_map_form_and_a_trailing_comma_of_a_struct_tag_value() {
         ]))
     );
     assert_eq!(
-        find_field_tag(&named, "Place", "x"),
+        find_field_tag(&argument_form, "Place", "x"),
         find_field_tag(&Schema::parse(DECIMAL).expect("the schema"), "Place", "x")
     );
 }

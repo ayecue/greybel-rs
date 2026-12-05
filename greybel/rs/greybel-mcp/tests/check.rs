@@ -1,5 +1,6 @@
 use serde_json::json;
 
+use crate::support::code::{MODULE_ENTRY, MODULE_LIBRARY, create_project_from_files};
 use crate::support::{Client, create_options, run};
 
 #[test]
@@ -205,4 +206,35 @@ fn should_not_report_diagnostics_in_greybel_libraries() {
         );
         assert!(!text.contains("greybel:"), "{text}");
     });
+}
+
+#[test]
+fn should_report_a_module_top_level_name_read_from_a_nested_function() {
+    let folder = create_project_from_files(
+        "module-scope",
+        &[
+            ("greybel.json", r#"{ "entries": ["main.src"] }"#),
+            ("main.src", MODULE_ENTRY),
+            ("lib.src", MODULE_LIBRARY),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, _) = client
+            .call(
+                "check",
+                json!({ "path": folder.join("lib.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(text.contains("lib.src:4:"), "{text}");
+        assert!(text.contains(": error: "), "{text}");
+        assert!(
+            text.contains("\"label\" is a top-level name of this module; Greybel wraps every imported module in a function"),
+            "{text}"
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
 }

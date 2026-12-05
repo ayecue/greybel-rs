@@ -4,52 +4,53 @@ using GreyHackMessageHook.Deploy;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>The state of a deploy that the installer window shows, from the deploy script's progress lines.</summary>
     public sealed class InstallerProgress
     {
-        /// <summary>-1 until <c>Planned</c>.</summary>
+        /// <summary>-1 until <c>Plan</c>.</summary>
         private int writeTotal = -1;
         private int writeCount;
         private string status = "Starting the deploy script";
         private string? failure;
-        private Progress.Finished? summary;
-        private bool hasEnded;
+        private Progress.Completion? summary;
+        private bool isComplete;
 
         public void Apply(Progress step)
         {
             switch (step)
             {
-                case Progress.Planned plan:
-                    writeTotal = (int)plan.Writes;
+                case Progress.Plan plan:
+                    writeTotal = (int)plan.WriteCount;
                     status =
-                        "Writing " + plan.Writes.ToString(CultureInfo.InvariantCulture) + " files";
+                        "Writing "
+                        + plan.WriteCount.ToString(CultureInfo.InvariantCulture)
+                        + " files";
                     break;
-                case Progress.Checked check:
+                case Progress.Check check:
                     status =
                         "Checked the assets: "
-                        + check.Unchanged.ToString(CultureInfo.InvariantCulture)
+                        + check.MatchCount.ToString(CultureInfo.InvariantCulture)
                         + " unchanged, "
-                        + check.Changed.ToString(CultureInfo.InvariantCulture)
+                        + check.ChangeCount.ToString(CultureInfo.InvariantCulture)
                         + " to write";
                     break;
-                case Progress.Deleted deletion:
+                case Progress.Deletion deletion:
                     status = "Deleted " + deletion.Path;
                     break;
-                case Progress.Written write:
+                case Progress.Write write:
                     writeCount++;
                     status = "Written " + write.Path;
                     break;
-                case Progress.Compiling compilation:
+                case Progress.CompilationStart compilation:
                     status = "Compiling " + compilation.Entry;
                     break;
-                case Progress.Compiled program:
+                case Progress.CompilationEnd program:
                     status = "Compiled " + program.Binary;
                     break;
-                case Progress.Failed error:
+                case Progress.Failure error:
                     failure = error.Command + " failed: " + error.Reason;
                     status = failure;
                     break;
-                case Progress.Finished counts:
+                case Progress.Completion counts:
                     summary = counts;
                     break;
             }
@@ -58,7 +59,7 @@ namespace GreyHackMessageHook
         /// <summary>An empty <paramref name="errorMessage"/> ends the deploy without failure.</summary>
         public void End(string errorMessage)
         {
-            hasEnded = true;
+            isComplete = true;
             if (errorMessage.Length > 0 && failure == null)
             {
                 failure = errorMessage;
@@ -66,9 +67,9 @@ namespace GreyHackMessageHook
             status = failure ?? "Done";
         }
 
-        public bool HasEnded()
+        public bool IsComplete()
         {
-            return hasEnded;
+            return isComplete;
         }
 
         public bool HasFailure()
@@ -79,7 +80,7 @@ namespace GreyHackMessageHook
         /// <summary>From 0 to 1; 0 until the count of writes is known.</summary>
         public float GetFraction()
         {
-            if (hasEnded && failure == null)
+            if (isComplete && failure == null)
             {
                 return 1f;
             }
@@ -99,7 +100,6 @@ namespace GreyHackMessageHook
             return status;
         }
 
-        /// <summary>The counts of the script's summary; empty before it.</summary>
         public string GetSummaryText()
         {
             if (summary == null)
@@ -107,16 +107,16 @@ namespace GreyHackMessageHook
                 return "";
             }
             return "Written "
-                + summary.Written.ToString(CultureInfo.InvariantCulture)
+                + summary.WriteCount.ToString(CultureInfo.InvariantCulture)
                 + HookStyle.Separator
                 + "Unchanged "
-                + summary.Unchanged.ToString(CultureInfo.InvariantCulture)
+                + summary.MatchCount.ToString(CultureInfo.InvariantCulture)
                 + HookStyle.Separator
                 + "Deleted "
-                + summary.Deleted.ToString(CultureInfo.InvariantCulture)
+                + summary.DeleteCount.ToString(CultureInfo.InvariantCulture)
                 + HookStyle.Separator
                 + "Compiled "
-                + summary.Compiled.ToString(CultureInfo.InvariantCulture);
+                + summary.CompileCount.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

@@ -32,31 +32,34 @@ public sealed class Gauge
     public Reading? Reading { get; }
 
     public string Label { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class GaugeCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Gauge value)
     {
-        writer.WriteByte((byte)((this.Reading != null ? 1 : 0)));
+        writer.WriteByte((byte)((value.Reading != null ? 1 : 0)));
         var importerMinor0 = writer.EnterImportMinor(1, 1);
-        this.Ruler.Write(writer);
+        RulerCodec.Write(writer, value.Ruler);
         writer.Minor = importerMinor0;
         var importerMinor1 = writer.EnterImportMinor(1, 1);
-        var items2 = this.Rulers;
+        var items2 = value.Rulers;
         writer.WriteLength(items2.Count);
         foreach (var item3 in items2)
         {
-            item3.Write(writer);
+            RulerCodec.Write(writer, item3);
         }
         writer.Minor = importerMinor1;
         var importerMinor4 = writer.EnterImportMinor(1, 1);
-        UnitCodec.Write(writer, this.Unit);
+        UnitCodec.Write(writer, value.Unit);
         writer.Minor = importerMinor4;
-        if (this.Reading != null)
+        if (value.Reading != null)
         {
-            this.Reading!.Write(writer);
+            ReadingCodec.Write(writer, value.Reading!);
         }
         if (writer.Minor >= 1)
         {
-            writer.WriteString(this.Label);
+            writer.WriteString(value.Label);
         }
     }
 
@@ -64,14 +67,14 @@ public sealed class Gauge
     {
         var flags0 = reader.ReadFlags(1);
         var importerMinor1 = reader.EnterImportMinor(1, 1);
-        Ruler fieldRuler = Ruler.Read(reader);
+        Ruler fieldRuler = RulerCodec.Read(reader);
         reader.Minor = importerMinor1;
         var importerMinor2 = reader.EnterImportMinor(1, 1);
         var value3 = new global::System.Collections.Generic.List<Ruler>();
         var count4 = reader.ReadLength();
         for (var index5 = 0; index5 < count4; index5++)
         {
-            value3.Add(Ruler.Read(reader));
+            value3.Add(RulerCodec.Read(reader));
         }
         global::System.Collections.Generic.IReadOnlyList<Ruler> fieldRulers = value3;
         reader.Minor = importerMinor2;
@@ -81,7 +84,7 @@ public sealed class Gauge
         Reading? fieldReading = null;
         if ((flags0 & 1) != 0)
         {
-            var value7 = Reading.Read(reader);
+            var value7 = ReadingCodec.Read(reader);
             fieldReading = value7;
         }
         string fieldLabel = "gauge";
@@ -102,19 +105,6 @@ public abstract class Reading
 
     private protected Reading() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Reading Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Measured.Read(reader);
-            case 1: return Missing.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Reading`");
-        }
-    }
-
     public sealed class Measured : Reading
     {
         public Measured(Ruler value)
@@ -123,36 +113,66 @@ public abstract class Reading
         }
 
         public Ruler Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-            var importerMinor0 = writer.EnterImportMinor(1, 1);
-            this.Value.Write(writer);
-            writer.Minor = importerMinor0;
-        }
-
-        public static new Measured Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var importerMinor0 = reader.EnterImportMinor(1, 1);
-            var value = Ruler.Read(reader);
-            reader.Minor = importerMinor0;
-            return new Measured(value);
-        }
     }
 
     public sealed class Missing : Reading
     {
         public Missing() { }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ReadingCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reading value)
+    {
+        switch (value)
+        {
+            case Reading.Measured variant: MeasuredCodec.Write(writer, variant); return;
+            case Reading.Missing variant: MissingCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Reading Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return MeasuredCodec.Read(reader);
+            case 1: return MissingCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Reading`");
+        }
+    }
+
+    private static class MeasuredCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reading.Measured value)
+        {
+            writer.WriteU32(0);
+            var importerMinor0 = writer.EnterImportMinor(1, 1);
+            RulerCodec.Write(writer, value.Value);
+            writer.Minor = importerMinor0;
+        }
+
+        public static Reading.Measured Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var importerMinor0 = reader.EnterImportMinor(1, 1);
+            var value = RulerCodec.Read(reader);
+            reader.Minor = importerMinor0;
+            return new Reading.Measured(value);
+        }
+    }
+
+    private static class MissingCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reading.Missing value)
         {
             writer.WriteU32(1);
         }
 
-        public static new Missing Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Reading.Missing Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new Missing();
+            return new Reading.Missing();
         }
     }
 }

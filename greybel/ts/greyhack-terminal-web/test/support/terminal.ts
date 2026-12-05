@@ -22,8 +22,7 @@ export const MEAN = 0.2;
 export const OVER_LIMIT = 0.002;
 
 export const CANVAS_COMMANDS = getBatchLine('a red and a green pixel at 1.5 UI pixels each');
-// The scene's scale is a decimal number on the line: 1.5 UI pixels per scene pixel, made 16.
 export const LARGE_CANVAS_COMMANDS = CANVAS_COMMANDS.replace(',1.5,', ',16,');
 export const DOCK_AT_BOTTOM = getBatchLine('dock at the bottom');
-// A change that draws nothing new, then a show, so the show makes a new frame.
+// The fixture updates the canvas version without changing its pixels.
 export const TINT_AND_SHOW = getBatchLine('a white tint and a show');

@@ -4,12 +4,10 @@ use typedef_core::Bytes;
 
 use super::{Client, ClientError, Subscription};
 use crate::protocol::greyhack::{
-    DeployFinishedRpc, DeployInputRpc, DeploySessionRpc, DisposeDeploySessionRpc,
+    DeployCompletionRpc, DeployInputRpc, DeploySessionRpc, DisposeDeploySessionRpc,
 };
 use crate::protocol::{GreybelNotification, Payload};
 
-/// A deploy session in the message hook: the deploy script runs in a terminal of the player's computer, and the hook
-/// relays its prompts and progress lines.
 #[derive(Debug)]
 pub struct Deployment {
     client: Client,
@@ -17,27 +15,22 @@ pub struct Deployment {
     events: Subscription,
 }
 
-/// What the deploy script sent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeployEvent {
-    /// The response line of a hidden prompt, which waits for [`Deployment::send_input`].
     Prompt(String),
-    /// A progress line, which the hook removed from the terminal's output.
+    /// The hook removes this line from terminal output.
     Progress(String),
-    /// The script ended and its windows closed.
     Finish(DeployEnd),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeployEnd {
-    /// Empty when the script ran to its end.
     pub error_message: String,
-    /// The script's printed sentences.
     pub output: String,
 }
 
-impl From<DeployFinishedRpc<'_>> for DeployEnd {
-    fn from(message: DeployFinishedRpc<'_>) -> Self {
+impl From<DeployCompletionRpc<'_>> for DeployEnd {
+    fn from(message: DeployCompletionRpc<'_>) -> Self {
         Self {
             error_message: message.error_message.into_owned(),
             output: message.output.decode_text(),
@@ -58,9 +51,9 @@ impl Deployment {
                 notification,
                 GreybelNotification::DeployPromptRpc(_)
                     | GreybelNotification::DeployProgressRpc(_)
-                    | GreybelNotification::DeployFinishedRpc(_)
+                    | GreybelNotification::DeployCompletionRpc(_)
             ) && notification.session_id() == Some(id.as_str())
-                || matches!(notification, GreybelNotification::RefusedRequestRpc(refusal) if refusal.key == id)
+                || matches!(notification, GreybelNotification::RequestRefusalRpc(refusal) if refusal.key == id)
         });
 
         client
@@ -83,7 +76,6 @@ impl Deployment {
         &self.session_id
     }
 
-    /// The next event; `timeout` bounds the wait.
     pub async fn receive(&mut self, timeout: Option<Duration>) -> Result<DeployEvent, ClientError> {
         match self.events.receive_message(timeout).await? {
             GreybelNotification::DeployPromptRpc(message) => {
@@ -92,10 +84,10 @@ impl Deployment {
             GreybelNotification::DeployProgressRpc(message) => {
                 Ok(DeployEvent::Progress(message.line.decode_text()))
             }
-            GreybelNotification::DeployFinishedRpc(message) => {
+            GreybelNotification::DeployCompletionRpc(message) => {
                 Ok(DeployEvent::Finish(DeployEnd::from(message)))
             }
-            GreybelNotification::RefusedRequestRpc(refusal) => {
+            GreybelNotification::RequestRefusalRpc(refusal) => {
                 Err(ClientError::RequestRefusal(refusal.reason.into_owned()))
             }
             other => Err(ClientError::UnexpectedResponse(other.name())),
@@ -120,8 +112,6 @@ impl Deployment {
             .await
     }
 
-    /// Responds to each prompt with `respond` and passes each progress line to `progress` until the script ends;
-    /// `timeout` bounds the wait for each event.
     pub async fn run<E>(
         mut self,
         timeout: Duration,

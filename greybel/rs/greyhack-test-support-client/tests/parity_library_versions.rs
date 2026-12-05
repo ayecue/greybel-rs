@@ -252,7 +252,7 @@ async fn should_match_the_game_exploits_of_a_version_it_released() {
         .collect();
 
     assert_eq!(
-        game_old.iter().filter(|exploit| exploit.patched).count(),
+        game_old.iter().filter(|exploit| exploit.is_patched).count(),
         patchable_count
     );
     assert_eq!(game_old.len(), visible_weaknesses + hidden_weaknesses);

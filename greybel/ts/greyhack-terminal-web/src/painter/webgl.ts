@@ -15,7 +15,6 @@ export class WebGlPainter implements TerminalPainter {
     this.#textures = this.#loadTextures(view);
   }
 
-  /** `undefined` when the `canvas` has no WebGL2 context. */
   static create(canvas: HTMLCanvasElement, view: PageChannel): WebGlPainter | undefined {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false });
 

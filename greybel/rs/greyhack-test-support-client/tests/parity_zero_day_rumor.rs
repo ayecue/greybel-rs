@@ -316,7 +316,7 @@ async fn request_open_state(
 
 fn find_requested_credentials(state: &ZeroDayStateReply, player: &str) -> (String, String) {
     state
-        .requested_credentials
+        .credential_requests
         .iter()
         .find(|entry| entry.player_id == player)
         .map(|entry| (entry.user.clone(), entry.password.clone()))
@@ -353,7 +353,7 @@ async fn compare_debug_tools(
     .await
     .unwrap();
 
-    assert!(!actual_result.failed, "{}", actual_result.output);
+    assert!(!actual_result.is_failed, "{}", actual_result.output);
     assert_eq!(expected_run.1, None, "{source}");
     assert_eq!(
         actual_result.output.trim_end(),
@@ -378,7 +378,7 @@ fn to_zero_day_rumor(state: &ZeroDayStateReply) -> ZeroDayRumor {
             })
             .collect::<BTreeMap<_, _>>(),
         requested_credentials: state
-            .requested_credentials
+            .credential_requests
             .iter()
             .map(|entry| {
                 (
@@ -402,7 +402,7 @@ fn to_zero_day_rumor(state: &ZeroDayStateReply) -> ZeroDayRumor {
                         price: entry.price,
                         user: entry.user.clone(),
                         password: entry.password.clone(),
-                        purchased: entry.purchased,
+                        purchased: entry.is_purchased,
                     },
                 )
             })
@@ -415,11 +415,11 @@ fn to_zero_day_rumor(state: &ZeroDayStateReply) -> ZeroDayRumor {
                 (
                     entry.player_id.clone(),
                     ZeroDayPlayerState {
-                        requested_at: entry.requested_at,
+                        requested_at: entry.request_time,
                         login_attempts: entry.login_attempts,
                         solo_attempts: entry.solo_attempts,
-                        solo_mail_received: entry.solo_mail_received,
-                        failed_unit_testing: entry.failed_unit_testing,
+                        solo_mail_received: entry.is_solo_mail_received,
+                        failed_unit_testing: entry.is_unit_test_failed,
                         network_bindings: entry
                             .network_bindings
                             .iter()
@@ -479,6 +479,6 @@ async fn assert_router_reachable(client: &TestClient, public_ip: &str) {
         .await
         .unwrap();
 
-    assert!(!result.failed, "{}", result.output);
+    assert!(!result.is_failed, "{}", result.output);
     assert_eq!(result.output.trim_end(), "1");
 }

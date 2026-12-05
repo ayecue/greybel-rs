@@ -1,4 +1,4 @@
-//! Set `UPDATE_CS=1` to regenerate them.
+//! Set `UPDATE_CS=1` to regenerate the C# protocol files.
 
 use duplex_cs::Module;
 use greybel_test_support::definition::protocols::{create_csharp, load_major};
@@ -94,23 +94,20 @@ fn should_generate_the_terminal_extension_for_the_plugin() {
     else {
         panic!("the terminal extension has a union Command");
     };
-    let drawing: Vec<String> = variants
+    let draw_commands: Vec<String> = variants
         .iter()
         .filter(|variant| variant.tags.has("drawing"))
         .map(|variant| format!("command is Command.{}", variant.name))
         .collect();
 
     code.write_line("");
-    code.write_line(
-        "/// <summary>The <c>@drawing</c> commands, which a transaction collects until its <c>Commit</c>.</summary>",
-    );
     code.write_line("public static class DrawingCommandList");
     code.write_line("{");
     code.write_line("    public static bool Contains(Command command)");
     code.write_line("    {");
     code.write_line(format!(
         "        return {};",
-        drawing.join("\n            || ")
+        draw_commands.join("\n            || ")
     ));
     code.write_line("    }");
     code.write_line("}");

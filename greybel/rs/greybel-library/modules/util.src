@@ -65,7 +65,7 @@ export poll_input = function(): string
 	return snapshots.poll_key
 end function
 
-// The keys down now, as the texts poll_input returns, oldest press first, such as ["w", "LeftArrow"] while the
+// The active keys, the keys down now, as the texts poll_input returns, oldest press first, such as ["w", "LeftArrow"] while the
 // player walks and turns: from the newest snapshot after greybel.init, else []. Grey Hack's poll_input reports only
 // the latest key; with the extension the terminal tracks every key from its press to its release.
 // Snapshots reach the program through Grey Hack's poll_input, which refreshes the program's input at most every
@@ -73,37 +73,37 @@ end function
 // So a change reaches the program up to 100 ms after it happened plus up to 250 ms until the next poll_input read: a
 // key that stays down shows in steps of up to 0.25 s, a release up to 0.35 s late, and a key down for less than that
 // may never show here, only as a press in greybel.key_history. A game reads presses (a jump, a shot) from key_history
-// and keys down (walking, turning) from pressed_keys.
+// and active keys (walking, turning) from active_keys.
 // @example
 // greybel.init
 // for frame in range(1, 100)
-// 	keys = greybel.pressed_keys
+// 	keys = greybel.active_keys
 // 	if keys.len > 0 then print("Down: " + keys.join(", "))
 // 	wait(0.05)
 // end for
-export pressed_keys = function(): list<string>
-	return snapshots.read_key_down
+export active_keys = function(): list<string>
+	return snapshots.read_active_keys
 end function
 
 // 1 when `key`, a text as poll_input returns it, such as "w" or "LeftArrow", is down now, as of the newest snapshot;
-// see greybel.pressed_keys for when a press and a release show: up to 0.35 s late, so a short tap may never show
+// see greybel.active_keys for when a press and a release show: up to 0.35 s late, so a short tap may never show
 // here.
 // @example
 // greybel.init
 // for frame in range(1, 100)
-// 	if greybel.is_pressed("w") then print("Forward")
+// 	if greybel.is_key_active("w") then print("Forward")
 // 	wait(0.05)
 // end for
-export is_pressed = function(key: string): number
-	return snapshots.read_key_down.indexOf(key) != null
+export is_key_active = function(key: string): number
+	return snapshots.read_active_keys.indexOf(key) != null
 end function
 
 // The key presses poll_input didn't return yet, oldest first, each with its `key` as poll_input returns it and its
 // `age`: the milliseconds between the press and the snapshot that carried it. They count as read afterwards. A
 // snapshot carries the presses of its last second, so a program that reads less than once a second misses some;
-// term.state counts them. Every press is here, also a tap too short for greybel.pressed_keys to show, but as late as
+// term.state counts them. Every press is here, also a tap too short for greybel.active_keys to show, but as late as
 // snapshots arrive: in Grey Hack up to 100 ms after the press plus up to 250 ms until poll_input refreshes the
-// program's input (see greybel.pressed_keys).
+// program's input (see greybel.active_keys).
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -164,25 +164,25 @@ type TransactionResult
 	// Why the transaction wasn't applied; empty when it was.
 	reason: string
 	// The transaction's commands that arrived.
-	arrived: number
+	arrival_count: number
 	// The commands of the transaction.
-	expected: number
+	command_count: number
 	// The commands that failed while running, such as a blit of a missing image.
 	failures: list<CommandFailure>
 end type
 
 // `status` is a TransactionStatus value, or null when no result came.
-create_result = function(id: number|null, status: number|null, arrived: number, expected: number, failures: list, reason: string = ""): TransactionResult
+create_result = function(id: number|null, status: number|null, arrival_count: number, command_count: number, failures: list, reason: string = ""): TransactionResult
 	if reason == "" then
-		if status == TransactionStatus.Incomplete then reason = "incomplete: " + arrived + " of " + expected + " commands arrived"
+		if status == TransactionStatus.Incomplete then reason = "incomplete: " + arrival_count + " of " + command_count + " commands arrived"
 		if status == TransactionStatus.OverLimit then reason = "the transaction's commands would use more than " + MEMORY_LIMIT + " bytes"
-		if status == TransactionStatus.Abandoned then reason = "no Commit within 30 s"
+		if status == TransactionStatus.Abandonment then reason = "no Commit within 30 s"
 	end if
 	names = []
 	for failure in failures
 		names.push(create_failure(failure.kind))
 	end for
-	return {"transaction": id, "is_applied": status == TransactionStatus.Applied, "reason": reason, "arrived": arrived, "expected": expected, "failures": names}
+	return {"transaction": id, "is_applied": status == TransactionStatus.Success, "reason": reason, "arrival_count": arrival_count, "command_count": command_count, "failures": names}
 end function
 
 // Scene and image commands that reach the terminal first and run together once all of them arrived, in one frame;
@@ -235,11 +235,11 @@ class Transaction
 		extension.queue.transaction = null
 		response = extension.requests.send(encode_commit(self.id, self.count), "transaction")
 		if response?.kind == "transaction" then
-			result = create_result(self.id, response.result.status, response.result.received, self.count, response.result.failures)
+			result = create_result(self.id, response.result.status, response.result.arrival_count, self.count, response.result.failures)
 		else
 			result = create_result(self.id, null, 0, self.count, [], "the terminal sent " + (response?.kind == "error" ? response.message : "no response"))
 		end if
-		extension.events.emit("transaction", {"transaction": self.id, "is_applied": result.is_applied, "arrived": result.arrived, "expected": self.count, "failures": result.failures})
+		extension.events.emit("transaction", {"transaction": self.id, "is_applied": result.is_applied, "arrival_count": result.arrival_count, "command_count": self.count, "failures": result.failures})
 		return result
 	end function
 end class
@@ -275,9 +275,9 @@ export upload = function(pack: map): TransactionResult|null
 end function
 
 // Calls `callback` with a map for each event `name` until greybel.off removes it:
-// "upload" after each line greybel.upload prints: `name` (the upload file's name), `part`, `part_count`, `sent` and
+// "upload" after each line greybel.upload prints: `name` (the upload file's name), `part`, `part_count`, `progress` and
 // `total` (characters);
-// "transaction" when a transaction's result is read: `transaction`, `is_applied`, `arrived`, `expected` and
+// "transaction" when a transaction's result is read: `transaction`, `is_applied`, `arrival_count`, `command_count` and
 // `failures`;
 // "wait" when the library pauses so a terminal update stays below 160,000 characters: `characters` (printed since
 // the last pause) and `seconds`.
@@ -288,7 +288,7 @@ end function
 //
 // greybel.init
 // show_progress = function(event)
-// 	term.replace_line(0, "Loading " + event.name + ": " + floor(event.sent * 100 / event.total) + "%")
+// 	term.replace_line(0, "Loading " + event.name + ": " + floor(event.progress * 100 / event.total) + "%")
 // end function
 // print("Loading")
 // greybel.on("upload", @show_progress)

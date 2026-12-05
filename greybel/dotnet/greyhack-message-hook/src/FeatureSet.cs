@@ -4,7 +4,7 @@ using System;
 
 namespace GreyHackMessageHook
 {
-    public static class FeatureList
+    public static class FeatureSet
     {
         public const string TerminalExtension = "terminal-extension";
 

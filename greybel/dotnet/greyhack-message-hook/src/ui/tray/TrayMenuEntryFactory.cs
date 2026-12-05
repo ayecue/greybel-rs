@@ -2,12 +2,11 @@ using System.Collections.Generic;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>The entries of the tray icon's menu: the About window, then the ongoing runs and deploys.</summary>
-    public static class TrayMenuEntryList
+    public static class TrayMenuEntryFactory
     {
         public const string AboutLabel = "About Greybel";
-        public const string RunHeading = "Runs";
-        public const string DeployHeading = "Deploys";
+        public const string RunHeader = "Runs";
+        public const string DeployHeader = "Deploys";
 
         public static List<TrayMenuEntry> Create(
             IReadOnlyList<RunSummary> runs,
@@ -20,7 +19,7 @@ namespace GreyHackMessageHook
             };
             if (runs.Count > 0)
             {
-                entries.Add(new TrayMenuEntry(TrayMenuEntryKind.Heading, RunHeading, ""));
+                entries.Add(new TrayMenuEntry(TrayMenuEntryKind.Header, RunHeader, ""));
                 foreach (RunSummary run in runs)
                 {
                     entries.Add(
@@ -34,7 +33,7 @@ namespace GreyHackMessageHook
             }
             if (deploys.Count > 0)
             {
-                entries.Add(new TrayMenuEntry(TrayMenuEntryKind.Heading, DeployHeading, ""));
+                entries.Add(new TrayMenuEntry(TrayMenuEntryKind.Header, DeployHeader, ""));
                 foreach (DeploySummary deploy in deploys)
                 {
                     entries.Add(

@@ -13,7 +13,6 @@ export class CanvasPainter implements TerminalPainter {
     this.#context = context;
   }
 
-  /** `undefined` when the `canvas` has no 2D context. */
   static create(canvas: HTMLCanvasElement): CanvasPainter | undefined {
     const context = canvas.getContext('2d', { alpha: false });
 

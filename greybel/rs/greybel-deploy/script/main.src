@@ -1,23 +1,18 @@
-// Greybel's deploy script: runs in the message hook's build terminal or Greybel's simulator as the player and writes
-// a build, an import or a run's assets. It reads batches of commands of schemas/deploy from hidden user_input prompts,
-// executes them and puts their responses into its next prompt. Each step also prints a line of one Progress, which
-// Greybel's message hook relays and removes from the terminal, and a sentence for the player watching the terminal.
-// greybel-deploy's tests transpile it into script/script.src.
+// greybel-deploy's tests transpile this file into script/script.src.
 #import codec from "codec.src"
 
-const { decode_command, encode_response_checked, encode_response_written, encode_response_compiled } = codec
-const { encode_cleaned, encode_response_finished, encode_response_failed, encode_skipped, MINOR } = codec
-const { encode_response_planned, encode_progress_planned } = codec
-const { encode_progress_checked, encode_deleted, encode_progress_written, encode_compiling } = codec
-const { encode_progress_compiled, encode_progress_failed, encode_progress_finished } = codec
+const { decode_command, encode_response_check, encode_response_write, encode_compile } = codec
+const { encode_cleanup, encode_finish, encode_response_failure, encode_skip, MINOR } = codec
+const { encode_response_plan, encode_progress_plan } = codec
+const { encode_progress_check, encode_deletion, encode_progress_write, encode_compilation_start } = codec
+const { encode_compilation_end, encode_progress_failure, encode_completion } = codec
 
-// Replaced with the session's temporary folder, an absolute path in quotes.
+// DeployScript.render replaces this placeholder.
 const TEMPORARY_FOLDER = "$TEMPORARY_FOLDER"
 const PREFIX = char(27) + "]gb;"
 const SUFFIX = char(7)
 const PROMPT_START = "<size=0>"
 const PROMPT_END = "</size>"
-// Starts every part of a split command line but the last, which starts with LAST_PART.
 const PART = "+"
 const LAST_PART = "-"
 const RECORD_NAME = ".greybel-assets"
@@ -26,12 +21,9 @@ const NEW_LINE = char(10)
 shell = get_shell
 computer = shell.host_computer
 folders = {"/": 1}
-summary = {"written": 0, "unchanged": 0, "deleted": 0, "compiled": 0}
-// `assets`: the assets of the last Check, which Finish records. `has_failure`: whether a command of the current
-// batch failed, so the ones after it are skipped.
+summary = {"writes": 0, "matches": 0, "deletions": 0, "compilations": 0}
 state = {"assets": [], "has_failure": false}
 
-// A line of `values`, each the numbers and the strings of one value.
 create_line = function(values: list): string
 	numbers = []
 	strings = []
@@ -42,19 +34,16 @@ create_line = function(values: list): string
 	return PREFIX + [MINOR, 0, values.len].join(",") + "|" + numbers.join(",") + "|" + strings.join("") + SUFFIX
 end function
 
-// Prints the line of `progress` and the sentence for the player.
 report = function(progress, sentence: string)
 	print(create_line([progress]) + NEW_LINE + sentence)
 end function
 
-// The response of the failed command named `command`.
 fail = function(command: string, reason: string)
 	state.has_failure = true
-	report(encode_progress_failed(command, reason), command + " failed: " + reason)
-	return encode_response_failed(reason)
+	report(encode_progress_failure(command, reason), command + " failed: " + reason)
+	return encode_response_failure(reason)
 end function
 
-// An empty text when the folder at the absolute `path` exists or was created, else the failure.
 create_folder = function(path: string): string
 	if folders.hasIndex(path) then return ""
 	parent = parent_path(path)
@@ -89,7 +78,6 @@ write_file = function(path: string, content: string): string
 	return ""
 end function
 
-// The paths the record of `folder` lists.
 read_record = function(folder: string): list<string>
 	file = computer.File(folder + "/" + RECORD_NAME)
 	if file == null or file.is_folder or file.is_binary then return []
@@ -107,33 +95,33 @@ check = function(command)
 	for asset in command.files
 		current[asset.path] = 1
 	end for
-	deleted = []
+	deletions = []
 	for path in read_record(command.folder)
 		if current.hasIndex(path) then continue
 		file = computer.File(command.folder + "/" + path)
 		if file == null or file.is_folder then continue
 		result = file.delete
 		if result != "" then return fail("check", "can't delete " + command.folder + "/" + path + ": " + result)
-		report(encode_deleted(path), "deleted " + command.folder + "/" + path)
-		deleted.push(path)
+		report(encode_deletion(path), "deleted " + command.folder + "/" + path)
+		deletions.push(path)
 	end for
-	changed = []
+	differences = []
 	for index in command.files.indexes
 		asset = command.files[index]
 		file = computer.File(command.folder + "/" + asset.path)
 		if file == null or file.is_folder or file.is_binary then
-			changed.push(index)
+			differences.push(index)
 			continue
 		end if
 		content = file.get_content
-		if content == null or md5(content) != asset.md5 then changed.push(index)
+		if content == null or md5(content) != asset.md5 then differences.push(index)
 	end for
 	state.assets = command.files
-	unchanged = command.files.len - changed.len
-	summary.unchanged = summary.unchanged + unchanged
-	summary.deleted = summary.deleted + deleted.len
-	report(encode_progress_checked(unchanged, changed.len), "checked " + command.files.len + " assets: " + unchanged + " unchanged, " + changed.len + " to write")
-	return encode_response_checked(changed, deleted)
+	matches = command.files.len - differences.len
+	summary.matches = summary.matches + matches
+	summary.deletions = summary.deletions + deletions.len
+	report(encode_progress_check(matches, differences.len), "checked " + command.files.len + " assets: " + matches + " unchanged, " + differences.len + " to write")
+	return encode_response_check(differences, deletions)
 end function
 
 write = function(command)
@@ -141,24 +129,24 @@ write = function(command)
 	if command.is_temporary then path = TEMPORARY_FOLDER + "/" + path
 	failure = write_file(path, command.content)
 	if failure != "" then return fail("write", failure)
-	summary.written = summary.written + 1
-	report(encode_progress_written(path, command.content.len), "written " + path)
-	return encode_response_written
+	summary.writes = summary.writes + 1
+	report(encode_progress_write(path, command.content.len), "written " + path)
+	return encode_response_write
 end function
 
 compile = function(command)
 	failure = create_folder(command.destination)
 	if failure != "" then return fail("compile", failure)
-	report(encode_compiling(command.entry), "compiling " + command.entry)
+	report(encode_compilation_start(command.entry), "compiling " + command.entry)
 	result = shell.build(command.entry, command.destination, command.allow_import)
 	if result != "" then return fail("compile", result)
 	name = command.entry.split("/")[-1]
 	extension = name.lastIndexOf(".")
 	if extension != null and extension > 0 then name = name[:extension]
-	summary.compiled = summary.compiled + 1
+	summary.compilations = summary.compilations + 1
 	binary = command.destination + "/" + name
-	report(encode_progress_compiled(binary), "compiled " + binary)
-	return encode_response_compiled(binary)
+	report(encode_compilation_end(binary), "compiled " + binary)
+	return encode_compile(binary)
 end function
 
 cleanup = function(command)
@@ -170,7 +158,7 @@ cleanup = function(command)
 	for path in folders.indexes
 		if path.indexOf(TEMPORARY_FOLDER) == 0 then folders.remove(path)
 	end for
-	return encode_cleaned
+	return encode_cleanup
 end function
 
 finish = function(command)
@@ -182,25 +170,24 @@ finish = function(command)
 		failure = write_file(command.folder + "/" + RECORD_NAME, lines.join(NEW_LINE))
 		if failure != "" then return fail("finish", failure)
 	end if
-	report(encode_progress_finished(summary.written, summary.unchanged, summary.deleted, summary.compiled), "done: " + summary.written + " written, " + summary.unchanged + " unchanged, " + summary.deleted + " deleted, " + summary.compiled + " compiled")
-	return encode_response_finished
+	report(encode_completion(summary.writes, summary.matches, summary.deletions, summary.compilations), "done: " + summary.writes + " written, " + summary.matches + " unchanged, " + summary.deletions + " deleted, " + summary.compilations + " compiled")
+	return encode_finish
 end function
 
 plan = function(command)
-	report(encode_progress_planned(command.writes), "writing " + command.writes + " files")
-	return encode_response_planned
+	report(encode_progress_plan(command.write_count), "writing " + command.write_count + " files")
+	return encode_response_plan
 end function
 
 EXECUTORS = {"check": @check, "write": @write, "compile": @compile, "cleanup": @cleanup, "finish": @finish, "plan": @plan}
 
-// The prompt that carries `responses`.
 create_prompt = function(responses: list): string
 	return PROMPT_START + create_line(responses) + PROMPT_END
 end function
 
 responses = []
-is_finished = false
-while not is_finished
+is_complete = false
+while not is_complete
 	line = ""
 	input = user_input(create_prompt(responses), 0, 0, 0, 0)
 	responses = []
@@ -210,30 +197,30 @@ while not is_finished
 			input = user_input(create_prompt([]), 0, 0, 0, 0)
 		end while
 		if input.indexOf(LAST_PART) != 0 then
-			responses.push(encode_response_failed("the last part of a command line doesn't start with " + LAST_PART))
+			responses.push(encode_response_failure("the last part of a command line doesn't start with " + LAST_PART))
 			continue
 		end if
 		input = input[1:]
 	end if
 	line = line + input
 	if line.indexOf(PREFIX) != 0 or line[-1] != SUFFIX then
-		responses.push(encode_response_failed("the input isn't a command line"))
+		responses.push(encode_response_failure("the input isn't a command line"))
 		continue
 	end if
 	commands = decode_command(line[PREFIX.len:-1])
 	if commands == null then
-		responses.push(encode_response_failed("the command line doesn't decode"))
+		responses.push(encode_response_failure("the command line doesn't decode"))
 		continue
 	end if
 	state.has_failure = false
 	for command in commands
 		if state.has_failure then
-			responses.push(encode_skipped)
+			responses.push(encode_skip)
 			continue
 		end if
 		execute = @EXECUTORS[command.kind]
 		responses.push(execute(command))
-		if command.kind == "finish" and not state.has_failure then is_finished = true
+		if command.kind == "finish" and not state.has_failure then is_complete = true
 	end for
 end while
 user_input(create_prompt(responses), 0, 0, 0, 0)

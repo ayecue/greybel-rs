@@ -12,13 +12,11 @@ public static class ContextPayloadTable
     );
 
     public static readonly PayloadCodec<IReadOnlyList<Breakpoint>> Breakpoints = new(
-        JsonValue.CreateList(
-            new JsonCodec<Breakpoint>((writer, item) => item.WriteJson(writer), Breakpoint.ReadJson)
-        )
+        JsonValue.CreateList(new JsonCodec<Breakpoint>(BreakpointCodec.Write, BreakpointCodec.Read))
     );
 
     public static readonly PayloadCodec<LineMap> SourceMap = new(
-        new JsonCodec<LineMap>((writer, item) => item.WriteJson(writer), LineMap.ReadJson)
+        new JsonCodec<LineMap>(LineMapCodec.Write, LineMapCodec.Read)
     );
 
     /// <summary>Each variable's code form, keyed by name.</summary>
@@ -27,42 +25,30 @@ public static class ContextPayloadTable
     );
 
     public static readonly PayloadCodec<IReadOnlyList<StackItem>> StackTrace = new(
-        JsonValue.CreateList(
-            new JsonCodec<StackItem>((writer, item) => item.WriteJson(writer), StackItem.ReadJson)
-        )
+        JsonValue.CreateList(new JsonCodec<StackItem>(StackItemCodec.Write, StackItemCodec.Read))
     );
 
     public static readonly PayloadCodec<IReadOnlyList<DebugFrame>> Frames = new(
-        JsonValue.CreateList(
-            new JsonCodec<DebugFrame>((writer, item) => item.WriteJson(writer), DebugFrame.ReadJson)
-        )
+        JsonValue.CreateList(new JsonCodec<DebugFrame>(DebugFrameCodec.Write, DebugFrameCodec.Read))
     );
 
     public static readonly PayloadCodec<IReadOnlyList<DebugEntry>> Entries = new(
-        JsonValue.CreateList(
-            new JsonCodec<DebugEntry>((writer, item) => item.WriteJson(writer), DebugEntry.ReadJson)
-        )
+        JsonValue.CreateList(new JsonCodec<DebugEntry>(DebugEntryCodec.Write, DebugEntryCodec.Read))
     );
 
     public static readonly PayloadCodec<DebugValue> Value = new(
-        new JsonCodec<DebugValue>((writer, item) => item.WriteJson(writer), DebugValue.ReadJson)
+        new JsonCodec<DebugValue>(DebugValueCodec.Write, DebugValueCodec.Read)
     );
 
     public static readonly PayloadCodec<IReadOnlyList<LineProfileEntry>> LineProfileEntries = new(
         JsonValue.CreateList(
-            new JsonCodec<LineProfileEntry>(
-                (writer, item) => item.WriteJson(writer),
-                LineProfileEntry.ReadJson
-            )
+            new JsonCodec<LineProfileEntry>(LineProfileEntryCodec.Write, LineProfileEntryCodec.Read)
         )
     );
 
     public static readonly PayloadCodec<IReadOnlyList<ProfileEntry>> ProfileEntries = new(
         JsonValue.CreateList(
-            new JsonCodec<ProfileEntry>(
-                (writer, item) => item.WriteJson(writer),
-                ProfileEntry.ReadJson
-            )
+            new JsonCodec<ProfileEntry>(ProfileEntryCodec.Write, ProfileEntryCodec.Read)
         )
     );
 }

@@ -18,7 +18,7 @@ pub use ids::{
 };
 use indexmap::IndexMap;
 pub use map::{Key, KeyRef, MapData, MapOrigin};
-use rustc_hash::{FxBuildHasher, FxHashMap};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 pub use signature::Documentation;
 pub(crate) use signature::{FunctionSignature, SignatureParameter, SignatureType};
 pub(crate) use slots::SlotList;
@@ -49,6 +49,7 @@ pub struct SemanticModel {
     call_context_counts: FxHashMap<FunctionId, usize>,
     singleton_types: FxHashMap<&'static str, TypeId>,
     guard_types: FxHashMap<FunctionId, TypeId>,
+    module_scopes: FxHashSet<FunctionId>,
 }
 
 impl Default for SemanticModel {
@@ -76,6 +77,7 @@ impl Default for SemanticModel {
             call_context_counts: FxHashMap::default(),
             singleton_types: FxHashMap::default(),
             guard_types: FxHashMap::default(),
+            module_scopes: FxHashSet::default(),
         }
     }
 }

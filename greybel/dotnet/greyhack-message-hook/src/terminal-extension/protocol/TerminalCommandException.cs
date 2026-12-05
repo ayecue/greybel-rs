@@ -10,7 +10,6 @@ namespace GreyHackMessageHook.TerminalExtension
             Command = command;
         }
 
-        /// <summary>The name of the command a decoding failure belongs to.</summary>
         public string? Command { get; }
     }
 }

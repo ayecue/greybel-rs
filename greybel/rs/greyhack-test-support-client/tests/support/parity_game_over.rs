@@ -8,7 +8,7 @@ use greybel_test_support::game::headless::Game;
 use greybel_test_support::greyhack::run_in_server_at_path;
 use greybel_test_support::interpreter::create_constant_clock;
 use greyhack_test_support_client::protocol::test_support::{
-    GameEndedReply, GuildsReply, LanNodeKind, NetworkSnapshot,
+    GameEndReply, GuildsReply, LanNodeKind, NetworkSnapshot,
 };
 use greyhack_test_support_client::{ExecutionStep, GuildSetup, TestClient};
 use greyhack_world::{World, WorldDatabase};
@@ -119,7 +119,7 @@ pub struct GameOverState {
 }
 
 pub fn observe_ended_game(
-    reply: &GameEndedReply,
+    reply: &GameEndReply,
     number: &str,
     network_address: &str,
 ) -> GameOverState {
@@ -142,7 +142,7 @@ pub fn observe_ended_game(
                 )
             })
             .collect(),
-        network_disabled: reply.network_disabled,
+        network_disabled: reply.is_network_disabled,
         network_home: reply.network_home,
         rentals: reply
             .rentals
@@ -378,7 +378,7 @@ pub async fn strike(strikes: u32) {
         collect_game_holders(&after_guilds)
     );
     assert_eq!(ended_reply.computer_exists, strikes < 3);
-    assert_eq!(ended_reply.network_disabled, strikes == 3);
+    assert_eq!(ended_reply.is_network_disabled, strikes == 3);
     assert_eq!(ended_reply.network_home, strikes < 3);
     assert!(
         observed_state

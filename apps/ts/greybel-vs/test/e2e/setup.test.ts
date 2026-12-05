@@ -42,11 +42,20 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
 
       assert.strictEqual(recorder.report?.status.hook, 'GreyHackMessageHook5');
-      assert.strictEqual(recorder.report?.readinessText, 'Setup is done. The message hook installed in the game listens on port 7777.');
+      assert.strictEqual(
+        recorder.report?.readinessText,
+        'Setup is done. The message hook installed in the game listens on port 7777.'
+      );
 
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'retain' }, hook: { kind: 'remove' }, port: '7777', terminalExtension: true, removeSteamApi: false }
+        form: {
+          bepinex: { kind: 'retain' },
+          hook: { kind: 'remove' },
+          port: '7777',
+          terminalExtension: true,
+          removeSteamApi: false
+        }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
@@ -72,7 +81,13 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7788', terminalExtension: true, removeSteamApi: false }
+        form: {
+          bepinex: { kind: 'retain' },
+          hook: { kind: 'retain' },
+          port: '7788',
+          terminalExtension: true,
+          removeSteamApi: false
+        }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
@@ -85,7 +100,7 @@ describe('setting up Grey Hack', function () {
     }
   });
 
-  it('terminal feature setting', async function () {
+  it('should disable the terminal extension in the game configuration', async function () {
     if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
 
     const game = new FakeGame(['BepInEx/core/BepInEx.dll', 'BepInEx/plugins/GreyHackMessageHook5.dll']);
@@ -95,14 +110,18 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7777', terminalExtension: false, removeSteamApi: false }
+        form: {
+          bepinex: { kind: 'retain' },
+          hook: { kind: 'retain' },
+          port: '7777',
+          terminalExtension: false,
+          removeSteamApi: false
+        }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
       assert.strictEqual(recorder.report?.status.features, '');
-      assert.ok(
-        readFileSync(game.path('BepInEx/config/GreyHackMessageHook.cfg'), 'utf8').includes('Features = ')
-      );
+      assert.ok(readFileSync(game.path('BepInEx/config/GreyHackMessageHook.cfg'), 'utf8').includes('Features = '));
     } finally {
       game.remove();
     }
@@ -118,7 +137,13 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
       await recorder.session.receive({
         type: 'apply',
-        form: { bepinex: { kind: 'remove' }, hook: { kind: 'release' }, port: '7777', terminalExtension: true, removeSteamApi: false }
+        form: {
+          bepinex: { kind: 'remove' },
+          hook: { kind: 'release' },
+          port: '7777',
+          terminalExtension: true,
+          removeSteamApi: false
+        }
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), [

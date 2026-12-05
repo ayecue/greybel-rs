@@ -4,11 +4,19 @@ const INDENT: &str = "    ";
 pub struct CsCode {
     text: String,
     depth: usize,
+    is_block_start: bool,
 }
 
 impl CsCode {
+    /// An empty line directly after a block's `{` is skipped, so members can start with their separator.
     pub fn write_line(&mut self, line: impl AsRef<str>) {
         let line = line.as_ref();
+
+        if line.is_empty() && self.is_block_start {
+            return;
+        }
+
+        self.is_block_start = false;
 
         if !line.is_empty() {
             for _ in 0..self.depth {
@@ -24,6 +32,7 @@ impl CsCode {
     pub fn write_block(&mut self, head: impl AsRef<str>, body: impl FnOnce(&mut Self)) {
         self.write_line(head);
         self.write_line("{");
+        self.is_block_start = true;
         self.depth += 1;
         body(self);
         self.depth -= 1;

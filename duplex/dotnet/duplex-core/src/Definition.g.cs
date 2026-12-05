@@ -62,11 +62,14 @@ public sealed class BatchHeader
     /// Must be at least one.
     /// </summary>
     public uint Slices { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class BatchHeaderCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, BatchHeader value)
     {
-        writer.WriteU8(this.Core);
-        writer.WriteU32(this.Slices);
+        writer.WriteU8(value.Core);
+        writer.WriteU32(value.Slices);
     }
 
     public static BatchHeader Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -106,12 +109,15 @@ public sealed class Route
     /// Connection ID, or 0 before a connection exists.
     /// </summary>
     public uint Connection { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class RouteCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Route value)
     {
-        RoleCodec.Write(writer, this.From);
-        writer.WriteFixed32(this.Channel);
-        writer.WriteFixed32(this.Connection);
+        RoleCodec.Write(writer, value.From);
+        writer.WriteFixed32(value.Channel);
+        writer.WriteFixed32(value.Connection);
     }
 
     public static Route Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -216,11 +222,14 @@ public sealed class Version
     /// Each minor version extends the preceding minor version.
     /// </summary>
     public ushort Minor { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class VersionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Version value)
     {
-        writer.WriteU16(this.Major);
-        writer.WriteU16(this.Minor);
+        writer.WriteU16(value.Major);
+        writer.WriteU16(value.Minor);
     }
 
     public static Version Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -260,20 +269,23 @@ public sealed class Open
     public Version Protocol { get; }
 
     public uint Fingerprint { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class OpenCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Open value)
     {
-        writer.WriteFixed32(this.Id);
-        this.Core.Write(writer);
-        this.Protocol.Write(writer);
-        writer.WriteFixed32(this.Fingerprint);
+        writer.WriteFixed32(value.Id);
+        VersionCodec.Write(writer, value.Core);
+        VersionCodec.Write(writer, value.Protocol);
+        writer.WriteFixed32(value.Fingerprint);
     }
 
     public static Open Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldId = reader.ReadFixed32();
-        Version fieldCore = Version.Read(reader);
-        Version fieldProtocol = Version.Read(reader);
+        Version fieldCore = VersionCodec.Read(reader);
+        Version fieldProtocol = VersionCodec.Read(reader);
         uint fieldFingerprint = reader.ReadFixed32();
         return new Open(fieldId, fieldCore, fieldProtocol, fieldFingerprint);
     }
@@ -320,18 +332,21 @@ public sealed class Ack
     public uint Fingerprint { get; }
 
     public string? Deprecation { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class AckCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Ack value)
     {
-        writer.WriteByte((byte)((this.Deprecation != null ? 1 : 0)));
-        writer.WriteFixed32(this.Id);
-        writer.WriteFixed32(this.Connection);
-        this.Core.Write(writer);
-        this.Protocol.Write(writer);
-        writer.WriteFixed32(this.Fingerprint);
-        if (this.Deprecation != null)
+        writer.WriteByte((byte)((value.Deprecation != null ? 1 : 0)));
+        writer.WriteFixed32(value.Id);
+        writer.WriteFixed32(value.Connection);
+        VersionCodec.Write(writer, value.Core);
+        VersionCodec.Write(writer, value.Protocol);
+        writer.WriteFixed32(value.Fingerprint);
+        if (value.Deprecation != null)
         {
-            writer.WriteString(this.Deprecation!);
+            writer.WriteString(value.Deprecation!);
         }
     }
 
@@ -340,8 +355,8 @@ public sealed class Ack
         var flags0 = reader.ReadFlags(1);
         uint fieldId = reader.ReadFixed32();
         uint fieldConnection = reader.ReadFixed32();
-        Version fieldCore = Version.Read(reader);
-        Version fieldProtocol = Version.Read(reader);
+        Version fieldCore = VersionCodec.Read(reader);
+        Version fieldProtocol = VersionCodec.Read(reader);
         uint fieldFingerprint = reader.ReadFixed32();
         string? fieldDeprecation = null;
         if ((flags0 & 1) != 0)
@@ -391,14 +406,17 @@ public sealed class Refuse
     /// Protocol major versions served by the provider.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<ushort> Majors { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class RefuseCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Refuse value)
     {
-        writer.WriteFixed32(this.Id);
-        writer.WriteU32(this.Reason);
-        this.Core.Write(writer);
-        this.Protocol.Write(writer);
-        var items0 = this.Majors;
+        writer.WriteFixed32(value.Id);
+        writer.WriteU32(value.Reason);
+        VersionCodec.Write(writer, value.Core);
+        VersionCodec.Write(writer, value.Protocol);
+        var items0 = value.Majors;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -410,8 +428,8 @@ public sealed class Refuse
     {
         uint fieldId = reader.ReadFixed32();
         uint fieldReason = reader.ReadU32();
-        Version fieldCore = Version.Read(reader);
-        Version fieldProtocol = Version.Read(reader);
+        Version fieldCore = VersionCodec.Read(reader);
+        Version fieldProtocol = VersionCodec.Read(reader);
         var value0 = new global::System.Collections.Generic.List<ushort>();
         var count1 = reader.ReadLength();
         for (var index2 = 0; index2 < count1; index2++)
@@ -437,10 +455,13 @@ public sealed class Close
     }
 
     public ErrorCode Reason { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class CloseCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Close value)
     {
-        ErrorCodeCodec.Write(writer, this.Reason);
+        ErrorCodeCodec.Write(writer, value.Reason);
     }
 
     public static Close Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -536,16 +557,19 @@ public sealed class Violation
     public global::System.Collections.Generic.IReadOnlyList<uint> Path { get; }
 
     public Requirement Requirement { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ViolationCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Violation value)
     {
-        var items0 = this.Path;
+        var items0 = value.Path;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
             writer.WriteU32(item1);
         }
-        RequirementCodec.Write(writer, this.Requirement);
+        RequirementCodec.Write(writer, value.Requirement);
     }
 
     public static Violation Read(global::Typecast.Binary.Read.BinaryReader reader)

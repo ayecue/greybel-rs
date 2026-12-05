@@ -46,7 +46,6 @@ impl<'s> CsMetadata<'s> {
         }
     }
 
-    /// A struct value is a dictionary of its field names and values, in declaration order.
     fn format_tag_value(&self, value: &Value, ty: &TypeRef) -> String {
         match (value, ty) {
             (Value::Struct(fields), _) => {

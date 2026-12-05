@@ -3,13 +3,10 @@ use std::borrow::Cow;
 use super::editor::{AssetSettings, Environment, Launch, RunUser};
 use super::{Harness, MAIN, create_mock_launch};
 
-/// One run of the asset deploy cases that the simulator and Grey Hack must report alike.
 pub struct AssetRun {
     pub exclude: &'static [&'static str],
-    /// The program edits `maps/a.txt` and writes an unrelated file into the asset folder after the deploy.
     pub is_editing: bool,
     pub summary: &'static str,
-    /// The types of `maps/a.txt`, `maps/b.txt` and the unrelated file that the program prints.
     pub types: &'static str,
 }
 
@@ -35,6 +32,7 @@ pub const ASSET_RUNS: &[AssetRun] = &[
 ];
 
 pub fn create_asset_harness(folder: &str) -> Harness {
+    // Deploy writes as root, so the program also runs as root to edit those files.
     let program = format!(
         "computer = get_shell.host_computer\n\
          if params.len > 0 then\n\
@@ -78,7 +76,6 @@ pub fn create_asset_launch(
     }
 }
 
-/// The simulator's environment of the asset runs: the deploy writes as root, so the program runs as root to edit.
 pub fn create_root_environment() -> Environment {
     Environment::Mock {
         seed: "test".into(),
@@ -87,7 +84,6 @@ pub fn create_root_environment() -> Environment {
     }
 }
 
-/// The asset summary of the last run, without the folder.
 pub fn find_asset_summary(harness: &Harness) -> Option<String> {
     harness
         .logs

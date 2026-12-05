@@ -28,7 +28,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private RegionFrame region = RegionFrame.Empty;
         private bool hasScrollLock;
         private bool isRegionCollapsed;
-        private bool hasHiddenFrame;
+        private bool hasFrameUpdate;
         private bool? maximizeRequest;
 
         public PlayerTerminal(int pid, PlayerClient playerClient, Terminal terminal, Action close)
@@ -102,11 +102,11 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             if (hasNewFrame && isRegionCollapsed && !frame.IsEmpty())
             {
-                hasHiddenFrame = true;
+                hasFrameUpdate = true;
             }
             if (frame.IsEmpty())
             {
-                hasHiddenFrame = false;
+                hasFrameUpdate = false;
             }
             PlaceRegion();
         }
@@ -127,7 +127,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 return Vector2Int.zero;
             }
             var content = (RectTransform)adapter.transform.parent;
-            float height = region.GetRegionHeight(content.rect.height);
+            float height = region.GetRegionHeightPixels(content.rect.height);
             return Vector2Int.RoundToInt(
                 new Vector2(content.rect.width, Math.Max(0f, content.rect.height - height))
             );
@@ -170,7 +170,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        public bool IsMaximizationPending()
+        public bool IsMaximizeAnimating()
         {
             if (
                 !maximizeRequest.HasValue
@@ -234,7 +234,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 return;
             }
             var text = (RectTransform)adapter.transform;
-            float height = region.GetRegionHeight(((RectTransform)text.parent).rect.height);
+            float height = region.GetRegionHeightPixels(((RectTransform)text.parent).rect.height);
             float inset =
                 region.IsEmpty() ? 0f
                 : isRegionCollapsed ? CanvasRegionBar.Height
@@ -248,7 +248,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 overlay.gameObject.SetActive(!isRegionCollapsed);
             }
-            regionBar?.Show(region, height, isRegionCollapsed, hasHiddenFrame);
+            regionBar?.Show(region, height, isRegionCollapsed, hasFrameUpdate);
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;
@@ -267,7 +267,7 @@ namespace GreyHackMessageHook.TerminalExtension
             isRegionCollapsed = !isRegionCollapsed;
             if (!isRegionCollapsed)
             {
-                hasHiddenFrame = false;
+                hasFrameUpdate = false;
             }
             PlaceRegion();
         }

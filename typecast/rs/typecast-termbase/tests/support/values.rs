@@ -9,7 +9,6 @@ pub fn decode<T: Decode<Termbase>>(text: &str) -> Result<T, Error> {
     Termbase::from_bytes(text.as_bytes())
 }
 
-/// The message of a failure to decode `text`.
 pub fn find_failure<T: Decode<Termbase> + std::fmt::Debug>(text: &str) -> String {
     decode::<T>(text).expect_err("a failure").to_string()
 }

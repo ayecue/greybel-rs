@@ -156,7 +156,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary><paramref name="points"/> without a point equal to the one before it, as x, y pairs.</summary>
         public static List<double[]> CreatePolygon(IReadOnlyList<Point> points)
         {
             var polygon = new List<double[]>(points.Count);
@@ -241,7 +240,6 @@ namespace GreyHackMessageHook.TerminalExtension
             };
         }
 
-        /// <summary>Twice the signed area.</summary>
         private static double GetArea(List<double[]> polygon)
         {
             double area = 0;

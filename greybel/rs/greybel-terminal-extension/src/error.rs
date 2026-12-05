@@ -6,7 +6,6 @@ pub enum CommandError {
     Separator,
     #[error("the header {0:?} isn't the minor, the compression and a count")]
     Header(String),
-    /// Compression 0 has the count of commands after the compression, compression 1 also the count of bytes.
     #[error(
         "a header with compression {compression} has {} numbers",
         if *compression == 0 { 3 } else { 4 }
@@ -17,10 +16,9 @@ pub enum CommandError {
     #[error("a response line carries 1 response, not {0}")]
     ResponseCount(u64),
     #[error("a compressed batch has no numbers after its header")]
-    CompressedValues,
+    DeflateValues,
     #[error("the line isn't valid termbase text: {0}")]
     Encoding(String),
-    /// A number or string that isn't the command's value, such as `spans[12].u is 0.5, not an integer`.
     #[error("{message}")]
     Field {
         command: Option<&'static str>,
@@ -31,7 +29,7 @@ pub enum CommandError {
     #[error("the compressed batch isn't valid DEFLATE data")]
     Deflate,
     #[error("the compressed batch inflates to more than {0} bytes")]
-    InflatedLimit(usize),
+    InflationLimit(usize),
     #[error("the compressed batch isn't valid binary data: {0}")]
     Binary(String),
     #[error("the line is written with terminal-extension 1.{0}; this terminal reads up to 1.{minor}", minor = crate::CommandLine::MINOR)]
@@ -40,7 +38,7 @@ pub enum CommandError {
     MissingScene,
     #[error("the terminal has a scene")]
     SceneExists,
-    #[error("{command} needs a {} scene; the scene is {}", SceneKind::describe_list(kinds), SceneKind::describe(*scene))]
+    #[error("{command} needs a {} scene; the scene is {}", SceneKind::describe_kinds(kinds), SceneKind::describe(*scene))]
     SceneKind {
         command: &'static str,
         kinds: &'static [SceneKind],
@@ -144,7 +142,6 @@ pub enum CommandError {
 }
 
 impl CommandError {
-    /// The name of the command a decoding failure belongs to.
     #[must_use]
     pub const fn command(&self) -> Option<&'static str> {
         match self {

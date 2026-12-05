@@ -65,14 +65,12 @@ impl<S: Scheduler> WorldFactory<S> for LocalWorldFactory {
     }
 }
 
-/// Generates the world of the first launch and connects every later launch to it, as a world server does, so files
-/// that one run writes are there for the next.
 #[derive(Default)]
-pub struct SharedLocalWorldFactory {
+pub struct PersistentLocalWorldFactory {
     world: Rc<RefCell<Option<Rc<LocalWorld>>>>,
 }
 
-impl<S: Scheduler + 'static> WorldFactory<S> for SharedLocalWorldFactory {
+impl<S: Scheduler + 'static> WorldFactory<S> for PersistentLocalWorldFactory {
     fn create(
         &self,
         seed: &str,

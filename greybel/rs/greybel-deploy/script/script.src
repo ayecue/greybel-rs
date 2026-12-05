@@ -1,334 +1,333 @@
 // Generated from script/main.src by greybel-deploy's tests (`cargo reman generate`).
 globals.I=globals
-I.ш=@val
-I.щ=@user_input
-I.ъ=@parent_path
-I.ы=@char
-I.л="/"
-I.п="written"
-I.р="compiled"
-I.о=","
-I.х="|"
-I.к=""
-I.и=null
-I.й=": "
-I.с="check"
-I.т="write"
-I.м="compile"
-I.ф="cleanup"
-I.н="finish"
-I.у="kind"
-I.ц=16384
+I.ь=@val
+I.э=@user_input
+I.ю=@parent_path
+I.я=@char
+I.р="/"
+I.ц=","
+I.щ="|"
+I.п=""
+I.н=null
+I.о=": "
+I.у="check"
+I.ф="write"
+I.с="compile"
+I.х="cleanup"
+I.т="finish"
+I.ч="plan"
+I.ш="kind"
+I.ъ=16384
 C={}
 D={}
 F=function(cb,ns)
 if D.hasIndex(ns) then return D[ns]
 ϻ=cb(ns)
-if ϻ==и then ϻ={"exports":и}
-if not ϻ.hasIndex("exports") then ϻ.exports=и
+if ϻ==н then ϻ={"exports":н}
+if not ϻ.hasIndex("exports") then ϻ.exports=н
 D[ns]=ϻ
 return ϻ
 end function
 E=function(ns)
 if not C.hasIndex(ns) then
 print("Module "+ns+" cannot be found...")
-return и
+return н
 end if
 return @F(@C[ns],ns).exports
 end function
 C["B"]=function(r)
 H={}
-А=E("C")
-Б=@А.units
+Џ=E("C")
+А=@Џ.units
 H.exports={}
 S=0
 H.exports.MINOR=@S
-В={"Checked":0,"Written":1,"Compiled":2,"Cleaned":3,"Finished":4,"Failed":5,"Skipped":6,"Planned":7}
-В=В
-H.exports.Response=@В
-Г={0:"checked",1:п,2:р,3:"cleaned",4:"finished",5:"failed",6:"skipped",7:"planned"}
-H.exports.RESPONSE_NAMES=@Г
-L=function(Ѓ,Ђ)
-О=[0,Ѓ.len]
-if Ѓ.len>0 then О.push(Ѓ.join(о))
+Б={"Check":0,"Write":1,"Compile":2,"Cleanup":3,"Finish":4,"Failure":5,"Skip":6,"Plan":7}
+Б=Б
+H.exports.Response=@Б
+В={0:у,1:ф,2:с,3:х,4:т,5:"failure",6:"skip",7:ч}
+H.exports.RESPONSE_NAMES=@В
+L=function(Н,Ђ)
+О=[0,Н.len]
+if Н.len>0 then О.push(Н.join(ц))
 О=О+[Ђ.len]
 for П in Ђ
 О.push(П.len)
 end for
-return [О.join(о),Ђ.join(к)]
+return [О.join(ц),Ђ.join(п)]
 end function
-H.exports.encode_response_checked=@L
+H.exports.encode_response_check=@L
 M=function
-return [[1].join(о),к]
+return [[1].join(ц),п]
 end function
-H.exports.encode_response_written=@M
+H.exports.encode_response_write=@M
 N=function(path)
-return [[2,path.len].join(о),path]
+return [[2,path.len].join(ц),path]
 end function
-H.exports.encode_response_compiled=@N
+H.exports.encode_compile=@N
 O=function
-return [[3].join(о),к]
+return [[3].join(ц),п]
 end function
-H.exports.encode_cleaned=@O
+H.exports.encode_cleanup=@O
 P=function
-return [[4].join(о),к]
+return [[4].join(ц),п]
 end function
-H.exports.encode_response_finished=@P
+H.exports.encode_finish=@P
 Q=function(Р)
-return [[5,Р.len].join(о),Р]
+return [[5,Р.len].join(ц),Р]
 end function
-H.exports.encode_response_failed=@Q
+H.exports.encode_response_failure=@Q
 R=function
-return [[6].join(о),к]
+return [[6].join(ц),п]
 end function
-H.exports.encode_skipped=@R
+H.exports.encode_skip=@R
 T=function
-return [[7].join(о),к]
+return [[7].join(ц),п]
 end function
-H.exports.encode_response_planned=@T
-Д={"Checked":0,"Deleted":1,"Written":2,"Compiling":3,"Compiled":4,"Failed":5,"Finished":6,"Planned":7}
-Д=Д
-H.exports.Progress=@Д
-Е={0:"checked",1:"deleted",2:п,3:"compiling",4:р,5:"failed",6:"finished",7:"planned"}
-H.exports.PROGRESS_NAMES=@Е
-V=function(І,Ѓ)
-return [[0,І,Ѓ].join(о),к]
+H.exports.encode_response_plan=@T
+Г={"Check":0,"Deletion":1,"Write":2,"CompilationStart":3,"CompilationEnd":4,"Failure":5,"Completion":6,"Plan":7}
+Г=Г
+H.exports.Progress=@Г
+Д={0:у,1:"deletion",2:ф,3:"compilation_start",4:"compilation_end",5:"failure",6:"completion",7:ч}
+H.exports.PROGRESS_NAMES=@Д
+V=function(С,Т)
+return [[0,С,Т].join(ц),п]
 end function
-H.exports.encode_progress_checked=@V
+H.exports.encode_progress_check=@V
 W=function(path)
-return [[1,path.len].join(о),path]
+return [[1,path.len].join(ц),path]
 end function
-H.exports.encode_deleted=@W
-X=function(path,С)
-return [[2,path.len,С].join(о),path]
+H.exports.encode_deletion=@W
+X=function(path,У)
+return [[2,path.len,У].join(ц),path]
 end function
-H.exports.encode_progress_written=@X
-Y=function(Њ)
-return [[3,Њ.len].join(о),Њ]
+H.exports.encode_progress_write=@X
+Y=function(Љ)
+return [[3,Љ.len].join(ц),Љ]
 end function
-H.exports.encode_compiling=@Y
-Z=function(Ѝ)
-return [[4,Ѝ.len].join(о),Ѝ]
+H.exports.encode_compilation_start=@Y
+Z=function(Ќ)
+return [[4,Ќ.len].join(ц),Ќ]
 end function
-H.exports.encode_progress_compiled=@Z
+H.exports.encode_compilation_end=@Z
 a=function(ϰ,ϸ)
-return [[5,ϰ.len,ϸ.len].join(о),ϰ+ϸ]
+return [[5,ϰ.len,ϸ.len].join(ц),ϰ+ϸ]
 end function
-H.exports.encode_progress_failed=@a
-b=function(Ј,І,Ђ,Ќ)
-return [[6,Ј,І,Ђ,Ќ].join(о),к]
+H.exports.encode_progress_failure=@a
+b=function(Ў,С,Ф,Х)
+return [[6,Ў,С,Ф,Х].join(ц),п]
 end function
-H.exports.encode_progress_finished=@b
-д=function(Џ)
-return [[7,Џ].join(о),к]
+H.exports.encode_completion=@b
+и=function(Ў)
+return [[7,Ў].join(ц),п]
 end function
-H.exports.encode_progress_planned=@д
-Ж=function(О,Т,У)
-Ф={у:с}
-Х=У[0]
-Ц=У[1]
-if Х+2>О.len then return и
-Ч=ш(О[Х])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.folder=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ш=ш(О[Х+1])
-Х=Х+2
-if Ш<0 or Х+Ш*2>О.len then return и
-Щ=[]
-while Щ.len<Ш
-Ъ={}
-Ч=ш(О[Х])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ъ.path=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ч=ш(О[Х+1])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ъ.md5=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Щ.push(Ъ)
-Х=Х+2
+H.exports.encode_progress_plan=@и
+Е=function(О,Ц,Ч)
+Ш={ш:у}
+Щ=Ч[0]
+Ъ=Ч[1]
+if Щ+2>О.len then return н
+Ы=ь(О[Щ])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.folder=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ь=ь(О[Щ+1])
+Щ=Щ+2
+if Ь<0 or Щ+Ь*2>О.len then return н
+Э=[]
+while Э.len<Ь
+Ю={}
+Ы=ь(О[Щ])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ю.path=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ы=ь(О[Щ+1])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ю.md5=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Э.push(Ю)
+Щ=Щ+2
 end while
-Ф.files=Щ
-У[0]=Х
-У[1]=Ц
-return Ф
+Ш.files=Э
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-З=function(О,Т,У)
-Ф={у:т}
-Х=У[0]
-Ц=У[1]
-if Х+3>О.len then return и
-Ч=ш(О[Х])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.path=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ч=ш(О[Х+1])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.content=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ф.is_temporary=ш(О[Х+2])==1
-Х=Х+3
-У[0]=Х
-У[1]=Ц
-return Ф
+Ж=function(О,Ц,Ч)
+Ш={ш:ф}
+Щ=Ч[0]
+Ъ=Ч[1]
+if Щ+3>О.len then return н
+Ы=ь(О[Щ])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.path=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ы=ь(О[Щ+1])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.content=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ш.is_temporary=ь(О[Щ+2])==1
+Щ=Щ+3
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-И=function(О,Т,У)
-Ф={у:м}
-Х=У[0]
-Ц=У[1]
-if Х+3>О.len then return и
-Ч=ш(О[Х])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.entry=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ч=ш(О[Х+1])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.destination=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Ф.allow_import=ш(О[Х+2])==1
-Х=Х+3
-У[0]=Х
-У[1]=Ц
-return Ф
+З=function(О,Ц,Ч)
+Ш={ш:с}
+Щ=Ч[0]
+Ъ=Ч[1]
+if Щ+3>О.len then return н
+Ы=ь(О[Щ])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.entry=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ы=ь(О[Щ+1])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.destination=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Ш.allow_import=ь(О[Щ+2])==1
+Щ=Щ+3
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-Й=function(О,Т,У)
-Ф={у:ф}
-Х=У[0]
-Ц=У[1]
-У[0]=Х
-У[1]=Ц
-return Ф
+И=function(О,Ц,Ч)
+Ш={ш:х}
+Щ=Ч[0]
+Ъ=Ч[1]
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-К=function(О,Т,У)
-Ф={у:н}
-Х=У[0]
-Ц=У[1]
-if Х+1>О.len then return и
-Ч=ш(О[Х])
-if Ч<0 or Ц+Ч>Т.len then return и
-Ф.folder=Т[Ц:Ц+Ч]
-Ц=Ц+Ч
-Х=Х+1
-У[0]=Х
-У[1]=Ц
-return Ф
+Й=function(О,Ц,Ч)
+Ш={ш:т}
+Щ=Ч[0]
+Ъ=Ч[1]
+if Щ+1>О.len then return н
+Ы=ь(О[Щ])
+if Ы<0 or Ъ+Ы>Ц.len then return н
+Ш.folder=Ц[Ъ:Ъ+Ы]
+Ъ=Ъ+Ы
+Щ=Щ+1
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-Л=function(О,Т,У)
-Ф={у:"plan"}
-Х=У[0]
-Ц=У[1]
-if Х+1>О.len then return и
-Ф.writes=ш(О[Х])
-Х=Х+1
-У[0]=Х
-У[1]=Ц
-return Ф
+К=function(О,Ц,Ч)
+Ш={ш:ч}
+Щ=Ч[0]
+Ъ=Ч[1]
+if Щ+1>О.len then return н
+Ш.write_count=ь(О[Щ])
+Щ=Щ+1
+Ч[0]=Щ
+Ч[1]=Ъ
+return Ш
 end function
-М={0:@Ж,1:@З,2:@И,3:@Й,4:@К,5:@Л}
-Н=function(О,Т,У)
-if У[0]>=О.len then return и
-Ы=ш(О[У[0]])
-if not М.hasIndex(Ы) then return и
-У[0]=У[0]+1
-Ь=@М[Ы]
-return Ь(О,Т,У)
+Л={0:@Е,1:@Ж,2:@З,3:@И,4:@Й,5:@К}
+М=function(О,Ц,Ч)
+if Ч[0]>=О.len then return н
+Я=ь(О[Ч[0]])
+if not Л.hasIndex(Я) then return н
+Ч[0]=Ч[0]+1
+а=@Л[Я]
+return а(О,Ц,Ч)
 end function
-K=function(Э)
-Ю=Э.indexOf(х)
-if Ю==и then return и
-Я=Э[:Ю].split(о)
-Т=Э[Ю+1:]
-Ю=Т.indexOf(х)
-if Ю==и then return и
-О=Т[:Ю].split(о)
-Т=Т[Ю+1:]
-if Я.len!=3 or ш(Я[0])>S or Я[1]!="0" then return и
-а=ш(Я[2])
-if а==0 then
-if Т==к and О==[к] then return []
-return и
+K=function(б)
+в=б.indexOf(щ)
+if в==н then return н
+г=б[:в].split(ц)
+Ц=б[в+1:]
+в=Ц.indexOf(щ)
+if в==н then return н
+О=Ц[:в].split(ц)
+Ц=Ц[в+1:]
+if г.len!=3 or ь(г[0])>S or г[1]!="0" then return н
+д=ь(г[2])
+if д==0 then
+if Ц==п and О==[п] then return []
+return н
 end if
-У=[0,0]
-б=[]
-while б.len<а
-Ф=Н(О,Т,У)
-if Ф==и then return и
-б.push(Ф)
+Ч=[0,0]
+е=[]
+while е.len<д
+Ш=М(О,Ц,Ч)
+if Ш==н then return н
+е.push(Ш)
 end while
-if У[0]!=О.len or У[1]!=Т.len then return и
-return б
+if Ч[0]!=О.len or Ч[1]!=Ц.len then return н
+return е
 end function
 H.exports.decode_command=@K
 return H
 end function
 C["C"]=function(r)
 H={}
-А={}
-в=function
-ж=[]
+Џ={}
+ж=function
+к=[]
 for ϵ in range(0,16383)
-ж.push(ы(ц+ϵ))
+к.push(я(ъ+ϵ))
 end for
-А.U=ж
+Џ.U=к
 end function
-А.U=function
-в
-return А.U
+Џ.U=function
+ж
+return Џ.U
 end function
-А.uint=function(ϵ)
-if ϵ<ц then return А.U[ϵ]
-Э=к
-while ϵ>=ц
-Э=Э+ы(32768+ϵ%ц)
-ϵ=floor(ϵ/ц)
+Џ.uint=function(ϵ)
+if ϵ<ъ then return Џ.U[ϵ]
+б=п
+while ϵ>=ъ
+б=б+я(32768+ϵ%ъ)
+ϵ=floor(ϵ/ъ)
 end while
-return Э+А.U[ϵ]
+return б+Џ.U[ϵ]
 end function
-А.units=function(values)
+Џ.units=function(values)
 if typeof(values)=="string" then return values
-ж=А.U
-С=[]
+к=Џ.U
+м=[]
 for ϵ in values
-if ϵ<ц then С.push(ж[ϵ]) else С.push(А.uint(ϵ))
+if ϵ<ъ then м.push(к[ϵ]) else м.push(Џ.uint(ϵ))
 end for
-return С.join(к)
+return м.join(п)
 end function
-H.exports=А
+H.exports=Џ
 return H
 end function
 J=E("B")
 K=@J.decode_command
-L=@J.encode_response_checked
-M=@J.encode_response_written
-N=@J.encode_response_compiled
-O=@J.encode_cleaned
-P=@J.encode_response_finished
-Q=@J.encode_response_failed
-R=@J.encode_skipped
+L=@J.encode_response_check
+M=@J.encode_response_write
+N=@J.encode_compile
+O=@J.encode_cleanup
+P=@J.encode_finish
+Q=@J.encode_response_failure
+R=@J.encode_skip
 S=@J.MINOR
-T=@J.encode_response_planned
-д=@J.encode_progress_planned
-V=@J.encode_progress_checked
-W=@J.encode_deleted
-X=@J.encode_progress_written
-Y=@J.encode_compiling
-Z=@J.encode_progress_compiled
-a=@J.encode_progress_failed
-b=@J.encode_progress_finished
+T=@J.encode_response_plan
+и=@J.encode_progress_plan
+V=@J.encode_progress_check
+W=@J.encode_deletion
+X=@J.encode_progress_write
+Y=@J.encode_compilation_start
+Z=@J.encode_compilation_end
+a=@J.encode_progress_failure
+b=@J.encode_completion
 c="$TEMPORARY_FOLDER"
-d=ы(27)+"]gb;"
-e=ы(7)
+d=я(27)+"]gb;"
+e=я(7)
 f="<size=0>"
 g="</size>"
 h="+"
 i="-"
 j=".greybel-assets"
-k=ы(10)
+k=я(10)
 l=get_shell
 m=l.host_computer
-n={л:1}
-o={п:0,"unchanged":0,"deleted":0,р:0}
+n={р:1}
+o={"writes":0,"matches":0,"deletions":0,"compilations":0}
 p={"assets":[],"has_failure":0}
 q=function(values)
 ϳ=[]
@@ -337,7 +336,7 @@ for ϵ in values
 ϳ.push(ϵ[0])
 ϴ.push(ϵ[1])
 end for
-return d+[S,0,values.len].join(о)+х+ϳ.join(о)+х+ϴ.join(к)+e
+return d+[S,0,values.len].join(ц)+щ+ϳ.join(ц)+щ+ϴ.join(п)+e
 end function
 r=function(϶,Ϸ)
 print(q([϶])+k+Ϸ)
@@ -348,42 +347,42 @@ r(a(ϰ,ϸ),ϰ+" failed: "+ϸ)
 return Q(ϸ)
 end function
 create_folder=function(path)
-if n.hasIndex(path) then return к
-parent=ъ(path)
+if n.hasIndex(path) then return п
+parent=ю(path)
 Ϲ=create_folder(parent)
-if Ϲ!=к then return Ϲ
+if Ϲ!=п then return Ϲ
 Ϻ=m.File(path)
-if Ϻ==и then
-ϻ=m.create_folder(parent,path.split(л)[-1])
-if ϻ!=1 then return "can't create the folder "+path+й+ϻ
+if Ϻ==н then
+ϻ=m.create_folder(parent,path.split(р)[-1])
+if ϻ!=1 then return "can't create the folder "+path+о+ϻ
 else if not Ϻ.is_folder then
 return path+" is a file, not a folder"
 end if
 n[path]=1
-return к
+return п
 end function
 t=function(path,ϼ)
-parent=ъ(path)
+parent=ю(path)
 Ϲ=create_folder(parent)
-if Ϲ!=к then return Ϲ
+if Ϲ!=п then return Ϲ
 Ͻ=m.File(path)
-if Ͻ==и then
-ϻ=m.touch(parent,path.split(л)[-1])
-if ϻ!=1 then return "can't create "+path+й+ϻ
+if Ͻ==н then
+ϻ=m.touch(parent,path.split(р)[-1])
+if ϻ!=1 then return "can't create "+path+о+ϻ
 Ͻ=m.File(path)
-if Ͻ==и then return "can't open "+path
+if Ͻ==н then return "can't open "+path
 end if
 if Ͻ.is_folder then return path+" is a folder"
 if Ͻ.is_binary then return path+" is a binary"
 ϻ=Ͻ.set_content(ϼ)
-if ϻ!=1 then return "can't write "+path+й+ϻ
-return к
+if ϻ!=1 then return "can't write "+path+о+ϻ
+return п
 end function
 u=function(Ϻ)
-Ͻ=m.File(Ϻ+л+j)
-if Ͻ==и or Ͻ.is_folder or Ͻ.is_binary then return []
+Ͻ=m.File(Ϻ+р+j)
+if Ͻ==н or Ͻ.is_folder or Ͻ.is_binary then return []
 ϼ=Ͻ.get_content
-if ϼ==и then return []
+if ϼ==н then return []
 Ͼ=[]
 for Ϭ in ϼ.split(k)
 if Ϭ.len>33 and Ϭ[32]==" " then Ͼ.push(Ϭ[33:])
@@ -398,59 +397,59 @@ end for
 Ђ=[]
 for path in u(ϰ.folder)
 if Ͽ.hasIndex(path) then continue
-Ͻ=m.File(ϰ.folder+л+path)
-if Ͻ==и or Ͻ.is_folder then continue
+Ͻ=m.File(ϰ.folder+р+path)
+if Ͻ==н or Ͻ.is_folder then continue
 ϻ=Ͻ.delete
-if ϻ!=к then return s(с,"can't delete "+ϰ.folder+л+path+й+ϻ)
-r(W(path),"deleted "+ϰ.folder+л+path)
+if ϻ!=п then return s(у,"can't delete "+ϰ.folder+р+path+о+ϻ)
+r(W(path),"deleted "+ϰ.folder+р+path)
 Ђ.push(path)
 end for
 Ѓ=[]
 for Є in ϰ.files.indexes
 Ѐ=ϰ.files[Є]
-Ͻ=m.File(ϰ.folder+л+Ѐ.path)
-if Ͻ==и or Ͻ.is_folder or Ͻ.is_binary then
+Ͻ=m.File(ϰ.folder+р+Ѐ.path)
+if Ͻ==н or Ͻ.is_folder or Ͻ.is_binary then
 Ѓ.push(Є)
 continue
 end if
 ϼ=Ͻ.get_content
-if ϼ==и or md5(ϼ)!=Ѐ.md5 then Ѓ.push(Є)
+if ϼ==н or md5(ϼ)!=Ѐ.md5 then Ѓ.push(Є)
 end for
 p.assets=ϰ.files
-І=ϰ.files.len-Ѓ.len
-o.unchanged=o.unchanged+І
-o.deleted=o.deleted+Ђ.len
-r(V(І,Ѓ.len),"checked "+ϰ.files.len+" assets: "+І+" unchanged, "+Ѓ.len+" to write")
+matches=ϰ.files.len-Ѓ.len
+o.matches=o.matches+matches
+o.deletions=o.deletions+Ђ.len
+r(V(matches,Ѓ.len),"checked "+ϰ.files.len+" assets: "+matches+" unchanged, "+Ѓ.len+" to write")
 return L(Ѓ,Ђ)
 end function
 w=function(ϰ)
 path=ϰ.path
-if ϰ.is_temporary then path=c+л+path
+if ϰ.is_temporary then path=c+р+path
 Ϲ=t(path,ϰ.content)
-if Ϲ!=к then return s(т,Ϲ)
-o.written=o.written+1
+if Ϲ!=п then return s(ф,Ϲ)
+o.writes=o.writes+1
 r(X(path,ϰ.content.len),"written "+path)
 return M
 end function
 x=function(ϰ)
 Ϲ=create_folder(ϰ.destination)
-if Ϲ!=к then return s(м,Ϲ)
+if Ϲ!=п then return s(с,Ϲ)
 r(Y(ϰ.entry),"compiling "+ϰ.entry)
 ϻ=l.build(ϰ.entry,ϰ.destination,ϰ.allow_import)
-if ϻ!=к then return s(м,ϻ)
-name=ϰ.entry.split(л)[-1]
-Ћ=name.lastIndexOf(".")
-if Ћ!=и and Ћ>0 then name=name[:Ћ]
-o.compiled=o.compiled+1
-Ѝ=ϰ.destination+л+name
-r(Z(Ѝ),"compiled "+Ѝ)
-return N(Ѝ)
+if ϻ!=п then return s(с,ϻ)
+name=ϰ.entry.split(р)[-1]
+Њ=name.lastIndexOf(".")
+if Њ!=н and Њ>0 then name=name[:Њ]
+o.compilations=o.compilations+1
+Ќ=ϰ.destination+р+name
+r(Z(Ќ),"compiled "+Ќ)
+return N(Ќ)
 end function
 y=function(ϰ)
 Ϻ=m.File(c)
-if Ϻ!=и then
+if Ϻ!=н then
 ϻ=Ϻ.delete
-if ϻ!=к then return s(ф,"can't delete "+c+й+ϻ)
+if ϻ!=п then return s(х,"can't delete "+c+о+ϻ)
 end if
 for path in n.indexes
 if path.indexOf(c)==0 then n.remove(path)
@@ -458,35 +457,35 @@ end for
 return O
 end function
 z=function(ϰ)
-if ϰ.folder!=к then
-Ў=[]
+if ϰ.folder!=п then
+Ѝ=[]
 for Ѐ in p.assets
-Ў.push(Ѐ.md5+" "+Ѐ.path)
+Ѝ.push(Ѐ.md5+" "+Ѐ.path)
 end for
-Ϲ=t(ϰ.folder+л+j,Ў.join(k))
-if Ϲ!=к then return s(н,Ϲ)
+Ϲ=t(ϰ.folder+р+j,Ѝ.join(k))
+if Ϲ!=п then return s(т,Ϲ)
 end if
-r(b(o.written,o.unchanged,o.deleted,o.compiled),"done: "+o.written+" written, "+o.unchanged+" unchanged, "+o.deleted+" deleted, "+o.compiled+" compiled")
+r(b(o.writes,o.matches,o.deletions,o.compilations),"done: "+o.writes+" written, "+o.matches+" unchanged, "+o.deletions+" deleted, "+o.compilations+" compiled")
 return P
 end function
 _=function(ϰ)
-r(д(ϰ.writes),"writing "+ϰ.writes+" files")
+r(и(ϰ.write_count),"writing "+ϰ.write_count+" files")
 return T
 end function
-Ϩ={с:@v,т:@w,м:@x,ф:@y,н:@z,"plan":@_}
+Ϩ={у:@v,ф:@w,с:@x,х:@y,т:@z,ч:@_}
 ϩ=function(Ϫ)
 return f+q(Ϫ)+g
 end function
 Ϫ=[]
 ϫ=0
 while not ϫ
-Ϭ=к
-ϭ=щ(ϩ(Ϫ),0,0,0,0)
+Ϭ=п
+ϭ=э(ϩ(Ϫ),0,0,0,0)
 Ϫ=[]
 if ϭ.indexOf(h)==0 then
 while ϭ.indexOf(h)==0
 Ϭ=Ϭ+ϭ[1:]
-ϭ=щ(ϩ([]),0,0,0,0)
+ϭ=э(ϩ([]),0,0,0,0)
 end while
 if ϭ.indexOf(i)!=0 then
 Ϫ.push(Q("the last part of a command line doesn't start with "+i))
@@ -500,7 +499,7 @@ if Ϭ.indexOf(d)!=0 or Ϭ[-1]!=e then
 continue
 end if
 Ϯ=K(Ϭ[d.len:-1])
-if Ϯ==и then
+if Ϯ==н then
 Ϫ.push(Q("the command line doesn't decode"))
 continue
 end if
@@ -512,7 +511,7 @@ continue
 end if
 ϱ=@Ϩ[ϰ.kind]
 Ϫ.push(ϱ(ϰ))
-if ϰ.kind==н and not p.has_failure then ϫ=1
+if ϰ.kind==т and not p.has_failure then ϫ=1
 end for
 end while
-щ(ϩ(Ϫ),0,0,0,0)
+э(ϩ(Ϫ),0,0,0,0)

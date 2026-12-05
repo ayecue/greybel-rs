@@ -233,7 +233,6 @@ impl ResourceProvider for FsProvider {
 }
 
 impl FsProvider {
-    /// A file's bytes, such as an image; `None` when there is no file.
     pub fn read_binary_file(&self, uri: &Uri) -> io::Result<Option<Vec<u8>>> {
         if let Some(content) = self.memory.get(uri) {
             return Ok(Some(content.as_bytes().to_vec()));

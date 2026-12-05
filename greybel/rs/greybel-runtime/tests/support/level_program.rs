@@ -1,14 +1,9 @@
 use greybel_terminal_extension::{Command, CommandLine};
 
-/// GreyScript programs that draw `greybel:scene` levels for the game tests.
 pub struct LevelProgram;
 
 impl LevelProgram {
-    /// A 160 × 100 level at 160, 20, two UI pixels per scene pixel: a 256 × 256 room of four walls with different
-    /// light levels and two textures, a pillar, a floor, a ceiling over half of the room, a sky background, three
-    /// billboards (one dim, one translucent) and a fade; seen from `camera` (`x, y, z, angle` in world units and
-    /// degrees), with `flash` ("rrggbbaa") blended over it.
-    pub fn create_room(camera: &str, flash: &str) -> String {
+    pub fn create_level(camera: &str, flash: &str) -> String {
         format!(
             r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
@@ -65,11 +60,8 @@ wait(1)
         )
     }
 
-    /// The room of [`Self::create_room`] as a `Space`, with two crates (cube meshes of a four-colored texture): one
-    /// turned by a yaw, a pitch and a roll in the room's middle, one partly behind the pillar; seen from `camera` (`x, y,
-    /// z, angle, field of view, pitch`).
     pub fn create_space(camera: &str) -> String {
-        Self::create_room(camera, "00000000")
+        Self::create_level(camera, "00000000")
             .replace(
                 "level = scene.Level.create(",
                 "level = scene.Space.create(",
@@ -95,12 +87,8 @@ level.fade(384, 64)"#,
             )
     }
 
-    /// The room of [`Self::create_room`] as a scene of `kind` (`scene.Level` or `scene.Space`) at the fractional
-    /// position 160.5, 20.5, its imps following their images' pivots (one after a `set_image` and one after a
-    /// `set_pivot`), under a screen layer: a status bar with an outline, a figure, a text, a line and a translucent
-    /// panel, drawn after the flash.
-    pub fn create_screen_room(kind: &str, camera: &str, flash: &str) -> String {
-        Self::create_room(camera, flash)
+    pub fn create_screen_level(kind: &str, camera: &str, flash: &str) -> String {
+        Self::create_level(camera, flash)
             .replace(
                 "level = scene.Level.create(160, 20, 160, 100, 2, \"000000\")",
                 &format!("level = {kind}.create(160.5, 20.5, 160, 100, 2, \"000000\")"),
@@ -126,9 +114,6 @@ level.place([figure])"#,
             )
     }
 
-    /// A Doom-style level of 40 rooms of 128 × 128 units in a 10 × 4 grid: 188 walls between them with doorways,
-    /// 3 pillars of 4 walls, 40 floors, a sky and 20 billboards, at most 64 units apart per triangle edge with a fade
-    /// of 512. `body` runs after the level was shown once, with `level`, `imps` (the billboards) and `median`.
     pub fn create_grid(body: &str) -> String {
         format!(
             r#"#import greybel from "greybel:util"
@@ -200,8 +185,6 @@ end function
         )
     }
 
-    /// The characters of the first command line of each kind of place batch with 20, 50 or 200 entries in `log`, named
-    /// as `FLAT_50`, and of the first line that moves the level camera with a batch of 20 billboards, `LEVEL_FRAME`.
     pub fn list_place_line_lengths(log: &[String]) -> Vec<(String, usize)> {
         let mut lengths: Vec<(String, usize)> = Vec::new();
 

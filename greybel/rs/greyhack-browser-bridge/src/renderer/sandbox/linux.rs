@@ -14,7 +14,7 @@ const ABI: ABI = ABI::V5;
 
 /// System calls the renderer can't make: no sockets at all, no `io_uring`, which bypasses the other filters, no new
 /// programs, no access to other processes' memory, and no signals to other processes.
-const DENIED_SYSTEM_CALLS: [i64; 15] = [
+const SYSTEM_CALL_DENYLIST: [i64; 15] = [
     libc::SYS_socket,
     libc::SYS_io_uring_setup,
     libc::SYS_io_uring_enter,
@@ -123,7 +123,7 @@ fn user_font_folders() -> Vec<PathBuf> {
 /// A seccomp filter for every thread that fails the denied system calls with `EPERM`.
 fn restrict_system_calls() -> Result<(), SandboxError> {
     let architecture = TargetArch::try_from(std::env::consts::ARCH).map_err(refusal)?;
-    let rules = DENIED_SYSTEM_CALLS
+    let rules = SYSTEM_CALL_DENYLIST
         .iter()
         .map(|call| (*call, Vec::<SeccompRule>::new()))
         .collect::<BTreeMap<_, _>>();

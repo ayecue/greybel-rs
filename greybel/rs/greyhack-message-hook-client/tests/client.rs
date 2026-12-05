@@ -91,7 +91,7 @@ async fn should_send_the_deploy_script_and_title_with_a_generated_session_id() {
 }
 
 #[tokio::test]
-async fn should_answer_each_prompt_and_relay_progress_until_the_script_ends() {
+async fn should_respond_to_each_prompt_and_relay_progress_until_the_script_ends() {
     let (client, _rx) = connect(Arc::new(handle_deploy), None).await;
     let deployment = client.start_deployment("script", None).await.unwrap();
     let mut prompts = Vec::new();

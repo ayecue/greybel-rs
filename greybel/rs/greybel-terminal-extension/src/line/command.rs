@@ -9,17 +9,11 @@ use typecast_termbase::{Termbase, TermbaseReader, TermbaseWriter};
 use super::batch::{BatchLine, FrameError};
 use crate::{Command, CommandError, Response, SceneLayer};
 
-/// One printed line of Greybel's terminal extension in the [`BatchLine`] frame. Its header is the minor of
-/// `schemas/terminal-extension` the line is written with, the compression and the count of commands; a compressed line
-/// adds the count of its bytes. A program prints its commands in batches, one line each; the extension responds to a
-/// request with a response line, which carries one response, through the terminal's input. Writes lines with the
-/// compression it is built with.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CommandLine {
     compression: Compression,
 }
 
-/// How a line carries its batch, as the header's second number.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Compression {
     /// 0: the commands' numbers and strings in the termbase codec.
@@ -31,7 +25,6 @@ pub enum Compression {
     Deflate { level: u8 },
 }
 
-/// The numbers of a line's header after its minor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Header {
     compression: u64,
@@ -61,7 +54,6 @@ impl CommandLine {
     /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than images and the scene
     /// may use.
     const INFLATED_LIMIT: usize = SceneLayer::MEMORY_LIMIT;
-    /// The newest minor of `schemas/terminal-extension` major 1.
     pub const MINOR: u16 = 0;
     pub const PROMPT_END: &str = "</size>";
     /// Before a request line in a `user_input` prompt, with `PROMPT_END` after it: a terminal without the extension
@@ -74,9 +66,6 @@ impl CommandLine {
         Self::default()
     }
 
-    /// # Panics
-    ///
-    /// When the DEFLATE level is above 9.
     #[must_use]
     pub fn with_compression(mut self, compression: Compression) -> Self {
         if let Compression::Deflate { level } = compression {
@@ -134,8 +123,6 @@ impl CommandLine {
         BatchLine::strip(line).is_some()
     }
 
-    /// The request line of a `user_input` prompt, from `PREFIX` to the first `SUFFIX` after it; `None` for a prompt
-    /// without one.
     #[must_use]
     pub fn find_prompt_line(prompt: &str) -> Option<&str> {
         let start = prompt.find(BatchLine::PREFIX)?;
@@ -144,8 +131,6 @@ impl CommandLine {
         Some(&prompt[start..=end])
     }
 
-    /// The text of a request prompt that a terminal without the extension shows: without the request line and the
-    /// markup around it.
     #[must_use]
     pub fn remove_prompt_line(prompt: &str) -> Cow<'_, str> {
         let Some(line) = Self::find_prompt_line(prompt) else {
@@ -156,13 +141,11 @@ impl CommandLine {
         Cow::Owned(prompt.replacen(&request, "", 1))
     }
 
-    /// The prompt that sends `line` as a request, with `text` shown by a terminal without the extension.
     #[must_use]
     pub fn write_prompt(line: &str, text: &str) -> String {
         format!("{}{line}{}{text}", Self::PROMPT_START, Self::PROMPT_END)
     }
 
-    /// A line of `commands` without compression.
     #[must_use]
     pub fn write_commands(commands: &[Command]) -> String {
         Self::new().write(commands)
@@ -228,7 +211,6 @@ impl CommandLine {
         }))
     }
 
-    /// Without the failing command, the command the error names.
     #[must_use]
     pub fn describe_failure(
         index: usize,
@@ -272,7 +254,7 @@ impl CommandLine {
         mut reader: TermbaseReader<'_>,
     ) -> Vec<Result<Command, CommandError>> {
         if reader.unread_values() > 0 {
-            return vec![Err(CommandError::CompressedValues)];
+            return vec![Err(CommandError::DeflateValues)];
         }
 
         let minor = reader.minor();
@@ -289,7 +271,7 @@ impl CommandLine {
         let bytes = match decompress_to_vec_with_limit(&deflate_stream, Self::INFLATED_LIMIT) {
             Ok(bytes) => bytes,
             Err(error) if error.status == TINFLStatus::HasMoreOutput => {
-                return vec![Err(CommandError::InflatedLimit(Self::INFLATED_LIMIT))];
+                return vec![Err(CommandError::InflationLimit(Self::INFLATED_LIMIT))];
             }
             Err(_) => return vec![Err(CommandError::Deflate)],
         };
@@ -331,7 +313,6 @@ impl CommandLine {
         BatchLine::write(Self::MINOR, header, writer.values(), writer.buffer())
     }
 
-    /// The header and a reader of the numbers and strings of `body`.
     fn open(body: &str) -> Result<(Header, TermbaseReader<'_>), CommandError> {
         let (numbers, reader) =
             BatchLine::open(body, Self::MINOR).map_err(|error| match error {

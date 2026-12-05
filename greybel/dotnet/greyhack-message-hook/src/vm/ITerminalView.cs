@@ -2,7 +2,6 @@ using GreyHackMessageHook.TerminalExtension;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>Receives a windowless program's terminal output, as <see cref="ContextTerminal"/> records it.</summary>
     public interface ITerminalView
     {
         void AddText(string text, bool replace);

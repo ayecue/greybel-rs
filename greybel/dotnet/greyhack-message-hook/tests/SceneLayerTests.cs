@@ -129,7 +129,7 @@ public class SceneLayerTests
             }
             RegionFrame frame = layer.GetRegionFrame();
             float height = fixture["window"]!.Value<float>("height");
-            float regionHeight = frame.GetRegionHeight(height);
+            float regionHeight = frame.GetRegionHeightPixels(height);
             bool isTop = frame.Dock == DockSide.Top;
 
             Assert.Equal(fixture.Value<string>("dock"), frame.Dock.ToString());
@@ -239,7 +239,6 @@ public class SceneLayerTests
         SceneLayer layer = CreateScene();
         for (uint id = 0; id < 2000; id++)
         {
-            // A rectangle with an outline has 2 + 8 triangles.
             layer.Apply(
                 new Command.Rectangle(
                     id,

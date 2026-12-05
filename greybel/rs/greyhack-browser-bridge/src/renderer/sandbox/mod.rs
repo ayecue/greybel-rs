@@ -30,7 +30,7 @@ impl Sandbox {
         #[cfg(unix)]
         {
             Self::prepare_cache(cache)?;
-            Self::close_inherited_files();
+            Self::close_extra_descriptors();
         }
 
         #[cfg(target_os = "macos")]
@@ -94,7 +94,7 @@ impl Sandbox {
     /// On Windows the bridge passes the renderer only its standard streams.
     #[cfg(unix)]
     #[allow(unsafe_code)]
-    fn close_inherited_files() {
+    fn close_extra_descriptors() {
         let Ok(entries) = std::fs::read_dir("/dev/fd") else {
             return;
         };

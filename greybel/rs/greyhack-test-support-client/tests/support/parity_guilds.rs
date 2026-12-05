@@ -26,7 +26,7 @@ pub fn to_guilds_layout(reply: &GuildsReply) -> GuildsLayout {
                     is_player_owner: guild.player_owner,
                 },
                 admin_restore_off_ips: guild
-                    .admin_restore_disabled
+                    .admin_restore_exclusions
                     .iter()
                     .map(ToString::to_string)
                     .collect(),

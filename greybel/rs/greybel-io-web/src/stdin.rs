@@ -59,7 +59,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
         })
     }
 
-    /// The page returns the key pressed since the previous poll, else the key still down; io 1.0 pages return no key.
+    /// io 1.0 pages return no key; newer pages return the latest press or down key.
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
         let response = self.channel.send(&PollKey {});
 
@@ -87,12 +87,12 @@ impl<D: Driver> Stdin for PageStdin<D> {
                 Some(presses) => KeyPoll {
                     key: result.key,
                     presses,
-                    pressed_keys: result.pressed_keys.unwrap_or_default(),
+                    active_keys: result.active_keys.unwrap_or_default(),
                 },
                 None => KeyPoll {
                     key: result.key,
                     presses: result.key.into_iter().collect(),
-                    pressed_keys: result.pressed_keys.unwrap_or_default(),
+                    active_keys: result.active_keys.unwrap_or_default(),
                 },
             })
         })

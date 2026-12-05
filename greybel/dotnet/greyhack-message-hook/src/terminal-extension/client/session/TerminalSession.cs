@@ -11,16 +11,11 @@ using BepInEx.Unity.Mono;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// The terminal extension of one terminal: shows its prints and executes their commands, responds to its request
-    /// prompts and pushes snapshots into its program's input. Created on the network thread so prints and requests queue
-    /// in order; everything queued runs on Unity's main thread. From the program's <c>Hello</c> until it ends or shows a
-    /// prompt without a request, the session is registered: it captures the player's keys and pushes snapshots.
-    /// </summary>
+    /// <summary>Created on the network thread; queued work runs on Unity's main thread. Hello starts key capture and snapshots until program exit or a prompt without a request.</summary>
     public sealed class TerminalSession
     {
-        private const float LayoutTimeout = 2f;
-        private const string MissingRequestMessage = "the prompt's line has no request";
+        private const float LayoutTimeoutSeconds = 2f;
+        private const string NoRequestMessage = "the prompt's line has no request";
 
         private readonly int pid;
         private readonly DisplayGroup displays;
@@ -29,23 +24,17 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly TransactionBuffer transactions = new TransactionBuffer();
         private readonly SnapshotRecorder recorder = new SnapshotRecorder();
         private readonly SnapshotDebounce debounce = new SnapshotDebounce();
-        private bool isQueueRunning;
+        private bool isQueueActive;
 
-        /// <summary>Grows with every <c>Hello</c>, so the pushes of an earlier registration end.</summary>
         private int registration;
-        private volatile bool isRegistered;
+        private volatile bool isActive;
 
-        /// <summary>Request prompts that arrived and got no response yet.</summary>
         private int requestCount;
 
-        /// <summary>Grows with every Ctrl+C, which drops the responses of the requests that arrived before it.</summary>
         private int cancelCount;
 
-        /// <summary>
-        /// The latest request line and its response: a program that got a snapshot instead of a request's response
-        /// sends the request again, which gets this response without running twice.
-        /// </summary>
-        private string respondedLine;
+        /// <summary>Caches the response because a snapshot can cause the program to retry its request.</summary>
+        private string previousRequestLine;
         private string lastResponse;
 
         public TerminalSession(int pid, Func<List<ITerminalDisplay>> findDisplays)
@@ -55,40 +44,37 @@ namespace GreyHackMessageHook.TerminalExtension
             Keyboard = new TerminalKeyboard(recorder);
         }
 
-        /// <summary>The player's keys and the runtime's input keys, used on Unity's main thread.</summary>
+        /// <summary>Unity's main thread only.</summary>
         public TerminalKeyboard Keyboard { get; }
 
-        /// <summary>The player's typing reaches the program through snapshots, not the terminal's line.</summary>
-        public bool IsTypingBlocked()
+        public bool HasInputCapture()
         {
-            return isRegistered || Volatile.Read(ref requestCount) > 0;
+            return isActive || Volatile.Read(ref requestCount) > 0;
         }
 
-        /// <summary>A request prompt arrived; called on the network thread, so no push starts after it.</summary>
+        /// <summary>On the network thread; prevents subsequent pushes until the request completes.</summary>
         public void OpenRequest()
         {
             Interlocked.Increment(ref requestCount);
         }
 
-        /// <summary>Called on the network thread for a prompt without a request: pushes end at once.</summary>
+        /// <summary>On the network thread.</summary>
         public void StopSnapshots()
         {
-            isRegistered = false;
+            isActive = false;
         }
 
-        /// <summary>Queues a print's text and commands; <paramref name="decodeMicroseconds"/> counts as extension time.</summary>
         public void QueueOutput(
             TerminalOutput output,
             bool replace,
             bool measure,
             long decodeMicroseconds,
-            bool isTruncated
+            bool hasTruncation
         )
         {
-            Enqueue(Show(output, replace, measure, decodeMicroseconds, isTruncated));
+            Enqueue(Show(output, replace, measure, decodeMicroseconds, hasTruncation));
         }
 
-        /// <summary>Queues the response to a request line; a Ctrl+C before it runs drops the response.</summary>
         public void QueueRequest(string line)
         {
             Enqueue(Respond(line, cancelCount));
@@ -113,7 +99,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Dispose()
         {
-            isRegistered = false;
+            isActive = false;
             transactions.Clear();
             layer.Clear();
             displays.Release();
@@ -122,11 +108,11 @@ namespace GreyHackMessageHook.TerminalExtension
         private void Enqueue(IEnumerator step)
         {
             queue.Enqueue(step);
-            if (isQueueRunning)
+            if (isQueueActive)
             {
                 return;
             }
-            isQueueRunning = true;
+            isQueueActive = true;
             ThreadingHelper.Instance.StartCoroutine(DrainQueue());
         }
 
@@ -142,7 +128,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     yield return step.Current;
                 }
             }
-            isQueueRunning = false;
+            isQueueActive = false;
         }
 
         private static IEnumerator CreateStep(Action action)
@@ -156,10 +142,10 @@ namespace GreyHackMessageHook.TerminalExtension
             bool replace,
             bool measure,
             long decodeMicroseconds,
-            bool isTruncated
+            bool hasTruncation
         )
         {
-            if (isTruncated)
+            if (hasTruncation)
             {
                 recorder.RecordTruncation();
             }
@@ -199,14 +185,11 @@ namespace GreyHackMessageHook.TerminalExtension
             yield break;
         }
 
-        /// <summary>
-        /// Runs a request line and sends its response as the prompt's input, in the frame it arrives unless a window
-        /// animation runs.
-        /// </summary>
+        /// <summary>Responds in the arrival frame unless a window animation changes layout.</summary>
         private IEnumerator Respond(string line, int requestCancelCount)
         {
             recorder.ShowPrompt();
-            string response = line == respondedLine ? lastResponse : null;
+            string response = line == previousRequestLine ? lastResponse : null;
             if (response == null)
             {
                 Response result = null;
@@ -224,10 +207,10 @@ namespace GreyHackMessageHook.TerminalExtension
                     switch (command)
                     {
                         case Command.Hello _:
-                            if (!isRegistered)
+                            if (!isActive)
                             {
                                 registration++;
-                                isRegistered = true;
+                                isActive = true;
                                 ThreadingHelper.Instance.StartCoroutine(
                                     PushSnapshots(registration)
                                 );
@@ -240,9 +223,9 @@ namespace GreyHackMessageHook.TerminalExtension
                             break;
                         case Command.Size _:
                         case Command.TextSize _:
-                            float deadline = Time.realtimeSinceStartup + LayoutTimeout;
+                            float deadline = Time.realtimeSinceStartup + LayoutTimeoutSeconds;
                             while (
-                                displays.IsMaximizationPending()
+                                displays.IsMaximizeAnimating()
                                 && Time.realtimeSinceStartup < deadline
                             )
                             {
@@ -261,61 +244,77 @@ namespace GreyHackMessageHook.TerminalExtension
                     }
                 }
                 response = CommandLine.WriteResponse(
-                    result ?? new Response.Error(MissingRequestMessage)
+                    result ?? new Response.Error(NoRequestMessage)
                 );
             }
             if (cancelCount == requestCancelCount)
             {
                 HiddenPromptTable.SendInput(pid, response);
             }
-            respondedLine = line;
+            previousRequestLine = line;
             lastResponse = response;
             recorder.FinishPrompt();
             Interlocked.Decrement(ref requestCount);
+            PushAfterResponse();
         }
 
         /// <summary>
-        /// Each frame of a registration, writes the snapshot to the program's input when something changed, no prompt
-        /// waits and <see cref="SnapshotDebounce"/> lets it go; after a window animation, so the snapshot has the
-        /// window's final layout.
+        /// Grey Hack empties a program's pending input at its next <c>user_input</c>, so a debounced snapshot that
+        /// arrives while the program runs between requests is lost unless <c>poll_input</c> reads it first. Written
+        /// directly after a response, it arrives before the program continues.
         /// </summary>
+        private void PushAfterResponse()
+        {
+            if (!isActive || Volatile.Read(ref requestCount) > 0 || displays.IsMaximizeAnimating())
+            {
+                return;
+            }
+            TerminalState state = ReadState();
+            if (recorder.HasPush(state))
+            {
+                Push(state, TerminalClock.Milliseconds);
+            }
+        }
+
+        /// <summary>Waits for window layout before sampling terminal size.</summary>
         private IEnumerator PushSnapshots(int pushRegistration)
         {
-            while (isRegistered && registration == pushRegistration)
+            while (isActive && registration == pushRegistration)
             {
                 TerminalState state = ReadState();
                 uint time = TerminalClock.Milliseconds;
-                bool isPushAllowed =
-                    !displays.IsMaximizationPending() && Volatile.Read(ref requestCount) == 0;
+                bool canPush =
+                    !displays.IsMaximizeAnimating() && Volatile.Read(ref requestCount) == 0;
                 if (
                     debounce.IsDue(
                         recorder.ChangeCount,
                         state,
-                        isPushAllowed && recorder.HasPush(state),
+                        canPush && recorder.HasPush(state),
                         time
                     )
                 )
                 {
-                    Response.Snapshot snapshot = recorder.TakePush(state, time);
-                    HiddenPromptTable.SendInput(pid, CommandLine.WriteResponse(snapshot));
-                    debounce.Reset();
+                    Push(state, time);
                 }
                 yield return null;
             }
         }
 
+        private void Push(TerminalState state, uint time)
+        {
+            Response.Snapshot snapshot = recorder.TakePush(state, time);
+            HiddenPromptTable.SendInput(pid, CommandLine.WriteResponse(snapshot));
+            debounce.Reset();
+        }
+
         private void EndRegistration()
         {
-            isRegistered = false;
+            isActive = false;
             Keyboard.ReleaseKeys();
-            respondedLine = null;
+            previousRequestLine = null;
             lastResponse = null;
         }
 
-        /// <summary>
-        /// Runs a printed or requested command through the open transaction; the result of a transaction that ended
-        /// with it, or null.
-        /// </summary>
         private TransactionResult RunCommand(Command command, int index)
         {
             TimeSpan now = TerminalClock.Now;
@@ -347,7 +346,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return null;
         }
 
-        /// <summary>Executes a complete transaction's commands without yielding, so they show in one frame.</summary>
+        /// <summary>No yields, so all commands render in one frame.</summary>
         private TransactionResult Apply(TransactionStep step)
         {
             var failures = new List<Failure>();
@@ -369,7 +368,7 @@ namespace GreyHackMessageHook.TerminalExtension
             var report = new TransactionResult(
                 result.Transaction,
                 result.Status,
-                result.Received,
+                result.ArrivalCount,
                 failures
             );
             recorder.RecordTransaction(report, TerminalClock.Milliseconds);

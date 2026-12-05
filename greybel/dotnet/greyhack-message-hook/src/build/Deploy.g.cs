@@ -13,11 +13,147 @@ public abstract class Progress
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Progress",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Checked", typeof(Checked), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("unchanged", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Checked)instance).Unchanged), new global::Typedef.Core.Tags.FieldType("changed", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Checked)instance).Changed) }), new global::Typedef.Core.Tags.VariantType("Deleted", typeof(Deleted), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Deleted)instance).Path) }), new global::Typedef.Core.Tags.VariantType("Written", typeof(Written), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Written)instance).Path), new global::Typedef.Core.Tags.FieldType("characters", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Written)instance).Characters) }), new global::Typedef.Core.Tags.VariantType("Compiling", typeof(Compiling), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("entry", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Compiling)instance).Entry) }), new global::Typedef.Core.Tags.VariantType("Compiled", typeof(Compiled), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("binary", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Compiled)instance).Binary) }), new global::Typedef.Core.Tags.VariantType("Failed", typeof(Failed), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failed)instance).Command), new global::Typedef.Core.Tags.FieldType("reason", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failed)instance).Reason) }), new global::Typedef.Core.Tags.VariantType("Finished", typeof(Finished), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("written", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Finished)instance).Written), new global::Typedef.Core.Tags.FieldType("unchanged", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Finished)instance).Unchanged), new global::Typedef.Core.Tags.FieldType("deleted", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Finished)instance).Deleted), new global::Typedef.Core.Tags.FieldType("compiled", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Finished)instance).Compiled) }), new global::Typedef.Core.Tags.VariantType("Planned", typeof(Planned), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("writes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Planned)instance).Writes) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Check", typeof(Check), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("change_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Check)instance).ChangeCount) }), new global::Typedef.Core.Tags.VariantType("Deletion", typeof(Deletion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Deletion)instance).Path) }), new global::Typedef.Core.Tags.VariantType("Write", typeof(Write), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).Path), new global::Typedef.Core.Tags.FieldType("character_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Write)instance).CharacterCount) }), new global::Typedef.Core.Tags.VariantType("CompilationStart", typeof(CompilationStart), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("entry", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationStart)instance).Entry) }), new global::Typedef.Core.Tags.VariantType("CompilationEnd", typeof(CompilationEnd), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("binary", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompilationEnd)instance).Binary) }), new global::Typedef.Core.Tags.VariantType("Failure", typeof(Failure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Command), new global::Typedef.Core.Tags.FieldType("reason", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Failure)instance).Reason) }), new global::Typedef.Core.Tags.VariantType("Completion", typeof(Completion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).WriteCount), new global::Typedef.Core.Tags.FieldType("match_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).MatchCount), new global::Typedef.Core.Tags.FieldType("delete_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).DeleteCount), new global::Typedef.Core.Tags.FieldType("compile_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Completion)instance).CompileCount) }), new global::Typedef.Core.Tags.VariantType("Plan", typeof(Plan), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("write_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plan)instance).WriteCount) }) });
 
     private protected Progress() { }
 
-    public abstract void Write(global::Typecast.Termbase.Write.TermbaseWriter writer);
+    /// <summary>
+    /// A `Check` found `change_count` assets missing or different and `match_count` as recorded.
+    /// </summary>
+    public sealed class Check : Progress
+    {
+        public Check(uint matchCount, uint changeCount)
+        {
+            MatchCount = matchCount;
+            ChangeCount = changeCount;
+        }
+
+        public uint MatchCount { get; }
+
+        public uint ChangeCount { get; }
+    }
+
+    /// <summary>
+    /// A `Check` deleted the asset at `path`, relative to the asset folder.
+    /// </summary>
+    public sealed class Deletion : Progress
+    {
+        public Deletion(string path)
+        {
+            Path = path;
+        }
+
+        public string Path { get; }
+    }
+
+    /// <summary>
+    /// `character_count` UTF-16 units were written to the absolute `path`.
+    /// </summary>
+    public sealed class Write : Progress
+    {
+        public Write(string path, uint characterCount)
+        {
+            Path = path;
+            CharacterCount = characterCount;
+        }
+
+        public string Path { get; }
+
+        public uint CharacterCount { get; }
+    }
+
+    public sealed class CompilationStart : Progress
+    {
+        public CompilationStart(string entry)
+        {
+            Entry = entry;
+        }
+
+        public string Entry { get; }
+    }
+
+    /// <summary>
+    /// `binary` is the absolute path of the compiled program.
+    /// </summary>
+    public sealed class CompilationEnd : Progress
+    {
+        public CompilationEnd(string binary)
+        {
+            Binary = binary;
+        }
+
+        public string Binary { get; }
+    }
+
+    /// <summary>
+    /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
+    /// </summary>
+    public sealed class Failure : Progress
+    {
+        public Failure(string command, string reason)
+        {
+            Command = command;
+            Reason = reason;
+        }
+
+        public string Command { get; }
+
+        public string Reason { get; }
+    }
+
+    /// <summary>
+    /// The session's counts, at its end.
+    /// </summary>
+    public sealed class Completion : Progress
+    {
+        public Completion(uint writeCount, uint matchCount, uint deleteCount, uint compileCount)
+        {
+            WriteCount = writeCount;
+            MatchCount = matchCount;
+            DeleteCount = deleteCount;
+            CompileCount = compileCount;
+        }
+
+        public uint WriteCount { get; }
+
+        public uint MatchCount { get; }
+
+        public uint DeleteCount { get; }
+
+        public uint CompileCount { get; }
+    }
+
+    /// <summary>
+    /// The session writes `write_count` files, assets included; printed before the first `Write`.
+    /// </summary>
+    public sealed class Plan : Progress
+    {
+        public Plan(uint writeCount)
+        {
+            WriteCount = writeCount;
+        }
+
+        public uint WriteCount { get; }
+    }
+}
+
+public static class ProgressCodec
+{
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress value)
+    {
+        switch (value)
+        {
+            case Progress.Check variant: CheckCodec.Write(writer, variant); return;
+            case Progress.Deletion variant: DeletionCodec.Write(writer, variant); return;
+            case Progress.Write variant: WriteCodec.Write(writer, variant); return;
+            case Progress.CompilationStart variant: CompilationStartCodec.Write(writer, variant); return;
+            case Progress.CompilationEnd variant: CompilationEndCodec.Write(writer, variant); return;
+            case Progress.Failure variant: FailureCodec.Write(writer, variant); return;
+            case Progress.Completion variant: CompletionCodec.Write(writer, variant); return;
+            case Progress.Plan variant: PlanCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
 
     public static Progress Read(global::Typecast.Termbase.Read.TermbaseReader reader)
     {
@@ -26,14 +162,14 @@ public abstract class Progress
         {
             switch (index)
             {
-                case 0: return Checked.Read(reader);
-                case 1: return Deleted.Read(reader);
-                case 2: return Written.Read(reader);
-                case 3: return Compiling.Read(reader);
-                case 4: return Compiled.Read(reader);
-                case 5: return Failed.Read(reader);
-                case 6: return Finished.Read(reader);
-                case 7: return Planned.Read(reader);
+                case 0: return CheckCodec.Read(reader);
+                case 1: return DeletionCodec.Read(reader);
+                case 2: return WriteCodec.Read(reader);
+                case 3: return CompilationStartCodec.Read(reader);
+                case 4: return CompilationEndCodec.Read(reader);
+                case 5: return FailureCodec.Read(reader);
+                case 6: return CompletionCodec.Read(reader);
+                case 7: return PlanCodec.Read(reader);
                 default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Progress`");
             }
         }
@@ -43,175 +179,109 @@ public abstract class Progress
         }
     }
 
-    /// <summary>
-    /// A `Check` found `changed` assets missing or different and `unchanged` as recorded.
-    /// </summary>
-    public sealed class Checked : Progress
+    private static class CheckCodec
     {
-        public Checked(uint unchanged, uint changed)
-        {
-            Unchanged = unchanged;
-            Changed = changed;
-        }
-
-        public uint Unchanged { get; }
-
-        public uint Changed { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Check value)
         {
             writer.WriteU32(0);
-            writer.WriteU32(this.Unchanged);
-            writer.WriteU32(this.Changed);
+            writer.WriteU32(value.MatchCount);
+            writer.WriteU32(value.ChangeCount);
         }
 
-        public static new Checked Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Check Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            reader.EnterField("unchanged");
-            uint fieldUnchanged = reader.ReadU32();
+            reader.EnterField("match_count");
+            uint fieldMatchCount = reader.ReadU32();
             reader.Exit();
-            reader.EnterField("changed");
-            uint fieldChanged = reader.ReadU32();
+            reader.EnterField("change_count");
+            uint fieldChangeCount = reader.ReadU32();
             reader.Exit();
-            return new Checked(fieldUnchanged, fieldChanged);
+            return new Progress.Check(fieldMatchCount, fieldChangeCount);
         }
     }
 
-    /// <summary>
-    /// A `Check` deleted the asset at `path`, relative to the asset folder.
-    /// </summary>
-    public sealed class Deleted : Progress
+    private static class DeletionCodec
     {
-        public Deleted(string path)
-        {
-            Path = path;
-        }
-
-        public string Path { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Deletion value)
         {
             writer.WriteU32(1);
-            writer.WriteString(this.Path);
+            writer.WriteString(value.Path);
         }
 
-        public static new Deleted Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Deletion Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("path");
             string fieldPath = reader.ReadString();
             reader.Exit();
-            return new Deleted(fieldPath);
+            return new Progress.Deletion(fieldPath);
         }
     }
 
-    /// <summary>
-    /// `characters` UTF-16 units were written to the absolute `path`.
-    /// </summary>
-    public sealed class Written : Progress
+    private static class WriteCodec
     {
-        public Written(string path, uint characters)
-        {
-            Path = path;
-            Characters = characters;
-        }
-
-        public string Path { get; }
-
-        public uint Characters { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Write value)
         {
             writer.WriteU32(2);
-            writer.WriteString(this.Path);
-            writer.WriteU32(this.Characters);
+            writer.WriteString(value.Path);
+            writer.WriteU32(value.CharacterCount);
         }
 
-        public static new Written Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Write Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("path");
             string fieldPath = reader.ReadString();
             reader.Exit();
-            reader.EnterField("characters");
-            uint fieldCharacters = reader.ReadU32();
+            reader.EnterField("character_count");
+            uint fieldCharacterCount = reader.ReadU32();
             reader.Exit();
-            return new Written(fieldPath, fieldCharacters);
+            return new Progress.Write(fieldPath, fieldCharacterCount);
         }
     }
 
-    public sealed class Compiling : Progress
+    private static class CompilationStartCodec
     {
-        public Compiling(string entry)
-        {
-            Entry = entry;
-        }
-
-        public string Entry { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.CompilationStart value)
         {
             writer.WriteU32(3);
-            writer.WriteString(this.Entry);
+            writer.WriteString(value.Entry);
         }
 
-        public static new Compiling Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.CompilationStart Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("entry");
             string fieldEntry = reader.ReadString();
             reader.Exit();
-            return new Compiling(fieldEntry);
+            return new Progress.CompilationStart(fieldEntry);
         }
     }
 
-    /// <summary>
-    /// `binary` is the absolute path of the compiled program.
-    /// </summary>
-    public sealed class Compiled : Progress
+    private static class CompilationEndCodec
     {
-        public Compiled(string binary)
-        {
-            Binary = binary;
-        }
-
-        public string Binary { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.CompilationEnd value)
         {
             writer.WriteU32(4);
-            writer.WriteString(this.Binary);
+            writer.WriteString(value.Binary);
         }
 
-        public static new Compiled Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.CompilationEnd Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("binary");
             string fieldBinary = reader.ReadString();
             reader.Exit();
-            return new Compiled(fieldBinary);
+            return new Progress.CompilationEnd(fieldBinary);
         }
     }
 
-    /// <summary>
-    /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
-    /// </summary>
-    public sealed class Failed : Progress
+    private static class FailureCodec
     {
-        public Failed(string command, string reason)
-        {
-            Command = command;
-            Reason = reason;
-        }
-
-        public string Command { get; }
-
-        public string Reason { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Failure value)
         {
             writer.WriteU32(5);
-            writer.WriteString(this.Command);
-            writer.WriteString(this.Reason);
+            writer.WriteString(value.Command);
+            writer.WriteString(value.Reason);
         }
 
-        public static new Failed Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Failure Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("command");
             string fieldCommand = reader.ReadString();
@@ -219,82 +289,53 @@ public abstract class Progress
             reader.EnterField("reason");
             string fieldReason = reader.ReadString();
             reader.Exit();
-            return new Failed(fieldCommand, fieldReason);
+            return new Progress.Failure(fieldCommand, fieldReason);
         }
     }
 
-    /// <summary>
-    /// The session's counts, at its end.
-    /// </summary>
-    public sealed class Finished : Progress
+    private static class CompletionCodec
     {
-        public Finished(uint written, uint unchanged, uint deleted, uint compiled)
-        {
-            Written = written;
-            Unchanged = unchanged;
-            Deleted = deleted;
-            Compiled = compiled;
-        }
-
-        public uint Written { get; }
-
-        public uint Unchanged { get; }
-
-        public uint Deleted { get; }
-
-        public uint Compiled { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Completion value)
         {
             writer.WriteU32(6);
-            writer.WriteU32(this.Written);
-            writer.WriteU32(this.Unchanged);
-            writer.WriteU32(this.Deleted);
-            writer.WriteU32(this.Compiled);
+            writer.WriteU32(value.WriteCount);
+            writer.WriteU32(value.MatchCount);
+            writer.WriteU32(value.DeleteCount);
+            writer.WriteU32(value.CompileCount);
         }
 
-        public static new Finished Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Completion Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            reader.EnterField("written");
-            uint fieldWritten = reader.ReadU32();
+            reader.EnterField("write_count");
+            uint fieldWriteCount = reader.ReadU32();
             reader.Exit();
-            reader.EnterField("unchanged");
-            uint fieldUnchanged = reader.ReadU32();
+            reader.EnterField("match_count");
+            uint fieldMatchCount = reader.ReadU32();
             reader.Exit();
-            reader.EnterField("deleted");
-            uint fieldDeleted = reader.ReadU32();
+            reader.EnterField("delete_count");
+            uint fieldDeleteCount = reader.ReadU32();
             reader.Exit();
-            reader.EnterField("compiled");
-            uint fieldCompiled = reader.ReadU32();
+            reader.EnterField("compile_count");
+            uint fieldCompileCount = reader.ReadU32();
             reader.Exit();
-            return new Finished(fieldWritten, fieldUnchanged, fieldDeleted, fieldCompiled);
+            return new Progress.Completion(fieldWriteCount, fieldMatchCount, fieldDeleteCount, fieldCompileCount);
         }
     }
 
-    /// <summary>
-    /// The session writes `writes` files, assets included; printed before the first `Written`.
-    /// </summary>
-    public sealed class Planned : Progress
+    private static class PlanCodec
     {
-        public Planned(uint writes)
-        {
-            Writes = writes;
-        }
-
-        public uint Writes { get; }
-
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Progress.Plan value)
         {
             writer.WriteU32(7);
-            writer.WriteU32(this.Writes);
+            writer.WriteU32(value.WriteCount);
         }
 
-        public static new Planned Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Progress.Plan Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            reader.EnterField("writes");
-            uint fieldWrites = reader.ReadU32();
+            reader.EnterField("write_count");
+            uint fieldWriteCount = reader.ReadU32();
             reader.Exit();
-            return new Planned(fieldWrites);
+            return new Progress.Plan(fieldWriteCount);
         }
     }
 }

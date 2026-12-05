@@ -271,17 +271,17 @@ fn should_refuse_objects_past_the_object_limit() {
 
     for object in 0..u32::try_from(SceneLayer::OBJECT_LIMIT).expect("a small limit") {
         layer
-            .apply(&SceneCommand::segment(object, 0))
+            .apply(&SceneCommand::create_segment(object, 0))
             .expect("an object within the limit");
     }
 
     assert_eq!(
-        layer.apply(&SceneCommand::text(4096)),
+        layer.apply(&SceneCommand::create_text(4096)),
         Err(CommandError::ObjectLimit),
         "a new object"
     );
     layer
-        .apply(&SceneCommand::text(0))
+        .apply(&SceneCommand::create_text(0))
         .expect("a replacement within the limit");
     assert_eq!(
         CommandError::ObjectLimit.to_string(),
@@ -315,14 +315,14 @@ fn should_refuse_shapes_past_the_triangle_limit() {
     }
 
     assert_eq!(
-        layer.apply(&SceneCommand::segment(2000, 0)),
+        layer.apply(&SceneCommand::create_segment(2000, 0)),
         Err(CommandError::TriangleLimit)
     );
     layer
-        .apply(&SceneCommand::segment(0, 0))
+        .apply(&SceneCommand::create_segment(0, 0))
         .expect("a replacement with fewer triangles");
     layer
-        .apply(&SceneCommand::segment(2000, 0))
+        .apply(&SceneCommand::create_segment(2000, 0))
         .expect("the triangles the replacement freed");
     assert_eq!(
         CommandError::TriangleLimit.to_string(),

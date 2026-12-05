@@ -233,7 +233,6 @@ impl Schema {
             .collect()
     }
 
-    /// The value of `tag`; a struct value has every field, `{}` included.
     #[must_use]
     pub fn resolve_tag_value(&self, tag: &Tag) -> Option<Value> {
         let ty = self.find_tag_declaration(&tag.name)?.ty.as_ref()?;

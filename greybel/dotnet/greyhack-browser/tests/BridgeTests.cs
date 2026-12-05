@@ -4,7 +4,6 @@ using GreyHackBrowser.Tests.Support;
 
 namespace GreyHackBrowser.Tests;
 
-/// <summary>The plugin's generated bindings against the Rust bridge, its renderer and a real Ultralight.</summary>
 public class BridgeTests
 {
     [Fact]
@@ -43,7 +42,7 @@ public class BridgeTests
 
         Assert.Equal(
             (view, "button", "Main ünïcode", false),
-            (command.View, command.Name, command.Argument, command.TrustedInput)
+            (command.View, command.Name, command.Argument, command.IsTrusted)
         );
     }
 
@@ -64,7 +63,7 @@ public class BridgeTests
 
         Assert.Equal(
             ("button", "HackShopTools", true),
-            (command.Name, command.Argument, command.TrustedInput)
+            (command.Name, command.Argument, command.IsTrusted)
         );
     }
 
@@ -99,7 +98,7 @@ public class BridgeTests
 
         Assert.Equal(
             ("button", "HackShopTools", true),
-            (command.Name, command.Argument, command.TrustedInput)
+            (command.Name, command.Argument, command.IsTrusted)
         );
     }
 

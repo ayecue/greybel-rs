@@ -15,7 +15,6 @@ struct BreakpointStatus {
     breakpoint: Breakpoint,
 }
 
-/// How often a breakpoint's statement ran and its condition was true, from the runtime's report.
 struct BreakpointReach {
     file: String,
     request_line: u32,
@@ -112,7 +111,6 @@ impl StopReport {
         }
     }
 
-    /// `requests` are the breakpoints the run set, for their conditions.
     pub fn add_reports(
         &mut self,
         reports: Vec<BreakpointReport<'static>>,

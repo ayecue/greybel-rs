@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GreyHackMessageHook.TerminalExtension;
 using TerminalPoolSystem;
 using TMPro;
@@ -12,6 +13,16 @@ namespace GreyHackMessageHook
 {
     public sealed class TerminalMirror : IDisposable
     {
+        private const float Origin = 100000f;
+
+        /// <summary>
+        /// World units between mirrors, more than the largest terminal; each mirror's camera renders all of the UI
+        /// layer, so mirrors at one position draw over each other.
+        /// </summary>
+        private const float Spacing = 20000f;
+
+        private static readonly HashSet<int> MirrorPositions = new HashSet<int>();
+
         private readonly GameObject owner;
         private readonly Camera camera;
         private readonly RenderTexture target;
@@ -23,6 +34,7 @@ namespace GreyHackMessageHook
         private readonly RawImage regionImage;
         private SceneView sceneView;
         private bool hasScrollLock;
+        private int positionIndex = -1;
 
         public TerminalMirror(int width, int height, bool defaultTheme)
         {
@@ -39,7 +51,12 @@ namespace GreyHackMessageHook
             }
 
             owner = new GameObject("TerminalMirror");
-            owner.transform.position = new Vector3(100000f, 100000f, 100000f);
+            positionIndex = TakePositionIndex();
+            owner.transform.position = new Vector3(
+                Origin + positionIndex * Spacing,
+                Origin,
+                Origin
+            );
             Canvas canvas = CreateCanvas(owner, width, height);
             camera = CreateCamera(owner, width, height, defaultTheme);
             canvas.worldCamera = camera;
@@ -125,7 +142,6 @@ namespace GreyHackMessageHook
             return Draw(frame).EncodeToPNG();
         }
 
-        /// <summary>Colors the background as the current theme does; the text takes it at each draw.</summary>
         public void ApplyTheme()
         {
             UI_Theme theme = GetTheme(defaultTheme);
@@ -178,6 +194,21 @@ namespace GreyHackMessageHook
             {
                 Object.Destroy(owner);
             }
+            if (positionIndex >= 0)
+            {
+                MirrorPositions.Remove(positionIndex);
+                positionIndex = -1;
+            }
+        }
+
+        private static int TakePositionIndex()
+        {
+            int index = 0;
+            while (!MirrorPositions.Add(index))
+            {
+                index++;
+            }
+            return index;
         }
 
         private static Canvas CreateCanvas(GameObject owner, int width, int height)
@@ -281,22 +312,17 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Shrinks the text list by the canvas region, as the hook does in the player's window.</summary>
-        /// <summary>
-        /// Shrinks the text list by the canvas region and shows the scene there, as the hook does in the player's
-        /// window.
-        /// </summary>
         private void PlaceRegion(RegionFrame frame)
         {
             var text = (RectTransform)adapter.transform;
-            float height = frame.GetRegionHeight(target.height);
+            float height = frame.GetRegionHeightPixels(target.height);
             SceneFrame scene = frame.Scene;
             regionImage.enabled = scene != null;
             if (scene != null)
             {
                 sceneView ??= new SceneView(adapter.GetComponentInChildren<TMP_Text>(true).font);
                 sceneView.Show(scene);
-                sceneView.RenderPending();
+                sceneView.RenderNextFrame();
                 regionImage.texture = sceneView.GetTexture();
                 float top = frame.Dock == DockSide.Top ? 0f : target.height - height;
                 region.anchoredPosition = new Vector2(

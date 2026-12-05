@@ -2,7 +2,6 @@ using GreyHackBrowser.Native;
 
 namespace GreyHackBrowser.Tests.Support;
 
-/// <summary>A bridge event with its text copied.</summary>
 internal sealed record BridgeEventRecord(
     BrowserEventKind Kind,
     uint View,
@@ -11,5 +10,5 @@ internal sealed record BridgeEventRecord(
     string Argument,
     string Message,
     string Text,
-    bool TrustedInput
+    bool IsTrusted
 );

@@ -90,7 +90,7 @@ struct Failure {
     kind: u32,
 }
 
-/// A key press of the player: `key` is a key code as `Snapshot.key_down` has them, `time` the milliseconds on the
+/// A key press of the player: `key` is a key code as `Snapshot.active_keys` has them, `time` the milliseconds on the
 /// terminal's clock when it was pressed.
 struct KeyPress {
     /// Grows with every press in the terminal since `Hello`, from 1.
@@ -224,20 +224,20 @@ struct TransactionResult {
     transaction: u32,
     status: TransactionStatus,
     /// The transaction's commands that arrived before it ended.
-    received: u32,
+    arrival_count: u32,
     /// The commands that failed while the transaction was applied.
     failures: list<Failure>,
 }
 
 enum TransactionStatus {
     /// Every command arrived and was executed.
-    Applied,
+    Success,
     /// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
     Incomplete,
     /// The collected commands would have used more than 16,777,216 bytes with the images and the scene.
     OverLimit,
     /// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
-    Abandoned,
+    Abandonment,
 }
 
 /// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
@@ -367,7 +367,7 @@ union Command {
     /// new scene's camera is centered at zoom 1.
     @drawing Camera { x: f64, y: f64, zoom: f64 },
     /// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
-    /// previous one keeps the visible frame, which the terminal doesn't draw again.
+    /// previous one reuses the visible frame, which the terminal doesn't draw again.
     @drawing Show,
     /// Removes the scene and its objects; the canvas region disappears and another scene may be created.
     @drawing DestroyScene,
@@ -589,7 +589,7 @@ union Response {
         /// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
         /// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
         /// `" "` is 32).
-        key_down: list<u16>,
+        active_keys: list<u16>,
         key_history: KeyHistory,
         failures: FailureHistory,
         transactions: TransactionHistory,

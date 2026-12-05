@@ -4,7 +4,6 @@ use crate::support::editor::Exit;
 use crate::support::game::run_game_test;
 use crate::support::{Harness, MAIN};
 
-/// Programs that look up a member their value's type doesn't have.
 const PROGRAMS: [&str; 6] = [
     "a = [1, 2]\na.removeVal(1)",
     "s = \"text\"\ns.removeVal(1)",

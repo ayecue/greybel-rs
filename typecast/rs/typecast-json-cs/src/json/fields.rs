@@ -37,7 +37,7 @@ impl JsonCodec<'_> {
 
     fn write_entry(code: &mut CsCode, property: &CsProperty<'_>) {
         let key = format!("{WRITER}.WriteKey(\"{}\");", Self::to_key(property));
-        let value = format!("this.{}", property.name);
+        let value = format!("value.{}", property.name);
         let codec = Self::to_codec_field(property);
 
         match property.form() {

@@ -71,7 +71,6 @@ impl TypeText {
             .join(" | ")
     }
 
-    /// One type of union alternatives, as `format_union` writes them.
     pub(crate) fn join_union(types: &[Self]) -> Self {
         let mut parts = Vec::new();
 

@@ -107,7 +107,6 @@ namespace GreyHackMessageHook
 
         public void Detach() { }
 
-        /// <summary>Draws the terminal when its output changed since the last draw.</summary>
         public void Draw()
         {
             if (!hasChange || mirror == null)

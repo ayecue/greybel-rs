@@ -1389,7 +1389,6 @@ fn should_index_as_each_dialect_does() {
     }
 }
 
-/// Both dialects use MiniScript's wording for shared errors.
 #[test]
 fn should_word_errors_as_mini_script_does() {
     let cases = [

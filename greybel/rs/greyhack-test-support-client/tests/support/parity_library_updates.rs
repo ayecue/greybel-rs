@@ -63,7 +63,7 @@ pub async fn report_for_guild(admin_restore_off: bool) -> (Vec<Outcome>, Vec<Out
     let guilds = client.query_guilds(&companies).await.unwrap();
     let admin_restore_off = guilds.guilds.iter().any(|guild| {
         guild
-            .admin_restore_disabled
+            .admin_restore_exclusions
             .iter()
             .any(|ip| *ip == companies[0])
     });

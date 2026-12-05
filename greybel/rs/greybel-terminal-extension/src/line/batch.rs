@@ -24,7 +24,6 @@ impl BatchLine {
     const SEPARATOR: char = '|';
     pub const SUFFIX: char = '\u{7}';
 
-    /// A line of `values` without compression: the header is `minor`, 0 and the count.
     #[must_use]
     pub fn encode<T: Encode<Termbase>>(minor: u16, values: &[T]) -> String {
         let mut writer = TermbaseWriter::new();
@@ -45,7 +44,6 @@ impl BatchLine {
         )
     }
 
-    /// The values of a line without compression whose minor is at most `newest`.
     pub fn decode<T: Decode<Termbase>>(line: &str, newest: u16) -> Result<Vec<T>, FrameError> {
         let body = Self::strip(line).ok_or(FrameError::Separator)?;
         let (header, mut reader) = Self::open(body, newest)?;
@@ -67,7 +65,6 @@ impl BatchLine {
         Ok(values)
     }
 
-    /// The line of `minor`, the numbers of `header` after it, and the already encoded `numbers` and `strings`.
     #[must_use]
     pub fn write(minor: u16, header: &[u64], numbers: &str, strings: &str) -> String {
         let mut line = String::with_capacity(numbers.len() + strings.len() + 16);
@@ -89,8 +86,6 @@ impl BatchLine {
         line
     }
 
-    /// The header's numbers after the minor and a reader of the numbers and strings of `body`, a line without its
-    /// prefix and suffix.
     pub fn open(body: &str, newest: u16) -> Result<(Vec<u64>, TermbaseReader<'_>), FrameError> {
         let (header, tail) = body
             .split_once(Self::SEPARATOR)
@@ -122,13 +117,11 @@ impl BatchLine {
         Ok((parts, reader))
     }
 
-    /// The line without its prefix and suffix; `None` for a line without them.
     #[must_use]
     pub fn strip(line: &str) -> Option<&str> {
         line.strip_prefix(Self::PREFIX)?.strip_suffix(Self::SUFFIX)
     }
 
-    /// The header of `body`, a line without its prefix and suffix.
     #[must_use]
     pub fn header(body: &str) -> &str {
         body.split_once(Self::SEPARATOR)

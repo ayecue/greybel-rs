@@ -5,11 +5,11 @@ namespace Typecast.Json.Tests.Support;
 
 public static class JsonText
 {
-    public static string Write(Action<JsonWriter> write)
+    public static string Write<T>(Action<JsonWriter, T> write, T value)
     {
         var writer = new JsonWriter();
 
-        write(writer);
+        write(writer, value);
 
         return writer.GetText();
     }

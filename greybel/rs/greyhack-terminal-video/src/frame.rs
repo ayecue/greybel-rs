@@ -7,16 +7,13 @@ use text_mesh_core::TerminalOutput;
 
 #[derive(Debug, Clone, Default)]
 pub struct Frame {
-    /// Time since the program started.
     pub time: Duration,
     pub rich_lines: Vec<String>,
     /// UTF-16 units printed in the batch, tags included, as Grey Hack counts them.
     pub units: usize,
     pub prints: usize,
     pub has_replace: bool,
-    /// Prints of the batch that replace the terminal's text, each a frame of a rich-text program.
     pub replace_count: usize,
-    /// Scene `Show` commands of the batch, each a frame of a scene program.
     pub show_count: usize,
     /// Interpreter time since the previous frame without awaited calls; absent when the runtime doesn't report it.
     pub work_time: Option<Duration>,
@@ -50,11 +47,8 @@ pub struct FrameLog {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum FrameSelection {
-    /// This many frames spread evenly over the log, the first and the last included.
     Count(usize),
-    /// The latest frame at each multiple of the interval.
     Interval(Duration),
-    /// The frame on screen at each time since the program started.
     Times(Vec<Duration>),
 }
 
@@ -102,8 +96,7 @@ impl FrameLog {
     /// Tag characters below Grey Hack's per-line limit at which a printed line counts as close to it.
     const TAG_MARGIN: usize = 32;
 
-    /// A note when a program drew far more frames than the terminal updated in `duration`: each update shows only its
-    /// last frame. `None` up to `FRAME_PER_UPDATE_LIMIT` frames per update.
+    /// Each terminal update displays only its latest frame.
     pub fn describe_unseen_frames(
         frame_count: usize,
         kind: &str,
@@ -145,8 +138,7 @@ impl FrameLog {
         }
     }
 
-    /// The frames numbered from `first` that images can show: with any Grey Hack image only frames that have one,
-    /// since the game draws images of some frames, else every frame.
+    /// Grey Hack may omit some program frames between its image captures.
     pub fn list_images_from(&self, first: usize) -> Vec<(usize, &Frame)> {
         let frames = self.list_from(first);
 
@@ -315,7 +307,7 @@ impl FrameLog {
 
         let _ = write!(
             text,
-            ".\nOutput per {unit}: median {} characters, max {}; Grey Hack keeps {} per batch.",
+            ".\nOutput per {unit}: median {} characters, max {}; Grey Hack retains {} per batch.",
             units[units.len() / 2],
             units[units.len() - 1],
             Self::BATCH_LIMIT
@@ -357,7 +349,7 @@ impl FrameLog {
         if self.drop_count > 0 {
             let _ = write!(
                 text,
-                "\nOnly the last {} frames are kept; {} earlier ones are left out.",
+                "\nOnly the last {} frames are available; {} earlier ones are omitted.",
                 self.frames.len(),
                 self.drop_count
             );
@@ -418,7 +410,7 @@ impl FrameSelection {
 
             match index.checked_sub(1) {
                 None if frames[0].0 > 1 => notes.push(format!(
-                    "{:.2} s is in frames no longer kept: only the last {} frames are, the oldest (#{}) at {:.2} s.",
+                    "{:.2} s is in frames outside retention: only the last {} frames are available, the oldest (#{}) at {:.2} s.",
                     time.as_secs_f64(),
                     FrameLog::FRAME_LIMIT,
                     frames[0].0,

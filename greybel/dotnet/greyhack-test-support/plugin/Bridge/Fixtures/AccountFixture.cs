@@ -81,7 +81,7 @@ internal sealed class AccountFixture(Player player) : IFixture
             throw new InvalidOperationException("The game didn't create and accept the CTF event");
         }
         CtfEventName = request.EventName;
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply WriteCtfScore(RateCtfRpc request)
@@ -112,7 +112,7 @@ internal sealed class AccountFixture(Player player) : IFixture
             }
         }
 
-        return new Reply.CtfRated(new CtfRatedReply(output));
+        return new Reply.CtfRating(new CtfRatingReply(output));
     }
 
     public Reply ConfigureMail(ConfigureMailRpc request)
@@ -161,7 +161,7 @@ internal sealed class AccountFixture(Player player) : IFixture
                 throw new InvalidOperationException("Unknown mail fixture: " + request.Fixture);
         }
 
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply DeleteCtf(DeleteCtfRpc request)
@@ -172,7 +172,7 @@ internal sealed class AccountFixture(Player player) : IFixture
             throw new InvalidOperationException("The CTF event does not exist");
         }
         Database.Singleton.DeleteEvent(gameEvent);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply CreateMail(SetupMailRpc request)
@@ -207,6 +207,6 @@ internal sealed class AccountFixture(Player player) : IFixture
                 )
             );
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 }

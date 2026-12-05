@@ -6,7 +6,6 @@ use crate::scene::image::SceneImage;
 use crate::scene::shaded_palette::ShadedPalette;
 use crate::{Area, Command, CommandError, Point, Rgba};
 
-/// The image commands: the palette, uploads and pixel operations.
 impl SceneLayer {
     pub(super) fn apply_image(&mut self, command: &Command) -> Result<(), CommandError> {
         match command {
@@ -106,12 +105,10 @@ impl SceneLayer {
         self.images.get(&id)
     }
 
-    /// The images' ids, ascending.
     pub fn image_ids(&self) -> impl Iterator<Item = u32> + '_ {
         self.images.keys().copied()
     }
 
-    /// The colors of image `id` with the current palette.
     pub fn resolve_image(&mut self, id: u32) -> Option<Arc<[Rgba]>> {
         let palette = &self.palette;
 
@@ -155,7 +152,7 @@ impl SceneLayer {
 
         let previous = self.images.get(&id).map_or(0, SceneImage::memory);
 
-        self.check_memory(SceneImage::size_memory(width, height), previous)?;
+        self.check_memory(SceneImage::compute_size_memory(width, height), previous)?;
         self.palette
             .check_pixels(pixels, width as usize * height as usize)?;
         self.images
@@ -178,14 +175,12 @@ impl SceneLayer {
         Ok(())
     }
 
-    /// The first object that draws from image `image`.
     fn find_user(&self, image: u32) -> Option<u32> {
         self.objects()
             .find(|(_, object)| object.image() == Some(image))
             .map(|(id, _)| id)
     }
 
-    /// Draws from image `source` into image `target`, which may be the same image.
     fn draw(
         &mut self,
         target: u32,
@@ -227,7 +222,6 @@ impl SceneLayer {
         images.get(&id).ok_or(CommandError::MissingImage(id))
     }
 
-    /// Fails for an empty `source` or one that reaches past image `image`.
     pub(super) fn check_source(&self, image: u32, source: Area) -> Result<(), CommandError> {
         let source_image = Self::check_image(&self.images, image)?;
 

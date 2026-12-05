@@ -204,7 +204,7 @@ namespace GreyHackMessageHook.Greybel
                 hasValue = true;
             }
             PlayerServerEx.SendData(
-                new ContextEvaluatedRpc(ContextId, false, "", hasValue, value),
+                new ContextEvaluationRpc(ContextId, false, "", hasValue, value),
                 player
             );
         }
@@ -226,7 +226,7 @@ namespace GreyHackMessageHook.Greybel
             evaluation.context.variables?.map.Remove(new ValString(Evaluation.Variable));
             evaluation.context.vm.pause = true;
             PlayerServerEx.SendData(
-                new ContextEvaluatedRpc(ContextId, true, error, false, new byte[0]),
+                new ContextEvaluationRpc(ContextId, true, error, false, new byte[0]),
                 player
             );
             return true;
@@ -574,7 +574,6 @@ namespace GreyHackMessageHook.Greybel
             awaitTicks += ticks;
         }
 
-        /// <summary>Whether the program waits in <c>user_input</c>, for the run monitor.</summary>
         public bool HasInputWait()
         {
             return hasInputWait;

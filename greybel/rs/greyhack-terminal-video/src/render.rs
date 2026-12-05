@@ -30,7 +30,6 @@ impl FrameRenderer {
             .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.region_frame))
     }
 
-    /// Whether the frame shows no character and no scene, such as before a program's first visible print.
     #[must_use]
     pub fn is_blank(&self, frame: &Frame) -> bool {
         frame.region_frame.is_empty()

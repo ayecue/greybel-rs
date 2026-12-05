@@ -376,6 +376,10 @@ greet = function(name)
 end function
 ";
 
+pub const MODULE_ENTRY: &str = "#import lib from \"lib.src\"\nlib.create\n";
+
+pub const MODULE_LIBRARY: &str = "label = \"module\"\ncreate = function\n  progress = function\n    print label\n  end function\n  progress\nend function\nmodule.exports = { \"create\": @create }\n";
+
 pub const MAIN: &str = "#include \"lib/greet.src\"
 message = greet(\"you\")
 print message

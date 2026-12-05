@@ -58,7 +58,7 @@ protocol TestSupport = "greyhack_test_support" {
             program_name: string,
             inputs: list<string>,
         }
-        /// Runs until `Reply.InputRequested` or `Reply.ExecutionResult`; other requests may change the world while it
+        /// Runs until `Reply.InputRequest` or `Reply.ExecutionResult`; other requests may change the world while it
         /// waits, and `TypeInputRpc` resumes it.
         message ExecuteUntilInputRpc {
             request: u32,
@@ -88,7 +88,7 @@ protocol TestSupport = "greyhack_test_support" {
             request: u32,
             path: string,
         }
-        /// Replies `Reply.KernelReplaced` with the original; the next `SetupPlayerRpc` restores it, even after a game
+        /// Replies `Reply.KernelReplacement` with the original; the next `SetupPlayerRpc` restores it, even after a game
         /// restart.
         message SetRouterKernelRequirementRpc {
             request: u32,
@@ -200,7 +200,7 @@ protocol TestSupport = "greyhack_test_support" {
         message DisableNetworkRpc {
             request: u32,
             public_ip: string,
-            disabled: bool,
+            is_disabled: bool,
         }
         /// Promotes to super administrator with the best intelligence, computer experience, and work performance.
         message PromoteAdminRpc {
@@ -277,7 +277,7 @@ protocol TestSupport = "greyhack_test_support" {
             version: string,
         }
         /// The file is `<exploit>.src` as source text, or `<exploit>` as a program when `compile` is set; replies
-        /// `Reply.ExploitBought`.
+        /// `Reply.ExploitPurchase`.
         message BuyExploitRpc {
             request: u32,
             library: string,
@@ -286,13 +286,13 @@ protocol TestSupport = "greyhack_test_support" {
             folder: string,
             compile: bool,
         }
-        /// Replies `Reply.Applied` once the desktop has loaded, or with `safe_mode` once the safe-mode terminal has
+        /// Replies `Reply.Application` once the desktop has loaded, or with `safe_mode` once the safe-mode terminal has
         /// started.
         message RebootPlayerRpc {
             request: u32,
             safe_mode: bool,
         }
-        /// Reports the newest `library` file as the network's update; replies `Reply.LibraryReported`.
+        /// Reports the newest `library` file as the network's update; replies `Reply.LibraryReport`.
         message ReportLibraryUpdateRpc {
             request: u32,
             public_ip: string,
@@ -375,7 +375,7 @@ protocol TestSupport = "greyhack_test_support" {
             safe_terminal: bool,
         }
         /// Sets `strikes - 1` first, then runs the strike for `company_ip`; the third strike ends the game. Replies
-        /// `Reply.GameEnded`.
+        /// `Reply.GameEnd`.
         message EndGameRpc {
             request: u32,
             strikes: u32,
@@ -386,7 +386,7 @@ protocol TestSupport = "greyhack_test_support" {
             request: u32,
             kind: string,
         }
-        /// Every visible weakness of the newest version counts as used up; replies `Reply.LibraryReleased`.
+        /// Every visible weakness of the newest version counts as used up; replies `Reply.LibraryRelease`.
         message ReleaseLibraryVersionRpc {
             request: u32,
             library: string,
@@ -397,7 +397,7 @@ protocol TestSupport = "greyhack_test_support" {
             quality: i64,
             difficulty: i64,
         }
-        /// Creates a rental layout marked CTF before the player joins; replies `Reply.NetworkCreated`.
+        /// Creates a rental layout marked CTF before the player joins; replies `Reply.NetworkCreation`.
         message SpawnCtfNetworkRpc {
             request: u32,
         }
@@ -446,18 +446,18 @@ protocol TestSupport = "greyhack_test_support" {
             pid: i32,
             title: string,
         }
-        /// Presses and releases a key in the window while its program reads `poll_input`; replies `Reply.Applied`.
+        /// Presses and releases a key in the window while its program reads `poll_input`; replies `Reply.Application`.
         message PressPlayerTerminalKeyRpc {
             request: u32,
             pid: i32,
             key: string,
         }
-        /// Toggles the player window's canvas region; replies `Reply.Applied`.
+        /// Toggles the player window's canvas region; replies `Reply.Application`.
         message TogglePlayerTerminalCanvasRpc {
             request: u32,
             pid: i32,
         }
-        /// Closes the window as its close button does; replies `Reply.Applied`.
+        /// Closes the window as its close button does; replies `Reply.Application`.
         message ClosePlayerTerminalRpc {
             request: u32,
             pid: i32,
@@ -490,7 +490,7 @@ protocol TestSupport = "greyhack_test_support" {
             area: string,
         }
         /// Applies the game's built-in color scheme `name` (a theme of the Appearance settings, such as `Workbench`) to
-        /// the desktop and every window as the settings' Apply does, without saving it; replies `Reply.Applied`.
+        /// the desktop and every window as the settings' Apply does, without saving it; replies `Reply.Application`.
         message ApplyThemeRpc {
             request: u32,
             name: string,
@@ -511,11 +511,11 @@ union Reply {
     NetworkConnection(NetworkConnectionReply),
     PlayerReady(PlayerReadyReply),
     DebugReady(DebugReadyReply),
-    FileWritten(FileWrittenReply),
-    NetworkCreated(NetworkCreatedReply),
+    FileWrite(FileWriteReply),
+    NetworkCreation(NetworkCreationReply),
     ExecutionResult(ExecutionResultReply),
     /// The `ExecuteUntilInputRpc` script is waiting for input.
-    InputRequested,
+    InputRequest,
     PairExecutionResult(PairExecutionResultReply),
     PlayerState(PlayerStateReply),
     FileState(FileStateReply),
@@ -523,23 +523,23 @@ union Reply {
     NetworkState(NetworkStateReply),
     BlockchainReady(BlockchainReadyReply),
     /// Fixture without result data completed its setup.
-    Applied,
+    Application,
     TrafficReady(TrafficReadyReply),
-    KernelReplaced(KernelReplacedReply),
+    KernelReplacement(KernelReplacementReply),
     Exploits(ExploitsReply),
-    ExploitBought(ExploitBoughtReply),
-    LibraryReported(LibraryReportedReply),
-    LibraryReleased(LibraryReleasedReply),
+    ExploitPurchase(ExploitPurchaseReply),
+    LibraryReport(LibraryReportReply),
+    LibraryRelease(LibraryReleaseReply),
     Mission(MissionReply),
     Guilds(GuildsReply),
     Traces(TracesReply),
     WordLists(WordListsReply),
-    GameEnded(GameEndedReply),
-    CtfRated(CtfRatedReply),
+    GameEnd(GameEndReply),
+    CtfRating(CtfRatingReply),
     FixtureNetwork(FixtureNetworkReply),
     FixtureLibrary(FixtureLibraryReply),
     ZeroDayRumor(ZeroDayRumorReply),
-    ZeroDayUnlocked(bool),
+    ZeroDayUnlock(bool),
     ZeroDayState(ZeroDayStateReply),
     PlayerTerminal(PlayerTerminalReply),
     WindowImage(WindowImageReply),
@@ -588,7 +588,7 @@ struct ImageArea {
 }
 
 struct NetworkConnectionReply {
-    connected: bool,
+    is_connected: bool,
     public_ip: string,
     local_ip: string,
     error: string,
@@ -605,18 +605,18 @@ struct DebugReadyReply {
     password: string,
 }
 
-struct FileWrittenReply {
+struct FileWriteReply {
     path: string,
 }
 
-struct NetworkCreatedReply {
+struct NetworkCreationReply {
     public_ip: string,
     local_ip: string,
 }
 
 struct ExecutionResultReply {
     output: string,
-    failed: bool,
+    is_failed: bool,
     /// PNG screen or terminal-content data returned by a capture RPC; absent for script-only execution.
     png?: bytes,
     /// Render, readback and PNG encode cost for each mirror capture.
@@ -626,9 +626,9 @@ struct ExecutionResultReply {
 /// In input order.
 struct PairExecutionResultReply {
     first_output: string,
-    first_failed: bool,
+    is_first_failed: bool,
     second_output: string,
-    second_failed: bool,
+    is_second_failed: bool,
 }
 
 struct PlayerStateReply {
@@ -645,7 +645,7 @@ struct TrafficReadyReply {
 }
 
 /// The original kernel; `WriteRouterKernelRpc` restores it.
-struct KernelReplacedReply {
+struct KernelReplacementReply {
     original: string,
 }
 
@@ -656,9 +656,9 @@ struct ExploitsReply {
 struct ExploitSnapshot {
     name: string,
     /// Made from a hidden memory zone of a replaced version.
-    hidden: bool,
+    is_hidden: bool,
     /// Patched in the next version; the description is rewritten to target the version only (` = v`).
-    patched: bool,
+    is_patched: bool,
     zone_address: string,
     unsec_value: string,
     /// Lowercase SliceExp name of the part the script is made from.
@@ -669,18 +669,18 @@ struct ExploitSnapshot {
 }
 
 /// `error` is the text the game closed the shop window with, empty when the file was made.
-struct ExploitBoughtReply {
+struct ExploitPurchaseReply {
     error: string,
     coupons: u32,
 }
 
 /// The reported library's game JSON content; empty when the administrator skipped the update because the company's
 /// guild turned Admin Restore off.
-struct LibraryReportedReply {
+struct LibraryReportReply {
     content: string,
 }
 
-struct LibraryReleasedReply {
+struct LibraryReleaseReply {
     before: string,
     after: string,
     /// Every release gives metaxploit a version too.
@@ -695,11 +695,11 @@ struct TracesReply {
     strikes: u32,
 }
 
-struct GameEndedReply {
+struct GameEndReply {
     /// The game deletes the computer on game over.
     computer_exists: bool,
     subscriptions: list<SubscriptionSnapshot>,
-    network_disabled: bool,
+    is_network_disabled: bool,
     network_home: bool,
     rentals: list<RentalStateSnapshot>,
 }
@@ -730,7 +730,7 @@ struct GuildSnapshot {
     player_member: bool,
     player_owner: bool,
     admin_restore_perks: u32,
-    admin_restore_disabled: list<string>,
+    admin_restore_exclusions: list<string>,
 }
 
 /// Shareholders in the order they first bought.
@@ -781,7 +781,7 @@ struct DebugSnapshot {
     code: string,
     correct_code: string,
     error_lines: list<i64>,
-    patched: bool,
+    is_patched: bool,
     /// The zero-day vulnerability's memory address, drawn from `seed`.
     memory_zone: string,
 }
@@ -794,7 +794,7 @@ struct CtfSnapshot {
     public_address: string,
     creator_name: string,
     mail_content: string,
-    completed: bool,
+    is_completed: bool,
 }
 
 struct AdminSnapshot {
@@ -802,7 +802,7 @@ struct AdminSnapshot {
     pc_experience: u8,
     /// `NpcInfo.WorkStatus` number.
     work_performance: u8,
-    dead_or_fired: bool,
+    is_dead_or_fired: bool,
     /// Whether `Router.admin` exists; ValidateUserPass checks this Persona, not `adminInfo` alone.
     persona_exists: bool,
     /// The NPC's account name (its surname).
@@ -825,21 +825,21 @@ struct NpcSnapshot {
     schedule_work2_start: u64,
     /// Seconds from midnight.
     walk_to_appliance: u64,
-    commuting: bool,
+    is_commuting: bool,
     dead: bool,
     /// Logged in at work, or forced to log in.
-    logged: bool,
+    is_logged: bool,
     /// Seconds; none when not forced to log in.
-    forced_login_seconds: u64?,
+    force_login_seconds: u64?,
     alarm_hour: u8,
     alarm_minute: u8,
-    alarm_modified: bool,
-    alarm_deleted: bool,
+    is_alarm_modified: bool,
+    is_alarm_deleted: bool,
     /// Seconds from midnight when the NPC stops being late.
     wake_up_time: u64?,
     day_alarm: u32,
     late_strikes: u8,
-    fired: bool,
+    is_fired: bool,
     /// `NpcInfo.WorkStatus` number.
     work_performance: u8,
     /// `NpcInfo.CompanyAlign` number: 0 for none, 1 good, 2 bad.
@@ -852,8 +852,8 @@ struct NpcSnapshot {
 
 struct TrafficSnapshot {
     credentials_user: string,
-    override_enabled: bool,
-    override_used: bool,
+    is_override_enabled: bool,
+    is_override_used: bool,
     /// Frozen game date when the accident ran.
     accident_at: string?,
     accident_driver: string?,
@@ -893,7 +893,7 @@ struct NetworkSnapshot {
     /// Creation order, buys before sells for each coin.
     offers: list<OfferSnapshot>,
     /// Disabled for non-payment.
-    disabled: bool,
+    is_disabled: bool,
     home: bool,
     /// The hired rental administrator is alive and not fired.
     rental_admin: bool,
@@ -936,7 +936,7 @@ struct MailAccountSnapshot {
     password: string,
     /// Newest first.
     emails: list<MailSnapshot>,
-    generated: bool,
+    is_generated: bool,
     /// Empty for an NPC account.
     player_pc_id: string,
     /// Spam filter mode: 0 blocks all players, 1 blocks NPC senders, 2 allows them.
@@ -963,9 +963,9 @@ struct CoinSnapshot {
     creator_user: string,
     creator_password: string,
     address: string,
-    mining_cycle: f64,
+    mine_cycle: f64,
     reward: f64,
-    mined_coins: f64,
+    coin_yield: f64,
     max_supply: f64,
     price: f64,
     prices: list<CoinPriceSnapshot>,
@@ -1008,7 +1008,7 @@ struct LanNodeSnapshot {
     local_ip: string,
     /// Empty for a device.
     gateway: string,
-    hidden: bool,
+    is_hidden: bool,
     node: LanNodeKind,
 }
 
@@ -1053,7 +1053,7 @@ struct TablePortSnapshot {
     port: u16,
     service: string,
     version: string,
-    closed: bool,
+    is_closed: bool,
     visible: bool,
 }
 
@@ -1074,7 +1074,7 @@ struct ComputerSnapshot {
     /// Active card kind (`ConfigOS.ActiveNetCard`): `NONE`, `ETHERNET` or `WIFI`.
     active_net_card: string,
     /// Most recent last.
-    saved_networks: list<SavedNetworkSnapshot>,
+    network_saves: list<NetworkSaveSnapshot>,
     /// `ServerMap.TipoRed` name of the network it was made for; stays when it joins another network.
     network_kind: string,
     /// Present for a fridge or microwave.
@@ -1082,7 +1082,7 @@ struct ComputerSnapshot {
     disk_mb: f32,
     /// Empty on other computers.
     rental_home_ip: string,
-    rebooting: bool,
+    is_rebooting: bool,
     ram_mb: u32,
     /// 0 without a GPU.
     gpu_health: f32,
@@ -1092,17 +1092,17 @@ struct ComputerSnapshot {
 
 struct SmartApplianceSnapshot {
     model: string,
-    required_power: i32,
-    required_temperature: i32,
+    power_requirement: i32,
+    temperature_requirement: i32,
     power: i32,
     temperature: i32,
     alarm: bool,
-    override_enabled: bool,
+    is_override_enabled: bool,
     /// In `current_date` format while broken.
-    broken_until: string?,
+    repair_date: string?,
 }
 
-struct SavedNetworkSnapshot {
+struct NetworkSaveSnapshot {
     bssid: string,
     essid: string,
     password: string,
@@ -1113,7 +1113,7 @@ struct NetCardSnapshot {
     name: string,
     wifi: bool,
     monitor_support: bool,
-    monitor_enabled: bool,
+    is_monitor_enabled: bool,
 }
 
 struct ProcessSnapshot {
@@ -1137,7 +1137,7 @@ struct PortSnapshot {
     /// `ServicioID` name.
     service: string,
     version: string,
-    closed: bool,
+    is_closed: bool,
     visible: bool,
 }
 
@@ -1156,7 +1156,7 @@ struct FileSnapshot {
     symlink: string,
     /// Seconds since 1970-01-01; for the active system log, that of its last entry.
     timestamp: u64,
-    protected: bool,
+    is_protected: bool,
     /// Empty for an unencrypted file.
     encrypt_password: string,
 }
@@ -1167,7 +1167,7 @@ struct ZeroDayNpcCredentialSnapshot {
     player_id: string?,
 }
 
-struct ZeroDayRequestedCredentialSnapshot {
+struct ZeroDayCredentialRequestSnapshot {
     player_id: string,
     user: string,
     password: string,
@@ -1179,7 +1179,7 @@ struct ZeroDayOfferSnapshot {
     price: i64,
     user: string,
     password: string,
-    purchased: bool,
+    is_purchased: bool,
 }
 
 /// A network on which debug credentials were first used.
@@ -1191,11 +1191,11 @@ struct ZeroDayNetworkBindingSnapshot {
 
 struct ZeroDayPlayerSnapshot {
     player_id: string,
-    requested_at: u64?,
+    request_time: u64?,
     login_attempts: u32,
     solo_attempts: u32,
-    solo_mail_received: bool,
-    failed_unit_testing: bool,
+    is_solo_mail_received: bool,
+    is_unit_test_failed: bool,
     network_bindings: list<ZeroDayNetworkBindingSnapshot>,
 }
 
@@ -1208,7 +1208,7 @@ struct ZeroDayChatSnapshot {
 
 struct ZeroDayStateReply {
     npc_passwords: list<ZeroDayNpcCredentialSnapshot>,
-    requested_credentials: list<ZeroDayRequestedCredentialSnapshot>,
+    credential_requests: list<ZeroDayCredentialRequestSnapshot>,
     offers: list<ZeroDayOfferSnapshot>,
     players: list<ZeroDayPlayerSnapshot>,
     ip_address: string,
@@ -1221,7 +1221,7 @@ struct ZeroDayRumorReply {
     best_offer: string,
     first_purchase: string,
     second_purchase: string,
-    expired: bool,
+    is_expired: bool,
 }
 
 struct MissionReply {
@@ -1255,7 +1255,7 @@ struct WordListSnapshot {
     text: string,
 }
 
-struct CtfRatedReply {
+struct CtfRatingReply {
     output: string,
 }
 

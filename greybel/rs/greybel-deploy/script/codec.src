@@ -1,68 +1,67 @@
 // Generated from schemas/deploy by greybel-deploy's tests (`cargo reman generate`); edit the schema instead.
-// The deploy script's commands and responses in the termbase codec.
 #import termbase from "greybel:termbase"
 
 const { units as _units } = termbase
 export MINOR = 0
 
-// The numbers and the strings of an encoded value.
-type Encoded = [string, string]
+// The numbers and the strings of a termbase value.
+type TermbaseValue = [string, string]
 
 // The outcome of a command, in the order of the batch.
 enum Response
-	Checked = 0
-	Written = 1
-	Compiled = 2
-	Cleaned = 3
-	Finished = 4
-	Failed = 5
-	Skipped = 6
-	Planned = 7
+	Check = 0
+	Write = 1
+	Compile = 2
+	Cleanup = 3
+	Finish = 4
+	Failure = 5
+	Skip = 6
+	Plan = 7
 end enum
 // @ignore self-assignment
 export Response = Response
-export RESPONSE_NAMES = {0: "checked", 1: "written", 2: "compiled", 3: "cleaned", 4: "finished", 5: "failed", 6: "skipped", 7: "planned"}
+export RESPONSE_NAMES = {0: "check", 1: "write", 2: "compile", 3: "cleanup", 4: "finish", 5: "failure", 6: "skip", 7: "plan"}
 
 // The indexes in `files` of the assets that are missing or differ from their MD5, and the paths, relative to the
 // folder, of the deleted files.
-export encode_response_checked = function(changed: list<number>, deleted: list<string>): Encoded
-	_values = [0, changed.len]
-	if changed.len > 0 then _values.push(changed.join(","))
-	_values = _values + [deleted.len]
-	for _entry in deleted
+export encode_response_check = function(changes: list<number>, deletions: list<string>): TermbaseValue
+	_values = [0, changes.len]
+	if changes.len > 0 then _values.push(changes.join(","))
+	_values = _values + [deletions.len]
+	for _entry in deletions
 		_values.push(_entry.len)
 	end for
-	return [_values.join(","), deleted.join("")]
+	return [_values.join(","), deletions.join("")]
 end function
 
-export encode_response_written = function(): Encoded
+export encode_response_write = function(): TermbaseValue
 	return [[1].join(","), ""]
 end function
 
 // `path` is the compiled program.
-export encode_response_compiled = function(path: string): Encoded
+export encode_compile = function(path: string): TermbaseValue
 	return [[2, path.len].join(","), path]
 end function
 
-export encode_cleaned = function(): Encoded
+export encode_cleanup = function(): TermbaseValue
 	return [[3].join(","), ""]
 end function
 
-export encode_response_finished = function(): Encoded
+export encode_finish = function(): TermbaseValue
 	return [[4].join(","), ""]
 end function
 
 // The command failed with `message`; the commands after it in the batch didn't run.
-export encode_response_failed = function(message: string): Encoded
+export encode_response_failure = function(message: string): TermbaseValue
 	return [[5, message.len].join(","), message]
 end function
 
 // A command after a failed one in the same batch.
-export encode_skipped = function(): Encoded
+export encode_skip = function(): TermbaseValue
 	return [[6].join(","), ""]
 end function
 
-export encode_response_planned = function(): Encoded
+export encode_response_plan = function(): TermbaseValue
 	return [[7].join(","), ""]
 end function
 
@@ -70,56 +69,56 @@ end function
 // followed by a sentence for the player watching its terminal. Greybel's message hook relays the line and removes it
 // from the terminal's output.
 enum Progress
-	Checked = 0
-	Deleted = 1
-	Written = 2
-	Compiling = 3
-	Compiled = 4
-	Failed = 5
-	Finished = 6
-	Planned = 7
+	Check = 0
+	Deletion = 1
+	Write = 2
+	CompilationStart = 3
+	CompilationEnd = 4
+	Failure = 5
+	Completion = 6
+	Plan = 7
 end enum
 // @ignore self-assignment
 export Progress = Progress
-export PROGRESS_NAMES = {0: "checked", 1: "deleted", 2: "written", 3: "compiling", 4: "compiled", 5: "failed", 6: "finished", 7: "planned"}
+export PROGRESS_NAMES = {0: "check", 1: "deletion", 2: "write", 3: "compilation_start", 4: "compilation_end", 5: "failure", 6: "completion", 7: "plan"}
 
-// A `Check` found `changed` assets missing or different and `unchanged` as recorded.
-export encode_progress_checked = function(unchanged: number, changed: number): Encoded
-	return [[0, unchanged, changed].join(","), ""]
+// A `Check` found `change_count` assets missing or different and `match_count` as recorded.
+export encode_progress_check = function(match_count: number, change_count: number): TermbaseValue
+	return [[0, match_count, change_count].join(","), ""]
 end function
 
 // A `Check` deleted the asset at `path`, relative to the asset folder.
-export encode_deleted = function(path: string): Encoded
+export encode_deletion = function(path: string): TermbaseValue
 	return [[1, path.len].join(","), path]
 end function
 
-// `characters` UTF-16 units were written to the absolute `path`.
-export encode_progress_written = function(path: string, characters: number): Encoded
-	return [[2, path.len, characters].join(","), path]
+// `character_count` UTF-16 units were written to the absolute `path`.
+export encode_progress_write = function(path: string, character_count: number): TermbaseValue
+	return [[2, path.len, character_count].join(","), path]
 end function
 
-export encode_compiling = function(entry: string): Encoded
+export encode_compilation_start = function(entry: string): TermbaseValue
 	return [[3, entry.len].join(","), entry]
 end function
 
 // `binary` is the absolute path of the compiled program.
-export encode_progress_compiled = function(binary: string): Encoded
+export encode_compilation_end = function(binary: string): TermbaseValue
 	return [[4, binary.len].join(","), binary]
 end function
 
 // The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
-export encode_progress_failed = function(command: string, reason: string): Encoded
+export encode_progress_failure = function(command: string, reason: string): TermbaseValue
 	return [[5, command.len, reason.len].join(","), command + reason]
 end function
 
 // The session's counts, at its end.
-export encode_progress_finished = function(written: number, unchanged: number, deleted: number, compiled: number): Encoded
-	return [[6, written, unchanged, deleted, compiled].join(","), ""]
+export encode_completion = function(write_count: number, match_count: number, delete_count: number, compile_count: number): TermbaseValue
+	return [[6, write_count, match_count, delete_count, compile_count].join(","), ""]
 end function
 
-// The session writes `writes` files, assets included; printed before the first `Written`.
-export encode_progress_planned = function(writes: number): Encoded
-	return [[7, writes].join(","), ""]
+// The session writes `write_count` files, assets included; printed before the first `Write`.
+export encode_progress_plan = function(write_count: number): TermbaseValue
+	return [[7, write_count].join(","), ""]
 end function
 
 // An asset of a `Check`: its path relative to the checked folder and the MD5 of its content as Grey Hack's `md5`
@@ -130,7 +129,7 @@ type AssetHash
 end type
 
 // Reads the record `<folder>/.greybel-assets`, deletes the files it lists that `files` doesn't, and compares the
-// MD5 of each of `files` with the file in the game. The response is `Checked`.
+// MD5 of each of `files` with the file in the game. The response is `Check`.
 type CheckCommand
 	kind: "check"
 	folder: string
@@ -171,7 +170,7 @@ end function
 
 // Writes `content` to the file at `path`, creating the missing folders. A temporary file's `path` is relative to
 // the session's temporary folder, which `Cleanup` deletes; any other `path` is absolute. The response is
-// `Written`.
+// `Write`.
 type WriteCommand
 	kind: "write"
 	path: string
@@ -200,7 +199,7 @@ decode_write = function(_values: list<string>, _texts: string, _cursor: list<num
 end function
 
 // Compiles the source at the absolute path `entry` with `shell.build` into the folder `destination`. The response
-// is `Compiled`.
+// is `Compile`.
 type CompileCommand
 	kind: "compile"
 	entry: string
@@ -228,7 +227,7 @@ decode_compile = function(_values: list<string>, _texts: string, _cursor: list<n
 	return _value
 end function
 
-// Deletes the session's temporary folder. The response is `Cleaned`.
+// Deletes the session's temporary folder. The response is `Cleanup`.
 type CleanupCommand
 	kind: "cleanup"
 end type
@@ -243,7 +242,7 @@ decode_cleanup = function(_values: list<string>, _texts: string, _cursor: list<n
 end function
 
 // Writes the record of the last `Check` to `<folder>/.greybel-assets`, one `<md5> <path>` line per asset, when
-// `folder` isn't empty, and prints the session's summary. The response is `Finished`; after that prompt the
+// `folder` isn't empty, and prints the session's summary. The response is `Finish`; after that prompt the
 // script ends, whatever its input.
 type FinishCommand
 	kind: "finish"
@@ -265,12 +264,12 @@ decode_finish = function(_values: list<string>, _texts: string, _cursor: list<nu
 	return _value
 end function
 
-// Prints `Planned` with `writes`, the count of `Write` commands of the session, assets included. Greybel sends it
+// Prints `Plan` with `write_count`, the count of `Write` commands of the session, assets included. Greybel sends it
 // once the count is known: first in the batch after `Check`, or first in the session without assets. The response
-// is `Planned`.
+// is `Plan`.
 type PlanCommand
 	kind: "plan"
-	writes: number
+	write_count: number
 end type
 
 decode_plan = function(_values: list<string>, _texts: string, _cursor: list<number>): PlanCommand|null
@@ -278,7 +277,7 @@ decode_plan = function(_values: list<string>, _texts: string, _cursor: list<numb
 	_i = _cursor[0]
 	_position = _cursor[1]
 	if _i + 1 > _values.len then return null
-	_value.writes = val(_values[_i])
+	_value.write_count = val(_values[_i])
 	_i = _i + 1
 	_cursor[0] = _i
 	_cursor[1] = _position

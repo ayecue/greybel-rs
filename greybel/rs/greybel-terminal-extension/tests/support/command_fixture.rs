@@ -25,7 +25,6 @@ impl CommandFixture {
         Json::from_bytes(value.to_string().as_bytes()).expect("a value of the schema")
     }
 
-    /// Sets every number of `value`, at any depth, to `number`, so each `f64` field writes a fraction.
     pub fn replace_numbers(value: &mut Value, number: u64) {
         match value {
             Value::Number(_) => *value = Value::from(number),
@@ -83,7 +82,6 @@ impl CommandFixture {
         self.value["valid_lines"].as_array().expect("valid lines")
     }
 
-    /// The line of `body`, with `packed` bytes appended to its strings 15 bits per unit.
     pub fn create_line(case: &Value) -> String {
         let mut writer = TermbaseWriter::new();
 

@@ -156,7 +156,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
     ) -> Result<(Option<AssetBundle>, AssetCollection), LaunchFailure> {
         let mut collection = launch.collect_assets(&self.state.provider(launch)).await?;
 
-        for text in collection.describe_changed_modules() {
+        for text in collection.describe_module_differences() {
             self.state.host.report_log(&LogMessage {
                 text: text.into(),
                 location: None,

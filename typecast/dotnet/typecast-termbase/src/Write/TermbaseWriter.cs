@@ -6,10 +6,6 @@ using System.Text;
 
 namespace Typecast.Termbase.Write;
 
-/// <summary>
-/// Writes values as two texts: their numbers, decimal and separated by commas, and the characters of their strings
-/// and unit lists, concatenated.
-/// </summary>
 public sealed class TermbaseWriter
 {
     public const ushort NewestMinor = ushort.MaxValue;
@@ -57,7 +53,6 @@ public sealed class TermbaseWriter
         values.Append(value.ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>A finite number as the shortest decimal that reads back as the same double, without an exponent.</summary>
     public void WriteF64(double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))
@@ -77,7 +72,6 @@ public sealed class TermbaseWriter
         WriteI64(length);
     }
 
-    /// <summary>The string's length in UTF-16 units as a number, its text in the strings.</summary>
     public void WriteString(string value)
     {
         Utf8.GetByteCount(value);
@@ -91,7 +85,6 @@ public sealed class TermbaseWriter
 
     public void WriteUnits(IReadOnlyList<uint> values) => WriteUnits(values, value => value);
 
-    /// <summary>Each value as a varuint of termbase units in the strings, with the count of units as a number.</summary>
     private void WriteUnits<T>(IReadOnlyList<T> values, Func<T, ulong> convert)
     {
         var start = buffer.Length;

@@ -13,17 +13,17 @@ public class DeclarationTests
     {
         Assert.Equal(
             SettingsFixture.SettingsText,
-            JsonText.Write(SettingsFixture.CreateSettings().WriteJson)
+            JsonText.Write(SettingsCodec.Write, SettingsFixture.CreateSettings())
         );
     }
 
     [Fact]
     public void ShouldReadAFieldByItsPreviousNameAndWriteItByItsName()
     {
-        var account = Account.ReadJson(JsonReader.Parse("{\"userName\":\"root\"}"));
+        var account = AccountCodec.Read(JsonReader.Parse("{\"userName\":\"root\"}"));
 
         Assert.Equal("root", account.Login);
-        Assert.Equal("{\"login\":\"root\"}", JsonText.Write(account.WriteJson));
+        Assert.Equal("{\"login\":\"root\"}", JsonText.Write(AccountCodec.Write, account));
     }
 
     [Fact]
@@ -31,10 +31,10 @@ public class DeclarationTests
     {
         var tool = new Tool("./tool.json");
 
-        Assert.StartsWith("{\"$schema\":\"./tool.json\",", JsonText.Write(tool.WriteJson));
+        Assert.StartsWith("{\"$schema\":\"./tool.json\",", JsonText.Write(ToolCodec.Write, tool));
         Assert.Equal(
             "./tool.json",
-            Tool.ReadJson(JsonReader.Parse("{\"$schema\":\"./tool.json\"}")).Schema
+            ToolCodec.Read(JsonReader.Parse("{\"$schema\":\"./tool.json\"}")).Schema
         );
     }
 
@@ -43,19 +43,19 @@ public class DeclarationTests
     {
         var tool = new Tool(dialect: Dialect.MiniScript);
 
-        Assert.EndsWith("\"dialect\":\"miniscript\"}", JsonText.Write(tool.WriteJson));
+        Assert.EndsWith("\"dialect\":\"miniscript\"}", JsonText.Write(ToolCodec.Write, tool));
         Assert.Equal(
             Dialect.MiniScript,
-            Tool.ReadJson(JsonReader.Parse("{\"dialect\":\"miniscript\"}")).Dialect
+            ToolCodec.Read(JsonReader.Parse("{\"dialect\":\"miniscript\"}")).Dialect
         );
     }
 
     [Fact]
     public void ShouldReadAStructBackAsItWasWritten()
     {
-        var read = Settings.ReadJson(JsonReader.Parse(SettingsFixture.SettingsText));
+        var read = SettingsCodec.Read(JsonReader.Parse(SettingsFixture.SettingsText));
 
-        Assert.Equal(SettingsFixture.SettingsText, JsonText.Write(read.WriteJson));
+        Assert.Equal(SettingsFixture.SettingsText, JsonText.Write(SettingsCodec.Write, read));
         Assert.Equal((Level?)Level.Warning, read.Level);
         Assert.Equal(["dir"], read.Aliases!["ls"]);
     }
@@ -65,22 +65,25 @@ public class DeclarationTests
     {
         Assert.Equal(
             "{\"textPerLine\":256,\"tagsPerLine\":null}",
-            JsonText.Write(new LineLimits().WriteJson)
+            JsonText.Write(LineLimitsCodec.Write, new LineLimits())
         );
     }
 
     [Fact]
     public void ShouldReadTheDefaultsOfAbsentFields()
     {
-        var read = Settings.ReadJson(JsonReader.Parse("{}"));
+        var read = SettingsCodec.Read(JsonReader.Parse("{}"));
 
-        Assert.Equal(JsonText.Write(new Settings().WriteJson), JsonText.Write(read.WriteJson));
+        Assert.Equal(
+            JsonText.Write(SettingsCodec.Write, new Settings()),
+            JsonText.Write(SettingsCodec.Write, read)
+        );
     }
 
     [Fact]
     public void ShouldReadFieldsInAnyOrderAndSkipUnknownOnes()
     {
-        var read = LineLimits.ReadJson(
+        var read = LineLimitsCodec.Read(
             JsonReader.Parse(
                 "{ \"unknown\": [1, {\"a\": null}], \"tagsPerLine\": 4, \"textPerLine\": 9 }"
             )
@@ -93,7 +96,7 @@ public class DeclarationTests
     public void ShouldWriteTheFieldsOfExtendedStructsIntoOneObject()
     {
         var program = new ScheduledProgram("backup", ["-q"], "guest", 30);
-        var text = JsonText.Write(program.WriteJson);
+        var text = JsonText.Write(ScheduledProgramCodec.Write, program);
 
         Assert.Equal(
             "{\"name\":\"backup\",\"params\":[\"-q\"],\"user\":\"guest\",\"delay\":30}",
@@ -101,7 +104,10 @@ public class DeclarationTests
         );
         Assert.Equal(
             text,
-            JsonText.Write(ScheduledProgram.ReadJson(JsonReader.Parse(text)).WriteJson)
+            JsonText.Write(
+                ScheduledProgramCodec.Write,
+                ScheduledProgramCodec.Read(JsonReader.Parse(text))
+            )
         );
     }
 
@@ -110,14 +116,17 @@ public class DeclarationTests
     [InlineData("{\"reset-all\":{}}")]
     public void ShouldReadAKebabCaseUnionBackAsItWasWritten(string text)
     {
-        Assert.Equal(text, JsonText.Write(Change.ReadJson(JsonReader.Parse(text)).WriteJson));
+        Assert.Equal(
+            text,
+            JsonText.Write(ChangeCodec.Write, ChangeCodec.Read(JsonReader.Parse(text)))
+        );
     }
 
     [Fact]
     public void ShouldRejectUnknownFieldsOfStructsAndVariantsWhenTheReaderRejectsThem()
     {
         var program = Assert.Throws<JsonDecodeException>(() =>
-            ScheduledProgram.ReadJson(
+            ScheduledProgramCodec.Read(
                 JsonReader.Parse(
                     "{\"name\":\"a\",\"delay\":1,\"usr\":\"b\"}",
                     rejectsUnknownFields: true
@@ -125,7 +134,7 @@ public class DeclarationTests
             )
         );
         var output = Assert.Throws<JsonDecodeException>(() =>
-            Output.ReadJson(
+            OutputCodec.Read(
                 JsonReader.Parse(
                     "{\"File\":{\"path\":\"/a\",\"apend\":true}}",
                     rejectsUnknownFields: true
@@ -145,7 +154,7 @@ public class DeclarationTests
             "`Nothing.x` at line 1, column 13: `x` isn't a field of `Output.Nothing`",
             Assert
                 .Throws<JsonDecodeException>(() =>
-                    Output.ReadJson(
+                    OutputCodec.Read(
                         JsonReader.Parse("{\"Nothing\":{\"x\":1}}", rejectsUnknownFields: true)
                     )
                 )
@@ -156,7 +165,7 @@ public class DeclarationTests
     [Fact]
     public void ShouldSkipUnknownFieldsByDefault()
     {
-        var read = ScheduledProgram.ReadJson(
+        var read = ScheduledProgramCodec.Read(
             JsonReader.Parse("{\"name\":\"a\",\"delay\":1,\"usr\":\"b\"}")
         );
 
@@ -166,16 +175,16 @@ public class DeclarationTests
     [Fact]
     public void ShouldReadKebabCaseRecordKeys()
     {
-        var read = Settings.ReadJson(JsonReader.Parse("{\"features\":{\"map-shorthand\":true}}"));
+        var read = SettingsCodec.Read(JsonReader.Parse("{\"features\":{\"map-shorthand\":true}}"));
 
         Assert.True(read.Features[Feature.MapShorthand]);
         Assert.True(
-            Settings.ReadJson(JsonReader.Parse("{\"features\":{\"Strict\":true}}")).Features[
+            SettingsCodec.Read(JsonReader.Parse("{\"features\":{\"Strict\":true}}")).Features[
                 Feature.StrictMode
             ]
         );
         Assert.ThrowsAny<Exception>(() =>
-            Settings.ReadJson(JsonReader.Parse("{\"features\":{\"MapShorthand\":true}}"))
+            SettingsCodec.Read(JsonReader.Parse("{\"features\":{\"MapShorthand\":true}}"))
         );
     }
 
@@ -185,13 +194,16 @@ public class DeclarationTests
     [InlineData("{\"Nothing\":{}}")]
     public void ShouldReadAUnionBackAsItWasWritten(string text)
     {
-        Assert.Equal(text, JsonText.Write(Output.ReadJson(JsonReader.Parse(text)).WriteJson));
+        Assert.Equal(
+            text,
+            JsonText.Write(OutputCodec.Write, OutputCodec.Read(JsonReader.Parse(text)))
+        );
     }
 
     [Fact]
     public void ShouldReadOverlaysWithAbsentAndNullFields()
     {
-        var profile = Profile.ReadJson(
+        var profile = ProfileCodec.Read(
             JsonReader.Parse(
                 "{\"settings\":{\"maxChars\":100,\"lineLimits\":null},\"program\":null}"
             )
@@ -208,7 +220,7 @@ public class DeclarationTests
     public void ShouldReportAMissingRequiredFieldAtItsObject()
     {
         var exception = Assert.Throws<JsonDecodeException>(() =>
-            GameProgram.ReadJson(JsonReader.Parse("{\n  \"user\": \"root\"\n}"))
+            GameProgramCodec.Read(JsonReader.Parse("{\n  \"user\": \"root\"\n}"))
         );
 
         Assert.Equal("the field `name` is missing", exception.Failure);
@@ -219,7 +231,7 @@ public class DeclarationTests
     public void ShouldReportThePathLineAndColumnOfAValueOfAnotherType()
     {
         var exception = Assert.Throws<JsonDecodeException>(() =>
-            Settings.ReadJson(
+            SettingsCodec.Read(
                 JsonReader.Parse("{\n  \"lineLimits\": {\n    \"textPerLine\": \"many\"\n  }\n}")
             )
         );
@@ -234,12 +246,12 @@ public class DeclarationTests
     public void ShouldReportWhereAValueViolatesItsRequirement()
     {
         var length = Assert.Throws<JsonValidationException>(() =>
-            Settings.ReadJson(
+            SettingsCodec.Read(
                 JsonReader.Parse("{\"aliases\":{\"ls\":[],\"\":[\"x\"]}}", validates: true)
             )
         );
         var minimum = Assert.Throws<JsonValidationException>(() =>
-            Settings.ReadJson(JsonReader.Parse("{\"maxChars\": 0}", validates: true))
+            SettingsCodec.Read(JsonReader.Parse("{\"maxChars\": 0}", validates: true))
         );
 
         Assert.Equal(
@@ -253,7 +265,7 @@ public class DeclarationTests
     [Fact]
     public void ShouldSkipRequirementsWithoutValidation()
     {
-        Assert.Equal(0u, Settings.ReadJson(JsonReader.Parse("{\"maxChars\": 0}")).MaxChars);
+        Assert.Equal(0u, SettingsCodec.Read(JsonReader.Parse("{\"maxChars\": 0}")).MaxChars);
     }
 
     [Theory]
@@ -267,7 +279,7 @@ public class DeclarationTests
         Assert.Equal(
             message,
             Assert
-                .Throws<JsonDecodeException>(() => Output.ReadJson(JsonReader.Parse(text)))
+                .Throws<JsonDecodeException>(() => OutputCodec.Read(JsonReader.Parse(text)))
                 .Message
         );
     }
@@ -276,7 +288,7 @@ public class DeclarationTests
     public void ShouldRejectAnUnknownMember()
     {
         var exception = Assert.Throws<JsonDecodeException>(() =>
-            Settings.ReadJson(JsonReader.Parse("{\"level\":\"Loud\"}"))
+            SettingsCodec.Read(JsonReader.Parse("{\"level\":\"Loud\"}"))
         );
 
         Assert.Equal(
@@ -290,24 +302,24 @@ public class DeclarationTests
     {
         Assert.Equal(
             "b",
-            Settings.ReadJson(JsonReader.Parse("{\"name\":\"a\",\"name\":\"b\"}")).Name
+            SettingsCodec.Read(JsonReader.Parse("{\"name\":\"a\",\"name\":\"b\"}")).Name
         );
         Assert.Equal(
             Signal.Kill,
-            Settings
-                .ReadJson(JsonReader.Parse("{\"levels\":{\"Info\":\"Hang\",\"Info\":\"Kill\"}}"))
+            SettingsCodec
+                .Read(JsonReader.Parse("{\"levels\":{\"Info\":\"Hang\",\"Info\":\"Kill\"}}"))
                 .Levels[Level.Info]
         );
         Assert.Equal(
             256u,
-            LineLimits.ReadJson(JsonReader.Parse("{\"other\":1,\"other\":2}")).TextPerLine
+            LineLimitsCodec.Read(JsonReader.Parse("{\"other\":1,\"other\":2}")).TextPerLine
         );
     }
 
     [Fact]
     public void ShouldReadAnIntegerWrittenWithAFractionOrAnExponentAsJsonParseDoes()
     {
-        var limits = LineLimits.ReadJson(
+        var limits = LineLimitsCodec.Read(
             JsonReader.Parse("{\"textPerLine\":1.0,\"tagsPerLine\":1e2}")
         );
 
@@ -317,7 +329,7 @@ public class DeclarationTests
             "`textPerLine` at line 1, column 16: expected an integer, not a fraction",
             Assert
                 .Throws<JsonDecodeException>(() =>
-                    LineLimits.ReadJson(JsonReader.Parse("{\"textPerLine\":1.5}"))
+                    LineLimitsCodec.Read(JsonReader.Parse("{\"textPerLine\":1.5}"))
                 )
                 .Message
         );
@@ -327,7 +339,7 @@ public class DeclarationTests
     public void ShouldReportASyntaxErrorBeforeTheValuesBeforeIt()
     {
         var exception = Assert.Throws<JsonDecodeException>(() =>
-            Settings.ReadJson(JsonReader.Parse("{\"maxChars\":\"many\",}"))
+            SettingsCodec.Read(JsonReader.Parse("{\"maxChars\":\"many\",}"))
         );
 
         Assert.Equal("line 1, column 20: expected a key", exception.Message);

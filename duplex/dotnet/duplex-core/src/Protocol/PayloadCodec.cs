@@ -18,7 +18,8 @@ public sealed class BinaryPayloadCodec : IPayloadCodec
 
     private BinaryPayloadCodec() { }
 
-    public void EncodeMessage(Message message, BinaryWriter frames) => message.Write(frames);
+    public void EncodeMessage(Message message, BinaryWriter frames) =>
+        message.GetMessageType().Write(message, frames);
 
     public Message DecodeMessage(MessageType type, BinaryReader body) => type.Read(body);
 }

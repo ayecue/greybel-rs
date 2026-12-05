@@ -14,7 +14,6 @@ pub struct GameProbeReport {
 }
 
 impl GameProbe {
-    /// Whether a single-player game answers on the port, so in-game runs can start.
     pub async fn is_reachable(&self) -> bool {
         let Ok(client) = Client::connect(ClientOptions {
             connect_attempts: 1,
@@ -76,11 +75,11 @@ impl GameProbe {
             report.default_width, report.default_height
         );
 
-        if report.maximized_width > 0 {
+        if report.maximum_width > 0 {
             let _ = write!(
                 text,
                 ", maximised on this screen {} x {}",
-                report.maximized_width, report.maximized_height
+                report.maximum_width, report.maximum_height
             );
         }
 

@@ -68,7 +68,7 @@ fn should_subtract_region_from_text_size() {
 }
 
 #[test]
-fn should_answer_hello_with_a_snapshot_and_write_snapshots_from_then_on() {
+fn should_respond_to_hello_with_a_snapshot_and_write_snapshots_from_then_on() {
     let terminal = TransactionTerminal::new();
 
     assert_eq!(ExtensionIo::read_input(&terminal.io), None);
@@ -102,7 +102,7 @@ fn should_show_a_prompt_without_a_request_and_end_the_snapshots() {
 }
 
 #[test]
-fn should_answer_a_line_without_a_request_with_an_error() {
+fn should_respond_to_a_line_without_a_request_with_an_error() {
     let io = ExtensionIo::create();
     let line = ExtensionIo::send_request(&io, &[Command::Show]).expect("a response");
 
@@ -131,7 +131,7 @@ fn should_record_keys_as_key_codes_and_skip_keys_poll_input_never_returns() {
     let terminal = TransactionTerminal::new();
 
     ExtensionIo::send_request(&terminal.io, &[HELLO]);
-    terminal.keys.key_down.borrow_mut().push(Key::F(15));
+    terminal.keys.active_keys.borrow_mut().push(Key::F(15));
 
     let first = terminal.poll_key(Key::Left);
     let second = terminal.poll_key(Key::Shift(greybel_io::Side::Left));
@@ -140,22 +140,22 @@ fn should_record_keys_as_key_codes_and_skip_keys_poll_input_never_returns() {
     assert_eq!(first.presses, ["LeftArrow"]);
     assert_eq!(second, first);
     assert_eq!(third.presses, ["LeftArrow", " "]);
-    assert_eq!(third.key_down, ["F15"]);
+    assert_eq!(third.active_keys, ["F15"]);
 }
 
 #[test]
-fn should_report_every_key_down_in_press_order() {
+fn should_report_every_active_key_in_press_order() {
     let terminal = TransactionTerminal::new();
 
     ExtensionIo::send_request(&terminal.io, &[HELLO]);
-    terminal.keys.key_down.borrow_mut().push(Key::Char('w'));
+    terminal.keys.active_keys.borrow_mut().push(Key::Char('w'));
 
     let first = terminal.poll_key(Key::Char('w'));
 
-    terminal.keys.key_down.borrow_mut().push(Key::Left);
+    terminal.keys.active_keys.borrow_mut().push(Key::Left);
 
     let second = terminal.poll_key(Key::Left);
 
-    assert_eq!(first.key_down, ["w"]);
-    assert_eq!(second.key_down, ["w", "LeftArrow"]);
+    assert_eq!(first.active_keys, ["w"]);
+    assert_eq!(second.active_keys, ["w", "LeftArrow"]);
 }

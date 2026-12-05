@@ -25,9 +25,6 @@ unsafe fn read_text<'a>(data: *const u8, length: usize) -> Option<&'a str> {
     std::str::from_utf8(unsafe { std::slice::from_raw_parts(data, length) }).ok()
 }
 
-/// Starts `greyhack-browser-renderer` from the plugin folder `folder`, which also contains Ultralight's libraries and
-/// `resources/`, and waits until it is ready.
-///
 /// # Safety
 /// `folder` points to `folder_length` bytes.
 #[unsafe(no_mangle)]
@@ -58,7 +55,7 @@ pub unsafe extern "C" fn greyhack_browser_start(
     }
 }
 
-/// Exits the renderer and its views; kills the renderer after a timeout.
+/// Kills the renderer if it does not exit within the stop timeout.
 #[unsafe(no_mangle)]
 pub extern "C" fn greyhack_browser_stop() {
     Bridge::stop();

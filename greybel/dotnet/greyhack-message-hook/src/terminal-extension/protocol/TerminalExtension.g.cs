@@ -30,13 +30,16 @@ public sealed class Area
     public uint Width { get; }
 
     public uint Height { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class AreaCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Area value)
     {
-        writer.WriteI32(this.X);
-        writer.WriteI32(this.Y);
-        writer.WriteU32(this.Width);
-        writer.WriteU32(this.Height);
+        writer.WriteI32(value.X);
+        writer.WriteI32(value.Y);
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
     }
 
     public static Area Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -48,12 +51,12 @@ public sealed class Area
         return new Area(fieldX, fieldY, fieldWidth, fieldHeight);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Area value)
     {
-        writer.WriteI32(this.X);
-        writer.WriteI32(this.Y);
-        writer.WriteU32(this.Width);
-        writer.WriteU32(this.Height);
+        writer.WriteI32(value.X);
+        writer.WriteI32(value.Y);
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
     }
 
     public static Area Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -78,21 +81,21 @@ public sealed class Area
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Area value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("width");
-        JsonWidthCodec.Write(writer, this.Width);
+        JsonWidthCodec.Write(writer, value.Width);
         writer.WriteKey("height");
-        JsonHeightCodec.Write(writer, this.Height);
+        JsonHeightCodec.Write(writer, value.Height);
         writer.EndObject();
     }
 
-    public static Area ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Area Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         int fieldX = default!;
@@ -189,13 +192,16 @@ public sealed class SceneRectangle
     public uint Width { get; }
 
     public uint Height { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SceneRectangleCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, SceneRectangle value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteU32(this.Width);
-        writer.WriteU32(this.Height);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
     }
 
     public static SceneRectangle Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -207,12 +213,12 @@ public sealed class SceneRectangle
         return new SceneRectangle(fieldX, fieldY, fieldWidth, fieldHeight);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, SceneRectangle value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteU32(this.Width);
-        writer.WriteU32(this.Height);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
     }
 
     public static SceneRectangle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -237,21 +243,21 @@ public sealed class SceneRectangle
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, SceneRectangle value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("width");
-        JsonWidthCodec.Write(writer, this.Width);
+        JsonWidthCodec.Write(writer, value.Width);
         writer.WriteKey("height");
-        JsonHeightCodec.Write(writer, this.Height);
+        JsonHeightCodec.Write(writer, value.Height);
         writer.EndObject();
     }
 
-    public static SceneRectangle ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static SceneRectangle Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         double fieldX = default!;
@@ -341,11 +347,14 @@ public sealed class Point
     public double X { get; }
 
     public double Y { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class PointCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Point value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
     }
 
     public static Point Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -355,10 +364,10 @@ public sealed class Point
         return new Point(fieldX, fieldY);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Point value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
     }
 
     public static Point Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -375,17 +384,17 @@ public sealed class Point
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Point value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.EndObject();
     }
 
-    public static Point ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Point Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         double fieldX = default!;
@@ -457,13 +466,16 @@ public sealed class ShapeArea
     public double Width { get; }
 
     public double Height { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ShapeAreaCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ShapeArea value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Width);
-        writer.WriteF64(this.Height);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Width);
+        writer.WriteF64(value.Height);
     }
 
     public static ShapeArea Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -475,12 +487,12 @@ public sealed class ShapeArea
         return new ShapeArea(fieldX, fieldY, fieldWidth, fieldHeight);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, ShapeArea value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Width);
-        writer.WriteF64(this.Height);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Width);
+        writer.WriteF64(value.Height);
     }
 
     public static ShapeArea Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -505,21 +517,21 @@ public sealed class ShapeArea
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, ShapeArea value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("width");
-        JsonWidthCodec.Write(writer, this.Width);
+        JsonWidthCodec.Write(writer, value.Width);
         writer.WriteKey("height");
-        JsonHeightCodec.Write(writer, this.Height);
+        JsonHeightCodec.Write(writer, value.Height);
         writer.EndObject();
     }
 
-    public static ShapeArea ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static ShapeArea Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         double fieldX = default!;
@@ -619,14 +631,17 @@ public sealed class Placement
     public double ScaleX { get; }
 
     public double ScaleY { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class PlacementCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Placement value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Rotation);
-        writer.WriteF64(this.ScaleX);
-        writer.WriteF64(this.ScaleY);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Rotation);
+        writer.WriteF64(value.ScaleX);
+        writer.WriteF64(value.ScaleY);
     }
 
     public static Placement Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -639,13 +654,13 @@ public sealed class Placement
         return new Placement(fieldX, fieldY, fieldRotation, fieldScaleX, fieldScaleY);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Placement value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Rotation);
-        writer.WriteF64(this.ScaleX);
-        writer.WriteF64(this.ScaleY);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Rotation);
+        writer.WriteF64(value.ScaleX);
+        writer.WriteF64(value.ScaleY);
     }
 
     public static Placement Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -674,23 +689,23 @@ public sealed class Placement
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleXCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleYCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Placement value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("rotation");
-        JsonRotationCodec.Write(writer, this.Rotation);
+        JsonRotationCodec.Write(writer, value.Rotation);
         writer.WriteKey("scaleX");
-        JsonScaleXCodec.Write(writer, this.ScaleX);
+        JsonScaleXCodec.Write(writer, value.ScaleX);
         writer.WriteKey("scaleY");
-        JsonScaleYCodec.Write(writer, this.ScaleY);
+        JsonScaleYCodec.Write(writer, value.ScaleY);
         writer.EndObject();
     }
 
-    public static Placement ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Placement Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         double fieldX = default!;
@@ -811,16 +826,19 @@ public sealed class Column
     public int Dv { get; }
 
     public byte Shade { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ColumnCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Column value)
     {
-        writer.WriteI32(this.X);
-        writer.WriteI32(this.Top);
-        writer.WriteU32(this.Height);
-        writer.WriteU32(this.SourceX);
-        writer.WriteI32(this.V);
-        writer.WriteI32(this.Dv);
-        writer.WriteU8(this.Shade);
+        writer.WriteI32(value.X);
+        writer.WriteI32(value.Top);
+        writer.WriteU32(value.Height);
+        writer.WriteU32(value.SourceX);
+        writer.WriteI32(value.V);
+        writer.WriteI32(value.Dv);
+        writer.WriteU8(value.Shade);
     }
 
     public static Column Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -835,15 +853,15 @@ public sealed class Column
         return new Column(fieldX, fieldTop, fieldHeight, fieldSourceX, fieldV, fieldDv, fieldShade);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Column value)
     {
-        writer.WriteI32(this.X);
-        writer.WriteI32(this.Top);
-        writer.WriteU32(this.Height);
-        writer.WriteU32(this.SourceX);
-        writer.WriteI32(this.V);
-        writer.WriteI32(this.Dv);
-        writer.WriteU8(this.Shade);
+        writer.WriteI32(value.X);
+        writer.WriteI32(value.Top);
+        writer.WriteU32(value.Height);
+        writer.WriteU32(value.SourceX);
+        writer.WriteI32(value.V);
+        writer.WriteI32(value.Dv);
+        writer.WriteU8(value.Shade);
     }
 
     public static Column Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -880,27 +898,27 @@ public sealed class Column
     private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonDvCodec = global::Typecast.Json.Values.JsonValue.I32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonShadeCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Column value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("top");
-        JsonTopCodec.Write(writer, this.Top);
+        JsonTopCodec.Write(writer, value.Top);
         writer.WriteKey("height");
-        JsonHeightCodec.Write(writer, this.Height);
+        JsonHeightCodec.Write(writer, value.Height);
         writer.WriteKey("sourceX");
-        JsonSourceXCodec.Write(writer, this.SourceX);
+        JsonSourceXCodec.Write(writer, value.SourceX);
         writer.WriteKey("v");
-        JsonVCodec.Write(writer, this.V);
+        JsonVCodec.Write(writer, value.V);
         writer.WriteKey("dv");
-        JsonDvCodec.Write(writer, this.Dv);
+        JsonDvCodec.Write(writer, value.Dv);
         writer.WriteKey("shade");
-        JsonShadeCodec.Write(writer, this.Shade);
+        JsonShadeCodec.Write(writer, value.Shade);
         writer.EndObject();
     }
 
-    public static Column ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Column Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         int fieldX = default!;
@@ -1045,17 +1063,20 @@ public sealed class Span
     public int Dv { get; }
 
     public byte Shade { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SpanCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Span value)
     {
-        writer.WriteI32(this.Y);
-        writer.WriteI32(this.X1);
-        writer.WriteI32(this.X2);
-        writer.WriteI32(this.U);
-        writer.WriteI32(this.V);
-        writer.WriteI32(this.Du);
-        writer.WriteI32(this.Dv);
-        writer.WriteU8(this.Shade);
+        writer.WriteI32(value.Y);
+        writer.WriteI32(value.X1);
+        writer.WriteI32(value.X2);
+        writer.WriteI32(value.U);
+        writer.WriteI32(value.V);
+        writer.WriteI32(value.Du);
+        writer.WriteI32(value.Dv);
+        writer.WriteU8(value.Shade);
     }
 
     public static Span Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1071,16 +1092,16 @@ public sealed class Span
         return new Span(fieldY, fieldX1, fieldX2, fieldU, fieldV, fieldDu, fieldDv, fieldShade);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Span value)
     {
-        writer.WriteI32(this.Y);
-        writer.WriteI32(this.X1);
-        writer.WriteI32(this.X2);
-        writer.WriteI32(this.U);
-        writer.WriteI32(this.V);
-        writer.WriteI32(this.Du);
-        writer.WriteI32(this.Dv);
-        writer.WriteU8(this.Shade);
+        writer.WriteI32(value.Y);
+        writer.WriteI32(value.X1);
+        writer.WriteI32(value.X2);
+        writer.WriteI32(value.U);
+        writer.WriteI32(value.V);
+        writer.WriteI32(value.Du);
+        writer.WriteI32(value.Dv);
+        writer.WriteU8(value.Shade);
     }
 
     public static Span Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1121,29 +1142,29 @@ public sealed class Span
     private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonDvCodec = global::Typecast.Json.Values.JsonValue.I32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonShadeCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Span value)
     {
         writer.BeginObject();
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("x1");
-        JsonX1Codec.Write(writer, this.X1);
+        JsonX1Codec.Write(writer, value.X1);
         writer.WriteKey("x2");
-        JsonX2Codec.Write(writer, this.X2);
+        JsonX2Codec.Write(writer, value.X2);
         writer.WriteKey("u");
-        JsonUCodec.Write(writer, this.U);
+        JsonUCodec.Write(writer, value.U);
         writer.WriteKey("v");
-        JsonVCodec.Write(writer, this.V);
+        JsonVCodec.Write(writer, value.V);
         writer.WriteKey("du");
-        JsonDuCodec.Write(writer, this.Du);
+        JsonDuCodec.Write(writer, value.Du);
         writer.WriteKey("dv");
-        JsonDvCodec.Write(writer, this.Dv);
+        JsonDvCodec.Write(writer, value.Dv);
         writer.WriteKey("shade");
-        JsonShadeCodec.Write(writer, this.Shade);
+        JsonShadeCodec.Write(writer, value.Shade);
         writer.EndObject();
     }
 
-    public static Span ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Span Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         int fieldY = default!;
@@ -1290,14 +1311,17 @@ public sealed class Line
     public int Y1 { get; }
 
     public ushort Color { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LineCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Line value)
     {
-        writer.WriteI32(this.X0);
-        writer.WriteI32(this.Y0);
-        writer.WriteI32(this.X1);
-        writer.WriteI32(this.Y1);
-        writer.WriteU16(this.Color);
+        writer.WriteI32(value.X0);
+        writer.WriteI32(value.Y0);
+        writer.WriteI32(value.X1);
+        writer.WriteI32(value.Y1);
+        writer.WriteU16(value.Color);
     }
 
     public static Line Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1310,13 +1334,13 @@ public sealed class Line
         return new Line(fieldX0, fieldY0, fieldX1, fieldY1, fieldColor);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Line value)
     {
-        writer.WriteI32(this.X0);
-        writer.WriteI32(this.Y0);
-        writer.WriteI32(this.X1);
-        writer.WriteI32(this.Y1);
-        writer.WriteU16(this.Color);
+        writer.WriteI32(value.X0);
+        writer.WriteI32(value.Y0);
+        writer.WriteI32(value.X1);
+        writer.WriteI32(value.Y1);
+        writer.WriteU16(value.Color);
     }
 
     public static Line Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1345,23 +1369,23 @@ public sealed class Line
     private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonY1Codec = global::Typecast.Json.Values.JsonValue.I32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U16;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Line value)
     {
         writer.BeginObject();
         writer.WriteKey("x0");
-        JsonX0Codec.Write(writer, this.X0);
+        JsonX0Codec.Write(writer, value.X0);
         writer.WriteKey("y0");
-        JsonY0Codec.Write(writer, this.Y0);
+        JsonY0Codec.Write(writer, value.Y0);
         writer.WriteKey("x1");
-        JsonX1Codec.Write(writer, this.X1);
+        JsonX1Codec.Write(writer, value.X1);
         writer.WriteKey("y1");
-        JsonY1Codec.Write(writer, this.Y1);
+        JsonY1Codec.Write(writer, value.Y1);
         writer.WriteKey("color");
-        JsonColorCodec.Write(writer, this.Color);
+        JsonColorCodec.Write(writer, value.Color);
         writer.EndObject();
     }
 
-    public static Line ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Line Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         int fieldX0 = default!;
@@ -1463,10 +1487,13 @@ public sealed class Failure
     /// The command's variant index in `Command`, as its line carries it.
     /// </summary>
     public uint Kind { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class FailureCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Failure value)
     {
-        writer.WriteU32(this.Kind);
+        writer.WriteU32(value.Kind);
     }
 
     public static Failure Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1475,9 +1502,9 @@ public sealed class Failure
         return new Failure(fieldKind);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Failure value)
     {
-        writer.WriteU32(this.Kind);
+        writer.WriteU32(value.Kind);
     }
 
     public static Failure Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1490,15 +1517,15 @@ public sealed class Failure
 
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonKindCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Failure value)
     {
         writer.BeginObject();
         writer.WriteKey("kind");
-        JsonKindCodec.Write(writer, this.Kind);
+        JsonKindCodec.Write(writer, value.Kind);
         writer.EndObject();
     }
 
-    public static Failure ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Failure Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldKind = default!;
@@ -1533,7 +1560,7 @@ public sealed class Failure
 }
 
 /// <summary>
-/// A key press of the player: `key` is a key code as `Snapshot.key_down` has them, `time` the milliseconds on the
+/// A key press of the player: `key` is a key code as `Snapshot.active_keys` has them, `time` the milliseconds on the
 /// terminal's clock when it was pressed.
 /// </summary>
 public sealed class KeyPress
@@ -1559,12 +1586,15 @@ public sealed class KeyPress
     public ushort Key { get; }
 
     public uint Time { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class KeyPressCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, KeyPress value)
     {
-        writer.WriteU32(this.Id);
-        writer.WriteU16(this.Key);
-        writer.WriteU32(this.Time);
+        writer.WriteU32(value.Id);
+        writer.WriteU16(value.Key);
+        writer.WriteU32(value.Time);
     }
 
     public static KeyPress Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1575,11 +1605,11 @@ public sealed class KeyPress
         return new KeyPress(fieldId, fieldKey, fieldTime);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, KeyPress value)
     {
-        writer.WriteU32(this.Id);
-        writer.WriteU16(this.Key);
-        writer.WriteU32(this.Time);
+        writer.WriteU32(value.Id);
+        writer.WriteU16(value.Key);
+        writer.WriteU32(value.Time);
     }
 
     public static KeyPress Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1600,19 +1630,19 @@ public sealed class KeyPress
     private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonKeyCodec = global::Typecast.Json.Values.JsonValue.U16;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTimeCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, KeyPress value)
     {
         writer.BeginObject();
         writer.WriteKey("id");
-        JsonIdCodec.Write(writer, this.Id);
+        JsonIdCodec.Write(writer, value.Id);
         writer.WriteKey("key");
-        JsonKeyCodec.Write(writer, this.Key);
+        JsonKeyCodec.Write(writer, value.Key);
         writer.WriteKey("time");
-        JsonTimeCodec.Write(writer, this.Time);
+        JsonTimeCodec.Write(writer, value.Time);
         writer.EndObject();
     }
 
-    public static KeyPress ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static KeyPress Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldId = default!;
@@ -1696,11 +1726,14 @@ public sealed class FailureEntry
     /// The command's variant index in `Command`, as its line carries it.
     /// </summary>
     public uint Kind { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class FailureEntryCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, FailureEntry value)
     {
-        writer.WriteU32(this.Id);
-        writer.WriteU32(this.Kind);
+        writer.WriteU32(value.Id);
+        writer.WriteU32(value.Kind);
     }
 
     public static FailureEntry Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1710,10 +1743,10 @@ public sealed class FailureEntry
         return new FailureEntry(fieldId, fieldKind);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, FailureEntry value)
     {
-        writer.WriteU32(this.Id);
-        writer.WriteU32(this.Kind);
+        writer.WriteU32(value.Id);
+        writer.WriteU32(value.Kind);
     }
 
     public static FailureEntry Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1730,17 +1763,17 @@ public sealed class FailureEntry
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonIdCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonKindCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, FailureEntry value)
     {
         writer.BeginObject();
         writer.WriteKey("id");
-        JsonIdCodec.Write(writer, this.Id);
+        JsonIdCodec.Write(writer, value.Id);
         writer.WriteKey("kind");
-        JsonKindCodec.Write(writer, this.Kind);
+        JsonKindCodec.Write(writer, value.Kind);
         writer.EndObject();
     }
 
-    public static FailureEntry ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static FailureEntry Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldId = default!;
@@ -1809,15 +1842,18 @@ public sealed class KeyHistory
     /// More presses happened in that second; the oldest are missing.
     /// </summary>
     public bool IsTruncated { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class KeyHistoryCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, KeyHistory value)
     {
-        writer.WriteByte((byte)((this.IsTruncated ? 1 : 0)));
-        var items0 = this.Presses;
+        writer.WriteByte((byte)((value.IsTruncated ? 1 : 0)));
+        var items0 = value.Presses;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            KeyPressCodec.Write(writer, item1);
         }
     }
 
@@ -1828,22 +1864,22 @@ public sealed class KeyHistory
         var count2 = reader.ReadLength();
         for (var index3 = 0; index3 < count2; index3++)
         {
-            value1.Add(KeyPress.Read(reader));
+            value1.Add(KeyPressCodec.Read(reader));
         }
         global::System.Collections.Generic.IReadOnlyList<KeyPress> fieldPresses = value1;
         bool fieldIsTruncated = (flags0 & 1) != 0;
         return new KeyHistory(fieldPresses, fieldIsTruncated);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, KeyHistory value)
     {
-        var items0 = this.Presses;
+        var items0 = value.Presses;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            KeyPressCodec.Write(writer, item1);
         }
-        writer.WriteBool(this.IsTruncated);
+        writer.WriteBool(value.IsTruncated);
     }
 
     public static KeyHistory Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1854,7 +1890,7 @@ public sealed class KeyHistory
         for (var index2 = 0; index2 < count1; index2++)
         {
             reader.EnterItem(index2);
-            items0.Add(KeyPress.Read(reader));
+            items0.Add(KeyPressCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<KeyPress> fieldPresses = items0;
@@ -1865,20 +1901,20 @@ public sealed class KeyHistory
         return new KeyHistory(fieldPresses, fieldIsTruncated);
     }
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<KeyPress>> JsonPressesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<KeyPress>((output, item) => item.WriteJson(output), KeyPress.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<KeyPress>> JsonPressesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<KeyPress>(KeyPressCodec.Write, KeyPressCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsTruncatedCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, KeyHistory value)
     {
         writer.BeginObject();
         writer.WriteKey("presses");
-        JsonPressesCodec.Write(writer, this.Presses);
+        JsonPressesCodec.Write(writer, value.Presses);
         writer.WriteKey("isTruncated");
-        JsonIsTruncatedCodec.Write(writer, this.IsTruncated);
+        JsonIsTruncatedCodec.Write(writer, value.IsTruncated);
         writer.EndObject();
     }
 
-    public static KeyHistory ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static KeyHistory Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         global::System.Collections.Generic.IReadOnlyList<KeyPress> fieldPresses = default!;
@@ -1944,15 +1980,18 @@ public sealed class FailureHistory
     public global::System.Collections.Generic.IReadOnlyList<FailureEntry> Failures { get; }
 
     public bool IsTruncated { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class FailureHistoryCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, FailureHistory value)
     {
-        writer.WriteByte((byte)((this.IsTruncated ? 1 : 0)));
-        var items0 = this.Failures;
+        writer.WriteByte((byte)((value.IsTruncated ? 1 : 0)));
+        var items0 = value.Failures;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            FailureEntryCodec.Write(writer, item1);
         }
     }
 
@@ -1963,22 +2002,22 @@ public sealed class FailureHistory
         var count2 = reader.ReadLength();
         for (var index3 = 0; index3 < count2; index3++)
         {
-            value1.Add(FailureEntry.Read(reader));
+            value1.Add(FailureEntryCodec.Read(reader));
         }
         global::System.Collections.Generic.IReadOnlyList<FailureEntry> fieldFailures = value1;
         bool fieldIsTruncated = (flags0 & 1) != 0;
         return new FailureHistory(fieldFailures, fieldIsTruncated);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, FailureHistory value)
     {
-        var items0 = this.Failures;
+        var items0 = value.Failures;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            FailureEntryCodec.Write(writer, item1);
         }
-        writer.WriteBool(this.IsTruncated);
+        writer.WriteBool(value.IsTruncated);
     }
 
     public static FailureHistory Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -1989,7 +2028,7 @@ public sealed class FailureHistory
         for (var index2 = 0; index2 < count1; index2++)
         {
             reader.EnterItem(index2);
-            items0.Add(FailureEntry.Read(reader));
+            items0.Add(FailureEntryCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<FailureEntry> fieldFailures = items0;
@@ -2000,20 +2039,20 @@ public sealed class FailureHistory
         return new FailureHistory(fieldFailures, fieldIsTruncated);
     }
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<FailureEntry>> JsonFailuresCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<FailureEntry>((output, item) => item.WriteJson(output), FailureEntry.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<FailureEntry>> JsonFailuresCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<FailureEntry>(FailureEntryCodec.Write, FailureEntryCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsTruncatedCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, FailureHistory value)
     {
         writer.BeginObject();
         writer.WriteKey("failures");
-        JsonFailuresCodec.Write(writer, this.Failures);
+        JsonFailuresCodec.Write(writer, value.Failures);
         writer.WriteKey("isTruncated");
-        JsonIsTruncatedCodec.Write(writer, this.IsTruncated);
+        JsonIsTruncatedCodec.Write(writer, value.IsTruncated);
         writer.EndObject();
     }
 
-    public static FailureHistory ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static FailureHistory Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         global::System.Collections.Generic.IReadOnlyList<FailureEntry> fieldFailures = default!;
@@ -2079,15 +2118,18 @@ public sealed class TransactionHistory
     public global::System.Collections.Generic.IReadOnlyList<TransactionResult> Results { get; }
 
     public bool IsTruncated { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class TransactionHistoryCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TransactionHistory value)
     {
-        writer.WriteByte((byte)((this.IsTruncated ? 1 : 0)));
-        var items0 = this.Results;
+        writer.WriteByte((byte)((value.IsTruncated ? 1 : 0)));
+        var items0 = value.Results;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            TransactionResultCodec.Write(writer, item1);
         }
     }
 
@@ -2098,22 +2140,22 @@ public sealed class TransactionHistory
         var count2 = reader.ReadLength();
         for (var index3 = 0; index3 < count2; index3++)
         {
-            value1.Add(TransactionResult.Read(reader));
+            value1.Add(TransactionResultCodec.Read(reader));
         }
         global::System.Collections.Generic.IReadOnlyList<TransactionResult> fieldResults = value1;
         bool fieldIsTruncated = (flags0 & 1) != 0;
         return new TransactionHistory(fieldResults, fieldIsTruncated);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, TransactionHistory value)
     {
-        var items0 = this.Results;
+        var items0 = value.Results;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            TransactionResultCodec.Write(writer, item1);
         }
-        writer.WriteBool(this.IsTruncated);
+        writer.WriteBool(value.IsTruncated);
     }
 
     public static TransactionHistory Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -2124,7 +2166,7 @@ public sealed class TransactionHistory
         for (var index2 = 0; index2 < count1; index2++)
         {
             reader.EnterItem(index2);
-            items0.Add(TransactionResult.Read(reader));
+            items0.Add(TransactionResultCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<TransactionResult> fieldResults = items0;
@@ -2135,20 +2177,20 @@ public sealed class TransactionHistory
         return new TransactionHistory(fieldResults, fieldIsTruncated);
     }
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<TransactionResult>> JsonResultsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<TransactionResult>((output, item) => item.WriteJson(output), TransactionResult.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<TransactionResult>> JsonResultsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<TransactionResult>(TransactionResultCodec.Write, TransactionResultCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsTruncatedCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, TransactionHistory value)
     {
         writer.BeginObject();
         writer.WriteKey("results");
-        JsonResultsCodec.Write(writer, this.Results);
+        JsonResultsCodec.Write(writer, value.Results);
         writer.WriteKey("isTruncated");
-        JsonIsTruncatedCodec.Write(writer, this.IsTruncated);
+        JsonIsTruncatedCodec.Write(writer, value.IsTruncated);
         writer.EndObject();
     }
 
-    public static TransactionHistory ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static TransactionHistory Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         global::System.Collections.Generic.IReadOnlyList<TransactionResult> fieldResults = default!;
@@ -2412,16 +2454,19 @@ public sealed class SpacePlace
     public double Pitch { get; }
 
     public double Roll { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SpacePlaceCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, SpacePlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
-        writer.WriteF64(this.Yaw);
-        writer.WriteF64(this.Pitch);
-        writer.WriteF64(this.Roll);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
+        writer.WriteF64(value.Yaw);
+        writer.WriteF64(value.Pitch);
+        writer.WriteF64(value.Roll);
     }
 
     public static SpacePlace Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -2436,15 +2481,15 @@ public sealed class SpacePlace
         return new SpacePlace(fieldObject, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, SpacePlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
-        writer.WriteF64(this.Yaw);
-        writer.WriteF64(this.Pitch);
-        writer.WriteF64(this.Roll);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
+        writer.WriteF64(value.Yaw);
+        writer.WriteF64(value.Pitch);
+        writer.WriteF64(value.Roll);
     }
 
     public static SpacePlace Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -2481,27 +2526,27 @@ public sealed class SpacePlace
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonPitchCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRollCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, SpacePlace value)
     {
         writer.BeginObject();
         writer.WriteKey("object");
-        JsonObjectCodec.Write(writer, this.Object);
+        JsonObjectCodec.Write(writer, value.Object);
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("z");
-        JsonZCodec.Write(writer, this.Z);
+        JsonZCodec.Write(writer, value.Z);
         writer.WriteKey("yaw");
-        JsonYawCodec.Write(writer, this.Yaw);
+        JsonYawCodec.Write(writer, value.Yaw);
         writer.WriteKey("pitch");
-        JsonPitchCodec.Write(writer, this.Pitch);
+        JsonPitchCodec.Write(writer, value.Pitch);
         writer.WriteKey("roll");
-        JsonRollCodec.Write(writer, this.Roll);
+        JsonRollCodec.Write(writer, value.Roll);
         writer.EndObject();
     }
 
-    public static SpacePlace ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static SpacePlace Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldObject = default!;
@@ -2636,14 +2681,17 @@ public sealed class MeshVertex
     public double U { get; }
 
     public double V { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class MeshVertexCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, MeshVertex value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
-        writer.WriteF64(this.U);
-        writer.WriteF64(this.V);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
+        writer.WriteF64(value.U);
+        writer.WriteF64(value.V);
     }
 
     public static MeshVertex Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -2656,13 +2704,13 @@ public sealed class MeshVertex
         return new MeshVertex(fieldX, fieldY, fieldZ, fieldU, fieldV);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, MeshVertex value)
     {
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
-        writer.WriteF64(this.U);
-        writer.WriteF64(this.V);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
+        writer.WriteF64(value.U);
+        writer.WriteF64(value.V);
     }
 
     public static MeshVertex Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -2691,23 +2739,23 @@ public sealed class MeshVertex
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonUCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonVCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, MeshVertex value)
     {
         writer.BeginObject();
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("z");
-        JsonZCodec.Write(writer, this.Z);
+        JsonZCodec.Write(writer, value.Z);
         writer.WriteKey("u");
-        JsonUCodec.Write(writer, this.U);
+        JsonUCodec.Write(writer, value.U);
         writer.WriteKey("v");
-        JsonVCodec.Write(writer, this.V);
+        JsonVCodec.Write(writer, value.V);
         writer.EndObject();
     }
 
-    public static MeshVertex ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static MeshVertex Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         double fieldX = default!;
@@ -2812,12 +2860,15 @@ public sealed class MeshTriangle
     public uint B { get; }
 
     public uint C { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class MeshTriangleCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, MeshTriangle value)
     {
-        writer.WriteU32(this.A);
-        writer.WriteU32(this.B);
-        writer.WriteU32(this.C);
+        writer.WriteU32(value.A);
+        writer.WriteU32(value.B);
+        writer.WriteU32(value.C);
     }
 
     public static MeshTriangle Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -2828,11 +2879,11 @@ public sealed class MeshTriangle
         return new MeshTriangle(fieldA, fieldB, fieldC);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, MeshTriangle value)
     {
-        writer.WriteU32(this.A);
-        writer.WriteU32(this.B);
-        writer.WriteU32(this.C);
+        writer.WriteU32(value.A);
+        writer.WriteU32(value.B);
+        writer.WriteU32(value.C);
     }
 
     public static MeshTriangle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -2853,19 +2904,19 @@ public sealed class MeshTriangle
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonBCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonCCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, MeshTriangle value)
     {
         writer.BeginObject();
         writer.WriteKey("a");
-        JsonACodec.Write(writer, this.A);
+        JsonACodec.Write(writer, value.A);
         writer.WriteKey("b");
-        JsonBCodec.Write(writer, this.B);
+        JsonBCodec.Write(writer, value.B);
         writer.WriteKey("c");
-        JsonCCodec.Write(writer, this.C);
+        JsonCCodec.Write(writer, value.C);
         writer.EndObject();
     }
 
-    public static MeshTriangle ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static MeshTriangle Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldA = default!;
@@ -2949,13 +3000,16 @@ public sealed class FlatPlace
     public double Y { get; }
 
     public double Rotation { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class FlatPlaceCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, FlatPlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Rotation);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Rotation);
     }
 
     public static FlatPlace Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -2967,12 +3021,12 @@ public sealed class FlatPlace
         return new FlatPlace(fieldObject, fieldX, fieldY, fieldRotation);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, FlatPlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Rotation);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Rotation);
     }
 
     public static FlatPlace Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -2997,21 +3051,21 @@ public sealed class FlatPlace
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRotationCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, FlatPlace value)
     {
         writer.BeginObject();
         writer.WriteKey("object");
-        JsonObjectCodec.Write(writer, this.Object);
+        JsonObjectCodec.Write(writer, value.Object);
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("rotation");
-        JsonRotationCodec.Write(writer, this.Rotation);
+        JsonRotationCodec.Write(writer, value.Rotation);
         writer.EndObject();
     }
 
-    public static FlatPlace ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static FlatPlace Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldObject = default!;
@@ -3107,13 +3161,16 @@ public sealed class LevelPlace
     public double Y { get; }
 
     public double Z { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LevelPlaceCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, LevelPlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
     }
 
     public static LevelPlace Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -3125,12 +3182,12 @@ public sealed class LevelPlace
         return new LevelPlace(fieldObject, fieldX, fieldY, fieldZ);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, LevelPlace value)
     {
-        writer.WriteU32(this.Object);
-        writer.WriteF64(this.X);
-        writer.WriteF64(this.Y);
-        writer.WriteF64(this.Z);
+        writer.WriteU32(value.Object);
+        writer.WriteF64(value.X);
+        writer.WriteF64(value.Y);
+        writer.WriteF64(value.Z);
     }
 
     public static LevelPlace Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -3155,21 +3212,21 @@ public sealed class LevelPlace
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonZCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, LevelPlace value)
     {
         writer.BeginObject();
         writer.WriteKey("object");
-        JsonObjectCodec.Write(writer, this.Object);
+        JsonObjectCodec.Write(writer, value.Object);
         writer.WriteKey("x");
-        JsonXCodec.Write(writer, this.X);
+        JsonXCodec.Write(writer, value.X);
         writer.WriteKey("y");
-        JsonYCodec.Write(writer, this.Y);
+        JsonYCodec.Write(writer, value.Y);
         writer.WriteKey("z");
-        JsonZCodec.Write(writer, this.Z);
+        JsonZCodec.Write(writer, value.Z);
         writer.EndObject();
     }
 
-    public static LevelPlace ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static LevelPlace Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldObject = default!;
@@ -3247,14 +3304,14 @@ public sealed class TransactionResult
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TransactionResult",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Transaction), new global::Typedef.Core.Tags.FieldType("status", typeof(TransactionStatus), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Status), new global::Typedef.Core.Tags.FieldType("received", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Received), new global::Typedef.Core.Tags.FieldType("failures", typeof(global::System.Collections.Generic.IReadOnlyList<Failure>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Failures) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Transaction), new global::Typedef.Core.Tags.FieldType("status", typeof(TransactionStatus), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Status), new global::Typedef.Core.Tags.FieldType("arrival_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).ArrivalCount), new global::Typedef.Core.Tags.FieldType("failures", typeof(global::System.Collections.Generic.IReadOnlyList<Failure>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TransactionResult)instance).Failures) },
         values => new TransactionResult((uint)values[0]!, (TransactionStatus)values[1]!, (uint)values[2]!, (global::System.Collections.Generic.IReadOnlyList<Failure>)values[3]!));
 
-    public TransactionResult(uint transaction, TransactionStatus status, uint received, global::System.Collections.Generic.IReadOnlyList<Failure> failures)
+    public TransactionResult(uint transaction, TransactionStatus status, uint arrivalCount, global::System.Collections.Generic.IReadOnlyList<Failure> failures)
     {
         Transaction = transaction;
         Status = status;
-        Received = received;
+        ArrivalCount = arrivalCount;
         Failures = failures;
     }
 
@@ -3265,23 +3322,26 @@ public sealed class TransactionResult
     /// <summary>
     /// The transaction's commands that arrived before it ended.
     /// </summary>
-    public uint Received { get; }
+    public uint ArrivalCount { get; }
 
     /// <summary>
     /// The commands that failed while the transaction was applied.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<Failure> Failures { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class TransactionResultCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TransactionResult value)
     {
-        writer.WriteU32(this.Transaction);
-        TransactionStatusCodec.Write(writer, this.Status);
-        writer.WriteU32(this.Received);
-        var items0 = this.Failures;
+        writer.WriteU32(value.Transaction);
+        TransactionStatusCodec.Write(writer, value.Status);
+        writer.WriteU32(value.ArrivalCount);
+        var items0 = value.Failures;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            FailureCodec.Write(writer, item1);
         }
     }
 
@@ -3289,27 +3349,27 @@ public sealed class TransactionResult
     {
         uint fieldTransaction = reader.ReadU32();
         TransactionStatus fieldStatus = TransactionStatusCodec.Read(reader);
-        uint fieldReceived = reader.ReadU32();
+        uint fieldArrivalCount = reader.ReadU32();
         var value0 = new global::System.Collections.Generic.List<Failure>();
         var count1 = reader.ReadLength();
         for (var index2 = 0; index2 < count1; index2++)
         {
-            value0.Add(Failure.Read(reader));
+            value0.Add(FailureCodec.Read(reader));
         }
         global::System.Collections.Generic.IReadOnlyList<Failure> fieldFailures = value0;
-        return new TransactionResult(fieldTransaction, fieldStatus, fieldReceived, fieldFailures);
+        return new TransactionResult(fieldTransaction, fieldStatus, fieldArrivalCount, fieldFailures);
     }
 
-    public void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, TransactionResult value)
     {
-        writer.WriteU32(this.Transaction);
-        TransactionStatusCodec.Write(writer, this.Status);
-        writer.WriteU32(this.Received);
-        var items0 = this.Failures;
+        writer.WriteU32(value.Transaction);
+        TransactionStatusCodec.Write(writer, value.Status);
+        writer.WriteU32(value.ArrivalCount);
+        var items0 = value.Failures;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
-            item1.Write(writer);
+            FailureCodec.Write(writer, item1);
         }
     }
 
@@ -3321,8 +3381,8 @@ public sealed class TransactionResult
         reader.EnterField("status");
         TransactionStatus fieldStatus = TransactionStatusCodec.Read(reader);
         reader.Exit();
-        reader.EnterField("received");
-        uint fieldReceived = reader.ReadU32();
+        reader.EnterField("arrival_count");
+        uint fieldArrivalCount = reader.ReadU32();
         reader.Exit();
         reader.EnterField("failures");
         var count1 = reader.ReadLength();
@@ -3330,42 +3390,42 @@ public sealed class TransactionResult
         for (var index2 = 0; index2 < count1; index2++)
         {
             reader.EnterItem(index2);
-            items0.Add(Failure.Read(reader));
+            items0.Add(FailureCodec.Read(reader));
             reader.Exit();
         }
         global::System.Collections.Generic.IReadOnlyList<Failure> fieldFailures = items0;
         reader.Exit();
-        return new TransactionResult(fieldTransaction, fieldStatus, fieldReceived, fieldFailures);
+        return new TransactionResult(fieldTransaction, fieldStatus, fieldArrivalCount, fieldFailures);
     }
 
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTransactionCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionStatus> JsonStatusCodec = TransactionStatusCodec.Json;
-    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonReceivedCodec = global::Typecast.Json.Values.JsonValue.U32;
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Failure>> JsonFailuresCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Failure>((output, item) => item.WriteJson(output), Failure.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonArrivalCountCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Failure>> JsonFailuresCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Failure>(FailureCodec.Write, FailureCodec.Read));
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, TransactionResult value)
     {
         writer.BeginObject();
         writer.WriteKey("transaction");
-        JsonTransactionCodec.Write(writer, this.Transaction);
+        JsonTransactionCodec.Write(writer, value.Transaction);
         writer.WriteKey("status");
-        JsonStatusCodec.Write(writer, this.Status);
-        writer.WriteKey("received");
-        JsonReceivedCodec.Write(writer, this.Received);
+        JsonStatusCodec.Write(writer, value.Status);
+        writer.WriteKey("arrivalCount");
+        JsonArrivalCountCodec.Write(writer, value.ArrivalCount);
         writer.WriteKey("failures");
-        JsonFailuresCodec.Write(writer, this.Failures);
+        JsonFailuresCodec.Write(writer, value.Failures);
         writer.EndObject();
     }
 
-    public static TransactionResult ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static TransactionResult Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldTransaction = default!;
         var hasfieldTransaction = false;
         TransactionStatus fieldStatus = default!;
         var hasfieldStatus = false;
-        uint fieldReceived = default!;
-        var hasfieldReceived = false;
+        uint fieldArrivalCount = default!;
+        var hasfieldArrivalCount = false;
         global::System.Collections.Generic.IReadOnlyList<Failure> fieldFailures = default!;
         var hasfieldFailures = false;
         while (reader.ReadNextKey(ref scope, out var key))
@@ -3384,10 +3444,10 @@ public sealed class TransactionResult
                     hasfieldStatus = true;
                     break;
                 }
-                case "received":
+                case "arrivalCount":
                 {
-                    fieldReceived = JsonReceivedCodec.Read(reader);
-                    hasfieldReceived = true;
+                    fieldArrivalCount = JsonArrivalCountCodec.Read(reader);
+                    hasfieldArrivalCount = true;
                     break;
                 }
                 case "failures":
@@ -3415,15 +3475,15 @@ public sealed class TransactionResult
         {
             throw reader.FailMissingField(scope.Offset, "status");
         }
-        if (!hasfieldReceived)
+        if (!hasfieldArrivalCount)
         {
-            throw reader.FailMissingField(scope.Offset, "received");
+            throw reader.FailMissingField(scope.Offset, "arrivalCount");
         }
         if (!hasfieldFailures)
         {
             throw reader.FailMissingField(scope.Offset, "failures");
         }
-        return new TransactionResult(fieldTransaction, fieldStatus, fieldReceived, fieldFailures);
+        return new TransactionResult(fieldTransaction, fieldStatus, fieldArrivalCount, fieldFailures);
     }
 }
 
@@ -3432,7 +3492,7 @@ public enum TransactionStatus : uint
     /// <summary>
     /// Every command arrived and was executed.
     /// </summary>
-    Applied = 0,
+    Success = 0,
     /// <summary>
     /// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
     /// </summary>
@@ -3444,7 +3504,7 @@ public enum TransactionStatus : uint
     /// <summary>
     /// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
     /// </summary>
-    Abandoned = 3,
+    Abandonment = 3,
 }
 
 public static class TransactionStatusCodec
@@ -3452,7 +3512,7 @@ public static class TransactionStatusCodec
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "TransactionStatus",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Applied", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Incomplete", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("OverLimit", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Abandoned", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Success", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Incomplete", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("OverLimit", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Abandonment", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TransactionStatus value)
     {
@@ -3553,233 +3613,6 @@ public abstract class Command
 
     private protected Command() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Command Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Hello.Read(reader);
-            case 1: return Size.Read(reader);
-            case 2: return TextSize.Read(reader);
-            case 3: return Resize.Read(reader);
-            case 4: return Maximize.Read(reader);
-            case 5: return Restore.Read(reader);
-            case 6: return Move.Read(reader);
-            case 7: return Title.Read(reader);
-            case 8: return Dock.Read(reader);
-            case 9: return RemoveLines.Read(reader);
-            case 10: return ReplaceLine.Read(reader);
-            case 11: return ScrollLock.Read(reader);
-            case 12: return Begin.Read(reader);
-            case 13: return Commit.Read(reader);
-            case 14: return Palette.Read(reader);
-            case 15: return Image.Read(reader);
-            case 16: return Frame.Read(reader);
-            case 17: return Patch.Read(reader);
-            case 18: return Fill.Read(reader);
-            case 19: return Blit.Read(reader);
-            case 20: return ColumnBatch.Read(reader);
-            case 21: return SpanBatch.Read(reader);
-            case 22: return LineBatch.Read(reader);
-            case 23: return DestroyImage.Read(reader);
-            case 24: return Scene.Read(reader);
-            case 25: return SceneArea.Read(reader);
-            case 26: return Camera.Read(reader);
-            case 27: return Show.Read(reader);
-            case 28: return DestroyScene.Read(reader);
-            case 29: return Sprite.Read(reader);
-            case 30: return Rectangle.Read(reader);
-            case 31: return Circle.Read(reader);
-            case 32: return Polygon.Read(reader);
-            case 33: return Segment.Read(reader);
-            case 34: return Text.Read(reader);
-            case 35: return Tilemap.Read(reader);
-            case 36: return Place.Read(reader);
-            case 37: return Rotate.Read(reader);
-            case 38: return Scale.Read(reader);
-            case 39: return Order.Read(reader);
-            case 40: return Tint.Read(reader);
-            case 41: return Visibility.Read(reader);
-            case 42: return SetSprite.Read(reader);
-            case 43: return SetText.Read(reader);
-            case 44: return SetTiles.Read(reader);
-            case 45: return DestroyObject.Read(reader);
-            case 46: return Fade.Read(reader);
-            case 47: return Flash.Read(reader);
-            case 48: return LevelCamera.Read(reader);
-            case 49: return Wall.Read(reader);
-            case 50: return Plane.Read(reader);
-            case 51: return Billboard.Read(reader);
-            case 52: return Background.Read(reader);
-            case 53: return Light.Read(reader);
-            case 54: return PlaceBatch.Read(reader);
-            case 55: return LevelPlaceBatch.Read(reader);
-            case 56: return Mesh.Read(reader);
-            case 57: return SpacePlaceBatch.Read(reader);
-            case 58: return Pivot.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
-        }
-    }
-
-    public abstract void Write(global::Typecast.Termbase.Write.TermbaseWriter writer);
-
-    public static Command Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-    {
-        var index = reader.ReadU32();
-        try
-        {
-            switch (index)
-            {
-                case 0: return Hello.Read(reader);
-                case 1: return Size.Read(reader);
-                case 2: return TextSize.Read(reader);
-                case 3: return Resize.Read(reader);
-                case 4: return Maximize.Read(reader);
-                case 5: return Restore.Read(reader);
-                case 6: return Move.Read(reader);
-                case 7: return Title.Read(reader);
-                case 8: return Dock.Read(reader);
-                case 9: return RemoveLines.Read(reader);
-                case 10: return ReplaceLine.Read(reader);
-                case 11: return ScrollLock.Read(reader);
-                case 12: return Begin.Read(reader);
-                case 13: return Commit.Read(reader);
-                case 14: return Palette.Read(reader);
-                case 15: return Image.Read(reader);
-                case 16: return Frame.Read(reader);
-                case 17: return Patch.Read(reader);
-                case 18: return Fill.Read(reader);
-                case 19: return Blit.Read(reader);
-                case 20: return ColumnBatch.Read(reader);
-                case 21: return SpanBatch.Read(reader);
-                case 22: return LineBatch.Read(reader);
-                case 23: return DestroyImage.Read(reader);
-                case 24: return Scene.Read(reader);
-                case 25: return SceneArea.Read(reader);
-                case 26: return Camera.Read(reader);
-                case 27: return Show.Read(reader);
-                case 28: return DestroyScene.Read(reader);
-                case 29: return Sprite.Read(reader);
-                case 30: return Rectangle.Read(reader);
-                case 31: return Circle.Read(reader);
-                case 32: return Polygon.Read(reader);
-                case 33: return Segment.Read(reader);
-                case 34: return Text.Read(reader);
-                case 35: return Tilemap.Read(reader);
-                case 36: return Place.Read(reader);
-                case 37: return Rotate.Read(reader);
-                case 38: return Scale.Read(reader);
-                case 39: return Order.Read(reader);
-                case 40: return Tint.Read(reader);
-                case 41: return Visibility.Read(reader);
-                case 42: return SetSprite.Read(reader);
-                case 43: return SetText.Read(reader);
-                case 44: return SetTiles.Read(reader);
-                case 45: return DestroyObject.Read(reader);
-                case 46: return Fade.Read(reader);
-                case 47: return Flash.Read(reader);
-                case 48: return LevelCamera.Read(reader);
-                case 49: return Wall.Read(reader);
-                case 50: return Plane.Read(reader);
-                case 51: return Billboard.Read(reader);
-                case 52: return Background.Read(reader);
-                case 53: return Light.Read(reader);
-                case 54: return PlaceBatch.Read(reader);
-                case 55: return LevelPlaceBatch.Read(reader);
-                case 56: return Mesh.Read(reader);
-                case 57: return SpacePlaceBatch.Read(reader);
-                case 58: return Pivot.Read(reader);
-                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
-            }
-        }
-        catch (global::Typecast.Termbase.FieldException error)
-        {
-            throw error.WithVariant(index);
-        }
-    }
-
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
-
-    public static Command ReadJson(global::Typecast.Json.Read.JsonReader reader)
-    {
-        var scope = reader.BeginObject();
-        Command? value = null;
-        while (reader.ReadNextKey(ref scope, out var key))
-        {
-            if (value != null)
-            {
-                reader.Skip();
-                continue;
-            }
-            switch (key)
-            {
-                case "Hello": value = Hello.ReadJson(reader); break;
-                case "Size": value = Size.ReadJson(reader); break;
-                case "TextSize": value = TextSize.ReadJson(reader); break;
-                case "Resize": value = Resize.ReadJson(reader); break;
-                case "Maximize": value = Maximize.ReadJson(reader); break;
-                case "Restore": value = Restore.ReadJson(reader); break;
-                case "Move": value = Move.ReadJson(reader); break;
-                case "Title": value = Title.ReadJson(reader); break;
-                case "Dock": value = Dock.ReadJson(reader); break;
-                case "RemoveLines": value = RemoveLines.ReadJson(reader); break;
-                case "ReplaceLine": value = ReplaceLine.ReadJson(reader); break;
-                case "ScrollLock": value = ScrollLock.ReadJson(reader); break;
-                case "Begin": value = Begin.ReadJson(reader); break;
-                case "Commit": value = Commit.ReadJson(reader); break;
-                case "Palette": value = Palette.ReadJson(reader); break;
-                case "Image": value = Image.ReadJson(reader); break;
-                case "Frame": value = Frame.ReadJson(reader); break;
-                case "Patch": value = Patch.ReadJson(reader); break;
-                case "Fill": value = Fill.ReadJson(reader); break;
-                case "Blit": value = Blit.ReadJson(reader); break;
-                case "ColumnBatch": value = ColumnBatch.ReadJson(reader); break;
-                case "SpanBatch": value = SpanBatch.ReadJson(reader); break;
-                case "LineBatch": value = LineBatch.ReadJson(reader); break;
-                case "DestroyImage": value = DestroyImage.ReadJson(reader); break;
-                case "Scene": value = Scene.ReadJson(reader); break;
-                case "SceneArea": value = SceneArea.ReadJson(reader); break;
-                case "Camera": value = Camera.ReadJson(reader); break;
-                case "Show": value = Show.ReadJson(reader); break;
-                case "DestroyScene": value = DestroyScene.ReadJson(reader); break;
-                case "Sprite": value = Sprite.ReadJson(reader); break;
-                case "Rectangle": value = Rectangle.ReadJson(reader); break;
-                case "Circle": value = Circle.ReadJson(reader); break;
-                case "Polygon": value = Polygon.ReadJson(reader); break;
-                case "Segment": value = Segment.ReadJson(reader); break;
-                case "Text": value = Text.ReadJson(reader); break;
-                case "Tilemap": value = Tilemap.ReadJson(reader); break;
-                case "Place": value = Place.ReadJson(reader); break;
-                case "Rotate": value = Rotate.ReadJson(reader); break;
-                case "Scale": value = Scale.ReadJson(reader); break;
-                case "Order": value = Order.ReadJson(reader); break;
-                case "Tint": value = Tint.ReadJson(reader); break;
-                case "Visibility": value = Visibility.ReadJson(reader); break;
-                case "SetSprite": value = SetSprite.ReadJson(reader); break;
-                case "SetText": value = SetText.ReadJson(reader); break;
-                case "SetTiles": value = SetTiles.ReadJson(reader); break;
-                case "DestroyObject": value = DestroyObject.ReadJson(reader); break;
-                case "Fade": value = Fade.ReadJson(reader); break;
-                case "Flash": value = Flash.ReadJson(reader); break;
-                case "LevelCamera": value = LevelCamera.ReadJson(reader); break;
-                case "Wall": value = Wall.ReadJson(reader); break;
-                case "Plane": value = Plane.ReadJson(reader); break;
-                case "Billboard": value = Billboard.ReadJson(reader); break;
-                case "Background": value = Background.ReadJson(reader); break;
-                case "Light": value = Light.ReadJson(reader); break;
-                case "PlaceBatch": value = PlaceBatch.ReadJson(reader); break;
-                case "LevelPlaceBatch": value = LevelPlaceBatch.ReadJson(reader); break;
-                case "Mesh": value = Mesh.ReadJson(reader); break;
-                case "SpacePlaceBatch": value = SpacePlaceBatch.ReadJson(reader); break;
-                case "Pivot": value = Pivot.ReadJson(reader); break;
-                default: throw reader.FailUnknownVariant(key, "Command");
-            }
-        }
-        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
-    }
-
     /// <summary>
     /// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
     /// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
@@ -3796,29 +3629,1616 @@ public abstract class Command
         public uint Request { get; }
 
         public uint Version { get; }
+    }
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+    /// <summary>
+    /// The terminal window's size in UI pixels, after a running window animation; the response is `Size`.
+    /// </summary>
+    public sealed class Size : Command
+    {
+        public Size(uint request)
         {
-            writer.WriteU32(0);
-            writer.WriteU32(this.Request);
-            writer.WriteU32(this.Version);
+            Request = request;
         }
 
-        public static new Hello Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public uint Request { get; }
+    }
+
+    /// <summary>
+    /// The size of the text area below or above the canvas region; the response is `Size`.
+    /// </summary>
+    public sealed class TextSize : Command
+    {
+        public TextSize(uint request)
+        {
+            Request = request;
+        }
+
+        public uint Request { get; }
+    }
+
+    /// <summary>
+    /// Sets the terminal window's size in UI pixels.
+    /// </summary>
+    public sealed class Resize : Command
+    {
+        public Resize(uint width, uint height)
+        {
+            Width = width;
+            Height = height;
+        }
+
+        public uint Width { get; }
+
+        public uint Height { get; }
+    }
+
+    public sealed class Maximize : Command
+    {
+        public Maximize() { }
+    }
+
+    public sealed class Restore : Command
+    {
+        public Restore() { }
+    }
+
+    /// <summary>
+    /// Moves the terminal window to this screen position in UI pixels.
+    /// </summary>
+    public sealed class Move : Command
+    {
+        public Move(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public int X { get; }
+
+        public int Y { get; }
+    }
+
+    public sealed class Title : Command
+    {
+        public Title(string text)
+        {
+            Text = text;
+        }
+
+        public string Text { get; }
+    }
+
+    /// <summary>
+    /// The terminal edge the canvas region is docked to.
+    /// </summary>
+    public sealed class Dock : Command
+    {
+        public Dock(DockSide side)
+        {
+            Side = side;
+        }
+
+        public DockSide Side { get; }
+    }
+
+    /// <summary>
+    /// Removes the last `count` printed lines.
+    /// </summary>
+    public sealed class RemoveLines : Command
+    {
+        public RemoveLines(uint count)
+        {
+            Count = count;
+        }
+
+        public uint Count { get; }
+    }
+
+    /// <summary>
+    /// Replaces printed line `index`, counted from the end: 0 is the last line.
+    /// </summary>
+    public sealed class ReplaceLine : Command
+    {
+        public ReplaceLine(uint index, string text)
+        {
+            Index = index;
+            Text = text;
+        }
+
+        public uint Index { get; }
+
+        public string Text { get; }
+    }
+
+    /// <summary>
+    /// While locked the terminal doesn't scroll to the newest line.
+    /// </summary>
+    public sealed class ScrollLock : Command
+    {
+        public ScrollLock(bool isLocked)
+        {
+            IsLocked = isLocked;
+        }
+
+        public bool IsLocked { get; }
+    }
+
+    /// <summary>
+    /// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
+    /// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
+    /// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
+    /// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
+    /// end.
+    /// </summary>
+    public sealed class Begin : Command
+    {
+        public Begin(uint transaction)
+        {
+            Transaction = transaction;
+        }
+
+        public uint Transaction { get; }
+    }
+
+    /// <summary>
+    /// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
+    /// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
+    /// `Transaction`; every result is also in the snapshots' `transactions` for a second.
+    /// </summary>
+    public sealed class Commit : Command
+    {
+        public Commit(uint transaction, uint commandCount)
+        {
+            Transaction = transaction;
+            CommandCount = commandCount;
+        }
+
+        public uint Transaction { get; }
+
+        public uint CommandCount { get; }
+    }
+
+    /// <summary>
+    /// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
+    /// `Show` draws them in the new colors.
+    /// </summary>
+    public sealed class Palette : Command
+    {
+        public Palette(global::System.Collections.Generic.IReadOnlyList<uint> colors)
+        {
+            Colors = colors;
+        }
+
+        public global::System.Collections.Generic.IReadOnlyList<uint> Colors { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
+    /// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
+    /// of the same size.
+    /// </summary>
+    public sealed class Image : Command
+    {
+        public Image(uint image, uint width, uint height, bool hasPivot, Point pivot, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
+        {
+            ImageField = image;
+            Width = width;
+            Height = height;
+            HasPivot = hasPivot;
+            Pivot = pivot;
+            Pixels = pixels;
+        }
+
+        public uint ImageField { get; }
+
+        public uint Width { get; }
+
+        public uint Height { get; }
+
+        public bool HasPivot { get; }
+
+        public Point Pivot { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
+    }
+
+    /// <summary>
+    /// Replaces every pixel of the image, row by row, as palette indices.
+    /// </summary>
+    public sealed class Frame : Command
+    {
+        public Frame(uint image, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
+        {
+            Image = image;
+            Pixels = pixels;
+        }
+
+        public uint Image { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
+    }
+
+    /// <summary>
+    /// Replaces the pixels of `area` of the image, row by row, as palette indices.
+    /// </summary>
+    public sealed class Patch : Command
+    {
+        public Patch(uint image, Area area, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
+        {
+            Image = image;
+            Area = area;
+            Pixels = pixels;
+        }
+
+        public uint Image { get; }
+
+        public Area Area { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
+    }
+
+    public sealed class Fill : Command
+    {
+        public Fill(uint image, Area area, ushort color)
+        {
+            Image = image;
+            Area = area;
+            Color = color;
+        }
+
+        public uint Image { get; }
+
+        public Area Area { get; }
+
+        public ushort Color { get; }
+    }
+
+    /// <summary>
+    /// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
+    /// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
+    /// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+    /// </summary>
+    public sealed class Blit : Command
+    {
+        public Blit(uint image, uint source, Area area, Area sourceArea, byte shade)
+        {
+            Image = image;
+            Source = source;
+            Area = area;
+            SourceArea = sourceArea;
+            Shade = shade;
+        }
+
+        public uint Image { get; }
+
+        public uint Source { get; }
+
+        public Area Area { get; }
+
+        public Area SourceArea { get; }
+
+        public byte Shade { get; }
+    }
+
+    public sealed class ColumnBatch : Command
+    {
+        public ColumnBatch(uint image, uint source, global::System.Collections.Generic.IReadOnlyList<Column> columns)
+        {
+            Image = image;
+            Source = source;
+            Columns = columns;
+        }
+
+        public uint Image { get; }
+
+        public uint Source { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<Column> Columns { get; }
+    }
+
+    public sealed class SpanBatch : Command
+    {
+        public SpanBatch(uint image, uint source, global::System.Collections.Generic.IReadOnlyList<Span> spans)
+        {
+            Image = image;
+            Source = source;
+            Spans = spans;
+        }
+
+        public uint Image { get; }
+
+        public uint Source { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<Span> Spans { get; }
+    }
+
+    public sealed class LineBatch : Command
+    {
+        public LineBatch(uint image, global::System.Collections.Generic.IReadOnlyList<Line> lines)
+        {
+            Image = image;
+            Lines = lines;
+        }
+
+        public uint Image { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<Line> Lines { get; }
+    }
+
+    /// <summary>
+    /// Removes an image that no object uses.
+    /// </summary>
+    public sealed class DestroyImage : Command
+    {
+        public DestroyImage(uint image)
+        {
+            Image = image;
+        }
+
+        public uint Image { get; }
+    }
+
+    /// <summary>
+    /// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
+    /// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
+    /// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
+    /// </summary>
+    public sealed class Scene : Command
+    {
+        public Scene(SceneKind kind, SceneRectangle area, double scale, uint background)
+        {
+            Kind = kind;
+            Area = area;
+            Scale = scale;
+            Background = background;
+        }
+
+        public SceneKind Kind { get; }
+
+        public SceneRectangle Area { get; }
+
+        public double Scale { get; }
+
+        public uint Background { get; }
+    }
+
+    /// <summary>
+    /// Moves or resizes the scene, as `Scene` places it; its objects stay.
+    /// </summary>
+    public sealed class SceneArea : Command
+    {
+        public SceneArea(SceneRectangle area, double scale)
+        {
+            Area = area;
+            Scale = scale;
+        }
+
+        public SceneRectangle Area { get; }
+
+        public double Scale { get; }
+    }
+
+    /// <summary>
+    /// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
+    /// new scene's camera is centered at zoom 1.
+    /// </summary>
+    public sealed class Camera : Command
+    {
+        public Camera(double x, double y, double zoom)
+        {
+            X = x;
+            Y = y;
+            Zoom = zoom;
+        }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Zoom { get; }
+    }
+
+    /// <summary>
+    /// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
+    /// previous one reuses the visible frame, which the terminal doesn't draw again.
+    /// </summary>
+    public sealed class Show : Command
+    {
+        public Show() { }
+    }
+
+    /// <summary>
+    /// Removes the scene and its objects; the canvas region disappears and another scene may be created.
+    /// </summary>
+    public sealed class DestroyScene : Command
+    {
+        public DestroyScene() { }
+    }
+
+    /// <summary>
+    /// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
+    /// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
+    /// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
+    /// position, and `pivot` while the image has none.
+    /// </summary>
+    public sealed class Sprite : Command
+    {
+        public Sprite(uint @object, uint image, Area source, bool hasPivot, Point pivot, Placement placement, int order)
+        {
+            Object = @object;
+            Image = image;
+            Source = source;
+            HasPivot = hasPivot;
+            Pivot = pivot;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public Area Source { get; }
+
+        public bool HasPivot { get; }
+
+        public Point Pivot { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
+    /// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
+    /// </summary>
+    public sealed class Rectangle : Command
+    {
+        public Rectangle(uint @object, ShapeArea area, uint fill, uint outline, double outlineWidth, Placement placement, int order)
+        {
+            Object = @object;
+            Area = area;
+            Fill = fill;
+            Outline = outline;
+            OutlineWidth = outlineWidth;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public ShapeArea Area { get; }
+
+        public uint Fill { get; }
+
+        public uint Outline { get; }
+
+        public double OutlineWidth { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
+    /// of the center.
+    /// </summary>
+    public sealed class Circle : Command
+    {
+        public Circle(uint @object, Point center, double radius, uint fill, uint outline, double outlineWidth, Placement placement, int order)
+        {
+            Object = @object;
+            Center = center;
+            Radius = radius;
+            Fill = fill;
+            Outline = outline;
+            OutlineWidth = outlineWidth;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public Point Center { get; }
+
+        public double Radius { get; }
+
+        public uint Fill { get; }
+
+        public uint Outline { get; }
+
+        public double OutlineWidth { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a convex polygon shape of 3 to 64 points in order around it.
+    /// </summary>
+    public sealed class Polygon : Command
+    {
+        public Polygon(uint @object, global::System.Collections.Generic.IReadOnlyList<Point> points, uint fill, uint outline, double outlineWidth, Placement placement, int order)
+        {
+            Object = @object;
+            Points = points;
+            Fill = fill;
+            Outline = outline;
+            OutlineWidth = outlineWidth;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<Point> Points { get; }
+
+        public uint Fill { get; }
+
+        public uint Outline { get; }
+
+        public double OutlineWidth { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
+    /// coordinates), whose ends reach `width` / 2 past both points.
+    /// </summary>
+    public sealed class Segment : Command
+    {
+        public Segment(uint @object, double x0, double y0, double x1, double y1, uint color, double width, Placement placement, int order)
+        {
+            Object = @object;
+            X0 = x0;
+            Y0 = y0;
+            X1 = x1;
+            Y1 = y1;
+            Color = color;
+            Width = width;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public double X0 { get; }
+
+        public double Y0 { get; }
+
+        public double X1 { get; }
+
+        public double Y1 { get; }
+
+        public uint Color { get; }
+
+        public double Width { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
+    /// object's position. Markup is shown as typed.
+    /// </summary>
+    public sealed class Text : Command
+    {
+        public Text(uint @object, string text, uint size, uint color, Placement placement, int order)
+        {
+            Object = @object;
+            TextField = text;
+            Size = size;
+            Color = color;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public string TextField { get; }
+
+        public uint Size { get; }
+
+        public uint Color { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
+    /// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
+    /// tiles past the image draw nothing.
+    /// </summary>
+    public sealed class Tilemap : Command
+    {
+        public Tilemap(uint @object, uint image, uint tileWidth, uint tileHeight, uint columns, uint rows, global::System.Collections.Generic.IReadOnlyList<ushort> tiles, Placement placement, int order)
+        {
+            Object = @object;
+            Image = image;
+            TileWidth = tileWidth;
+            TileHeight = tileHeight;
+            Columns = columns;
+            Rows = rows;
+            Tiles = tiles;
+            Placement = placement;
+            Order = order;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public uint TileWidth { get; }
+
+        public uint TileHeight { get; }
+
+        public uint Columns { get; }
+
+        public uint Rows { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Tiles { get; }
+
+        public Placement Placement { get; }
+
+        public int Order { get; }
+    }
+
+    /// <summary>
+    /// Moves a 2D object to `x`, `y` (scene pixels).
+    /// </summary>
+    public sealed class Place : Command
+    {
+        public Place(uint @object, double x, double y)
+        {
+            Object = @object;
+            X = x;
+            Y = y;
+        }
+
+        public uint Object { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+    }
+
+    /// <summary>
+    /// Turns a 2D object to `rotation` degrees, clockwise.
+    /// </summary>
+    public sealed class Rotate : Command
+    {
+        public Rotate(uint @object, double rotation)
+        {
+            Object = @object;
+            Rotation = rotation;
+        }
+
+        public uint Object { get; }
+
+        public double Rotation { get; }
+    }
+
+    /// <summary>
+    /// Scales a 2D object or a billboard; a negative scale mirrors.
+    /// </summary>
+    public sealed class Scale : Command
+    {
+        public Scale(uint @object, double scaleX, double scaleY)
+        {
+            Object = @object;
+            ScaleX = scaleX;
+            ScaleY = scaleY;
+        }
+
+        public uint Object { get; }
+
+        public double ScaleX { get; }
+
+        public double ScaleY { get; }
+    }
+
+    /// <summary>
+    /// The drawing order of a 2D object.
+    /// </summary>
+    public sealed class Order : Command
+    {
+        public Order(uint @object, int order)
+        {
+            Object = @object;
+            OrderField = order;
+        }
+
+        public uint Object { get; }
+
+        public int OrderField { get; }
+    }
+
+    /// <summary>
+    /// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
+    /// `0xffffffff`.
+    /// </summary>
+    public sealed class Tint : Command
+    {
+        public Tint(uint @object, uint color)
+        {
+            Object = @object;
+            Color = color;
+        }
+
+        public uint Object { get; }
+
+        public uint Color { get; }
+    }
+
+    public sealed class Visibility : Command
+    {
+        public Visibility(uint @object, bool isVisible)
+        {
+            Object = @object;
+            IsVisible = isVisible;
+        }
+
+        public uint Object { get; }
+
+        public bool IsVisible { get; }
+    }
+
+    /// <summary>
+    /// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
+    /// stays the same pixel of the source; an object following its image's pivot takes the new image's.
+    /// </summary>
+    public sealed class SetSprite : Command
+    {
+        public SetSprite(uint @object, uint image, Area source)
+        {
+            Object = @object;
+            Image = image;
+            Source = source;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public Area Source { get; }
+    }
+
+    public sealed class SetText : Command
+    {
+        public SetText(uint @object, string text)
+        {
+            Object = @object;
+            Text = text;
+        }
+
+        public uint Object { get; }
+
+        public string Text { get; }
+    }
+
+    /// <summary>
+    /// Replaces the tiles of `area` (in tiles) of a tile map, row by row.
+    /// </summary>
+    public sealed class SetTiles : Command
+    {
+        public SetTiles(uint @object, Area area, global::System.Collections.Generic.IReadOnlyList<ushort> tiles)
+        {
+            Object = @object;
+            Area = area;
+            Tiles = tiles;
+        }
+
+        public uint Object { get; }
+
+        public Area Area { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Tiles { get; }
+    }
+
+    public sealed class DestroyObject : Command
+    {
+        public DestroyObject(uint @object)
+        {
+            Object = @object;
+        }
+
+        public uint Object { get; }
+    }
+
+    /// <summary>
+    /// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
+    /// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
+    /// </summary>
+    public sealed class Fade : Command
+    {
+        public Fade(double distance, byte level)
+        {
+            Distance = distance;
+            Level = level;
+        }
+
+        public double Distance { get; }
+
+        public byte Level { get; }
+    }
+
+    /// <summary>
+    /// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
+    /// new scene has, shows none.
+    /// </summary>
+    public sealed class Flash : Command
+    {
+        public Flash(uint color)
+        {
+            Color = color;
+        }
+
+        public uint Color { get; }
+    }
+
+    /// <summary>
+    /// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
+    /// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
+    /// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
+    /// / 2) scene pixels. A new scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view.
+    /// </summary>
+    public sealed class LevelCamera : Command
+    {
+        public LevelCamera(double x, double y, double z, double angle, double pitch, double fieldOfView)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+            Angle = angle;
+            Pitch = pitch;
+            FieldOfView = fieldOfView;
+        }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Z { get; }
+
+        public double Angle { get; }
+
+        public double Pitch { get; }
+
+        public double FieldOfView { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
+    /// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
+    /// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
+    /// </summary>
+    public sealed class Wall : Command
+    {
+        public Wall(uint @object, uint image, double x0, double y0, double x1, double y1, double bottom, double top, double u, double v, byte light)
+        {
+            Object = @object;
+            Image = image;
+            X0 = x0;
+            Y0 = y0;
+            X1 = x1;
+            Y1 = y1;
+            Bottom = bottom;
+            Top = top;
+            U = u;
+            V = v;
+            Light = light;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public double X0 { get; }
+
+        public double Y0 { get; }
+
+        public double X1 { get; }
+
+        public double Y1 { get; }
+
+        public double Bottom { get; }
+
+        public double Top { get; }
+
+        public double U { get; }
+
+        public double V { get; }
+
+        public byte Light { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
+    /// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
+    /// </summary>
+    public sealed class Plane : Command
+    {
+        public Plane(uint @object, uint image, global::System.Collections.Generic.IReadOnlyList<Point> points, double z, double u, double v, byte light)
+        {
+            Object = @object;
+            Image = image;
+            Points = points;
+            Z = z;
+            U = u;
+            V = v;
+            Light = light;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<Point> Points { get; }
+
+        public double Z { get; }
+
+        public double U { get; }
+
+        public double V { get; }
+
+        public byte Light { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
+    /// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
+    /// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
+    /// </summary>
+    public sealed class Billboard : Command
+    {
+        public Billboard(uint @object, uint image, Area source, bool hasPivot, Point pivot, double x, double y, double z, double scaleX, double scaleY, byte light)
+        {
+            Object = @object;
+            Image = image;
+            Source = source;
+            HasPivot = hasPivot;
+            Pivot = pivot;
+            X = x;
+            Y = y;
+            Z = z;
+            ScaleX = scaleX;
+            ScaleY = scaleY;
+            Light = light;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public Area Source { get; }
+
+        public bool HasPivot { get; }
+
+        public Point Pivot { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Z { get; }
+
+        public double ScaleX { get; }
+
+        public double ScaleY { get; }
+
+        public byte Light { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
+    /// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
+    /// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
+    /// spread linearly across the field of view. Drawn unlit, behind everything.
+    /// </summary>
+    public sealed class Background : Command
+    {
+        public Background(uint @object, uint image, uint turnWidth, double top)
+        {
+            Object = @object;
+            Image = image;
+            TurnWidth = turnWidth;
+            Top = top;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public uint TurnWidth { get; }
+
+        public double Top { get; }
+    }
+
+    /// <summary>
+    /// The light level of a wall, plane, mesh or billboard.
+    /// </summary>
+    public sealed class Light : Command
+    {
+        public Light(uint @object, byte level)
+        {
+            Object = @object;
+            Level = level;
+        }
+
+        public uint Object { get; }
+
+        public byte Level { get; }
+    }
+
+    /// <summary>
+    /// Moves and turns the 2D objects of `places` at once, as `Place` and `Rotate` do for each.
+    /// </summary>
+    public sealed class PlaceBatch : Command
+    {
+        public PlaceBatch(global::System.Collections.Generic.IReadOnlyList<FlatPlace> places)
+        {
+            Places = places;
+        }
+
+        public global::System.Collections.Generic.IReadOnlyList<FlatPlace> Places { get; }
+    }
+
+    /// <summary>
+    /// Moves the billboards of `places` at once.
+    /// </summary>
+    public sealed class LevelPlaceBatch : Command
+    {
+        public LevelPlaceBatch(global::System.Collections.Generic.IReadOnlyList<LevelPlace> places)
+        {
+            Places = places;
+        }
+
+        public global::System.Collections.Generic.IReadOnlyList<LevelPlace> Places { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
+    /// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
+    /// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
+    /// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
+    /// units).
+    /// </summary>
+    public sealed class Mesh : Command
+    {
+        public Mesh(uint @object, uint image, global::System.Collections.Generic.IReadOnlyList<MeshVertex> vertices, global::System.Collections.Generic.IReadOnlyList<MeshTriangle> triangles, double x, double y, double z, double yaw, double pitch, double roll, double scale, byte light)
+        {
+            Object = @object;
+            Image = image;
+            Vertices = vertices;
+            Triangles = triangles;
+            X = x;
+            Y = y;
+            Z = z;
+            Yaw = yaw;
+            Pitch = pitch;
+            Roll = roll;
+            Scale = scale;
+            Light = light;
+        }
+
+        public uint Object { get; }
+
+        public uint Image { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<MeshVertex> Vertices { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<MeshTriangle> Triangles { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Z { get; }
+
+        public double Yaw { get; }
+
+        public double Pitch { get; }
+
+        public double Roll { get; }
+
+        public double Scale { get; }
+
+        public byte Light { get; }
+    }
+
+    /// <summary>
+    /// Moves and turns the meshes of `places` at once.
+    /// </summary>
+    public sealed class SpacePlaceBatch : Command
+    {
+        public SpacePlaceBatch(global::System.Collections.Generic.IReadOnlyList<SpacePlace> places)
+        {
+            Places = places;
+        }
+
+        public global::System.Collections.Generic.IReadOnlyList<SpacePlace> Places { get; }
+    }
+
+    /// <summary>
+    /// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
+    /// following it take.
+    /// </summary>
+    public sealed class Pivot : Command
+    {
+        public Pivot(uint image, double x, double y)
+        {
+            Image = image;
+            X = x;
+            Y = y;
+        }
+
+        public uint Image { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+    }
+}
+
+public static class CommandCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command value)
+    {
+        switch (value)
+        {
+            case Command.Hello variant: HelloCodec.Write(writer, variant); return;
+            case Command.Size variant: SizeCodec.Write(writer, variant); return;
+            case Command.TextSize variant: TextSizeCodec.Write(writer, variant); return;
+            case Command.Resize variant: ResizeCodec.Write(writer, variant); return;
+            case Command.Maximize variant: MaximizeCodec.Write(writer, variant); return;
+            case Command.Restore variant: RestoreCodec.Write(writer, variant); return;
+            case Command.Move variant: MoveCodec.Write(writer, variant); return;
+            case Command.Title variant: TitleCodec.Write(writer, variant); return;
+            case Command.Dock variant: DockCodec.Write(writer, variant); return;
+            case Command.RemoveLines variant: RemoveLinesCodec.Write(writer, variant); return;
+            case Command.ReplaceLine variant: ReplaceLineCodec.Write(writer, variant); return;
+            case Command.ScrollLock variant: ScrollLockCodec.Write(writer, variant); return;
+            case Command.Begin variant: BeginCodec.Write(writer, variant); return;
+            case Command.Commit variant: CommitCodec.Write(writer, variant); return;
+            case Command.Palette variant: PaletteCodec.Write(writer, variant); return;
+            case Command.Image variant: ImageCodec.Write(writer, variant); return;
+            case Command.Frame variant: FrameCodec.Write(writer, variant); return;
+            case Command.Patch variant: PatchCodec.Write(writer, variant); return;
+            case Command.Fill variant: FillCodec.Write(writer, variant); return;
+            case Command.Blit variant: BlitCodec.Write(writer, variant); return;
+            case Command.ColumnBatch variant: ColumnBatchCodec.Write(writer, variant); return;
+            case Command.SpanBatch variant: SpanBatchCodec.Write(writer, variant); return;
+            case Command.LineBatch variant: LineBatchCodec.Write(writer, variant); return;
+            case Command.DestroyImage variant: DestroyImageCodec.Write(writer, variant); return;
+            case Command.Scene variant: SceneCodec.Write(writer, variant); return;
+            case Command.SceneArea variant: SceneAreaCodec.Write(writer, variant); return;
+            case Command.Camera variant: CameraCodec.Write(writer, variant); return;
+            case Command.Show variant: ShowCodec.Write(writer, variant); return;
+            case Command.DestroyScene variant: DestroySceneCodec.Write(writer, variant); return;
+            case Command.Sprite variant: SpriteCodec.Write(writer, variant); return;
+            case Command.Rectangle variant: RectangleCodec.Write(writer, variant); return;
+            case Command.Circle variant: CircleCodec.Write(writer, variant); return;
+            case Command.Polygon variant: PolygonCodec.Write(writer, variant); return;
+            case Command.Segment variant: SegmentCodec.Write(writer, variant); return;
+            case Command.Text variant: TextCodec.Write(writer, variant); return;
+            case Command.Tilemap variant: TilemapCodec.Write(writer, variant); return;
+            case Command.Place variant: PlaceCodec.Write(writer, variant); return;
+            case Command.Rotate variant: RotateCodec.Write(writer, variant); return;
+            case Command.Scale variant: ScaleCodec.Write(writer, variant); return;
+            case Command.Order variant: OrderCodec.Write(writer, variant); return;
+            case Command.Tint variant: TintCodec.Write(writer, variant); return;
+            case Command.Visibility variant: VisibilityCodec.Write(writer, variant); return;
+            case Command.SetSprite variant: SetSpriteCodec.Write(writer, variant); return;
+            case Command.SetText variant: SetTextCodec.Write(writer, variant); return;
+            case Command.SetTiles variant: SetTilesCodec.Write(writer, variant); return;
+            case Command.DestroyObject variant: DestroyObjectCodec.Write(writer, variant); return;
+            case Command.Fade variant: FadeCodec.Write(writer, variant); return;
+            case Command.Flash variant: FlashCodec.Write(writer, variant); return;
+            case Command.LevelCamera variant: LevelCameraCodec.Write(writer, variant); return;
+            case Command.Wall variant: WallCodec.Write(writer, variant); return;
+            case Command.Plane variant: PlaneCodec.Write(writer, variant); return;
+            case Command.Billboard variant: BillboardCodec.Write(writer, variant); return;
+            case Command.Background variant: BackgroundCodec.Write(writer, variant); return;
+            case Command.Light variant: LightCodec.Write(writer, variant); return;
+            case Command.PlaceBatch variant: PlaceBatchCodec.Write(writer, variant); return;
+            case Command.LevelPlaceBatch variant: LevelPlaceBatchCodec.Write(writer, variant); return;
+            case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
+            case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
+            case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Command Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return HelloCodec.Read(reader);
+            case 1: return SizeCodec.Read(reader);
+            case 2: return TextSizeCodec.Read(reader);
+            case 3: return ResizeCodec.Read(reader);
+            case 4: return MaximizeCodec.Read(reader);
+            case 5: return RestoreCodec.Read(reader);
+            case 6: return MoveCodec.Read(reader);
+            case 7: return TitleCodec.Read(reader);
+            case 8: return DockCodec.Read(reader);
+            case 9: return RemoveLinesCodec.Read(reader);
+            case 10: return ReplaceLineCodec.Read(reader);
+            case 11: return ScrollLockCodec.Read(reader);
+            case 12: return BeginCodec.Read(reader);
+            case 13: return CommitCodec.Read(reader);
+            case 14: return PaletteCodec.Read(reader);
+            case 15: return ImageCodec.Read(reader);
+            case 16: return FrameCodec.Read(reader);
+            case 17: return PatchCodec.Read(reader);
+            case 18: return FillCodec.Read(reader);
+            case 19: return BlitCodec.Read(reader);
+            case 20: return ColumnBatchCodec.Read(reader);
+            case 21: return SpanBatchCodec.Read(reader);
+            case 22: return LineBatchCodec.Read(reader);
+            case 23: return DestroyImageCodec.Read(reader);
+            case 24: return SceneCodec.Read(reader);
+            case 25: return SceneAreaCodec.Read(reader);
+            case 26: return CameraCodec.Read(reader);
+            case 27: return ShowCodec.Read(reader);
+            case 28: return DestroySceneCodec.Read(reader);
+            case 29: return SpriteCodec.Read(reader);
+            case 30: return RectangleCodec.Read(reader);
+            case 31: return CircleCodec.Read(reader);
+            case 32: return PolygonCodec.Read(reader);
+            case 33: return SegmentCodec.Read(reader);
+            case 34: return TextCodec.Read(reader);
+            case 35: return TilemapCodec.Read(reader);
+            case 36: return PlaceCodec.Read(reader);
+            case 37: return RotateCodec.Read(reader);
+            case 38: return ScaleCodec.Read(reader);
+            case 39: return OrderCodec.Read(reader);
+            case 40: return TintCodec.Read(reader);
+            case 41: return VisibilityCodec.Read(reader);
+            case 42: return SetSpriteCodec.Read(reader);
+            case 43: return SetTextCodec.Read(reader);
+            case 44: return SetTilesCodec.Read(reader);
+            case 45: return DestroyObjectCodec.Read(reader);
+            case 46: return FadeCodec.Read(reader);
+            case 47: return FlashCodec.Read(reader);
+            case 48: return LevelCameraCodec.Read(reader);
+            case 49: return WallCodec.Read(reader);
+            case 50: return PlaneCodec.Read(reader);
+            case 51: return BillboardCodec.Read(reader);
+            case 52: return BackgroundCodec.Read(reader);
+            case 53: return LightCodec.Read(reader);
+            case 54: return PlaceBatchCodec.Read(reader);
+            case 55: return LevelPlaceBatchCodec.Read(reader);
+            case 56: return MeshCodec.Read(reader);
+            case 57: return SpacePlaceBatchCodec.Read(reader);
+            case 58: return PivotCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
+        }
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command value)
+    {
+        switch (value)
+        {
+            case Command.Hello variant: HelloCodec.Write(writer, variant); return;
+            case Command.Size variant: SizeCodec.Write(writer, variant); return;
+            case Command.TextSize variant: TextSizeCodec.Write(writer, variant); return;
+            case Command.Resize variant: ResizeCodec.Write(writer, variant); return;
+            case Command.Maximize variant: MaximizeCodec.Write(writer, variant); return;
+            case Command.Restore variant: RestoreCodec.Write(writer, variant); return;
+            case Command.Move variant: MoveCodec.Write(writer, variant); return;
+            case Command.Title variant: TitleCodec.Write(writer, variant); return;
+            case Command.Dock variant: DockCodec.Write(writer, variant); return;
+            case Command.RemoveLines variant: RemoveLinesCodec.Write(writer, variant); return;
+            case Command.ReplaceLine variant: ReplaceLineCodec.Write(writer, variant); return;
+            case Command.ScrollLock variant: ScrollLockCodec.Write(writer, variant); return;
+            case Command.Begin variant: BeginCodec.Write(writer, variant); return;
+            case Command.Commit variant: CommitCodec.Write(writer, variant); return;
+            case Command.Palette variant: PaletteCodec.Write(writer, variant); return;
+            case Command.Image variant: ImageCodec.Write(writer, variant); return;
+            case Command.Frame variant: FrameCodec.Write(writer, variant); return;
+            case Command.Patch variant: PatchCodec.Write(writer, variant); return;
+            case Command.Fill variant: FillCodec.Write(writer, variant); return;
+            case Command.Blit variant: BlitCodec.Write(writer, variant); return;
+            case Command.ColumnBatch variant: ColumnBatchCodec.Write(writer, variant); return;
+            case Command.SpanBatch variant: SpanBatchCodec.Write(writer, variant); return;
+            case Command.LineBatch variant: LineBatchCodec.Write(writer, variant); return;
+            case Command.DestroyImage variant: DestroyImageCodec.Write(writer, variant); return;
+            case Command.Scene variant: SceneCodec.Write(writer, variant); return;
+            case Command.SceneArea variant: SceneAreaCodec.Write(writer, variant); return;
+            case Command.Camera variant: CameraCodec.Write(writer, variant); return;
+            case Command.Show variant: ShowCodec.Write(writer, variant); return;
+            case Command.DestroyScene variant: DestroySceneCodec.Write(writer, variant); return;
+            case Command.Sprite variant: SpriteCodec.Write(writer, variant); return;
+            case Command.Rectangle variant: RectangleCodec.Write(writer, variant); return;
+            case Command.Circle variant: CircleCodec.Write(writer, variant); return;
+            case Command.Polygon variant: PolygonCodec.Write(writer, variant); return;
+            case Command.Segment variant: SegmentCodec.Write(writer, variant); return;
+            case Command.Text variant: TextCodec.Write(writer, variant); return;
+            case Command.Tilemap variant: TilemapCodec.Write(writer, variant); return;
+            case Command.Place variant: PlaceCodec.Write(writer, variant); return;
+            case Command.Rotate variant: RotateCodec.Write(writer, variant); return;
+            case Command.Scale variant: ScaleCodec.Write(writer, variant); return;
+            case Command.Order variant: OrderCodec.Write(writer, variant); return;
+            case Command.Tint variant: TintCodec.Write(writer, variant); return;
+            case Command.Visibility variant: VisibilityCodec.Write(writer, variant); return;
+            case Command.SetSprite variant: SetSpriteCodec.Write(writer, variant); return;
+            case Command.SetText variant: SetTextCodec.Write(writer, variant); return;
+            case Command.SetTiles variant: SetTilesCodec.Write(writer, variant); return;
+            case Command.DestroyObject variant: DestroyObjectCodec.Write(writer, variant); return;
+            case Command.Fade variant: FadeCodec.Write(writer, variant); return;
+            case Command.Flash variant: FlashCodec.Write(writer, variant); return;
+            case Command.LevelCamera variant: LevelCameraCodec.Write(writer, variant); return;
+            case Command.Wall variant: WallCodec.Write(writer, variant); return;
+            case Command.Plane variant: PlaneCodec.Write(writer, variant); return;
+            case Command.Billboard variant: BillboardCodec.Write(writer, variant); return;
+            case Command.Background variant: BackgroundCodec.Write(writer, variant); return;
+            case Command.Light variant: LightCodec.Write(writer, variant); return;
+            case Command.PlaceBatch variant: PlaceBatchCodec.Write(writer, variant); return;
+            case Command.LevelPlaceBatch variant: LevelPlaceBatchCodec.Write(writer, variant); return;
+            case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
+            case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
+            case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Command Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        var index = reader.ReadU32();
+        try
+        {
+            switch (index)
+            {
+                case 0: return HelloCodec.Read(reader);
+                case 1: return SizeCodec.Read(reader);
+                case 2: return TextSizeCodec.Read(reader);
+                case 3: return ResizeCodec.Read(reader);
+                case 4: return MaximizeCodec.Read(reader);
+                case 5: return RestoreCodec.Read(reader);
+                case 6: return MoveCodec.Read(reader);
+                case 7: return TitleCodec.Read(reader);
+                case 8: return DockCodec.Read(reader);
+                case 9: return RemoveLinesCodec.Read(reader);
+                case 10: return ReplaceLineCodec.Read(reader);
+                case 11: return ScrollLockCodec.Read(reader);
+                case 12: return BeginCodec.Read(reader);
+                case 13: return CommitCodec.Read(reader);
+                case 14: return PaletteCodec.Read(reader);
+                case 15: return ImageCodec.Read(reader);
+                case 16: return FrameCodec.Read(reader);
+                case 17: return PatchCodec.Read(reader);
+                case 18: return FillCodec.Read(reader);
+                case 19: return BlitCodec.Read(reader);
+                case 20: return ColumnBatchCodec.Read(reader);
+                case 21: return SpanBatchCodec.Read(reader);
+                case 22: return LineBatchCodec.Read(reader);
+                case 23: return DestroyImageCodec.Read(reader);
+                case 24: return SceneCodec.Read(reader);
+                case 25: return SceneAreaCodec.Read(reader);
+                case 26: return CameraCodec.Read(reader);
+                case 27: return ShowCodec.Read(reader);
+                case 28: return DestroySceneCodec.Read(reader);
+                case 29: return SpriteCodec.Read(reader);
+                case 30: return RectangleCodec.Read(reader);
+                case 31: return CircleCodec.Read(reader);
+                case 32: return PolygonCodec.Read(reader);
+                case 33: return SegmentCodec.Read(reader);
+                case 34: return TextCodec.Read(reader);
+                case 35: return TilemapCodec.Read(reader);
+                case 36: return PlaceCodec.Read(reader);
+                case 37: return RotateCodec.Read(reader);
+                case 38: return ScaleCodec.Read(reader);
+                case 39: return OrderCodec.Read(reader);
+                case 40: return TintCodec.Read(reader);
+                case 41: return VisibilityCodec.Read(reader);
+                case 42: return SetSpriteCodec.Read(reader);
+                case 43: return SetTextCodec.Read(reader);
+                case 44: return SetTilesCodec.Read(reader);
+                case 45: return DestroyObjectCodec.Read(reader);
+                case 46: return FadeCodec.Read(reader);
+                case 47: return FlashCodec.Read(reader);
+                case 48: return LevelCameraCodec.Read(reader);
+                case 49: return WallCodec.Read(reader);
+                case 50: return PlaneCodec.Read(reader);
+                case 51: return BillboardCodec.Read(reader);
+                case 52: return BackgroundCodec.Read(reader);
+                case 53: return LightCodec.Read(reader);
+                case 54: return PlaceBatchCodec.Read(reader);
+                case 55: return LevelPlaceBatchCodec.Read(reader);
+                case 56: return MeshCodec.Read(reader);
+                case 57: return SpacePlaceBatchCodec.Read(reader);
+                case 58: return PivotCodec.Read(reader);
+                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
+            }
+        }
+        catch (global::Typecast.Termbase.FieldException error)
+        {
+            throw error.WithVariant(index);
+        }
+    }
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command value)
+    {
+        switch (value)
+        {
+            case Command.Hello variant: HelloCodec.Write(writer, variant); return;
+            case Command.Size variant: SizeCodec.Write(writer, variant); return;
+            case Command.TextSize variant: TextSizeCodec.Write(writer, variant); return;
+            case Command.Resize variant: ResizeCodec.Write(writer, variant); return;
+            case Command.Maximize variant: MaximizeCodec.Write(writer, variant); return;
+            case Command.Restore variant: RestoreCodec.Write(writer, variant); return;
+            case Command.Move variant: MoveCodec.Write(writer, variant); return;
+            case Command.Title variant: TitleCodec.Write(writer, variant); return;
+            case Command.Dock variant: DockCodec.Write(writer, variant); return;
+            case Command.RemoveLines variant: RemoveLinesCodec.Write(writer, variant); return;
+            case Command.ReplaceLine variant: ReplaceLineCodec.Write(writer, variant); return;
+            case Command.ScrollLock variant: ScrollLockCodec.Write(writer, variant); return;
+            case Command.Begin variant: BeginCodec.Write(writer, variant); return;
+            case Command.Commit variant: CommitCodec.Write(writer, variant); return;
+            case Command.Palette variant: PaletteCodec.Write(writer, variant); return;
+            case Command.Image variant: ImageCodec.Write(writer, variant); return;
+            case Command.Frame variant: FrameCodec.Write(writer, variant); return;
+            case Command.Patch variant: PatchCodec.Write(writer, variant); return;
+            case Command.Fill variant: FillCodec.Write(writer, variant); return;
+            case Command.Blit variant: BlitCodec.Write(writer, variant); return;
+            case Command.ColumnBatch variant: ColumnBatchCodec.Write(writer, variant); return;
+            case Command.SpanBatch variant: SpanBatchCodec.Write(writer, variant); return;
+            case Command.LineBatch variant: LineBatchCodec.Write(writer, variant); return;
+            case Command.DestroyImage variant: DestroyImageCodec.Write(writer, variant); return;
+            case Command.Scene variant: SceneCodec.Write(writer, variant); return;
+            case Command.SceneArea variant: SceneAreaCodec.Write(writer, variant); return;
+            case Command.Camera variant: CameraCodec.Write(writer, variant); return;
+            case Command.Show variant: ShowCodec.Write(writer, variant); return;
+            case Command.DestroyScene variant: DestroySceneCodec.Write(writer, variant); return;
+            case Command.Sprite variant: SpriteCodec.Write(writer, variant); return;
+            case Command.Rectangle variant: RectangleCodec.Write(writer, variant); return;
+            case Command.Circle variant: CircleCodec.Write(writer, variant); return;
+            case Command.Polygon variant: PolygonCodec.Write(writer, variant); return;
+            case Command.Segment variant: SegmentCodec.Write(writer, variant); return;
+            case Command.Text variant: TextCodec.Write(writer, variant); return;
+            case Command.Tilemap variant: TilemapCodec.Write(writer, variant); return;
+            case Command.Place variant: PlaceCodec.Write(writer, variant); return;
+            case Command.Rotate variant: RotateCodec.Write(writer, variant); return;
+            case Command.Scale variant: ScaleCodec.Write(writer, variant); return;
+            case Command.Order variant: OrderCodec.Write(writer, variant); return;
+            case Command.Tint variant: TintCodec.Write(writer, variant); return;
+            case Command.Visibility variant: VisibilityCodec.Write(writer, variant); return;
+            case Command.SetSprite variant: SetSpriteCodec.Write(writer, variant); return;
+            case Command.SetText variant: SetTextCodec.Write(writer, variant); return;
+            case Command.SetTiles variant: SetTilesCodec.Write(writer, variant); return;
+            case Command.DestroyObject variant: DestroyObjectCodec.Write(writer, variant); return;
+            case Command.Fade variant: FadeCodec.Write(writer, variant); return;
+            case Command.Flash variant: FlashCodec.Write(writer, variant); return;
+            case Command.LevelCamera variant: LevelCameraCodec.Write(writer, variant); return;
+            case Command.Wall variant: WallCodec.Write(writer, variant); return;
+            case Command.Plane variant: PlaneCodec.Write(writer, variant); return;
+            case Command.Billboard variant: BillboardCodec.Write(writer, variant); return;
+            case Command.Background variant: BackgroundCodec.Write(writer, variant); return;
+            case Command.Light variant: LightCodec.Write(writer, variant); return;
+            case Command.PlaceBatch variant: PlaceBatchCodec.Write(writer, variant); return;
+            case Command.LevelPlaceBatch variant: LevelPlaceBatchCodec.Write(writer, variant); return;
+            case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
+            case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
+            case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Command Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        Command? value = null;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            if (value != null)
+            {
+                reader.Skip();
+                continue;
+            }
+            switch (key)
+            {
+                case "Hello": value = HelloCodec.Read(reader); break;
+                case "Size": value = SizeCodec.Read(reader); break;
+                case "TextSize": value = TextSizeCodec.Read(reader); break;
+                case "Resize": value = ResizeCodec.Read(reader); break;
+                case "Maximize": value = MaximizeCodec.Read(reader); break;
+                case "Restore": value = RestoreCodec.Read(reader); break;
+                case "Move": value = MoveCodec.Read(reader); break;
+                case "Title": value = TitleCodec.Read(reader); break;
+                case "Dock": value = DockCodec.Read(reader); break;
+                case "RemoveLines": value = RemoveLinesCodec.Read(reader); break;
+                case "ReplaceLine": value = ReplaceLineCodec.Read(reader); break;
+                case "ScrollLock": value = ScrollLockCodec.Read(reader); break;
+                case "Begin": value = BeginCodec.Read(reader); break;
+                case "Commit": value = CommitCodec.Read(reader); break;
+                case "Palette": value = PaletteCodec.Read(reader); break;
+                case "Image": value = ImageCodec.Read(reader); break;
+                case "Frame": value = FrameCodec.Read(reader); break;
+                case "Patch": value = PatchCodec.Read(reader); break;
+                case "Fill": value = FillCodec.Read(reader); break;
+                case "Blit": value = BlitCodec.Read(reader); break;
+                case "ColumnBatch": value = ColumnBatchCodec.Read(reader); break;
+                case "SpanBatch": value = SpanBatchCodec.Read(reader); break;
+                case "LineBatch": value = LineBatchCodec.Read(reader); break;
+                case "DestroyImage": value = DestroyImageCodec.Read(reader); break;
+                case "Scene": value = SceneCodec.Read(reader); break;
+                case "SceneArea": value = SceneAreaCodec.Read(reader); break;
+                case "Camera": value = CameraCodec.Read(reader); break;
+                case "Show": value = ShowCodec.Read(reader); break;
+                case "DestroyScene": value = DestroySceneCodec.Read(reader); break;
+                case "Sprite": value = SpriteCodec.Read(reader); break;
+                case "Rectangle": value = RectangleCodec.Read(reader); break;
+                case "Circle": value = CircleCodec.Read(reader); break;
+                case "Polygon": value = PolygonCodec.Read(reader); break;
+                case "Segment": value = SegmentCodec.Read(reader); break;
+                case "Text": value = TextCodec.Read(reader); break;
+                case "Tilemap": value = TilemapCodec.Read(reader); break;
+                case "Place": value = PlaceCodec.Read(reader); break;
+                case "Rotate": value = RotateCodec.Read(reader); break;
+                case "Scale": value = ScaleCodec.Read(reader); break;
+                case "Order": value = OrderCodec.Read(reader); break;
+                case "Tint": value = TintCodec.Read(reader); break;
+                case "Visibility": value = VisibilityCodec.Read(reader); break;
+                case "SetSprite": value = SetSpriteCodec.Read(reader); break;
+                case "SetText": value = SetTextCodec.Read(reader); break;
+                case "SetTiles": value = SetTilesCodec.Read(reader); break;
+                case "DestroyObject": value = DestroyObjectCodec.Read(reader); break;
+                case "Fade": value = FadeCodec.Read(reader); break;
+                case "Flash": value = FlashCodec.Read(reader); break;
+                case "LevelCamera": value = LevelCameraCodec.Read(reader); break;
+                case "Wall": value = WallCodec.Read(reader); break;
+                case "Plane": value = PlaneCodec.Read(reader); break;
+                case "Billboard": value = BillboardCodec.Read(reader); break;
+                case "Background": value = BackgroundCodec.Read(reader); break;
+                case "Light": value = LightCodec.Read(reader); break;
+                case "PlaceBatch": value = PlaceBatchCodec.Read(reader); break;
+                case "LevelPlaceBatch": value = LevelPlaceBatchCodec.Read(reader); break;
+                case "Mesh": value = MeshCodec.Read(reader); break;
+                case "SpacePlaceBatch": value = SpacePlaceBatchCodec.Read(reader); break;
+                case "Pivot": value = PivotCodec.Read(reader); break;
+                default: throw reader.FailUnknownVariant(key, "Command");
+            }
+        }
+        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
+    }
+
+    private static class HelloCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Hello value)
+        {
+            writer.WriteU32(0);
+            writer.WriteU32(value.Request);
+            writer.WriteU32(value.Version);
+        }
+
+        public static Command.Hello Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldRequest = reader.ReadU32();
             uint fieldVersion = reader.ReadU32();
-            return new Hello(fieldRequest, fieldVersion);
+            return new Command.Hello(fieldRequest, fieldVersion);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Hello value)
         {
             writer.WriteU32(0);
-            writer.WriteU32(this.Request);
-            writer.WriteU32(this.Version);
+            writer.WriteU32(value.Request);
+            writer.WriteU32(value.Version);
         }
 
-        public static new Hello Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Hello Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("request");
             uint fieldRequest = reader.ReadU32();
@@ -3826,26 +5246,26 @@ public abstract class Command
             reader.EnterField("version");
             uint fieldVersion = reader.ReadU32();
             reader.Exit();
-            return new Hello(fieldRequest, fieldVersion);
+            return new Command.Hello(fieldRequest, fieldVersion);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonRequestCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Hello value)
         {
             writer.BeginObject();
             writer.WriteKey("Hello");
             writer.BeginObject();
             writer.WriteKey("request");
-            JsonRequestCodec.Write(writer, this.Request);
+            JsonRequestCodec.Write(writer, value.Request);
             writer.WriteKey("version");
-            JsonVersionCodec.Write(writer, this.Version);
+            JsonVersionCodec.Write(writer, value.Version);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Hello ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Hello Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldRequest = default!;
@@ -3887,62 +5307,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "version");
             }
-            return new Hello(fieldRequest, fieldVersion);
+            return new Command.Hello(fieldRequest, fieldVersion);
         }
     }
 
-    /// <summary>
-    /// The terminal window's size in UI pixels, after a running window animation; the response is `Size`.
-    /// </summary>
-    public sealed class Size : Command
+    private static class SizeCodec
     {
-        public Size(uint request)
-        {
-            Request = request;
-        }
-
-        public uint Request { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Size value)
         {
             writer.WriteU32(1);
-            writer.WriteU32(this.Request);
+            writer.WriteU32(value.Request);
         }
 
-        public static new Size Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Size Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldRequest = reader.ReadU32();
-            return new Size(fieldRequest);
+            return new Command.Size(fieldRequest);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Size value)
         {
             writer.WriteU32(1);
-            writer.WriteU32(this.Request);
+            writer.WriteU32(value.Request);
         }
 
-        public static new Size Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Size Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("request");
             uint fieldRequest = reader.ReadU32();
             reader.Exit();
-            return new Size(fieldRequest);
+            return new Command.Size(fieldRequest);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonRequestCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Size value)
         {
             writer.BeginObject();
             writer.WriteKey("Size");
             writer.BeginObject();
             writer.WriteKey("request");
-            JsonRequestCodec.Write(writer, this.Request);
+            JsonRequestCodec.Write(writer, value.Request);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Size ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Size Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldRequest = default!;
@@ -3972,62 +5382,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "request");
             }
-            return new Size(fieldRequest);
+            return new Command.Size(fieldRequest);
         }
     }
 
-    /// <summary>
-    /// The size of the text area below or above the canvas region; the response is `Size`.
-    /// </summary>
-    public sealed class TextSize : Command
+    private static class TextSizeCodec
     {
-        public TextSize(uint request)
-        {
-            Request = request;
-        }
-
-        public uint Request { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.TextSize value)
         {
             writer.WriteU32(2);
-            writer.WriteU32(this.Request);
+            writer.WriteU32(value.Request);
         }
 
-        public static new TextSize Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.TextSize Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldRequest = reader.ReadU32();
-            return new TextSize(fieldRequest);
+            return new Command.TextSize(fieldRequest);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.TextSize value)
         {
             writer.WriteU32(2);
-            writer.WriteU32(this.Request);
+            writer.WriteU32(value.Request);
         }
 
-        public static new TextSize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.TextSize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("request");
             uint fieldRequest = reader.ReadU32();
             reader.Exit();
-            return new TextSize(fieldRequest);
+            return new Command.TextSize(fieldRequest);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonRequestCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.TextSize value)
         {
             writer.BeginObject();
             writer.WriteKey("TextSize");
             writer.BeginObject();
             writer.WriteKey("request");
-            JsonRequestCodec.Write(writer, this.Request);
+            JsonRequestCodec.Write(writer, value.Request);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new TextSize ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.TextSize Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldRequest = default!;
@@ -4057,47 +5457,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "request");
             }
-            return new TextSize(fieldRequest);
+            return new Command.TextSize(fieldRequest);
         }
     }
 
-    /// <summary>
-    /// Sets the terminal window's size in UI pixels.
-    /// </summary>
-    public sealed class Resize : Command
+    private static class ResizeCodec
     {
-        public Resize(uint width, uint height)
-        {
-            Width = width;
-            Height = height;
-        }
-
-        public uint Width { get; }
-
-        public uint Height { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Resize value)
         {
             writer.WriteU32(3);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
         }
 
-        public static new Resize Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Resize Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
-            return new Resize(fieldWidth, fieldHeight);
+            return new Command.Resize(fieldWidth, fieldHeight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Resize value)
         {
             writer.WriteU32(3);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
         }
 
-        public static new Resize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Resize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("width");
             uint fieldWidth = reader.ReadU32();
@@ -4105,26 +5492,26 @@ public abstract class Command
             reader.EnterField("height");
             uint fieldHeight = reader.ReadU32();
             reader.Exit();
-            return new Resize(fieldWidth, fieldHeight);
+            return new Command.Resize(fieldWidth, fieldHeight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Resize value)
         {
             writer.BeginObject();
             writer.WriteKey("Resize");
             writer.BeginObject();
             writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, this.Width);
+            JsonWidthCodec.Write(writer, value.Width);
             writer.WriteKey("height");
-            JsonHeightCodec.Write(writer, this.Height);
+            JsonHeightCodec.Write(writer, value.Height);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Resize ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Resize Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldWidth = default!;
@@ -4166,35 +5553,33 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "height");
             }
-            return new Resize(fieldWidth, fieldHeight);
+            return new Command.Resize(fieldWidth, fieldHeight);
         }
     }
 
-    public sealed class Maximize : Command
+    private static class MaximizeCodec
     {
-        public Maximize() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Maximize value)
         {
             writer.WriteU32(4);
         }
 
-        public static new Maximize Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Maximize Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new Maximize();
+            return new Command.Maximize();
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Maximize value)
         {
             writer.WriteU32(4);
         }
 
-        public static new Maximize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Maximize Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            return new Maximize();
+            return new Command.Maximize();
         }
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Maximize value)
         {
             writer.BeginObject();
             writer.WriteKey("Maximize");
@@ -4203,7 +5588,7 @@ public abstract class Command
             writer.EndObject();
         }
 
-        public static new Maximize ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Maximize Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -4221,35 +5606,33 @@ public abstract class Command
                     }
                 }
             }
-            return new Maximize();
+            return new Command.Maximize();
         }
     }
 
-    public sealed class Restore : Command
+    private static class RestoreCodec
     {
-        public Restore() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Restore value)
         {
             writer.WriteU32(5);
         }
 
-        public static new Restore Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Restore Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new Restore();
+            return new Command.Restore();
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Restore value)
         {
             writer.WriteU32(5);
         }
 
-        public static new Restore Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Restore Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            return new Restore();
+            return new Command.Restore();
         }
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Restore value)
         {
             writer.BeginObject();
             writer.WriteKey("Restore");
@@ -4258,7 +5641,7 @@ public abstract class Command
             writer.EndObject();
         }
 
-        public static new Restore ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Restore Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -4276,47 +5659,34 @@ public abstract class Command
                     }
                 }
             }
-            return new Restore();
+            return new Command.Restore();
         }
     }
 
-    /// <summary>
-    /// Moves the terminal window to this screen position in UI pixels.
-    /// </summary>
-    public sealed class Move : Command
+    private static class MoveCodec
     {
-        public Move(int x, int y)
-        {
-            X = x;
-            Y = y;
-        }
-
-        public int X { get; }
-
-        public int Y { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Move value)
         {
             writer.WriteU32(6);
-            writer.WriteI32(this.X);
-            writer.WriteI32(this.Y);
+            writer.WriteI32(value.X);
+            writer.WriteI32(value.Y);
         }
 
-        public static new Move Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Move Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             int fieldX = reader.ReadI32();
             int fieldY = reader.ReadI32();
-            return new Move(fieldX, fieldY);
+            return new Command.Move(fieldX, fieldY);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Move value)
         {
             writer.WriteU32(6);
-            writer.WriteI32(this.X);
-            writer.WriteI32(this.Y);
+            writer.WriteI32(value.X);
+            writer.WriteI32(value.Y);
         }
 
-        public static new Move Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Move Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("x");
             int fieldX = reader.ReadI32();
@@ -4324,26 +5694,26 @@ public abstract class Command
             reader.EnterField("y");
             int fieldY = reader.ReadI32();
             reader.Exit();
-            return new Move(fieldX, fieldY);
+            return new Command.Move(fieldX, fieldY);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonXCodec = global::Typecast.Json.Values.JsonValue.I32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonYCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Move value)
         {
             writer.BeginObject();
             writer.WriteKey("Move");
             writer.BeginObject();
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Move ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Move Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             int fieldX = default!;
@@ -4385,59 +5755,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "y");
             }
-            return new Move(fieldX, fieldY);
+            return new Command.Move(fieldX, fieldY);
         }
     }
 
-    public sealed class Title : Command
+    private static class TitleCodec
     {
-        public Title(string text)
-        {
-            Text = text;
-        }
-
-        public string Text { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Title value)
         {
             writer.WriteU32(7);
-            writer.WriteString(this.Text);
+            writer.WriteString(value.Text);
         }
 
-        public static new Title Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Title Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             string fieldText = reader.ReadString();
-            return new Title(fieldText);
+            return new Command.Title(fieldText);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Title value)
         {
             writer.WriteU32(7);
-            writer.WriteString(this.Text);
+            writer.WriteString(value.Text);
         }
 
-        public static new Title Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Title Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("text");
             string fieldText = reader.ReadString();
             reader.Exit();
-            return new Title(fieldText);
+            return new Command.Title(fieldText);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTextCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Title value)
         {
             writer.BeginObject();
             writer.WriteKey("Title");
             writer.BeginObject();
             writer.WriteKey("text");
-            JsonTextCodec.Write(writer, this.Text);
+            JsonTextCodec.Write(writer, value.Text);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Title ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Title Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldText = default!;
@@ -4467,62 +5830,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "text");
             }
-            return new Title(fieldText);
+            return new Command.Title(fieldText);
         }
     }
 
-    /// <summary>
-    /// The terminal edge the canvas region is docked to.
-    /// </summary>
-    public sealed class Dock : Command
+    private static class DockCodec
     {
-        public Dock(DockSide side)
-        {
-            Side = side;
-        }
-
-        public DockSide Side { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Dock value)
         {
             writer.WriteU32(8);
-            DockSideCodec.Write(writer, this.Side);
+            DockSideCodec.Write(writer, value.Side);
         }
 
-        public static new Dock Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Dock Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             DockSide fieldSide = DockSideCodec.Read(reader);
-            return new Dock(fieldSide);
+            return new Command.Dock(fieldSide);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Dock value)
         {
             writer.WriteU32(8);
-            DockSideCodec.Write(writer, this.Side);
+            DockSideCodec.Write(writer, value.Side);
         }
 
-        public static new Dock Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Dock Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("side");
             DockSide fieldSide = DockSideCodec.Read(reader);
             reader.Exit();
-            return new Dock(fieldSide);
+            return new Command.Dock(fieldSide);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<DockSide> JsonSideCodec = DockSideCodec.Json;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Dock value)
         {
             writer.BeginObject();
             writer.WriteKey("Dock");
             writer.BeginObject();
             writer.WriteKey("side");
-            JsonSideCodec.Write(writer, this.Side);
+            JsonSideCodec.Write(writer, value.Side);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Dock ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Dock Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             DockSide fieldSide = default!;
@@ -4552,62 +5905,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "side");
             }
-            return new Dock(fieldSide);
+            return new Command.Dock(fieldSide);
         }
     }
 
-    /// <summary>
-    /// Removes the last `count` printed lines.
-    /// </summary>
-    public sealed class RemoveLines : Command
+    private static class RemoveLinesCodec
     {
-        public RemoveLines(uint count)
-        {
-            Count = count;
-        }
-
-        public uint Count { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.RemoveLines value)
         {
             writer.WriteU32(9);
-            writer.WriteU32(this.Count);
+            writer.WriteU32(value.Count);
         }
 
-        public static new RemoveLines Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.RemoveLines Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldCount = reader.ReadU32();
-            return new RemoveLines(fieldCount);
+            return new Command.RemoveLines(fieldCount);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.RemoveLines value)
         {
             writer.WriteU32(9);
-            writer.WriteU32(this.Count);
+            writer.WriteU32(value.Count);
         }
 
-        public static new RemoveLines Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.RemoveLines Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("count");
             uint fieldCount = reader.ReadU32();
             reader.Exit();
-            return new RemoveLines(fieldCount);
+            return new Command.RemoveLines(fieldCount);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonCountCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.RemoveLines value)
         {
             writer.BeginObject();
             writer.WriteKey("RemoveLines");
             writer.BeginObject();
             writer.WriteKey("count");
-            JsonCountCodec.Write(writer, this.Count);
+            JsonCountCodec.Write(writer, value.Count);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new RemoveLines ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.RemoveLines Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldCount = default!;
@@ -4637,47 +5980,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "count");
             }
-            return new RemoveLines(fieldCount);
+            return new Command.RemoveLines(fieldCount);
         }
     }
 
-    /// <summary>
-    /// Replaces printed line `index`, counted from the end: 0 is the last line.
-    /// </summary>
-    public sealed class ReplaceLine : Command
+    private static class ReplaceLineCodec
     {
-        public ReplaceLine(uint index, string text)
-        {
-            Index = index;
-            Text = text;
-        }
-
-        public uint Index { get; }
-
-        public string Text { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.ReplaceLine value)
         {
             writer.WriteU32(10);
-            writer.WriteU32(this.Index);
-            writer.WriteString(this.Text);
+            writer.WriteU32(value.Index);
+            writer.WriteString(value.Text);
         }
 
-        public static new ReplaceLine Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.ReplaceLine Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldIndex = reader.ReadU32();
             string fieldText = reader.ReadString();
-            return new ReplaceLine(fieldIndex, fieldText);
+            return new Command.ReplaceLine(fieldIndex, fieldText);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.ReplaceLine value)
         {
             writer.WriteU32(10);
-            writer.WriteU32(this.Index);
-            writer.WriteString(this.Text);
+            writer.WriteU32(value.Index);
+            writer.WriteString(value.Text);
         }
 
-        public static new ReplaceLine Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.ReplaceLine Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("index");
             uint fieldIndex = reader.ReadU32();
@@ -4685,26 +6015,26 @@ public abstract class Command
             reader.EnterField("text");
             string fieldText = reader.ReadString();
             reader.Exit();
-            return new ReplaceLine(fieldIndex, fieldText);
+            return new Command.ReplaceLine(fieldIndex, fieldText);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonIndexCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTextCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.ReplaceLine value)
         {
             writer.BeginObject();
             writer.WriteKey("ReplaceLine");
             writer.BeginObject();
             writer.WriteKey("index");
-            JsonIndexCodec.Write(writer, this.Index);
+            JsonIndexCodec.Write(writer, value.Index);
             writer.WriteKey("text");
-            JsonTextCodec.Write(writer, this.Text);
+            JsonTextCodec.Write(writer, value.Text);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new ReplaceLine ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.ReplaceLine Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldIndex = default!;
@@ -4746,63 +6076,53 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "text");
             }
-            return new ReplaceLine(fieldIndex, fieldText);
+            return new Command.ReplaceLine(fieldIndex, fieldText);
         }
     }
 
-    /// <summary>
-    /// While locked the terminal doesn't scroll to the newest line.
-    /// </summary>
-    public sealed class ScrollLock : Command
+    private static class ScrollLockCodec
     {
-        public ScrollLock(bool isLocked)
-        {
-            IsLocked = isLocked;
-        }
-
-        public bool IsLocked { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.ScrollLock value)
         {
             writer.WriteU32(11);
-            writer.WriteByte((byte)((this.IsLocked ? 1 : 0)));
+            writer.WriteByte((byte)((value.IsLocked ? 1 : 0)));
         }
 
-        public static new ScrollLock Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.ScrollLock Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             bool fieldIsLocked = (flags0 & 1) != 0;
-            return new ScrollLock(fieldIsLocked);
+            return new Command.ScrollLock(fieldIsLocked);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.ScrollLock value)
         {
             writer.WriteU32(11);
-            writer.WriteBool(this.IsLocked);
+            writer.WriteBool(value.IsLocked);
         }
 
-        public static new ScrollLock Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.ScrollLock Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("is_locked");
             bool fieldIsLocked = reader.ReadBool();
             reader.Exit();
-            return new ScrollLock(fieldIsLocked);
+            return new Command.ScrollLock(fieldIsLocked);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsLockedCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.ScrollLock value)
         {
             writer.BeginObject();
             writer.WriteKey("ScrollLock");
             writer.BeginObject();
             writer.WriteKey("isLocked");
-            JsonIsLockedCodec.Write(writer, this.IsLocked);
+            JsonIsLockedCodec.Write(writer, value.IsLocked);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new ScrollLock ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.ScrollLock Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             bool fieldIsLocked = default!;
@@ -4832,66 +6152,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "isLocked");
             }
-            return new ScrollLock(fieldIsLocked);
+            return new Command.ScrollLock(fieldIsLocked);
         }
     }
 
-    /// <summary>
-    /// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
-    /// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
-    /// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
-    /// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
-    /// end.
-    /// </summary>
-    public sealed class Begin : Command
+    private static class BeginCodec
     {
-        public Begin(uint transaction)
-        {
-            Transaction = transaction;
-        }
-
-        public uint Transaction { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Begin value)
         {
             writer.WriteU32(12);
-            writer.WriteU32(this.Transaction);
+            writer.WriteU32(value.Transaction);
         }
 
-        public static new Begin Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Begin Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldTransaction = reader.ReadU32();
-            return new Begin(fieldTransaction);
+            return new Command.Begin(fieldTransaction);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Begin value)
         {
             writer.WriteU32(12);
-            writer.WriteU32(this.Transaction);
+            writer.WriteU32(value.Transaction);
         }
 
-        public static new Begin Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Begin Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("transaction");
             uint fieldTransaction = reader.ReadU32();
             reader.Exit();
-            return new Begin(fieldTransaction);
+            return new Command.Begin(fieldTransaction);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTransactionCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Begin value)
         {
             writer.BeginObject();
             writer.WriteKey("Begin");
             writer.BeginObject();
             writer.WriteKey("transaction");
-            JsonTransactionCodec.Write(writer, this.Transaction);
+            JsonTransactionCodec.Write(writer, value.Transaction);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Begin ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Begin Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldTransaction = default!;
@@ -4921,49 +6227,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "transaction");
             }
-            return new Begin(fieldTransaction);
+            return new Command.Begin(fieldTransaction);
         }
     }
 
-    /// <summary>
-    /// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
-    /// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
-    /// `Transaction`; every result is also in the snapshots' `transactions` for a second.
-    /// </summary>
-    public sealed class Commit : Command
+    private static class CommitCodec
     {
-        public Commit(uint transaction, uint commandCount)
-        {
-            Transaction = transaction;
-            CommandCount = commandCount;
-        }
-
-        public uint Transaction { get; }
-
-        public uint CommandCount { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Commit value)
         {
             writer.WriteU32(13);
-            writer.WriteU32(this.Transaction);
-            writer.WriteU32(this.CommandCount);
+            writer.WriteU32(value.Transaction);
+            writer.WriteU32(value.CommandCount);
         }
 
-        public static new Commit Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Commit Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldTransaction = reader.ReadU32();
             uint fieldCommandCount = reader.ReadU32();
-            return new Commit(fieldTransaction, fieldCommandCount);
+            return new Command.Commit(fieldTransaction, fieldCommandCount);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Commit value)
         {
             writer.WriteU32(13);
-            writer.WriteU32(this.Transaction);
-            writer.WriteU32(this.CommandCount);
+            writer.WriteU32(value.Transaction);
+            writer.WriteU32(value.CommandCount);
         }
 
-        public static new Commit Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Commit Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("transaction");
             uint fieldTransaction = reader.ReadU32();
@@ -4971,26 +6262,26 @@ public abstract class Command
             reader.EnterField("command_count");
             uint fieldCommandCount = reader.ReadU32();
             reader.Exit();
-            return new Commit(fieldTransaction, fieldCommandCount);
+            return new Command.Commit(fieldTransaction, fieldCommandCount);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTransactionCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonCommandCountCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Commit value)
         {
             writer.BeginObject();
             writer.WriteKey("Commit");
             writer.BeginObject();
             writer.WriteKey("transaction");
-            JsonTransactionCodec.Write(writer, this.Transaction);
+            JsonTransactionCodec.Write(writer, value.Transaction);
             writer.WriteKey("commandCount");
-            JsonCommandCountCodec.Write(writer, this.CommandCount);
+            JsonCommandCountCodec.Write(writer, value.CommandCount);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Commit ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Commit Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldTransaction = default!;
@@ -5032,27 +6323,16 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "commandCount");
             }
-            return new Commit(fieldTransaction, fieldCommandCount);
+            return new Command.Commit(fieldTransaction, fieldCommandCount);
         }
     }
 
-    /// <summary>
-    /// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
-    /// `Show` draws them in the new colors.
-    /// </summary>
-    public sealed class Palette : Command
+    private static class PaletteCodec
     {
-        public Palette(global::System.Collections.Generic.IReadOnlyList<uint> colors)
-        {
-            Colors = colors;
-        }
-
-        public global::System.Collections.Generic.IReadOnlyList<uint> Colors { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Palette value)
         {
             writer.WriteU32(14);
-            var items0 = this.Colors;
+            var items0 = value.Colors;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -5060,7 +6340,7 @@ public abstract class Command
             }
         }
 
-        public static new Palette Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Palette Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value0 = new global::System.Collections.Generic.List<uint>();
             var count1 = reader.ReadLength();
@@ -5069,13 +6349,13 @@ public abstract class Command
                 value0.Add(reader.ReadU32());
             }
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = value0;
-            return new Palette(fieldColors);
+            return new Command.Palette(fieldColors);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Palette value)
         {
             writer.WriteU32(14);
-            var items0 = this.Colors;
+            var items0 = value.Colors;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -5083,7 +6363,7 @@ public abstract class Command
             }
         }
 
-        public static new Palette Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Palette Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("colors");
             var count1 = reader.ReadLength();
@@ -5096,23 +6376,23 @@ public abstract class Command
             }
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = items0;
             reader.Exit();
-            return new Palette(fieldColors);
+            return new Command.Palette(fieldColors);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<uint>> JsonColorsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U32);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Palette value)
         {
             writer.BeginObject();
             writer.WriteKey("Palette");
             writer.BeginObject();
             writer.WriteKey("colors");
-            JsonColorsCodec.Write(writer, this.Colors);
+            JsonColorsCodec.Write(writer, value.Colors);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Palette ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Palette Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = default!;
@@ -5142,48 +6422,21 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "colors");
             }
-            return new Palette(fieldColors);
+            return new Command.Palette(fieldColors);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
-    /// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
-    /// of the same size.
-    /// </summary>
-    public sealed class Image : Command
+    private static class ImageCodec
     {
-        public Image(uint image, uint width, uint height, bool hasPivot, Point pivot, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
-        {
-            ImageField = image;
-            Width = width;
-            Height = height;
-            HasPivot = hasPivot;
-            Pivot = pivot;
-            Pixels = pixels;
-        }
-
-        public uint ImageField { get; }
-
-        public uint Width { get; }
-
-        public uint Height { get; }
-
-        public bool HasPivot { get; }
-
-        public Point Pivot { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Image value)
         {
             writer.WriteU32(15);
-            writer.WriteByte((byte)((this.HasPivot ? 1 : 0)));
-            writer.WriteU32(this.ImageField);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
-            this.Pivot.Write(writer);
-            var items0 = this.Pixels;
+            writer.WriteByte((byte)((value.HasPivot ? 1 : 0)));
+            writer.WriteU32(value.ImageField);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            PointCodec.Write(writer, value.Pivot);
+            var items0 = value.Pixels;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -5191,14 +6444,14 @@ public abstract class Command
             }
         }
 
-        public static new Image Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Image Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             uint fieldImageField = reader.ReadU32();
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
             bool fieldHasPivot = (flags0 & 1) != 0;
-            Point fieldPivot = Point.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
             var value1 = new global::System.Collections.Generic.List<ushort>();
             var count2 = reader.ReadLength();
             for (var index3 = 0; index3 < count2; index3++)
@@ -5206,21 +6459,21 @@ public abstract class Command
                 value1.Add(reader.ReadU16());
             }
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = value1;
-            return new Image(fieldImageField, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
+            return new Command.Image(fieldImageField, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Image value)
         {
             writer.WriteU32(15);
-            writer.WriteU32(this.ImageField);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
-            writer.WriteBool(this.HasPivot);
-            this.Pivot.Write(writer);
-            writer.WriteUnits(this.Pixels);
+            writer.WriteU32(value.ImageField);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            writer.WriteBool(value.HasPivot);
+            PointCodec.Write(writer, value.Pivot);
+            writer.WriteUnits(value.Pixels);
         }
 
-        public static new Image Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Image Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImageField = reader.ReadU32();
@@ -5235,43 +6488,43 @@ public abstract class Command
             bool fieldHasPivot = reader.ReadBool();
             reader.Exit();
             reader.EnterField("pivot");
-            Point fieldPivot = Point.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
             reader.Exit();
             reader.EnterField("pixels");
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = reader.ReadUnitsU16();
             reader.Exit();
-            return new Image(fieldImageField, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
+            return new Command.Image(fieldImageField, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageFieldCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonHasPivotCodec = global::Typecast.Json.Values.JsonValue.Bool;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonPixelsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Image value)
         {
             writer.BeginObject();
             writer.WriteKey("Image");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageFieldCodec.Write(writer, this.ImageField);
+            JsonImageFieldCodec.Write(writer, value.ImageField);
             writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, this.Width);
+            JsonWidthCodec.Write(writer, value.Width);
             writer.WriteKey("height");
-            JsonHeightCodec.Write(writer, this.Height);
+            JsonHeightCodec.Write(writer, value.Height);
             writer.WriteKey("hasPivot");
-            JsonHasPivotCodec.Write(writer, this.HasPivot);
+            JsonHasPivotCodec.Write(writer, value.HasPivot);
             writer.WriteKey("pivot");
-            JsonPivotCodec.Write(writer, this.Pivot);
+            JsonPivotCodec.Write(writer, value.Pivot);
             writer.WriteKey("pixels");
-            JsonPixelsCodec.Write(writer, this.Pixels);
+            JsonPixelsCodec.Write(writer, value.Pixels);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Image ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Image Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -5361,30 +6614,17 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "pixels");
             }
-            return new Image(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
+            return new Command.Image(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldPixels);
         }
     }
 
-    /// <summary>
-    /// Replaces every pixel of the image, row by row, as palette indices.
-    /// </summary>
-    public sealed class Frame : Command
+    private static class FrameCodec
     {
-        public Frame(uint image, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
-        {
-            Image = image;
-            Pixels = pixels;
-        }
-
-        public uint Image { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Frame value)
         {
             writer.WriteU32(16);
-            writer.WriteU32(this.Image);
-            var items0 = this.Pixels;
+            writer.WriteU32(value.Image);
+            var items0 = value.Pixels;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -5392,7 +6632,7 @@ public abstract class Command
             }
         }
 
-        public static new Frame Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Frame Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             var value0 = new global::System.Collections.Generic.List<ushort>();
@@ -5402,17 +6642,17 @@ public abstract class Command
                 value0.Add(reader.ReadU16());
             }
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = value0;
-            return new Frame(fieldImage, fieldPixels);
+            return new Command.Frame(fieldImage, fieldPixels);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Frame value)
         {
             writer.WriteU32(16);
-            writer.WriteU32(this.Image);
-            writer.WriteUnits(this.Pixels);
+            writer.WriteU32(value.Image);
+            writer.WriteUnits(value.Pixels);
         }
 
-        public static new Frame Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Frame Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -5420,26 +6660,26 @@ public abstract class Command
             reader.EnterField("pixels");
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = reader.ReadUnitsU16();
             reader.Exit();
-            return new Frame(fieldImage, fieldPixels);
+            return new Command.Frame(fieldImage, fieldPixels);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonPixelsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Frame value)
         {
             writer.BeginObject();
             writer.WriteKey("Frame");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("pixels");
-            JsonPixelsCodec.Write(writer, this.Pixels);
+            JsonPixelsCodec.Write(writer, value.Pixels);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Frame ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Frame Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -5481,34 +6721,18 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "pixels");
             }
-            return new Frame(fieldImage, fieldPixels);
+            return new Command.Frame(fieldImage, fieldPixels);
         }
     }
 
-    /// <summary>
-    /// Replaces the pixels of `area` of the image, row by row, as palette indices.
-    /// </summary>
-    public sealed class Patch : Command
+    private static class PatchCodec
     {
-        public Patch(uint image, Area area, global::System.Collections.Generic.IReadOnlyList<ushort> pixels)
-        {
-            Image = image;
-            Area = area;
-            Pixels = pixels;
-        }
-
-        public uint Image { get; }
-
-        public Area Area { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Patch value)
         {
             writer.WriteU32(17);
-            writer.WriteU32(this.Image);
-            this.Area.Write(writer);
-            var items0 = this.Pixels;
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Area);
+            var items0 = value.Pixels;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -5516,10 +6740,10 @@ public abstract class Command
             }
         }
 
-        public static new Patch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Patch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             var value0 = new global::System.Collections.Generic.List<ushort>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
@@ -5527,51 +6751,51 @@ public abstract class Command
                 value0.Add(reader.ReadU16());
             }
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = value0;
-            return new Patch(fieldImage, fieldArea, fieldPixels);
+            return new Command.Patch(fieldImage, fieldArea, fieldPixels);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Patch value)
         {
             writer.WriteU32(17);
-            writer.WriteU32(this.Image);
-            this.Area.Write(writer);
-            writer.WriteUnits(this.Pixels);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Area);
+            writer.WriteUnits(value.Pixels);
         }
 
-        public static new Patch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Patch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
             reader.Exit();
             reader.EnterField("area");
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("pixels");
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = reader.ReadUnitsU16();
             reader.Exit();
-            return new Patch(fieldImage, fieldArea, fieldPixels);
+            return new Command.Patch(fieldImage, fieldArea, fieldPixels);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonPixelsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Patch value)
         {
             writer.BeginObject();
             writer.WriteKey("Patch");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("pixels");
-            JsonPixelsCodec.Write(writer, this.Pixels);
+            JsonPixelsCodec.Write(writer, value.Pixels);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Patch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Patch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -5625,83 +6849,70 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "pixels");
             }
-            return new Patch(fieldImage, fieldArea, fieldPixels);
+            return new Command.Patch(fieldImage, fieldArea, fieldPixels);
         }
     }
 
-    public sealed class Fill : Command
+    private static class FillCodec
     {
-        public Fill(uint image, Area area, ushort color)
-        {
-            Image = image;
-            Area = area;
-            Color = color;
-        }
-
-        public uint Image { get; }
-
-        public Area Area { get; }
-
-        public ushort Color { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Fill value)
         {
             writer.WriteU32(18);
-            writer.WriteU32(this.Image);
-            this.Area.Write(writer);
-            writer.WriteU16(this.Color);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Area);
+            writer.WriteU16(value.Color);
         }
 
-        public static new Fill Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Fill Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             ushort fieldColor = reader.ReadU16();
-            return new Fill(fieldImage, fieldArea, fieldColor);
+            return new Command.Fill(fieldImage, fieldArea, fieldColor);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Fill value)
         {
             writer.WriteU32(18);
-            writer.WriteU32(this.Image);
-            this.Area.Write(writer);
-            writer.WriteU16(this.Color);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Area);
+            writer.WriteU16(value.Color);
         }
 
-        public static new Fill Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Fill Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
             reader.Exit();
             reader.EnterField("area");
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("color");
             ushort fieldColor = reader.ReadU16();
             reader.Exit();
-            return new Fill(fieldImage, fieldArea, fieldColor);
+            return new Command.Fill(fieldImage, fieldArea, fieldColor);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U16;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Fill value)
         {
             writer.BeginObject();
             writer.WriteKey("Fill");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("color");
-            JsonColorCodec.Write(writer, this.Color);
+            JsonColorCodec.Write(writer, value.Color);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Fill ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Fill Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -5755,67 +6966,43 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "color");
             }
-            return new Fill(fieldImage, fieldArea, fieldColor);
+            return new Command.Fill(fieldImage, fieldArea, fieldColor);
         }
     }
 
-    /// <summary>
-    /// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
-    /// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
-    /// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
-    /// </summary>
-    public sealed class Blit : Command
+    private static class BlitCodec
     {
-        public Blit(uint image, uint source, Area area, Area sourceArea, byte shade)
-        {
-            Image = image;
-            Source = source;
-            Area = area;
-            SourceArea = sourceArea;
-            Shade = shade;
-        }
-
-        public uint Image { get; }
-
-        public uint Source { get; }
-
-        public Area Area { get; }
-
-        public Area SourceArea { get; }
-
-        public byte Shade { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Blit value)
         {
             writer.WriteU32(19);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            this.Area.Write(writer);
-            this.SourceArea.Write(writer);
-            writer.WriteU8(this.Shade);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            AreaCodec.Write(writer, value.Area);
+            AreaCodec.Write(writer, value.SourceArea);
+            writer.WriteU8(value.Shade);
         }
 
-        public static new Blit Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Blit Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             uint fieldSource = reader.ReadU32();
-            Area fieldArea = Area.Read(reader);
-            Area fieldSourceArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
+            Area fieldSourceArea = AreaCodec.Read(reader);
             byte fieldShade = reader.ReadU8();
-            return new Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
+            return new Command.Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Blit value)
         {
             writer.WriteU32(19);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            this.Area.Write(writer);
-            this.SourceArea.Write(writer);
-            writer.WriteU8(this.Shade);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            AreaCodec.Write(writer, value.Area);
+            AreaCodec.Write(writer, value.SourceArea);
+            writer.WriteU8(value.Shade);
         }
 
-        public static new Blit Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Blit Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -5824,43 +7011,43 @@ public abstract class Command
             uint fieldSource = reader.ReadU32();
             reader.Exit();
             reader.EnterField("area");
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("source_area");
-            Area fieldSourceArea = Area.Read(reader);
+            Area fieldSourceArea = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("shade");
             byte fieldShade = reader.ReadU8();
             reader.Exit();
-            return new Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
+            return new Command.Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonSourceCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonShadeCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Blit value)
         {
             writer.BeginObject();
             writer.WriteKey("Blit");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("sourceArea");
-            JsonSourceAreaCodec.Write(writer, this.SourceArea);
+            JsonSourceAreaCodec.Write(writer, value.SourceArea);
             writer.WriteKey("shade");
-            JsonShadeCodec.Write(writer, this.Shade);
+            JsonShadeCodec.Write(writer, value.Shade);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Blit ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Blit Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -5938,39 +7125,26 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "shade");
             }
-            return new Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
+            return new Command.Blit(fieldImage, fieldSource, fieldArea, fieldSourceArea, fieldShade);
         }
     }
 
-    public sealed class ColumnBatch : Command
+    private static class ColumnBatchCodec
     {
-        public ColumnBatch(uint image, uint source, global::System.Collections.Generic.IReadOnlyList<Column> columns)
-        {
-            Image = image;
-            Source = source;
-            Columns = columns;
-        }
-
-        public uint Image { get; }
-
-        public uint Source { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<Column> Columns { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.ColumnBatch value)
         {
             writer.WriteU32(20);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            var items0 = this.Columns;
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            var items0 = value.Columns;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                ColumnCodec.Write(writer, item1);
             }
         }
 
-        public static new ColumnBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.ColumnBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             uint fieldSource = reader.ReadU32();
@@ -5978,26 +7152,26 @@ public abstract class Command
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(Column.Read(reader));
+                value0.Add(ColumnCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<Column> fieldColumns = value0;
-            return new ColumnBatch(fieldImage, fieldSource, fieldColumns);
+            return new Command.ColumnBatch(fieldImage, fieldSource, fieldColumns);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.ColumnBatch value)
         {
             writer.WriteU32(20);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            var items0 = this.Columns;
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            var items0 = value.Columns;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                ColumnCodec.Write(writer, item1);
             }
         }
 
-        public static new ColumnBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.ColumnBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -6011,34 +7185,34 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(Column.Read(reader));
+                items0.Add(ColumnCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<Column> fieldColumns = items0;
             reader.Exit();
-            return new ColumnBatch(fieldImage, fieldSource, fieldColumns);
+            return new Command.ColumnBatch(fieldImage, fieldSource, fieldColumns);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonSourceCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Column>> JsonColumnsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Column>((output, item) => item.WriteJson(output), Column.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Column>> JsonColumnsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Column>(ColumnCodec.Write, ColumnCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.ColumnBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("ColumnBatch");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.WriteKey("columns");
-            JsonColumnsCodec.Write(writer, this.Columns);
+            JsonColumnsCodec.Write(writer, value.Columns);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new ColumnBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.ColumnBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -6092,39 +7266,26 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "columns");
             }
-            return new ColumnBatch(fieldImage, fieldSource, fieldColumns);
+            return new Command.ColumnBatch(fieldImage, fieldSource, fieldColumns);
         }
     }
 
-    public sealed class SpanBatch : Command
+    private static class SpanBatchCodec
     {
-        public SpanBatch(uint image, uint source, global::System.Collections.Generic.IReadOnlyList<Span> spans)
-        {
-            Image = image;
-            Source = source;
-            Spans = spans;
-        }
-
-        public uint Image { get; }
-
-        public uint Source { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<Span> Spans { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SpanBatch value)
         {
             writer.WriteU32(21);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            var items0 = this.Spans;
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            var items0 = value.Spans;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                SpanCodec.Write(writer, item1);
             }
         }
 
-        public static new SpanBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SpanBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             uint fieldSource = reader.ReadU32();
@@ -6132,26 +7293,26 @@ public abstract class Command
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(Span.Read(reader));
+                value0.Add(SpanCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<Span> fieldSpans = value0;
-            return new SpanBatch(fieldImage, fieldSource, fieldSpans);
+            return new Command.SpanBatch(fieldImage, fieldSource, fieldSpans);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SpanBatch value)
         {
             writer.WriteU32(21);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.Source);
-            var items0 = this.Spans;
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Source);
+            var items0 = value.Spans;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                SpanCodec.Write(writer, item1);
             }
         }
 
-        public static new SpanBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SpanBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -6165,34 +7326,34 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(Span.Read(reader));
+                items0.Add(SpanCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<Span> fieldSpans = items0;
             reader.Exit();
-            return new SpanBatch(fieldImage, fieldSource, fieldSpans);
+            return new Command.SpanBatch(fieldImage, fieldSource, fieldSpans);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonSourceCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Span>> JsonSpansCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Span>((output, item) => item.WriteJson(output), Span.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Span>> JsonSpansCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Span>(SpanCodec.Write, SpanCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SpanBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("SpanBatch");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.WriteKey("spans");
-            JsonSpansCodec.Write(writer, this.Spans);
+            JsonSpansCodec.Write(writer, value.Spans);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SpanBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SpanBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -6246,60 +7407,50 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "spans");
             }
-            return new SpanBatch(fieldImage, fieldSource, fieldSpans);
+            return new Command.SpanBatch(fieldImage, fieldSource, fieldSpans);
         }
     }
 
-    public sealed class LineBatch : Command
+    private static class LineBatchCodec
     {
-        public LineBatch(uint image, global::System.Collections.Generic.IReadOnlyList<Line> lines)
-        {
-            Image = image;
-            Lines = lines;
-        }
-
-        public uint Image { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<Line> Lines { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.LineBatch value)
         {
             writer.WriteU32(22);
-            writer.WriteU32(this.Image);
-            var items0 = this.Lines;
+            writer.WriteU32(value.Image);
+            var items0 = value.Lines;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                LineCodec.Write(writer, item1);
             }
         }
 
-        public static new LineBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.LineBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             var value0 = new global::System.Collections.Generic.List<Line>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(Line.Read(reader));
+                value0.Add(LineCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<Line> fieldLines = value0;
-            return new LineBatch(fieldImage, fieldLines);
+            return new Command.LineBatch(fieldImage, fieldLines);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.LineBatch value)
         {
             writer.WriteU32(22);
-            writer.WriteU32(this.Image);
-            var items0 = this.Lines;
+            writer.WriteU32(value.Image);
+            var items0 = value.Lines;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                LineCodec.Write(writer, item1);
             }
         }
 
-        public static new LineBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.LineBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -6310,31 +7461,31 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(Line.Read(reader));
+                items0.Add(LineCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<Line> fieldLines = items0;
             reader.Exit();
-            return new LineBatch(fieldImage, fieldLines);
+            return new Command.LineBatch(fieldImage, fieldLines);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Line>> JsonLinesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Line>((output, item) => item.WriteJson(output), Line.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Line>> JsonLinesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Line>(LineCodec.Write, LineCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.LineBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("LineBatch");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("lines");
-            JsonLinesCodec.Write(writer, this.Lines);
+            JsonLinesCodec.Write(writer, value.Lines);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new LineBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.LineBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -6376,62 +7527,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "lines");
             }
-            return new LineBatch(fieldImage, fieldLines);
+            return new Command.LineBatch(fieldImage, fieldLines);
         }
     }
 
-    /// <summary>
-    /// Removes an image that no object uses.
-    /// </summary>
-    public sealed class DestroyImage : Command
+    private static class DestroyImageCodec
     {
-        public DestroyImage(uint image)
-        {
-            Image = image;
-        }
-
-        public uint Image { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.DestroyImage value)
         {
             writer.WriteU32(23);
-            writer.WriteU32(this.Image);
+            writer.WriteU32(value.Image);
         }
 
-        public static new DestroyImage Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.DestroyImage Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
-            return new DestroyImage(fieldImage);
+            return new Command.DestroyImage(fieldImage);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.DestroyImage value)
         {
             writer.WriteU32(23);
-            writer.WriteU32(this.Image);
+            writer.WriteU32(value.Image);
         }
 
-        public static new DestroyImage Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.DestroyImage Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
             reader.Exit();
-            return new DestroyImage(fieldImage);
+            return new Command.DestroyImage(fieldImage);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.DestroyImage value)
         {
             writer.BeginObject();
             writer.WriteKey("DestroyImage");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new DestroyImage ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.DestroyImage Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -6461,67 +7602,46 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "image");
             }
-            return new DestroyImage(fieldImage);
+            return new Command.DestroyImage(fieldImage);
         }
     }
 
-    /// <summary>
-    /// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
-    /// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
-    /// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
-    /// </summary>
-    public sealed class Scene : Command
+    private static class SceneCodec
     {
-        public Scene(SceneKind kind, SceneRectangle area, double scale, uint background)
-        {
-            Kind = kind;
-            Area = area;
-            Scale = scale;
-            Background = background;
-        }
-
-        public SceneKind Kind { get; }
-
-        public SceneRectangle Area { get; }
-
-        public double Scale { get; }
-
-        public uint Background { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Scene value)
         {
             writer.WriteU32(24);
-            SceneKindCodec.Write(writer, this.Kind);
-            this.Area.Write(writer);
-            writer.WriteF64(this.Scale);
-            writer.WriteU32(this.Background);
+            SceneKindCodec.Write(writer, value.Kind);
+            SceneRectangleCodec.Write(writer, value.Area);
+            writer.WriteF64(value.Scale);
+            writer.WriteU32(value.Background);
         }
 
-        public static new Scene Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Scene Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             SceneKind fieldKind = SceneKindCodec.Read(reader);
-            SceneRectangle fieldArea = SceneRectangle.Read(reader);
+            SceneRectangle fieldArea = SceneRectangleCodec.Read(reader);
             double fieldScale = reader.ReadF64();
             uint fieldBackground = reader.ReadU32();
-            return new Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
+            return new Command.Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Scene value)
         {
             writer.WriteU32(24);
-            SceneKindCodec.Write(writer, this.Kind);
-            this.Area.Write(writer);
-            writer.WriteF64(this.Scale);
-            writer.WriteU32(this.Background);
+            SceneKindCodec.Write(writer, value.Kind);
+            SceneRectangleCodec.Write(writer, value.Area);
+            writer.WriteF64(value.Scale);
+            writer.WriteU32(value.Background);
         }
 
-        public static new Scene Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Scene Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("kind");
             SceneKind fieldKind = SceneKindCodec.Read(reader);
             reader.Exit();
             reader.EnterField("area");
-            SceneRectangle fieldArea = SceneRectangle.Read(reader);
+            SceneRectangle fieldArea = SceneRectangleCodec.Read(reader);
             reader.Exit();
             reader.EnterField("scale");
             double fieldScale = reader.ReadF64();
@@ -6529,32 +7649,32 @@ public abstract class Command
             reader.EnterField("background");
             uint fieldBackground = reader.ReadU32();
             reader.Exit();
-            return new Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
+            return new Command.Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<SceneKind> JsonKindCodec = SceneKindCodec.Json;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<SceneRectangle> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<SceneRectangle>((output, item) => item.WriteJson(output), SceneRectangle.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<SceneRectangle> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<SceneRectangle>(SceneRectangleCodec.Write, SceneRectangleCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonBackgroundCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Scene value)
         {
             writer.BeginObject();
             writer.WriteKey("Scene");
             writer.BeginObject();
             writer.WriteKey("kind");
-            JsonKindCodec.Write(writer, this.Kind);
+            JsonKindCodec.Write(writer, value.Kind);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("scale");
-            JsonScaleCodec.Write(writer, this.Scale);
+            JsonScaleCodec.Write(writer, value.Scale);
             writer.WriteKey("background");
-            JsonBackgroundCodec.Write(writer, this.Background);
+            JsonBackgroundCodec.Write(writer, value.Background);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Scene ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Scene Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             SceneKind fieldKind = default!;
@@ -6620,74 +7740,61 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "background");
             }
-            return new Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
+            return new Command.Scene(fieldKind, fieldArea, fieldScale, fieldBackground);
         }
     }
 
-    /// <summary>
-    /// Moves or resizes the scene, as `Scene` places it; its objects stay.
-    /// </summary>
-    public sealed class SceneArea : Command
+    private static class SceneAreaCodec
     {
-        public SceneArea(SceneRectangle area, double scale)
-        {
-            Area = area;
-            Scale = scale;
-        }
-
-        public SceneRectangle Area { get; }
-
-        public double Scale { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SceneArea value)
         {
             writer.WriteU32(25);
-            this.Area.Write(writer);
-            writer.WriteF64(this.Scale);
+            SceneRectangleCodec.Write(writer, value.Area);
+            writer.WriteF64(value.Scale);
         }
 
-        public static new SceneArea Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SceneArea Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            SceneRectangle fieldArea = SceneRectangle.Read(reader);
+            SceneRectangle fieldArea = SceneRectangleCodec.Read(reader);
             double fieldScale = reader.ReadF64();
-            return new SceneArea(fieldArea, fieldScale);
+            return new Command.SceneArea(fieldArea, fieldScale);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SceneArea value)
         {
             writer.WriteU32(25);
-            this.Area.Write(writer);
-            writer.WriteF64(this.Scale);
+            SceneRectangleCodec.Write(writer, value.Area);
+            writer.WriteF64(value.Scale);
         }
 
-        public static new SceneArea Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SceneArea Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("area");
-            SceneRectangle fieldArea = SceneRectangle.Read(reader);
+            SceneRectangle fieldArea = SceneRectangleCodec.Read(reader);
             reader.Exit();
             reader.EnterField("scale");
             double fieldScale = reader.ReadF64();
             reader.Exit();
-            return new SceneArea(fieldArea, fieldScale);
+            return new Command.SceneArea(fieldArea, fieldScale);
         }
 
-        private static readonly global::Typecast.Json.Values.IJsonCodec<SceneRectangle> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<SceneRectangle>((output, item) => item.WriteJson(output), SceneRectangle.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<SceneRectangle> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<SceneRectangle>(SceneRectangleCodec.Write, SceneRectangleCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SceneArea value)
         {
             writer.BeginObject();
             writer.WriteKey("SceneArea");
             writer.BeginObject();
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("scale");
-            JsonScaleCodec.Write(writer, this.Scale);
+            JsonScaleCodec.Write(writer, value.Scale);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SceneArea ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SceneArea Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             SceneRectangle fieldArea = default!;
@@ -6729,54 +7836,37 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "scale");
             }
-            return new SceneArea(fieldArea, fieldScale);
+            return new Command.SceneArea(fieldArea, fieldScale);
         }
     }
 
-    /// <summary>
-    /// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
-    /// new scene's camera is centered at zoom 1.
-    /// </summary>
-    public sealed class Camera : Command
+    private static class CameraCodec
     {
-        public Camera(double x, double y, double zoom)
-        {
-            X = x;
-            Y = y;
-            Zoom = zoom;
-        }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public double Zoom { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Camera value)
         {
             writer.WriteU32(26);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Zoom);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Zoom);
         }
 
-        public static new Camera Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Camera Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             double fieldX = reader.ReadF64();
             double fieldY = reader.ReadF64();
             double fieldZoom = reader.ReadF64();
-            return new Camera(fieldX, fieldY, fieldZoom);
+            return new Command.Camera(fieldX, fieldY, fieldZoom);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Camera value)
         {
             writer.WriteU32(26);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Zoom);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Zoom);
         }
 
-        public static new Camera Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Camera Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("x");
             double fieldX = reader.ReadF64();
@@ -6787,29 +7877,29 @@ public abstract class Command
             reader.EnterField("zoom");
             double fieldZoom = reader.ReadF64();
             reader.Exit();
-            return new Camera(fieldX, fieldY, fieldZoom);
+            return new Command.Camera(fieldX, fieldY, fieldZoom);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonZoomCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Camera value)
         {
             writer.BeginObject();
             writer.WriteKey("Camera");
             writer.BeginObject();
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.WriteKey("zoom");
-            JsonZoomCodec.Write(writer, this.Zoom);
+            JsonZoomCodec.Write(writer, value.Zoom);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Camera ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Camera Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             double fieldX = default!;
@@ -6863,39 +7953,33 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "zoom");
             }
-            return new Camera(fieldX, fieldY, fieldZoom);
+            return new Command.Camera(fieldX, fieldY, fieldZoom);
         }
     }
 
-    /// <summary>
-    /// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
-    /// previous one keeps the visible frame, which the terminal doesn't draw again.
-    /// </summary>
-    public sealed class Show : Command
+    private static class ShowCodec
     {
-        public Show() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Show value)
         {
             writer.WriteU32(27);
         }
 
-        public static new Show Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Show Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new Show();
+            return new Command.Show();
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Show value)
         {
             writer.WriteU32(27);
         }
 
-        public static new Show Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Show Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            return new Show();
+            return new Command.Show();
         }
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Show value)
         {
             writer.BeginObject();
             writer.WriteKey("Show");
@@ -6904,7 +7988,7 @@ public abstract class Command
             writer.EndObject();
         }
 
-        public static new Show ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Show Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -6922,38 +8006,33 @@ public abstract class Command
                     }
                 }
             }
-            return new Show();
+            return new Command.Show();
         }
     }
 
-    /// <summary>
-    /// Removes the scene and its objects; the canvas region disappears and another scene may be created.
-    /// </summary>
-    public sealed class DestroyScene : Command
+    private static class DestroySceneCodec
     {
-        public DestroyScene() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.DestroyScene value)
         {
             writer.WriteU32(28);
         }
 
-        public static new DestroyScene Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.DestroyScene Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new DestroyScene();
+            return new Command.DestroyScene();
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.DestroyScene value)
         {
             writer.WriteU32(28);
         }
 
-        public static new DestroyScene Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.DestroyScene Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
-            return new DestroyScene();
+            return new Command.DestroyScene();
         }
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.DestroyScene value)
         {
             writer.BeginObject();
             writer.WriteKey("DestroyScene");
@@ -6962,7 +8041,7 @@ public abstract class Command
             writer.EndObject();
         }
 
-        public static new DestroyScene ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.DestroyScene Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             while (reader.ReadNextKey(ref scope, out var key))
@@ -6980,81 +8059,50 @@ public abstract class Command
                     }
                 }
             }
-            return new DestroyScene();
+            return new Command.DestroyScene();
         }
     }
 
-    /// <summary>
-    /// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
-    /// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
-    /// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
-    /// position, and `pivot` while the image has none.
-    /// </summary>
-    public sealed class Sprite : Command
+    private static class SpriteCodec
     {
-        public Sprite(uint @object, uint image, Area source, bool hasPivot, Point pivot, Placement placement, int order)
-        {
-            Object = @object;
-            Image = image;
-            Source = source;
-            HasPivot = hasPivot;
-            Pivot = pivot;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public Area Source { get; }
-
-        public bool HasPivot { get; }
-
-        public Point Pivot { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Sprite value)
         {
             writer.WriteU32(29);
-            writer.WriteByte((byte)((this.HasPivot ? 1 : 0)));
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
-            this.Pivot.Write(writer);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteByte((byte)((value.HasPivot ? 1 : 0)));
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
+            PointCodec.Write(writer, value.Pivot);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Sprite Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Sprite Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
-            Area fieldSource = Area.Read(reader);
+            Area fieldSource = AreaCodec.Read(reader);
             bool fieldHasPivot = (flags0 & 1) != 0;
-            Point fieldPivot = Point.Read(reader);
-            Placement fieldPlacement = Placement.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
+            return new Command.Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Sprite value)
         {
             writer.WriteU32(29);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
-            writer.WriteBool(this.HasPivot);
-            this.Pivot.Write(writer);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
+            writer.WriteBool(value.HasPivot);
+            PointCodec.Write(writer, value.Pivot);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Sprite Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Sprite Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -7063,55 +8111,55 @@ public abstract class Command
             uint fieldImage = reader.ReadU32();
             reader.Exit();
             reader.EnterField("source");
-            Area fieldSource = Area.Read(reader);
+            Area fieldSource = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("has_pivot");
             bool fieldHasPivot = reader.ReadBool();
             reader.Exit();
             reader.EnterField("pivot");
-            Point fieldPivot = Point.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
+            return new Command.Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonHasPivotCodec = global::Typecast.Json.Values.JsonValue.Bool;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Sprite value)
         {
             writer.BeginObject();
             writer.WriteKey("Sprite");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.WriteKey("hasPivot");
-            JsonHasPivotCodec.Write(writer, this.HasPivot);
+            JsonHasPivotCodec.Write(writer, value.HasPivot);
             writer.WriteKey("pivot");
-            JsonPivotCodec.Write(writer, this.Pivot);
+            JsonPivotCodec.Write(writer, value.Pivot);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Sprite ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Sprite Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -7213,84 +8261,55 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
+            return new Command.Sprite(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
-    /// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
-    /// </summary>
-    public sealed class Rectangle : Command
+    private static class RectangleCodec
     {
-        public Rectangle(uint @object, ShapeArea area, uint fill, uint outline, double outlineWidth, Placement placement, int order)
-        {
-            Object = @object;
-            Area = area;
-            Fill = fill;
-            Outline = outline;
-            OutlineWidth = outlineWidth;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public ShapeArea Area { get; }
-
-        public uint Fill { get; }
-
-        public uint Outline { get; }
-
-        public double OutlineWidth { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Rectangle value)
         {
             writer.WriteU32(30);
-            writer.WriteU32(this.Object);
-            this.Area.Write(writer);
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            ShapeAreaCodec.Write(writer, value.Area);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Rectangle Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Rectangle Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
-            ShapeArea fieldArea = ShapeArea.Read(reader);
+            ShapeArea fieldArea = ShapeAreaCodec.Read(reader);
             uint fieldFill = reader.ReadU32();
             uint fieldOutline = reader.ReadU32();
             double fieldOutlineWidth = reader.ReadF64();
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Rectangle value)
         {
             writer.WriteU32(30);
-            writer.WriteU32(this.Object);
-            this.Area.Write(writer);
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            ShapeAreaCodec.Write(writer, value.Area);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Rectangle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Rectangle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
             reader.Exit();
             reader.EnterField("area");
-            ShapeArea fieldArea = ShapeArea.Read(reader);
+            ShapeArea fieldArea = ShapeAreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("fill");
             uint fieldFill = reader.ReadU32();
@@ -7302,46 +8321,46 @@ public abstract class Command
             double fieldOutlineWidth = reader.ReadF64();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<ShapeArea> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<ShapeArea>((output, item) => item.WriteJson(output), ShapeArea.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<ShapeArea> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<ShapeArea>(ShapeAreaCodec.Write, ShapeAreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonFillCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonOutlineCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonOutlineWidthCodec = global::Typecast.Json.Values.JsonValue.F64;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Rectangle value)
         {
             writer.BeginObject();
             writer.WriteKey("Rectangle");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("fill");
-            JsonFillCodec.Write(writer, this.Fill);
+            JsonFillCodec.Write(writer, value.Fill);
             writer.WriteKey("outline");
-            JsonOutlineCodec.Write(writer, this.Outline);
+            JsonOutlineCodec.Write(writer, value.Outline);
             writer.WriteKey("outlineWidth");
-            JsonOutlineWidthCodec.Write(writer, this.OutlineWidth);
+            JsonOutlineWidthCodec.Write(writer, value.OutlineWidth);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Rectangle ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Rectangle Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -7443,90 +8462,58 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Rectangle(fieldObject, fieldArea, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
-    /// of the center.
-    /// </summary>
-    public sealed class Circle : Command
+    private static class CircleCodec
     {
-        public Circle(uint @object, Point center, double radius, uint fill, uint outline, double outlineWidth, Placement placement, int order)
-        {
-            Object = @object;
-            Center = center;
-            Radius = radius;
-            Fill = fill;
-            Outline = outline;
-            OutlineWidth = outlineWidth;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public Point Center { get; }
-
-        public double Radius { get; }
-
-        public uint Fill { get; }
-
-        public uint Outline { get; }
-
-        public double OutlineWidth { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Circle value)
         {
             writer.WriteU32(31);
-            writer.WriteU32(this.Object);
-            this.Center.Write(writer);
-            writer.WriteF64(this.Radius);
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            PointCodec.Write(writer, value.Center);
+            writer.WriteF64(value.Radius);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
-            Point fieldCenter = Point.Read(reader);
+            Point fieldCenter = PointCodec.Read(reader);
             double fieldRadius = reader.ReadF64();
             uint fieldFill = reader.ReadU32();
             uint fieldOutline = reader.ReadU32();
             double fieldOutlineWidth = reader.ReadF64();
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Circle value)
         {
             writer.WriteU32(31);
-            writer.WriteU32(this.Object);
-            this.Center.Write(writer);
-            writer.WriteF64(this.Radius);
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            PointCodec.Write(writer, value.Center);
+            writer.WriteF64(value.Radius);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Circle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Circle Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
             reader.Exit();
             reader.EnterField("center");
-            Point fieldCenter = Point.Read(reader);
+            Point fieldCenter = PointCodec.Read(reader);
             reader.Exit();
             reader.EnterField("radius");
             double fieldRadius = reader.ReadF64();
@@ -7541,49 +8528,49 @@ public abstract class Command
             double fieldOutlineWidth = reader.ReadF64();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonCenterCodec = new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonCenterCodec = new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRadiusCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonFillCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonOutlineCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonOutlineWidthCodec = global::Typecast.Json.Values.JsonValue.F64;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Circle value)
         {
             writer.BeginObject();
             writer.WriteKey("Circle");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("center");
-            JsonCenterCodec.Write(writer, this.Center);
+            JsonCenterCodec.Write(writer, value.Center);
             writer.WriteKey("radius");
-            JsonRadiusCodec.Write(writer, this.Radius);
+            JsonRadiusCodec.Write(writer, value.Radius);
             writer.WriteKey("fill");
-            JsonFillCodec.Write(writer, this.Fill);
+            JsonFillCodec.Write(writer, value.Fill);
             writer.WriteKey("outline");
-            JsonOutlineCodec.Write(writer, this.Outline);
+            JsonOutlineCodec.Write(writer, value.Outline);
             writer.WriteKey("outlineWidth");
-            JsonOutlineWidthCodec.Write(writer, this.OutlineWidth);
+            JsonOutlineWidthCodec.Write(writer, value.OutlineWidth);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Circle ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Circle Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -7697,93 +8684,65 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Circle(fieldObject, fieldCenter, fieldRadius, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a convex polygon shape of 3 to 64 points in order around it.
-    /// </summary>
-    public sealed class Polygon : Command
+    private static class PolygonCodec
     {
-        public Polygon(uint @object, global::System.Collections.Generic.IReadOnlyList<Point> points, uint fill, uint outline, double outlineWidth, Placement placement, int order)
-        {
-            Object = @object;
-            Points = points;
-            Fill = fill;
-            Outline = outline;
-            OutlineWidth = outlineWidth;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<Point> Points { get; }
-
-        public uint Fill { get; }
-
-        public uint Outline { get; }
-
-        public double OutlineWidth { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Polygon value)
         {
             writer.WriteU32(32);
-            writer.WriteU32(this.Object);
-            var items0 = this.Points;
+            writer.WriteU32(value.Object);
+            var items0 = value.Points;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                PointCodec.Write(writer, item1);
             }
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Polygon Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Polygon Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             var value0 = new global::System.Collections.Generic.List<Point>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(Point.Read(reader));
+                value0.Add(PointCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<Point> fieldPoints = value0;
             uint fieldFill = reader.ReadU32();
             uint fieldOutline = reader.ReadU32();
             double fieldOutlineWidth = reader.ReadF64();
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Polygon value)
         {
             writer.WriteU32(32);
-            writer.WriteU32(this.Object);
-            var items0 = this.Points;
+            writer.WriteU32(value.Object);
+            var items0 = value.Points;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                PointCodec.Write(writer, item1);
             }
-            writer.WriteU32(this.Fill);
-            writer.WriteU32(this.Outline);
-            writer.WriteF64(this.OutlineWidth);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Fill);
+            writer.WriteU32(value.Outline);
+            writer.WriteF64(value.OutlineWidth);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Polygon Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Polygon Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -7794,7 +8753,7 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(Point.Read(reader));
+                items0.Add(PointCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<Point> fieldPoints = items0;
@@ -7809,46 +8768,46 @@ public abstract class Command
             double fieldOutlineWidth = reader.ReadF64();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Point>> JsonPointsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Point>> JsonPointsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read));
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonFillCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonOutlineCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonOutlineWidthCodec = global::Typecast.Json.Values.JsonValue.F64;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Polygon value)
         {
             writer.BeginObject();
             writer.WriteKey("Polygon");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("points");
-            JsonPointsCodec.Write(writer, this.Points);
+            JsonPointsCodec.Write(writer, value.Points);
             writer.WriteKey("fill");
-            JsonFillCodec.Write(writer, this.Fill);
+            JsonFillCodec.Write(writer, value.Fill);
             writer.WriteKey("outline");
-            JsonOutlineCodec.Write(writer, this.Outline);
+            JsonOutlineCodec.Write(writer, value.Outline);
             writer.WriteKey("outlineWidth");
-            JsonOutlineWidthCodec.Write(writer, this.OutlineWidth);
+            JsonOutlineWidthCodec.Write(writer, value.OutlineWidth);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Polygon ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Polygon Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -7950,62 +8909,27 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
+            return new Command.Polygon(fieldObject, fieldPoints, fieldFill, fieldOutline, fieldOutlineWidth, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
-    /// coordinates), whose ends reach `width` / 2 past both points.
-    /// </summary>
-    public sealed class Segment : Command
+    private static class SegmentCodec
     {
-        public Segment(uint @object, double x0, double y0, double x1, double y1, uint color, double width, Placement placement, int order)
-        {
-            Object = @object;
-            X0 = x0;
-            Y0 = y0;
-            X1 = x1;
-            Y1 = y1;
-            Color = color;
-            Width = width;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public double X0 { get; }
-
-        public double Y0 { get; }
-
-        public double X1 { get; }
-
-        public double Y1 { get; }
-
-        public uint Color { get; }
-
-        public double Width { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Segment value)
         {
             writer.WriteU32(33);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.X0);
-            writer.WriteF64(this.Y0);
-            writer.WriteF64(this.X1);
-            writer.WriteF64(this.Y1);
-            writer.WriteU32(this.Color);
-            writer.WriteF64(this.Width);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X0);
+            writer.WriteF64(value.Y0);
+            writer.WriteF64(value.X1);
+            writer.WriteF64(value.Y1);
+            writer.WriteU32(value.Color);
+            writer.WriteF64(value.Width);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Segment Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Segment Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             double fieldX0 = reader.ReadF64();
@@ -8014,26 +8938,26 @@ public abstract class Command
             double fieldY1 = reader.ReadF64();
             uint fieldColor = reader.ReadU32();
             double fieldWidth = reader.ReadF64();
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
+            return new Command.Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Segment value)
         {
             writer.WriteU32(33);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.X0);
-            writer.WriteF64(this.Y0);
-            writer.WriteF64(this.X1);
-            writer.WriteF64(this.Y1);
-            writer.WriteU32(this.Color);
-            writer.WriteF64(this.Width);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X0);
+            writer.WriteF64(value.Y0);
+            writer.WriteF64(value.X1);
+            writer.WriteF64(value.Y1);
+            writer.WriteU32(value.Color);
+            writer.WriteF64(value.Width);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Segment Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Segment Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -8057,12 +8981,12 @@ public abstract class Command
             double fieldWidth = reader.ReadF64();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
+            return new Command.Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
@@ -8072,37 +8996,37 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonY1Codec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.F64;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Segment value)
         {
             writer.BeginObject();
             writer.WriteKey("Segment");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("x0");
-            JsonX0Codec.Write(writer, this.X0);
+            JsonX0Codec.Write(writer, value.X0);
             writer.WriteKey("y0");
-            JsonY0Codec.Write(writer, this.Y0);
+            JsonY0Codec.Write(writer, value.Y0);
             writer.WriteKey("x1");
-            JsonX1Codec.Write(writer, this.X1);
+            JsonX1Codec.Write(writer, value.X1);
             writer.WriteKey("y1");
-            JsonY1Codec.Write(writer, this.Y1);
+            JsonY1Codec.Write(writer, value.Y1);
             writer.WriteKey("color");
-            JsonColorCodec.Write(writer, this.Color);
+            JsonColorCodec.Write(writer, value.Color);
             writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, this.Width);
+            JsonWidthCodec.Write(writer, value.Width);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Segment ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Segment Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -8228,72 +9152,46 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
+            return new Command.Segment(fieldObject, fieldX0, fieldY0, fieldX1, fieldY1, fieldColor, fieldWidth, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
-    /// object's position. Markup is shown as typed.
-    /// </summary>
-    public sealed class Text : Command
+    private static class TextCodec
     {
-        public Text(uint @object, string text, uint size, uint color, Placement placement, int order)
-        {
-            Object = @object;
-            TextField = text;
-            Size = size;
-            Color = color;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public string TextField { get; }
-
-        public uint Size { get; }
-
-        public uint Color { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Text value)
         {
             writer.WriteU32(34);
-            writer.WriteU32(this.Object);
-            writer.WriteString(this.TextField);
-            writer.WriteU32(this.Size);
-            writer.WriteU32(this.Color);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteString(value.TextField);
+            writer.WriteU32(value.Size);
+            writer.WriteU32(value.Color);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Text Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Text Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             string fieldTextField = reader.ReadString();
             uint fieldSize = reader.ReadU32();
             uint fieldColor = reader.ReadU32();
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Text value)
         {
             writer.WriteU32(34);
-            writer.WriteU32(this.Object);
-            writer.WriteString(this.TextField);
-            writer.WriteU32(this.Size);
-            writer.WriteU32(this.Color);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteString(value.TextField);
+            writer.WriteU32(value.Size);
+            writer.WriteU32(value.Color);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Text Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Text Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -8308,43 +9206,43 @@ public abstract class Command
             uint fieldColor = reader.ReadU32();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTextFieldCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonSizeCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Text value)
         {
             writer.BeginObject();
             writer.WriteKey("Text");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("text");
-            JsonTextFieldCodec.Write(writer, this.TextField);
+            JsonTextFieldCodec.Write(writer, value.TextField);
             writer.WriteKey("size");
-            JsonSizeCodec.Write(writer, this.Size);
+            JsonSizeCodec.Write(writer, value.Size);
             writer.WriteKey("color");
-            JsonColorCodec.Write(writer, this.Color);
+            JsonColorCodec.Write(writer, value.Color);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Text ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Text Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -8434,68 +9332,32 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Text(fieldObject, fieldText, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldText, fieldSize, fieldColor, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
-    /// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
-    /// tiles past the image draw nothing.
-    /// </summary>
-    public sealed class Tilemap : Command
+    private static class TilemapCodec
     {
-        public Tilemap(uint @object, uint image, uint tileWidth, uint tileHeight, uint columns, uint rows, global::System.Collections.Generic.IReadOnlyList<ushort> tiles, Placement placement, int order)
-        {
-            Object = @object;
-            Image = image;
-            TileWidth = tileWidth;
-            TileHeight = tileHeight;
-            Columns = columns;
-            Rows = rows;
-            Tiles = tiles;
-            Placement = placement;
-            Order = order;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public uint TileWidth { get; }
-
-        public uint TileHeight { get; }
-
-        public uint Columns { get; }
-
-        public uint Rows { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<ushort> Tiles { get; }
-
-        public Placement Placement { get; }
-
-        public int Order { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Tilemap value)
         {
             writer.WriteU32(35);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.TileWidth);
-            writer.WriteU32(this.TileHeight);
-            writer.WriteU32(this.Columns);
-            writer.WriteU32(this.Rows);
-            var items0 = this.Tiles;
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.TileWidth);
+            writer.WriteU32(value.TileHeight);
+            writer.WriteU32(value.Columns);
+            writer.WriteU32(value.Rows);
+            var items0 = value.Tiles;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
                 writer.WriteU16(item1);
             }
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Tilemap Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Tilemap Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
@@ -8510,26 +9372,26 @@ public abstract class Command
                 value0.Add(reader.ReadU16());
             }
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldTiles = value0;
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
+            return new Command.Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Tilemap value)
         {
             writer.WriteU32(35);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.TileWidth);
-            writer.WriteU32(this.TileHeight);
-            writer.WriteU32(this.Columns);
-            writer.WriteU32(this.Rows);
-            writer.WriteUnits(this.Tiles);
-            this.Placement.Write(writer);
-            writer.WriteI32(this.Order);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.TileWidth);
+            writer.WriteU32(value.TileHeight);
+            writer.WriteU32(value.Columns);
+            writer.WriteU32(value.Rows);
+            writer.WriteUnits(value.Tiles);
+            PlacementCodec.Write(writer, value.Placement);
+            writer.WriteI32(value.Order);
         }
 
-        public static new Tilemap Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Tilemap Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -8553,12 +9415,12 @@ public abstract class Command
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldTiles = reader.ReadUnitsU16();
             reader.Exit();
             reader.EnterField("placement");
-            Placement fieldPlacement = Placement.Read(reader);
+            Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
+            return new Command.Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
@@ -8568,37 +9430,37 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColumnsCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonRowsCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonTilesCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>((output, item) => item.WriteJson(output), Placement.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Tilemap value)
         {
             writer.BeginObject();
             writer.WriteKey("Tilemap");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("tileWidth");
-            JsonTileWidthCodec.Write(writer, this.TileWidth);
+            JsonTileWidthCodec.Write(writer, value.TileWidth);
             writer.WriteKey("tileHeight");
-            JsonTileHeightCodec.Write(writer, this.TileHeight);
+            JsonTileHeightCodec.Write(writer, value.TileHeight);
             writer.WriteKey("columns");
-            JsonColumnsCodec.Write(writer, this.Columns);
+            JsonColumnsCodec.Write(writer, value.Columns);
             writer.WriteKey("rows");
-            JsonRowsCodec.Write(writer, this.Rows);
+            JsonRowsCodec.Write(writer, value.Rows);
             writer.WriteKey("tiles");
-            JsonTilesCodec.Write(writer, this.Tiles);
+            JsonTilesCodec.Write(writer, value.Tiles);
             writer.WriteKey("placement");
-            JsonPlacementCodec.Write(writer, this.Placement);
+            JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
-            JsonOrderCodec.Write(writer, this.Order);
+            JsonOrderCodec.Write(writer, value.Order);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Tilemap ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Tilemap Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -8724,53 +9586,37 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
+            return new Command.Tilemap(fieldObject, fieldImage, fieldTileWidth, fieldTileHeight, fieldColumns, fieldRows, fieldTiles, fieldPlacement, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Moves a 2D object to `x`, `y` (scene pixels).
-    /// </summary>
-    public sealed class Place : Command
+    private static class PlaceCodec
     {
-        public Place(uint @object, double x, double y)
-        {
-            Object = @object;
-            X = x;
-            Y = y;
-        }
-
-        public uint Object { get; }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Place value)
         {
             writer.WriteU32(36);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
         }
 
-        public static new Place Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Place Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             double fieldX = reader.ReadF64();
             double fieldY = reader.ReadF64();
-            return new Place(fieldObject, fieldX, fieldY);
+            return new Command.Place(fieldObject, fieldX, fieldY);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Place value)
         {
             writer.WriteU32(36);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
         }
 
-        public static new Place Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Place Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -8781,29 +9627,29 @@ public abstract class Command
             reader.EnterField("y");
             double fieldY = reader.ReadF64();
             reader.Exit();
-            return new Place(fieldObject, fieldX, fieldY);
+            return new Command.Place(fieldObject, fieldX, fieldY);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Place value)
         {
             writer.BeginObject();
             writer.WriteKey("Place");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Place ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Place Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -8857,47 +9703,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "y");
             }
-            return new Place(fieldObject, fieldX, fieldY);
+            return new Command.Place(fieldObject, fieldX, fieldY);
         }
     }
 
-    /// <summary>
-    /// Turns a 2D object to `rotation` degrees, clockwise.
-    /// </summary>
-    public sealed class Rotate : Command
+    private static class RotateCodec
     {
-        public Rotate(uint @object, double rotation)
-        {
-            Object = @object;
-            Rotation = rotation;
-        }
-
-        public uint Object { get; }
-
-        public double Rotation { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Rotate value)
         {
             writer.WriteU32(37);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.Rotation);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.Rotation);
         }
 
-        public static new Rotate Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Rotate Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             double fieldRotation = reader.ReadF64();
-            return new Rotate(fieldObject, fieldRotation);
+            return new Command.Rotate(fieldObject, fieldRotation);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Rotate value)
         {
             writer.WriteU32(37);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.Rotation);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.Rotation);
         }
 
-        public static new Rotate Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Rotate Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -8905,26 +9738,26 @@ public abstract class Command
             reader.EnterField("rotation");
             double fieldRotation = reader.ReadF64();
             reader.Exit();
-            return new Rotate(fieldObject, fieldRotation);
+            return new Command.Rotate(fieldObject, fieldRotation);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRotationCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Rotate value)
         {
             writer.BeginObject();
             writer.WriteKey("Rotate");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("rotation");
-            JsonRotationCodec.Write(writer, this.Rotation);
+            JsonRotationCodec.Write(writer, value.Rotation);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Rotate ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Rotate Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -8966,53 +9799,37 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "rotation");
             }
-            return new Rotate(fieldObject, fieldRotation);
+            return new Command.Rotate(fieldObject, fieldRotation);
         }
     }
 
-    /// <summary>
-    /// Scales a 2D object or a billboard; a negative scale mirrors.
-    /// </summary>
-    public sealed class Scale : Command
+    private static class ScaleCodec
     {
-        public Scale(uint @object, double scaleX, double scaleY)
-        {
-            Object = @object;
-            ScaleX = scaleX;
-            ScaleY = scaleY;
-        }
-
-        public uint Object { get; }
-
-        public double ScaleX { get; }
-
-        public double ScaleY { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Scale value)
         {
             writer.WriteU32(38);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.ScaleX);
-            writer.WriteF64(this.ScaleY);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.ScaleX);
+            writer.WriteF64(value.ScaleY);
         }
 
-        public static new Scale Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Scale Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             double fieldScaleX = reader.ReadF64();
             double fieldScaleY = reader.ReadF64();
-            return new Scale(fieldObject, fieldScaleX, fieldScaleY);
+            return new Command.Scale(fieldObject, fieldScaleX, fieldScaleY);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Scale value)
         {
             writer.WriteU32(38);
-            writer.WriteU32(this.Object);
-            writer.WriteF64(this.ScaleX);
-            writer.WriteF64(this.ScaleY);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.ScaleX);
+            writer.WriteF64(value.ScaleY);
         }
 
-        public static new Scale Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Scale Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9023,29 +9840,29 @@ public abstract class Command
             reader.EnterField("scale_y");
             double fieldScaleY = reader.ReadF64();
             reader.Exit();
-            return new Scale(fieldObject, fieldScaleX, fieldScaleY);
+            return new Command.Scale(fieldObject, fieldScaleX, fieldScaleY);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleYCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Scale value)
         {
             writer.BeginObject();
             writer.WriteKey("Scale");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("scaleX");
-            JsonScaleXCodec.Write(writer, this.ScaleX);
+            JsonScaleXCodec.Write(writer, value.ScaleX);
             writer.WriteKey("scaleY");
-            JsonScaleYCodec.Write(writer, this.ScaleY);
+            JsonScaleYCodec.Write(writer, value.ScaleY);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Scale ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Scale Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9099,47 +9916,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "scaleY");
             }
-            return new Scale(fieldObject, fieldScaleX, fieldScaleY);
+            return new Command.Scale(fieldObject, fieldScaleX, fieldScaleY);
         }
     }
 
-    /// <summary>
-    /// The drawing order of a 2D object.
-    /// </summary>
-    public sealed class Order : Command
+    private static class OrderCodec
     {
-        public Order(uint @object, int order)
-        {
-            Object = @object;
-            OrderField = order;
-        }
-
-        public uint Object { get; }
-
-        public int OrderField { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Order value)
         {
             writer.WriteU32(39);
-            writer.WriteU32(this.Object);
-            writer.WriteI32(this.OrderField);
+            writer.WriteU32(value.Object);
+            writer.WriteI32(value.OrderField);
         }
 
-        public static new Order Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Order Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             int fieldOrderField = reader.ReadI32();
-            return new Order(fieldObject, fieldOrderField);
+            return new Command.Order(fieldObject, fieldOrderField);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Order value)
         {
             writer.WriteU32(39);
-            writer.WriteU32(this.Object);
-            writer.WriteI32(this.OrderField);
+            writer.WriteU32(value.Object);
+            writer.WriteI32(value.OrderField);
         }
 
-        public static new Order Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Order Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9147,26 +9951,26 @@ public abstract class Command
             reader.EnterField("order");
             int fieldOrderField = reader.ReadI32();
             reader.Exit();
-            return new Order(fieldObject, fieldOrderField);
+            return new Command.Order(fieldObject, fieldOrderField);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderFieldCodec = global::Typecast.Json.Values.JsonValue.I32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Order value)
         {
             writer.BeginObject();
             writer.WriteKey("Order");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("order");
-            JsonOrderFieldCodec.Write(writer, this.OrderField);
+            JsonOrderFieldCodec.Write(writer, value.OrderField);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Order ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Order Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9208,48 +10012,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Order(fieldObject, fieldOrder);
+            return new Command.Order(fieldObject, fieldOrder);
         }
     }
 
-    /// <summary>
-    /// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
-    /// `0xffffffff`.
-    /// </summary>
-    public sealed class Tint : Command
+    private static class TintCodec
     {
-        public Tint(uint @object, uint color)
-        {
-            Object = @object;
-            Color = color;
-        }
-
-        public uint Object { get; }
-
-        public uint Color { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Tint value)
         {
             writer.WriteU32(40);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Color);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Color);
         }
 
-        public static new Tint Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Tint Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldColor = reader.ReadU32();
-            return new Tint(fieldObject, fieldColor);
+            return new Command.Tint(fieldObject, fieldColor);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Tint value)
         {
             writer.WriteU32(40);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Color);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Color);
         }
 
-        public static new Tint Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Tint Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9257,26 +10047,26 @@ public abstract class Command
             reader.EnterField("color");
             uint fieldColor = reader.ReadU32();
             reader.Exit();
-            return new Tint(fieldObject, fieldColor);
+            return new Command.Tint(fieldObject, fieldColor);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Tint value)
         {
             writer.BeginObject();
             writer.WriteKey("Tint");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("color");
-            JsonColorCodec.Write(writer, this.Color);
+            JsonColorCodec.Write(writer, value.Color);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Tint ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Tint Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9318,45 +10108,35 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "color");
             }
-            return new Tint(fieldObject, fieldColor);
+            return new Command.Tint(fieldObject, fieldColor);
         }
     }
 
-    public sealed class Visibility : Command
+    private static class VisibilityCodec
     {
-        public Visibility(uint @object, bool isVisible)
-        {
-            Object = @object;
-            IsVisible = isVisible;
-        }
-
-        public uint Object { get; }
-
-        public bool IsVisible { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Visibility value)
         {
             writer.WriteU32(41);
-            writer.WriteByte((byte)((this.IsVisible ? 1 : 0)));
-            writer.WriteU32(this.Object);
+            writer.WriteByte((byte)((value.IsVisible ? 1 : 0)));
+            writer.WriteU32(value.Object);
         }
 
-        public static new Visibility Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Visibility Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             uint fieldObject = reader.ReadU32();
             bool fieldIsVisible = (flags0 & 1) != 0;
-            return new Visibility(fieldObject, fieldIsVisible);
+            return new Command.Visibility(fieldObject, fieldIsVisible);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Visibility value)
         {
             writer.WriteU32(41);
-            writer.WriteU32(this.Object);
-            writer.WriteBool(this.IsVisible);
+            writer.WriteU32(value.Object);
+            writer.WriteBool(value.IsVisible);
         }
 
-        public static new Visibility Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Visibility Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9364,26 +10144,26 @@ public abstract class Command
             reader.EnterField("is_visible");
             bool fieldIsVisible = reader.ReadBool();
             reader.Exit();
-            return new Visibility(fieldObject, fieldIsVisible);
+            return new Command.Visibility(fieldObject, fieldIsVisible);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsVisibleCodec = global::Typecast.Json.Values.JsonValue.Bool;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Visibility value)
         {
             writer.BeginObject();
             writer.WriteKey("Visibility");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("isVisible");
-            JsonIsVisibleCodec.Write(writer, this.IsVisible);
+            JsonIsVisibleCodec.Write(writer, value.IsVisible);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Visibility ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Visibility Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9425,54 +10205,37 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "isVisible");
             }
-            return new Visibility(fieldObject, fieldIsVisible);
+            return new Command.Visibility(fieldObject, fieldIsVisible);
         }
     }
 
-    /// <summary>
-    /// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
-    /// stays the same pixel of the source; an object following its image's pivot takes the new image's.
-    /// </summary>
-    public sealed class SetSprite : Command
+    private static class SetSpriteCodec
     {
-        public SetSprite(uint @object, uint image, Area source)
-        {
-            Object = @object;
-            Image = image;
-            Source = source;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public Area Source { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SetSprite value)
         {
             writer.WriteU32(42);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
         }
 
-        public static new SetSprite Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SetSprite Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
-            Area fieldSource = Area.Read(reader);
-            return new SetSprite(fieldObject, fieldImage, fieldSource);
+            Area fieldSource = AreaCodec.Read(reader);
+            return new Command.SetSprite(fieldObject, fieldImage, fieldSource);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SetSprite value)
         {
             writer.WriteU32(42);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
         }
 
-        public static new SetSprite Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SetSprite Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9481,31 +10244,31 @@ public abstract class Command
             uint fieldImage = reader.ReadU32();
             reader.Exit();
             reader.EnterField("source");
-            Area fieldSource = Area.Read(reader);
+            Area fieldSource = AreaCodec.Read(reader);
             reader.Exit();
-            return new SetSprite(fieldObject, fieldImage, fieldSource);
+            return new Command.SetSprite(fieldObject, fieldImage, fieldSource);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SetSprite value)
         {
             writer.BeginObject();
             writer.WriteKey("SetSprite");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SetSprite ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SetSprite Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9559,44 +10322,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "source");
             }
-            return new SetSprite(fieldObject, fieldImage, fieldSource);
+            return new Command.SetSprite(fieldObject, fieldImage, fieldSource);
         }
     }
 
-    public sealed class SetText : Command
+    private static class SetTextCodec
     {
-        public SetText(uint @object, string text)
-        {
-            Object = @object;
-            Text = text;
-        }
-
-        public uint Object { get; }
-
-        public string Text { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SetText value)
         {
             writer.WriteU32(43);
-            writer.WriteU32(this.Object);
-            writer.WriteString(this.Text);
+            writer.WriteU32(value.Object);
+            writer.WriteString(value.Text);
         }
 
-        public static new SetText Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SetText Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             string fieldText = reader.ReadString();
-            return new SetText(fieldObject, fieldText);
+            return new Command.SetText(fieldObject, fieldText);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SetText value)
         {
             writer.WriteU32(43);
-            writer.WriteU32(this.Object);
-            writer.WriteString(this.Text);
+            writer.WriteU32(value.Object);
+            writer.WriteString(value.Text);
         }
 
-        public static new SetText Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SetText Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -9604,26 +10357,26 @@ public abstract class Command
             reader.EnterField("text");
             string fieldText = reader.ReadString();
             reader.Exit();
-            return new SetText(fieldObject, fieldText);
+            return new Command.SetText(fieldObject, fieldText);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTextCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SetText value)
         {
             writer.BeginObject();
             writer.WriteKey("SetText");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("text");
-            JsonTextCodec.Write(writer, this.Text);
+            JsonTextCodec.Write(writer, value.Text);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SetText ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SetText Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9665,34 +10418,18 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "text");
             }
-            return new SetText(fieldObject, fieldText);
+            return new Command.SetText(fieldObject, fieldText);
         }
     }
 
-    /// <summary>
-    /// Replaces the tiles of `area` (in tiles) of a tile map, row by row.
-    /// </summary>
-    public sealed class SetTiles : Command
+    private static class SetTilesCodec
     {
-        public SetTiles(uint @object, Area area, global::System.Collections.Generic.IReadOnlyList<ushort> tiles)
-        {
-            Object = @object;
-            Area = area;
-            Tiles = tiles;
-        }
-
-        public uint Object { get; }
-
-        public Area Area { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<ushort> Tiles { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SetTiles value)
         {
             writer.WriteU32(44);
-            writer.WriteU32(this.Object);
-            this.Area.Write(writer);
-            var items0 = this.Tiles;
+            writer.WriteU32(value.Object);
+            AreaCodec.Write(writer, value.Area);
+            var items0 = value.Tiles;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -9700,10 +10437,10 @@ public abstract class Command
             }
         }
 
-        public static new SetTiles Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SetTiles Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             var value0 = new global::System.Collections.Generic.List<ushort>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
@@ -9711,51 +10448,51 @@ public abstract class Command
                 value0.Add(reader.ReadU16());
             }
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldTiles = value0;
-            return new SetTiles(fieldObject, fieldArea, fieldTiles);
+            return new Command.SetTiles(fieldObject, fieldArea, fieldTiles);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SetTiles value)
         {
             writer.WriteU32(44);
-            writer.WriteU32(this.Object);
-            this.Area.Write(writer);
-            writer.WriteUnits(this.Tiles);
+            writer.WriteU32(value.Object);
+            AreaCodec.Write(writer, value.Area);
+            writer.WriteUnits(value.Tiles);
         }
 
-        public static new SetTiles Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SetTiles Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
             reader.Exit();
             reader.EnterField("area");
-            Area fieldArea = Area.Read(reader);
+            Area fieldArea = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("tiles");
             global::System.Collections.Generic.IReadOnlyList<ushort> fieldTiles = reader.ReadUnitsU16();
             reader.Exit();
-            return new SetTiles(fieldObject, fieldArea, fieldTiles);
+            return new Command.SetTiles(fieldObject, fieldArea, fieldTiles);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonAreaCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonTilesCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SetTiles value)
         {
             writer.BeginObject();
             writer.WriteKey("SetTiles");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("area");
-            JsonAreaCodec.Write(writer, this.Area);
+            JsonAreaCodec.Write(writer, value.Area);
             writer.WriteKey("tiles");
-            JsonTilesCodec.Write(writer, this.Tiles);
+            JsonTilesCodec.Write(writer, value.Tiles);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SetTiles ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SetTiles Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9809,59 +10546,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "tiles");
             }
-            return new SetTiles(fieldObject, fieldArea, fieldTiles);
+            return new Command.SetTiles(fieldObject, fieldArea, fieldTiles);
         }
     }
 
-    public sealed class DestroyObject : Command
+    private static class DestroyObjectCodec
     {
-        public DestroyObject(uint @object)
-        {
-            Object = @object;
-        }
-
-        public uint Object { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.DestroyObject value)
         {
             writer.WriteU32(45);
-            writer.WriteU32(this.Object);
+            writer.WriteU32(value.Object);
         }
 
-        public static new DestroyObject Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.DestroyObject Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
-            return new DestroyObject(fieldObject);
+            return new Command.DestroyObject(fieldObject);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.DestroyObject value)
         {
             writer.WriteU32(45);
-            writer.WriteU32(this.Object);
+            writer.WriteU32(value.Object);
         }
 
-        public static new DestroyObject Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.DestroyObject Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
             reader.Exit();
-            return new DestroyObject(fieldObject);
+            return new Command.DestroyObject(fieldObject);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.DestroyObject value)
         {
             writer.BeginObject();
             writer.WriteKey("DestroyObject");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new DestroyObject ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.DestroyObject Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -9891,48 +10621,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "object");
             }
-            return new DestroyObject(fieldObject);
+            return new Command.DestroyObject(fieldObject);
         }
     }
 
-    /// <summary>
-    /// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
-    /// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
-    /// </summary>
-    public sealed class Fade : Command
+    private static class FadeCodec
     {
-        public Fade(double distance, byte level)
-        {
-            Distance = distance;
-            Level = level;
-        }
-
-        public double Distance { get; }
-
-        public byte Level { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Fade value)
         {
             writer.WriteU32(46);
-            writer.WriteF64(this.Distance);
-            writer.WriteU8(this.Level);
+            writer.WriteF64(value.Distance);
+            writer.WriteU8(value.Level);
         }
 
-        public static new Fade Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Fade Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             double fieldDistance = reader.ReadF64();
             byte fieldLevel = reader.ReadU8();
-            return new Fade(fieldDistance, fieldLevel);
+            return new Command.Fade(fieldDistance, fieldLevel);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Fade value)
         {
             writer.WriteU32(46);
-            writer.WriteF64(this.Distance);
-            writer.WriteU8(this.Level);
+            writer.WriteF64(value.Distance);
+            writer.WriteU8(value.Level);
         }
 
-        public static new Fade Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Fade Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("distance");
             double fieldDistance = reader.ReadF64();
@@ -9940,26 +10656,26 @@ public abstract class Command
             reader.EnterField("level");
             byte fieldLevel = reader.ReadU8();
             reader.Exit();
-            return new Fade(fieldDistance, fieldLevel);
+            return new Command.Fade(fieldDistance, fieldLevel);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonDistanceCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLevelCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Fade value)
         {
             writer.BeginObject();
             writer.WriteKey("Fade");
             writer.BeginObject();
             writer.WriteKey("distance");
-            JsonDistanceCodec.Write(writer, this.Distance);
+            JsonDistanceCodec.Write(writer, value.Distance);
             writer.WriteKey("level");
-            JsonLevelCodec.Write(writer, this.Level);
+            JsonLevelCodec.Write(writer, value.Level);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Fade ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Fade Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             double fieldDistance = default!;
@@ -10001,63 +10717,52 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "level");
             }
-            return new Fade(fieldDistance, fieldLevel);
+            return new Command.Fade(fieldDistance, fieldLevel);
         }
     }
 
-    /// <summary>
-    /// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
-    /// new scene has, shows none.
-    /// </summary>
-    public sealed class Flash : Command
+    private static class FlashCodec
     {
-        public Flash(uint color)
-        {
-            Color = color;
-        }
-
-        public uint Color { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Flash value)
         {
             writer.WriteU32(47);
-            writer.WriteU32(this.Color);
+            writer.WriteU32(value.Color);
         }
 
-        public static new Flash Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Flash Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldColor = reader.ReadU32();
-            return new Flash(fieldColor);
+            return new Command.Flash(fieldColor);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Flash value)
         {
             writer.WriteU32(47);
-            writer.WriteU32(this.Color);
+            writer.WriteU32(value.Color);
         }
 
-        public static new Flash Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Flash Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("color");
             uint fieldColor = reader.ReadU32();
             reader.Exit();
-            return new Flash(fieldColor);
+            return new Command.Flash(fieldColor);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Flash value)
         {
             writer.BeginObject();
             writer.WriteKey("Flash");
             writer.BeginObject();
             writer.WriteKey("color");
-            JsonColorCodec.Write(writer, this.Color);
+            JsonColorCodec.Write(writer, value.Color);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Flash ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Flash Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldColor = default!;
@@ -10087,52 +10792,24 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "color");
             }
-            return new Flash(fieldColor);
+            return new Command.Flash(fieldColor);
         }
     }
 
-    /// <summary>
-    /// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
-    /// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
-    /// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
-    /// / 2) scene pixels. A new scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view.
-    /// </summary>
-    public sealed class LevelCamera : Command
+    private static class LevelCameraCodec
     {
-        public LevelCamera(double x, double y, double z, double angle, double pitch, double fieldOfView)
-        {
-            X = x;
-            Y = y;
-            Z = z;
-            Angle = angle;
-            Pitch = pitch;
-            FieldOfView = fieldOfView;
-        }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public double Z { get; }
-
-        public double Angle { get; }
-
-        public double Pitch { get; }
-
-        public double FieldOfView { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.LevelCamera value)
         {
             writer.WriteU32(48);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.Angle);
-            writer.WriteF64(this.Pitch);
-            writer.WriteF64(this.FieldOfView);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.Angle);
+            writer.WriteF64(value.Pitch);
+            writer.WriteF64(value.FieldOfView);
         }
 
-        public static new LevelCamera Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.LevelCamera Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             double fieldX = reader.ReadF64();
             double fieldY = reader.ReadF64();
@@ -10140,21 +10817,21 @@ public abstract class Command
             double fieldAngle = reader.ReadF64();
             double fieldPitch = reader.ReadF64();
             double fieldFieldOfView = reader.ReadF64();
-            return new LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
+            return new Command.LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.LevelCamera value)
         {
             writer.WriteU32(48);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.Angle);
-            writer.WriteF64(this.Pitch);
-            writer.WriteF64(this.FieldOfView);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.Angle);
+            writer.WriteF64(value.Pitch);
+            writer.WriteF64(value.FieldOfView);
         }
 
-        public static new LevelCamera Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.LevelCamera Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("x");
             double fieldX = reader.ReadF64();
@@ -10174,7 +10851,7 @@ public abstract class Command
             reader.EnterField("field_of_view");
             double fieldFieldOfView = reader.ReadF64();
             reader.Exit();
-            return new LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
+            return new Command.LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
@@ -10184,28 +10861,28 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonPitchCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonFieldOfViewCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.LevelCamera value)
         {
             writer.BeginObject();
             writer.WriteKey("LevelCamera");
             writer.BeginObject();
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.WriteKey("z");
-            JsonZCodec.Write(writer, this.Z);
+            JsonZCodec.Write(writer, value.Z);
             writer.WriteKey("angle");
-            JsonAngleCodec.Write(writer, this.Angle);
+            JsonAngleCodec.Write(writer, value.Angle);
             writer.WriteKey("pitch");
-            JsonPitchCodec.Write(writer, this.Pitch);
+            JsonPitchCodec.Write(writer, value.Pitch);
             writer.WriteKey("fieldOfView");
-            JsonFieldOfViewCodec.Write(writer, this.FieldOfView);
+            JsonFieldOfViewCodec.Write(writer, value.FieldOfView);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new LevelCamera ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.LevelCamera Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             double fieldX = default!;
@@ -10295,71 +10972,29 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "fieldOfView");
             }
-            return new LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
+            return new Command.LevelCamera(fieldX, fieldY, fieldZ, fieldAngle, fieldPitch, fieldFieldOfView);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
-    /// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
-    /// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
-    /// </summary>
-    public sealed class Wall : Command
+    private static class WallCodec
     {
-        public Wall(uint @object, uint image, double x0, double y0, double x1, double y1, double bottom, double top, double u, double v, byte light)
-        {
-            Object = @object;
-            Image = image;
-            X0 = x0;
-            Y0 = y0;
-            X1 = x1;
-            Y1 = y1;
-            Bottom = bottom;
-            Top = top;
-            U = u;
-            V = v;
-            Light = light;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public double X0 { get; }
-
-        public double Y0 { get; }
-
-        public double X1 { get; }
-
-        public double Y1 { get; }
-
-        public double Bottom { get; }
-
-        public double Top { get; }
-
-        public double U { get; }
-
-        public double V { get; }
-
-        public byte Light { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Wall value)
         {
             writer.WriteU32(49);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteF64(this.X0);
-            writer.WriteF64(this.Y0);
-            writer.WriteF64(this.X1);
-            writer.WriteF64(this.Y1);
-            writer.WriteF64(this.Bottom);
-            writer.WriteF64(this.Top);
-            writer.WriteF64(this.U);
-            writer.WriteF64(this.V);
-            writer.WriteU8(this.Light);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteF64(value.X0);
+            writer.WriteF64(value.Y0);
+            writer.WriteF64(value.X1);
+            writer.WriteF64(value.Y1);
+            writer.WriteF64(value.Bottom);
+            writer.WriteF64(value.Top);
+            writer.WriteF64(value.U);
+            writer.WriteF64(value.V);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Wall Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Wall Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
@@ -10372,26 +11007,26 @@ public abstract class Command
             double fieldU = reader.ReadF64();
             double fieldV = reader.ReadF64();
             byte fieldLight = reader.ReadU8();
-            return new Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
+            return new Command.Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Wall value)
         {
             writer.WriteU32(49);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteF64(this.X0);
-            writer.WriteF64(this.Y0);
-            writer.WriteF64(this.X1);
-            writer.WriteF64(this.Y1);
-            writer.WriteF64(this.Bottom);
-            writer.WriteF64(this.Top);
-            writer.WriteF64(this.U);
-            writer.WriteF64(this.V);
-            writer.WriteU8(this.Light);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteF64(value.X0);
+            writer.WriteF64(value.Y0);
+            writer.WriteF64(value.X1);
+            writer.WriteF64(value.Y1);
+            writer.WriteF64(value.Bottom);
+            writer.WriteF64(value.Top);
+            writer.WriteF64(value.U);
+            writer.WriteF64(value.V);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Wall Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Wall Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -10426,7 +11061,7 @@ public abstract class Command
             reader.EnterField("light");
             byte fieldLight = reader.ReadU8();
             reader.Exit();
-            return new Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
+            return new Command.Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
@@ -10441,38 +11076,38 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonVCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLightCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Wall value)
         {
             writer.BeginObject();
             writer.WriteKey("Wall");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("x0");
-            JsonX0Codec.Write(writer, this.X0);
+            JsonX0Codec.Write(writer, value.X0);
             writer.WriteKey("y0");
-            JsonY0Codec.Write(writer, this.Y0);
+            JsonY0Codec.Write(writer, value.Y0);
             writer.WriteKey("x1");
-            JsonX1Codec.Write(writer, this.X1);
+            JsonX1Codec.Write(writer, value.X1);
             writer.WriteKey("y1");
-            JsonY1Codec.Write(writer, this.Y1);
+            JsonY1Codec.Write(writer, value.Y1);
             writer.WriteKey("bottom");
-            JsonBottomCodec.Write(writer, this.Bottom);
+            JsonBottomCodec.Write(writer, value.Bottom);
             writer.WriteKey("top");
-            JsonTopCodec.Write(writer, this.Top);
+            JsonTopCodec.Write(writer, value.Top);
             writer.WriteKey("u");
-            JsonUCodec.Write(writer, this.U);
+            JsonUCodec.Write(writer, value.U);
             writer.WriteKey("v");
-            JsonVCodec.Write(writer, this.V);
+            JsonVCodec.Write(writer, value.V);
             writer.WriteKey("light");
-            JsonLightCodec.Write(writer, this.Light);
+            JsonLightCodec.Write(writer, value.Light);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Wall ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Wall Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -10622,59 +11257,30 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "light");
             }
-            return new Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
+            return new Command.Wall(fieldObject, fieldImage, fieldX0, fieldY0, fieldX1, fieldY1, fieldBottom, fieldTop, fieldU, fieldV, fieldLight);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
-    /// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
-    /// </summary>
-    public sealed class Plane : Command
+    private static class PlaneCodec
     {
-        public Plane(uint @object, uint image, global::System.Collections.Generic.IReadOnlyList<Point> points, double z, double u, double v, byte light)
-        {
-            Object = @object;
-            Image = image;
-            Points = points;
-            Z = z;
-            U = u;
-            V = v;
-            Light = light;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<Point> Points { get; }
-
-        public double Z { get; }
-
-        public double U { get; }
-
-        public double V { get; }
-
-        public byte Light { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Plane value)
         {
             writer.WriteU32(50);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            var items0 = this.Points;
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            var items0 = value.Points;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                PointCodec.Write(writer, item1);
             }
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.U);
-            writer.WriteF64(this.V);
-            writer.WriteU8(this.Light);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.U);
+            writer.WriteF64(value.V);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Plane Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Plane Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
@@ -10682,34 +11288,34 @@ public abstract class Command
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(Point.Read(reader));
+                value0.Add(PointCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<Point> fieldPoints = value0;
             double fieldZ = reader.ReadF64();
             double fieldU = reader.ReadF64();
             double fieldV = reader.ReadF64();
             byte fieldLight = reader.ReadU8();
-            return new Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
+            return new Command.Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Plane value)
         {
             writer.WriteU32(50);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            var items0 = this.Points;
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            var items0 = value.Points;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                PointCodec.Write(writer, item1);
             }
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.U);
-            writer.WriteF64(this.V);
-            writer.WriteU8(this.Light);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.U);
+            writer.WriteF64(value.V);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Plane Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Plane Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -10723,7 +11329,7 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(Point.Read(reader));
+                items0.Add(PointCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<Point> fieldPoints = items0;
@@ -10740,41 +11346,41 @@ public abstract class Command
             reader.EnterField("light");
             byte fieldLight = reader.ReadU8();
             reader.Exit();
-            return new Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
+            return new Command.Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Point>> JsonPointsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Point>> JsonPointsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read));
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonZCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonUCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonVCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLightCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Plane value)
         {
             writer.BeginObject();
             writer.WriteKey("Plane");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("points");
-            JsonPointsCodec.Write(writer, this.Points);
+            JsonPointsCodec.Write(writer, value.Points);
             writer.WriteKey("z");
-            JsonZCodec.Write(writer, this.Z);
+            JsonZCodec.Write(writer, value.Z);
             writer.WriteKey("u");
-            JsonUCodec.Write(writer, this.U);
+            JsonUCodec.Write(writer, value.U);
             writer.WriteKey("v");
-            JsonVCodec.Write(writer, this.V);
+            JsonVCodec.Write(writer, value.V);
             writer.WriteKey("light");
-            JsonLightCodec.Write(writer, this.Light);
+            JsonLightCodec.Write(writer, value.Light);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Plane ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Plane Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -10876,104 +11482,62 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "light");
             }
-            return new Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
+            return new Command.Plane(fieldObject, fieldImage, fieldPoints, fieldZ, fieldU, fieldV, fieldLight);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
-    /// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
-    /// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
-    /// </summary>
-    public sealed class Billboard : Command
+    private static class BillboardCodec
     {
-        public Billboard(uint @object, uint image, Area source, bool hasPivot, Point pivot, double x, double y, double z, double scaleX, double scaleY, byte light)
-        {
-            Object = @object;
-            Image = image;
-            Source = source;
-            HasPivot = hasPivot;
-            Pivot = pivot;
-            X = x;
-            Y = y;
-            Z = z;
-            ScaleX = scaleX;
-            ScaleY = scaleY;
-            Light = light;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public Area Source { get; }
-
-        public bool HasPivot { get; }
-
-        public Point Pivot { get; }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public double Z { get; }
-
-        public double ScaleX { get; }
-
-        public double ScaleY { get; }
-
-        public byte Light { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Billboard value)
         {
             writer.WriteU32(51);
-            writer.WriteByte((byte)((this.HasPivot ? 1 : 0)));
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
-            this.Pivot.Write(writer);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.ScaleX);
-            writer.WriteF64(this.ScaleY);
-            writer.WriteU8(this.Light);
+            writer.WriteByte((byte)((value.HasPivot ? 1 : 0)));
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
+            PointCodec.Write(writer, value.Pivot);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.ScaleX);
+            writer.WriteF64(value.ScaleY);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Billboard Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Billboard Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
-            Area fieldSource = Area.Read(reader);
+            Area fieldSource = AreaCodec.Read(reader);
             bool fieldHasPivot = (flags0 & 1) != 0;
-            Point fieldPivot = Point.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
             double fieldX = reader.ReadF64();
             double fieldY = reader.ReadF64();
             double fieldZ = reader.ReadF64();
             double fieldScaleX = reader.ReadF64();
             double fieldScaleY = reader.ReadF64();
             byte fieldLight = reader.ReadU8();
-            return new Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
+            return new Command.Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Billboard value)
         {
             writer.WriteU32(51);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            this.Source.Write(writer);
-            writer.WriteBool(this.HasPivot);
-            this.Pivot.Write(writer);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.ScaleX);
-            writer.WriteF64(this.ScaleY);
-            writer.WriteU8(this.Light);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            AreaCodec.Write(writer, value.Source);
+            writer.WriteBool(value.HasPivot);
+            PointCodec.Write(writer, value.Pivot);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.ScaleX);
+            writer.WriteF64(value.ScaleY);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Billboard Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Billboard Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -10982,13 +11546,13 @@ public abstract class Command
             uint fieldImage = reader.ReadU32();
             reader.Exit();
             reader.EnterField("source");
-            Area fieldSource = Area.Read(reader);
+            Area fieldSource = AreaCodec.Read(reader);
             reader.Exit();
             reader.EnterField("has_pivot");
             bool fieldHasPivot = reader.ReadBool();
             reader.Exit();
             reader.EnterField("pivot");
-            Point fieldPivot = Point.Read(reader);
+            Point fieldPivot = PointCodec.Read(reader);
             reader.Exit();
             reader.EnterField("x");
             double fieldX = reader.ReadF64();
@@ -11008,14 +11572,14 @@ public abstract class Command
             reader.EnterField("light");
             byte fieldLight = reader.ReadU8();
             reader.Exit();
-            return new Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
+            return new Command.Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>((output, item) => item.WriteJson(output), Area.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Area> JsonSourceCodec = new global::Typecast.Json.Values.JsonCodec<Area>(AreaCodec.Write, AreaCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonHasPivotCodec = global::Typecast.Json.Values.JsonValue.Bool;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>((output, item) => item.WriteJson(output), Point.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonZCodec = global::Typecast.Json.Values.JsonValue.F64;
@@ -11023,38 +11587,38 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleYCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLightCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Billboard value)
         {
             writer.BeginObject();
             writer.WriteKey("Billboard");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("source");
-            JsonSourceCodec.Write(writer, this.Source);
+            JsonSourceCodec.Write(writer, value.Source);
             writer.WriteKey("hasPivot");
-            JsonHasPivotCodec.Write(writer, this.HasPivot);
+            JsonHasPivotCodec.Write(writer, value.HasPivot);
             writer.WriteKey("pivot");
-            JsonPivotCodec.Write(writer, this.Pivot);
+            JsonPivotCodec.Write(writer, value.Pivot);
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.WriteKey("z");
-            JsonZCodec.Write(writer, this.Z);
+            JsonZCodec.Write(writer, value.Z);
             writer.WriteKey("scaleX");
-            JsonScaleXCodec.Write(writer, this.ScaleX);
+            JsonScaleXCodec.Write(writer, value.ScaleX);
             writer.WriteKey("scaleY");
-            JsonScaleYCodec.Write(writer, this.ScaleY);
+            JsonScaleYCodec.Write(writer, value.ScaleY);
             writer.WriteKey("light");
-            JsonLightCodec.Write(writer, this.Light);
+            JsonLightCodec.Write(writer, value.Light);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Billboard ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Billboard Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -11204,62 +11768,40 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "light");
             }
-            return new Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
+            return new Command.Billboard(fieldObject, fieldImage, fieldSource, fieldHasPivot, fieldPivot, fieldX, fieldY, fieldZ, fieldScaleX, fieldScaleY, fieldLight);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
-    /// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
-    /// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
-    /// spread linearly across the field of view. Drawn unlit, behind everything.
-    /// </summary>
-    public sealed class Background : Command
+    private static class BackgroundCodec
     {
-        public Background(uint @object, uint image, uint turnWidth, double top)
-        {
-            Object = @object;
-            Image = image;
-            TurnWidth = turnWidth;
-            Top = top;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public uint TurnWidth { get; }
-
-        public double Top { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Background value)
         {
             writer.WriteU32(52);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.TurnWidth);
-            writer.WriteF64(this.Top);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.TurnWidth);
+            writer.WriteF64(value.Top);
         }
 
-        public static new Background Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Background Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
             uint fieldTurnWidth = reader.ReadU32();
             double fieldTop = reader.ReadF64();
-            return new Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
+            return new Command.Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Background value)
         {
             writer.WriteU32(52);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            writer.WriteU32(this.TurnWidth);
-            writer.WriteF64(this.Top);
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.TurnWidth);
+            writer.WriteF64(value.Top);
         }
 
-        public static new Background Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Background Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -11273,7 +11815,7 @@ public abstract class Command
             reader.EnterField("top");
             double fieldTop = reader.ReadF64();
             reader.Exit();
-            return new Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
+            return new Command.Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
@@ -11281,24 +11823,24 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTurnWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonTopCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Background value)
         {
             writer.BeginObject();
             writer.WriteKey("Background");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("turnWidth");
-            JsonTurnWidthCodec.Write(writer, this.TurnWidth);
+            JsonTurnWidthCodec.Write(writer, value.TurnWidth);
             writer.WriteKey("top");
-            JsonTopCodec.Write(writer, this.Top);
+            JsonTopCodec.Write(writer, value.Top);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Background ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Background Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -11364,47 +11906,34 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "top");
             }
-            return new Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
+            return new Command.Background(fieldObject, fieldImage, fieldTurnWidth, fieldTop);
         }
     }
 
-    /// <summary>
-    /// The light level of a wall, plane, mesh or billboard.
-    /// </summary>
-    public sealed class Light : Command
+    private static class LightCodec
     {
-        public Light(uint @object, byte level)
-        {
-            Object = @object;
-            Level = level;
-        }
-
-        public uint Object { get; }
-
-        public byte Level { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Light value)
         {
             writer.WriteU32(53);
-            writer.WriteU32(this.Object);
-            writer.WriteU8(this.Level);
+            writer.WriteU32(value.Object);
+            writer.WriteU8(value.Level);
         }
 
-        public static new Light Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Light Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             byte fieldLevel = reader.ReadU8();
-            return new Light(fieldObject, fieldLevel);
+            return new Command.Light(fieldObject, fieldLevel);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Light value)
         {
             writer.WriteU32(53);
-            writer.WriteU32(this.Object);
-            writer.WriteU8(this.Level);
+            writer.WriteU32(value.Object);
+            writer.WriteU8(value.Level);
         }
 
-        public static new Light Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Light Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -11412,26 +11941,26 @@ public abstract class Command
             reader.EnterField("level");
             byte fieldLevel = reader.ReadU8();
             reader.Exit();
-            return new Light(fieldObject, fieldLevel);
+            return new Command.Light(fieldObject, fieldLevel);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLevelCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Light value)
         {
             writer.BeginObject();
             writer.WriteKey("Light");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("level");
-            JsonLevelCodec.Write(writer, this.Level);
+            JsonLevelCodec.Write(writer, value.Level);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Light ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Light Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -11473,57 +12002,47 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "level");
             }
-            return new Light(fieldObject, fieldLevel);
+            return new Command.Light(fieldObject, fieldLevel);
         }
     }
 
-    /// <summary>
-    /// Moves and turns the 2D objects of `places` at once, as `Place` and `Rotate` do for each.
-    /// </summary>
-    public sealed class PlaceBatch : Command
+    private static class PlaceBatchCodec
     {
-        public PlaceBatch(global::System.Collections.Generic.IReadOnlyList<FlatPlace> places)
-        {
-            Places = places;
-        }
-
-        public global::System.Collections.Generic.IReadOnlyList<FlatPlace> Places { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.PlaceBatch value)
         {
             writer.WriteU32(54);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                FlatPlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new PlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.PlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value0 = new global::System.Collections.Generic.List<FlatPlace>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(FlatPlace.Read(reader));
+                value0.Add(FlatPlaceCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<FlatPlace> fieldPlaces = value0;
-            return new PlaceBatch(fieldPlaces);
+            return new Command.PlaceBatch(fieldPlaces);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.PlaceBatch value)
         {
             writer.WriteU32(54);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                FlatPlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new PlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.PlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("places");
             var count1 = reader.ReadLength();
@@ -11531,28 +12050,28 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(FlatPlace.Read(reader));
+                items0.Add(FlatPlaceCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<FlatPlace> fieldPlaces = items0;
             reader.Exit();
-            return new PlaceBatch(fieldPlaces);
+            return new Command.PlaceBatch(fieldPlaces);
         }
 
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<FlatPlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<FlatPlace>((output, item) => item.WriteJson(output), FlatPlace.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<FlatPlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<FlatPlace>(FlatPlaceCodec.Write, FlatPlaceCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.PlaceBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("PlaceBatch");
             writer.BeginObject();
             writer.WriteKey("places");
-            JsonPlacesCodec.Write(writer, this.Places);
+            JsonPlacesCodec.Write(writer, value.Places);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new PlaceBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.PlaceBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             global::System.Collections.Generic.IReadOnlyList<FlatPlace> fieldPlaces = default!;
@@ -11582,57 +12101,47 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "places");
             }
-            return new PlaceBatch(fieldPlaces);
+            return new Command.PlaceBatch(fieldPlaces);
         }
     }
 
-    /// <summary>
-    /// Moves the billboards of `places` at once.
-    /// </summary>
-    public sealed class LevelPlaceBatch : Command
+    private static class LevelPlaceBatchCodec
     {
-        public LevelPlaceBatch(global::System.Collections.Generic.IReadOnlyList<LevelPlace> places)
-        {
-            Places = places;
-        }
-
-        public global::System.Collections.Generic.IReadOnlyList<LevelPlace> Places { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.LevelPlaceBatch value)
         {
             writer.WriteU32(55);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                LevelPlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new LevelPlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.LevelPlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value0 = new global::System.Collections.Generic.List<LevelPlace>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(LevelPlace.Read(reader));
+                value0.Add(LevelPlaceCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<LevelPlace> fieldPlaces = value0;
-            return new LevelPlaceBatch(fieldPlaces);
+            return new Command.LevelPlaceBatch(fieldPlaces);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.LevelPlaceBatch value)
         {
             writer.WriteU32(55);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                LevelPlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new LevelPlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.LevelPlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("places");
             var count1 = reader.ReadLength();
@@ -11640,28 +12149,28 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(LevelPlace.Read(reader));
+                items0.Add(LevelPlaceCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<LevelPlace> fieldPlaces = items0;
             reader.Exit();
-            return new LevelPlaceBatch(fieldPlaces);
+            return new Command.LevelPlaceBatch(fieldPlaces);
         }
 
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<LevelPlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<LevelPlace>((output, item) => item.WriteJson(output), LevelPlace.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<LevelPlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<LevelPlace>(LevelPlaceCodec.Write, LevelPlaceCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.LevelPlaceBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("LevelPlaceBatch");
             writer.BeginObject();
             writer.WriteKey("places");
-            JsonPlacesCodec.Write(writer, this.Places);
+            JsonPlacesCodec.Write(writer, value.Places);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new LevelPlaceBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.LevelPlaceBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             global::System.Collections.Generic.IReadOnlyList<LevelPlace> fieldPlaces = default!;
@@ -11691,87 +12200,40 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "places");
             }
-            return new LevelPlaceBatch(fieldPlaces);
+            return new Command.LevelPlaceBatch(fieldPlaces);
         }
     }
 
-    /// <summary>
-    /// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
-    /// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
-    /// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
-    /// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
-    /// units).
-    /// </summary>
-    public sealed class Mesh : Command
+    private static class MeshCodec
     {
-        public Mesh(uint @object, uint image, global::System.Collections.Generic.IReadOnlyList<MeshVertex> vertices, global::System.Collections.Generic.IReadOnlyList<MeshTriangle> triangles, double x, double y, double z, double yaw, double pitch, double roll, double scale, byte light)
-        {
-            Object = @object;
-            Image = image;
-            Vertices = vertices;
-            Triangles = triangles;
-            X = x;
-            Y = y;
-            Z = z;
-            Yaw = yaw;
-            Pitch = pitch;
-            Roll = roll;
-            Scale = scale;
-            Light = light;
-        }
-
-        public uint Object { get; }
-
-        public uint Image { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<MeshVertex> Vertices { get; }
-
-        public global::System.Collections.Generic.IReadOnlyList<MeshTriangle> Triangles { get; }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public double Z { get; }
-
-        public double Yaw { get; }
-
-        public double Pitch { get; }
-
-        public double Roll { get; }
-
-        public double Scale { get; }
-
-        public byte Light { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Mesh value)
         {
             writer.WriteU32(56);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            var items0 = this.Vertices;
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            var items0 = value.Vertices;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                MeshVertexCodec.Write(writer, item1);
             }
-            var items2 = this.Triangles;
+            var items2 = value.Triangles;
             writer.WriteLength(items2.Count);
             foreach (var item3 in items2)
             {
-                item3.Write(writer);
+                MeshTriangleCodec.Write(writer, item3);
             }
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.Yaw);
-            writer.WriteF64(this.Pitch);
-            writer.WriteF64(this.Roll);
-            writer.WriteF64(this.Scale);
-            writer.WriteU8(this.Light);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.Yaw);
+            writer.WriteF64(value.Pitch);
+            writer.WriteF64(value.Roll);
+            writer.WriteF64(value.Scale);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Mesh Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Mesh Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldObject = reader.ReadU32();
             uint fieldImage = reader.ReadU32();
@@ -11779,14 +12241,14 @@ public abstract class Command
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(MeshVertex.Read(reader));
+                value0.Add(MeshVertexCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<MeshVertex> fieldVertices = value0;
             var value3 = new global::System.Collections.Generic.List<MeshTriangle>();
             var count4 = reader.ReadLength();
             for (var index5 = 0; index5 < count4; index5++)
             {
-                value3.Add(MeshTriangle.Read(reader));
+                value3.Add(MeshTriangleCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<MeshTriangle> fieldTriangles = value3;
             double fieldX = reader.ReadF64();
@@ -11797,37 +12259,37 @@ public abstract class Command
             double fieldRoll = reader.ReadF64();
             double fieldScale = reader.ReadF64();
             byte fieldLight = reader.ReadU8();
-            return new Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
+            return new Command.Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Mesh value)
         {
             writer.WriteU32(56);
-            writer.WriteU32(this.Object);
-            writer.WriteU32(this.Image);
-            var items0 = this.Vertices;
+            writer.WriteU32(value.Object);
+            writer.WriteU32(value.Image);
+            var items0 = value.Vertices;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                MeshVertexCodec.Write(writer, item1);
             }
-            var items2 = this.Triangles;
+            var items2 = value.Triangles;
             writer.WriteLength(items2.Count);
             foreach (var item3 in items2)
             {
-                item3.Write(writer);
+                MeshTriangleCodec.Write(writer, item3);
             }
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
-            writer.WriteF64(this.Z);
-            writer.WriteF64(this.Yaw);
-            writer.WriteF64(this.Pitch);
-            writer.WriteF64(this.Roll);
-            writer.WriteF64(this.Scale);
-            writer.WriteU8(this.Light);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+            writer.WriteF64(value.Z);
+            writer.WriteF64(value.Yaw);
+            writer.WriteF64(value.Pitch);
+            writer.WriteF64(value.Roll);
+            writer.WriteF64(value.Scale);
+            writer.WriteU8(value.Light);
         }
 
-        public static new Mesh Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Mesh Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("object");
             uint fieldObject = reader.ReadU32();
@@ -11841,7 +12303,7 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(MeshVertex.Read(reader));
+                items0.Add(MeshVertexCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<MeshVertex> fieldVertices = items0;
@@ -11852,7 +12314,7 @@ public abstract class Command
             for (var index5 = 0; index5 < count4; index5++)
             {
                 reader.EnterItem(index5);
-                items3.Add(MeshTriangle.Read(reader));
+                items3.Add(MeshTriangleCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<MeshTriangle> fieldTriangles = items3;
@@ -11881,13 +12343,13 @@ public abstract class Command
             reader.EnterField("light");
             byte fieldLight = reader.ReadU8();
             reader.Exit();
-            return new Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
+            return new Command.Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<MeshVertex>> JsonVerticesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<MeshVertex>((output, item) => item.WriteJson(output), MeshVertex.ReadJson));
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<MeshTriangle>> JsonTrianglesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<MeshTriangle>((output, item) => item.WriteJson(output), MeshTriangle.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<MeshVertex>> JsonVerticesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<MeshVertex>(MeshVertexCodec.Write, MeshVertexCodec.Read));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<MeshTriangle>> JsonTrianglesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<MeshTriangle>(MeshTriangleCodec.Write, MeshTriangleCodec.Read));
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonZCodec = global::Typecast.Json.Values.JsonValue.F64;
@@ -11897,40 +12359,40 @@ public abstract class Command
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonScaleCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonLightCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Mesh value)
         {
             writer.BeginObject();
             writer.WriteKey("Mesh");
             writer.BeginObject();
             writer.WriteKey("object");
-            JsonObjectCodec.Write(writer, this.Object);
+            JsonObjectCodec.Write(writer, value.Object);
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("vertices");
-            JsonVerticesCodec.Write(writer, this.Vertices);
+            JsonVerticesCodec.Write(writer, value.Vertices);
             writer.WriteKey("triangles");
-            JsonTrianglesCodec.Write(writer, this.Triangles);
+            JsonTrianglesCodec.Write(writer, value.Triangles);
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.WriteKey("z");
-            JsonZCodec.Write(writer, this.Z);
+            JsonZCodec.Write(writer, value.Z);
             writer.WriteKey("yaw");
-            JsonYawCodec.Write(writer, this.Yaw);
+            JsonYawCodec.Write(writer, value.Yaw);
             writer.WriteKey("pitch");
-            JsonPitchCodec.Write(writer, this.Pitch);
+            JsonPitchCodec.Write(writer, value.Pitch);
             writer.WriteKey("roll");
-            JsonRollCodec.Write(writer, this.Roll);
+            JsonRollCodec.Write(writer, value.Roll);
             writer.WriteKey("scale");
-            JsonScaleCodec.Write(writer, this.Scale);
+            JsonScaleCodec.Write(writer, value.Scale);
             writer.WriteKey("light");
-            JsonLightCodec.Write(writer, this.Light);
+            JsonLightCodec.Write(writer, value.Light);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Mesh ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Mesh Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldObject = default!;
@@ -12092,57 +12554,47 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "light");
             }
-            return new Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
+            return new Command.Mesh(fieldObject, fieldImage, fieldVertices, fieldTriangles, fieldX, fieldY, fieldZ, fieldYaw, fieldPitch, fieldRoll, fieldScale, fieldLight);
         }
     }
 
-    /// <summary>
-    /// Moves and turns the meshes of `places` at once.
-    /// </summary>
-    public sealed class SpacePlaceBatch : Command
+    private static class SpacePlaceBatchCodec
     {
-        public SpacePlaceBatch(global::System.Collections.Generic.IReadOnlyList<SpacePlace> places)
-        {
-            Places = places;
-        }
-
-        public global::System.Collections.Generic.IReadOnlyList<SpacePlace> Places { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SpacePlaceBatch value)
         {
             writer.WriteU32(57);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                SpacePlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new SpacePlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.SpacePlaceBatch Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value0 = new global::System.Collections.Generic.List<SpacePlace>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
             {
-                value0.Add(SpacePlace.Read(reader));
+                value0.Add(SpacePlaceCodec.Read(reader));
             }
             global::System.Collections.Generic.IReadOnlyList<SpacePlace> fieldPlaces = value0;
-            return new SpacePlaceBatch(fieldPlaces);
+            return new Command.SpacePlaceBatch(fieldPlaces);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SpacePlaceBatch value)
         {
             writer.WriteU32(57);
-            var items0 = this.Places;
+            var items0 = value.Places;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
-                item1.Write(writer);
+                SpacePlaceCodec.Write(writer, item1);
             }
         }
 
-        public static new SpacePlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.SpacePlaceBatch Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("places");
             var count1 = reader.ReadLength();
@@ -12150,28 +12602,28 @@ public abstract class Command
             for (var index2 = 0; index2 < count1; index2++)
             {
                 reader.EnterItem(index2);
-                items0.Add(SpacePlace.Read(reader));
+                items0.Add(SpacePlaceCodec.Read(reader));
                 reader.Exit();
             }
             global::System.Collections.Generic.IReadOnlyList<SpacePlace> fieldPlaces = items0;
             reader.Exit();
-            return new SpacePlaceBatch(fieldPlaces);
+            return new Command.SpacePlaceBatch(fieldPlaces);
         }
 
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<SpacePlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<SpacePlace>((output, item) => item.WriteJson(output), SpacePlace.ReadJson));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<SpacePlace>> JsonPlacesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<SpacePlace>(SpacePlaceCodec.Write, SpacePlaceCodec.Read));
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SpacePlaceBatch value)
         {
             writer.BeginObject();
             writer.WriteKey("SpacePlaceBatch");
             writer.BeginObject();
             writer.WriteKey("places");
-            JsonPlacesCodec.Write(writer, this.Places);
+            JsonPlacesCodec.Write(writer, value.Places);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new SpacePlaceBatch ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.SpacePlaceBatch Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             global::System.Collections.Generic.IReadOnlyList<SpacePlace> fieldPlaces = default!;
@@ -12201,54 +12653,37 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "places");
             }
-            return new SpacePlaceBatch(fieldPlaces);
+            return new Command.SpacePlaceBatch(fieldPlaces);
         }
     }
 
-    /// <summary>
-    /// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
-    /// following it take.
-    /// </summary>
-    public sealed class Pivot : Command
+    private static class PivotCodec
     {
-        public Pivot(uint image, double x, double y)
-        {
-            Image = image;
-            X = x;
-            Y = y;
-        }
-
-        public uint Image { get; }
-
-        public double X { get; }
-
-        public double Y { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Pivot value)
         {
             writer.WriteU32(58);
-            writer.WriteU32(this.Image);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
+            writer.WriteU32(value.Image);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
         }
 
-        public static new Pivot Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Command.Pivot Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldImage = reader.ReadU32();
             double fieldX = reader.ReadF64();
             double fieldY = reader.ReadF64();
-            return new Pivot(fieldImage, fieldX, fieldY);
+            return new Command.Pivot(fieldImage, fieldX, fieldY);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Pivot value)
         {
             writer.WriteU32(58);
-            writer.WriteU32(this.Image);
-            writer.WriteF64(this.X);
-            writer.WriteF64(this.Y);
+            writer.WriteU32(value.Image);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
         }
 
-        public static new Pivot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Command.Pivot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("image");
             uint fieldImage = reader.ReadU32();
@@ -12259,29 +12694,29 @@ public abstract class Command
             reader.EnterField("y");
             double fieldY = reader.ReadF64();
             reader.Exit();
-            return new Pivot(fieldImage, fieldX, fieldY);
+            return new Command.Pivot(fieldImage, fieldX, fieldY);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
         private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Pivot value)
         {
             writer.BeginObject();
             writer.WriteKey("Pivot");
             writer.BeginObject();
             writer.WriteKey("image");
-            JsonImageCodec.Write(writer, this.Image);
+            JsonImageCodec.Write(writer, value.Image);
             writer.WriteKey("x");
-            JsonXCodec.Write(writer, this.X);
+            JsonXCodec.Write(writer, value.X);
             writer.WriteKey("y");
-            JsonYCodec.Write(writer, this.Y);
+            JsonYCodec.Write(writer, value.Y);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Pivot ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Command.Pivot Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldImage = default!;
@@ -12335,7 +12770,7 @@ public abstract class Command
             {
                 throw reader.FailMissingField(scope.Offset, "y");
             }
-            return new Pivot(fieldImage, fieldX, fieldY);
+            return new Command.Pivot(fieldImage, fieldX, fieldY);
         }
     }
 }
@@ -12350,71 +12785,9 @@ public abstract class Response
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Response",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Snapshot", typeof(Snapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("time", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Time), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Height), new global::Typedef.Core.Tags.FieldType("text_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextWidth), new global::Typedef.Core.Tags.FieldType("text_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextHeight), new global::Typedef.Core.Tags.FieldType("dock", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Dock), new global::Typedef.Core.Tags.FieldType("key_down", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).KeyDown), new global::Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).KeyHistory), new global::Typedef.Core.Tags.FieldType("failures", typeof(FailureHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Failures), new global::Typedef.Core.Tags.FieldType("transactions", typeof(TransactionHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Transactions), new global::Typedef.Core.Tags.FieldType("truncation_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TruncationCount), new global::Typedef.Core.Tags.FieldType("memory", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Memory) }), new global::Typedef.Core.Tags.VariantType("Transaction", typeof(Transaction), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("result", typeof(TransactionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Transaction)instance).Result) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Error)instance).Message) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Snapshot", typeof(Snapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("time", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Time), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Height), new global::Typedef.Core.Tags.FieldType("text_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextWidth), new global::Typedef.Core.Tags.FieldType("text_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextHeight), new global::Typedef.Core.Tags.FieldType("dock", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Dock), new global::Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).ActiveKeys), new global::Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).KeyHistory), new global::Typedef.Core.Tags.FieldType("failures", typeof(FailureHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Failures), new global::Typedef.Core.Tags.FieldType("transactions", typeof(TransactionHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Transactions), new global::Typedef.Core.Tags.FieldType("truncation_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TruncationCount), new global::Typedef.Core.Tags.FieldType("memory", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Memory) }), new global::Typedef.Core.Tags.VariantType("Transaction", typeof(Transaction), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("result", typeof(TransactionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Transaction)instance).Result) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Error)instance).Message) }) });
 
     private protected Response() { }
-
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Response Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Size.Read(reader);
-            case 1: return Snapshot.Read(reader);
-            case 2: return Transaction.Read(reader);
-            case 3: return Error.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Response`");
-        }
-    }
-
-    public abstract void Write(global::Typecast.Termbase.Write.TermbaseWriter writer);
-
-    public static Response Read(global::Typecast.Termbase.Read.TermbaseReader reader)
-    {
-        var index = reader.ReadU32();
-        try
-        {
-            switch (index)
-            {
-                case 0: return Size.Read(reader);
-                case 1: return Snapshot.Read(reader);
-                case 2: return Transaction.Read(reader);
-                case 3: return Error.Read(reader);
-                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Response`");
-            }
-        }
-        catch (global::Typecast.Termbase.FieldException error)
-        {
-            throw error.WithVariant(index);
-        }
-    }
-
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
-
-    public static Response ReadJson(global::Typecast.Json.Read.JsonReader reader)
-    {
-        var scope = reader.BeginObject();
-        Response? value = null;
-        while (reader.ReadNextKey(ref scope, out var key))
-        {
-            if (value != null)
-            {
-                reader.Skip();
-                continue;
-            }
-            switch (key)
-            {
-                case "Size": value = Size.ReadJson(reader); break;
-                case "Snapshot": value = Snapshot.ReadJson(reader); break;
-                case "Transaction": value = Transaction.ReadJson(reader); break;
-                case "Error": value = Error.ReadJson(reader); break;
-                default: throw reader.FailUnknownVariant(key, "Response");
-            }
-        }
-        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
-    }
 
     /// <summary>
     /// A size in UI pixels.
@@ -12433,32 +12806,219 @@ public abstract class Response
         public uint Width { get; }
 
         public uint Height { get; }
+    }
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+    /// <summary>
+    /// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
+    /// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
+    /// second are omitted; the program takes those whose `id` is past the last one it read.
+    /// </summary>
+    public sealed class Snapshot : Response
+    {
+        public Snapshot(uint version, uint time, uint width, uint height, uint textWidth, uint textHeight, DockSide dock, global::System.Collections.Generic.IReadOnlyList<ushort> activeKeys, KeyHistory keyHistory, FailureHistory failures, TransactionHistory transactions, uint truncationCount, uint memory)
         {
-            writer.WriteU32(0);
-            writer.WriteU32(this.Request);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            Version = version;
+            Time = time;
+            Width = width;
+            Height = height;
+            TextWidth = textWidth;
+            TextHeight = textHeight;
+            Dock = dock;
+            ActiveKeys = activeKeys;
+            KeyHistory = keyHistory;
+            Failures = failures;
+            Transactions = transactions;
+            TruncationCount = truncationCount;
+            Memory = memory;
         }
 
-        public static new Size Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public uint Version { get; }
+
+        /// <summary>
+        /// Milliseconds on the terminal's clock when the snapshot was made.
+        /// </summary>
+        public uint Time { get; }
+
+        public uint Width { get; }
+
+        public uint Height { get; }
+
+        public uint TextWidth { get; }
+
+        public uint TextHeight { get; }
+
+        public DockSide Dock { get; }
+
+        /// <summary>
+        /// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
+        /// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
+        /// `" "` is 32).
+        /// </summary>
+        public global::System.Collections.Generic.IReadOnlyList<ushort> ActiveKeys { get; }
+
+        public KeyHistory KeyHistory { get; }
+
+        public FailureHistory Failures { get; }
+
+        public TransactionHistory Transactions { get; }
+
+        /// <summary>
+        /// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
+        /// oldest ones, which may include commands, were dropped.
+        /// </summary>
+        public uint TruncationCount { get; }
+
+        /// <summary>
+        /// Bytes of the images and the scene, as the limit counts them.
+        /// </summary>
+        public uint Memory { get; }
+    }
+
+    public sealed class Transaction : Response
+    {
+        public Transaction(TransactionResult result)
+        {
+            Result = result;
+        }
+
+        public TransactionResult Result { get; }
+    }
+
+    /// <summary>
+    /// A request line that failed to decode or has no request.
+    /// </summary>
+    public sealed class Error : Response
+    {
+        public Error(string message)
+        {
+            Message = message;
+        }
+
+        public string Message { get; }
+    }
+}
+
+public static class ResponseCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response value)
+    {
+        switch (value)
+        {
+            case Response.Size variant: SizeCodec.Write(writer, variant); return;
+            case Response.Snapshot variant: SnapshotCodec.Write(writer, variant); return;
+            case Response.Transaction variant: TransactionCodec.Write(writer, variant); return;
+            case Response.Error variant: ErrorCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Response Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return SizeCodec.Read(reader);
+            case 1: return SnapshotCodec.Read(reader);
+            case 2: return TransactionCodec.Read(reader);
+            case 3: return ErrorCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Response`");
+        }
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response value)
+    {
+        switch (value)
+        {
+            case Response.Size variant: SizeCodec.Write(writer, variant); return;
+            case Response.Snapshot variant: SnapshotCodec.Write(writer, variant); return;
+            case Response.Transaction variant: TransactionCodec.Write(writer, variant); return;
+            case Response.Error variant: ErrorCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Response Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        var index = reader.ReadU32();
+        try
+        {
+            switch (index)
+            {
+                case 0: return SizeCodec.Read(reader);
+                case 1: return SnapshotCodec.Read(reader);
+                case 2: return TransactionCodec.Read(reader);
+                case 3: return ErrorCodec.Read(reader);
+                default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Response`");
+            }
+        }
+        catch (global::Typecast.Termbase.FieldException error)
+        {
+            throw error.WithVariant(index);
+        }
+    }
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response value)
+    {
+        switch (value)
+        {
+            case Response.Size variant: SizeCodec.Write(writer, variant); return;
+            case Response.Snapshot variant: SnapshotCodec.Write(writer, variant); return;
+            case Response.Transaction variant: TransactionCodec.Write(writer, variant); return;
+            case Response.Error variant: ErrorCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Response Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        Response? value = null;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            if (value != null)
+            {
+                reader.Skip();
+                continue;
+            }
+            switch (key)
+            {
+                case "Size": value = SizeCodec.Read(reader); break;
+                case "Snapshot": value = SnapshotCodec.Read(reader); break;
+                case "Transaction": value = TransactionCodec.Read(reader); break;
+                case "Error": value = ErrorCodec.Read(reader); break;
+                default: throw reader.FailUnknownVariant(key, "Response");
+            }
+        }
+        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
+    }
+
+    private static class SizeCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response.Size value)
+        {
+            writer.WriteU32(0);
+            writer.WriteU32(value.Request);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+        }
+
+        public static Response.Size Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldRequest = reader.ReadU32();
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
-            return new Size(fieldRequest, fieldWidth, fieldHeight);
+            return new Response.Size(fieldRequest, fieldWidth, fieldHeight);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response.Size value)
         {
             writer.WriteU32(0);
-            writer.WriteU32(this.Request);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            writer.WriteU32(value.Request);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
         }
 
-        public static new Size Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Response.Size Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("request");
             uint fieldRequest = reader.ReadU32();
@@ -12469,29 +13029,29 @@ public abstract class Response
             reader.EnterField("height");
             uint fieldHeight = reader.ReadU32();
             reader.Exit();
-            return new Size(fieldRequest, fieldWidth, fieldHeight);
+            return new Response.Size(fieldRequest, fieldWidth, fieldHeight);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonRequestCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response.Size value)
         {
             writer.BeginObject();
             writer.WriteKey("Size");
             writer.BeginObject();
             writer.WriteKey("request");
-            JsonRequestCodec.Write(writer, this.Request);
+            JsonRequestCodec.Write(writer, value.Request);
             writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, this.Width);
+            JsonWidthCodec.Write(writer, value.Width);
             writer.WriteKey("height");
-            JsonHeightCodec.Write(writer, this.Height);
+            JsonHeightCodec.Write(writer, value.Height);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Size ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Response.Size Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldRequest = default!;
@@ -12545,99 +13105,36 @@ public abstract class Response
             {
                 throw reader.FailMissingField(scope.Offset, "height");
             }
-            return new Size(fieldRequest, fieldWidth, fieldHeight);
+            return new Response.Size(fieldRequest, fieldWidth, fieldHeight);
         }
     }
 
-    /// <summary>
-    /// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
-    /// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
-    /// second are omitted; the program takes those whose `id` is past the last one it read.
-    /// </summary>
-    public sealed class Snapshot : Response
+    private static class SnapshotCodec
     {
-        public Snapshot(uint version, uint time, uint width, uint height, uint textWidth, uint textHeight, DockSide dock, global::System.Collections.Generic.IReadOnlyList<ushort> keyDown, KeyHistory keyHistory, FailureHistory failures, TransactionHistory transactions, uint truncationCount, uint memory)
-        {
-            Version = version;
-            Time = time;
-            Width = width;
-            Height = height;
-            TextWidth = textWidth;
-            TextHeight = textHeight;
-            Dock = dock;
-            KeyDown = keyDown;
-            KeyHistory = keyHistory;
-            Failures = failures;
-            Transactions = transactions;
-            TruncationCount = truncationCount;
-            Memory = memory;
-        }
-
-        public uint Version { get; }
-
-        /// <summary>
-        /// Milliseconds on the terminal's clock when the snapshot was made.
-        /// </summary>
-        public uint Time { get; }
-
-        public uint Width { get; }
-
-        public uint Height { get; }
-
-        public uint TextWidth { get; }
-
-        public uint TextHeight { get; }
-
-        public DockSide Dock { get; }
-
-        /// <summary>
-        /// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
-        /// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
-        /// `" "` is 32).
-        /// </summary>
-        public global::System.Collections.Generic.IReadOnlyList<ushort> KeyDown { get; }
-
-        public KeyHistory KeyHistory { get; }
-
-        public FailureHistory Failures { get; }
-
-        public TransactionHistory Transactions { get; }
-
-        /// <summary>
-        /// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
-        /// oldest ones, which may include commands, were dropped.
-        /// </summary>
-        public uint TruncationCount { get; }
-
-        /// <summary>
-        /// Bytes of the images and the scene, as the limit counts them.
-        /// </summary>
-        public uint Memory { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response.Snapshot value)
         {
             writer.WriteU32(1);
-            writer.WriteU32(this.Version);
-            writer.WriteU32(this.Time);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
-            writer.WriteU32(this.TextWidth);
-            writer.WriteU32(this.TextHeight);
-            DockSideCodec.Write(writer, this.Dock);
-            var items0 = this.KeyDown;
+            writer.WriteU32(value.Version);
+            writer.WriteU32(value.Time);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            writer.WriteU32(value.TextWidth);
+            writer.WriteU32(value.TextHeight);
+            DockSideCodec.Write(writer, value.Dock);
+            var items0 = value.ActiveKeys;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
                 writer.WriteU16(item1);
             }
-            this.KeyHistory.Write(writer);
-            this.Failures.Write(writer);
-            this.Transactions.Write(writer);
-            writer.WriteU32(this.TruncationCount);
-            writer.WriteU32(this.Memory);
+            KeyHistoryCodec.Write(writer, value.KeyHistory);
+            FailureHistoryCodec.Write(writer, value.Failures);
+            TransactionHistoryCodec.Write(writer, value.Transactions);
+            writer.WriteU32(value.TruncationCount);
+            writer.WriteU32(value.Memory);
         }
 
-        public static new Snapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Response.Snapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldVersion = reader.ReadU32();
             uint fieldTime = reader.ReadU32();
@@ -12652,39 +13149,39 @@ public abstract class Response
             {
                 value0.Add(reader.ReadU16());
             }
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldKeyDown = value0;
-            KeyHistory fieldKeyHistory = KeyHistory.Read(reader);
-            FailureHistory fieldFailures = FailureHistory.Read(reader);
-            TransactionHistory fieldTransactions = TransactionHistory.Read(reader);
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = value0;
+            KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
+            FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
+            TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
             uint fieldTruncationCount = reader.ReadU32();
             uint fieldMemory = reader.ReadU32();
-            return new Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldKeyDown, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response.Snapshot value)
         {
             writer.WriteU32(1);
-            writer.WriteU32(this.Version);
-            writer.WriteU32(this.Time);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
-            writer.WriteU32(this.TextWidth);
-            writer.WriteU32(this.TextHeight);
-            DockSideCodec.Write(writer, this.Dock);
-            var items0 = this.KeyDown;
+            writer.WriteU32(value.Version);
+            writer.WriteU32(value.Time);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            writer.WriteU32(value.TextWidth);
+            writer.WriteU32(value.TextHeight);
+            DockSideCodec.Write(writer, value.Dock);
+            var items0 = value.ActiveKeys;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
                 writer.WriteU16(item1);
             }
-            this.KeyHistory.Write(writer);
-            this.Failures.Write(writer);
-            this.Transactions.Write(writer);
-            writer.WriteU32(this.TruncationCount);
-            writer.WriteU32(this.Memory);
+            KeyHistoryCodec.Write(writer, value.KeyHistory);
+            FailureHistoryCodec.Write(writer, value.Failures);
+            TransactionHistoryCodec.Write(writer, value.Transactions);
+            writer.WriteU32(value.TruncationCount);
+            writer.WriteU32(value.Memory);
         }
 
-        public static new Snapshot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Response.Snapshot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("version");
             uint fieldVersion = reader.ReadU32();
@@ -12707,7 +13204,7 @@ public abstract class Response
             reader.EnterField("dock");
             DockSide fieldDock = DockSideCodec.Read(reader);
             reader.Exit();
-            reader.EnterField("key_down");
+            reader.EnterField("active_keys");
             var count1 = reader.ReadLength();
             var items0 = new global::System.Collections.Generic.List<ushort>(global::System.Math.Min(count1, reader.UnreadValues));
             for (var index2 = 0; index2 < count1; index2++)
@@ -12716,16 +13213,16 @@ public abstract class Response
                 items0.Add(reader.ReadU16());
                 reader.Exit();
             }
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldKeyDown = items0;
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = items0;
             reader.Exit();
             reader.EnterField("key_history");
-            KeyHistory fieldKeyHistory = KeyHistory.Read(reader);
+            KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
             reader.Exit();
             reader.EnterField("failures");
-            FailureHistory fieldFailures = FailureHistory.Read(reader);
+            FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
             reader.Exit();
             reader.EnterField("transactions");
-            TransactionHistory fieldTransactions = TransactionHistory.Read(reader);
+            TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
             reader.Exit();
             reader.EnterField("truncation_count");
             uint fieldTruncationCount = reader.ReadU32();
@@ -12733,7 +13230,7 @@ public abstract class Response
             reader.EnterField("memory");
             uint fieldMemory = reader.ReadU32();
             reader.Exit();
-            return new Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldKeyDown, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.U32;
@@ -12743,49 +13240,49 @@ public abstract class Response
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<DockSide> JsonDockCodec = DockSideCodec.Json;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonKeyDownCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<KeyHistory> JsonKeyHistoryCodec = new global::Typecast.Json.Values.JsonCodec<KeyHistory>((output, item) => item.WriteJson(output), KeyHistory.ReadJson);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<FailureHistory> JsonFailuresCodec = new global::Typecast.Json.Values.JsonCodec<FailureHistory>((output, item) => item.WriteJson(output), FailureHistory.ReadJson);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionHistory> JsonTransactionsCodec = new global::Typecast.Json.Values.JsonCodec<TransactionHistory>((output, item) => item.WriteJson(output), TransactionHistory.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonActiveKeysCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<KeyHistory> JsonKeyHistoryCodec = new global::Typecast.Json.Values.JsonCodec<KeyHistory>(KeyHistoryCodec.Write, KeyHistoryCodec.Read);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<FailureHistory> JsonFailuresCodec = new global::Typecast.Json.Values.JsonCodec<FailureHistory>(FailureHistoryCodec.Write, FailureHistoryCodec.Read);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionHistory> JsonTransactionsCodec = new global::Typecast.Json.Values.JsonCodec<TransactionHistory>(TransactionHistoryCodec.Write, TransactionHistoryCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTruncationCountCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMemoryCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response.Snapshot value)
         {
             writer.BeginObject();
             writer.WriteKey("Snapshot");
             writer.BeginObject();
             writer.WriteKey("version");
-            JsonVersionCodec.Write(writer, this.Version);
+            JsonVersionCodec.Write(writer, value.Version);
             writer.WriteKey("time");
-            JsonTimeCodec.Write(writer, this.Time);
+            JsonTimeCodec.Write(writer, value.Time);
             writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, this.Width);
+            JsonWidthCodec.Write(writer, value.Width);
             writer.WriteKey("height");
-            JsonHeightCodec.Write(writer, this.Height);
+            JsonHeightCodec.Write(writer, value.Height);
             writer.WriteKey("textWidth");
-            JsonTextWidthCodec.Write(writer, this.TextWidth);
+            JsonTextWidthCodec.Write(writer, value.TextWidth);
             writer.WriteKey("textHeight");
-            JsonTextHeightCodec.Write(writer, this.TextHeight);
+            JsonTextHeightCodec.Write(writer, value.TextHeight);
             writer.WriteKey("dock");
-            JsonDockCodec.Write(writer, this.Dock);
-            writer.WriteKey("keyDown");
-            JsonKeyDownCodec.Write(writer, this.KeyDown);
+            JsonDockCodec.Write(writer, value.Dock);
+            writer.WriteKey("activeKeys");
+            JsonActiveKeysCodec.Write(writer, value.ActiveKeys);
             writer.WriteKey("keyHistory");
-            JsonKeyHistoryCodec.Write(writer, this.KeyHistory);
+            JsonKeyHistoryCodec.Write(writer, value.KeyHistory);
             writer.WriteKey("failures");
-            JsonFailuresCodec.Write(writer, this.Failures);
+            JsonFailuresCodec.Write(writer, value.Failures);
             writer.WriteKey("transactions");
-            JsonTransactionsCodec.Write(writer, this.Transactions);
+            JsonTransactionsCodec.Write(writer, value.Transactions);
             writer.WriteKey("truncationCount");
-            JsonTruncationCountCodec.Write(writer, this.TruncationCount);
+            JsonTruncationCountCodec.Write(writer, value.TruncationCount);
             writer.WriteKey("memory");
-            JsonMemoryCodec.Write(writer, this.Memory);
+            JsonMemoryCodec.Write(writer, value.Memory);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Snapshot ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Response.Snapshot Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             uint fieldVersion = default!;
@@ -12802,8 +13299,8 @@ public abstract class Response
             var hasfieldTextHeight = false;
             DockSide fieldDock = default!;
             var hasfieldDock = false;
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldKeyDown = default!;
-            var hasfieldKeyDown = false;
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = default!;
+            var hasfieldActiveKeys = false;
             KeyHistory fieldKeyHistory = default!;
             var hasfieldKeyHistory = false;
             FailureHistory fieldFailures = default!;
@@ -12860,10 +13357,10 @@ public abstract class Response
                         hasfieldDock = true;
                         break;
                     }
-                    case "keyDown":
+                    case "activeKeys":
                     {
-                        fieldKeyDown = JsonKeyDownCodec.Read(reader);
-                        hasfieldKeyDown = true;
+                        fieldActiveKeys = JsonActiveKeysCodec.Read(reader);
+                        hasfieldActiveKeys = true;
                         break;
                     }
                     case "keyHistory":
@@ -12935,9 +13432,9 @@ public abstract class Response
             {
                 throw reader.FailMissingField(scope.Offset, "dock");
             }
-            if (!hasfieldKeyDown)
+            if (!hasfieldActiveKeys)
             {
-                throw reader.FailMissingField(scope.Offset, "keyDown");
+                throw reader.FailMissingField(scope.Offset, "activeKeys");
             }
             if (!hasfieldKeyHistory)
             {
@@ -12959,59 +13456,52 @@ public abstract class Response
             {
                 throw reader.FailMissingField(scope.Offset, "memory");
             }
-            return new Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldKeyDown, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
         }
     }
 
-    public sealed class Transaction : Response
+    private static class TransactionCodec
     {
-        public Transaction(TransactionResult result)
-        {
-            Result = result;
-        }
-
-        public TransactionResult Result { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response.Transaction value)
         {
             writer.WriteU32(2);
-            this.Result.Write(writer);
+            TransactionResultCodec.Write(writer, value.Result);
         }
 
-        public static new Transaction Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Response.Transaction Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            TransactionResult fieldResult = TransactionResult.Read(reader);
-            return new Transaction(fieldResult);
+            TransactionResult fieldResult = TransactionResultCodec.Read(reader);
+            return new Response.Transaction(fieldResult);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response.Transaction value)
         {
             writer.WriteU32(2);
-            this.Result.Write(writer);
+            TransactionResultCodec.Write(writer, value.Result);
         }
 
-        public static new Transaction Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Response.Transaction Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("result");
-            TransactionResult fieldResult = TransactionResult.Read(reader);
+            TransactionResult fieldResult = TransactionResultCodec.Read(reader);
             reader.Exit();
-            return new Transaction(fieldResult);
+            return new Response.Transaction(fieldResult);
         }
 
-        private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionResult> JsonResultCodec = new global::Typecast.Json.Values.JsonCodec<TransactionResult>((output, item) => item.WriteJson(output), TransactionResult.ReadJson);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionResult> JsonResultCodec = new global::Typecast.Json.Values.JsonCodec<TransactionResult>(TransactionResultCodec.Write, TransactionResultCodec.Read);
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response.Transaction value)
         {
             writer.BeginObject();
             writer.WriteKey("Transaction");
             writer.BeginObject();
             writer.WriteKey("result");
-            JsonResultCodec.Write(writer, this.Result);
+            JsonResultCodec.Write(writer, value.Result);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Transaction ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Response.Transaction Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             TransactionResult fieldResult = default!;
@@ -13041,62 +13531,52 @@ public abstract class Response
             {
                 throw reader.FailMissingField(scope.Offset, "result");
             }
-            return new Transaction(fieldResult);
+            return new Response.Transaction(fieldResult);
         }
     }
 
-    /// <summary>
-    /// A request line that failed to decode or has no request.
-    /// </summary>
-    public sealed class Error : Response
+    private static class ErrorCodec
     {
-        public Error(string message)
-        {
-            Message = message;
-        }
-
-        public string Message { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response.Error value)
         {
             writer.WriteU32(3);
-            writer.WriteString(this.Message);
+            writer.WriteString(value.Message);
         }
 
-        public static new Error Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Response.Error Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             string fieldMessage = reader.ReadString();
-            return new Error(fieldMessage);
+            return new Response.Error(fieldMessage);
         }
 
-        public override void Write(global::Typecast.Termbase.Write.TermbaseWriter writer)
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response.Error value)
         {
             writer.WriteU32(3);
-            writer.WriteString(this.Message);
+            writer.WriteString(value.Message);
         }
 
-        public static new Error Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        public static Response.Error Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
             reader.EnterField("message");
             string fieldMessage = reader.ReadString();
             reader.Exit();
-            return new Error(fieldMessage);
+            return new Response.Error(fieldMessage);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonMessageCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response.Error value)
         {
             writer.BeginObject();
             writer.WriteKey("Error");
             writer.BeginObject();
             writer.WriteKey("message");
-            JsonMessageCodec.Write(writer, this.Message);
+            JsonMessageCodec.Write(writer, value.Message);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Error ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Response.Error Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldMessage = default!;
@@ -13126,12 +13606,11 @@ public abstract class Response
             {
                 throw reader.FailMissingField(scope.Offset, "message");
             }
-            return new Error(fieldMessage);
+            return new Response.Error(fieldMessage);
         }
     }
 }
 
-/// <summary>The <c>@drawing</c> commands, which a transaction collects until its <c>Commit</c>.</summary>
 public static class DrawingCommandList
 {
     public static bool Contains(Command command)

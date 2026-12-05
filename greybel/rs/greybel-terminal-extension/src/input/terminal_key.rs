@@ -9,7 +9,6 @@ pub struct TerminalKey(pub u16);
 impl TerminalKey {
     const FIRST_CHARACTER: u16 = 32;
 
-    /// The code of a text `poll_input` returns; `None` for any other text.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         if let Ok(key) = text.parse::<Key>() {
@@ -22,7 +21,6 @@ impl TerminalKey {
         (units.next().is_none() && !Self::is_control(unit)).then_some(Self(unit))
     }
 
-    /// The text `poll_input` returns for the key; `None` for a code no key has.
     #[must_use]
     pub fn to_text(self) -> Option<String> {
         if self.0 < Self::FIRST_CHARACTER {

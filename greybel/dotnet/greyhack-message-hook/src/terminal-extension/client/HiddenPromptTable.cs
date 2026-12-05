@@ -7,11 +7,7 @@ namespace GreyHackMessageHook.TerminalExtension
 {
     public delegate void HiddenPromptHandler(string line);
 
-    /// <summary>
-    /// Terminals whose <c>user_input</c> prompts with a request line the hook responds to without showing them, as it does
-    /// for terminal extension requests, besides the terminal extension's sessions: the deploy script's terminal. Its
-    /// player's typing goes nowhere while it is registered.
-    /// </summary>
+    /// <summary>Routes deploy request prompts away from the game and suppresses terminal typing while a handler is registered.</summary>
     public static class HiddenPromptTable
     {
         private static readonly ConcurrentDictionary<int, HiddenPromptHandler> Handlers =
@@ -27,15 +23,12 @@ namespace GreyHackMessageHook.TerminalExtension
             Handlers.TryRemove(pid, out _);
         }
 
-        public static bool IsRegistered(int pid)
+        public static bool HasTerminal(int pid)
         {
             return Handlers.ContainsKey(pid);
         }
 
-        /// <summary>
-        /// True when a registered terminal's prompt carries a request line, which goes to its handler instead of the
-        /// game; called on the network reader thread.
-        /// </summary>
+        /// <summary>On the network reader thread; returns false for prompts without a request line.</summary>
         public static bool Process(InputSentClientRpc input)
         {
             if (!Handlers.TryGetValue(input.WindowPid, out HiddenPromptHandler handler))
@@ -51,7 +44,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>Sends <paramref name="text"/> as the input of the program in terminal <paramref name="pid"/>.</summary>
         public static void SendInput(int pid, string text)
         {
             Proxy

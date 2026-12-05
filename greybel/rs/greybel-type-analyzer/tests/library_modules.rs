@@ -2,7 +2,6 @@ use greybel_documents_memory_provider::MemoryProvider;
 use greybel_library::Library;
 use greybel_type_analyzer::{Analyzer, Database, DiagnosticOptions, Dialect, Severity, Workspace};
 
-/// With the diagnostics a project has by default.
 #[test]
 fn should_analyze_every_module_without_warnings() {
     let program = Library::public_names()

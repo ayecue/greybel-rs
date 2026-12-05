@@ -5,19 +5,18 @@ use greybel_terminal_extension::{Command, MeshTriangle, MeshVertex, SceneFrame, 
 use super::ReferenceScene;
 
 impl ReferenceScene {
-    /// The frame of a `Space` scene as [`Self::show_level`] makes a level's.
     pub fn show_space(commands: &[Command]) -> Arc<SceneFrame> {
         Self::show_world(SceneKind::Space, commands)
     }
 
-    pub fn all_spaces() -> Vec<Self> {
+    pub fn create_all_spaces() -> Vec<Self> {
         vec![
             Self {
                 name: "space-cube",
                 commands: Self::create_planes()
                     .into_iter()
                     .take(1)
-                    .chain([Self::cube(
+                    .chain([Self::create_cube(
                         1,
                         [96.0, 0.0, 32.0],
                         [30.0, 20.0, 10.0],
@@ -29,8 +28,8 @@ impl ReferenceScene {
             Self {
                 name: "space-mesh-behind-wall",
                 commands: vec![
-                    Self::wall(1, [64.0, -16.0, 64.0, 16.0], [0.0, 40.0], 255),
-                    Self::cube(2, [112.0, 12.0, 24.0], [45.0, 0.0, 0.0], 40.0, 200),
+                    Self::create_wall(1, [64.0, -16.0, 64.0, 16.0], [0.0, 40.0], 255),
+                    Self::create_cube(2, [112.0, 12.0, 24.0], [45.0, 0.0, 0.0], 40.0, 200),
                 ],
             },
             Self {
@@ -45,8 +44,8 @@ impl ReferenceScene {
                             turn_width: 64,
                             top: 0.0,
                         },
-                        Self::cube(21, [96.0, -20.0, 48.0], [20.0, 0.0, 0.0], 24.0, 255),
-                        Self::pitched_camera(0.0, 0.0, 32.0, 0.0, 20.0),
+                        Self::create_cube(21, [96.0, -20.0, 48.0], [20.0, 0.0, 0.0], 24.0, 255),
+                        Self::create_pitch_camera(0.0, 0.0, 32.0, 0.0, 20.0),
                     ])
                     .collect(),
             },
@@ -56,21 +55,19 @@ impl ReferenceScene {
                     .into_iter()
                     .chain(Self::create_planes())
                     .chain([
-                        Self::cube(21, [72.0, 10.0, 12.0], [-30.0, 0.0, 45.0], 24.0, 255),
+                        Self::create_cube(21, [72.0, 10.0, 12.0], [-30.0, 0.0, 45.0], 24.0, 255),
                         Command::Fade {
                             distance: 192.0,
                             level: 48,
                         },
-                        Self::pitched_camera(0.0, 0.0, 40.0, 0.0, -25.0),
+                        Self::create_pitch_camera(0.0, 0.0, 40.0, 0.0, -25.0),
                     ])
                     .collect(),
             },
         ]
     }
 
-    /// A cube of image 5 with edges `size` world units long, centered at `position`, turned by `angles` (yaw, pitch
-    /// and roll in degrees); each face shows the entire image.
-    pub fn cube(
+    pub fn create_cube(
         object: u32,
         position: [f64; 3],
         angles: [f64; 3],
@@ -79,7 +76,6 @@ impl ReferenceScene {
     ) -> Command {
         let half = size / 2.0;
         let texel = 8.0;
-        // Each face: four corners as signs of x, y and z, in order around it.
         let faces: [[[f64; 3]; 4]; 6] = [
             [
                 [1.0, -1.0, 1.0],

@@ -130,11 +130,11 @@ internal sealed class ZeroDayFixture(Player player, ClockFixture clock, MissionF
                 );
             })
             .ToList();
-        List<ZeroDayRequestedCredentialSnapshot> requestedCredentials = (
+        List<ZeroDayCredentialRequestSnapshot> requestedCredentials = (
             (JObject)state["playerReqestedCreds"]!
         )
             .Properties()
-            .Select(entry => new ZeroDayRequestedCredentialSnapshot(
+            .Select(entry => new ZeroDayCredentialRequestSnapshot(
                 entry.Name,
                 ReadTupleText(entry.Value, "Item1", 0),
                 ReadTupleText(entry.Value, "Item2", 1)
@@ -266,7 +266,7 @@ internal sealed class ZeroDayFixture(Player player, ClockFixture clock, MissionF
             UnityEngine.Debug.Log(
                 $"ZERO unlock failed: router={request.PublicIp}, lan={request.LanIp}, computer={(computer == null ? "null" : computer.GetLocalIP())}, file={(file == null ? "null" : file.GetNombre())}"
             );
-            return new Reply.ZeroDayUnlocked(false);
+            return new Reply.ZeroDayUnlock(false);
         }
 
         Library library = JsonConvert.DeserializeObject<Library>(file.GetContenido());
@@ -279,7 +279,7 @@ internal sealed class ZeroDayFixture(Player player, ClockFixture clock, MissionF
         file.SetContenido(JsonConvert.SerializeObject(library), saveToDB: true);
         Database.Singleton.SyncFileSystemDB(computer, onlyFileSystem: true);
 
-        return new Reply.ZeroDayUnlocked(true);
+        return new Reply.ZeroDayUnlock(true);
     }
 
     private void InstallWeakAptClient(string publicIp)

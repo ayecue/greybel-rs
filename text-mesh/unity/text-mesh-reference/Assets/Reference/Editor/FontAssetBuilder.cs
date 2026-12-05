@@ -159,7 +159,10 @@ namespace TextMeshReference.Editor
                     $"{spec.name} has neither a font file nor atlases"
                 );
             }
-            var face = Import(setup, setup.fonts.First(other => !string.IsNullOrEmpty(other.source)));
+            var face = Import(
+                setup,
+                setup.fonts.First(other => !string.IsNullOrEmpty(other.source))
+            );
             var asset = TMP_FontAsset.CreateFontAsset(
                 face,
                 spec.pointSize,
@@ -184,7 +187,12 @@ namespace TextMeshReference.Editor
                         character.bearingY,
                         character.advance
                     ),
-                    new GlyphRect(character.x, character.y, character.rectWidth, character.rectHeight),
+                    new GlyphRect(
+                        character.x,
+                        character.y,
+                        character.rectWidth,
+                        character.rectHeight
+                    ),
                     1f,
                     character.atlas
                 );

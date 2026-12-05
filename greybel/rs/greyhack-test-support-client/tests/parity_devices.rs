@@ -383,7 +383,9 @@ end if"
     let out_of_sight_plate = snapshot
         .npcs
         .iter()
-        .find(|npc| !npc.commuting && !npc.license_plate.is_empty() && npc.license_plate != plate)
+        .find(|npc| {
+            !npc.is_commuting && !npc.license_plate.is_empty() && npc.license_plate != plate
+        })
         .map(|npc| npc.license_plate.clone())
         .expect("a second police NPC with a plate is not commuting");
     let unknown_plate = generate_license_plate(

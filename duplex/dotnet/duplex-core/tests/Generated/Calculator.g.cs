@@ -17,19 +17,6 @@ public abstract class Quotient
 
     private protected Quotient() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Quotient Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Exact.Read(reader);
-            case 1: return WithRemainder.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Quotient`");
-        }
-    }
-
     public sealed class Exact : Quotient
     {
         public Exact(long value)
@@ -38,18 +25,6 @@ public abstract class Quotient
         }
 
         public long Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-            writer.WriteI64(this.Value);
-        }
-
-        public static new Exact Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            long fieldValue = reader.ReadI64();
-            return new Exact(fieldValue);
-        }
     }
 
     public sealed class WithRemainder : Quotient
@@ -63,19 +38,61 @@ public abstract class Quotient
         public long Value { get; }
 
         public long Remainder { get; }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class QuotientCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Quotient value)
+    {
+        switch (value)
         {
-            writer.WriteU32(1);
-            writer.WriteI64(this.Value);
-            writer.WriteI64(this.Remainder);
+            case Quotient.Exact variant: ExactCodec.Write(writer, variant); return;
+            case Quotient.WithRemainder variant: WithRemainderCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Quotient Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return ExactCodec.Read(reader);
+            case 1: return WithRemainderCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Quotient`");
+        }
+    }
+
+    private static class ExactCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Quotient.Exact value)
+        {
+            writer.WriteU32(0);
+            writer.WriteI64(value.Value);
         }
 
-        public static new WithRemainder Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Quotient.Exact Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            long fieldValue = reader.ReadI64();
+            return new Quotient.Exact(fieldValue);
+        }
+    }
+
+    private static class WithRemainderCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Quotient.WithRemainder value)
+        {
+            writer.WriteU32(1);
+            writer.WriteI64(value.Value);
+            writer.WriteI64(value.Remainder);
+        }
+
+        public static Quotient.WithRemainder Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             long fieldValue = reader.ReadI64();
             long fieldRemainder = reader.ReadI64();
-            return new WithRemainder(fieldValue, fieldRemainder);
+            return new Quotient.WithRemainder(fieldValue, fieldRemainder);
         }
     }
 }
@@ -163,23 +180,26 @@ public sealed class Step
     public Quotient? Result { get; }
 
     public uint? Duration { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class StepCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Step value)
     {
-        writer.WriteByte((byte)((this.Result != null ? 1 : 0)));
+        writer.WriteByte((byte)((value.Result != null ? 1 : 0)));
         writer.Enter(0);
-        writer.WriteValidatedString(this.Name, 1L, 32L, Patterns.Pattern0);
+        writer.WriteValidatedString(value.Name, 1L, 32L, Patterns.Pattern0);
         writer.Exit();
-        if (this.Result != null)
+        if (value.Result != null)
         {
-            this.Result!.Write(writer);
+            QuotientCodec.Write(writer, value.Result!);
         }
         if (writer.Minor >= 1)
         {
-            writer.WriteByte((byte)((this.Duration != null ? 1 : 0)));
-            if (this.Duration != null)
+            writer.WriteByte((byte)((value.Duration != null ? 1 : 0)));
+            if (value.Duration != null)
             {
-                writer.WriteU32(this.Duration.Value);
+                writer.WriteU32(value.Duration.Value);
             }
         }
     }
@@ -193,7 +213,7 @@ public sealed class Step
         Quotient? fieldResult = null;
         if ((flags0 & 1) != 0)
         {
-            var value1 = Quotient.Read(reader);
+            var value1 = QuotientCodec.Read(reader);
             fieldResult = value1;
         }
         uint? fieldDuration = null;
@@ -220,7 +240,8 @@ public sealed class Log : global::Duplex.Message
         limit: 4194304,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => LogCodec.Write(writer, (Log)message),
+        read: reader => LogCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Log)instance).Text) },
         create: values => new Log((string)values[0]!));
@@ -233,10 +254,13 @@ public sealed class Log : global::Duplex.Message
     public string Text { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LogCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Log value)
     {
-        writer.WriteString(this.Text);
+        writer.WriteString(value.Text);
     }
 
     public static Log Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -256,7 +280,8 @@ public sealed class Add : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => AddCodec.Write(writer, (Add)message),
+        read: reader => AddCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("a", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Add)instance).A), new global::Typedef.Core.Tags.FieldType("b", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Add)instance).B) },
         create: values => new Add((long)values[0]!, (long)values[1]!));
@@ -272,11 +297,14 @@ public sealed class Add : global::Duplex.Message
     public long B { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class AddCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Add value)
     {
-        writer.WriteI64(this.A);
-        writer.WriteI64(this.B);
+        writer.WriteI64(value.A);
+        writer.WriteI64(value.B);
     }
 
     public static Add Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -297,7 +325,8 @@ public sealed class Divide : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => DivideCodec.Write(writer, (Divide)message),
+        read: reader => DivideCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("dividend", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Dividend), new global::Typedef.Core.Tags.FieldType("divisor", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Divisor), new global::Typedef.Core.Tags.FieldType("precision", typeof(byte?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Precision) },
         create: values => new Divide((long)values[0]!, (long)values[1]!, (byte?)values[2]));
@@ -316,18 +345,21 @@ public sealed class Divide : global::Duplex.Message
     public byte? Precision { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class DivideCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Divide value)
     {
-        writer.WriteI64(this.Dividend);
-        writer.WriteI64(this.Divisor);
+        writer.WriteI64(value.Dividend);
+        writer.WriteI64(value.Divisor);
         if (writer.Minor >= 1)
         {
-            writer.WriteByte((byte)((this.Precision != null ? 1 : 0)));
+            writer.WriteByte((byte)((value.Precision != null ? 1 : 0)));
             writer.Enter(2);
-            if (this.Precision != null)
+            if (value.Precision != null)
             {
-                writer.WriteU8((byte)writer.ValidateRange((long)this.Precision.Value, (long)byte.MinValue, 12L));
+                writer.WriteU8((byte)writer.ValidateRange((long)value.Precision.Value, (long)byte.MinValue, 12L));
             }
             writer.Exit();
         }
@@ -363,7 +395,8 @@ public sealed class Reset : global::Duplex.Message
         limit: 65536,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => ResetCodec.Write(writer, (Reset)message),
+        read: reader => ResetCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Reset());
@@ -373,8 +406,11 @@ public sealed class Reset : global::Duplex.Message
     }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ResetCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reset value)
     {
     }
 
@@ -394,7 +430,8 @@ public sealed class Count : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: true,
-        read: reader => Read(reader),
+        write: (message, writer) => CountCodec.Write(writer, (Count)message),
+        read: reader => CountCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("to", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Count)instance).To) },
         create: values => new Count((uint)values[0]!));
@@ -407,11 +444,14 @@ public sealed class Count : global::Duplex.Message
     public uint To { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class CountCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Count value)
     {
         writer.Enter(0);
-        writer.WriteU32((uint)writer.ValidateRange((long)this.To, (long)uint.MinValue, 10000L));
+        writer.WriteU32((uint)writer.ValidateRange((long)value.To, (long)uint.MinValue, 10000L));
         writer.Exit();
     }
 
@@ -434,7 +474,8 @@ public sealed class Sum : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: true,
-        read: reader => Read(reader),
+        write: (message, writer) => SumCodec.Write(writer, (Sum)message),
+        read: reader => SumCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Sum());
@@ -444,8 +485,11 @@ public sealed class Sum : global::Duplex.Message
     }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SumCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Sum value)
     {
     }
 
@@ -465,7 +509,8 @@ public sealed class Confirm : global::Duplex.Message
         limit: 65536,
         hasResponse: true,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => ConfirmCodec.Write(writer, (Confirm)message),
+        read: reader => ConfirmCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("question", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Confirm)instance).Question) },
         create: values => new Confirm((string)values[0]!));
@@ -478,10 +523,13 @@ public sealed class Confirm : global::Duplex.Message
     public string Question { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ConfirmCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Confirm value)
     {
-        writer.WriteString(this.Question);
+        writer.WriteString(value.Question);
     }
 
     public static Confirm Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -501,7 +549,8 @@ public sealed class Progress : global::Duplex.Message
         limit: 65536,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => ProgressCodec.Write(writer, (Progress)message),
+        read: reader => ProgressCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("phase", typeof(Phase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Phase), new global::Typedef.Core.Tags.FieldType("done_share", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).DoneShare), new global::Typedef.Core.Tags.FieldType("steps", typeof(global::System.Collections.Generic.IReadOnlyList<Step>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Steps), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Counts), new global::Typedef.Core.Tags.FieldType("note", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Note), new global::Typedef.Core.Tags.FieldType("eta", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Eta) },
         create: values => new Progress((Phase)values[0]!, (double?)values[1], (global::System.Collections.Generic.IReadOnlyList<Step>)values[2]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, uint>)values[3]!, (global::Typedef.Core.Values.Optional<string?>)values[4]!, (double?)values[5]));
@@ -529,43 +578,46 @@ public sealed class Progress : global::Duplex.Message
     public double? Eta { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ProgressCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Progress value)
     {
-        writer.WriteByte((byte)((this.DoneShare != null ? 1 : 0) | (this.Note.HasValue ? 2 : 0) | ((this.Note.HasValue && this.Note.Value != null) ? 4 : 0)));
-        PhaseCodec.Write(writer, this.Phase);
-        if (this.DoneShare != null)
+        writer.WriteByte((byte)((value.DoneShare != null ? 1 : 0) | (value.Note.HasValue ? 2 : 0) | ((value.Note.HasValue && value.Note.Value != null) ? 4 : 0)));
+        PhaseCodec.Write(writer, value.Phase);
+        if (value.DoneShare != null)
         {
-            writer.WriteF64(this.DoneShare.Value);
+            writer.WriteF64(value.DoneShare.Value);
         }
         writer.Enter(2);
-        var items0 = this.Steps;
+        var items0 = value.Steps;
         writer.WriteLength(items0.Count);
         writer.Enter(-1);
         foreach (var item1 in items0)
         {
             writer.Advance();
-            item1.Write(writer);
+            StepCodec.Write(writer, item1);
         }
         writer.Exit();
         writer.Exit();
-        var record2 = this.Counts;
+        var record2 = value.Counts;
         writer.WriteLength(record2.Count);
         foreach (var entry3 in record2)
         {
             writer.WriteString(entry3.Key);
             writer.WriteU32(entry3.Value);
         }
-        if (this.Note.HasValue && this.Note.Value != null)
+        if (value.Note.HasValue && value.Note.Value != null)
         {
-            writer.WriteString(this.Note.Value!);
+            writer.WriteString(value.Note.Value!);
         }
         if (writer.Minor >= 1)
         {
-            writer.WriteByte((byte)((this.Eta != null ? 1 : 0)));
-            if (this.Eta != null)
+            writer.WriteByte((byte)((value.Eta != null ? 1 : 0)));
+            if (value.Eta != null)
             {
-                writer.WriteF64(this.Eta.Value);
+                writer.WriteF64(value.Eta.Value);
             }
         }
     }
@@ -587,7 +639,7 @@ public sealed class Progress : global::Duplex.Message
         for (var index4 = 0; index4 < count3; index4++)
         {
             reader.Advance();
-            value2.Add(Step.Read(reader));
+            value2.Add(StepCodec.Read(reader));
         }
         reader.Exit();
         global::System.Collections.Generic.IReadOnlyList<Step> fieldSteps = value2;

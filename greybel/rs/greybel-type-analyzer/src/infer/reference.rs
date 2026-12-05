@@ -1,4 +1,4 @@
-use greybel_core::{Dialect, NodeId, NodeKind};
+use greybel_core::{Dialect, Keyword, NodeId, NodeKind};
 use greybel_symbols::names::{GLOBALS, LOCALS, MODULE, OUTER, PARAMS, SCOPES, SELF, SUPER};
 use greybel_symbols::types::{FUNC_REF, LIST, MAP, NUMBER, STRING};
 use meta_utils::BaseType;
@@ -7,7 +7,7 @@ use super::Inference;
 use super::call::Receiver;
 use super::validation::MessagePart;
 use crate::diagnostic::DiagnosticKind;
-use crate::model::{KeyRef, MapOrigin, NameId, ScopeId};
+use crate::model::{FunctionId, KeyRef, MapOrigin, NameId, ScopeId};
 use crate::types::{Type, TypeId};
 
 impl<'a> Inference<'a> {
@@ -146,6 +146,12 @@ impl<'a> Inference<'a> {
         if let Some(slot) = self.resolve_variable(name_id) {
             self.add_reference(node, &[slot]);
 
+            if self.model.variable_by_id(ScopeId::Global, name_id) == Some(slot)
+                && let Some(message) = self.describe_module_global_read(name_id, name)
+            {
+                self.report(DiagnosticKind::ModuleGlobalRead, node, message);
+            }
+
             return self.narrowed_type(slot);
         }
 
@@ -189,6 +195,18 @@ impl<'a> Inference<'a> {
             return ty;
         }
 
+        if let Some(message) = self.describe_unreachable_local(name_id, name) {
+            self.report(DiagnosticKind::UnreachableLocal, node, message);
+
+            return TypeId::UNKNOWN;
+        }
+
+        if let Some(message) = self.describe_module_top_level_read(name_id, name) {
+            self.report(DiagnosticKind::ModuleTopLevelRead, node, message);
+
+            return TypeId::UNKNOWN;
+        }
+
         let message = if self.api.class_name(name).is_some() {
             format!(
                 "\"{name}\" is a type, not a value: it can't be extended or created with \"new\"."
@@ -200,6 +218,73 @@ impl<'a> Inference<'a> {
         self.report(DiagnosticKind::UnresolvedReference, node, message);
 
         TypeId::UNKNOWN
+    }
+
+    /// Grey Hack looks a name up in the function's locals, the locals of the function that defined it and globals,
+    /// so a local of a function further out fails.
+    fn describe_unreachable_local(&self, name_id: NameId, name: &str) -> Option<String> {
+        let function = self
+            .model
+            .unreachable_scopes(self.current_scope)
+            .find(|&function| {
+                self.model
+                    .variable_by_id(ScopeId::Function(function), name_id)
+                    .is_some()
+            })?;
+        let function_name = self.describe_function(function);
+
+        Some(format!(
+            "\"{name}\" is a local of \"{function_name}\"; a function sees its own locals, the locals of the function that defined it and globals."
+        ))
+    }
+
+    /// The build runs an imported module inside a function, so its top-level names are locals of that function and
+    /// only the functions directly below the top level see them, through `outer`.
+    fn describe_module_top_level_read(&self, name_id: NameId, name: &str) -> Option<String> {
+        let (parent_name, module_function_name) = self.describe_module_read(name_id)?;
+
+        Some(format!(
+            "\"{name}\" is a top-level name of this module; Greybel wraps every imported module in a function, so a function nested inside \"{parent_name}\" only sees its own locals, the locals of \"{parent_name}\" and globals. Read \"{name}\" in \"{module_function_name}\" and pass it on, or assign it to globals (globals.{name} = {name})."
+        ))
+    }
+
+    /// The same read as [`Self::describe_module_top_level_read`] when the entry file assigns the name at its top level,
+    /// which is the global scope.
+    fn describe_module_global_read(&self, name_id: NameId, name: &str) -> Option<String> {
+        let (parent_name, module_function_name) = self.describe_module_read(name_id)?;
+
+        Some(format!(
+            "\"{name}\" is a top-level name of this module, but here it reads the global \"{name}\" of the entry file; Greybel wraps every imported module in a function, so a function nested inside \"{parent_name}\" only sees its own locals, the locals of \"{parent_name}\" and globals. It breaks when the entry file no longer assigns \"{name}\" or assigns something else to it. Read \"{name}\" in \"{module_function_name}\" and pass it on, or assign it to globals (globals.{name} = {name})."
+        ))
+    }
+
+    /// The names of the function that defined the current one and of the function directly below the module's top
+    /// level, for a module top-level name read two or more levels below it.
+    fn describe_module_read(&self, name_id: NameId) -> Option<(String, String)> {
+        let (module_function, module) = self.model.module_function(self.current_scope)?;
+        let parent_scope = self.model.outer_scope(self.current_scope);
+        let ScopeId::Function(parent_function) = parent_scope else {
+            return None;
+        };
+
+        if parent_scope == module || self.model.variable_by_id(module, name_id).is_none() {
+            return None;
+        }
+
+        Some((
+            self.describe_function(parent_function),
+            self.describe_function(module_function),
+        ))
+    }
+
+    fn describe_function(&self, function: FunctionId) -> String {
+        let site = self.model.function(function).site;
+
+        if site.document == self.current_document {
+            self.function_name(site.node)
+        } else {
+            Keyword::Function.as_str().to_owned()
+        }
     }
 
     pub(super) fn builtin_type(&mut self, name: &str) -> Option<TypeId> {

@@ -24,16 +24,16 @@
 + field provider.OutputLimit.excess_units
 + message provider.ProgramStart
 + message settings provider.ProgramStart
-+ message provider.RegroupedText
-+ message settings provider.RegroupedText
-+ field provider.RegroupedText.original
++ message provider.TextRevision
++ message settings provider.TextRevision
++ field provider.TextRevision.original
 + message provider.TransactionEnd
 + message settings provider.TransactionEnd
 + field provider.TransactionEnd.transaction
 + field provider.TransactionEnd.status
-+ field provider.TransactionEnd.received
++ field provider.TransactionEnd.arrival_count
 + field provider.TransactionEnd.failures
 + struct KeyPollResult
 + field KeyPollResult.key
 + field KeyPollResult.presses
-+ field KeyPollResult.pressed_keys
++ field KeyPollResult.active_keys

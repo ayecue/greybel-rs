@@ -52,8 +52,8 @@ describe('Project', () => {
     expect(build.transpile.strictMode).toBe(true);
     expect(build.transpile.variables).toEqual({ A: '1', B: '2' });
     expect(subject.getOutputFolder().toString()).toBe('file:///project/build');
-    expect(build.transpile.excludedNames).toEqual(['x']);
-    expect(build.transpile.disabledSyntax).toEqual(['ternary']);
+    expect(build.transpile.nameExclusions).toEqual(['x']);
+    expect(build.transpile.syntaxExclusions).toEqual(['ternary']);
     expect(build.transpile.mode).toEqual(
       new TranspileMode.Beautify({ retainParentheses: false, indentationSpaces: 2 })
     );

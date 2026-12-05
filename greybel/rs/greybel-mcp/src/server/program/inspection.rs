@@ -60,7 +60,6 @@ impl TerminalInspection {
         (self.width as u32, self.height as u32)
     }
 
-    /// The note for a run that failed: its screenshot and comparison show the terminal at the failure.
     pub fn describe_failure_images(&self) -> Option<&'static str> {
         if !self.screenshot {
             return None;

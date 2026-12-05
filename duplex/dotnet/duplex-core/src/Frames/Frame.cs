@@ -184,7 +184,7 @@ internal sealed class FrameReader
                     throw new DecodeException($"no error code {code}");
                 }
                 var error = (ErrorCode)code;
-                var violation = error == ErrorCode.Invalid ? Violation.Read(reader) : null;
+                var violation = error == ErrorCode.Invalid ? ViolationCodec.Read(reader) : null;
                 return new Frame(kind)
                 {
                     Id = id,
@@ -212,7 +212,7 @@ internal sealed class FrameReader
                 return new Frame(kind) { Control = new Control(kind) };
             case FrameKind.Open:
             {
-                var open = Open.Read(reader);
+                var open = OpenCodec.Read(reader);
                 return new Frame(kind)
                 {
                     Control = new Control(kind)
@@ -227,7 +227,7 @@ internal sealed class FrameReader
             }
             case FrameKind.Ack:
             {
-                var ack = Ack.Read(reader);
+                var ack = AckCodec.Read(reader);
                 if (ack.Connection == 0)
                 {
                     throw new DecodeException("an ack of connection 0");
@@ -248,7 +248,7 @@ internal sealed class FrameReader
             }
             case FrameKind.Refuse:
             {
-                var refuse = Refuse.Read(reader);
+                var refuse = RefuseCodec.Read(reader);
                 var reason = Enum.IsDefined(typeof(ErrorCode), refuse.Reason)
                     ? (ErrorCode)refuse.Reason
                     : ErrorCode.VersionMismatch;
@@ -268,7 +268,7 @@ internal sealed class FrameReader
             case FrameKind.Close:
                 return new Frame(kind)
                 {
-                    Control = new Control(kind) { Reason = Close.Read(reader).Reason },
+                    Control = new Control(kind) { Reason = CloseCodec.Read(reader).Reason },
                 };
             default:
                 return null;

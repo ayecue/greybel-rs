@@ -27,6 +27,7 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
 
     fn declare_message(&self, code: &mut CsCode, message: &'p MessagePlan<'d>) {
         let name = message.message.name.to_pascal_name();
+        let codec = message.message.name.to_codec_class_name();
         let metadata = self.types.metadata();
         let properties = self.types.create_properties(&name, &message.message.fields);
         let owner = self.codec.create_owner(name.clone(), &message.body);
@@ -44,7 +45,8 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
                     format!("limit: {}", message.limit),
                     format!("hasResponse: {}", message.has_response()),
                     format!("hasStream: {}", message.stream.is_some() || message.response_stream().is_some()),
-                    "read: reader => Read(reader)".to_owned(),
+                    format!("write: (message, writer) => {codec}.Write(writer, ({name})message)"),
+                    format!("read: reader => {codec}.Read(reader)"),
                     format!("tags: {}", metadata.format_tags(&message.message.tags)),
                     format!("fields: {}", metadata.format_field_types(&name, &properties)),
                     format!("create: {}", CsMetadata::format_create(&name, &properties)),
@@ -54,19 +56,31 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
             CsDeclarationBuilder::write_properties(code, &name, &properties, 0);
             code.write_line("");
             code.write_line("public override global::Duplex.MessageType GetMessageType() => MessageType;");
+        });
+        code.write_line("");
+        code.write_block(format!("public static class {codec}"), |code| {
+            code.write_block(
+                format!(
+                    "public static void Write({}, {name} value)",
+                    Binary.writer_parameter()
+                ),
+                |code| {
+                    self.codec.reset_locals();
+                    self.codec
+                        .write_fields(code, &message.body, &owner, "value");
+                },
+            );
             code.write_line("");
-            code.write_block(format!("public override void Write({})", Binary.writer_parameter()), |code| {
-                self.codec.reset_locals();
-                self.codec.write_fields(code, &message.body, &owner, "this");
-            });
-            code.write_line("");
-            code.write_block(format!("public static {name} Read({})", Binary.reader_parameter()), |code| {
-                self.codec.reset_locals();
+            code.write_block(
+                format!("public static {name} Read({})", Binary.reader_parameter()),
+                |code| {
+                    self.codec.reset_locals();
 
-                let locals = self.codec.read_fields(code, &message.body, &owner);
+                    let locals = self.codec.read_fields(code, &message.body, &owner);
 
-                code.write_line(format!("return new {name}({});", locals.join(", ")));
-            });
+                    code.write_line(format!("return new {name}({});", locals.join(", ")));
+                },
+            );
         });
     }
 

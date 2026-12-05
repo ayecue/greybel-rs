@@ -37,7 +37,7 @@ namespace GreyHackMessageHook
         private long inputStart = -1;
         private long inputLength;
 
-        /// <summary>Created and changed on Unity's main thread.</summary>
+        /// <summary>Unity's main thread only.</summary>
         private InstallerWindow installer;
 
         public DeploySession(
@@ -78,7 +78,7 @@ namespace GreyHackMessageHook
                 return "Waiting for the previous deploy";
             }
             InstallerProgress progress = installer.GetProgress();
-            return progress.HasEnded() ? progress.GetStatusText() : progress.GetCountText();
+            return progress.IsComplete() ? progress.GetStatusText() : progress.GetCountText();
         }
 
         /// <summary>On Unity's main thread.</summary>
@@ -143,7 +143,7 @@ namespace GreyHackMessageHook
                 $"[Deploy {id}] Ended after {clock.ElapsedMilliseconds} ms and {inputCount} inputs"
             );
             ThreadingHelper.Instance.StartSyncInvoke(() => installer?.End(errorMessage));
-            Proxy.Publish(new DeployFinishedRpc(id, errorMessage, StringCompressor.Zip(output)));
+            Proxy.Publish(new DeployCompletionRpc(id, errorMessage, StringCompressor.Zip(output)));
         }
 
         public void SendInput(string input)
@@ -172,10 +172,7 @@ namespace GreyHackMessageHook
             codeEditorWindow?.Close();
         }
 
-        /// <summary>
-        /// Sends the progress lines of a print to Greybel and the remainder to the game, which shows it in the build
-        /// terminal; on the network reader thread.
-        /// </summary>
+        /// <summary>On the network reader thread; routes progress to Greybel and other output to the game.</summary>
         internal bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             string text = StringCompressor.Unzip(print.ZipOutput);
@@ -216,7 +213,7 @@ namespace GreyHackMessageHook
             return true;
         }
 
-        /// <summary>Relays a hidden prompt of the script; on the network reader thread.</summary>
+        /// <summary>On the network reader thread.</summary>
         private void Relay(string line)
         {
             if (inputStart >= 0)

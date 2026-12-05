@@ -7,7 +7,7 @@ use crate::support::ReferenceScene;
 
 #[test]
 fn should_draw_the_reference_scenes_exactly() {
-    for scene in ReferenceScene::all() {
+    for scene in ReferenceScene::create_all() {
         let frame = ReferenceScene::show(40, 24, &scene.commands);
 
         scene.verify(40, 24, &SceneRender::render(&frame));
@@ -41,11 +41,11 @@ fn should_draw_pixels_whose_centers_are_inside_a_shape() {
         1,
         &[Command::Rectangle {
             object: 1,
-            area: ReferenceScene::shape_area(0.5, 0.0, 1.5, 1.0),
+            area: ReferenceScene::create_shape_area(0.5, 0.0, 1.5, 1.0),
             fill: ReferenceScene::WHITE,
             outline: 0,
             outline_width: 0.0,
-            placement: ReferenceScene::placement(0.0, 0.0, 0.0, 1.0, 1.0),
+            placement: ReferenceScene::create_placement(0.0, 0.0, 0.0, 1.0, 1.0),
             order: 0,
         }],
     );
@@ -69,11 +69,11 @@ fn should_draw_texts_in_the_terminal_font() {
             text: "HP 100".to_owned(),
             size: 16,
             color: ReferenceScene::WHITE,
-            placement: ReferenceScene::placement(2.0, 2.0, 0.0, 1.0, 1.0),
+            placement: ReferenceScene::create_placement(2.0, 2.0, 0.0, 1.0, 1.0),
             order: 0,
         }],
     );
-    let lit: Vec<usize> = SceneRender::render(&frame)
+    let bright_pixels: Vec<usize> = SceneRender::render(&frame)
         .iter()
         .enumerate()
         .filter(|(_, color)| color.r > 0x80)
@@ -86,8 +86,12 @@ fn should_draw_texts_in_the_terminal_font() {
         image.width,
         image.height
     );
-    assert!(!lit.is_empty());
-    assert!(lit.iter().all(|&index| index % 64 >= 2 && index / 64 >= 2));
+    assert!(!bright_pixels.is_empty());
+    assert!(
+        bright_pixels
+            .iter()
+            .all(|&index| index % 64 >= 2 && index / 64 >= 2)
+    );
 }
 
 #[test]
@@ -174,18 +178,18 @@ fn should_compose_a_scene_at_a_fractional_position_on_the_pixels_whose_centers_i
 
 #[test]
 fn should_draw_a_sprite_following_its_image_pivot_as_one_with_that_pivot() {
-    let source = ReferenceScene::area(0, 0, 4, 4);
-    let part = ReferenceScene::area(2, 1, 2, 3);
-    let pivot = ReferenceScene::point(3.5, 2.0);
-    let palette = ReferenceScene::create_image(1)[0].clone();
-    let following = ReferenceScene::show(
+    let source = ReferenceScene::create_area(0, 0, 4, 4);
+    let part = ReferenceScene::create_area(2, 1, 2, 3);
+    let pivot = ReferenceScene::create_point(3.5, 2.0);
+    let palette = ReferenceScene::create_image_commands(1)[0].clone();
+    let image_pivot_view = ReferenceScene::show(
         16,
         16,
         &[
             palette.clone(),
-            ReferenceScene::image(1, Some(pivot)),
-            ReferenceScene::sprite(1, 1, source, None, 8.0, 8.0),
-            ReferenceScene::sprite(2, 1, part, None, 3.0, 12.0),
+            ReferenceScene::create_image(1, Some(pivot)),
+            ReferenceScene::create_sprite(1, 1, source, None, 8.0, 8.0),
+            ReferenceScene::create_sprite(2, 1, part, None, 3.0, 12.0),
         ],
     );
     let own = ReferenceScene::show(
@@ -193,11 +197,21 @@ fn should_draw_a_sprite_following_its_image_pivot_as_one_with_that_pivot() {
         16,
         &[
             palette,
-            ReferenceScene::image(1, None),
-            ReferenceScene::sprite(1, 1, source, Some(pivot), 8.0, 8.0),
-            ReferenceScene::sprite(2, 1, part, Some(ReferenceScene::point(1.5, 1.0)), 3.0, 12.0),
+            ReferenceScene::create_image(1, None),
+            ReferenceScene::create_sprite(1, 1, source, Some(pivot), 8.0, 8.0),
+            ReferenceScene::create_sprite(
+                2,
+                1,
+                part,
+                Some(ReferenceScene::create_point(1.5, 1.0)),
+                3.0,
+                12.0,
+            ),
         ],
     );
 
-    assert_eq!(SceneRender::render(&following), SceneRender::render(&own));
+    assert_eq!(
+        SceneRender::render(&image_pivot_view),
+        SceneRender::render(&own)
+    );
 }

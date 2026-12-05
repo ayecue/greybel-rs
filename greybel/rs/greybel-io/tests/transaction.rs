@@ -14,7 +14,7 @@ fn result(transaction: u32, status: TransactionStatus, arrival_count: u32) -> Tr
     TransactionResult {
         transaction,
         status,
-        received: arrival_count,
+        arrival_count,
         failures: Vec::new(),
     }
 }
@@ -50,13 +50,15 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
     );
     assert_eq!(*terminal.recorder.originals.borrow(), [first, second]);
 
-    let mut applied = result(1, TransactionStatus::Applied, 2);
+    let mut transaction = result(1, TransactionStatus::Success, 2);
 
-    applied.failures.push(greybel_terminal_extension::Failure {
-        kind: Command::Show.index(),
-    });
+    transaction
+        .failures
+        .push(greybel_terminal_extension::Failure {
+            kind: Command::Show.index(),
+        });
 
-    assert_eq!(*terminal.recorder.transactions.borrow(), [applied]);
+    assert_eq!(*terminal.recorder.transactions.borrow(), [transaction]);
 }
 
 #[test]
@@ -100,7 +102,7 @@ fn should_print_lines_without_transactions_as_they_are() {
 }
 
 #[test]
-fn should_answer_a_commit_request_with_its_result_and_show_its_commands() {
+fn should_respond_to_a_commit_request_with_its_result_and_show_its_commands() {
     let terminal = TransactionTerminal::new();
 
     terminal.print(&CommandLine::write_commands(&[
@@ -120,7 +122,7 @@ fn should_answer_a_commit_request_with_its_result_and_show_its_commands() {
     assert_eq!(
         ExtensionIo::read_response(&response),
         Response::Transaction {
-            result: result(3, TransactionStatus::Applied, 1)
+            result: result(3, TransactionStatus::Success, 1)
         }
     );
     assert_eq!(
@@ -135,7 +137,7 @@ fn should_answer_a_commit_request_with_its_result_and_show_its_commands() {
     );
     assert_eq!(
         *terminal.recorder.transactions.borrow(),
-        [result(3, TransactionStatus::Applied, 1)]
+        [result(3, TransactionStatus::Success, 1)]
     );
 }
 
@@ -175,7 +177,7 @@ fn should_abandon_a_transaction_without_commit_after_30_seconds() {
 
     assert_eq!(
         *terminal.recorder.transactions.borrow(),
-        [result(5, TransactionStatus::Abandoned, 1)]
+        [result(5, TransactionStatus::Abandonment, 1)]
     );
     assert_eq!(
         terminal.recorder.texts.borrow().last(),

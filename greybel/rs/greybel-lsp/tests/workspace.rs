@@ -3,8 +3,8 @@ use greybel_lsp::{FileRead, FileSearch};
 use serde_json::json;
 
 use crate::support::{
-    Client, LIBRARY, MAIN, create_client_with_deferred_reads, create_client_without_library,
-    create_project, create_uri,
+    Client, LIBRARY, MAIN, MODULE_ENTRY, MODULE_LIBRARY, create_client_with_deferred_reads,
+    create_client_without_library, create_project, create_uri,
 };
 
 #[test]
@@ -94,6 +94,18 @@ fn should_report_an_unresolved_reference_to_another_file() {
 
     client.open("other.src", "print greet(\"x\")\n");
     assert_eq!(client.collect_codes("other.src"), ["unresolved-reference"]);
+}
+
+#[test]
+fn should_publish_a_module_top_level_name_read_from_a_nested_function() {
+    let mut client = Client::with_settings(
+        &[("main.src", MODULE_ENTRY), ("lib.src", MODULE_LIBRARY)],
+        json!({}),
+    );
+
+    client.open("lib.src", MODULE_LIBRARY);
+
+    assert_eq!(client.collect_codes("lib.src"), ["module-top-level-read"]);
 }
 
 #[test]

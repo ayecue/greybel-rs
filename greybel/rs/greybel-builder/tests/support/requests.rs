@@ -8,8 +8,8 @@ pub fn settings(mode: TranspileMode) -> TranspileSettings {
         obfuscation: false,
         strict_mode: false,
         variables: BTreeMap::new(),
-        excluded_names: Vec::new(),
-        disabled_syntax: None,
+        name_exclusions: Vec::new(),
+        syntax_exclusions: None,
         multiline_strings: None,
     }
 }

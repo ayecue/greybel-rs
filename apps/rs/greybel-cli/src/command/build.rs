@@ -114,7 +114,7 @@ impl BuildCommand {
 
         if let Some(project_folder) = FsProvider::path(&project.folder) {
             BuildOutputFolder(&project_folder)
-                .write(result.generated.as_deref().unwrap_or_default())?;
+                .write(result.modules.as_deref().unwrap_or_default())?;
         }
 
         if self.create_ingame {

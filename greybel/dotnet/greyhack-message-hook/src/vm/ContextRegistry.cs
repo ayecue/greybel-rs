@@ -391,7 +391,7 @@ namespace GreyHackMessageHook
                     captureReady.Wait(Compilation);
                 }
                 DisposeContext(contextId);
-                PlayerServerEx.SendData(new FinishedContextRpc(contextId, isFailure), player);
+                PlayerServerEx.SendData(new ContextCompletionRpc(contextId, isFailure), player);
             }
 
             public void Dispose()
@@ -511,7 +511,8 @@ namespace GreyHackMessageHook
         {
             RespondTerminalImage(
                 request.ContextId,
-                terminal => terminal.ConfigureFrames(request.Width, request.Height, request.Enabled)
+                terminal =>
+                    terminal.ConfigureFrames(request.Width, request.Height, request.IsEnabled)
             );
         }
 
@@ -609,7 +610,7 @@ namespace GreyHackMessageHook
             {
                 return false;
             }
-            PlayerServerEx.SendData(new DisposedContextRpc(id), process.Player);
+            PlayerServerEx.SendData(new ContextDisposalRpc(id), process.Player);
             return true;
         }
 
@@ -626,7 +627,6 @@ namespace GreyHackMessageHook
             return count;
         }
 
-        /// <summary>The contexts whose programs run, in no order.</summary>
         public static List<ContextProcess> GetContexts()
         {
             return contextRegistry.Values.Where(process => process.Pid != -1).ToList();

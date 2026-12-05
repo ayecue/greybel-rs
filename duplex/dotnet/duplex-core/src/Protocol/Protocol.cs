@@ -11,12 +11,11 @@ namespace Duplex;
 public abstract class Message
 {
     public abstract MessageType GetMessageType();
-
-    public abstract void Write(BinaryWriter writer);
 }
 
 public sealed class MessageType
 {
+    private readonly Action<Message, BinaryWriter> write;
     private readonly Func<BinaryReader, Message> read;
     private readonly Func<object?[], Message>? create;
 
@@ -28,6 +27,7 @@ public sealed class MessageType
         uint limit,
         bool hasResponse,
         bool hasStream,
+        Action<Message, BinaryWriter> write,
         Func<BinaryReader, Message> read,
         IReadOnlyList<Tag>? tags = null,
         IReadOnlyList<FieldType>? fields = null,
@@ -41,6 +41,7 @@ public sealed class MessageType
         Limit = limit;
         HasResponse = hasResponse;
         HasStream = hasStream;
+        this.write = write;
         this.read = read;
         Tags = tags ?? Array.Empty<Tag>();
         Fields = fields ?? Array.Empty<FieldType>();
@@ -64,6 +65,8 @@ public sealed class MessageType
     public IReadOnlyList<Tag> Tags { get; }
 
     public IReadOnlyList<FieldType> Fields { get; }
+
+    public void Write(Message message, BinaryWriter writer) => write(message, writer);
 
     public Message Read(BinaryReader reader) => read(reader);
 

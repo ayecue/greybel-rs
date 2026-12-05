@@ -111,7 +111,6 @@ impl<D: Driver> TaskTable<D> {
         receiver
     }
 
-    /// Resolves once task `id` has ended, or at once when it has ended or is unknown.
     pub(in crate::daemon) fn create_end_event(&self, id: u64) -> oneshot::Receiver<()> {
         let (sender, receiver) = oneshot::channel();
 

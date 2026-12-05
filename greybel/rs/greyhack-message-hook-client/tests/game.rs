@@ -38,8 +38,8 @@ async fn should_measure_the_terminal_text_area_of_new_and_maximised_windows() {
         "{report:?}"
     );
     assert!(
-        report.maximized_width > report.default_width
-            && report.maximized_height > report.default_height,
+        report.maximum_width > report.default_width
+            && report.maximum_height > report.default_height,
         "{report:?}"
     );
 }
@@ -57,7 +57,7 @@ async fn should_print_what_a_script_prints_on_the_games_computer() {
 
     client.shutdown().await;
     assert_eq!(run.output(), "hello 2\ncomputer");
-    assert!(!run.completion.failed);
+    assert!(!run.completion.is_failed);
 }
 
 #[tokio::test]
@@ -80,7 +80,7 @@ async fn should_name_the_files_a_script_was_built_from_by_its_source_map() {
         "{}",
         run.output()
     );
-    assert!(run.completion.failed);
+    assert!(run.completion.is_failed);
 }
 
 #[tokio::test]
@@ -95,7 +95,7 @@ async fn should_read_debugger_as_a_name_in_strict_mode() {
 
     client.shutdown().await;
     assert_eq!(run.output(), "2");
-    assert!(!run.completion.failed);
+    assert!(!run.completion.is_failed);
 }
 
 #[tokio::test]
@@ -116,7 +116,7 @@ async fn should_report_a_script_that_fails() {
         output.contains("Undefined Identifier: 'nope'"),
         "output {output}"
     );
-    assert!(run.completion.failed, "output {output}");
+    assert!(run.completion.is_failed, "output {output}");
 }
 
 #[tokio::test]
@@ -439,7 +439,7 @@ async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
                     .await
                     .expect("the debug mode is turned off");
             }
-            GreybelNotification::FinishedContextRpc(_) => break,
+            GreybelNotification::ContextCompletionRpc(_) => break,
             _ => {}
         }
     }

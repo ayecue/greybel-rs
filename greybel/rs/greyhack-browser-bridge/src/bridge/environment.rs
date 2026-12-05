@@ -1,6 +1,5 @@
 use std::ffi::OsString;
 
-/// Environment variables the renderer needs for paths, locales, fonts and Windows system folders.
 pub struct RendererEnvironment;
 
 impl RendererEnvironment {

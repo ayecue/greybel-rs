@@ -6,18 +6,7 @@ use typedef_schema::{Name, TypeShape};
 
 use crate::code::GreyScriptCode;
 
-/// `GreyScript` encoders and decoders of the termbase codec for chosen unions of a schema: a module that imports the
-/// helpers of [`Self::RUNTIME`] under the name `termbase` and exports the schema's enumerations as `enum` declarations,
-/// `encode_<variant>` functions of the encoded unions (`encode_<union>_<variant>` for a variant name that two encoded
-/// unions share) and `decode_<union>` functions of the decoded ones, which return the list of values a line carries,
-/// with `type` declarations of the decoded values. It uses Greybel's syntax
-/// features; the functions never read `self`, so a program may bind them to variables.
-///
-/// An encoder returns the variant's numbers, joined with commas by native `join` calls, and its strings, as a list of
-/// two texts. Its parameters are the values in field order: a struct field of a variant becomes one parameter per
-/// field of the struct, `<field>_<struct field>`, and a struct in a list is a list of its fields in their recorded
-/// order. A unit list may also be a string of its units. Enumeration values are numbers, the members of their `enum`;
-/// decoded variant kinds are their `snake_case` names.
+/// Generated functions never read `self`, so callers may bind them.
 pub struct GreyScriptCodec<'a> {
     pub(crate) layout: &'a TermbaseLayout<'a>,
     minor: u16,
@@ -35,7 +24,6 @@ impl fmt::Display for UnsupportedItem {
 impl std::error::Error for UnsupportedItem {}
 
 impl<'a> GreyScriptCodec<'a> {
-    /// The helpers of [`Self::RUNTIME`] the generated code calls, read once into module variables prefixed with `_`.
     const HELPERS: &[&str] = &["units"];
     pub(crate) const MODULE: &str = "termbase";
     const RESERVED_NAMES: &[&str] = &[
@@ -43,7 +31,6 @@ impl<'a> GreyScriptCodec<'a> {
         "in", "isa", "locals", "new", "not", "null", "or", "outer", "params", "return", "self",
         "super", "then", "true", "while",
     ];
-    /// The schema-independent helpers as a map named `termbase`, for a module of its own.
     pub const RUNTIME: &str = include_str!("runtime.src");
 
     #[must_use]
@@ -79,17 +66,17 @@ impl<'a> GreyScriptCodec<'a> {
 
         if !encoder_unions.is_empty() {
             code.write_line("");
-            code.write_line("// The numbers and the strings of an encoded value.");
-            code.write_line("type Encoded = [string, string]");
+            code.write_line("// The numbers and the strings of a termbase value.");
+            code.write_line("type TermbaseValue = [string, string]");
         }
 
         self.write_enumerations(&mut code, &decoder_declarations);
 
-        let shared_variants = self.find_duplicate_variants(encoder_unions)?;
+        let duplicate_variants = self.find_duplicate_variants(encoder_unions)?;
 
         for name in encoder_unions {
             code.write_line("");
-            self.write_encoders(&mut code, self.find_union(name)?, &shared_variants)?;
+            self.write_encoders(&mut code, self.find_union(name)?, &duplicate_variants)?;
         }
 
         for name in decoder_unions {
@@ -100,7 +87,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(code.into_text())
     }
 
-    /// The variant names that more than one of `unions` has, whose encoders are named after their union too.
     fn find_duplicate_variants(
         &self,
         unions: &[&str],
@@ -154,7 +140,6 @@ impl<'a> GreyScriptCodec<'a> {
         Name::from_pascal(name).to_snake().to_ascii_uppercase()
     }
 
-    /// The structs and enumerations a value of `shape` contains, the declaration of `shape` included.
     fn collect_declarations(&self, shape: &TypeShape<'a>, names: &mut BTreeSet<String>) {
         match shape {
             TypeShape::List(item, _) | TypeShape::Nullable(item) => {
@@ -185,9 +170,7 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// Every enumeration of the schema as an exported `enum`, so programs can name members such as keys that no field
-    /// contains. A decoded enumeration also gets `<NAME>_NAMES`, its members' names by value, which decoders check
-    /// values against.
+    /// Exports every enumeration so programs can use members absent from decoded fields.
     fn write_enumerations(
         &self,
         code: &mut GreyScriptCode,

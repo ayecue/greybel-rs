@@ -1,4 +1,3 @@
-/// A schema item the termbase layout has no form for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutError {
     item: String,

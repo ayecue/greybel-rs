@@ -26,23 +26,21 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The window's size in UI pixels, from the first display that knows it; zero when none does.</summary>
         public Vector2Int GetSize()
         {
             return Find(display => display.GetSize());
         }
 
-        /// <summary>The text area's size in UI pixels, from the first display that knows it; zero when none does.</summary>
         public Vector2Int GetTextSize()
         {
             return Find(display => display.GetTextSize());
         }
 
-        public bool IsMaximizationPending()
+        public bool IsMaximizeAnimating()
         {
             foreach (ITerminalDisplay display in Get())
             {
-                if (display.IsMaximizationPending())
+                if (display.IsMaximizeAnimating())
                 {
                     return true;
                 }
@@ -50,7 +48,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
-        /// <summary>Removes what the extension added to displays found so far.</summary>
         public void Release()
         {
             if (displays == null)

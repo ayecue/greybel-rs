@@ -10,8 +10,8 @@ use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
-    CreatedContextRpc, FinishedContextRpc, MessageHookNotification, PrintSentClientRpc, StatusRpc,
-    TerminalImageSupportRpc,
+    ContextCompletionRpc, ContextCreationRpc, MessageHookNotification, PrintSentClientRpc,
+    StatusRpc, TerminalImageSupportRpc,
 };
 use serde_json::json;
 use typedef_core::Bytes;
@@ -1133,7 +1133,7 @@ fn should_use_simulator_images_when_hook_has_no_capture_support() {
                     let context_id = request.context_id.to_string();
 
                     vec![
-                        MockMessageHook::create_reply(CreatedContextRpc {
+                        MockMessageHook::create_reply(ContextCreationRpc {
                             context_id: context_id.clone().into(),
                             terminal_pid: 42,
                         }),
@@ -1142,9 +1142,9 @@ fn should_use_simulator_images_when_hook_has_no_capture_support() {
                             replace_text: false,
                             window_pid: 42,
                         }),
-                        MockMessageHook::create_reply(FinishedContextRpc {
+                        MockMessageHook::create_reply(ContextCompletionRpc {
                             context_id: context_id.into(),
-                            failed: false,
+                            is_failed: false,
                         }),
                     ]
                 }
@@ -1321,13 +1321,13 @@ fn should_report_the_last_game_response_after_a_hook_timeout() {
                     let context_id = request.context_id.to_string();
 
                     vec![
-                        MockMessageHook::create_reply(CreatedContextRpc {
+                        MockMessageHook::create_reply(ContextCreationRpc {
                             context_id: context_id.clone().into(),
                             terminal_pid: 42,
                         }),
-                        MockMessageHook::create_reply(FinishedContextRpc {
+                        MockMessageHook::create_reply(ContextCompletionRpc {
                             context_id: context_id.into(),
-                            failed: false,
+                            is_failed: false,
                         }),
                     ]
                 }
@@ -1471,11 +1471,11 @@ fn should_run_a_project_with_the_build_pack_modules_of_its_current_files() {
 
         std::fs::write(folder.join("art/b.png"), create_png([0, 0, 255])).expect("writes");
 
-        let (added, _) = client.call("run", json!({ "project": project })).await;
+        let (after_addition, _) = client.call("run", json!({ "project": project })).await;
 
         std::fs::remove_file(folder.join("art/a.png")).expect("removes");
 
-        let (removed, _) = client.call("run", json!({ "project": project })).await;
+        let (after_removal, _) = client.call("run", json!({ "project": project })).await;
 
         assert!(first.contains("Terminal:\nart/a.png 40\n"), "{first}");
         assert!(
@@ -1486,10 +1486,13 @@ fn should_run_a_project_with_the_build_pack_modules_of_its_current_files() {
             "{first}"
         );
         assert!(
-            added.contains("Terminal:\nart/a.png 40\nart/b.png 41\n"),
-            "{added}"
+            after_addition.contains("Terminal:\nart/a.png 40\nart/b.png 41\n"),
+            "{after_addition}"
         );
-        assert!(removed.contains("Terminal:\nart/b.png 40\n"), "{removed}");
+        assert!(
+            after_removal.contains("Terminal:\nart/b.png 40\n"),
+            "{after_removal}"
+        );
     });
 }
 
@@ -2140,7 +2143,7 @@ fn should_report_overlapping_key_downs_after_greybel_init() {
             "last = \"-\"",
             "start = time",
             "while time - start < 5",
-            "\ttext = greybel.pressed_keys.join(\"+\")",
+            "\ttext = greybel.active_keys.join(\"+\")",
             "\tif text != last then",
             "\t\tstates.push(\"[\" + text + \"]\")",
             "\t\tlast = text",
@@ -2940,7 +2943,7 @@ fn should_run_test_cases_in_the_game() {
                     let context_id = request.context_id.to_string();
 
                     vec![
-                        MockMessageHook::create_reply(CreatedContextRpc {
+                        MockMessageHook::create_reply(ContextCreationRpc {
                             context_id: context_id.clone().into(),
                             terminal_pid: 42,
                         }),
@@ -2949,9 +2952,9 @@ fn should_run_test_cases_in_the_game() {
                             replace_text: false,
                             window_pid: 42,
                         }),
-                        MockMessageHook::create_reply(FinishedContextRpc {
+                        MockMessageHook::create_reply(ContextCompletionRpc {
                             context_id: context_id.into(),
-                            failed: false,
+                            is_failed: false,
                         }),
                     ]
                 }

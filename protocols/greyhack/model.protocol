@@ -1248,7 +1248,7 @@ protocol GreyHack = "greyhack" {
         }
         /// Runs Greybel's deploy script in a terminal of the player's computer: the hook uploads and compiles
         /// `script`, runs it once Grey Hack confirms the compile, and relays each of its hidden `user_input` prompts
-        /// as `DeployPromptRpc`. The session ends with `DeployFinishedRpc`.
+        /// as `DeployPromptRpc`. The session ends with `DeployCompletionRpc`.
         @plugin_message_id(1100)
         message DeploySessionRpc {
             @game_param_type("System.String") session_id: string,
@@ -1264,7 +1264,7 @@ protocol GreyHack = "greyhack" {
             /// Gzip-compressed UTF-8.
             @game_param_type("System.Byte[]") input: bytes,
         }
-        /// Stops the deploy script and closes its windows; `DeployFinishedRpc` follows.
+        /// Stops the deploy script and closes its windows; `DeployCompletionRpc` follows.
         @plugin_message_id(1110)
         message DisposeDeploySessionRpc {
             @game_param_type("System.String") session_id: string,
@@ -1282,7 +1282,7 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int32") width: i32,
             @game_param_type("System.Int32") height: i32,
-            @game_param_type("System.Boolean") enabled: bool,
+            @game_param_type("System.Boolean") is_enabled: bool,
         }
         @plugin_message_id(1203)
         message TerminalImageCapabilityRpc {}
@@ -2098,14 +2098,14 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Int32") @pid window_pid: i32,
         }
         @plugin_message_id(1000)
-        message CreatedContextRpc {
+        message ContextCreationRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int32") @pid terminal_pid: i32,
         }
         @plugin_message_id(1002)
-        message FinishedContextRpc {
+        message ContextCompletionRpc {
             @game_param_type("System.String") context_id: string,
-            @game_param_type("System.Boolean") failed: bool,
+            @game_param_type("System.Boolean") is_failed: bool,
         }
         @plugin_message_id(1003)
         message ContextRuntimeStateClientRpc {
@@ -2134,15 +2134,15 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") message: string,
         }
         @plugin_message_id(1013)
-        message ContextEvaluatedRpc {
+        message ContextEvaluationRpc {
             @game_param_type("System.String") context_id: string,
-            @game_param_type("System.Boolean") failed: bool,
+            @game_param_type("System.Boolean") is_failed: bool,
             @game_param_type("System.String") message: string,
             @game_param_type("System.Boolean") has_value: bool,
             @game_param_type("System.Byte[]") value: bytes,
         }
         @plugin_message_id(1020)
-        message DisposedContextRpc {
+        message ContextDisposalRpc {
             @game_param_type("System.String") context_id: string,
         }
         /// A hidden prompt of the deploy script, which waits for `DeployInputRpc`.
@@ -2154,7 +2154,7 @@ protocol GreyHack = "greyhack" {
         }
         /// The deploy script ended and its windows closed.
         @plugin_message_id(1104)
-        message DeployFinishedRpc {
+        message DeployCompletionRpc {
             @game_param_type("System.String") session_id: string,
             /// Empty when the script ran to its end.
             @game_param_type("System.String") error_message: string,
@@ -2208,8 +2208,8 @@ protocol GreyHack = "greyhack" {
         message TerminalSizeReportRpc {
             @game_param_type("System.Int32") default_width: i32,
             @game_param_type("System.Int32") default_height: i32,
-            @game_param_type("System.Int32") maximized_width: i32,
-            @game_param_type("System.Int32") maximized_height: i32,
+            @game_param_type("System.Int32") maximum_width: i32,
+            @game_param_type("System.Int32") maximum_height: i32,
             @game_param_type("System.Int32") open_width: i32,
             @game_param_type("System.Int32") open_height: i32,
         }
@@ -2244,7 +2244,7 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int64") work_microseconds: i64,
         }
-        /// The error that ended a context, at its original file and line; sent before `FinishedContextRpc`.
+        /// The error that ended a context, at its original file and line; sent before `ContextCompletionRpc`.
         @plugin_message_id(1022)
         message ContextErrorRpc {
             @game_param_type("System.String") context_id: string,
@@ -2255,7 +2255,7 @@ protocol GreyHack = "greyhack" {
         /// A request the hook doesn't carry out in the current game mode, such as running a program while the player
         /// is in multiplayer, where programs run on a server the player doesn't control.
         @plugin_message_id(1208)
-        message RefusedRequestRpc {
+        message RequestRefusalRpc {
             /// The refused request's duplex message id.
             @game_param_type("System.Int32") request: i32,
             /// The request's context id or session id; empty when it has none.

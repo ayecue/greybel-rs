@@ -125,7 +125,6 @@ impl Stdout for CaptureStdout {
     }
 }
 
-/// One source at a memory URI.
 pub struct SingleSourceProvider {
     entry: Uri,
     code: String,

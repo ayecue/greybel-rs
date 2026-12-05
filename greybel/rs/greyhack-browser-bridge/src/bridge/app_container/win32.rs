@@ -1,7 +1,5 @@
 #![allow(unsafe_code)]
 
-//! Conversions between Rust and the Windows API's strings, sizes and results.
-
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 

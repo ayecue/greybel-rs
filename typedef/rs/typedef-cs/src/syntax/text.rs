@@ -84,11 +84,7 @@ const KEYWORDS: [&str; 77] = [
     "while",
 ];
 
-const RESERVED_MEMBERS: [&str; 12] = [
-    "Write",
-    "Read",
-    "WriteJson",
-    "ReadJson",
+const RESERVED_MEMBERS: [&str; 8] = [
     "StructType",
     "UnionType",
     "MessageType",
@@ -101,12 +97,12 @@ const RESERVED_MEMBERS: [&str; 12] = [
 
 const PROPERTY_SUFFIX: &str = "Field";
 
-const ENUMERATION_CLASS_SUFFIX: &str = "Codec";
+const CODEC_CLASS_SUFFIX: &str = "Codec";
 
 pub trait CsText {
     fn to_pascal_name(&self) -> String;
 
-    fn to_enumeration_class_name(&self) -> String;
+    fn to_codec_class_name(&self) -> String;
 
     fn escape_keyword(&self) -> String;
 
@@ -125,8 +121,8 @@ impl CsText for str {
         }
     }
 
-    fn to_enumeration_class_name(&self) -> String {
-        format!("{}{ENUMERATION_CLASS_SUFFIX}", self.to_pascal_name())
+    fn to_codec_class_name(&self) -> String {
+        format!("{}{CODEC_CLASS_SUFFIX}", self.to_pascal_name())
     }
 
     fn escape_keyword(&self) -> String {

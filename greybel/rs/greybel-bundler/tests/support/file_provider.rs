@@ -3,7 +3,6 @@ use std::io;
 
 use greybel_documents::{PathResolution, ResourceProvider, Uri};
 
-/// File URIs (with drive letters) stored in memory.
 pub struct FileMemoryProvider {
     files: BTreeMap<String, String>,
 }

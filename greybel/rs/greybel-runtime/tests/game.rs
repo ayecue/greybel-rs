@@ -193,12 +193,12 @@ fn should_deploy_only_asset_changes_as_the_simulator_does() {
             ));
         }
 
-        let expected: Vec<_> = ASSET_RUNS
+        let reference: Vec<_> = ASSET_RUNS
             .iter()
             .map(|run| (Some(run.summary.to_owned()), Some(run.types.to_owned())))
             .collect();
 
-        assert_eq!(reports, expected);
+        assert_eq!(reports, reference);
     });
 }
 
@@ -508,7 +508,7 @@ fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
 
             lines.join("\n")
         };
-        let expected_output = [
+        let reference_output = [
             crash(
                 5,
                 "/project/inc.src line 2",
@@ -533,7 +533,7 @@ fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
 
         assert_eq!(
             harness.terminal.print_log.borrow().join("\n"),
-            expected_output.join("\n")
+            reference_output.join("\n")
         );
     });
 }

@@ -4,8 +4,6 @@ use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, VariantP
 use typedef_cs::{CsCode, CsCodec, CsNumber, CsOwner, CsProperty, CsText, CsType};
 use typedef_schema::{TypeDeclaration, TypeShape, Variant};
 
-/// C# code of the termbase codec (`Typecast.Termbase`): `Write` and `Read` of every struct, union and enumeration,
-/// field by field in recorded order.
 pub struct TermbaseCodec<'a> {
     layout: &'a TermbaseLayout<'a>,
     locals: Cell<usize>,
@@ -52,7 +50,6 @@ impl<'a> TermbaseCodec<'a> {
             .expect("the layout has every variant")
     }
 
-    /// The fields of `fields`, read from the properties of `source`.
     fn write_fields(
         &self,
         code: &mut CsCode,
@@ -74,7 +71,6 @@ impl<'a> TermbaseCodec<'a> {
         }
     }
 
-    /// Reads `fields` into locals, returned in recorded field order.
     fn read_fields(
         &self,
         code: &mut CsCode,
@@ -117,12 +113,11 @@ impl<'a> TermbaseCodec<'a> {
                 code.write_line(format!("writer.Write{}({value});", kind.to_method_suffix()));
             }
             TypeShape::String(_) => code.write_line(format!("writer.WriteString({value});")),
-            TypeShape::Enumeration(name) => code.write_line(format!(
-                "{}.Write(writer, {value});",
-                name.to_enumeration_class_name()
-            )),
-            TypeShape::Struct(_) | TypeShape::Union(_) => {
-                code.write_line(format!("{value}.Write(writer);"));
+            TypeShape::Enumeration(name) | TypeShape::Struct(name) | TypeShape::Union(name) => {
+                code.write_line(format!(
+                    "{}.Write(writer, {value});",
+                    name.to_codec_class_name()
+                ));
             }
             TypeShape::List(item, _) => {
                 let items = self.create_local("items");
@@ -138,17 +133,13 @@ impl<'a> TermbaseCodec<'a> {
         }
     }
 
-    /// An expression of the value of `shape`, after any statements it needs.
     fn read_value(&self, code: &mut CsCode, shape: &TypeShape<'_>) -> String {
         match shape {
             TypeShape::Bool => "reader.ReadBool()".to_owned(),
             TypeShape::Number(kind, _) => format!("reader.Read{}()", kind.to_method_suffix()),
             TypeShape::String(_) => "reader.ReadString()".to_owned(),
-            TypeShape::Enumeration(name) => {
-                format!("{}.Read(reader)", name.to_enumeration_class_name())
-            }
-            TypeShape::Struct(name) | TypeShape::Union(name) => {
-                format!("{}.Read(reader)", name.to_pascal_name())
+            TypeShape::Enumeration(name) | TypeShape::Struct(name) | TypeShape::Union(name) => {
+                format!("{}.Read(reader)", name.to_codec_class_name())
             }
             TypeShape::List(item, _) => {
                 let items = self.create_local("items");
@@ -184,23 +175,21 @@ impl CsCodec for TermbaseCodec<'_> {
         let fields = self.layout.find_struct_fields(&declaration.name);
         let name = declaration.name.to_pascal_name();
         let owner = self.create_owner(name.clone(), fields);
-        let schema = self.layout.schema();
-        let (write, read) = if schema.find_parent(declaration).is_some() {
-            ("public override void Write", "public static new")
-        } else if schema.has_extensions(declaration) {
-            ("public virtual void Write", "public static")
-        } else {
-            ("public void Write", "public static")
-        };
 
         code.write_line("");
-        code.write_block(format!("{write}({} writer)", Self::WRITER), |code| {
-            self.locals.set(0);
-            self.write_fields(code, fields, &owner, "this");
-        });
+        code.write_block(
+            format!(
+                "public static void Write({} writer, {name} value)",
+                Self::WRITER
+            ),
+            |code| {
+                self.locals.set(0);
+                self.write_fields(code, fields, &owner, "value");
+            },
+        );
         code.write_line("");
         code.write_block(
-            format!("{read} {name} Read({} reader)", Self::READER),
+            format!("public static {name} Read({} reader)", Self::READER),
             |code| {
                 self.locals.set(0);
 
@@ -223,10 +212,27 @@ impl CsCodec for TermbaseCodec<'_> {
         let errors = Self::ERRORS;
 
         code.write_line("");
-        code.write_line(format!(
-            "public abstract void Write({} writer);",
-            Self::WRITER
-        ));
+        code.write_block(
+            format!(
+                "public static void Write({} writer, {name} value)",
+                Self::WRITER
+            ),
+            |code| {
+                code.write_block("switch (value)", |code| {
+                    for variant in variants {
+                        code.write_line(format!(
+                            "case {name}.{} variant: {}.Write(writer, variant); return;",
+                            variant.variant.name.to_pascal_name(),
+                            variant.variant.name.to_codec_class_name()
+                        ));
+                    }
+
+                    code.write_line(
+                        "default: throw new global::System.ArgumentNullException(nameof(value));",
+                    );
+                });
+            },
+        );
         code.write_line("");
         code.write_block(
             format!("public static {name} Read({} reader)", Self::READER),
@@ -238,7 +244,7 @@ impl CsCodec for TermbaseCodec<'_> {
                             code.write_line(format!(
                                 "case {}: return {}.Read(reader);",
                                 variant.index,
-                                variant.variant.name.to_pascal_name()
+                                variant.variant.name.to_codec_class_name()
                             ));
                         }
 
@@ -256,13 +262,20 @@ impl CsCodec for TermbaseCodec<'_> {
 
     fn write_variant_members(&self, code: &mut CsCode, union: &TypeDeclaration, variant: &Variant) {
         let plan = self.find_variant_plan(union, variant);
-        let name = variant.name.to_pascal_name();
-        let owner = self.create_owner(name.clone(), &plan.fields);
+        let owner = self.create_owner(variant.name.to_pascal_name(), &plan.fields);
+        let name = format!(
+            "{}.{}",
+            union.name.to_pascal_name(),
+            variant.name.to_pascal_name()
+        );
         let errors = Self::ERRORS;
 
         code.write_line("");
         code.write_block(
-            format!("public override void Write({} writer)", Self::WRITER),
+            format!(
+                "public static void Write({} writer, {name} value)",
+                Self::WRITER
+            ),
             |code| {
                 self.locals.set(0);
 
@@ -275,12 +288,12 @@ impl CsCodec for TermbaseCodec<'_> {
                 }
 
                 code.write_line(format!("writer.WriteU32({});", plan.index));
-                self.write_fields(code, &plan.fields, &owner, "this");
+                self.write_fields(code, &plan.fields, &owner, "value");
             },
         );
         code.write_line("");
         code.write_block(
-            format!("public static new {name} Read({} reader)", Self::READER),
+            format!("public static {name} Read({} reader)", Self::READER),
             |code| {
                 self.locals.set(0);
 

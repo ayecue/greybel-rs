@@ -2,10 +2,10 @@ use greybel_documents_memory_provider::MemoryProvider;
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, DiagnosticOptions, Dialect, Severity};
 
 use crate::support::diagnostics::{
-    TEMPLATE_BOUNDS, UNUSED, diagnostics, messages_of_kind, severities, to_owned_messages,
-    with_missing_files,
+    TEMPLATE_BOUNDS, UNUSED, diagnostics, messages_of_kind, module_reads, severities,
+    to_owned_messages, with_missing_files, with_module_scope,
 };
-use crate::support::workspace::load;
+use crate::support::workspace::{kinds, load};
 use crate::support::{PATH, globals, uri, with_document};
 
 #[test]
@@ -1381,5 +1381,131 @@ fn should_accept_omitted_and_null_optional_method_parameters() {
             (8, "Argument 2 expects null or number but got string."),
             (11, "Argument 2 expects null or number but got string.")
         ])
+    );
+}
+
+#[test]
+fn should_report_a_local_of_a_function_two_levels_up() {
+    let workspace = load(Dialect::Greybel, &with_module_scope(), &["/counter.src"]);
+
+    let reports: Vec<_> = Analyzer::new(&workspace)
+        .diagnostics(&uri("/counter.src"))
+        .into_iter()
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::UnreachableLocal)
+        .map(|diagnostic| {
+            (
+                diagnostic.severity,
+                diagnostic.range.start.line,
+                diagnostic.message,
+            )
+        })
+        .collect();
+
+    assert_eq!(
+        reports,
+        [(
+            Severity::Error,
+            5,
+            "\"count\" is a local of \"make_counter\"; a function sees its own locals, the locals of the function that defined it and globals.".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn should_report_module_top_level_names_read_from_nested_functions() {
+    let workspace = load(Dialect::Greybel, &with_module_scope(), &["/main.src"]);
+
+    let library_reads = module_reads(&workspace, "/lib.src");
+    let kinds_and_lines: Vec<_> = library_reads
+        .iter()
+        .map(|(kind, severity, line, message)| {
+            (
+                *kind,
+                *severity,
+                *line,
+                message.split(';').next().unwrap_or_default(),
+            )
+        })
+        .collect();
+
+    assert_eq!(
+        kinds_and_lines,
+        [
+            (
+                DiagnosticKind::ModuleGlobalRead,
+                Severity::Warning,
+                7,
+                "\"label\" is a top-level name of this module, but here it reads the global \"label\" of the entry file"
+            ),
+            (
+                DiagnosticKind::ModuleTopLevelRead,
+                Severity::Error,
+                7,
+                "\"shared\" is a top-level name of this module"
+            ),
+            (
+                DiagnosticKind::ModuleTopLevelRead,
+                Severity::Error,
+                7,
+                "\"LIMIT\" is a top-level name of this module"
+            ),
+            (
+                DiagnosticKind::ModuleGlobalRead,
+                Severity::Warning,
+                9,
+                "\"label\" is a top-level name of this module, but here it reads the global \"label\" of the entry file"
+            ),
+            (
+                DiagnosticKind::ModuleTopLevelRead,
+                Severity::Error,
+                9,
+                "\"shared\" is a top-level name of this module"
+            ),
+        ]
+    );
+    assert_eq!(
+        library_reads[3].3,
+        "\"label\" is a top-level name of this module, but here it reads the global \"label\" of the entry file; Greybel wraps every imported module in a function, so a function nested inside \"progress\" only sees its own locals, the locals of \"progress\" and globals. It breaks when the entry file no longer assigns \"label\" or assigns something else to it. Read \"label\" in \"create\" and pass it on, or assign it to globals (globals.label = label)."
+    );
+    assert_eq!(
+        module_reads(&workspace, "/parts.src"),
+        [(
+            DiagnosticKind::ModuleTopLevelRead,
+            Severity::Error,
+            4,
+            "\"part_label\" is a top-level name of this module; Greybel wraps every imported module in a function, so a function nested inside \"describe\" only sees its own locals, the locals of \"describe\" and globals. Read \"part_label\" in \"describe\" and pass it on, or assign it to globals (globals.part_label = part_label).".to_owned()
+        )]
+    );
+    assert_eq!(kinds(&workspace, "/main.src"), []);
+}
+
+#[test]
+fn should_not_report_top_level_names_of_an_entry_file_that_nobody_imports() {
+    let workspace = load(Dialect::Greybel, &with_module_scope(), &["/lib.src"]);
+
+    assert_eq!(kinds(&workspace, "/lib.src"), []);
+    assert_eq!(kinds(&workspace, "/parts.src"), []);
+}
+
+#[test]
+fn should_report_module_top_level_names_of_an_entry_file_that_is_also_imported() {
+    let workspace = load(
+        Dialect::Greybel,
+        &with_module_scope(),
+        &["/main.src", "/lib.src"],
+    );
+
+    let messages: Vec<String> = Analyzer::new(&workspace)
+        .all_program_diagnostics(&uri("/lib.src"), &[uri("/main.src"), uri("/lib.src")])
+        .into_iter()
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::ModuleTopLevelRead)
+        .map(|diagnostic| diagnostic.message)
+        .collect();
+
+    assert_eq!(messages.len(), 3);
+    assert!(
+        messages
+            .iter()
+            .all(|message| message.ends_with("(when run from /main.src)"))
     );
 }

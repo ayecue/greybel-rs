@@ -14,7 +14,7 @@ function getBatchLine(name: string): string {
   return batch.line;
 }
 
-const MISSING_SCENE_ERROR = 'terminal extension: command 0 (show): there is no scene';
+const UNKNOWN_SCENE_ERROR = 'terminal extension: command 0 (show): there is no scene';
 
 describe("the program's terminal", function () {
   this.timeout(TIMEOUT);
@@ -89,8 +89,8 @@ describe("the program's terminal", function () {
     const output = terminal.output.join('');
 
     assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
-    assert.strictEqual(output.split(MISSING_SCENE_ERROR).length, 2, JSON.stringify(output));
-    assert.ok(output.endsWith(`before\r\n${MISSING_SCENE_ERROR}\r\nafter\r\n`), JSON.stringify(output));
+    assert.strictEqual(output.split(UNKNOWN_SCENE_ERROR).length, 2, JSON.stringify(output));
+    assert.ok(output.endsWith(`before\r\n${UNKNOWN_SCENE_ERROR}\r\nafter\r\n`), JSON.stringify(output));
   });
 
   it('should poll the latest key typed into the terminal since the previous poll, without a queue', async () => {

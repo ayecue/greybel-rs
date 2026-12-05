@@ -27,21 +27,24 @@ public sealed class LineMap
     /// `[first, last, source, line]`: built lines `first..=last` map to the lines of `source` from `line`; 1-based.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>> Mappings { get; }
+}
 
+public static class LineMapCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonSourcesCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>>> JsonMappingsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.CreateLengthCheck(global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U32), 4L, 4L));
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, LineMap value)
     {
         writer.BeginObject();
         writer.WriteKey("sources");
-        JsonSourcesCodec.Write(writer, this.Sources);
+        JsonSourcesCodec.Write(writer, value.Sources);
         writer.WriteKey("mappings");
-        JsonMappingsCodec.Write(writer, this.Mappings);
+        JsonMappingsCodec.Write(writer, value.Mappings);
         writer.EndObject();
     }
 
-    public static LineMap ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static LineMap Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         global::System.Collections.Generic.IReadOnlyList<string> fieldSources = default!;

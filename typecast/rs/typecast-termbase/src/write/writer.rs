@@ -4,8 +4,6 @@ use typecast_core::NEWEST_MINOR;
 
 use crate::{EncodeFailure, Error, Unit};
 
-/// Writes values as two texts: their numbers, decimal and separated by commas, and the characters of their strings
-/// and unit lists, concatenated.
 #[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct TermbaseWriter {
@@ -81,7 +79,6 @@ impl TermbaseWriter {
         Ok(())
     }
 
-    /// The string's length in UTF-16 units as a number, its text in the strings.
     pub fn write_string(&mut self, value: &str) -> Result<(), Error> {
         self.write_length(value.encode_utf16().count())?;
         self.buffer.push_str(value);
@@ -89,7 +86,6 @@ impl TermbaseWriter {
         Ok(())
     }
 
-    /// Each value as a varuint of termbase units in the strings, with the count of units as a number.
     pub fn write_units<T: Copy + Into<u64>>(&mut self, values: &[T]) -> Result<(), Error> {
         let start = self.buffer.len();
 

@@ -1,9 +1,6 @@
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// An object of the scene. Once a frame shows it, a change replaces it with a changed copy, so frames stay as they
-    /// were shown and a display finds changed objects by reference. Mirrors the Rust <c>SceneObject</c>.
-    /// </summary>
+    /// <summary>Copies on mutation after frame capture, allowing displays to detect changes by reference. Mirrors Rust SceneObject.</summary>
     public sealed class SceneObject
     {
         public ObjectContent Content;
@@ -26,7 +23,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public bool IsVisible = true;
 
         /// <summary>Whether a frame shows this instance, so a change needs a copy.</summary>
-        public bool IsShown;
+        public bool IsInFrame;
 
         public SceneObject(ObjectContent content, Placement placement, int order)
         {

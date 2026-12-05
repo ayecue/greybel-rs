@@ -50,7 +50,6 @@ export class SetupPlan {
     this.#settingPort = settingPort;
   }
 
-  /** Without `.dll`. */
   static getAssemblyName(major: BepInExMajor): string {
     return major === BepInExMajor.Stable ? 'GreyHackMessageHook5' : 'GreyHackMessageHook';
   }

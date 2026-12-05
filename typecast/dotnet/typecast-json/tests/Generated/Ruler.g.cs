@@ -22,24 +22,27 @@ public sealed class Ruler
     public uint Length { get; }
 
     public uint Marks { get; }
+}
 
+public static class RulerCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonLengthCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMarksCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Ruler value)
     {
         writer.BeginObject();
         writer.WriteKey("length");
-        JsonLengthCodec.Write(writer, this.Length);
+        JsonLengthCodec.Write(writer, value.Length);
         if (writer.Minor >= 1)
         {
             writer.WriteKey("marks");
-            JsonMarksCodec.Write(writer, this.Marks);
+            JsonMarksCodec.Write(writer, value.Marks);
         }
         writer.EndObject();
     }
 
-    public static Ruler ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Ruler Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldLength = default!;

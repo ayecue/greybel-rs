@@ -4,7 +4,6 @@ use crate::{MeshTriangle, MeshVertex, Placement, Point};
 /// distance, since light is computed per vertex. The message hook's `LevelGeometry` splits them alike.
 pub struct LevelGeometry;
 
-/// A corner of a wall or plane triangle: its position in world units (x and y on the map, z up) and its texel.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LevelVertex {
     pub position: [f32; 3],
@@ -12,7 +11,6 @@ pub struct LevelVertex {
 }
 
 impl LevelGeometry {
-    /// More segments than the triangle limit allows, where counting stops.
     pub const SEGMENT_LIMIT: f64 = 20_001.0;
 
     /// The segments the edge from `start` to `end` splits into: the fewest whose length is at most `fade` / 8, 1
@@ -37,8 +35,6 @@ impl LevelGeometry {
             .clamp(1.0, Self::SEGMENT_LIMIT) as u64
     }
 
-    /// The triangles of a plane: each triangle of its fan from the first point is split into k² triangles, k being
-    /// the most segments of its three edges.
     #[must_use]
     pub fn count_plane_triangles(points: &[Point], fade: f64) -> u64 {
         Self::list_fan(points)
@@ -50,7 +46,6 @@ impl LevelGeometry {
             .fold(0, u64::saturating_add)
     }
 
-    /// A wall's triangles, two per segment.
     #[expect(
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
@@ -94,7 +89,6 @@ impl LevelGeometry {
         triangles
     }
 
-    /// A plane's triangles: its fan, each triangle split into k² triangles.
     #[expect(
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
@@ -191,7 +185,6 @@ impl LevelGeometry {
             .collect()
     }
 
-    /// The corners of each of `triangles`, from the `world` vertices of [`Self::place_mesh`].
     #[must_use]
     pub fn list_mesh_triangles(
         world: &[LevelVertex],

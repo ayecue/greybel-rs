@@ -1,15 +1,12 @@
 use greybel_library::Library;
 use greybel_terminal_extension::{Command, CommandLine, Compression, Point};
 
-/// The code after each `// @example` of the public library modules, by module.
 pub struct LibraryExample {
     pub module: &'static str,
     pub code: String,
 }
 
-/// The imports every example may use, with the bindings the libraries tab shows.
 pub const EXAMPLE_IMPORTS: &str = "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import term from \"greybel:terminal\"\n";
-/// The `build.pack` module the examples import as `art/walls.src`; it writes its upload file first.
 pub const WALLS_PATH: &str = "file:///project/art/walls.src";
 
 impl LibraryExample {

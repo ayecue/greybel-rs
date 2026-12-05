@@ -5,15 +5,15 @@ use duplex_test_support::local::run_local;
 use greybel_deploy::{DeployFile, DeployPlan, DeploySession};
 use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::{Game, RUN_TIME};
-use greyhack_message_hook_client::protocol::greyhack::DisposedContextRpc;
+use greyhack_message_hook_client::protocol::greyhack::ContextDisposalRpc;
 use greyhack_message_hook_client::{
     Client, DeployEnd, DeployEvent, Deployment, GreybelNotification, Subscription,
 };
 use greyhack_test_support_client::protocol::test_support::{HookStateReply, HookWindowState};
 use greyhack_test_support_client::{TestClient, TestClientOptions};
 
+/// Thirty files exceed one deploy input; each stays below Grey Hack's 160,000-character file limit.
 pub const FILE_COUNT: usize = 30;
-/// Grey Hack saves files of up to 160,000 characters; a batch carries about 13 of these.
 pub const FILE_LENGTH: usize = 150_000;
 pub const TITLE: &str = "doom";
 pub const PROGRAM_NAME: &str = "ticker";
@@ -21,17 +21,15 @@ pub const TICKER: &str = r#"for index in range(1, 3000)
 	print("tick " + index)
 	wait(0.1)
 end for"#;
-/// A deploy that didn't fail closes its installer window after 8 seconds.
-/// A built-in theme whose title bar and window colors differ from those of a new computer's theme.
+/// Workbench title bars and windows differ from the default computer theme.
 pub const THEME: &str = "Workbench";
-/// Within the title bar, left of its buttons and above them.
+pub const BASE_THEME: &str = "DefaultTheme";
 pub const TITLE_PIXEL: (u32, i32) = (60, 2);
-/// Within the bottom padding of the window's viewport.
 pub const VIEWPORT_PIXEL: (u32, i32) = (60, -8);
 
+/// A successful deploy closes its installer after 8 seconds.
 pub const CLOSE_TIME: Duration = Duration::from_secs(10);
 
-/// Waits for windows and deploys longer than the client's default.
 pub const REQUEST_TIME: Duration = Duration::from_secs(90);
 
 pub async fn connect_test_client(test_port: u16) -> TestClient {
@@ -43,12 +41,11 @@ pub async fn connect_test_client(test_port: u16) -> TestClient {
     .expect("the test-support plugin listens")
 }
 
-/// The hook's state once `condition` is true; the windows change on the game's main thread after the events that
-/// change them.
 pub async fn wait_for_hook(
     client: &TestClient,
     condition: impl Fn(&HookStateReply) -> bool,
 ) -> HookStateReply {
+    // Window state changes on the game main thread after client events.
     let deadline = tokio::time::Instant::now() + RUN_TIME;
 
     loop {
@@ -83,7 +80,6 @@ pub fn create_plan(folder: &str) -> DeployPlan {
     }
 }
 
-/// Responds to the prompts before the script's `last`th prompt and returns that one without a response.
 pub async fn run_until_prompt(
     deployment: &mut Deployment,
     session: &mut DeploySession,
@@ -132,10 +128,10 @@ pub async fn run_to_end(
     }
 }
 
-pub async fn wait_for_disposal(events: &mut Subscription) -> DisposedContextRpc<'static> {
+pub async fn wait_for_disposal(events: &mut Subscription) -> ContextDisposalRpc<'static> {
     let wait = async {
         loop {
-            if let GreybelNotification::DisposedContextRpc(disposal) =
+            if let GreybelNotification::ContextDisposalRpc(disposal) =
                 events.receive().await.expect("the context runs")
             {
                 return disposal;
@@ -148,7 +144,6 @@ pub async fn wait_for_disposal(events: &mut Subscription) -> DisposedContextRpc<
         .expect("the context is disposed in time")
 }
 
-/// With the message hook's client, which stays connected, and the test-support port.
 pub fn run_game_desktop_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
     test: impl FnOnce(Client, u16) -> F,

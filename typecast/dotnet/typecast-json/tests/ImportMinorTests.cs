@@ -17,7 +17,7 @@ public class ImportMinorTests
         );
         var writer = new JsonWriter { Minor = 0 };
 
-        gauge.WriteJson(writer);
+        GaugeCodec.Write(writer, gauge);
 
         var text = writer.GetText();
 
@@ -26,6 +26,6 @@ public class ImportMinorTests
             text
         );
         Assert.Equal(0, writer.Minor);
-        Assert.Equal(7u, Gauge.ReadJson(JsonReader.Parse(text)).Ruler.Marks);
+        Assert.Equal(7u, GaugeCodec.Read(JsonReader.Parse(text)).Ruler.Marks);
     }
 }

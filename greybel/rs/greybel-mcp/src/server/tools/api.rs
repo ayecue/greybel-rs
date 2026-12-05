@@ -149,7 +149,6 @@ impl<'a> ApiNameIndex<'a> {
             })
     }
 
-    /// A class of a library module through the module's binding, such as `scene.Sprite`.
     fn find_module_class(&self, owner: &str) -> Option<&Section> {
         let (binding, class) = owner.rsplit_once('.')?;
         let module = self

@@ -4,7 +4,6 @@ use crate::support::deploy_fixture::{CODEC, CODEC_URI, DeployFixture};
 use crate::support::editor::Exit;
 use crate::support::{Harness, MAIN};
 
-/// Everything the program printed, one print per line.
 fn run(program: &str) -> String {
     let mut harness = Harness::new(&[(MAIN, program), (CODEC_URI, CODEC)]);
     let launch = harness.launch(false, false);
@@ -43,19 +42,19 @@ fn should_decode_the_fixture_commands_in_greyscript() {
         );
     }
 
-    let expected: Vec<String> = cases
+    let reference: Vec<String> = cases
         .iter()
         .map(|case| DeployFixture::dump(&case["commands"]))
         .collect();
 
-    assert_eq!(run(&program), expected.join("\n"));
+    assert_eq!(run(&program), reference.join("\n"));
 }
 
 #[test]
 fn should_encode_the_fixture_responses_and_progress_in_greyscript() {
     let fixture = DeployFixture::read();
     let mut program = format!("#import codec from \"codec.src\"\n{LINE}");
-    let mut expected = Vec::new();
+    let mut reference = Vec::new();
 
     for case in fixture.cases("responses") {
         let calls: Vec<String> = case["greyscript"]
@@ -67,7 +66,7 @@ fn should_encode_the_fixture_responses_and_progress_in_greyscript() {
 
         let _ = writeln!(program, "print(create_line([{}]))", calls.join(", "));
 
-        expected.push(case["line"].as_str().expect("a line").to_owned());
+        reference.push(case["line"].as_str().expect("a line").to_owned());
     }
 
     for case in fixture.cases("progress") {
@@ -77,8 +76,8 @@ fn should_encode_the_fixture_responses_and_progress_in_greyscript() {
             case["greyscript"].as_str().expect("a call")
         );
 
-        expected.push(case["line"].as_str().expect("a line").to_owned());
+        reference.push(case["line"].as_str().expect("a line").to_owned());
     }
 
-    assert_eq!(run(&program), expected.join("\n"));
+    assert_eq!(run(&program), reference.join("\n"));
 }

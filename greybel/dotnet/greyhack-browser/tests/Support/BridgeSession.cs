@@ -68,7 +68,6 @@ internal sealed unsafe class BridgeSession : IDisposable
         return view;
     }
 
-    /// <summary>Presses and releases the left mouse button at <paramref name="x"/>, <paramref name="y"/>.</summary>
     public static void Click(uint view, int x, int y)
     {
         NativeMethods.greyhack_browser_view_mouse_event(
@@ -182,7 +181,7 @@ internal sealed unsafe class BridgeSession : IDisposable
                     Read(browserEvent.argument),
                     Read(browserEvent.message),
                     Read(browserEvent.text),
-                    browserEvent.trusted_input
+                    browserEvent.is_trusted
                 )
             );
         }
@@ -191,7 +190,6 @@ internal sealed unsafe class BridgeSession : IDisposable
     private static string Read(BrowserText text) =>
         text.length == 0 ? "" : Encoding.UTF8.GetString(text.data, (int)text.length);
 
-    /// <summary>Cargo's debug output folder with the bridge and the renderer.</summary>
     private static string TargetFolder
     {
         get

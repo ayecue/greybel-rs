@@ -10,18 +10,18 @@ internal static class CommandJson
 {
     public static Command Read(JToken json)
     {
-        return JsonReader.Parse(json.ToString(Formatting.None)).ReadDocument(Command.ReadJson);
+        return JsonReader.Parse(json.ToString(Formatting.None)).ReadDocument(CommandCodec.Read);
     }
 
     public static Response ReadResponse(JToken json)
     {
-        return JsonReader.Parse(json.ToString(Formatting.None)).ReadDocument(Response.ReadJson);
+        return JsonReader.Parse(json.ToString(Formatting.None)).ReadDocument(ResponseCodec.Read);
     }
 
     public static JToken Write(Command command)
     {
         var writer = new JsonWriter();
-        command.WriteJson(writer);
+        CommandCodec.Write(writer, command);
         return JToken.Parse(writer.GetText());
     }
 
@@ -32,11 +32,11 @@ internal static class CommandJson
     public static bool AreEqual(JToken? first, JToken? second)
     {
         if (
-            first is JValue { Type: JTokenType.Integer or JTokenType.Float } firstNumber
-            && second is JValue { Type: JTokenType.Integer or JTokenType.Float } secondNumber
+            first is JValue { Type: JTokenType.Integer or JTokenType.Float } firstValue
+            && second is JValue { Type: JTokenType.Integer or JTokenType.Float } secondValue
         )
         {
-            return Convert.ToDouble(firstNumber.Value) == Convert.ToDouble(secondNumber.Value);
+            return Convert.ToDouble(firstValue.Value) == Convert.ToDouble(secondValue.Value);
         }
         if (first is JContainer firstContainer && second is JContainer secondContainer)
         {
@@ -61,7 +61,7 @@ internal static class CommandJson
     public static JToken WriteResponse(Response response)
     {
         var writer = new JsonWriter();
-        response.WriteJson(writer);
+        ResponseCodec.Write(writer, response);
         return JToken.Parse(writer.GetText());
     }
 }

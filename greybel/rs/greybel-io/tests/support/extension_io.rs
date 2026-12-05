@@ -6,7 +6,6 @@ use greybel_terminal_extension::{Command, CommandLine, Response, TerminalSize};
 
 use super::stdout_buffer::ManualClock;
 
-/// The simulator's terminal extension as a program reaches it: through `user_input` prompts and `poll_input`.
 pub struct ExtensionIo;
 
 impl ExtensionIo {
@@ -21,7 +20,6 @@ impl ExtensionIo {
         )
     }
 
-    /// The response the terminal gives a `user_input` prompt that sends `commands` as its request.
     pub fn send_request(io: &Io, commands: &[Command]) -> Option<String> {
         io.stdin.respond_to_prompt(&CommandLine::write_prompt(
             &CommandLine::write_commands(commands),
@@ -35,7 +33,6 @@ impl ExtensionIo {
             .expect("a valid response")
     }
 
-    /// What `poll_input` reads while the terminal writes snapshots, or `None` before `Hello`.
     pub fn read_input(io: &Io) -> Option<String> {
         io.stdin.read_snapshot().map(Self::resolve)
     }

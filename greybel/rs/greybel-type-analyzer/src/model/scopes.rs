@@ -1,4 +1,4 @@
-use super::{Key, MapOrigin, NameId, ScopeId, SemanticModel, SlotId};
+use super::{FunctionId, Key, MapOrigin, NameId, ScopeId, SemanticModel, Site, SlotId};
 use crate::types::{TypeId, TypeTable};
 
 impl SemanticModel {
@@ -110,6 +110,50 @@ impl SemanticModel {
             (scope != ScopeId::Global && outer != Some(ScopeId::Global)).then_some(ScopeId::Global);
 
         [Some(scope), outer, global].into_iter().flatten()
+    }
+
+    pub(crate) fn add_module_scope(&mut self, site: Site) -> ScopeId {
+        let function = self.add_function(site, ScopeId::Global, None);
+
+        self.module_scopes.insert(function);
+
+        ScopeId::Function(function)
+    }
+
+    /// The function directly below the top level of the imported module the scope is in, with that top level.
+    pub(crate) fn module_function(&self, scope: ScopeId) -> Option<(FunctionId, ScopeId)> {
+        let mut scope = scope;
+
+        while let ScopeId::Function(function) = scope {
+            let outer = self.outer_scope(scope);
+
+            if let ScopeId::Function(outer_function) = outer
+                && self.module_scopes.contains(&outer_function)
+            {
+                return Some((function, outer));
+            }
+
+            scope = outer;
+        }
+
+        None
+    }
+
+    /// The function scopes two or more levels above the scope, below its module's top level.
+    pub(crate) fn unreachable_scopes(
+        &self,
+        scope: ScopeId,
+    ) -> impl Iterator<Item = FunctionId> + '_ {
+        let mut current = self.outer_scope(self.outer_scope(scope));
+
+        std::iter::from_fn(move || match current {
+            ScopeId::Function(function) if !self.module_scopes.contains(&function) => {
+                current = self.outer_scope(current);
+
+                Some(function)
+            }
+            _ => None,
+        })
     }
 
     #[must_use]

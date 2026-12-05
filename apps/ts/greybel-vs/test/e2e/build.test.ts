@@ -4,10 +4,10 @@ import { JsonReader } from 'typecast-json';
 import * as vscode from 'vscode';
 
 import type { FeatureContainer } from '../../src/feature-container';
-import { editorWith, ENTRY, OUTPUT, waitForFiles } from './support/build';
+import { editorWith, ENTRY, OUTPUT, PACK_IMAGE, waitForFiles } from './support/build';
 import { removeManifest, writeManifest } from './support/project';
 import { extensionUnderTest } from './support/webview';
-import { TIMEOUT, fixture, openFixture } from './support/workspace';
+import { TIMEOUT, fixture, openFixture, waitFor } from './support/workspace';
 
 describe('building and transforming in the builder', function () {
   this.timeout(TIMEOUT);
@@ -109,6 +109,56 @@ describe('building and transforming in the builder', function () {
     } finally {
       await config.update('transpiler.watch', undefined, vscode.ConfigurationTarget.Workspace);
       await removeManifest();
+    }
+  });
+
+  it('should build a watched pack project once for a change', async () => {
+    const config = vscode.workspace.getConfiguration('greybel');
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const lib = fixture('project/lib.src');
+    const text = await vscode.workspace.fs.readFile(lib);
+    const listBuilds = () => features.jobs.records.filter((record) => record.kind === 'build');
+
+    await vscode.workspace.fs.writeFile(fixture('pack/art/a.png'), PACK_IMAGE);
+    await vscode.workspace.fs.writeFile(fixture('pack/palette.txt'), new TextEncoder().encode('0000ff ff0000'));
+    await writeManifest({
+      entries: [ENTRY],
+      build: {
+        pack: [
+          {
+            files: ['pack/art/*.png'],
+            palette: 'pack/palette.txt',
+            output: 'art.pak',
+            module: 'pack/art.src',
+            firstImage: 40,
+            level: 9
+          }
+        ]
+      }
+    });
+    await openFixture(ENTRY);
+
+    try {
+      await vscode.commands.executeCommand('greybel.buildFileFromContext', fixture(ENTRY));
+      await waitForFiles(fixture('pack'), 3);
+
+      const firstId = listBuilds()[0]!.id;
+
+      await config.update('transpiler.watch', true, vscode.ConfigurationTarget.Workspace);
+      await vscode.workspace.fs.writeFile(lib, text);
+      await waitFor('a watched build', () => listBuilds().some((record) => record.id > firstId && record.outcome));
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+
+      assert.deepStrictEqual(
+        listBuilds()
+          .filter((record) => record.id > firstId)
+          .map((record) => record.outcome),
+        ['success']
+      );
+    } finally {
+      await config.update('transpiler.watch', undefined, vscode.ConfigurationTarget.Workspace);
+      await removeManifest();
+      await vscode.workspace.fs.delete(fixture('pack'), { recursive: true }).then(undefined, () => undefined);
     }
   });
 });

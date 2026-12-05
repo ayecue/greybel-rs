@@ -11,10 +11,8 @@ namespace GreyHackMessageHook
     /// <summary>The game's current theme, sprites and fonts, by the names the game's own desktop uses.</summary>
     public static class HookStyle
     {
-        /// <summary>The square sprite of the game's menus and their entries.</summary>
         public const string PanelSprite = "CornerPanelRadius_0px_Fill";
 
-        /// <summary>The round sprite of the tray's notification markers.</summary>
         public const string MarkerSprite = "CircleBigSize_Fill";
         public const string Font = "Rubik-Regular SDF";
         public const string MediumFont = "Rubik-Medium SDF";
@@ -22,7 +20,6 @@ namespace GreyHackMessageHook
         /// <summary>The size of the labels of the game's file copy window.</summary>
         public const float LabelSize = 15f;
 
-        /// <summary>Between the parts of a title or a line, such as a program's name and its state.</summary>
         public const string Separator = " · ";
 
         private static readonly Dictionary<string, Sprite> Sprites =
@@ -171,7 +168,6 @@ namespace GreyHackMessageHook
             return image;
         }
 
-        /// <summary>Stacks the children from the top at their preferred heights over the full width.</summary>
         public static void SetColumn(VerticalLayoutGroup layout, float spacing)
         {
             layout.spacing = spacing;
@@ -181,7 +177,6 @@ namespace GreyHackMessageHook
             layout.childForceExpandHeight = false;
         }
 
-        /// <summary>A row that places its buttons at its right end.</summary>
         public static RectTransform CreateButtonRow(Transform parent)
         {
             RectTransform row = CreateRect(parent, "Buttons", typeof(HorizontalLayoutGroup));

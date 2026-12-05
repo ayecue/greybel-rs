@@ -31,7 +31,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return (long)Math.Min(Math.Max(count, 1.0), SegmentLimit);
         }
 
-        /// <summary>The triangles of a plane: each triangle of its fan from the first point split into k² triangles, k being the most segments of its three edges.</summary>
         public static long CountPlaneTriangles(IReadOnlyList<Point> points, double fade)
         {
             long count = 0;
@@ -48,7 +47,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return count;
         }
 
-        /// <summary>A wall's triangles, two per segment.</summary>
         public static List<LevelVertex> SplitWall(WallContent wall, double fade)
         {
             long count = CountSegments(wall.Start, wall.End, fade);
@@ -95,7 +93,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>A plane's triangles: its fan, each triangle split into k² triangles.</summary>
         public static List<LevelVertex> SplitPlane(PlaneContent plane, double fade)
         {
             float height = (float)plane.Z;
@@ -214,13 +211,11 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary><paramref name="first"/> plus <paramref name="second"/>, at most <see cref="long.MaxValue"/>.</summary>
         private static long Add(long first, long second)
         {
             return first > long.MaxValue - second ? long.MaxValue : first + second;
         }
 
-        /// <summary><paramref name="first"/> times <paramref name="second"/>, at most <see cref="long.MaxValue"/>.</summary>
         private static long Multiply(long first, long second)
         {
             return first != 0 && second > long.MaxValue / first ? long.MaxValue : first * second;

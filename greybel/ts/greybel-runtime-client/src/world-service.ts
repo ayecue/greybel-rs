@@ -187,16 +187,15 @@ export class WorldServiceDescription {
   static #readAdministrationOutput(info: TaskInfo): string {
     if (info.end instanceof TaskEnd.Exit && info.end.code === 0) return info.output ?? '';
 
-    const message =
-      info.end instanceof TaskEnd.Exit
-        ? `exit code ${info.end.code ?? -1}: ${info.log.join('\n')}`
-        : info.end instanceof TaskEnd.Termination
-          ? info.end.reason
-          : info.end instanceof TaskEnd.Failure
-            ? info.end.message
-            : 'the task has no exit report';
+    throw new WorldAdministrationFailure(WorldServiceDescription.#describeEnd(info));
+  }
 
-    throw new WorldAdministrationFailure(message);
+  static #describeEnd(info: TaskInfo): string {
+    if (info.end instanceof TaskEnd.Exit) return `exit code ${info.end.code ?? -1}: ${info.log.join('\n')}`;
+    if (info.end instanceof TaskEnd.Termination) return info.end.reason;
+    if (info.end instanceof TaskEnd.Failure) return info.end.message;
+
+    return 'the task has no exit report';
   }
 
   #createScopedServiceUse(seed: string, scope: ServiceScope): ServiceUse {

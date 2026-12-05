@@ -292,7 +292,7 @@ async fn should_match_intrinsics_for_repository_corruption() {
             snapshot
                 .admin
                 .as_ref()
-                .is_none_or(|admin| admin.dead_or_fired),
+                .is_none_or(|admin| admin.is_dead_or_fired),
             "{fixture}"
         );
 

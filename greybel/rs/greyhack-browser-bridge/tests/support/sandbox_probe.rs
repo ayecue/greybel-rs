@@ -67,10 +67,10 @@ impl SandboxProbe {
             .is_ok()
     }
 
-    fn report(name: &str, allowed: bool) {
+    fn report(name: &str, success: bool) {
         println!(
             "probe {name}: {}",
-            if allowed { "allowed" } else { "denied" }
+            if success { "allowed" } else { "denied" }
         );
     }
 }

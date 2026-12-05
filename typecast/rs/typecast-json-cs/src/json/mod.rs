@@ -67,23 +67,19 @@ impl CsCodec for JsonCodec<'_> {
         let declaration = self.find_declaration(declaration);
         let name = declaration.name.to_pascal_name();
         let properties = self.declarations.create_struct_properties(declaration);
-        let (write, read) = if self.schema.find_parent(declaration).is_some() {
-            ("public override void WriteJson", "public static new")
-        } else if self.schema.has_extensions(declaration) {
-            ("public virtual void WriteJson", "public static")
-        } else {
-            ("public void WriteJson", "public static")
-        };
 
         code.write_line("");
         self.write_codec_fields(code, &properties);
         code.write_line("");
-        code.write_block(format!("{write}({JSON_WRITER_PARAMETER})"), |code| {
-            self.write_object(code, &properties);
-        });
+        code.write_block(
+            format!("public static void Write({JSON_WRITER_PARAMETER}, {name} value)"),
+            |code| {
+                self.write_object(code, &properties);
+            },
+        );
         code.write_line("");
         code.write_block(
-            format!("{read} {name} ReadJson({JSON_READER_PARAMETER})"),
+            format!("public static {name} Read({JSON_READER_PARAMETER})"),
             |code| {
                 let arguments = self.read_fields(code, &properties, declaration.message_name());
 
@@ -99,12 +95,27 @@ impl CsCodec for JsonCodec<'_> {
         let name = declaration.name.to_pascal_name();
 
         code.write_line("");
-        code.write_line(format!(
-            "public abstract void WriteJson({JSON_WRITER_PARAMETER});"
-        ));
+        code.write_block(
+            format!("public static void Write({JSON_WRITER_PARAMETER}, {name} value)"),
+            |code| {
+                code.write_block("switch (value)", |code| {
+                    for variant in variants {
+                        code.write_line(format!(
+                            "case {name}.{} variant: {}.Write({WRITER}, variant); return;",
+                            variant.name.to_pascal_name(),
+                            variant.name.to_codec_class_name()
+                        ));
+                    }
+
+                    code.write_line(
+                        "default: throw new global::System.ArgumentNullException(nameof(value));",
+                    );
+                });
+            },
+        );
         code.write_line("");
         code.write_block(
-            format!("public static {name} ReadJson({JSON_READER_PARAMETER})"),
+            format!("public static {name} Read({JSON_READER_PARAMETER})"),
             |code| {
                 code.write_line(format!("var scope = {READER}.BeginObject();"));
                 code.write_line(format!("{name}? value = null;"));
@@ -118,9 +129,9 @@ impl CsCodec for JsonCodec<'_> {
                         code.write_block("switch (key)", |code| {
                             for variant in variants {
                                 code.write_line(format!(
-                                    "case {}: value = {}.ReadJson({READER}); break;",
+                                    "case {}: value = {}.Read({READER}); break;",
                                     declaration.to_item_text(&variant.name).to_string_literal(),
-                                    variant.name.to_pascal_name()
+                                    variant.name.to_codec_class_name()
                                 ));
                             }
 
@@ -140,7 +151,8 @@ impl CsCodec for JsonCodec<'_> {
 
     fn write_variant_members(&self, code: &mut CsCode, union: &TypeDeclaration, variant: &Variant) {
         let variant = self.find_variant(union, variant);
-        let name = variant.name.to_pascal_name();
+        let variant_name = variant.name.to_pascal_name();
+        let name = format!("{}.{variant_name}", union.name.to_pascal_name());
         let key = union.to_item_text(&variant.name).to_string_literal();
 
         code.write_line("");
@@ -158,13 +170,16 @@ impl CsCodec for JsonCodec<'_> {
                 code.write_line("");
             }
             Payload::Fields(fields) => {
-                self.write_codec_fields(code, &self.declarations.create_properties(&name, fields));
+                self.write_codec_fields(
+                    code,
+                    &self.declarations.create_properties(&variant_name, fields),
+                );
                 code.write_line("");
             }
         }
 
         code.write_block(
-            format!("public override void WriteJson({JSON_WRITER_PARAMETER})"),
+            format!("public static void Write({JSON_WRITER_PARAMETER}, {name} value)"),
             |code| {
                 self.write_variant_guard(code, variant);
                 code.write_line(format!("{WRITER}.BeginObject();"));
@@ -176,10 +191,10 @@ impl CsCodec for JsonCodec<'_> {
                         code.write_line(format!("{WRITER}.EndObject();"));
                     }
                     Payload::Value(_) => {
-                        code.write_line(format!("JsonValueCodec.Write({WRITER}, this.Value);"));
+                        code.write_line(format!("JsonValueCodec.Write({WRITER}, value.Value);"));
                     }
                     Payload::Fields(fields) => {
-                        let properties = self.declarations.create_properties(&name, fields);
+                        let properties = self.declarations.create_properties(&variant_name, fields);
 
                         self.write_object(code, &properties);
                     }
@@ -190,7 +205,7 @@ impl CsCodec for JsonCodec<'_> {
         );
         code.write_line("");
         code.write_block(
-            format!("public static new {name} ReadJson({JSON_READER_PARAMETER})"),
+            format!("public static {name} Read({JSON_READER_PARAMETER})"),
             |code| match &variant.payload {
                 Payload::Unit => {
                     self.read_fields(code, &[], &format!("{}.{}", union.name, variant.name));
@@ -200,7 +215,7 @@ impl CsCodec for JsonCodec<'_> {
                     code.write_line(format!("return new {name}(JsonValueCodec.Read({READER}));"));
                 }
                 Payload::Fields(fields) => {
-                    let properties = self.declarations.create_properties(&name, fields);
+                    let properties = self.declarations.create_properties(&variant_name, fields);
                     let arguments = self.read_fields(
                         code,
                         &properties,

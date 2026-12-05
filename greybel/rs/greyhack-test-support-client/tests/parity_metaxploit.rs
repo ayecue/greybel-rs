@@ -92,7 +92,7 @@ async fn should_match_intrinsics_for_metaxploit_net_use() {
             LanNodeKind::Computer(computer) => computer
                 .ports
                 .iter()
-                .filter(|port| !port.closed)
+                .filter(|port| !port.is_closed)
                 .find(|port| {
                     let path = format!("/lib/lib{}.so", port.service);
 

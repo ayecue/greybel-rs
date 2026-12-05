@@ -23,7 +23,6 @@ impl<P: Peer> Delivery<P> {
         Self(Box::new(move |channel| channel.send(&message).is_ok()))
     }
 
-    /// False if the channel is closed.
     pub fn send(self, channel: &Channel<P, StreamDriver>) -> bool {
         (self.0)(channel)
     }

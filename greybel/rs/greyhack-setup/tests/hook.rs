@@ -144,7 +144,7 @@ fn should_add_the_general_section_to_a_config_without_it() {
 }
 
 #[test]
-fn feature_config() {
+fn should_normalize_feature_config() {
     let folder = TemporaryFolder::new();
     let game = folder.create_game();
     let config = HookConfig::new(&game);
@@ -167,7 +167,7 @@ fn feature_config() {
 }
 
 #[test]
-fn feature_replacement() {
+fn should_replace_features_in_config() {
     let config = "[General]\n\nPort = 7777\nFeatures = terminal-extension\n";
 
     assert_eq!(

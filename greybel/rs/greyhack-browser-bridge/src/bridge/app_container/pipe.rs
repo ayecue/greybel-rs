@@ -17,12 +17,10 @@ use super::win32::{struct_size, wide};
 pub struct Pipe;
 
 impl Pipe {
-    /// A pipe the renderer reads as its standard input.
     pub fn create_to_child() -> io::Result<(NamedPipeServer, OwnedHandle)> {
         Self::create(true)
     }
 
-    /// A pipe the renderer writes as its standard output or error.
     pub fn create_from_child() -> io::Result<(NamedPipeServer, OwnedHandle)> {
         Self::create(false)
     }

@@ -312,8 +312,7 @@ fn should_print_numbers_as_in_csharp() {
     }
 }
 
-/// The texts Grey Hack printed for numbers a scene program puts into command lines, which the terminal extension
-/// reads back as decimals (greybel-runtime's game test `number_text` compares them with the game).
+/// Values verified by greybel-runtime's `number_text` game test.
 #[test]
 fn should_print_the_numbers_of_command_lines_as_grey_hack_does() {
     let cases = [

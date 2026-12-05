@@ -5,7 +5,7 @@ use duplex_driver_web::PostMessageDriver;
 use greybel_io::{BatchSummary, Output, Screen};
 use greybel_terminal_extension::{TransactionResult, TransactionStatus};
 
-use crate::protocol::{OutputBatch, OutputLimit, Program, RegroupedText, TransactionEnd};
+use crate::protocol::{OutputBatch, OutputLimit, Program, TextRevision, TransactionEnd};
 
 pub struct PageScreen<D: Driver = PostMessageDriver> {
     channel: Channel<Program, D>,
@@ -44,23 +44,23 @@ impl<D: Driver> Screen for PageScreen<D> {
         });
     }
 
-    fn report_regrouped_text(&self, original: &str) {
-        let _ = self.channel.send(&RegroupedText {
+    fn report_text_revision(&self, original: &str) {
+        let _ = self.channel.send(&TextRevision {
             original: Cow::Borrowed(original),
         });
     }
 
     fn report_transaction(&self, result: &TransactionResult) {
         let status = match result.status {
-            TransactionStatus::Applied => "Applied",
+            TransactionStatus::Success => "Success",
             TransactionStatus::Incomplete => "Incomplete",
             TransactionStatus::OverLimit => "OverLimit",
-            TransactionStatus::Abandoned => "Abandoned",
+            TransactionStatus::Abandonment => "Abandonment",
         };
         let _ = self.channel.send(&TransactionEnd {
             transaction: result.transaction,
             status: Cow::Borrowed(status),
-            received: result.received,
+            arrival_count: result.arrival_count,
             failures: Cow::Owned(result.failures.iter().map(|failure| failure.kind).collect()),
         });
     }

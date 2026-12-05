@@ -49,7 +49,7 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
 }
 
 #[test]
-fn feature_status() {
+fn should_report_feature_status() {
     let folder = TemporaryFolder::new();
     let cache = TemporaryFolder::new();
     let downloader = Downloader::new(cache.path().to_path_buf());

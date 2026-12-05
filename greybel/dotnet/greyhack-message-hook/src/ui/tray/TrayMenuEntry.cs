@@ -4,12 +4,11 @@ namespace GreyHackMessageHook
     public enum TrayMenuEntryKind
     {
         About,
-        Heading,
+        Header,
         Run,
         Deploy,
     }
 
-    /// <summary>An entry of the tray icon's menu.</summary>
     public sealed class TrayMenuEntry
     {
         public TrayMenuEntry(TrayMenuEntryKind kind, string label, string id)

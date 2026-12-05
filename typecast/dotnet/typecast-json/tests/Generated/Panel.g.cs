@@ -23,21 +23,24 @@ public sealed class Panel
     public L.Limits Limits { get; }
 
     public L.Level Level { get; }
+}
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<L.Limits> JsonLimitsCodec = new global::Typecast.Json.Values.JsonCodec<L.Limits>((output, item) => item.WriteJson(output), L.Limits.ReadJson);
+public static class PanelCodec
+{
+    private static readonly global::Typecast.Json.Values.IJsonCodec<L.Limits> JsonLimitsCodec = new global::Typecast.Json.Values.JsonCodec<L.Limits>(L.LimitsCodec.Write, L.LimitsCodec.Read);
     private static readonly global::Typecast.Json.Values.IJsonCodec<L.Level> JsonLevelCodec = L.LevelCodec.Json;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Panel value)
     {
         writer.BeginObject();
         writer.WriteKey("limits");
-        JsonLimitsCodec.Write(writer, this.Limits);
+        JsonLimitsCodec.Write(writer, value.Limits);
         writer.WriteKey("level");
-        JsonLevelCodec.Write(writer, this.Level);
+        JsonLevelCodec.Write(writer, value.Level);
         writer.EndObject();
     }
 
-    public static Panel ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Panel Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         L.Limits fieldLimits = default!;

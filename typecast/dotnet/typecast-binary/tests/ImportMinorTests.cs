@@ -18,10 +18,10 @@ public class ImportMinorTests
         );
         var writer = new BinaryWriter { Minor = 0 };
 
-        gauge.Write(writer);
+        GaugeCodec.Write(writer, gauge);
 
         var reader = new BinaryReader(writer.ToArray()) { Minor = 0 };
-        var read = Gauge.Read(reader);
+        var read = GaugeCodec.Read(reader);
 
         reader.VerifyEnd();
         Assert.Equal(

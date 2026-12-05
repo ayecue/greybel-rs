@@ -6,11 +6,9 @@ use crate::TermbaseLayout;
 pub struct FieldPlan<'s> {
     pub field: &'s Field,
     pub ty: TypeShape<'s>,
-    /// The field is tagged [`TermbaseLayout::UNIT_LIST_TAG`].
     pub is_unit_list: bool,
 }
 
-/// The fields of a struct or a variant in recorded order.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FieldsPlan<'s> {
     fields: Vec<FieldPlan<'s>>,

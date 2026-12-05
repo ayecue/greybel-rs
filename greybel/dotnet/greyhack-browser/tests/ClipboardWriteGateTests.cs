@@ -33,7 +33,7 @@ public class ClipboardWriteGateTests
         ulong operation = gate.CreateOperation(10);
 
         Assert.False(gate.Accept(0, 10));
-        Assert.False(gate.Accept(operation, 10 + ClipboardWriteGate.OperationDuration + 0.1));
+        Assert.False(gate.Accept(operation, 10 + ClipboardWriteGate.OperationTimeoutSeconds + 0.1));
         Assert.False(gate.Accept(operation, 10));
     }
 }

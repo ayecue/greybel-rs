@@ -35,16 +35,16 @@ public class SessionRecordTests
             "terminal-extension"
         );
 
-        SessionRecord? parsedRecord = SessionRecord.Parse(record.ToJson());
+        SessionRecord? recordFromJson = SessionRecord.Parse(record.ToJson());
 
-        Assert.Equal(record, parsedRecord);
+        Assert.Equal(record, recordFromJson);
     }
 
     [Fact]
     public void ShouldReadNoSessionRecordFromATornFile()
     {
-        SessionRecord? parsedRecord = SessionRecord.Parse("{\"pid\":7,\"po");
+        SessionRecord? recordFromJson = SessionRecord.Parse("{\"pid\":7,\"po");
 
-        Assert.Null(parsedRecord);
+        Assert.Null(recordFromJson);
     }
 }

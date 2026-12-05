@@ -92,7 +92,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="../assets/greybel.png" LogicalName="GreyHackMessageHook.greybel.png" />
+    <EmbeddedResource
+      Include="../assets/greybel.png"
+      LogicalName="GreyHackMessageHook.greybel.png"
+    />
   </ItemGroup>
 
   <ItemGroup>

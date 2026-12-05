@@ -8,17 +8,14 @@ use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection, SingleSourceProvider};
 
-/// Runs Greybel's deploy script against the simulated world, with the commands it receives in Grey Hack.
 pub(crate) struct WorldDeployment<'a> {
     pub(crate) world: &'a ServerConnection,
     pub(crate) user: &'a str,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
-/// The script's input: the session's response to each prompt.
 struct SessionInput(Rc<RefCell<DeploySession>>);
 
-/// The script's progress lines, which the simulator doesn't show.
 struct SilentOutput;
 
 impl Stdin for SessionInput {

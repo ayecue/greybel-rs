@@ -7,24 +7,28 @@ impl fmt::Display for DeployProgress<'_> {
         let path = self.path.as_deref().unwrap_or_default();
 
         match self.stage {
-            DeployStage::Checked => {
+            DeployStage::Check => {
                 return write!(
                     formatter,
                     "Checked the assets in Grey Hack: {} of {} unchanged",
                     self.count, self.total
                 );
             }
-            DeployStage::Deleted => return write!(formatter, "Deleted {path} in Grey Hack"),
-            DeployStage::Compiling => return write!(formatter, "Compiling {path} in Grey Hack"),
-            DeployStage::Compiled => return write!(formatter, "Compiled {path} in Grey Hack"),
-            DeployStage::Failed => {
+            DeployStage::Deletion => return write!(formatter, "Deleted {path} in Grey Hack"),
+            DeployStage::CompilationStart => {
+                return write!(formatter, "Compiling {path} in Grey Hack");
+            }
+            DeployStage::CompilationEnd => {
+                return write!(formatter, "Compiled {path} in Grey Hack");
+            }
+            DeployStage::Failure => {
                 return write!(
                     formatter,
                     "The deploy script's {path} failed in Grey Hack: {}",
                     self.message.as_deref().unwrap_or_default()
                 );
             }
-            DeployStage::Finished => {
+            DeployStage::Completion => {
                 formatter.write_str("Deployed into Grey Hack")?;
 
                 if let Some(report) = &self.report {
@@ -63,7 +67,7 @@ impl fmt::Display for DeployReport {
         write!(
             formatter,
             "{} written, {} unchanged, {} deleted, {} compiled",
-            self.written, self.unchanged, self.deleted, self.compiled
+            self.write_count, self.match_count, self.delete_count, self.compile_count
         )
     }
 }

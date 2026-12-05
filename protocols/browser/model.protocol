@@ -83,13 +83,13 @@ protocol Browser = "greyhack-browser" {
         /// The renderer loaded Ultralight, created its renderer and entered its sandbox. Before it, the renderer
         /// handles no message.
         message Ready {}
-        /// A view's bootstrap called `send`. `trusted_input` is set when the call happened while the renderer
+        /// A view's bootstrap called `send`. `is_trusted` is set when the call happened while the renderer
         /// dispatched mouse or keyboard input from the bridge.
         message Command {
             view: u32,
             name: string,
             argument: string,
-            trusted_input: bool,
+            is_trusted: bool,
         }
         message Console {
             view: u32,

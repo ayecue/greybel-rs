@@ -12,11 +12,11 @@ import {
 import {
   AssetSettings as LaunchedAssetSettings,
   Environment,
-  Feature as LaunchedFeature,
+  Feature as RuntimeFeature,
   Launch,
   MultilineStringStyle as LaunchedStyle,
-  PackEntry as LaunchedPackEntry,
-  PackSettings as LaunchedPackSettings,
+  PackEntry as RuntimePackEntry,
+  PackSettings as RuntimePackSettings,
   RunUser as LaunchedUser,
   TerminalArea
 } from 'greybel-runtime';
@@ -51,8 +51,8 @@ const LAUNCHED_USERS: Readonly<Record<RunUser, LaunchedUser>> = {
   [RunUser.User]: LaunchedUser.User,
   [RunUser.Root]: LaunchedUser.Root
 };
-const LAUNCHED_FEATURES: Readonly<Record<Feature, LaunchedFeature>> = {
-  [Feature.TerminalExtension]: LaunchedFeature.TerminalExtension
+const RUNTIME_FEATURES: Readonly<Record<Feature, RuntimeFeature>> = {
+  [Feature.TerminalExtension]: RuntimeFeature.TerminalExtension
 };
 
 export type FileRead = (uri: URI) => Promise<string | undefined>;
@@ -93,15 +93,14 @@ export interface LaunchOptions {
   /** `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits of `greybel-runtime`. */
   readonly profileFlags?: number;
   readonly params?: readonly string[];
-  /** The simulated terminal's text area in UI pixels. */
+  /** In UI pixels. */
   readonly terminalSize?: TerminalArea.Fields;
   /** Overrides `run.features`; an empty list runs with a vanilla Grey Hack terminal. */
-  readonly features?: readonly LaunchedFeature[];
+  readonly features?: readonly RuntimeFeature[];
 }
 
 export interface BuildOptions {
   readonly ingameDirectory?: string;
-  /** Deploys into the game through the message hook on this port. */
   readonly deployPort?: number;
   readonly mode?: BuildMode;
 }
@@ -275,8 +274,8 @@ export class Project {
       obfuscation: build.obfuscation,
       strictMode,
       variables: { ...this.buildVariables },
-      excludedNames: [...build.excludedNamespaces],
-      disabledSyntax: this.disabledSyntax,
+      nameExclusions: [...build.excludedNamespaces],
+      syntaxExclusions: this.disabledSyntax,
       multilineStrings: BUILT_STYLES[build.multilineStrings]
     });
   }
@@ -365,11 +364,11 @@ export class Project {
       disabledSyntax: this.disabledSyntax,
       multilineStrings: LAUNCHED_STYLES[build.multilineStrings],
       terminalSize: options.terminalSize === undefined ? undefined : new TerminalArea(options.terminalSize),
-      features: [...(options.features ?? run.features.map((feature) => LAUNCHED_FEATURES[feature]))],
+      features: [...(options.features ?? run.features.map((feature) => RUNTIME_FEATURES[feature]))],
       assets: this.#mapAssets((body) => new LaunchedAssetSettings(body)),
-      pack: this.#mapPack<LaunchedPackSettings, LaunchedPackEntry>(
-        (body) => new LaunchedPackSettings(body),
-        (entry) => new LaunchedPackEntry(entry)
+      pack: this.#mapPack<RuntimePackSettings, RuntimePackEntry>(
+        (body) => new RuntimePackSettings(body),
+        (entry) => new RuntimePackEntry(entry)
       )
     });
   }

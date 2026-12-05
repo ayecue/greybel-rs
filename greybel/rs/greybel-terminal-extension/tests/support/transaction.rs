@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::CommandFixture;
 
-/// A case of `tests/fixtures/transactions.json`, which the message hook's tests run too.
+/// `tests/fixtures/transactions.json` is shared with the message hook tests.
 pub struct TransactionFixture {
     pub name: String,
     steps: Vec<TransactionFixtureStep>,
@@ -20,7 +20,6 @@ enum TransactionFixtureStep {
     Wait(Duration),
 }
 
-/// What a terminal did with a case's commands.
 pub struct TransactionRun {
     pub results: Vec<TransactionResult>,
     pub execution_names: Vec<String>,
@@ -28,9 +27,8 @@ pub struct TransactionRun {
 
 impl TransactionFixture {
     pub fn read_all() -> Vec<Self> {
-        let cases: Vec<Value> =
-            serde_json::from_str(include_str!("../fixtures/transactions.json"))
-                .expect("valid fixtures");
+        let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/transactions.json"))
+            .expect("valid fixtures");
 
         cases
             .iter()

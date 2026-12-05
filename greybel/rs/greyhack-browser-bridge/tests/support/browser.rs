@@ -15,7 +15,6 @@ use greyhack_browser_bridge::exports::{
 
 use super::PluginFolder;
 
-/// An event with owned text.
 #[derive(Clone, Debug)]
 pub struct EventRecord {
     pub kind: BrowserEventKind,
@@ -25,7 +24,7 @@ pub struct EventRecord {
     pub argument: String,
     pub message: String,
     pub text: String,
-    pub trusted_input: bool,
+    pub is_trusted: bool,
     pub operation: u64,
 }
 
@@ -53,8 +52,7 @@ pub struct Browser {
     pub events: Vec<EventRecord>,
 }
 
-/// Lets page scripts report values with `report(name, value)`.
-const TEST_BOOTSTRAP: &str =
+const REPORT_BOOTSTRAP: &str =
     "(function (send) { window.report = function (name, value) { send(name, String(value)); }; })";
 
 // The methods take `self` so they only run after `start`.
@@ -80,9 +78,8 @@ impl Browser {
         self.folder.path()
     }
 
-    /// A view whose pages can call `report(name, value)`.
     pub fn create_view(&self, width: u32, height: u32) -> u32 {
-        self.create_view_with(width, height, TEST_BOOTSTRAP)
+        self.create_view_with(width, height, REPORT_BOOTSTRAP)
     }
 
     pub fn create_view_with(&self, width: u32, height: u32, bootstrap: &str) -> u32 {
@@ -234,8 +231,7 @@ impl Browser {
         }
     }
 
-    /// Reads events for `duration`.
-    pub fn idle(&mut self, duration: Duration) {
+    pub fn poll_for(&mut self, duration: Duration) {
         let deadline = Instant::now() + duration;
 
         while Instant::now() < deadline {
@@ -284,7 +280,7 @@ impl Browser {
                     event.view,
                     event.name.clone(),
                     event.argument.clone(),
-                    event.trusted_input,
+                    event.is_trusted,
                 )
             })
             .collect()
@@ -333,7 +329,7 @@ impl Browser {
                 argument: read(&event.argument),
                 message: read(&event.message),
                 text: read(&event.text),
-                trusted_input: event.trusted_input,
+                is_trusted: event.is_trusted,
                 operation: event.operation,
             });
         }

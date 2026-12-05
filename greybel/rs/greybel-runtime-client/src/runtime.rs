@@ -47,7 +47,6 @@ pub trait RuntimeReport: 'static {
     fn report_program_start(&self) {}
 }
 
-/// The runtime ends when this is dropped.
 pub struct RuntimeClient {
     runner: Channel<Editor, StreamDriver>,
     _page: Channel<Page, StreamDriver>,

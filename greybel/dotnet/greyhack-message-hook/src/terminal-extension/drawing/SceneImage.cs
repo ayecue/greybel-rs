@@ -45,7 +45,6 @@ namespace GreyHackMessageHook.TerminalExtension
         private Rgba[] spareColors;
         private Rgba[] lastColors;
 
-        /// <summary>Numbers the resolutions of every image, so a display uploads a texture only when it changed.</summary>
         private static long resolutionCount;
 
         /// <summary>The number of this image's last resolution after a change.</summary>
@@ -82,7 +81,7 @@ namespace GreyHackMessageHook.TerminalExtension
         }
 
         /// <summary>The pixels' colors, row by row, with <paramref name="palette"/>.</summary>
-        public Rgba[] Resolve(ShadedPalette palette)
+        public Rgba[] Resolve(PaletteShadeTable palette)
         {
             if (colors != null)
             {
@@ -157,7 +156,7 @@ namespace GreyHackMessageHook.TerminalExtension
             Area area,
             Area sourceArea,
             byte shade,
-            ShadedPalette palette
+            PaletteShadeTable palette
         )
         {
             if (area.Width == 0 || area.Height == 0)
@@ -199,7 +198,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public void DrawColumns(
             SceneImage source,
             IReadOnlyList<Column> columns,
-            ShadedPalette palette
+            PaletteShadeTable palette
         )
         {
             ushort[] sourcePixels = source.Indices;
@@ -251,7 +250,11 @@ namespace GreyHackMessageHook.TerminalExtension
             Change();
         }
 
-        public void DrawSpans(SceneImage source, IReadOnlyList<Span> spans, ShadedPalette palette)
+        public void DrawSpans(
+            SceneImage source,
+            IReadOnlyList<Span> spans,
+            PaletteShadeTable palette
+        )
         {
             ushort[] sourcePixels = source.Indices;
             byte[] sourceShades = source.Shades;
@@ -320,7 +323,7 @@ namespace GreyHackMessageHook.TerminalExtension
             Change();
         }
 
-        /// <summary>A copy for drawing an image into itself from its pixels before the drawing.</summary>
+        /// <summary>Snapshots source pixels for self-draws.</summary>
         public SceneImage Copy()
         {
             var copy = new SceneImage(Width, Height, (ushort[])Indices.Clone());
@@ -362,8 +365,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The color pixel <paramref name="pixel"/> shows with <paramref name="palette"/>.</summary>
-        private Rgba ResolvePixel(int pixel, ShadedPalette palette)
+        private Rgba ResolvePixel(int pixel, PaletteShadeTable palette)
         {
             if (overlayCount > 0 && overlay[pixel].A != 0)
             {
@@ -388,7 +390,7 @@ namespace GreyHackMessageHook.TerminalExtension
             SceneImage source,
             int sourcePixel,
             byte shade,
-            ShadedPalette palette
+            PaletteShadeTable palette
         )
         {
             int pixel = y * Width + x;
@@ -664,7 +666,6 @@ namespace GreyHackMessageHook.TerminalExtension
                 : (int)sum;
         }
 
-        /// <summary>Nearest-neighbour sampling.</summary>
         private static int ScaleOffset(long offset, long source, long target)
         {
             ulong value = (ulong)offset * (ulong)source / (ulong)Math.Max(target, 1);

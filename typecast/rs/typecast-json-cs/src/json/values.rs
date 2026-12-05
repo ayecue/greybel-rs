@@ -97,13 +97,14 @@ impl JsonCodec<'_> {
                 )
             }
             TypeShape::Struct(name) | TypeShape::Union(name) => {
-                let name = name.to_pascal_name();
+                let codec = name.to_codec_class_name();
 
                 format!(
-                    "new global::Typecast.Json.Values.JsonCodec<{name}>((output, item) => item.WriteJson(output), {name}.ReadJson)"
+                    "new global::Typecast.Json.Values.JsonCodec<{}>({codec}.Write, {codec}.Read)",
+                    name.to_pascal_name()
                 )
             }
-            TypeShape::Enumeration(name) => format!("{}.Json", name.to_enumeration_class_name()),
+            TypeShape::Enumeration(name) => format!("{}.Json", name.to_codec_class_name()),
         }
     }
 
@@ -116,7 +117,7 @@ impl JsonCodec<'_> {
                 "new global::Typecast.Json.Values.JsonStringKeyCodec({})",
                 self.requirements.create_string_arguments(requirements)
             ),
-            TypeShape::Enumeration(name) => format!("{}.Json", name.to_enumeration_class_name()),
+            TypeShape::Enumeration(name) => format!("{}.Json", name.to_codec_class_name()),
             _ => unreachable!("record keys are strings or enumerations"),
         }
     }

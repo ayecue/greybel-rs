@@ -207,7 +207,7 @@ async fn should_match_intrinsics_for_the_players_network() {
             computer
                 .ports
                 .iter()
-                .find(|port| port.service == "ssh" && !port.closed)
+                .find(|port| port.service == "ssh" && !port.is_closed)
                 .map(|port| (node.local_ip.clone(), port.number))
         })
         .collect::<Vec<_>>();
@@ -760,7 +760,7 @@ async fn should_match_intrinsics_for_net_session_queries_and_flooding() {
                     u16::from(admin.intelligence),
                     u16::from(admin.pc_experience),
                 ) >= 8
-                && !admin.dead_or_fired
+                && !admin.is_dead_or_fired
         });
     let mut threshold = u32::from(snapshot.net_speed) * 3;
 
@@ -1004,7 +1004,7 @@ async fn should_match_intrinsics_for_a_listed_company_flood() {
                     u16::from(admin.intelligence),
                     u16::from(admin.pc_experience),
                 ) >= 8
-                && !admin.dead_or_fired
+                && !admin.is_dead_or_fired
         });
     let mut threshold = u32::from(snapshot.net_speed) * 3;
 

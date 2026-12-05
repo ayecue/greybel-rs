@@ -279,7 +279,7 @@ fn send_bootstrap(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Test-support request kinds share one wire-dispatch table"
+    reason = "Test-support request kinds share one protocol-dispatch table"
 )]
 fn send_execution(
     channel: &Channel<TestProtocol, StreamDriver>,
@@ -450,11 +450,11 @@ fn send_network(
         RequestKind::FreezeClock => channel.send(&FreezeClockRpc { request }),
         RequestKind::DisableNetwork {
             public_ip,
-            disabled,
+            is_disabled,
         } => channel.send(&DisableNetworkRpc {
             request,
             public_ip: public_ip.into(),
-            disabled,
+            is_disabled,
         }),
         RequestKind::PromoteAdmin { public_ip } => channel.send(&PromoteAdminRpc {
             request,
@@ -537,7 +537,7 @@ fn send_network_admin(
 
 #[expect(
     clippy::too_many_lines,
-    reason = "Every test-support operation has its own typed wire request"
+    reason = "Every test-support operation has its own typed protocol request"
 )]
 fn send_economy(
     channel: &Channel<TestProtocol, StreamDriver>,

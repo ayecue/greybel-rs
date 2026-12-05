@@ -407,7 +407,7 @@ pub async fn join_network(client: &TestClient, public_ip: &str) {
         .await
         .expect("the player connects over Wi-Fi");
 
-    assert!(connection.connected, "{}", connection.error);
+    assert!(connection.is_connected, "{}", connection.error);
 }
 
 pub async fn read_kernel_content(client: &TestClient) -> String {

@@ -26,24 +26,27 @@ public sealed class Limits
     public uint TextPerLine { get; }
 
     public uint? TagsPerLine { get; }
+}
 
+public static class LimitsCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)((long)uint.MaxValue));
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTagsPerLineCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Limits value)
     {
         writer.BeginObject();
         writer.WriteKey("textPerLine");
-        JsonTextPerLineCodec.Write(writer, this.TextPerLine);
-        if (this.TagsPerLine != null)
+        JsonTextPerLineCodec.Write(writer, value.TextPerLine);
+        if (value.TagsPerLine != null)
         {
             writer.WriteKey("tagsPerLine");
-            JsonTagsPerLineCodec.Write(writer, this.TagsPerLine.Value);
+            JsonTagsPerLineCodec.Write(writer, value.TagsPerLine.Value);
         }
         writer.EndObject();
     }
 
-    public static Limits ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Limits Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         uint fieldTextPerLine = default!;

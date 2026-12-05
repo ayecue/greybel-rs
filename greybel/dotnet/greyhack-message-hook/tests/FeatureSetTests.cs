@@ -5,7 +5,7 @@ using NetworkMessages;
 
 namespace GreyHackMessageHook.Tests;
 
-public class FeatureListTests
+public class FeatureSetTests
 {
     [Theory]
     [InlineData(null, true)]
@@ -15,14 +15,14 @@ public class FeatureListTests
     [InlineData("other,Terminal-Extension", false)]
     public void ParseValues(string? value, bool target)
     {
-        Assert.Equal(target, FeatureList.Contains(value, FeatureList.TerminalExtension));
+        Assert.Equal(target, FeatureSet.Contains(value, FeatureSet.TerminalExtension));
     }
 
     [Fact]
     public void CaptureProgramState()
     {
         bool enabled = false;
-        var features = new TerminalFeatureMap(() => enabled);
+        var features = new TerminalFeatureTable(() => enabled);
 
         Assert.False(features.IsEnabled(10));
         enabled = true;
@@ -81,7 +81,7 @@ public class FeatureListTests
             var print = new PrintSentClientRpc(Array.Empty<byte>(), false, 918273);
 
             Assert.False(TerminalExtensionHost.ProcessPrint(print, null!));
-            Plugin.Features.Value = FeatureList.TerminalExtension;
+            Plugin.Features.Value = FeatureSet.TerminalExtension;
             Assert.False(TerminalExtensionHost.ProcessPrint(print, null!));
             Assert.False(TerminalExtensionHost.HasSession(print.WindowPid));
             Assert.Null(TerminalExtensionHost.FindSession(print.WindowPid));

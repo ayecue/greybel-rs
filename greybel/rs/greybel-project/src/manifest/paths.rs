@@ -1,6 +1,5 @@
 use crate::manifest::{BuildSettings, Manifest, ProfileError, VariableSettings};
 
-/// A project-relative path of `greybel.json` that isn't portable between machines.
 #[derive(Debug, thiserror::Error)]
 pub enum ManifestPathError {
     #[error("{field} \"{path}\": greybel.json paths are separated by \"/\", also on Windows")]
@@ -14,7 +13,6 @@ pub enum ManifestPathError {
 }
 
 impl Manifest {
-    /// Checks the project-relative paths of the settings and of every profile's settings.
     pub(crate) fn validate_paths(&self) -> Result<(), ManifestPathError> {
         self.validate_own_paths("")?;
 
@@ -28,7 +26,7 @@ impl Manifest {
 
     fn validate_own_paths(&self, prefix: &str) -> Result<(), ManifestPathError> {
         if prefix.is_empty() {
-            Self::validate_list("entries", &self.entries)?;
+            Self::validate_path_entries("entries", &self.entries)?;
             Self::validate_path("exclude", &self.source.exclude)?;
         }
 
@@ -39,7 +37,7 @@ impl Manifest {
             .validate_paths(&format!("{prefix}run.variables"))
     }
 
-    fn validate_list(field: &str, paths: &[String]) -> Result<(), ManifestPathError> {
+    fn validate_path_entries(field: &str, paths: &[String]) -> Result<(), ManifestPathError> {
         paths
             .iter()
             .enumerate()
@@ -75,8 +73,11 @@ impl BuildSettings {
             Manifest::validate_path(&format!("{prefix}build.outputName"), name)?;
         }
 
-        Manifest::validate_list(&format!("{prefix}build.assets.files"), &self.assets.files)?;
-        Manifest::validate_list(
+        Manifest::validate_path_entries(
+            &format!("{prefix}build.assets.files"),
+            &self.assets.files,
+        )?;
+        Manifest::validate_path_entries(
             &format!("{prefix}build.assets.exclude"),
             &self.assets.exclude,
         )?;
@@ -88,6 +89,6 @@ impl BuildSettings {
 
 impl VariableSettings {
     fn validate_paths(&self, field: &str) -> Result<(), ManifestPathError> {
-        Manifest::validate_list(&format!("{field}.files"), &self.files)
+        Manifest::validate_path_entries(&format!("{field}.files"), &self.files)
     }
 }

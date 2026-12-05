@@ -170,18 +170,18 @@ fn should_store_at_level_0_and_compress_at_level_9() {
 
     project.add_image("art/a.png", 64, 64, &pixels);
 
-    let stored = project.pack(PackProject::create_entry(0)).expect("level 0");
-    let compressed = project.pack(PackProject::create_entry(9)).expect("level 9");
+    let level_zero = project.pack(PackProject::create_entry(0)).expect("level 0");
+    let level_nine = project.pack(PackProject::create_entry(9)).expect("level 9");
 
     assert_eq!(
-        PackProject::read_commands(&stored),
-        PackProject::read_commands(&compressed)
+        PackProject::read_commands(&level_zero),
+        PackProject::read_commands(&level_nine)
     );
     assert!(
-        compressed.modules[0].character_count * 10 < stored.modules[0].character_count,
+        level_nine.modules[0].character_count * 10 < level_zero.modules[0].character_count,
         "{} against {}",
-        compressed.modules[0].character_count,
-        stored.modules[0].character_count
+        level_nine.modules[0].character_count,
+        level_zero.modules[0].character_count
     );
 }
 

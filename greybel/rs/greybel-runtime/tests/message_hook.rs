@@ -4,8 +4,8 @@ use greybel_runtime::Runtime;
 use greybel_runtime::protocol::{Environment, Exit, Launch, LaunchFailure};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::protocol::provider::{
-    CreateContextRpc, CreatedContextRpc, FinishedContextRpc, MessageHookNotification,
-    RefusedRequestRpc, StatusRpc,
+    ContextCompletionRpc, ContextCreationRpc, CreateContextRpc, MessageHookNotification,
+    RequestRefusalRpc, StatusRpc,
 };
 
 use crate::support::host::{create_setup, launch, run};
@@ -55,13 +55,13 @@ fn should_run_without_a_profile_when_the_hook_has_no_profile_capability() {
                 })]
             }
             MessageHookNotification::CreateContextRpc(create) => vec![
-                MockMessageHook::create_reply(CreatedContextRpc {
+                MockMessageHook::create_reply(ContextCreationRpc {
                     context_id: create.context_id.clone(),
                     terminal_pid: 42,
                 }),
-                MockMessageHook::create_reply(FinishedContextRpc {
+                MockMessageHook::create_reply(ContextCompletionRpc {
                     context_id: create.context_id.clone(),
-                    failed: false,
+                    is_failed: false,
                 }),
             ],
             _ => Vec::new(),
@@ -114,7 +114,7 @@ fn should_report_request_refusal_reason() {
                 })]
             }
             MessageHookNotification::CreateContextRpc(create) => {
-                vec![MockMessageHook::create_reply(RefusedRequestRpc {
+                vec![MockMessageHook::create_reply(RequestRefusalRpc {
                     request: i32::try_from(<CreateContextRpc as duplex_core::Message>::ID)
                         .expect("a message id"),
                     key: create.context_id.clone(),

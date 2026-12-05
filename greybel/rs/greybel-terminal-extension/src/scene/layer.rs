@@ -13,8 +13,7 @@ use crate::{
     SceneCamera, SceneFrame, SceneKind, SceneObject, SceneRectangle, TerminalSize,
 };
 
-/// A terminal's images and scene, changed by its commands; `Show` makes the scene's state its visible
-/// [`SceneFrame`]. The message hook's `SceneLayer` applies the same commands with the same limits and failures.
+/// The message hook's `SceneLayer` applies the same commands, limits and failures.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneLayer {
     palette: ShadedPalette,
@@ -23,11 +22,9 @@ pub struct SceneLayer {
     dock: DockSide,
     frame: Option<Arc<SceneFrame>>,
     show_count: u64,
-    /// A command changed images, the palette or the scene since the last `Show`.
-    is_changed: bool,
+    is_dirty: bool,
 }
 
-/// What a scene was created or last moved with, and its camera.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SceneSettings {
     pub kind: SceneKind,
@@ -48,7 +45,6 @@ struct SceneState {
     level: LevelSettings,
     objects: BTreeMap<u32, Arc<SceneObject>>,
     triangle_count: u64,
-    /// Bytes of the objects' tiles.
     object_memory: usize,
 }
 
@@ -61,7 +57,7 @@ impl Default for SceneLayer {
             dock: DockSide::Top,
             frame: None,
             show_count: 0,
-            is_changed: false,
+            is_dirty: false,
         }
     }
 }
@@ -87,14 +83,13 @@ impl SceneLayer {
 
         self.apply_command(command)?;
 
-        if command.is_drawing() && !matches!(command, Command::Show) {
-            self.is_changed = true;
+        if command.affects_scene() && !matches!(command, Command::Show) {
+            self.is_dirty = true;
         }
 
         Ok(())
     }
 
-    /// The scene kinds that take a command; `None` for the commands of every kind and those without a scene.
     const fn find_kinds(command: &Command) -> Option<&'static [SceneKind]> {
         match command {
             Command::Camera { .. } => Some(&[SceneKind::Flat]),
@@ -205,12 +200,11 @@ impl SceneLayer {
         self.dock
     }
 
-    /// Bytes of the images, the scene's pixels and the objects' tiles, as [`Self::MEMORY_LIMIT`] counts them.
     #[must_use]
     pub fn memory(&self) -> usize {
         self.images.values().map(SceneImage::memory).sum::<usize>()
             + self.scene.as_ref().map_or(0, |scene| {
-                Self::scene_memory(scene.area) + scene.object_memory
+                Self::compute_scene_memory(scene.area) + scene.object_memory
             })
     }
 
@@ -225,26 +219,22 @@ impl SceneLayer {
         })
     }
 
-    /// The triangles of the scene's objects, as the limit counts them.
     #[must_use]
     pub fn triangle_count(&self) -> u64 {
         self.scene.as_ref().map_or(0, |scene| scene.triangle_count)
     }
 
-    /// The camera, fade and flash of the scene.
     #[must_use]
     pub fn level(&self) -> Option<LevelSettings> {
         self.scene.as_ref().map(|scene| scene.level)
     }
 
-    /// The scene's objects by id.
     pub fn objects(&self) -> impl Iterator<Item = (u32, &SceneObject)> + '_ {
         self.scene
             .iter()
             .flat_map(|scene| scene.objects.iter().map(|(&id, object)| (id, &**object)))
     }
 
-    /// What the canvas region shows.
     #[must_use]
     pub fn region_frame(&self) -> RegionFrame {
         RegionFrame {
@@ -270,7 +260,7 @@ impl SceneLayer {
         }
 
         Self::check_scene_area(area, scale)?;
-        self.check_memory(Self::scene_memory(area), 0)?;
+        self.check_memory(Self::compute_scene_memory(area), 0)?;
         self.scene = Some(SceneState {
             kind,
             area,
@@ -280,8 +270,8 @@ impl SceneLayer {
                 ..Rgba::from_rgba(background)
             },
             camera: SceneCamera {
-                x: Self::center(area.width),
-                y: Self::center(area.height),
+                x: Self::compute_center(area.width),
+                y: Self::compute_center(area.height),
                 zoom: 1.0,
             },
             level: LevelSettings::DEFAULT,
@@ -295,10 +285,10 @@ impl SceneLayer {
 
     fn place_scene(&mut self, area: SceneRectangle, scale: f64) -> Result<(), CommandError> {
         let previous =
-            Self::scene_memory(self.scene.as_ref().ok_or(CommandError::MissingScene)?.area);
+            Self::compute_scene_memory(self.scene.as_ref().ok_or(CommandError::MissingScene)?.area);
 
         Self::check_scene_area(area, scale)?;
-        self.check_memory(Self::scene_memory(area), previous)?;
+        self.check_memory(Self::compute_scene_memory(area), previous)?;
 
         let scene = self.find_scene()?;
 
@@ -315,7 +305,7 @@ impl SceneLayer {
     fn show(&mut self) -> Result<(), CommandError> {
         let scene = self.scene.as_ref().ok_or(CommandError::MissingScene)?;
 
-        if !self.is_changed && self.frame.is_some() {
+        if !self.is_dirty && self.frame.is_some() {
             return Ok(());
         }
 
@@ -351,7 +341,7 @@ impl SceneLayer {
         }
 
         self.show_count += 1;
-        self.is_changed = false;
+        self.is_dirty = false;
         self.frame = Some(Arc::new(SceneFrame {
             version: self.show_count,
             kind: scene.kind,
@@ -372,8 +362,7 @@ impl SceneLayer {
         self.scene.as_mut().ok_or(CommandError::MissingScene)
     }
 
-    /// Half of `size` scene pixels.
-    fn center(size: u32) -> f64 {
+    fn compute_center(size: u32) -> f64 {
         f64::from(size) / 2.0
     }
 }

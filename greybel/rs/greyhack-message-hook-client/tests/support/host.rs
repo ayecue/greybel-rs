@@ -29,7 +29,7 @@ pub struct Host {
 }
 
 impl Host {
-    /// The .NET proxy's first translations are slow on busy CI, where 500 ms ran out.
+    /// The first .NET proxy translations can exceed 500 ms on busy CI.
     const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
     pub fn start(folder: impl AsRef<Path>) -> Self {

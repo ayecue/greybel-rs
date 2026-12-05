@@ -36,7 +36,6 @@ namespace GreyHackMessageHook
         public Sprite Viewport { get; private set; } = HookStyle.FindSprite("uDialog_kOS_Viewport");
         public Sprite Button { get; private set; } = HookStyle.FindSprite("uDialog_kOS_Button");
 
-        /// <summary>The minimize, maximize and close buttons of the title bar.</summary>
         public Sprite WindowButton { get; private set; } =
             HookStyle.FindSprite("uDialog_kOS_CloseButton");
 
@@ -46,17 +45,14 @@ namespace GreyHackMessageHook
         public Font TitleFont { get; private set; } = FindFont("Rubik-Regular");
         public int TitleFontSize { get; private set; } = 16;
 
-        /// <summary>From the title bar's left edge.</summary>
         public float TitleTextStart { get; private set; } = 39f;
 
-        /// <summary>From the title bar's top and bottom edges.</summary>
         public float TitleTextInset { get; private set; } = 8f;
         public Vector2 IconPosition { get; private set; } = new Vector2(8f, 0f);
         public Vector2 IconSize { get; private set; } = new Vector2(30f, 24f);
         public float WindowButtonSize { get; private set; } = 28f;
         public float WindowButtonSpacing { get; private set; } = 2f;
 
-        /// <summary>From the title bar's right edge.</summary>
         public float WindowButtonInset { get; private set; } = 4.7f;
         public TMP_FontAsset CloseFont { get; private set; } =
             HookStyle.FindFont("LiberationSans SDF");
@@ -94,7 +90,6 @@ namespace GreyHackMessageHook
         public TMP_FontAsset MenuFont { get; private set; } = HookStyle.FindFont("Lato-Medium SDF");
         public float MenuFontSize { get; private set; } = 17.5f;
 
-        /// <summary>Between an entry's left edge and its text.</summary>
         public float MenuTextStart { get; private set; } = 20f;
 
         /// <summary>Read once; the game's prefabs don't change while it runs.</summary>

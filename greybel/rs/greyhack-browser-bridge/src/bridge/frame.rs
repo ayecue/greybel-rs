@@ -10,7 +10,6 @@ struct Frame {
     is_unread: bool,
 }
 
-/// The result of [`FrameTable::copy`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameCopy {
     NoNewFrame,
@@ -40,7 +39,7 @@ impl FrameTable {
         self.lock().remove(&view);
     }
 
-    /// `pixels` are in [`Frame`]'s layout. Frames of unknown views, which were destroyed, are dropped.
+    /// Ignores frames for unknown views.
     pub fn store(&self, view: u32, width: u32, height: u32, pixels: Vec<u8>) {
         let mut frames = self.lock();
         let Some(frame) = frames.get_mut(&view) else {
@@ -61,8 +60,7 @@ impl FrameTable {
         self.lock().clear();
     }
 
-    /// Copies an unread frame into `destination`, an image of `width` by `height` pixels. Returns the frame's size in
-    /// any case.
+    /// Returns the frame's dimensions even when no pixels are copied.
     pub fn copy(
         &self,
         view: u32,

@@ -65,7 +65,6 @@ impl SchemaCheck<'_> {
         Ok(())
     }
 
-    /// A literal type, or a struct whose fields have literal types.
     fn accepts_tag_value(&self, ty: &TypeRef) -> bool {
         match self.schema.resolve_struct(ty) {
             Some(declaration) => self

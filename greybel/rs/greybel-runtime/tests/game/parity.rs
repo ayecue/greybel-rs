@@ -54,7 +54,7 @@ async fn compare_layout(
         .unwrap_or_else(|error| panic!("{} game capture: {error}", layout.name));
 
     assert!(
-        !result.failed,
+        !result.is_failed,
         "{} game script: {}",
         layout.name, result.output
     );
@@ -185,7 +185,6 @@ pub(super) fn measure_rows(image: &RgbaImage) -> Vec<InkRow> {
     rows
 }
 
-/// The mean of the row's strongest ink, which antialiasing doesn't change; edge pixels mix with the background.
 fn measure_color(image: &RgbaImage, background: [u8; 4], row: &InkRow) -> [u8; 3] {
     let mut ink: Vec<(f32, [u8; 4])> = (row.top..row.top + row.height)
         .flat_map(|y| (row.left..=row.right).map(move |x| (x, y)))

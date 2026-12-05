@@ -1,4 +1,3 @@
-/** A struct-typed tag's value is an object of its field names and values. */
 export type TagValue = boolean | number | bigint | string | { readonly [field: string]: TagValue };
 
 export class Tag {

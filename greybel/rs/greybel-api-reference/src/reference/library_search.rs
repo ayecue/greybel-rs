@@ -2,9 +2,7 @@ use crate::library::LibraryPage;
 use crate::protocol::{MemberPath, Search, SearchResult};
 
 impl SearchResult {
-    /// Adds the libraries tab's matches. A module's functions also match as members of its binding, so
-    /// `scene.palette` finds `greybel:scene`'s `palette`, and a class's members as members of the binding's class,
-    /// such as `scene.Scene.create`.
+    /// Also match module and class members through their bindings.
     pub(crate) fn add_library(&mut self, pages: &[LibraryPage<'_>], search: &Search<'_>) {
         let query = search.query.to_lowercase();
 

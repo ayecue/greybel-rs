@@ -6,8 +6,6 @@ use serde_json::{Map, Value, json};
 
 use crate::support::create_commands;
 
-/// A case of `tests/fixtures/scene.json`: commands, the failures they cause and the parts of the layer's state the
-/// case names (`images`, `memory`, `scene`, `objects`, `frame`).
 pub struct SceneFixture {
     pub name: String,
     pub commands: Vec<Command>,
@@ -57,7 +55,6 @@ impl SceneFixture {
             .collect()
     }
 
-    /// The parts of `layer`'s state the fixture names, described as the fixture writes them.
     pub fn describe(&self, layer: &SceneLayer) -> Map<String, Value> {
         let mut layer = layer.clone();
 
@@ -146,7 +143,6 @@ impl SceneFixture {
         })
     }
 
-    /// `[x, y, z, angle, pitch, field of view]`, `[fade distance, fade level]` and the flash color.
     fn describe_level(level: LevelSettings) -> Value {
         let camera = level.camera;
 
@@ -257,7 +253,6 @@ impl SceneFixture {
         value
     }
 
-    /// The fields of a wall, plane, billboard or background.
     fn describe_level_object(object: &SceneObject, content: &ObjectContent) -> Value {
         match content {
             ObjectContent::Wall {
@@ -350,7 +345,6 @@ impl SceneFixture {
     }
 }
 
-/// Commands the scene tests build in code.
 pub struct SceneCommand;
 
 impl SceneCommand {
@@ -362,7 +356,6 @@ impl SceneCommand {
         scale_y: 1.0,
     };
 
-    /// A layer with an 8 × 8 scene.
     pub fn create_layer() -> SceneLayer {
         let mut layer = SceneLayer::default();
 
@@ -383,7 +376,7 @@ impl SceneCommand {
         layer
     }
 
-    pub const fn segment(object: u32, order: i32) -> Command {
+    pub const fn create_segment(object: u32, order: i32) -> Command {
         Command::Segment {
             object,
             x0: 0.0,
@@ -397,7 +390,7 @@ impl SceneCommand {
         }
     }
 
-    pub fn text(object: u32) -> Command {
+    pub fn create_text(object: u32) -> Command {
         Command::Text {
             object,
             text: "a".to_owned(),

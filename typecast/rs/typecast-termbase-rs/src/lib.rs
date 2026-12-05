@@ -4,8 +4,6 @@ use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, VariantP
 use typedef_rs::{RustCodec, RustIdent, RustTypeMapper};
 use typedef_schema::{Field, Payload, TypeDeclaration};
 
-/// Rust code of the termbase codec (`typecast-termbase`): `Encode` and `Decode` of every struct, union and
-/// enumeration, field by field in recorded order.
 pub struct TermbaseCodec<'a> {
     layout: &'a TermbaseLayout<'a>,
     rust: &'a RustTypeMapper<'a>,

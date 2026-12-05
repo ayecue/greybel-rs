@@ -12,7 +12,7 @@ public class ConformanceTest
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Scene.termbase");
         var text = File.ReadAllText(path);
 
-        var value = Decode(Scene.Read, text);
+        var value = Decode(SceneCodec.Read, text);
 
         Assert.Equal(
             (ulong.MaxValue, (sbyte)-128, -9_007_199_254_740_993L, Side.Bottom, -20),
@@ -28,13 +28,13 @@ public class ConformanceTest
             (-0.00390625, 1e-7, 0.1 + 0.2),
             (value.Turns[1].X, value.Turns[1].Angle, value.Turns[1].Scale)
         );
-        Assert.Equal(text, Encode(value.Write));
+        Assert.Equal(text, Encode(writer => SceneCodec.Write(writer, value)));
     }
 
     [Fact]
     public void ShouldNameTheVariantAndFieldPathOfAFailingValue()
     {
-        var error = Assert.Throws<FieldException>(() => Decode(Shape.Read, "2,1,2.5,2|hi"));
+        var error = Assert.Throws<FieldException>(() => Decode(ShapeCodec.Read, "2,1,2.5,2|hi"));
 
         Assert.Equal(((uint?)2, "at.y is 2.5, not an integer"), (error.Variant, error.Message));
     }

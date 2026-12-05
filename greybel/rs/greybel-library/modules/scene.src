@@ -1,7 +1,7 @@
 // A scene drawn by the terminal in a canvas region docked at the top or bottom of the terminal, beside its printed
 // lines: a 2D Scene, a Level in 2.5D as Doom's, or a Space in 3D. Use it only after greybel.init returns 1 and give the
 // program a rich-text fallback for a vanilla terminal.
-// The terminal keeps the scene's objects: sprites of images, shapes, texts and tile maps in a Scene; walls, planes,
+// The terminal stores the scene's objects: sprites of images, shapes, texts and tile maps in a Scene; walls, planes,
 // billboards and backgrounds in a Level, and meshes too in a Space. A program creates them once and afterwards sends only what changes, such as
 // a sprite's move or the camera, then shows the frame with show; place moves many objects with one command. A
 // terminal has one scene; its background is opaque.
@@ -107,8 +107,8 @@ end function
 
 // Stops the program with an error for a scene width or height that isn't an integer.
 check_scene_size = function(width: number, height: number): null
-	if width % 1 != 0 then exit("Runtime error: scene width " + width + " isn't a whole number of scene pixels")
-	if height % 1 != 0 then exit("Runtime error: scene height " + height + " isn't a whole number of scene pixels")
+	if width % 1 != 0 then exit("Runtime error: scene width " + width + " isn't an integer number of scene pixels")
+	if height % 1 != 0 then exit("Runtime error: scene height " + height + " isn't an integer number of scene pixels")
 end function
 
 // The pivot fields of an image or object command: [has_pivot, pivot_x, pivot_y], the pivot 0, 0 without one.
@@ -140,17 +140,17 @@ move_scene = function(view: map, x: number, y: number, width: number, height: nu
 	view.width = width
 	view.height = height
 	view.scale = scale
-	view.is_shown = 0
+	view.has_frame = 0
 	extension.queue_region(encode_scene_area(x, y, width, height, scale))
 end function
 
 show_scene = function(view: map): null
 	if view.is_destroyed then report_destruction("scene", 1)
 	extension.snapshots.update
-	if view.is_shown then
+	if view.has_frame then
 		extension.send(encode_show)
 	else
-		view.is_shown = 1
+		view.has_frame = 1
 		extension.queue_region(encode_show)
 		extension.flush
 	end if
@@ -686,7 +686,7 @@ end class
 // The terminal's 2D scene: width × height scene pixels (integers) at x, y UI pixels from the canvas region's top
 // left, each drawn as scale × scale UI pixels (1/256 to 16), filled with the opaque `background`. x, y and scale may
 // have fractions; a width or height with one stops the program with an error. The region grows to the scene's
-// bottom, leaving at least one printed line for text. A terminal has one scene; a second one stops the program with
+// bottom, with at least one printed line for text. A terminal has one scene; a second one stops the program with
 // an error until the first is destroyed. Its objects, created by the methods of Screen, stay until destroyed; show
 // makes their current state visible.
 // @example
@@ -701,7 +701,7 @@ class Scene extends Screen
 	camera = null as Camera
 	is_destroyed = 0
 	// 0 until show after create or move, which can change the canvas region's height.
-	is_shown = 0
+	has_frame = 0
 
 	constructor(x: number, y: number, width: number, height: number, scale: number = 1, background: string = "000000")
 		open_scene(self, SceneKind.Flat, x, y, width, height, scale, background)
@@ -1032,7 +1032,7 @@ class World
 	screen = null as Screen
 	is_destroyed = 0
 	// 0 until show after create or move, which can change the canvas region's height.
-	is_shown = 0
+	has_frame = 0
 
 	// The terminal's scene of `kind`, Level or Space.
 	constructor(kind: SceneKind, x: number, y: number, width: number, height: number, scale: number, background: string)

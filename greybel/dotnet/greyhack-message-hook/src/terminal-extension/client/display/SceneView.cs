@@ -22,13 +22,13 @@ namespace GreyHackMessageHook.TerminalExtension
         /// <summary>A layer that neither the game's code nor its scenes use (it names 0 to 11 and uses 21 and 23).</summary>
         public const int Layer = 30;
 
-        /// <summary>World z of the first slice, beyond the game cameras' far planes.</summary>
+        /// <summary>Beyond the game cameras' far planes.</summary>
         private const float Depth = 100000f;
 
         /// <summary>World units between slices; a camera sees 0.5 to 1.5 units ahead of it.</summary>
         private const float SliceSpacing = 4f;
 
-        private static readonly List<int> FreeSlices = new List<int>();
+        private static readonly List<int> SlicePool = new List<int>();
         private static int sliceCount;
         private static Shader shader;
         private static readonly int MainTexture = Shader.PropertyToID("_MainTex");
@@ -44,21 +44,21 @@ namespace GreyHackMessageHook.TerminalExtension
             new Dictionary<uint, ObjectEntry>();
         private readonly Dictionary<uint, TextureEntry> textures =
             new Dictionary<uint, TextureEntry>();
-        private readonly HashSet<uint> shownIds = new HashSet<uint>();
+        private readonly HashSet<uint> visibleIds = new HashSet<uint>();
         private readonly List<uint> removals = new List<uint>();
         private RenderTexture target;
         private LevelView levelView;
         private SceneFrame latestFrame;
         private SceneFrame textureFrame;
-        private int renderedFrame = -1;
+        private int lastRenderFrame = -1;
 
         public SceneView(TMP_FontAsset font)
         {
             this.font = font;
-            if (FreeSlices.Count > 0)
+            if (SlicePool.Count > 0)
             {
-                slice = FreeSlices[FreeSlices.Count - 1];
-                FreeSlices.RemoveAt(FreeSlices.Count - 1);
+                slice = SlicePool[SlicePool.Count - 1];
+                SlicePool.RemoveAt(SlicePool.Count - 1);
             }
             else
             {
@@ -83,27 +83,24 @@ namespace GreyHackMessageHook.TerminalExtension
             material = new Material(shader);
         }
 
-        /// <summary>Microseconds of the last render, for profiling.</summary>
         public long RenderMicroseconds { get; private set; }
 
-        /// <summary>The pixels of the frame in the texture; null before the first render.</summary>
         public RenderTexture GetTexture()
         {
             return target;
         }
 
-        /// <summary>Renders <paramref name="frame"/> now, or at the next <see cref="RenderPending"/> after a render in this Unity frame.</summary>
+        /// <summary>At most one render per Unity frame.</summary>
         public void Show(SceneFrame frame)
         {
             latestFrame = frame;
-            if (renderedFrame != Time.frameCount)
+            if (lastRenderFrame != Time.frameCount)
             {
-                RenderPending();
+                RenderNextFrame();
             }
         }
 
-        /// <summary>Renders the newest shown frame unless the texture has it already.</summary>
-        public void RenderPending()
+        public void RenderNextFrame()
         {
             if (latestFrame == null || ReferenceEquals(latestFrame, textureFrame))
             {
@@ -139,7 +136,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 camera.Render();
             }
             textureFrame = frame;
-            renderedFrame = Time.frameCount;
+            lastRenderFrame = Time.frameCount;
             RenderMicroseconds =
                 (Stopwatch.GetTimestamp() - start) * 1000000L / Stopwatch.Frequency;
         }
@@ -169,7 +166,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 Object.Destroy(owner);
             }
-            FreeSlices.Add(slice);
+            SlicePool.Add(slice);
         }
 
         private void PrepareTarget(SceneFrame frame)
@@ -266,7 +263,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private void PlaceObjects(SceneFrame frame)
         {
-            shownIds.Clear();
+            visibleIds.Clear();
             for (int index = 0; index < frame.Objects.Count; index++)
             {
                 FrameObject item = frame.Objects[index];
@@ -274,7 +271,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     continue;
                 }
-                shownIds.Add(item.Id);
+                visibleIds.Add(item.Id);
                 if (!entries.TryGetValue(item.Id, out ObjectEntry entry))
                 {
                     entry = new ObjectEntry(owner.transform, item.Id);
@@ -327,7 +324,7 @@ namespace GreyHackMessageHook.TerminalExtension
             removals.Clear();
             foreach (uint id in entries.Keys)
             {
-                if (!shownIds.Contains(id))
+                if (!visibleIds.Contains(id))
                 {
                     removals.Add(id);
                 }
@@ -371,7 +368,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return new Color32(color.R, color.G, color.B, color.A);
         }
 
-        /// <summary><paramref name="color"/> times <paramref name="tint"/>, rounded as 8-bit channels are.</summary>
+        /// <summary>8-bit channel multiplication with rounding.</summary>
         private static Color32 Multiply(Rgba color, Rgba tint)
         {
             return new Color32(
@@ -393,7 +390,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The game object of one scene object: a mesh, or a text.</summary>
         private sealed class ObjectEntry
         {
             private readonly GameObject owner;
@@ -401,7 +397,6 @@ namespace GreyHackMessageHook.TerminalExtension
             private Mesh mesh;
             public ObjectContent Content;
 
-            /// <summary>The pivot of a sprite's image its mesh was built with.</summary>
             public Point ImagePivot;
             public SceneObject Source;
             public Texture Texture;

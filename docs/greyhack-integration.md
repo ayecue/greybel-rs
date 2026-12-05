@@ -145,7 +145,7 @@ that the hook responds to without showing them, and prints a progress line, whic
 the hook relays to Greybel and removes from the terminal, followed by a
 sentence for a player watching the terminal. The hook logs the time of each
 round trip (`[Deploy <id>] Input n (... characters) took ... ms`)
-in BepInEx's log, which shows where the time of a multiplayer build goes.
+in BepInEx's log, which shows the cost of each multiplayer build step.
 `--auto-compile` applies to the in-game deployment; use `--allow-import` only
 when the compiled program needs runtime `import_code`. `greybel execute`
 creates a script context through the hook and supports output, input,

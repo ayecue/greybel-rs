@@ -29,7 +29,6 @@ impl Outbox {
         });
     }
 
-    /// False once the channel is closed.
     pub fn flush(channel: &Channel<Renderer, StreamDriver>) -> bool {
         let deliveries = std::mem::take(&mut *Self::lock());
 

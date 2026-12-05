@@ -24,14 +24,17 @@ public sealed class Length
     public Unit Unit { get; }
 
     public byte Precision { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LengthCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Length value)
     {
-        writer.WriteU32(this.Value);
-        UnitCodec.Write(writer, this.Unit);
+        writer.WriteU32(value.Value);
+        UnitCodec.Write(writer, value.Unit);
         if (writer.Minor >= 1)
         {
-            writer.WriteU8(this.Precision);
+            writer.WriteU8(value.Precision);
         }
     }
 

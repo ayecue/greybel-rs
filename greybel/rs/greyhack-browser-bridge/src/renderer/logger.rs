@@ -6,7 +6,6 @@ use super::ultralight::types::{UlLogger, UlString};
 use super::ultralight::{Functions, Ultralight};
 use crate::protocol::renderer::LogLevel;
 
-/// Sends Ultralight's log messages to the bridge.
 pub struct RendererLogger;
 
 impl RendererLogger {

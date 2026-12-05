@@ -25,13 +25,11 @@ pub struct LevelView {
     right: Vec3,
     up: Vec3,
     focal: f32,
-    /// Scene pixels the horizon moves down by the pitch, which backgrounds follow.
     horizon: f32,
     center: Vec2,
     settings: LevelSettings,
 }
 
-/// A triangle corner in view space: right of the camera, up and ahead (depth), with its texel and shade.
 #[derive(Debug, Clone, Copy)]
 struct ViewVertex {
     position: Vec3,
@@ -39,7 +37,6 @@ struct ViewVertex {
     shade: f32,
 }
 
-/// A corner on screen: pixel position, 1 / depth, and its texel and shade divided by depth.
 #[derive(Debug, Clone, Copy)]
 struct ScreenVertex {
     position: Vec2,
@@ -82,7 +79,6 @@ impl LevelView {
         }
     }
 
-    /// The light, 0 to 1, of an object of light level `light` at depth `depth`.
     #[expect(clippy::cast_possible_truncation, reason = "light is computed in f32")]
     #[must_use]
     pub fn find_light(&self, light: u8, depth: f32) -> f32 {
@@ -98,7 +94,6 @@ impl LevelView {
         level * (1.0 - (1.0 - darkest) * (depth / distance).clamp(0.0, 1.0))
     }
 
-    /// The alpha, 0 to 255, of the black drawn over a wall or plane vertex of light level `light` at depth `depth`.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -109,7 +104,6 @@ impl LevelView {
         (255.0 * (1.0 - self.find_light(light, depth))).round() as u8
     }
 
-    /// The depth of a world point: its distance along the camera's direction.
     #[must_use]
     pub fn find_depth(&self, point: Vec3) -> f32 {
         (point - self.eye).dot(self.forward)
@@ -159,7 +153,6 @@ impl<'a> LevelRender<'a> {
         }
     }
 
-    /// The frame's pixels, row by row.
     #[must_use]
     pub fn render(mut self) -> Vec<Rgba> {
         let frame = self.frame;
@@ -409,8 +402,6 @@ impl<'a> LevelRender<'a> {
         }
     }
 
-    /// Fills the pixels whose centers are inside `corners`, calling `draw` with each pixel's index, depth, texel and
-    /// shade.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -485,13 +476,10 @@ impl<'a> LevelRender<'a> {
         }
     }
 
-    /// Twice the signed area of `a`, `b`, `point`: positive when `point` is clockwise from `a` to `b` on screen.
     fn cross(a: Vec2, b: Vec2, point: Vec2) -> f32 {
         (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
     }
 
-    /// An edge whose pixel centers count as inside: the top edge of a triangle wound clockwise on screen, or a left
-    /// edge.
     #[expect(
         clippy::float_cmp,
         reason = "an edge is horizontal only when both ends are on the same row"
@@ -500,7 +488,6 @@ impl<'a> LevelRender<'a> {
         (from.y == to.y && to.x > from.x) || to.y < from.y
     }
 
-    /// The triangles of `triangle` between the near and far distances.
     fn clip(triangle: &[ViewVertex; 3]) -> Vec<[ViewVertex; 3]> {
         let mut polygon = triangle.to_vec();
 
@@ -571,7 +558,6 @@ impl<'a> LevelRender<'a> {
         }
     }
 
-    /// `value` (0 to 255) times `factor` / 255, as the game multiplies 8-bit colors.
     fn multiply(value: f32, factor: u8) -> u8 {
         Self::to_byte(value * f32::from(factor) / 255.0)
     }

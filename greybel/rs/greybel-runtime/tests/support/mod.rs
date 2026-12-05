@@ -33,7 +33,7 @@ use greybel_runtime::{EditorHost, Runtime, WorldFactory};
 use greybel_test_support::editor::files::FileEditor;
 use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::game::headless::RUN_TIME;
-use greybel_test_support::world::local::{LocalWorldFactory, SharedLocalWorldFactory};
+use greybel_test_support::world::local::{LocalWorldFactory, PersistentLocalWorldFactory};
 
 type ResponseHandle<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
@@ -74,7 +74,6 @@ impl Harness {
         Self::with_runtime(files, |runtime| runtime)
     }
 
-    /// `binary_files` are files that aren't text, such as images, by URI.
     pub fn with_binary_files(files: &[(&str, &str)], binary_files: &[(&str, Vec<u8>)]) -> Self {
         Self::with_runtime_and_binary_files(files, binary_files, |runtime| runtime)
     }
@@ -86,12 +85,11 @@ impl Harness {
         Self::with_runtime_and_binary_files(files, &[], configure)
     }
 
-    /// Every launch runs in the same simulated world.
     pub fn with_shared_world(files: &[(&str, &str)]) -> Self {
         Self::with_factory(
             files,
             &[],
-            Rc::new(SharedLocalWorldFactory::default()),
+            Rc::new(PersistentLocalWorldFactory::default()),
             |runtime| runtime,
         )
     }

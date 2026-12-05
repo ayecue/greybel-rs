@@ -21,7 +21,7 @@ internal sealed class ClockFixture(NpcFixture npcs) : IFixture
     public Reply Stop()
     {
         Clock.multTiempo = 0;
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply Advance(AdvanceClockRpc request)
@@ -29,6 +29,6 @@ internal sealed class ClockFixture(NpcFixture npcs) : IFixture
         DateTime later = ClockServer.Singleton.GetDateTime().AddSeconds(request.Seconds);
         SetTime(later);
         npcs.UpdateLateness(later);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 }

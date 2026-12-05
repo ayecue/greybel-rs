@@ -22,12 +22,12 @@ public class TerminalKeyboardTests
         keyboard.ReadKeyUp(LeftArrow);
         Response.Snapshot one = TakeSnapshot(recorder, 60);
 
-        Assert.Equal(new[] { "w", "LeftArrow" }, ReadTexts(both.KeyDown));
+        Assert.Equal(new[] { "w", "LeftArrow" }, ReadTexts(both.ActiveKeys));
         Assert.Equal(
             new[] { "w", "LeftArrow" },
             ReadTexts(both.KeyHistory.Presses.Select(press => press.Key))
         );
-        Assert.Equal(new[] { "w" }, ReadTexts(one.KeyDown));
+        Assert.Equal(new[] { "w" }, ReadTexts(one.ActiveKeys));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class TerminalKeyboardTests
 
         Response.Snapshot snapshot = TakeSnapshot(recorder, 20);
 
-        Assert.Equal(new[] { "w" }, ReadTexts(snapshot.KeyDown));
+        Assert.Equal(new[] { "w" }, ReadTexts(snapshot.ActiveKeys));
         Assert.Equal(2, snapshot.KeyHistory.Presses.Count);
     }
 
@@ -61,9 +61,9 @@ public class TerminalKeyboardTests
         keyboard.ReadInputKey("", 320);
         Response.Snapshot up = TakeSnapshot(recorder, 330);
 
-        Assert.Equal(new[] { "a" }, ReadTexts(down.KeyDown));
+        Assert.Equal(new[] { "a" }, ReadTexts(down.ActiveKeys));
         Assert.Single(down.KeyHistory.Presses);
-        Assert.Empty(up.KeyDown);
+        Assert.Empty(up.ActiveKeys);
         Assert.Equal(
             new[] { "a", "b" },
             ReadTexts(up.KeyHistory.Presses.Select(press => press.Key))

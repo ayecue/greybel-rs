@@ -27,7 +27,7 @@ internal sealed class ComputerFixture(Player player)
                 parent
             );
         Database.Singleton.SyncFileSystemDB(computer, onlyFileSystem: true);
-        return new Reply.FileWritten(new FileWrittenReply(request.Path));
+        return new Reply.FileWrite(new FileWriteReply(request.Path));
     }
 
     public Reply Configure(ConfigureComputerRpc request)
@@ -418,7 +418,7 @@ internal sealed class ComputerFixture(Player player)
         }
         Database.Singleton.SyncFileSystemDB(computer);
         Database.Singleton.SyncConfigOS(computer);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static void EnsureEthernet(Computer computer)

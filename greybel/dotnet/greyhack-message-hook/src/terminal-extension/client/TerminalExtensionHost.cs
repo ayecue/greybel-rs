@@ -23,22 +23,22 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private static readonly ConcurrentDictionary<int, TerminalSession> Sessions =
             new ConcurrentDictionary<int, TerminalSession>();
-        private static readonly TerminalFeatureMap FeatureMap = new TerminalFeatureMap(() =>
-            Plugin.IsFeatureEnabled(FeatureList.TerminalExtension)
+        private static readonly TerminalFeatureTable FeatureTable = new TerminalFeatureTable(() =>
+            Plugin.IsFeatureEnabled(FeatureSet.TerminalExtension)
         );
 
-        /// <summary>True when the extension shows the print instead of the game; called on the network reader thread.</summary>
+        /// <summary>On the network reader thread.</summary>
         public static bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             int pid = print.WindowPid;
-            if (!FeatureMap.IsEnabled(pid))
+            if (!FeatureTable.IsEnabled(pid))
             {
                 return false;
             }
             ContextTerminal context = ContextRegistry.GetContextByPid(pid)?.Terminal;
             bool measure = context != null && context.HasCapture();
             TerminalPrint terminalPrint = TerminalPrint.Read(print);
-            string remainder = RejectedResponseFilter.Remove(terminalPrint.Text);
+            string remainder = ResponseRejectionFilter.Remove(terminalPrint.Text);
             if (remainder != null)
             {
                 ShowRemainder(print, playerClient, remainder);
@@ -65,21 +65,18 @@ namespace GreyHackMessageHook.TerminalExtension
                 ? (Stopwatch.GetTimestamp() - decodeStart) * 1000000L / Stopwatch.Frequency
                 : 0;
             bool replace = print.ReplaceText;
-            bool isTruncated = terminalPrint.Text.Length >= OutputTruncationLength;
+            bool hasTruncation = terminalPrint.Text.Length >= OutputTruncationLength;
             ThreadingHelper.Instance.StartSyncInvoke(() =>
-                session.QueueOutput(output, replace, measure, decodeMicroseconds, isTruncated)
+                session.QueueOutput(output, replace, measure, decodeMicroseconds, hasTruncation)
             );
             return true;
         }
 
-        /// <summary>
-        /// True when the hook responds to the <c>user_input</c> prompt instead of the game showing it: its text carries a
-        /// request line. A prompt without one ends the session's registration. Called on the network reader thread.
-        /// </summary>
+        /// <summary>On the network reader thread; prompts without a request end snapshot capture.</summary>
         public static bool ProcessPrompt(InputSentClientRpc input, PlayerClient playerClient)
         {
             int pid = input.WindowPid;
-            if (!FeatureMap.IsEnabled(pid))
+            if (!FeatureTable.IsEnabled(pid))
             {
                 return false;
             }
@@ -96,14 +93,11 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>
-        /// True when a key the runtime sends as input goes into the session's snapshots instead of the server; called on
-        /// the network thread.
-        /// </summary>
+        /// <summary>On the network thread.</summary>
         public static bool ProcessInputKey(int pid, string text)
         {
             TerminalSession session = FindSession(pid);
-            if (session == null || !session.IsTypingBlocked())
+            if (session == null || !session.HasInputCapture())
             {
                 return false;
             }
@@ -113,7 +107,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>The program ended or showed a prompt without a request; may be called on any thread.</summary>
+        /// <summary>Call on any thread after program exit or a prompt without a request.</summary>
         public static void EndRegistration(int pid)
         {
             TerminalSession session = FindSession(pid);
@@ -134,7 +128,6 @@ namespace GreyHackMessageHook.TerminalExtension
             ThreadingHelper.Instance.StartSyncInvoke(() => FindSession(pid)?.ClearLines());
         }
 
-        /// <summary>The session of terminal <paramref name="pid"/>, or null.</summary>
         public static TerminalSession FindSession(int pid)
         {
             return Sessions.TryGetValue(pid, out TerminalSession session) ? session : null;
@@ -147,7 +140,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public static void Remove(int pid)
         {
-            FeatureMap.Remove(pid);
+            FeatureTable.Remove(pid);
             if (Sessions.TryRemove(pid, out TerminalSession session))
             {
                 session.Dispose();
@@ -156,14 +149,13 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public static void Clear()
         {
-            FeatureMap.Clear();
+            FeatureTable.Clear();
             foreach (int pid in Sessions.Keys)
             {
                 Remove(pid);
             }
         }
 
-        /// <summary>A print without its rejected responses goes through the extension or the game.</summary>
         private static void ShowRemainder(
             PrintSentClientRpc print,
             PlayerClient playerClient,

@@ -13,12 +13,11 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         private const ushort FirstCharacter = 32;
 
-        private static readonly Dictionary<string, ushort> NamedKeys = CreateNamedKeys();
+        private static readonly Dictionary<string, ushort> KeyNameTable = CreateKeyNameTable();
 
-        /// <summary>The code of a text <c>poll_input</c> returns; null for any other text.</summary>
         public static ushort? Parse(string text)
         {
-            if (NamedKeys.TryGetValue(text, out ushort code))
+            if (KeyNameTable.TryGetValue(text, out ushort code))
             {
                 return code;
             }
@@ -29,7 +28,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return text[0];
         }
 
-        /// <summary>The text <c>poll_input</c> returns for the key; null for a code no key has.</summary>
         public static string? ToText(ushort code)
         {
             if (code < FirstCharacter)
@@ -48,7 +46,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return unit < FirstCharacter || (unit >= 0x7f && unit <= 0x9f);
         }
 
-        private static Dictionary<string, ushort> CreateNamedKeys()
+        private static Dictionary<string, ushort> CreateKeyNameTable()
         {
             var keys = new Dictionary<string, ushort>(StringComparer.Ordinal);
             foreach (Key key in Enum.GetValues(typeof(Key)))

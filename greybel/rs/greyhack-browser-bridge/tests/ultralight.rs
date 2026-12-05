@@ -14,7 +14,7 @@ fn should_block_every_network_request_of_a_page() {
     let html = include_str!("fixtures/requests.html").replace("SERVER", &counter.address);
 
     browser.show(view, &html);
-    browser.idle(Duration::from_secs(2));
+    browser.poll_for(Duration::from_secs(2));
     browser.load_html(
         view,
         &format!(
@@ -22,7 +22,7 @@ fn should_block_every_network_request_of_a_page() {
             counter.url("refresh")
         ),
     );
-    browser.idle(Duration::from_secs(2));
+    browser.poll_for(Duration::from_secs(2));
     browser.evaluate_script(
         view,
         &format!(
@@ -30,7 +30,7 @@ fn should_block_every_network_request_of_a_page() {
             counter.url("write")
         ),
     );
-    browser.idle(Duration::from_secs(1));
+    browser.poll_for(Duration::from_secs(1));
 
     assert_eq!(counter.connections(), 0, "requests: {:?}", counter.lines());
     assert!(
@@ -77,7 +77,7 @@ fn should_give_send_only_to_the_bootstrap() {
     browser.evaluate_script(view, "document.dispatchEvent(new MouseEvent('mousedown'))");
     browser.await_event(|event| event.kind == BrowserEventKind::Command);
     browser.click(view, 10, 10);
-    browser.await_event(|event| event.kind == BrowserEventKind::Command && event.trusted_input);
+    browser.await_event(|event| event.kind == BrowserEventKind::Command && event.is_trusted);
 
     assert_eq!(
         browser.trusted_commands(),
@@ -99,18 +99,22 @@ fn should_give_send_only_to_the_bootstrap() {
 #[test]
 fn should_run_the_bootstrap_before_the_page_scripts() {
     let mut browser = Browser::start();
-    let view = browser.create_view_with(200, 100, "(function () { window.bootstrapped = true; })");
+    let view = browser.create_view_with(
+        200,
+        100,
+        "(function () { window.bootstrapComplete = true; })",
+    );
 
     browser.show(
         view,
-        "<script>console.log('bootstrapped ' + window.bootstrapped);</script>",
+        "<script>console.log('bootstrapComplete ' + window.bootstrapComplete);</script>",
     );
 
     assert!(
         browser
             .events
             .iter()
-            .any(|event| event.message == "bootstrapped true"),
+            .any(|event| event.message == "bootstrapComplete true"),
         "{:#?}",
         browser.events
     );
@@ -226,7 +230,7 @@ fn should_show_registered_images() {
         view,
         "<style>html, body { margin: 0; }</style><img src='green.imgsrc' style='width: 20px; height: 20px; display: block'>",
     );
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
 
     let frame = browser.await_frame(view);
 
@@ -304,7 +308,7 @@ fn should_scroll_with_arrow_keys() {
             </script>",
     );
     browser.press_key(view, 0x28, 0);
-    browser.idle(Duration::from_millis(500));
+    browser.poll_for(Duration::from_millis(500));
     browser.evaluate_script(view, "report('scroll', String(window.scrollY))");
     browser.await_event(|event| event.kind == BrowserEventKind::Command && event.name == "scroll");
 
@@ -330,7 +334,7 @@ fn should_type_into_inputs() {
     }
 
     browser.press_key(view, 0x08, 0);
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
     browser.evaluate_script(
         view,
         "report('value', document.getElementById('field').value)",
@@ -352,7 +356,7 @@ fn should_select_all_with_the_shortcut() {
     browser.evaluate_script(view, "document.body.focus()");
     browser.press_key(view, 0x41, BrowserKeyModifier::Control as u32);
     browser.press_key(view, 0x41, BrowserKeyModifier::Meta as u32);
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
     browser.evaluate_script(
         view,
         "report('selection', window.getSelection().toString().trim())",
@@ -421,7 +425,7 @@ fn should_copy_only_with_a_write_operation() {
     browser
         .await_event(|event| event.kind == BrowserEventKind::Command && event.name == "key-copy");
     browser.press_key(view, 0x43, BrowserKeyModifier::Meta as u32);
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
 
     assert!(
         browser
@@ -472,7 +476,7 @@ fn should_paste_only_the_clipboard_offered_with_the_shortcut() {
         Some("pasted"),
     );
     browser.press_key_with_clipboard(view, 0x56, BrowserKeyModifier::Meta as u32, Some("pasted"));
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
     browser.evaluate_script(
         view,
         "report('shortcut', document.getElementById('field').value)",
@@ -496,16 +500,16 @@ fn should_kill_a_renderer_whose_page_never_returns() {
 
     browser.show(view, "<p>busy</p>");
     browser.evaluate_script(view, "while (true) {}");
-    browser.idle(Duration::from_millis(300));
+    browser.poll_for(Duration::from_millis(300));
 
-    let started = Instant::now();
+    let stop_time = Instant::now();
 
     drop(browser);
 
     assert!(
-        started.elapsed() < Duration::from_secs(5),
+        stop_time.elapsed() < Duration::from_secs(5),
         "stopping took {:?}",
-        started.elapsed()
+        stop_time.elapsed()
     );
 
     let mut browser = Browser::start();

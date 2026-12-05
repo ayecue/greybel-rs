@@ -4,24 +4,18 @@ use std::sync::Arc;
 use super::shaded_palette::ShadedPalette;
 use crate::{Area, Column, Line, Point, Rgba, Span};
 
-/// An image's pixels as palette indices with a shade each, so a palette change recolors them when they are resolved.
-/// Drawing a translucent color, or a source pixel that has one, stores the blended color by pixel instead.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneImage {
     width: u32,
     height: u32,
     /// The pixel, from its top left, that the sprites and billboards following the image place at their position.
     pivot: Option<Point>,
-    /// A palette index per pixel, `NO_INDEX` where the pixel is transparent or `overlay` has its color.
     indices: Vec<u16>,
-    /// The multiply shade of each pixel's index; 255 for unshaded pixels.
     shades: Vec<u8>,
     overlay: BTreeMap<usize, Rgba>,
-    /// The pixels' colors with the palette of their last resolution, until a change.
     colors: Option<Arc<[Rgba]>>,
 }
 
-/// One pixel read from a source image.
 #[derive(Clone, Copy)]
 enum Texel {
     Index { index: u16, shade: u8 },
@@ -30,9 +24,7 @@ enum Texel {
 
 impl SceneImage {
     const NO_INDEX: u16 = u16::MAX;
-    /// Bytes per overlay pixel: its position and color.
     pub const OVERLAY_MEMORY: usize = size_of::<u32>() + size_of::<Rgba>();
-    /// Bytes per pixel: its index and shade, and its color in the texture.
     pub const PIXEL_MEMORY: usize = size_of::<u16>() + size_of::<u8>() + size_of::<Rgba>();
 
     pub(crate) fn new(width: u32, height: u32, pivot: Option<Point>, pixels: &[u16]) -> Self {
@@ -68,10 +60,11 @@ impl SceneImage {
 
     #[must_use]
     pub fn memory(&self) -> usize {
-        Self::size_memory(self.width, self.height) + self.overlay.len() * Self::OVERLAY_MEMORY
+        Self::compute_size_memory(self.width, self.height)
+            + self.overlay.len() * Self::OVERLAY_MEMORY
     }
 
-    pub(crate) fn size_memory(width: u32, height: u32) -> usize {
+    pub(crate) fn compute_size_memory(width: u32, height: u32) -> usize {
         width as usize * height as usize * Self::PIXEL_MEMORY
     }
 
@@ -213,7 +206,7 @@ impl SceneImage {
             let Ok(source_x) = i32::try_from(column.source_x) else {
                 continue;
             };
-            let (top, bottom) = self.visible_rows(column.top, column.height);
+            let (top, bottom) = self.find_visible_rows(column.top, column.height);
 
             for y in top..bottom {
                 let position = i64::from(column.v)
@@ -304,7 +297,6 @@ impl SceneImage {
         }
     }
 
-    /// The color pixel `pixel` shows with `palette`.
     fn resolve_pixel(&self, pixel: usize, palette: &ShadedPalette) -> Rgba {
         if !self.overlay.is_empty()
             && let Some(color) = self.overlay.get(&pixel)
@@ -319,8 +311,6 @@ impl SceneImage {
             .unwrap_or(Rgba::TRANSPARENT)
     }
 
-    /// Draws `texel` darkened by `shade`; a transparent texel draws nothing and a translucent color blends over the
-    /// pixel into the overlay.
     fn draw(&mut self, x: i32, y: i32, texel: Texel, shade: u8, palette: &ShadedPalette) {
         let Some(pixel) = self.index(x, y) else {
             return;
@@ -373,7 +363,6 @@ impl SceneImage {
         }
     }
 
-    /// The shade of a source pixel shaded `first` drawn with shade `second`.
     fn combine_shades(first: u8, second: u8) -> u8 {
         match (first, second) {
             (u8::MAX, shade) | (shade, u8::MAX) => shade,
@@ -567,7 +556,7 @@ impl SceneImage {
         (quotient, remainder)
     }
 
-    fn visible_rows(&self, top: i32, height: u32) -> (i32, i32) {
+    fn find_visible_rows(&self, top: i32, height: u32) -> (i32, i32) {
         let bottom = top.saturating_add(i32::try_from(height).unwrap_or(i32::MAX));
         let limit = i32::try_from(self.height).unwrap_or(i32::MAX);
 
@@ -578,7 +567,6 @@ impl SceneImage {
         i32::try_from(value).unwrap_or(i32::MAX)
     }
 
-    /// Nearest-neighbour sampling.
     fn scale_offset(offset: i64, source: u32, target: u32) -> i32 {
         let source_offset =
             u64::try_from(offset).unwrap_or(0) * u64::from(source) / u64::from(target.max(1));

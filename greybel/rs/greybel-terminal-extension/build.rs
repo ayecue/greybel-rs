@@ -1,6 +1,3 @@
-//! Writes `Command::is_drawing` from the `@drawing` variants of `schemas/terminal-extension`, so transactions in the
-//! simulator collect the commands the schema names.
-
 use std::path::{Path, PathBuf};
 
 use typedef_schema::{Schema, TypeKind, VersionHistory};
@@ -32,8 +29,7 @@ impl SchemaSource {
             .collect();
 
         format!(
-            "impl Command {{\n    /// A canvas or image command, tagged `@drawing` in the schema: a transaction collects it until its \
-             `Commit`.\n    #[must_use]\n    pub const fn is_drawing(&self) -> bool {{\n        matches!(self, {})\n    }}\n}}\n",
+            "impl Command {{\n    #[must_use]\n    pub const fn affects_scene(&self) -> bool {{\n        matches!(self, {})\n    }}\n}}\n",
             patterns.join(" | ")
         )
     }

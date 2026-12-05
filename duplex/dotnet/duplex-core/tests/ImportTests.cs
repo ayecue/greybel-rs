@@ -13,10 +13,10 @@ public class ImportTests
         var normalize = new Normalize(new Length(3, Unit.Inch, 2));
         var writer = new BinaryWriter { Minor = 0 };
 
-        normalize.Write(writer);
+        NormalizeCodec.Write(writer, normalize);
 
         var reader = new BinaryReader(writer.ToArray()) { Minor = 0 };
-        var read = Normalize.Read(reader);
+        var read = NormalizeCodec.Read(reader);
 
         Assert.Equal(
             (3u, Unit.Inch, (byte)2),

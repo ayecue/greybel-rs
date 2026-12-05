@@ -5,19 +5,16 @@ use greybel_documents::{AsyncResourceProvider, FilePattern, PathResolution, Uri}
 use crate::game_text::GameText;
 use crate::output::BuildOutput;
 
-/// Copied into the game unchanged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetSelection {
     pub files: Vec<String>,
     pub exclude: Vec<String>,
-    /// Absolute in-game folder.
     pub ingame_folder: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetFile {
     pub source: Uri,
-    /// Path within the project folder, and within the in-game asset folder.
     pub path: String,
     pub content: String,
 }
@@ -63,7 +60,6 @@ pub enum AssetError {
 }
 
 impl AssetSelection {
-    /// Each pattern must match at least one file.
     pub async fn collect(
         &self,
         root: &Uri,
@@ -149,7 +145,6 @@ impl AssetSelection {
 }
 
 impl AssetBundle {
-    /// The deploy script's record of the assets it wrote, in the asset folder, which no asset may be named.
     pub const RECORD_NAME: &str = ".greybel-assets";
 
     #[must_use]
@@ -192,7 +187,6 @@ impl AssetBundle {
 impl AssetBundle {
     const MISPLACEMENT_LIMIT: usize = 5;
 
-    /// For each path a program found no file at, the asset with the same file name at another path.
     #[must_use]
     pub fn find_misplacements(&self, missing_paths: &[String]) -> Vec<String> {
         missing_paths

@@ -29,7 +29,7 @@ renderer executable and the local plugin installation are trusted; in-game page 
 - **Commands:** a view is created with a bootstrap, a function expression that runs before any of the page's scripts on
   each load and receives `send(name, argument)`. The function is no property of any of the page's objects, so page
   scripts have no reference to it. Each command reports whether it was sent while the renderer dispatched the bridge's
-  mouse or keyboard input (`trusted_input`). The plugin still checks every command itself (see its README), since a
+  mouse or keyboard input (`is_trusted`). The plugin still checks every command itself (see its README), since a
   page can influence what the bootstrap sends.
 - **Copying:** a Copy or Cut shortcut carries a one-time operation identifier. A page copy during that key becomes a
   `Clipboard` event with its view and operation; C# accepts one matching event within half a second. Copies during

@@ -7,16 +7,15 @@ namespace GreyHackMessageHook.TerminalExtension
     /// The palette's colors multiplied by each shade, <c>(channel * shade + 127) / 255</c>, built per shade on its
     /// first use, so resolving a pixel is a table read. At most 255 × 4096 colors.
     /// </summary>
-    public sealed class ShadedPalette
+    public sealed class PaletteShadeTable
     {
-        public static readonly ShadedPalette Empty = new ShadedPalette(Array.Empty<Rgba>());
+        public static readonly PaletteShadeTable Empty = new PaletteShadeTable(Array.Empty<Rgba>());
 
         public readonly Rgba[] Colors;
 
-        /// <summary>By shade, null until <see cref="GetRow"/> builds it; shade 255 is <see cref="Colors"/>.</summary>
         public readonly Rgba[][] Rows = new Rgba[byte.MaxValue + 1][];
 
-        public ShadedPalette(Rgba[] colors)
+        public PaletteShadeTable(Rgba[] colors)
         {
             Colors = colors;
             Rows[byte.MaxValue] = colors;
@@ -49,7 +48,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return Colors[index];
         }
 
-        /// <summary>The palette indices of a command, each checked against the palette.</summary>
         public ushort[] ReadPixels(IReadOnlyList<ushort> pixels, long count)
         {
             if (pixels.Count != count)

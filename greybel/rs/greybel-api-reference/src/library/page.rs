@@ -10,12 +10,10 @@ pub(crate) enum LibraryPage<'a> {
         module: &'a LibraryModule,
         definition: &'a TypeDefinition,
     },
-    /// A class a module exports, such as `Canvas`.
     ModuleClass {
         module: &'a LibraryModule,
         class: &'a LibraryClass,
     },
-    /// A class of Greybel's interpreter, such as `admin`.
     Class {
         module: Option<&'a LibraryModule>,
         signature: &'static Signature,

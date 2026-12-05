@@ -17,61 +17,61 @@ struct AssetHash {
 /// same framing with one `Response` per command of the batch, inside `<size=0>` and `</size>`.
 union Command {
     /// Reads the record `<folder>/.greybel-assets`, deletes the files it lists that `files` doesn't, and compares the
-    /// MD5 of each of `files` with the file in the game. The response is `Checked`.
+    /// MD5 of each of `files` with the file in the game. The response is `Check`.
     Check { folder: string, files: list<AssetHash> },
     /// Writes `content` to the file at `path`, creating the missing folders. A temporary file's `path` is relative to
     /// the session's temporary folder, which `Cleanup` deletes; any other `path` is absolute. The response is
-    /// `Written`.
+    /// `Write`.
     Write { path: string, content: string, is_temporary: bool },
     /// Compiles the source at the absolute path `entry` with `shell.build` into the folder `destination`. The response
-    /// is `Compiled`.
+    /// is `Compile`.
     Compile { entry: string, destination: string, allow_import: bool },
-    /// Deletes the session's temporary folder. The response is `Cleaned`.
+    /// Deletes the session's temporary folder. The response is `Cleanup`.
     Cleanup,
     /// Writes the record of the last `Check` to `<folder>/.greybel-assets`, one `<md5> <path>` line per asset, when
-    /// `folder` isn't empty, and prints the session's summary. The response is `Finished`; after that prompt the
+    /// `folder` isn't empty, and prints the session's summary. The response is `Finish`; after that prompt the
     /// script ends, whatever its input.
     Finish { folder: string },
-    /// Prints `Planned` with `writes`, the count of `Write` commands of the session, assets included. Greybel sends it
+    /// Prints `Plan` with `write_count`, the count of `Write` commands of the session, assets included. Greybel sends it
     /// once the count is known: first in the batch after `Check`, or first in the session without assets. The response
-    /// is `Planned`.
-    Plan { writes: u32 },
+    /// is `Plan`.
+    Plan { write_count: u32 },
 }
 
 /// The outcome of a command, in the order of the batch.
 union Response {
     /// The indexes in `files` of the assets that are missing or differ from their MD5, and the paths, relative to the
     /// folder, of the deleted files.
-    Checked { changed: list<u32>, deleted: list<string> },
-    Written,
+    Check { changes: list<u32>, deletions: list<string> },
+    Write,
     /// `path` is the compiled program.
-    Compiled { path: string },
-    Cleaned,
-    Finished,
+    Compile { path: string },
+    Cleanup,
+    Finish,
     /// The command failed with `message`; the commands after it in the batch didn't run.
-    Failed { message: string },
+    Failure { message: string },
     /// A command after a failed one in the same batch.
-    Skipped,
-    Planned,
+    Skip,
+    Plan,
 }
 
 /// A step of the deploy script, which it prints as a line framed like its responses, a batch of one `Progress`,
 /// followed by a sentence for the player watching its terminal. Greybel's message hook relays the line and removes it
 /// from the terminal's output.
 union Progress {
-    /// A `Check` found `changed` assets missing or different and `unchanged` as recorded.
-    Checked { unchanged: u32, changed: u32 },
+    /// A `Check` found `change_count` assets missing or different and `match_count` as recorded.
+    Check { match_count: u32, change_count: u32 },
     /// A `Check` deleted the asset at `path`, relative to the asset folder.
-    Deleted { path: string },
-    /// `characters` UTF-16 units were written to the absolute `path`.
-    Written { path: string, characters: u32 },
-    Compiling { entry: string },
+    Deletion { path: string },
+    /// `character_count` UTF-16 units were written to the absolute `path`.
+    Write { path: string, character_count: u32 },
+    CompilationStart { entry: string },
     /// `binary` is the absolute path of the compiled program.
-    Compiled { binary: string },
+    CompilationEnd { binary: string },
     /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
-    Failed { command: string, reason: string },
+    Failure { command: string, reason: string },
     /// The session's counts, at its end.
-    Finished { written: u32, unchanged: u32, deleted: u32, compiled: u32 },
-    /// The session writes `writes` files, assets included; printed before the first `Written`.
-    Planned { writes: u32 },
+    Completion { write_count: u32, match_count: u32, delete_count: u32, compile_count: u32 },
+    /// The session writes `write_count` files, assets included; printed before the first `Write`.
+    Plan { write_count: u32 },
 }

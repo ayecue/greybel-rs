@@ -624,7 +624,10 @@
                 "dynamic-reference",
                 "inactive-code",
                 "unknown-envar",
-                "shadowing-across-files"
+                "shadowing-across-files",
+                "unreachable-local",
+                "module-top-level-read",
+                "module-global-read"
               ]
             },
             "additionalProperties": {

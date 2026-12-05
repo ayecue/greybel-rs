@@ -1,7 +1,7 @@
 use super::SceneLayer;
 use crate::{CommandError, ObjectContent, Placement, Point, Rgba, SceneRectangle};
 
-/// What a scene, its objects and images may contain, checked before any drawing; the message hook checks the same.
+/// The message hook enforces the same limits.
 impl SceneLayer {
     pub const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
     pub const OBJECT_LIMIT: usize = 4096;
@@ -12,9 +12,7 @@ impl SceneLayer {
     pub const POSITION_LIMIT: f64 = 65_536.0;
     /// `scale` of `Scene` in UI pixels per scene pixel.
     pub const SCALE_LIMIT: f64 = 16.0;
-    /// The smallest scale of an object or the scene, and of a zoom.
     pub const SCALE_MINIMUM: f64 = 1.0 / 256.0;
-    /// Bytes per scene pixel, the texture the game draws it into.
     pub const SCENE_PIXEL_MEMORY: usize = size_of::<Rgba>();
     pub const SIZE_LIMIT: u32 = 1024;
     pub const TEXT_LIMIT: usize = 256;
@@ -53,7 +51,6 @@ impl SceneLayer {
         Self::check_scale(placement.scale_y)
     }
 
-    /// Fails unless `points` are 3 to 64 points around a convex area.
     pub(super) fn check_polygon(points: &[Point]) -> Result<(), CommandError> {
         if points.len() < 3 || points.len() > Self::POINT_LIMIT {
             return Err(CommandError::PointCount(points.len()));
@@ -72,7 +69,6 @@ impl SceneLayer {
         Self::check_position(point.y)
     }
 
-    /// Fails unless `value` is a size or distance from 0 to [`Self::POSITION_LIMIT`].
     pub(super) fn check_extent(value: f64) -> Result<(), CommandError> {
         if !(0.0..=Self::POSITION_LIMIT).contains(&value) {
             return Err(CommandError::Extent(value));
@@ -81,7 +77,6 @@ impl SceneLayer {
         Ok(())
     }
 
-    /// Fails unless `value` is finite and within [`Self::POSITION_LIMIT`] of 0.
     pub(super) fn check_position(value: f64) -> Result<(), CommandError> {
         if !(-Self::POSITION_LIMIT..=Self::POSITION_LIMIT).contains(&value) {
             return Err(CommandError::Position(value));
@@ -98,7 +93,6 @@ impl SceneLayer {
         Ok(())
     }
 
-    /// Fails unless `value` is 1/256 to 64 or -1/256 to -64.
     pub(super) fn check_scale(value: f64) -> Result<(), CommandError> {
         if !(Self::SCALE_MINIMUM..=Self::OBJECT_SCALE_LIMIT).contains(&value.abs()) {
             return Err(CommandError::ObjectScale(value));
@@ -139,7 +133,7 @@ impl SceneLayer {
         Ok(())
     }
 
-    pub(super) fn scene_memory(area: SceneRectangle) -> usize {
+    pub(super) fn compute_scene_memory(area: SceneRectangle) -> usize {
         area.width as usize * area.height as usize * Self::SCENE_PIXEL_MEMORY
     }
 }

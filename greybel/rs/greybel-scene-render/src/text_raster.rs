@@ -6,7 +6,6 @@ use text_mesh_layout::{TextLayout, TextSettings};
 use text_mesh_raster::{RasterFrame, Rasterizer, RgbaImage, Texture, TextureTable};
 use text_mesh_webgl::{MeshBuilder, Projection, SpriteSheet};
 
-/// The terminal font's textures: its atlases and its sprite sheet.
 pub struct TerminalTextureTable;
 
 /// Texts in the terminal's font, as TextMesh Pro draws them without markup and without word wrapping.

@@ -4,32 +4,24 @@ use crate::{
     Area, CommandError, LevelGeometry, MeshTriangle, MeshVertex, Placement, Point, Rgba, ShapeArea,
 };
 
-/// An object of the scene; changes replace parts of it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneObject {
     pub content: ObjectContent,
     pub placement: Placement,
     pub order: i32,
     pub tint: Rgba,
-    /// The light level of a wall, plane or billboard, 0 to 255.
     pub light: u8,
     pub is_visible: bool,
 }
 
-/// What an object draws, in its own coordinates (scene pixels) or, in a `Level` scene, in world coordinates (world
-/// units).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ObjectContent {
-    /// `source` of image `image` with its pixel `pivot` at the origin; without `has_pivot` the image's pivot replaces
-    /// it while the image has one.
     Sprite {
         image: u32,
         source: Area,
         pivot: Point,
         has_pivot: bool,
     },
-    /// A rectangle, circle or polygon: a convex polygon filled with `fill` and, with `outline_width` above 0, an
-    /// outline of that width inside its edge.
     Shape {
         points: Vec<Point>,
         fill: Rgba,
@@ -55,8 +47,6 @@ pub enum ObjectContent {
         rows: u32,
         tiles: Vec<u16>,
     },
-    /// A vertical quad from map point `start` to `end` between heights `bottom` and `top`, showing image `image` from
-    /// texel `u`, `v` at `start`'s top.
     Wall {
         image: u32,
         start: Point,
@@ -66,7 +56,6 @@ pub enum ObjectContent {
         u: f64,
         v: f64,
     },
-    /// A convex polygon of map points at height `z`, showing image `image` with texel `u`, `v` at map point 0, 0.
     Plane {
         image: u32,
         points: Vec<Point>,
@@ -74,8 +63,6 @@ pub enum ObjectContent {
         u: f64,
         v: f64,
     },
-    /// `source` of image `image` facing the camera, its pixel `pivot` at the object's map position and height `z`, as
-    /// a sprite's; the object's scale gives the world units per texel.
     Billboard {
         image: u32,
         source: Area,
@@ -83,8 +70,6 @@ pub enum ObjectContent {
         has_pivot: bool,
         z: f64,
     },
-    /// `triangles` of `vertices` (world units and texels) showing image `image`, at height `z`, turned by `pitch` and
-    /// `roll` (degrees); the object's position, rotation (its yaw) and scale place the mesh in the world.
     Mesh {
         image: u32,
         vertices: Arc<[MeshVertex]>,
@@ -93,7 +78,6 @@ pub enum ObjectContent {
         pitch: f64,
         roll: f64,
     },
-    /// Image `image` behind everything, `turn_width` texels per turn of the camera, its top row at scene row `top`.
     Background {
         image: u32,
         turn_width: u32,
@@ -103,7 +87,6 @@ pub enum ObjectContent {
 
 impl SceneObject {
     pub const TRIANGLE_MEMORY: usize = 12;
-    /// Bytes of a mesh's vertex and of its triangle, as the memory limit counts them.
     pub const VERTEX_MEMORY: usize = 20;
 
     pub(crate) const fn new(content: ObjectContent, placement: Placement, order: i32) -> Self {
@@ -146,7 +129,6 @@ impl SceneObject {
         }
     }
 
-    /// Bytes of its tiles or its mesh.
     #[must_use]
     pub fn memory(&self) -> usize {
         match &self.content {
@@ -160,7 +142,6 @@ impl SceneObject {
         }
     }
 
-    /// The image it draws from.
     #[must_use]
     pub const fn image(&self) -> Option<u32> {
         match &self.content {
@@ -177,9 +158,7 @@ impl SceneObject {
 }
 
 impl ObjectContent {
-    /// The points of a circle, the first right of `center`, then clockwise on screen.
     pub const CIRCLE_POINT_COUNT: usize = 32;
-    /// Unit vectors of the circle's points in 1/65,536, so every terminal places them alike without a sine.
     const CIRCLE_VECTORS: [(i32, i32); Self::CIRCLE_POINT_COUNT] = [
         (65536, 0),
         (64277, 12785),
@@ -215,7 +194,6 @@ impl ObjectContent {
         (64277, -12785),
     ];
 
-    /// A kind name for failure messages.
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         match self {
@@ -232,7 +210,6 @@ impl ObjectContent {
         }
     }
 
-    /// A sprite, shape, segment, text or tile map: an object of a `Flat` scene or of a screen layer.
     #[must_use]
     pub const fn is_flat(&self) -> bool {
         matches!(
@@ -245,8 +222,6 @@ impl ObjectContent {
         )
     }
 
-    /// The pixel of a sprite's or billboard's source at its position: its own pivot, or the pivot of its image,
-    /// `image_pivot` (pixels from the image's top left), when it follows it.
     #[must_use]
     pub fn pivot(&self, image_pivot: Option<Point>) -> Point {
         match self {
@@ -306,8 +281,6 @@ impl ObjectContent {
             .collect()
     }
 
-    /// Fails unless the points go once around a convex area larger than 0: every turn has the same direction, no
-    /// edge turns back, and the edges' x and y directions change sign at most twice each.
     pub(crate) fn check_convexity(points: &[Point]) -> Result<(), CommandError> {
         let edges: Vec<(f64, f64)> = points
             .iter()

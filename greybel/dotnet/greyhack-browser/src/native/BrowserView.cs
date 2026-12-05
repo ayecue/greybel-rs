@@ -12,13 +12,10 @@ namespace GreyHackBrowser.Native
         public Texture2D Texture { get; private set; }
         public bool IsDisposalComplete { get; private set; }
 
-        /// <summary>
-        /// The view's bootstrap called <c>send(name, argument)</c>; the flag is set if it did so while the renderer
-        /// dispatched the plugin's mouse or keyboard input.
-        /// </summary>
+        /// <summary>The flag identifies commands dispatched during plugin mouse or keyboard input.</summary>
         public event Action<string, string, bool> Command;
 
-        /// <summary>The page requested another cursor, Ultralight's <c>ULCursor</c>.</summary>
+        /// <summary>The integer is Ultralight's <c>ULCursor</c>.</summary>
         public event Action<int> CursorChange;
 
         private readonly ClipboardWriteGate clipboardWrites = new ClipboardWriteGate();
@@ -29,10 +26,7 @@ namespace GreyHackBrowser.Native
             Texture = new Texture2D(width, height, TextureFormat.BGRA32, false);
         }
 
-        /// <summary>
-        /// Each load of the view runs <paramref name="bootstrap"/> before the page's scripts: a function expression
-        /// that receives <c>send(name, argument)</c>, which raises <see cref="Command"/>.
-        /// </summary>
+        /// <summary>The bootstrap function receives <c>send(name, argument)</c> and runs before page scripts.</summary>
         public static BrowserView Create(int width, int height, string bootstrap)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(bootstrap);
@@ -169,7 +163,7 @@ namespace GreyHackBrowser.Native
                     Command?.Invoke(
                         BrowserBridge.Read(browserEvent.name),
                         BrowserBridge.Read(browserEvent.argument),
-                        browserEvent.trusted_input
+                        browserEvent.is_trusted
                     );
                     break;
                 case BrowserEventKind.Cursor:

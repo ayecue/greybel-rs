@@ -96,7 +96,7 @@ public class RequestPolicyTests
     [Fact]
     public void ShouldNameRefusalRequestAndKey()
     {
-        RefusedRequestRpc refusal = RequestPolicy.CreateRefusal(Context, "reason");
+        RequestRefusalRpc refusal = RequestPolicy.CreateRefusal(Context, "reason");
 
         Assert.Equal((int)CreateContextRpc.MessageType.Id, refusal.Request);
         Assert.Equal("context-1", refusal.Key);

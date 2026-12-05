@@ -52,24 +52,46 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             code.write_line("");
             code.write_line(format!("private protected {name}() {{ }}"));
 
-            for codec in &self.codecs {
-                codec.write_union_members(code, declaration);
-            }
-
             for variant in variants {
                 code.write_line("");
-                self.write_variant(code, declaration, &name, variant);
+                self.write_variant(code, &name, variant);
             }
         });
+
+        if self.codecs.is_empty() {
+            return;
+        }
+
+        code.write_line("");
+        code.write_block(
+            format!(
+                "public static class {}",
+                declaration.name.to_codec_class_name()
+            ),
+            |code| {
+                for codec in &self.codecs {
+                    codec.write_union_members(code, declaration);
+                }
+
+                for variant in variants {
+                    code.write_line("");
+                    code.write_block(
+                        format!(
+                            "private static class {}",
+                            variant.name.to_codec_class_name()
+                        ),
+                        |code| {
+                            for codec in &self.codecs {
+                                codec.write_variant_members(code, declaration, variant);
+                            }
+                        },
+                    );
+                }
+            },
+        );
     }
 
-    fn write_variant(
-        &self,
-        code: &mut CsCode,
-        union: &'s TypeDeclaration,
-        union_name: &str,
-        variant: &'s Variant,
-    ) {
+    fn write_variant(&self, code: &mut CsCode, union_name: &str, variant: &'s Variant) {
         let name = variant.name.to_pascal_name();
         let payload_types: Vec<String> = match &variant.payload {
             Payload::Unit => Vec::new(),
@@ -91,30 +113,19 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
         code.write_docs(variant.docs.lines());
         code.write_block(
             format!("public sealed class {name} : {union_name}"),
-            |code| {
-                match &variant.payload {
-                    Payload::Unit => code.write_line(format!("public {name}() {{ }}")),
-                    Payload::Value(ty) => {
-                        let ty = self.schema.resolve_shape(ty).to_cs_type();
+            |code| match &variant.payload {
+                Payload::Unit => code.write_line(format!("public {name}() {{ }}")),
+                Payload::Value(ty) => {
+                    let ty = self.schema.resolve_shape(ty).to_cs_type();
 
-                        code.write_block(format!("public {name}({ty} value)"), |code| {
-                            code.write_line("Value = value;");
-                        });
-                        code.write_line("");
-                        code.write_line(format!("public {ty} Value {{ get; }}"));
-                    }
-                    Payload::Fields(fields) => {
-                        Self::write_properties(
-                            code,
-                            &name,
-                            &self.create_properties(&name, fields),
-                            0,
-                        );
-                    }
+                    code.write_block(format!("public {name}({ty} value)"), |code| {
+                        code.write_line("Value = value;");
+                    });
+                    code.write_line("");
+                    code.write_line(format!("public {ty} Value {{ get; }}"));
                 }
-
-                for codec in &self.codecs {
-                    codec.write_variant_members(code, union, variant);
+                Payload::Fields(fields) => {
+                    Self::write_properties(code, &name, &self.create_properties(&name, fields), 0);
                 }
             },
         );

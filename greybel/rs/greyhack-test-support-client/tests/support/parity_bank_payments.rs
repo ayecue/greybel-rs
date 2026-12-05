@@ -39,7 +39,7 @@ pub fn observe_game(snapshot: &NetworkSnapshot) -> Observation {
 
     Observation {
         money,
-        disabled: snapshot.disabled,
+        disabled: snapshot.is_disabled,
         admin: snapshot.rental_admin,
         payments: snapshot
             .subscriptions

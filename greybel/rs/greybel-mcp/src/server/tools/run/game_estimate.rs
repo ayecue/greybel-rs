@@ -10,7 +10,6 @@ pub struct GameEstimate {
     max: Duration,
     max_frame: (usize, Duration),
     frame_count: usize,
-    /// The program drew with `greybel:scene`: a frame had a `Show` command.
     is_scene: bool,
 }
 
@@ -84,13 +83,13 @@ impl GameEstimate {
 
         work_times.sort_unstable_by_key(|&(work_time, ..)| work_time);
 
-        let (max, max_number, max_time) = work_times[work_times.len() - 1];
+        let (max, max_frame, max_time) = work_times[work_times.len() - 1];
 
         Some(Self {
             median: work_times[work_times.len() / 2].0,
             percentile_90: work_times[(work_times.len() * 9).div_ceil(10) - 1].0,
             max,
-            max_frame: (max_number, max_time),
+            max_frame: (max_frame, max_time),
             frame_count: work_times.len(),
             is_scene: frames.frames().iter().any(|frame| frame.show_count > 0),
         })
@@ -99,12 +98,12 @@ impl GameEstimate {
     /// Grey Hack sends output at most every 200 ms or at a `wait`, so one terminal update can carry several of the
     /// program's frames.
     pub fn format_game_work(&self) -> String {
-        let (max_number, max_time) = self.max_frame;
+        let (max_frame, max_time) = self.max_frame;
 
         format!(
             "\nWork per terminal update measured in Grey Hack (time the game ran the program since the previous update, \
              without `wait`, input and other awaited calls), {} updates after the first: median {:.2} ms, 90th \
-             percentile {:.2} ms, max {:.2} ms (update #{max_number}, at {:.2} s). Grey Hack sends output at most \
+             percentile {:.2} ms, max {:.2} ms (update #{max_frame}, at {:.2} s). Grey Hack sends output at most \
              every 200 ms or at a `wait`, so an update carries every frame the program printed since the previous one.",
             self.frame_count,
             Self::to_milliseconds(self.median),
@@ -114,9 +113,8 @@ impl GameEstimate {
         )
     }
 
-    /// The full estimate's work line and one estimate line, for a server that can run the program in the game.
     pub fn format_brief(&self) -> String {
-        let (max_number, max_time) = self.max_frame;
+        let (max_frame, max_time) = self.max_frame;
         let median = Self::to_milliseconds(self.median);
         let (min_factor, max_factor) = self.select_factor_range();
         let basis = if self.is_scene {
@@ -127,7 +125,7 @@ impl GameEstimate {
 
         format!(
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
-             first: median {median:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_number}, shown at \
+             first: median {median:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_frame}, shown at \
              {:.2} s).\nGrey Hack estimate per frame: median {:.1}–{:.1} ms (simulated work × {min_factor}–{max_factor} \
              {basis}{}); the game is available, so `in_game: true` measures it.",
             self.frame_count,
@@ -163,7 +161,6 @@ impl GameEstimate {
         )
     }
 
-    /// The slowdown of scene programs for one, else the lowest and highest of any workload.
     fn select_factor_range(&self) -> (f64, f64) {
         if self.is_scene {
             (
@@ -175,7 +172,6 @@ impl GameEstimate {
         }
     }
 
-    /// The lowest and highest slowdown of any workload.
     fn factor_range() -> (f64, f64) {
         Self::WORKLOADS
             .iter()
@@ -215,10 +211,10 @@ impl GameEstimate {
             return self.format_scene();
         }
 
-        let (max_number, max_time) = self.max_frame;
+        let (max_frame, max_time) = self.max_frame;
         let mut text = format!(
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
-             first: median {:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_number}, shown at {:.2} s; \
+             first: median {:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_frame}, shown at {:.2} s; \
              a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, simulated work × \
              the slowdown measured for each workload (not a game measurement):{}",
             self.frame_count,
@@ -253,14 +249,14 @@ impl GameEstimate {
     /// A scene program's estimate, from the slowdown measured on scene programs alone: their work is mostly building
     /// command lines, which other workloads' ranges don't describe.
     fn format_scene(&self) -> String {
-        let (max_number, max_time) = self.max_frame;
+        let (max_frame, max_time) = self.max_frame;
         let workload = &Self::SCENE_WORKLOAD;
         let [median, percentile_90, max] =
             [self.median, self.percentile_90, self.max].map(Self::to_milliseconds);
 
         format!(
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
-             first: median {median:.2} ms, 90th percentile {percentile_90:.2} ms, max {max:.2} ms (frame #{max_number}, \
+             first: median {median:.2} ms, 90th percentile {percentile_90:.2} ms, max {max:.2} ms (frame #{max_frame}, \
              shown at {:.2} s; a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, \
              simulated work × the slowdown measured on programs that draw with greybel:scene ({}–{}×; not a game \
              measurement): median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.{}",
@@ -306,7 +302,6 @@ impl GameEstimate {
         }
     }
 
-    /// Median, 90th percentile and maximum work per frame.
     pub const fn figures(&self) -> [Duration; 3] {
         [self.median, self.percentile_90, self.max]
     }

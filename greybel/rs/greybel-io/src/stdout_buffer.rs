@@ -130,9 +130,7 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.flush();
     }
 
-    /// Output queued for less than the interval would never show and is dropped; older output is shown first, as
-    /// a screen drawing every interval would have. The clear waits for the output after it, so a screen never shows
-    /// the empty terminal between them.
+    // Clear follows queued output so the screen does not draw an empty terminal between them.
     fn clear(&self) {
         if self.is_due() {
             self.flush();
@@ -188,10 +186,9 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.screen.report_output_limit(excess_units);
     }
 
-    /// Shows the queued output first, so the regrouped print is the next one the screen shows.
-    fn report_regrouped_text(&self, original: &str) {
+    fn report_text_revision(&self, original: &str) {
         self.flush();
-        self.screen.report_regrouped_text(original);
+        self.screen.report_text_revision(original);
     }
 
     fn report_transaction(&self, result: &TransactionResult) {

@@ -18,20 +18,18 @@ use crate::protocol::TypeText;
 
 pub(crate) struct LibraryModule {
     pub(crate) name: String,
-    /// The name the module's code gives its exported value, such as `gfx`.
+    /// The name the module's code gives its exported value, such as `scene`.
     pub(crate) binding: Option<String>,
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
     pub(crate) functions: Vec<LibraryFunction>,
-    /// The exported values that aren't functions, such as the class `Canvas` or the enum `DockSide`.
     pub(crate) values: Vec<LibraryField>,
     pub(crate) classes: Vec<LibraryClass>,
-    /// The exported value's type when it has no functions or values of its own, such as `admin | null`.
+    /// Type of a module without exported functions or values, such as `admin | null`.
     pub(crate) exports: Vec<TypeText>,
     pub(crate) types: Vec<TypeDefinition>,
 }
 
-/// Analyzed as a program that imports every module.
 pub(crate) struct LibraryCatalog {
     modules: Vec<LibraryModule>,
 }
@@ -149,7 +147,7 @@ impl ModuleReader<'_> {
         values.sort_by(|a, b| a.name.cmp(&b.name));
         classes.sort_by(|a, b| a.name.cmp(&b.name));
 
-        let exported_types = if functions.is_empty() && values.is_empty() {
+        let export_types = if functions.is_empty() && values.is_empty() {
             Self::describe_exports(&query, exports)
         } else {
             Vec::new()
@@ -163,7 +161,7 @@ impl ModuleReader<'_> {
                 .or_else(|| self.find_binding(file, exports)),
             description: documentation.description,
             examples: documentation.examples,
-            exports: exported_types,
+            exports: export_types,
             types: self
                 .analysis
                 .model()

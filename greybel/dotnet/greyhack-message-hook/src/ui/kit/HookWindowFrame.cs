@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>Brings its window to the front on a click and runs its tick.</summary>
     public sealed class HookWindowFrame : MonoBehaviour, IPointerDownHandler
     {
         private const float TickSeconds = 0.2f;

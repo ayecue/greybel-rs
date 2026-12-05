@@ -1,4 +1,4 @@
-# 1.0
+# 1.0 (open)
 
 + core core
 + protocol protocol
@@ -6,23 +6,28 @@
 + peer provider
 + peer client
 + union Reply
++ struct PlayerTerminalReply
++ struct HookStateReply
++ struct HookWindowState
++ struct WindowImageReply
++ struct ImageArea
 + struct NetworkConnectionReply
 + struct PlayerReadyReply
 + struct DebugReadyReply
-+ struct FileWrittenReply
-+ struct NetworkCreatedReply
++ struct FileWriteReply
++ struct NetworkCreationReply
 + struct ExecutionResultReply
 + struct PairExecutionResultReply
 + struct PlayerStateReply
 + struct TrafficReadyReply
-+ struct KernelReplacedReply
++ struct KernelReplacementReply
 + struct ExploitsReply
 + struct ExploitSnapshot
-+ struct ExploitBoughtReply
-+ struct LibraryReportedReply
-+ struct LibraryReleasedReply
++ struct ExploitPurchaseReply
++ struct LibraryReportReply
++ struct LibraryReleaseReply
 + struct TracesReply
-+ struct GameEndedReply
++ struct GameEndReply
 + struct RentalStateSnapshot
 + struct TraceComputer
 + struct GuildsReply
@@ -59,14 +64,14 @@
 + struct TablePortSnapshot
 + struct ComputerSnapshot
 + struct SmartApplianceSnapshot
-+ struct SavedNetworkSnapshot
++ struct NetworkSaveSnapshot
 + struct NetCardSnapshot
 + struct ProcessSnapshot
 + struct UserSnapshot
 + struct PortSnapshot
 + struct FileSnapshot
 + struct ZeroDayNpcCredentialSnapshot
-+ struct ZeroDayRequestedCredentialSnapshot
++ struct ZeroDayCredentialRequestSnapshot
 + struct ZeroDayOfferSnapshot
 + struct ZeroDayNetworkBindingSnapshot
 + struct ZeroDayPlayerSnapshot
@@ -78,7 +83,7 @@
 + struct MissionComputerSnapshot
 + struct WordListsReply
 + struct WordListSnapshot
-+ struct CtfRatedReply
++ struct CtfRatingReply
 + struct FixtureTarget
 + struct FixtureService
 + struct FixtureNetworkReply
@@ -87,87 +92,3 @@
 + struct FixtureWeakness
 + struct FixtureLibraryReply
 + struct FixtureWeaknessReply
-
-# 1.1 (open)
-
-+ message provider.CaptureMirrorRpc
-+ message settings provider.CaptureMirrorRpc
-+ field provider.CaptureMirrorRpc.request
-+ field provider.CaptureMirrorRpc.source
-+ field provider.CaptureMirrorRpc.width
-+ field provider.CaptureMirrorRpc.height
-+ field provider.CaptureMirrorRpc.captures
-+ message provider.RunInPlayerTerminalRpc
-+ message settings provider.RunInPlayerTerminalRpc
-+ field provider.RunInPlayerTerminalRpc.request
-+ field provider.RunInPlayerTerminalRpc.source
-+ field provider.RunInPlayerTerminalRpc.program_name
-+ message provider.CapturePlayerTerminalRpc
-+ message settings provider.CapturePlayerTerminalRpc
-+ field provider.CapturePlayerTerminalRpc.request
-+ field provider.CapturePlayerTerminalRpc.pid
-+ field provider.CapturePlayerTerminalRpc.title
-+ message provider.PressPlayerTerminalKeyRpc
-+ message settings provider.PressPlayerTerminalKeyRpc
-+ field provider.PressPlayerTerminalKeyRpc.request
-+ field provider.PressPlayerTerminalKeyRpc.pid
-+ field provider.PressPlayerTerminalKeyRpc.key
-+ message provider.TogglePlayerTerminalCanvasRpc
-+ message settings provider.TogglePlayerTerminalCanvasRpc
-+ field provider.TogglePlayerTerminalCanvasRpc.request
-+ field provider.TogglePlayerTerminalCanvasRpc.pid
-+ message provider.ClosePlayerTerminalRpc
-+ message settings provider.ClosePlayerTerminalRpc
-+ field provider.ClosePlayerTerminalRpc.request
-+ field provider.ClosePlayerTerminalRpc.pid
-+ message provider.QueryHookRpc
-+ message settings provider.QueryHookRpc
-+ field provider.QueryHookRpc.request
-+ message provider.OpenHookMenuRpc
-+ message settings provider.OpenHookMenuRpc
-+ field provider.OpenHookMenuRpc.request
-+ message provider.PressHookMenuEntryRpc
-+ message settings provider.PressHookMenuEntryRpc
-+ field provider.PressHookMenuEntryRpc.request
-+ field provider.PressHookMenuEntryRpc.label
-+ message provider.PressHookButtonRpc
-+ message settings provider.PressHookButtonRpc
-+ field provider.PressHookButtonRpc.request
-+ field provider.PressHookButtonRpc.window
-+ field provider.PressHookButtonRpc.label
-+ message provider.CaptureDesktopRpc
-+ message settings provider.CaptureDesktopRpc
-+ field provider.CaptureDesktopRpc.request
-+ field provider.CaptureDesktopRpc.area
-+ message provider.ApplyThemeRpc
-+ message settings provider.ApplyThemeRpc
-+ field provider.ApplyThemeRpc.request
-+ field provider.ApplyThemeRpc.name
-+ variant Reply.PlayerTerminal
-+ variant Reply.WindowImage
-+ variant Reply.HookState
-+ struct PlayerTerminalReply
-+ field PlayerTerminalReply.pid
-+ struct HookStateReply
-+ field HookStateReply.has_tray
-+ field HookStateReply.badge
-+ field HookStateReply.menu
-+ field HookStateReply.windows
-+ field HookStateReply.taskbar
-+ struct HookWindowState
-+ field HookWindowState.id
-+ field HookWindowState.title
-+ field HookWindowState.lines
-+ field HookWindowState.buttons
-+ field HookWindowState.is_collapsed
-+ struct WindowImageReply
-+ field WindowImageReply.png
-+ field WindowImageReply.title
-+ field WindowImageReply.content
-+ struct ImageArea
-+ field ImageArea.x
-+ field ImageArea.y
-+ field ImageArea.width
-+ field ImageArea.height
-+ field ExecutionResultReply.png
-+ field ExecutionResultReply.capture_microseconds

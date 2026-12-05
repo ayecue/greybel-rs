@@ -2,7 +2,7 @@ use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::create_constant_clock_options;
 use greyhack_behaviour::LibraryKind;
 use greyhack_test_support_client::TestClient;
-use greyhack_test_support_client::protocol::test_support::{LibraryReleasedReply, NetworkSnapshot};
+use greyhack_test_support_client::protocol::test_support::{LibraryReleaseReply, NetworkSnapshot};
 use greyhack_world::World;
 
 use super::intrinsics::{build_world_from_snapshot, run_many_with_world};
@@ -82,7 +82,7 @@ pub async fn compare_after_release(
     snapshot: &NetworkSnapshot,
     name: &str,
     scripts: &[String],
-) -> (LibraryReleasedReply, Vec<Outcome>) {
+) -> (LibraryReleaseReply, Vec<Outcome>) {
     let release_reply = client
         .release_library_version(name)
         .await

@@ -33,8 +33,7 @@ impl LayoutTimeList {
         (!sections.is_empty()).then(|| sections.join("\n"))
     }
 
-    /// `duration` is the time of the last terminal update.
-    pub fn format_shows(&self, update_count: usize, duration: Duration) -> Option<String> {
+    pub fn format_shows(&self, update_count: usize, last_update_time: Duration) -> Option<String> {
         let mut counts: Vec<u32> = self
             .layouts
             .iter()
@@ -61,7 +60,7 @@ impl LayoutTimeList {
             usize::try_from(total).unwrap_or(usize::MAX),
             "scene frames (`Show` commands)",
             update_count,
-            duration,
+            last_update_time,
         ) {
             text.push('\n');
             text.push_str(&note);

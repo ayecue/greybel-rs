@@ -37,7 +37,7 @@ pub struct KeyInput {
     #[serde(default)]
     pub at_seconds: f64,
     /// Seconds the key stays down: 0 by default, a tap. `poll_input` returns a key that is down on every poll. After
-    /// `greybel.init`, key-downs of different keys overlap, as `greybel.pressed_keys` reports, such as `w` down for 2 s while
+    /// `greybel.init`, key-downs of different keys overlap, as `greybel.active_keys` reports, such as `w` down for 2 s while
     /// `LeftArrow` is down from 0.5 s to 1 s; without it the latest key replaces the pressed one, as in Grey Hack.
     #[serde(default)]
     pub duration_seconds: f64,

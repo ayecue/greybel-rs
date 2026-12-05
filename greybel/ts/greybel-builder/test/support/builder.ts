@@ -22,7 +22,7 @@ export type Child = ChildProcessByStdio<Writable, Readable, null>;
 class SilentEditor extends EditorRouter {}
 
 export function createSettings(mode: TranspileMode): TranspileSettings {
-  return new TranspileSettings({ mode, obfuscation: false, strictMode: false, variables: {}, excludedNames: [] });
+  return new TranspileSettings({ mode, obfuscation: false, strictMode: false, variables: {}, nameExclusions: [] });
 }
 
 export const children: Child[] = [];

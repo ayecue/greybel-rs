@@ -11,7 +11,6 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         private delegate bool PollInputReader(Event currentEvent, out string pollInput);
 
-        /// <summary>The game's mapping of a key event to the text <c>poll_input</c> returns.</summary>
         private static readonly PollInputReader ReadPollInput =
             AccessTools.MethodDelegate<PollInputReader>(
                 AccessTools.Method(typeof(Terminal), "GetPollInput")
@@ -34,7 +33,7 @@ namespace GreyHackMessageHook.TerminalExtension
         )
         {
             int pid = __instance.GetPID();
-            if (HiddenPromptTable.IsRegistered(pid))
+            if (HiddenPromptTable.HasTerminal(pid))
             {
                 return DropKeyEvent();
             }
@@ -42,7 +41,7 @@ namespace GreyHackMessageHook.TerminalExtension
             if (
                 ___pendingInputScript
                 || session == null
-                || !session.IsTypingBlocked()
+                || !session.HasInputCapture()
                 || !___inicializado
                 || ___inputDisabled
                 || !___listAdapter.IsFocus()
@@ -104,7 +103,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private static bool UpdatePollInput(Terminal __instance, string newPollInput)
         {
             TerminalSession session = TerminalExtensionHost.FindSession(__instance.GetPID());
-            if (session == null || !session.IsTypingBlocked())
+            if (session == null || !session.HasInputCapture())
             {
                 return true;
             }
@@ -118,7 +117,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private static void ResetPollInput(Terminal __instance, ref bool notifyServer)
         {
             TerminalSession session = TerminalExtensionHost.FindSession(__instance.GetPID());
-            if (!notifyServer || session == null || !session.IsTypingBlocked())
+            if (!notifyServer || session == null || !session.HasInputCapture())
             {
                 return;
             }

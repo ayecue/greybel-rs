@@ -24,7 +24,9 @@ describe('ManifestText', () => {
   test('should name a value that is no member', () => {
     const error = readManifestError('{ "build": { "mode": "uglify" } }');
 
-    expect(error.message).toBe("`build.mode` at line 1, column 22: `uglify` isn't a member of `BuildMode`; the members are `Default`, `Uglify`, `Beautify`");
+    expect(error.message).toBe(
+      "`build.mode` at line 1, column 22: `uglify` isn't a member of `BuildMode`; the members are `Default`, `Uglify`, `Beautify`"
+    );
     expect([error.line, error.column]).toEqual([1, 22]);
   });
 

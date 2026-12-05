@@ -10,13 +10,13 @@ describe("the project's greybel.json", function () {
 
   const settings = () => vscode.workspace.getConfiguration('greybel', fixture(ENTRY));
   const workspaceValue = (key: string) => settings().inspect(key)?.workspaceValue;
-  const synced = () =>
+  const awaitSettingsSync = () =>
     waitFor(
       'the workspace settings of autoCompile: false and installer.active: false',
       () => workspaceValue('autoCompile') === false && workspaceValue('transpiler.installer.active') === false
     );
 
-  const syncedKeys = [
+  const workspaceSettingKeys = [
     'transpiler.obfuscation',
     'interpreter.seed',
     'autoCompile',
@@ -24,18 +24,19 @@ describe("the project's greybel.json", function () {
     'rootFile'
   ];
 
-  // An interrupted run can leave a value in the fixture's workspace settings; updating a setting to that value fires
-  // no change, so nothing would be synchronized.
+  // After an interrupted run, a fixture workspace setting can retain its value. Updating a setting to that value fires
+  // no change event, so synchronization does not run.
   before(async () => {
     await removeManifest();
 
-    for (const key of syncedKeys) await settings().update(key, undefined, vscode.ConfigurationTarget.Workspace);
+    for (const key of workspaceSettingKeys)
+      await settings().update(key, undefined, vscode.ConfigurationTarget.Workspace);
   });
 
   afterEach(async () => {
     await removeManifest();
     await waitFor('the synchronized workspace settings to be cleared', () =>
-      syncedKeys.every((key) => workspaceValue(key) === undefined)
+      workspaceSettingKeys.every((key) => workspaceValue(key) === undefined)
     );
     await vscode.workspace.fs.delete(fixture('dist'), { recursive: true }).then(undefined, () => undefined);
   });
@@ -97,7 +98,7 @@ describe("the project's greybel.json", function () {
 
   it('should build as it says', async () => {
     await writeManifest({ build: { output: 'dist', autoCompile: false, installer: { active: false } } });
-    await synced();
+    await awaitSettingsSync();
 
     await vscode.commands.executeCommand('greybel.buildFileFromContext', fixture(ENTRY));
 
@@ -111,7 +112,7 @@ describe("the project's greybel.json", function () {
       build: { autoCompile: false, installer: { active: false } },
       profiles: { release: { build: { output: 'release' } } }
     });
-    await synced();
+    await awaitSettingsSync();
     await settings().update('profile', 'release', vscode.ConfigurationTarget.Workspace);
 
     try {

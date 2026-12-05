@@ -36,7 +36,7 @@ internal sealed class NpcFixture : IFixture
             Enum.GetValues(typeof(NpcInfo.WorkStatus)).Cast<NpcInfo.WorkStatus>().Max()
         );
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply FireNpc(FireNpcRpc request)
@@ -50,7 +50,7 @@ internal sealed class NpcFixture : IFixture
         }
 
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ internal sealed class NpcFixture : IFixture
 
         account.NextCita();
         Database.Singleton.SyncConfigOS(workstation);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     internal static NpcInfo EnsureNpc(NetworkLan network, Router router, string localIp = null)
@@ -140,7 +140,7 @@ internal sealed class NpcFixture : IFixture
 
         router.GetNetworkLan().ConfigZeroDayInfo();
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply SetPhoneAlarm(SetPhoneAlarmRpc request)
@@ -167,7 +167,7 @@ internal sealed class NpcFixture : IFixture
         alarm.SetAlarmConfig((int)request.Hour, (int)request.Minute, request.DeleteAlarm);
         npc.SetLateToWork();
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     /// <summary>The game dismisses the NPC on the third lateness count.</summary>
@@ -207,7 +207,7 @@ internal sealed class NpcFixture : IFixture
             router.admin
             ?? throw new InvalidOperationException("No administrator at " + request.PublicIp)
         ).ForceLogin();
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     /// <summary>The administrator skips the update when the company's guild turned Admin Restore off.</summary>
@@ -225,15 +225,15 @@ internal sealed class NpcFixture : IFixture
 
         if (result == TranslationManager.GetText("ING_UPDATE_LIBS_SKIPPED"))
         {
-            return new Reply.LibraryReported(new LibraryReportedReply(""));
+            return new Reply.LibraryReport(new LibraryReportReply(""));
         }
         if (result != TranslationManager.GetText("ING_UPDATE_LIBS_OK"))
         {
             throw new InvalidOperationException(result);
         }
 
-        return new Reply.LibraryReported(
-            new LibraryReportedReply(
+        return new Reply.LibraryReport(
+            new LibraryReportReply(
                 JsonConvert.SerializeObject(
                     VersionsControl.Singleton.GetLastLibs()[request.Library]
                 )
@@ -252,7 +252,7 @@ internal sealed class NpcFixture : IFixture
             .GetNetworkLan()
             .SetSuperAdminRental(employer.GetNetworkLan().GetRandomNpc(), employer.GetPublicIP());
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static Router GetNetwork(string publicIp) =>

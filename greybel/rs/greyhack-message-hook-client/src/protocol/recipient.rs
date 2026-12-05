@@ -2,7 +2,7 @@ use typedef_core::{FieldAccess, FieldMetadata, ValueRef};
 
 use super::{GreybelNotification, PID_TAG, WindowPidKind};
 
-/// Synthetic PID for internal bash and windowless notifications, matching TypeScript `GreyHackResponse.getPID`.
+/// Matches TypeScript `GreyHackResponse.getPID` for internal bash and windowless notifications.
 const INTERNAL_BASH_PID: i32 = -10;
 const CONTEXT_ID: &str = "context_id";
 const SESSION_ID: &str = "session_id";

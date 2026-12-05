@@ -10,7 +10,6 @@ use typedef_schema::{Schema, VersionHistory};
 use crate::support::build_with_provider;
 
 const CODEC_HEADER: &str = "// Generated from schemas/deploy by greybel-deploy's tests (`cargo reman generate`); edit the schema instead.
-// The deploy script's commands and responses in the termbase codec.
 #import termbase from \"greybel:termbase\"
 
 ";
@@ -21,8 +20,8 @@ const MAIN: &str = "/script/main.src";
 
 #[test]
 fn should_generate_the_deploy_script() {
-    let folder = Path::new(env!("SCHEMAS")).join("deploy");
-    let history = VersionHistory::<Schema>::load(&folder).expect("schemas/deploy loads");
+    let schema_folder = Path::new(env!("SCHEMAS")).join("deploy");
+    let history = VersionHistory::<Schema>::load(&schema_folder).expect("schemas/deploy loads");
     let version = history.latest().expect("a version");
     let layout = TermbaseLayout::new(&version.definition, &version.additions)
         .expect("the deploy schema has a termbase layout");
@@ -47,11 +46,11 @@ fn should_generate_the_deploy_script() {
     };
     let output =
         build_with_provider(options, &provider, &[MAIN]).expect("the deploy script builds");
-    let generated =
+    let output_folder =
         GeneratedFolder::create_greyscript(Path::new(env!("CARGO_MANIFEST_DIR")), "greybel-deploy");
 
-    generated.assert_up_to_date("script/codec.src", codec);
-    generated.assert_up_to_date(
+    output_folder.assert_up_to_date("script/codec.src", codec);
+    output_folder.assert_up_to_date(
         "script/script.src",
         format!("{SCRIPT_HEADER}{}\n", output.files[0].code),
     );

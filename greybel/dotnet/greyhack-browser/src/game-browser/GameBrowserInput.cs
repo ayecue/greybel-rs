@@ -14,8 +14,7 @@ namespace GreyHackBrowser.GameBrowser
             ISelectHandler,
             IDeselectHandler
     {
-        /// <summary>Pixels per unit of Unity's <c>Mouse ScrollWheel</c> axis.</summary>
-        private const float ScrollPixels = 400f;
+        private const float ScrollPixelsPerUnit = 400f;
 
         private GameBrowserView view;
         private RectTransform rectangle;
@@ -82,7 +81,6 @@ namespace GreyHackBrowser.GameBrowser
             );
         }
 
-        /// <summary>Selects text while the left button is down.</summary>
         public void OnDrag(PointerEventData eventData)
         {
             view?.FireMouse(
@@ -120,7 +118,7 @@ namespace GreyHackBrowser.GameBrowser
                 )
             )
             {
-                view.Scroll(0, Mathf.RoundToInt(scroll * ScrollPixels));
+                view.Scroll(0, Mathf.RoundToInt(scroll * ScrollPixelsPerUnit));
             }
         }
 
@@ -144,7 +142,6 @@ namespace GreyHackBrowser.GameBrowser
             view = null;
         }
 
-        /// <summary>Page pixels from the image's top left corner.</summary>
         private Vector2 ToPagePosition(PointerEventData eventData)
         {
             RectTransformUtility.ScreenPointToLocalPointInRectangle(

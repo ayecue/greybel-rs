@@ -184,7 +184,7 @@ game activity, while player replacements are explicitly serialized.
 A plugin exception becomes `Reply.TestFailure`, whose message contains the
 error and stack. The Rust client maps that reply to
 `TestClientError::Bridge(message)`. Fixture operations without a value return
-`Reply.Applied`; state queries have typed replies such as `FileStateReply`.
+`Reply.Application`; state queries have typed replies such as `FileStateReply`.
 
 The bridge can set up players and networks, execute scripts with queued or
 stepwise input, arrange game fixtures, and query file/player/network state.

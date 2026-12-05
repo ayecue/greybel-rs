@@ -3,18 +3,14 @@ use std::path::PathBuf;
 use greybel_scene_render::SceneRender;
 use greybel_terminal_extension::{Area, CommandLine, Rgba, SceneLayer, SceneRectangle};
 
-/// The scene a program's printed command lines make, drawn by the simulator's renderer, compared with the scene in a
-/// game screenshot pixel by pixel.
 pub struct SceneParity {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<Rgba>,
-    /// Position in UI pixels and UI pixels per scene pixel.
     pub area: SceneRectangle,
     pub scale: f64,
 }
 
-/// Scene pixels whose game color differs from the simulator's by more than the tolerance in a channel.
 pub struct SceneDifference {
     pub count: usize,
     pub outside_count: usize,
@@ -23,10 +19,8 @@ pub struct SceneDifference {
 }
 
 impl SceneParity {
-    /// Channel difference within which a game pixel matches.
     pub const TOLERANCE: u8 = 24;
 
-    /// The last marker frame of the command lines in `lines`; their failures are ignored, as the terminal does.
     pub fn replay(lines: &[String]) -> Self {
         let mut layer = SceneLayer::default();
 
@@ -36,6 +30,7 @@ impl SceneParity {
                 .flatten()
                 .flatten()
             {
+                // Terminal command failures do not stop later commands.
                 let _ = layer.apply(&command);
             }
         }
@@ -54,8 +49,6 @@ impl SceneParity {
         }
     }
 
-    /// Compares the center of each scene pixel in `game` (RGBA rows of `game_width` pixels) with the simulator's
-    /// pixel; `text_area` (scene pixels) is counted apart, for texts whose edges both draw anti-aliased.
     pub fn compare(&self, game: &[u8], game_width: u32, text_area: Area) -> SceneDifference {
         let mut difference = SceneDifference {
             count: 0,
@@ -91,8 +84,6 @@ impl SceneParity {
         difference
     }
 
-    /// Writes the simulator's scene and the game's scene area, both one pixel per scene pixel, and a map of the
-    /// differing pixels into `target/scene-parity/<name>`, and returns the folder.
     pub fn save(&self, name: &str, game: &[u8], game_width: u32) -> PathBuf {
         let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")
@@ -140,7 +131,6 @@ impl SceneParity {
         folder
     }
 
-    /// The game pixel under the center of scene pixel `x`, `y`.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

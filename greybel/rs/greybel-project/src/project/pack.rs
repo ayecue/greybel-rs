@@ -4,7 +4,6 @@ use greybel_documents::AsyncResourceProvider;
 use crate::project::Project;
 
 impl Project {
-    /// The `build.pack` entries, each at DEFLATE `level` when given.
     #[must_use]
     pub fn pack_selection(&self, level: Option<u8>) -> PackSelection {
         PackSelection {
@@ -25,7 +24,6 @@ impl Project {
         }
     }
 
-    /// Packs the `build.pack` entries as a build does, without writing anything.
     pub async fn pack(
         &self,
         provider: &impl AsyncResourceProvider,
@@ -36,7 +34,6 @@ impl Project {
             .await
     }
 
-    /// The path of an upload file in the build's output folder, where a build writes it with the assets.
     #[must_use]
     pub fn pack_output_path(&self, part: &AssetFile) -> Option<String> {
         let bundle = AssetBundle {

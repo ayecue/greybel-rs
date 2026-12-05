@@ -21,11 +21,14 @@ public sealed class Position
     public float Across { get; }
 
     public float Down { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class PositionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Position value)
     {
-        writer.WriteF32(this.Across);
-        writer.WriteF32(this.Down);
+        writer.WriteF32(value.Across);
+        writer.WriteF32(value.Down);
     }
 
     public static Position Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -45,33 +48,9 @@ public abstract class Shape
 
     private protected Shape() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Shape Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Point.Read(reader);
-            case 1: return Circle.Read(reader);
-            case 2: return Box.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
-        }
-    }
-
     public sealed class Point : Shape
     {
         public Point() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-        }
-
-        public static new Point Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            return new Point();
-        }
     }
 
     public sealed class Circle : Shape
@@ -82,18 +61,6 @@ public abstract class Shape
         }
 
         public double Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(1);
-            writer.WriteF64(this.Value);
-        }
-
-        public static new Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var value = reader.ReadF64();
-            return new Circle(value);
-        }
     }
 
     public sealed class Box : Shape
@@ -107,19 +74,76 @@ public abstract class Shape
         public uint Width { get; }
 
         public uint Height { get; }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ShapeCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape value)
+    {
+        switch (value)
         {
-            writer.WriteU32(2);
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            case Shape.Point variant: PointCodec.Write(writer, variant); return;
+            case Shape.Circle variant: CircleCodec.Write(writer, variant); return;
+            case Shape.Box variant: BoxCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Shape Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return PointCodec.Read(reader);
+            case 1: return CircleCodec.Read(reader);
+            case 2: return BoxCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
+        }
+    }
+
+    private static class PointCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Point value)
+        {
+            writer.WriteU32(0);
         }
 
-        public static new Box Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Shape.Point Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            return new Shape.Point();
+        }
+    }
+
+    private static class CircleCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Circle value)
+        {
+            writer.WriteU32(1);
+            writer.WriteF64(value.Value);
+        }
+
+        public static Shape.Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value = reader.ReadF64();
+            return new Shape.Circle(value);
+        }
+    }
+
+    private static class BoxCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Box value)
+        {
+            writer.WriteU32(2);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+        }
+
+        public static Shape.Box Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
-            return new Box(fieldWidth, fieldHeight);
+            return new Shape.Box(fieldWidth, fieldHeight);
         }
     }
 }
@@ -192,7 +216,8 @@ public sealed class Reading : global::Duplex.Message
         limit: 65536,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => ReadingCodec.Write(writer, (Reading)message),
+        read: reader => ReadingCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("origin", "probe"), new global::Typedef.Core.Tags.Tag("number", 34u) },
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "value"), new global::Typedef.Core.Tags.Tag("alias", "measurement"), new global::Typedef.Core.Tags.Tag("weight", 0.5) }, instance => ((Reading)instance).Value), new global::Typedef.Core.Tags.FieldType("station", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient"), new global::Typedef.Core.Tags.Tag("offset", -3L) }, instance => ((Reading)instance).Station), new global::Typedef.Core.Tags.FieldType("labels", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("sorted", true) }, instance => ((Reading)instance).Labels), new global::Typedef.Core.Tags.FieldType("position", typeof(Position), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Position), new global::Typedef.Core.Tags.FieldType("shape", typeof(Shape), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Shape), new global::Typedef.Core.Tags.FieldType("unit", typeof(Unit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Unit), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Note) },
         create: values => new Reading((double)values[0]!, (uint)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (Position)values[3]!, (Shape)values[4]!, (Unit)values[5]!, (string?)values[6]));
@@ -223,24 +248,27 @@ public sealed class Reading : global::Duplex.Message
     public string? Note { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ReadingCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reading value)
     {
-        writer.WriteByte((byte)((this.Note != null ? 1 : 0)));
-        writer.WriteF64(this.Value);
-        writer.WriteU32(this.Station);
-        var items0 = this.Labels;
+        writer.WriteByte((byte)((value.Note != null ? 1 : 0)));
+        writer.WriteF64(value.Value);
+        writer.WriteU32(value.Station);
+        var items0 = value.Labels;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
             writer.WriteString(item1);
         }
-        this.Position.Write(writer);
-        this.Shape.Write(writer);
-        UnitCodec.Write(writer, this.Unit);
-        if (this.Note != null)
+        PositionCodec.Write(writer, value.Position);
+        ShapeCodec.Write(writer, value.Shape);
+        UnitCodec.Write(writer, value.Unit);
+        if (value.Note != null)
         {
-            writer.WriteString(this.Note!);
+            writer.WriteString(value.Note!);
         }
     }
 
@@ -256,8 +284,8 @@ public sealed class Reading : global::Duplex.Message
             value1.Add(reader.ReadString());
         }
         global::System.Collections.Generic.IReadOnlyList<string> fieldLabels = value1;
-        Position fieldPosition = Position.Read(reader);
-        Shape fieldShape = Shape.Read(reader);
+        Position fieldPosition = PositionCodec.Read(reader);
+        Shape fieldShape = ShapeCodec.Read(reader);
         Unit fieldUnit = UnitCodec.Read(reader);
         string? fieldNote = null;
         if ((flags0 & 1) != 0)
@@ -279,7 +307,8 @@ public sealed class Silence : global::Duplex.Message
         limit: 65536,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => SilenceCodec.Write(writer, (Silence)message),
+        read: reader => SilenceCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Silence());
@@ -289,8 +318,11 @@ public sealed class Silence : global::Duplex.Message
     }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SilenceCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Silence value)
     {
     }
 
@@ -310,7 +342,8 @@ public sealed class Calibrate : global::Duplex.Message
         limit: 65536,
         hasResponse: false,
         hasStream: false,
-        read: reader => Read(reader),
+        write: (message, writer) => CalibrateCodec.Write(writer, (Calibrate)message),
+        read: reader => CalibrateCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("number", 1000u) },
         fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("probe", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, instance => ((Calibrate)instance).Probe) },
         create: values => new Calibrate((uint)values[0]!));
@@ -323,10 +356,13 @@ public sealed class Calibrate : global::Duplex.Message
     public uint Probe { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class CalibrateCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Calibrate value)
     {
-        writer.WriteU32(this.Probe);
+        writer.WriteU32(value.Probe);
     }
 
     public static Calibrate Read(global::Typecast.Binary.Read.BinaryReader reader)

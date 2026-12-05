@@ -30,8 +30,8 @@ fn should_relay_a_programs_own_protocol_to_the_controlling_client() {
                     obfuscation: false,
                     strict_mode: false,
                     variables: std::collections::BTreeMap::default(),
-                    excluded_names: Vec::new(),
-                    disabled_syntax: None,
+                    name_exclusions: Vec::new(),
+                    syntax_exclusions: None,
                     multiline_strings: None,
                 },
             })

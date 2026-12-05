@@ -26,14 +26,13 @@ pub struct Page {
     pub id: u32,
     pub view: UlView,
     bootstrap: Option<CString>,
-    is_bootstrapped: Cell<bool>,
+    is_bootstrap_complete: Cell<bool>,
     is_dom_ready: Cell<bool>,
     script_queue: RefCell<Vec<String>>,
     send_function: Cell<usize>,
 }
 
 impl Page {
-    /// Base URL of relative image paths.
     pub const BASE_URL: &str = "file:///asset/";
 
     pub fn new(id: u32, view: UlView, bootstrap: &str) -> Self {
@@ -55,7 +54,7 @@ impl Page {
             id,
             view,
             bootstrap,
-            is_bootstrapped: Cell::new(false),
+            is_bootstrap_complete: Cell::new(false),
             is_dom_ready: Cell::new(false),
             script_queue: RefCell::new(Vec::new()),
             send_function: Cell::new(0),
@@ -88,7 +87,7 @@ impl Page {
 
     pub fn load_html(&self, functions: &Functions, html: &str) {
         self.is_dom_ready.set(false);
-        self.is_bootstrapped.set(false);
+        self.is_bootstrap_complete.set(false);
 
         let html = OwnedString::new(functions, &RequestGuard::protect(html));
         let url = OwnedString::new(functions, Self::BASE_URL);
@@ -132,7 +131,7 @@ impl Page {
     /// Calls the bootstrap's function with a new `send` function, which is no property of the page's objects.
     fn bootstrap(&self, functions: &Functions) {
         self.unregister_send_function();
-        self.is_bootstrapped.set(true);
+        self.is_bootstrap_complete.set(true);
 
         let Some(bootstrap) = &self.bootstrap else {
             return;
@@ -213,7 +212,7 @@ impl Page {
     fn flush_script_queue(&self, functions: &Functions) {
         self.is_dom_ready.set(true);
 
-        if !self.is_bootstrapped.get() && self.bootstrap.is_some() {
+        if !self.is_bootstrap_complete.get() && self.bootstrap.is_some() {
             self.run_script(functions, "void 0");
         }
 
@@ -316,7 +315,7 @@ unsafe extern "C" fn guard_load_begin(
         return;
     }
 
-    page.is_bootstrapped.set(false);
+    page.is_bootstrap_complete.set(false);
     page.push_load(LoadStage::Begin, url, None);
 }
 
@@ -418,7 +417,6 @@ unsafe extern "C" fn refuse_download(
     false
 }
 
-/// `send(name, argument)`.
 unsafe extern "C" fn call_send_function(
     context: JsContextRef,
     function: JsObjectRef,
@@ -450,7 +448,7 @@ unsafe extern "C" fn call_send_function(
         view,
         name: text(arguments[0]).into(),
         argument: text(arguments[1]).into(),
-        trusted_input: InputDispatch::is_active(),
+        is_trusted: InputDispatch::is_active(),
     });
 
     null

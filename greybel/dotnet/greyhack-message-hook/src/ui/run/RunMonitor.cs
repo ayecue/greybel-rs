@@ -19,7 +19,7 @@ namespace GreyHackMessageHook
         private readonly TextMeshProUGUI state;
         private readonly TerminalProjection projection;
         private readonly HookButton button;
-        private bool hasEnded;
+        private bool isComplete;
 
         public RunMonitor(ContextRegistry.ContextProcess process)
         {
@@ -79,9 +79,9 @@ namespace GreyHackMessageHook
             RunPhase phase = process.GetPhase();
             state.text = RunStateLine.Create(phase, process.PauseLine, process.GetDuration());
             projection.Draw();
-            if (!hasEnded && (phase == RunPhase.End || phase == RunPhase.Failure))
+            if (!isComplete && (phase == RunPhase.End || phase == RunPhase.Failure))
             {
-                hasEnded = true;
+                isComplete = true;
                 button.Change("Close", Close);
             }
         }

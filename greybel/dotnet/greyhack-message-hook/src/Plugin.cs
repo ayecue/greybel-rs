@@ -52,7 +52,7 @@ namespace GreyHackMessageHook
             Features = Config.Bind(
                 "General",
                 "Features",
-                FeatureList.TerminalExtension,
+                FeatureSet.TerminalExtension,
                 "Enabled Greybel features, separated by commas"
             );
 
@@ -62,7 +62,7 @@ namespace GreyHackMessageHook
 
         public static bool IsFeatureEnabled(string feature)
         {
-            return Features == null || FeatureList.Contains(Features.Value, feature);
+            return Features == null || FeatureSet.Contains(Features.Value, feature);
         }
     }
 

@@ -24,8 +24,8 @@ impl PluginFileSystem {
         unsafe {
             (functions.platform_set_file_system)(UlFileSystem {
                 file_exists,
-                get_file_mime_type,
-                get_file_charset,
+                get_file_mime_type: file_mime_type,
+                get_file_charset: file_charset,
                 open_file,
             });
         }
@@ -46,7 +46,7 @@ unsafe extern "C" fn file_exists(path: UlString) -> bool {
     PluginFileSystem::resolve(path, |assets, path| assets.resolve(path)).is_some()
 }
 
-unsafe extern "C" fn get_file_mime_type(path: UlString) -> UlString {
+unsafe extern "C" fn file_mime_type(path: UlString) -> UlString {
     let Some(functions) = Ultralight::functions() else {
         return ptr::null_mut();
     };
@@ -56,7 +56,7 @@ unsafe extern "C" fn get_file_mime_type(path: UlString) -> UlString {
     create(functions, mime_type)
 }
 
-unsafe extern "C" fn get_file_charset(_path: UlString) -> UlString {
+unsafe extern "C" fn file_charset(_path: UlString) -> UlString {
     Ultralight::functions().map_or(ptr::null_mut(), |functions| create(functions, "utf-8"))
 }
 

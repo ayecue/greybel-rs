@@ -2,7 +2,6 @@ use typecast_core::Codec;
 
 use crate::{DecodeFailure, Error, TermbaseReader, TermbaseWriter};
 
-/// A value on its own is its numbers, `|`, then its strings.
 pub struct Termbase;
 
 impl Termbase {

@@ -3,6 +3,7 @@
 pub mod editor;
 #[cfg(feature = "game-tests")]
 pub mod game;
+pub mod pack;
 pub mod requests;
 pub mod runtime;
 pub mod ts;

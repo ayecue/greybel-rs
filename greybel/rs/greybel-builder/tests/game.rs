@@ -144,7 +144,7 @@ fn should_read_bundled_assets_through_the_generated_module_in_the_game() {
         let deploy = build_result.as_ref().ok().and_then(|result| result.deploy);
 
         assert!(build_result.is_ok(), "{build_result:?}");
-        assert_eq!(deploy.map(|report| report.written), Some(2));
+        assert_eq!(deploy.map(|report| report.write_count), Some(2));
         assert!(complete);
         assert_eq!(print_log.join("\n"), "\u{4000}|#..#\nnull");
     });
@@ -312,13 +312,13 @@ fn should_report_each_file_of_an_import_in_order_as_the_deploy_script_writes_it(
             path: None,
         })
         .chain((1..=12).map(|index| ProgressReport {
-            stage: DeployStage::Written,
+            stage: DeployStage::Write,
             count: index,
             total: 12,
             path: Some(format!("{folder}/lib/f{index}.src")),
         }))
         .chain(std::iter::once(ProgressReport {
-            stage: DeployStage::Finished,
+            stage: DeployStage::Completion,
             count: 0,
             total: 0,
             path: None,

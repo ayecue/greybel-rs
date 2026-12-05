@@ -59,14 +59,14 @@ internal sealed class TrafficFixture(Player player, ClockFixture clock) : IFixtu
                 "The game didn't use the override for the accident"
             );
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply ResetCooldown()
     {
         EndCooldown();
         clock.SetTime(ClockServer.Singleton.GetDateTime().AddDays(2));
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static bool IsFixtureWorkstation(Router router, NpcInfo npc)

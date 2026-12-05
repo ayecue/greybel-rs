@@ -121,11 +121,14 @@ public sealed class Scale
     public uint Units { get; }
 
     public uint Per { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ScaleCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Scale value)
     {
-        writer.WriteU32(this.Units);
-        writer.WriteU32(this.Per);
+        writer.WriteU32(value.Units);
+        writer.WriteU32(value.Per);
     }
 
     public static Scale Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -153,16 +156,19 @@ public sealed class LineLimits
     public uint TextPerLine { get; }
 
     public uint? TagsPerLine { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LineLimitsCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, LineLimits value)
     {
-        writer.WriteByte((byte)((this.TagsPerLine != null ? 1 : 0)));
+        writer.WriteByte((byte)((value.TagsPerLine != null ? 1 : 0)));
         writer.Enter(0);
-        writer.WriteU32((uint)writer.ValidateRange((long)this.TextPerLine, 1L, (long)uint.MaxValue));
+        writer.WriteU32((uint)writer.ValidateRange((long)value.TextPerLine, 1L, (long)uint.MaxValue));
         writer.Exit();
-        if (this.TagsPerLine != null)
+        if (value.TagsPerLine != null)
         {
-            writer.WriteU32(this.TagsPerLine.Value);
+            writer.WriteU32(value.TagsPerLine.Value);
         }
     }
 
@@ -235,43 +241,46 @@ public sealed class Settings
     public LineLimits? LineLimits { get; }
 
     public double Ratio { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SettingsCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Settings value)
     {
-        writer.WriteByte((byte)((this.Level != null ? 1 : 0) | (this.Aliases != null ? 2 : 0) | (this.LineLimits != null ? 4 : 0)));
+        writer.WriteByte((byte)((value.Level != null ? 1 : 0) | (value.Aliases != null ? 2 : 0) | (value.LineLimits != null ? 4 : 0)));
         writer.Enter(0);
-        writer.WriteValidatedString(this.Name, 1L, 16L, null);
+        writer.WriteValidatedString(value.Name, 1L, 16L, null);
         writer.Exit();
         writer.Enter(1);
-        writer.WriteU32((uint)writer.ValidateRange((long)this.MaxChars, 1L, 160000L));
+        writer.WriteU32((uint)writer.ValidateRange((long)value.MaxChars, 1L, 160000L));
         writer.Exit();
-        writer.WriteString(this.Greeting);
-        if (this.Level != null)
+        writer.WriteString(value.Greeting);
+        if (value.Level != null)
         {
-            LevelCodec.Write(writer, this.Level.Value);
+            LevelCodec.Write(writer, value.Level.Value);
         }
-        SignalCodec.Write(writer, this.Signal);
-        var items0 = this.Extensions;
+        SignalCodec.Write(writer, value.Signal);
+        var items0 = value.Extensions;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
             writer.WriteString(item1);
         }
-        var record2 = this.Levels;
+        var record2 = value.Levels;
         writer.WriteLength(record2.Count);
         foreach (var entry3 in record2)
         {
             LevelCodec.Write(writer, entry3.Key);
             SignalCodec.Write(writer, entry3.Value);
         }
-        var record4 = this.Features;
+        var record4 = value.Features;
         writer.WriteLength(record4.Count);
         foreach (var entry5 in record4)
         {
             FeatureCodec.Write(writer, entry5.Key);
             writer.WriteBool(entry5.Value);
         }
-        var record6 = this.Variables;
+        var record6 = value.Variables;
         writer.WriteLength(record6.Count);
         foreach (var entry7 in record6)
         {
@@ -279,9 +288,9 @@ public sealed class Settings
             writer.WriteString(entry7.Value);
         }
         writer.Enter(9);
-        if (this.Aliases != null)
+        if (value.Aliases != null)
         {
-            var record8 = this.Aliases!;
+            var record8 = value.Aliases!;
             writer.WriteLength(record8.Count);
             writer.Enter(-1);
             foreach (var entry9 in record8)
@@ -299,12 +308,12 @@ public sealed class Settings
         }
         writer.Exit();
         writer.Enter(10);
-        if (this.LineLimits != null)
+        if (value.LineLimits != null)
         {
-            this.LineLimits!.Write(writer);
+            LineLimitsCodec.Write(writer, value.LineLimits!);
         }
         writer.Exit();
-        writer.WriteF64(this.Ratio);
+        writer.WriteF64(value.Ratio);
     }
 
     public static Settings Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -385,7 +394,7 @@ public sealed class Settings
         LineLimits? fieldLineLimits = null;
         if ((flags0 & 4) != 0)
         {
-            var value27 = LineLimits.Read(reader);
+            var value27 = LineLimitsCodec.Read(reader);
             fieldLineLimits = value27;
         }
         reader.Exit();
@@ -414,18 +423,21 @@ public sealed class Tool
     public Settings Settings { get; }
 
     public Dialect Dialect { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ToolCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Tool value)
     {
-        writer.WriteByte((byte)((this.Schema != null ? 1 : 0)));
-        if (this.Schema != null)
+        writer.WriteByte((byte)((value.Schema != null ? 1 : 0)));
+        if (value.Schema != null)
         {
-            writer.WriteString(this.Schema!);
+            writer.WriteString(value.Schema!);
         }
         writer.Enter(1);
-        this.Settings.Write(writer);
+        SettingsCodec.Write(writer, value.Settings);
         writer.Exit();
-        DialectCodec.Write(writer, this.Dialect);
+        DialectCodec.Write(writer, value.Dialect);
     }
 
     public static Tool Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -438,7 +450,7 @@ public sealed class Tool
             fieldSchema = value1;
         }
         reader.Enter(1);
-        Settings fieldSettings = Settings.Read(reader);
+        Settings fieldSettings = SettingsCodec.Read(reader);
         reader.Exit();
         Dialect fieldDialect = DialectCodec.Read(reader);
         return new Tool(fieldSchema, fieldSettings, fieldDialect);
@@ -483,20 +495,6 @@ public abstract class Output
 
     private protected Output() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Output Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Text.Read(reader);
-            case 1: return File.Read(reader);
-            case 2: return Nothing.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Output`");
-        }
-    }
-
     public sealed class Text : Output
     {
         public Text(string value)
@@ -505,18 +503,6 @@ public abstract class Output
         }
 
         public string Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-            writer.WriteString(this.Value);
-        }
-
-        public static new Text Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var value = reader.ReadString();
-            return new Text(value);
-        }
     }
 
     public sealed class File : Output
@@ -530,35 +516,82 @@ public abstract class Output
         public string Path { get; }
 
         public bool Append { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(1);
-            writer.WriteByte((byte)((this.Append ? 1 : 0)));
-            writer.WriteString(this.Path);
-        }
-
-        public static new File Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var flags0 = reader.ReadFlags(1);
-            string fieldPath = reader.ReadString();
-            bool fieldAppend = (flags0 & 1) != 0;
-            return new File(fieldPath, fieldAppend);
-        }
     }
 
     public sealed class Nothing : Output
     {
         public Nothing() { }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class OutputCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Output value)
+    {
+        switch (value)
+        {
+            case Output.Text variant: TextCodec.Write(writer, variant); return;
+            case Output.File variant: FileCodec.Write(writer, variant); return;
+            case Output.Nothing variant: NothingCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Output Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return TextCodec.Read(reader);
+            case 1: return FileCodec.Read(reader);
+            case 2: return NothingCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Output`");
+        }
+    }
+
+    private static class TextCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Output.Text value)
+        {
+            writer.WriteU32(0);
+            writer.WriteString(value.Value);
+        }
+
+        public static Output.Text Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value = reader.ReadString();
+            return new Output.Text(value);
+        }
+    }
+
+    private static class FileCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Output.File value)
+        {
+            writer.WriteU32(1);
+            writer.WriteByte((byte)((value.Append ? 1 : 0)));
+            writer.WriteString(value.Path);
+        }
+
+        public static Output.File Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var flags0 = reader.ReadFlags(1);
+            string fieldPath = reader.ReadString();
+            bool fieldAppend = (flags0 & 1) != 0;
+            return new Output.File(fieldPath, fieldAppend);
+        }
+    }
+
+    private static class NothingCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Output.Nothing value)
         {
             writer.WriteU32(2);
         }
 
-        public static new Nothing Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Output.Nothing Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new Nothing();
+            return new Output.Nothing();
         }
     }
 }
@@ -572,19 +605,6 @@ public abstract class Change
 
     private protected Change() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Change Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return SetName.Read(reader);
-            case 1: return ResetAll.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Change`");
-        }
-    }
-
     public sealed class SetName : Change
     {
         public SetName(string value)
@@ -593,32 +613,62 @@ public abstract class Change
         }
 
         public string Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-            writer.WriteString(this.Value);
-        }
-
-        public static new SetName Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var value = reader.ReadString();
-            return new SetName(value);
-        }
     }
 
     public sealed class ResetAll : Change
     {
         public ResetAll() { }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ChangeCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Change value)
+    {
+        switch (value)
+        {
+            case Change.SetName variant: SetNameCodec.Write(writer, variant); return;
+            case Change.ResetAll variant: ResetAllCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Change Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return SetNameCodec.Read(reader);
+            case 1: return ResetAllCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Change`");
+        }
+    }
+
+    private static class SetNameCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Change.SetName value)
+        {
+            writer.WriteU32(0);
+            writer.WriteString(value.Value);
+        }
+
+        public static Change.SetName Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value = reader.ReadString();
+            return new Change.SetName(value);
+        }
+    }
+
+    private static class ResetAllCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Change.ResetAll value)
         {
             writer.WriteU32(1);
         }
 
-        public static new ResetAll Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Change.ResetAll Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
-            return new ResetAll();
+            return new Change.ResetAll();
         }
     }
 }
@@ -640,11 +690,14 @@ public class Program
     public string Name { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<string> Params { get; }
+}
 
-    public virtual void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ProgramCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Program value)
     {
-        writer.WriteString(this.Name);
-        var items0 = this.Params;
+        writer.WriteString(value.Name);
+        var items0 = value.Params;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -680,20 +733,23 @@ public class GameProgram : Program
     }
 
     public string User { get; }
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class GameProgramCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, GameProgram value)
     {
-        writer.WriteString(this.Name);
-        var items0 = this.Params;
+        writer.WriteString(value.Name);
+        var items0 = value.Params;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
             writer.WriteString(item1);
         }
-        writer.WriteString(this.User);
+        writer.WriteString(value.User);
     }
 
-    public static new GameProgram Read(global::Typecast.Binary.Read.BinaryReader reader)
+    public static GameProgram Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         var value0 = new global::System.Collections.Generic.List<string>();
@@ -722,21 +778,24 @@ public sealed class ScheduledProgram : GameProgram
     }
 
     public uint Delay { get; }
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ScheduledProgramCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ScheduledProgram value)
     {
-        writer.WriteString(this.Name);
-        var items0 = this.Params;
+        writer.WriteString(value.Name);
+        var items0 = value.Params;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
             writer.WriteString(item1);
         }
-        writer.WriteString(this.User);
-        writer.WriteU32(this.Delay);
+        writer.WriteString(value.User);
+        writer.WriteU32(value.Delay);
     }
 
-    public static new ScheduledProgram Read(global::Typecast.Binary.Read.BinaryReader reader)
+    public static ScheduledProgram Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         var value0 = new global::System.Collections.Generic.List<string>();
@@ -772,23 +831,26 @@ public sealed class Profile
     public SettingsOverlay? Settings { get; }
 
     public GameProgramOverlay? Program { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ProfileCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Profile value)
     {
-        writer.WriteByte((byte)((this.Extends != null ? 1 : 0) | (this.Settings != null ? 2 : 0) | (this.Program != null ? 4 : 0)));
-        if (this.Extends != null)
+        writer.WriteByte((byte)((value.Extends != null ? 1 : 0) | (value.Settings != null ? 2 : 0) | (value.Program != null ? 4 : 0)));
+        if (value.Extends != null)
         {
-            writer.WriteString(this.Extends!);
+            writer.WriteString(value.Extends!);
         }
         writer.Enter(1);
-        if (this.Settings != null)
+        if (value.Settings != null)
         {
-            this.Settings!.Write(writer);
+            SettingsOverlayCodec.Write(writer, value.Settings!);
         }
         writer.Exit();
-        if (this.Program != null)
+        if (value.Program != null)
         {
-            this.Program!.Write(writer);
+            GameProgramOverlayCodec.Write(writer, value.Program!);
         }
     }
 
@@ -805,14 +867,14 @@ public sealed class Profile
         SettingsOverlay? fieldSettings = null;
         if ((flags0 & 2) != 0)
         {
-            var value2 = SettingsOverlay.Read(reader);
+            var value2 = SettingsOverlayCodec.Read(reader);
             fieldSettings = value2;
         }
         reader.Exit();
         GameProgramOverlay? fieldProgram = null;
         if ((flags0 & 4) != 0)
         {
-            var value3 = GameProgramOverlay.Read(reader);
+            var value3 = GameProgramOverlayCodec.Read(reader);
             fieldProgram = value3;
         }
         return new Profile(fieldExtends, fieldSettings, fieldProgram);
@@ -833,10 +895,13 @@ public sealed class Account
     }
 
     public string Login { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class AccountCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Account value)
     {
-        writer.WriteString(this.Login);
+        writer.WriteString(value.Login);
     }
 
     public static Account Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -870,19 +935,22 @@ public sealed class LineLimitsOverlay
             TextPerLine is null ? original.TextPerLine : TextPerLine.Value,
             !TagsPerLine.HasValue ? original.TagsPerLine : TagsPerLine.Value);
     }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LineLimitsOverlayCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, LineLimitsOverlay value)
     {
-        writer.WriteByte((byte)((this.TextPerLine != null ? 1 : 0) | (this.TagsPerLine.HasValue ? 2 : 0) | ((this.TagsPerLine.HasValue && this.TagsPerLine.Value != null) ? 4 : 0)));
+        writer.WriteByte((byte)((value.TextPerLine != null ? 1 : 0) | (value.TagsPerLine.HasValue ? 2 : 0) | ((value.TagsPerLine.HasValue && value.TagsPerLine.Value != null) ? 4 : 0)));
         writer.Enter(0);
-        if (this.TextPerLine != null)
+        if (value.TextPerLine != null)
         {
-            writer.WriteU32((uint)writer.ValidateRange((long)this.TextPerLine.Value, 1L, (long)uint.MaxValue));
+            writer.WriteU32((uint)writer.ValidateRange((long)value.TextPerLine.Value, 1L, (long)uint.MaxValue));
         }
         writer.Exit();
-        if (this.TagsPerLine.HasValue && this.TagsPerLine.Value != null)
+        if (value.TagsPerLine.HasValue && value.TagsPerLine.Value != null)
         {
-            writer.WriteU32(this.TagsPerLine.Value.Value);
+            writer.WriteU32(value.TagsPerLine.Value.Value);
         }
     }
 
@@ -981,47 +1049,50 @@ public sealed class SettingsOverlay
             !LineLimits.HasValue ? original.LineLimits : LineLimits.Value is null ? null : LineLimits.Value.Apply(original.LineLimits ?? new LineLimits()),
             Ratio is null ? original.Ratio : Ratio.Value);
     }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SettingsOverlayCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, SettingsOverlay value)
     {
-        writer.WriteByte((byte)((this.Name != null ? 1 : 0) | (this.MaxChars != null ? 2 : 0) | (this.Greeting != null ? 4 : 0) | (this.Level != null ? 8 : 0) | (this.Signal != null ? 16 : 0) | (this.Extensions != null ? 32 : 0) | (this.Levels != null ? 64 : 0) | (this.Features != null ? 128 : 0)));
-        writer.WriteByte((byte)((this.Variables != null ? 1 : 0) | (this.Aliases != null ? 2 : 0) | (this.LineLimits.HasValue ? 4 : 0) | ((this.LineLimits.HasValue && this.LineLimits.Value != null) ? 8 : 0) | (this.Ratio != null ? 16 : 0)));
+        writer.WriteByte((byte)((value.Name != null ? 1 : 0) | (value.MaxChars != null ? 2 : 0) | (value.Greeting != null ? 4 : 0) | (value.Level != null ? 8 : 0) | (value.Signal != null ? 16 : 0) | (value.Extensions != null ? 32 : 0) | (value.Levels != null ? 64 : 0) | (value.Features != null ? 128 : 0)));
+        writer.WriteByte((byte)((value.Variables != null ? 1 : 0) | (value.Aliases != null ? 2 : 0) | (value.LineLimits.HasValue ? 4 : 0) | ((value.LineLimits.HasValue && value.LineLimits.Value != null) ? 8 : 0) | (value.Ratio != null ? 16 : 0)));
         writer.Enter(0);
-        if (this.Name != null)
+        if (value.Name != null)
         {
-            writer.WriteValidatedString(this.Name!, 1L, 16L, null);
+            writer.WriteValidatedString(value.Name!, 1L, 16L, null);
         }
         writer.Exit();
         writer.Enter(1);
-        if (this.MaxChars != null)
+        if (value.MaxChars != null)
         {
-            writer.WriteU32((uint)writer.ValidateRange((long)this.MaxChars.Value, 1L, 160000L));
+            writer.WriteU32((uint)writer.ValidateRange((long)value.MaxChars.Value, 1L, 160000L));
         }
         writer.Exit();
-        if (this.Greeting != null)
+        if (value.Greeting != null)
         {
-            writer.WriteString(this.Greeting!);
+            writer.WriteString(value.Greeting!);
         }
-        if (this.Level != null)
+        if (value.Level != null)
         {
-            LevelCodec.Write(writer, this.Level.Value);
+            LevelCodec.Write(writer, value.Level.Value);
         }
-        if (this.Signal != null)
+        if (value.Signal != null)
         {
-            SignalCodec.Write(writer, this.Signal.Value);
+            SignalCodec.Write(writer, value.Signal.Value);
         }
-        if (this.Extensions != null)
+        if (value.Extensions != null)
         {
-            var items0 = this.Extensions!;
+            var items0 = value.Extensions!;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
                 writer.WriteString(item1);
             }
         }
-        if (this.Levels != null)
+        if (value.Levels != null)
         {
-            var record2 = this.Levels!;
+            var record2 = value.Levels!;
             writer.WriteLength(record2.Count);
             foreach (var entry3 in record2)
             {
@@ -1029,9 +1100,9 @@ public sealed class SettingsOverlay
                 SignalCodec.Write(writer, entry3.Value);
             }
         }
-        if (this.Features != null)
+        if (value.Features != null)
         {
-            var record4 = this.Features!;
+            var record4 = value.Features!;
             writer.WriteLength(record4.Count);
             foreach (var entry5 in record4)
             {
@@ -1039,9 +1110,9 @@ public sealed class SettingsOverlay
                 writer.WriteBool(entry5.Value);
             }
         }
-        if (this.Variables != null)
+        if (value.Variables != null)
         {
-            var record6 = this.Variables!;
+            var record6 = value.Variables!;
             writer.WriteLength(record6.Count);
             foreach (var entry7 in record6)
             {
@@ -1050,9 +1121,9 @@ public sealed class SettingsOverlay
             }
         }
         writer.Enter(9);
-        if (this.Aliases != null)
+        if (value.Aliases != null)
         {
-            var record8 = this.Aliases!;
+            var record8 = value.Aliases!;
             writer.WriteLength(record8.Count);
             writer.Enter(-1);
             foreach (var entry9 in record8)
@@ -1070,14 +1141,14 @@ public sealed class SettingsOverlay
         }
         writer.Exit();
         writer.Enter(10);
-        if (this.LineLimits.HasValue && this.LineLimits.Value != null)
+        if (value.LineLimits.HasValue && value.LineLimits.Value != null)
         {
-            this.LineLimits.Value!.Write(writer);
+            LineLimitsOverlayCodec.Write(writer, value.LineLimits.Value!);
         }
         writer.Exit();
-        if (this.Ratio != null)
+        if (value.Ratio != null)
         {
-            writer.WriteF64(this.Ratio.Value);
+            writer.WriteF64(value.Ratio.Value);
         }
     }
 
@@ -1198,7 +1269,7 @@ public sealed class SettingsOverlay
         {
             if ((flags1 & 8) != 0)
             {
-                var value32 = LineLimitsOverlay.Read(reader);
+                var value32 = LineLimitsOverlayCodec.Read(reader);
                 fieldLineLimits = new global::Typedef.Core.Values.Optional<LineLimitsOverlay?>(value32);
             }
             else
@@ -1241,17 +1312,20 @@ public sealed class ProgramOverlay
             Name is null ? original.Name : Name,
             Params is null ? original.Params : Params);
     }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ProgramOverlayCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ProgramOverlay value)
     {
-        writer.WriteByte((byte)((this.Name != null ? 1 : 0) | (this.Params != null ? 2 : 0)));
-        if (this.Name != null)
+        writer.WriteByte((byte)((value.Name != null ? 1 : 0) | (value.Params != null ? 2 : 0)));
+        if (value.Name != null)
         {
-            writer.WriteString(this.Name!);
+            writer.WriteString(value.Name!);
         }
-        if (this.Params != null)
+        if (value.Params != null)
         {
-            var items0 = this.Params!;
+            var items0 = value.Params!;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
@@ -1312,26 +1386,29 @@ public sealed class GameProgramOverlay
             Params is null ? original.Params : Params,
             User is null ? original.User : User);
     }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class GameProgramOverlayCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, GameProgramOverlay value)
     {
-        writer.WriteByte((byte)((this.Name != null ? 1 : 0) | (this.Params != null ? 2 : 0) | (this.User != null ? 4 : 0)));
-        if (this.Name != null)
+        writer.WriteByte((byte)((value.Name != null ? 1 : 0) | (value.Params != null ? 2 : 0) | (value.User != null ? 4 : 0)));
+        if (value.Name != null)
         {
-            writer.WriteString(this.Name!);
+            writer.WriteString(value.Name!);
         }
-        if (this.Params != null)
+        if (value.Params != null)
         {
-            var items0 = this.Params!;
+            var items0 = value.Params!;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
             {
                 writer.WriteString(item1);
             }
         }
-        if (this.User != null)
+        if (value.User != null)
         {
-            writer.WriteString(this.User!);
+            writer.WriteString(value.User!);
         }
     }
 

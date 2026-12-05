@@ -120,25 +120,23 @@ impl<'a> BuildRun<'a> {
                 .collect(),
             installer,
             source_map_index: Some(source_map_index),
-            oversized_files: Some(size_violations),
+            size_violations: Some(size_violations),
             split_parts: (output.split_parts > 0)
                 .then_some(u32::try_from(output.split_parts).unwrap_or(u32::MAX)),
             assets: built_assets,
-            generated: Self::list_modules(pack, bundle_module),
+            modules: Self::list_modules(pack, bundle_module),
             deploy,
         })
     }
 }
 
 impl BuildRun<'_> {
-    /// The installer window's title: the project folder's name, or the entry's file name without a project.
     fn find_title(root: Option<&Uri>, entries: &[Uri]) -> Option<String> {
         root.or_else(|| entries.first())
             .map(|uri| uri.basename().to_owned())
             .filter(|title| !title.is_empty())
     }
 
-    /// The modules of `build.pack` and `build.assets.bundle`, which the caller writes into the project.
     fn list_modules(
         pack: Option<PackBundle>,
         bundle_module: Option<BundleModule>,
@@ -146,14 +144,19 @@ impl BuildRun<'_> {
         (pack.is_some() || bundle_module.is_some()).then(|| {
             pack.into_iter()
                 .flat_map(|pack| pack.modules)
+                .filter(|module| !module.is_current)
                 .map(|module| BuiltFile {
                     path: module.path,
                     code: module.content,
                 })
-                .chain(bundle_module.map(|module| BuiltFile {
-                    path: module.path,
-                    code: module.content,
-                }))
+                .chain(
+                    bundle_module
+                        .filter(|module| !module.is_current)
+                        .map(|module| BuiltFile {
+                            path: module.path,
+                            code: module.content,
+                        }),
+                )
                 .collect()
         })
     }
@@ -188,8 +191,6 @@ impl BuildRun<'_> {
             .map_err(|error| BuildFailure::create_invalid(error.to_string()))
     }
 
-    /// The assets with the upload files of `pack`.
-    /// The selection assets, as `build.assets.bundle` joins them, and its module.
     async fn select_assets(
         message: &Build<'_>,
         project_folder: Option<&Uri>,
@@ -220,7 +221,6 @@ impl BuildRun<'_> {
         }
     }
 
-    /// The selection assets with the `build.pack` upload files.
     fn collect_assets(
         mut assets: Option<AssetBundle>,
         message: &Build<'_>,

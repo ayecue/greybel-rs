@@ -25,7 +25,7 @@ ts/greyhack-terminal-web: patch
 ts/greyhack-world-operations: patch
 duplex/core: none
 duplex/api-reference: none
-duplex/greyhack-test-support: minor
+duplex/greyhack-test-support: patch
 duplex/language-server: none
 duplex/terminal: none
 duplex/terminal-text: none
@@ -54,4 +54,5 @@ New: the `typedef/` workspace (Rust, TypeScript, .NET) contains the type languag
 - **History:** a schema or protocol folder is a hand-written `model.schema` / `model.protocol` and a generated `.history`: binary `M.data` per major (format 4, frozen) and `M.notes`. `typedef` and `duplex` run `commit` (a minor for additions, otherwise a major), `lock`, `check`, `diff` and `show` (the git diff driver of `.history/*.data`). Generators read only `.data`; a model edited without `commit` is a compile error. `const tag` declares a versioned tag.
 - **Migrations:** a major records renames and conversion rules (fill, map, drop, manual, unavailable) from the responses to `commit`'s questions (`--responses <toml>`); a minor may add a mandatory field with a fill. Generated Rust and TypeScript convert values between majors (`up_x` / `down_x`).
 - **duplex:** duplex-protocol and duplex-macros build on typedef-schema, and generated bindings depend on typedef-core. Protocols import schemas, `duplex/core` is a schema, and models declare version statuses (`deprecated 1.0 "note";`, `unsupported 1.0;`). A minor can't rename a type, field, variant or member. duplex-cs: a provider without notifications compiles.
+- **C# codec classes:** generated C# types carry only data. Each struct, union, enumeration and duplex message has a static codec class named after it with the members of its codecs, `ProgressCodec.Write(writer, value)` and `ProgressCodec.Read(reader)` for binary, termbase and JSON alike, and a nested class per variant; duplex's `MessageType.Write(message, writer)` writes a message. A variant, message or field may be named `Write` or `Read`, and such a field's property is no longer suffixed `Field`. Callers of `value.Write(writer)`, `Type.Read(reader)`, `value.WriteJson(writer)` and `Type.ReadJson(reader)` call the codec class instead.
 - **Upgrade:** `fingerprints.json` and `RELEASE_VERSIONS` are removed: write each released `M.m.protocol` as `model.protocol` in order, from the oldest, and run `duplex commit` and `duplex lock` after each. duplex's type model (`TypeRef`, `Field`, `Value` and the other model types), `Name`, versions and migrations are typedef-schema's (`Definition::schema()`); tag metadata is typedef-core's (`Metadata`, `FieldMetadata::find_by_tag`, `FieldAccess::find_field`). Unity plugins compile typedef-core's and typecast's sources beside duplex-core's.

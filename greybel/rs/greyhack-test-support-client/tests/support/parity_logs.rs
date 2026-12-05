@@ -257,8 +257,11 @@ async fn collect_game_interactive_outcomes(
 
     vec![Outcome {
         script: script.to_owned(),
-        is_failure: result.failed,
-        error: result.failed.then(|| extract_game_error(&output)).flatten(),
-        output: (!result.failed).then(|| without_ack_counts(&output)),
+        is_failure: result.is_failed,
+        error: result
+            .is_failed
+            .then(|| extract_game_error(&output))
+            .flatten(),
+        output: (!result.is_failed).then(|| without_ack_counts(&output)),
     }]
 }

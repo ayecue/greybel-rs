@@ -76,9 +76,12 @@ pub async fn compare_with_restarts(
 
                 actual_outcomes.push(Outcome {
                     script: (*script).to_owned(),
-                    is_failure: result.failed,
-                    error: result.failed.then(|| extract_game_error(&output)).flatten(),
-                    output: (!result.failed).then(|| without_ack_counts(&output)),
+                    is_failure: result.is_failed,
+                    error: result
+                        .is_failed
+                        .then(|| extract_game_error(&output))
+                        .flatten(),
+                    output: (!result.is_failed).then(|| without_ack_counts(&output)),
                 });
             }
             Phase::Restart { safe_mode } => {

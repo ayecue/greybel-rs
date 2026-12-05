@@ -17,7 +17,6 @@ use page::{
     SetLineLimits, Viewport,
 };
 
-/// A red and green pixel at 1.5 × 1.5 UI pixels each, drawn at 3, 4.
 pub fn create_scene_commands() -> String {
     CommandLine::write_commands(&[
         Command::Palette {

@@ -299,14 +299,11 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                     kind.to_method_suffix()
                 ));
             }
-            TypeShape::Enumeration(name) => {
+            TypeShape::Enumeration(name) | TypeShape::Struct(name) | TypeShape::Union(name) => {
                 code.write_line(format!(
                     "{}.Write({WRITER}, {value});",
-                    name.to_enumeration_class_name()
+                    name.to_codec_class_name()
                 ));
-            }
-            TypeShape::Struct(_) | TypeShape::Union(_) => {
-                code.write_line(format!("{value}.Write({WRITER});"));
             }
             TypeShape::Nullable(inner) => {
                 let local = self.create_local("value");
@@ -696,11 +693,8 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                     None => value,
                 }
             }
-            TypeShape::Struct(name) | TypeShape::Union(name) => {
-                format!("{}.Read({READER})", name.to_pascal_name())
-            }
-            TypeShape::Enumeration(name) => {
-                format!("{}.Read({READER})", name.to_enumeration_class_name())
+            TypeShape::Struct(name) | TypeShape::Union(name) | TypeShape::Enumeration(name) => {
+                format!("{}.Read({READER})", name.to_codec_class_name())
             }
             TypeShape::Nullable(inner) => {
                 let value = self.read_expression(inner)?;

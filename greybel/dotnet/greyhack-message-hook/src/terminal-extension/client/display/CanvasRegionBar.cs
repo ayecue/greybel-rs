@@ -69,7 +69,7 @@ namespace GreyHackMessageHook.TerminalExtension
             dot.raycastTarget = false;
         }
 
-        public void Show(RegionFrame frame, float regionHeight, bool collapsed, bool hasHiddenFrame)
+        public void Show(RegionFrame frame, float regionHeight, bool collapsed, bool hasFrameUpdate)
         {
             if (frame.IsEmpty())
             {
@@ -90,7 +90,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     : regionHeight
             );
             icon.text = isTop != collapsed ? "▴" : "▾";
-            dot.gameObject.SetActive(collapsed && hasHiddenFrame);
+            dot.gameObject.SetActive(collapsed && hasFrameUpdate);
         }
 
         public void Dispose()

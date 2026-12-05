@@ -47,39 +47,42 @@ public sealed class Task
     public byte Priority { get; }
 
     public byte Retries { get; }
+}
 
+public static class TaskCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonClientCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<Level> JsonLevelCodec = LevelCodec.Json;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonOwnerCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonPriorityCodec = global::Typecast.Json.Values.JsonValue.U8;
     private static readonly global::Typecast.Json.Values.IJsonCodec<byte> JsonRetriesCodec = global::Typecast.Json.Values.JsonValue.U8;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Task value)
     {
         writer.BeginObject();
         writer.WriteKey("client");
-        JsonClientCodec.Write(writer, this.Client);
+        JsonClientCodec.Write(writer, value.Client);
         writer.WriteKey("level");
-        JsonLevelCodec.Write(writer, this.Level);
+        JsonLevelCodec.Write(writer, value.Level);
         if (writer.Minor >= 1)
         {
             writer.WriteKey("owner");
-            JsonOwnerCodec.Write(writer, this.Owner);
+            JsonOwnerCodec.Write(writer, value.Owner);
         }
         if (writer.Minor >= 1)
         {
             writer.WriteKey("priority");
-            JsonPriorityCodec.Write(writer, this.Priority);
+            JsonPriorityCodec.Write(writer, value.Priority);
         }
         if (writer.Minor >= 1)
         {
             writer.WriteKey("retries");
-            JsonRetriesCodec.Write(writer, this.Retries);
+            JsonRetriesCodec.Write(writer, value.Retries);
         }
         writer.EndObject();
     }
 
-    public static Task ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Task Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldClient = default!;

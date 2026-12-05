@@ -39,7 +39,9 @@ public class FixtureTests
     [MemberData(nameof(GetBodyNames), MemberType = typeof(FixtureSetup))]
     public void Should_lay_out_a_message_body_as_the_other_cores_do(string name)
     {
-        var actual = EncodeToHex(Bodies[name].Write);
+        var body = Bodies[name];
+
+        var actual = EncodeToHex(writer => body.GetMessageType().Write(body, writer));
 
         Assert.Equal(Fixtures[name], actual);
     }
@@ -47,7 +49,10 @@ public class FixtureTests
     [Fact]
     public void Should_write_for_minor_0_as_the_other_cores_do()
     {
-        var actual = EncodeToHex(new DefaultLayout().Write, minor: 0);
+        var actual = EncodeToHex(
+            writer => DefaultLayoutCodec.Write(writer, new DefaultLayout()),
+            minor: 0
+        );
 
         Assert.Equal(Fixtures[DefaultsOfMinor0], actual);
     }
@@ -60,7 +65,7 @@ public class FixtureTests
             Minor = 0,
         };
 
-        var defaults = DefaultLayout.Read(reader);
+        var defaults = DefaultLayoutCodec.Read(reader);
 
         Assert.Equal((byte)7, defaults.Level);
     }
@@ -71,7 +76,7 @@ public class FixtureTests
         var notes = new[] { "progressBody", "progressAbsentBody", "progressNullBody" }
             .Select(name =>
                 Calculator
-                    .Progress.Read(new BinaryReader(TestFrames.DecodeHex(Fixtures[name])))
+                    .ProgressCodec.Read(new BinaryReader(TestFrames.DecodeHex(Fixtures[name])))
                     .Note
             )
             .Select(note => note.HasValue ? note.Value ?? "null" : "absent");
@@ -84,7 +89,7 @@ public class FixtureTests
     {
         var reader = new BinaryReader(TestFrames.DecodeHex(Fixtures[MalformedTextBody]));
 
-        var read = () => Log.Read(reader);
+        var read = () => LogCodec.Read(reader);
 
         Assert.Throws<DecodeException>(read);
     }

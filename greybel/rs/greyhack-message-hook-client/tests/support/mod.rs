@@ -10,10 +10,10 @@ use std::time::Duration;
 use duplex_core::Message;
 pub use greybel_test_support::game::message_hook::{Handler, MockMessageHook, Reply};
 use greyhack_message_hook_client::protocol::provider::{
-    ContextBreakpointRpc, ContextStepRpc, CreateContextRpc, CreatedContextRpc, DeployFinishedRpc,
-    DeployInputRpc, DeployProgressRpc, DeployPromptRpc, DeploySessionRpc, DisposeDeploySessionRpc,
-    FinishedContextRpc, MessageHook, MessageHookNotification, PrintSentClientRpc,
-    RoutersCercanosClientRpc, StatusRpc,
+    ContextBreakpointRpc, ContextCompletionRpc, ContextCreationRpc, ContextStepRpc,
+    CreateContextRpc, DeployCompletionRpc, DeployInputRpc, DeployProgressRpc, DeployPromptRpc,
+    DeploySessionRpc, DisposeDeploySessionRpc, MessageHook, MessageHookNotification,
+    PrintSentClientRpc, RoutersCercanosClientRpc, StatusRpc,
 };
 use greyhack_message_hook_client::{
     Client, ClientOptions, Context, ContextOptions, GreybelNotification, Payload, StepMode,
@@ -78,7 +78,6 @@ pub trait IncomingMessage {
 
     fn text<T: Metadata>(&self, name: &str) -> Option<Cow<'static, str>>;
 
-    /// The bytes of the field `name`, which the message must have.
     fn bytes<T: Metadata>(&self, name: &str) -> Bytes;
 }
 
@@ -143,7 +142,6 @@ pub fn create_status() -> Reply {
     MockMessageHook::create_reply(create_status_rpc())
 }
 
-/// A deploy script that prints a progress line and prompts once per input until an empty input ends it.
 pub fn create_deploy_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I) -> Vec<O> {
     if let Some(session_id) = request.text::<DeploySessionRpc>("session_id") {
         return vec![
@@ -162,7 +160,7 @@ pub fn create_deploy_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I
         let input = request.bytes::<DeployInputRpc>("input").decode_text();
 
         if input.is_empty() {
-            return vec![O::create_message(DeployFinishedRpc {
+            return vec![O::create_message(DeployCompletionRpc {
                 session_id,
                 error_message: "".into(),
                 output: Bytes::from_text("done"),
@@ -182,7 +180,7 @@ pub fn create_deploy_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I
     }
 
     if let Some(session_id) = request.text::<DisposeDeploySessionRpc>("session_id") {
-        return vec![O::create_message(DeployFinishedRpc {
+        return vec![O::create_message(DeployCompletionRpc {
             session_id,
             error_message: "The deploy session was stopped".into(),
             output: Bytes::default(),
@@ -199,7 +197,7 @@ pub fn handle_deploy(request: &MessageHookNotification) -> Vec<Reply> {
 pub fn handle_eager_context(request: &MessageHookNotification) -> Vec<Reply> {
     match request {
         MessageHookNotification::CreateContextRpc(r) => vec![
-            MockMessageHook::create_reply(CreatedContextRpc {
+            MockMessageHook::create_reply(ContextCreationRpc {
                 context_id: r.context_id.clone(),
                 terminal_pid: PID,
             }),
@@ -217,12 +215,12 @@ pub const CONTEXT_STEP_EVENTS: [&str; 4] = [
     "PrintSentClientRpc",
     "ContextBreakpointRpc",
     "RoutersCercanosClientRpc",
-    "FinishedContextRpc",
+    "ContextCompletionRpc",
 ];
 
 pub fn create_context_replies<I: IncomingMessage, O: OutgoingMessage>(request: &I) -> Vec<O> {
     if let Some(context_id) = request.text::<CreateContextRpc>("context_id") {
-        return vec![O::create_message(CreatedContextRpc {
+        return vec![O::create_message(ContextCreationRpc {
             context_id,
             terminal_pid: PID,
         })];
@@ -263,9 +261,9 @@ pub fn create_context_replies<I: IncomingMessage, O: OutgoingMessage>(request: &
             essid: "net".into(),
             max_acks: 9000,
         }),
-        O::create_message(FinishedContextRpc {
+        O::create_message(ContextCompletionRpc {
             context_id,
-            failed: false,
+            is_failed: false,
         }),
     ]
 }
@@ -292,7 +290,7 @@ pub async fn run_line(context: &Context) -> Vec<&'static str> {
     while let Some(notification) = events.receive().await {
         names.push(notification.name());
 
-        if matches!(notification, GreybelNotification::FinishedContextRpc(_)) {
+        if matches!(notification, GreybelNotification::ContextCompletionRpc(_)) {
             break;
         }
     }

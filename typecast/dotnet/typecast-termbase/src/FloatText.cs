@@ -11,7 +11,6 @@ namespace Typecast.Termbase;
 /// </summary>
 public static class FloatText
 {
-    /// <summary>Powers of ten that are exact doubles.</summary>
     private static readonly double[] Powers =
     {
         1e0,
@@ -40,8 +39,8 @@ public static class FloatText
     };
 
     /// <summary>
-    /// The double nearest <paramref name="text"/>. Up to 15 significant digits and a power of ten within ±22 it is one
-    /// exact division or multiplication, correctly rounded on every runtime; other texts go to the runtime's parser.
+    /// Uses one exact operation for up to 15 significant digits and a power of ten within ±22, avoiding Mono's
+    /// rounding errors; other texts use the runtime's parser.
     /// </summary>
     public static bool TryParse(string text, out double value)
     {
@@ -92,9 +91,6 @@ public static class FloatText
         return true;
     }
 
-    /// <summary>
-    /// <paramref name="value"/> as the shortest round-trip digits of <c>"R"</c>, placed without an exponent.
-    /// </summary>
     public static string Write(double value)
     {
         if (value == 0)

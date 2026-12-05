@@ -141,7 +141,7 @@ namespace GreyHackMessageHook.TerminalExtension
             var writer = new TermbaseWriter { Minor = Minor };
             foreach (Command command in commands)
             {
-                command.Write(writer);
+                CommandCodec.Write(writer, command);
             }
             return CreateLine(commands.Count, writer);
         }
@@ -187,7 +187,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public static string WriteResponse(Response response)
         {
             var writer = new TermbaseWriter { Minor = Minor };
-            response.Write(writer);
+            ResponseCodec.Write(writer, response);
             return CreateLine(1, writer);
         }
 
@@ -219,7 +219,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             try
             {
-                Response response = Response.Read(reader);
+                Response response = ResponseCodec.Read(reader);
                 reader.VerifyEnd();
                 return response;
             }
@@ -253,13 +253,11 @@ namespace GreyHackMessageHook.TerminalExtension
             return Names[GetIndex(command)];
         }
 
-        /// <summary>The name of the command of variant index <paramref name="index"/>.</summary>
         public static string? FindName(uint index)
         {
             return index < Names.Length ? Names[index] : null;
         }
 
-        /// <summary>The variant index the command's line carries.</summary>
         public static uint GetIndex(Command command)
         {
             switch (command)
@@ -392,7 +390,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 try
                 {
-                    results.Add(new Result(Command.Read(reader)));
+                    results.Add(new Result(CommandCodec.Read(reader)));
                 }
                 catch (DecodeException error)
                 {
@@ -478,7 +476,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 for (int index = 0; index < batchCount; index++)
                 {
-                    results.Add(new Result(Command.Read(reader)));
+                    results.Add(new Result(CommandCodec.Read(reader)));
                 }
                 reader.VerifyEnd();
             }

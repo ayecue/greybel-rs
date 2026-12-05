@@ -35,12 +35,12 @@ fn should_point_import_code_at_the_resources_with_auto_compile() {
 
     let output = build(options);
 
-    let expected_import = format!(
+    let reference_import = format!(
         "import_code(\"{}/lib/tool.src\")",
         output.destination.resources
     );
 
-    assert!(output.files[0].code.contains(&expected_import));
+    assert!(output.files[0].code.contains(&reference_import));
 }
 
 #[test]

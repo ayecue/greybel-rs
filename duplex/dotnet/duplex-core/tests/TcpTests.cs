@@ -68,7 +68,7 @@ public class TcpTests
                 (writer, encoder) =>
                 {
                     var body = new BinaryWriter();
-                    new Log("over tcp").Write(body);
+                    LogCodec.Write(body, new Log("over tcp"));
                     encoder.WriteEncodedMessage(Log.MessageType.Id, null, body.ToArray());
                 }
             )

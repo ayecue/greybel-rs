@@ -136,7 +136,6 @@ fn should_draw_every_object_kind_as_the_simulator_and_report_a_limit_failure_in_
             .expect("a game screenshot");
         let image = decode_png(&screenshot.png.0);
         let parity = SceneParity::replay(&harness.terminal.print_log.borrow());
-        // The text "HI 42" at 40, 40, 12 pixels high.
         let text = Area {
             x: 39,
             y: 39,
@@ -173,9 +172,6 @@ fn should_draw_every_object_kind_as_the_simulator_and_report_a_limit_failure_in_
     });
 }
 
-/// A 96 × 64 scene at 200, 40, two UI pixels per scene pixel, with every object kind: sprites (turned, scaled and
-/// tinted), a rectangle with an outline, a circle, a polygon, a line, a text, a tile map, a hidden object and an
-/// order that differs from the creation order; then a polygon past the point limit, which fails.
 const OBJECT_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 #import term from "greybel:terminal"
@@ -261,7 +257,6 @@ wait(0.3)
             .await
             .expect("a game screenshot");
         let image = decode_png(&screenshot.png.0);
-        // Shades 0, 64, 128 and 255 of blue, then half blue; then green at half alpha over the black background.
         let samples = [
             ([0, 0, 0, 255], 102, 82),
             ([0, 0, 64, 255], 106, 82),
@@ -588,28 +583,29 @@ fn measure_scene_costs() {
                 ))
             })
             .collect();
-        // After the update that creates the 500 sprites come 50 show-only frames, then 50 that move every sprite.
         let start = updates
             .iter()
             .position(|(characters, _)| *characters > 2_000)
             .expect("the update creating the sprites")
             + 1;
-        let still = &updates[start..start + 50];
-        let moving: Vec<&(u32, u64)> = updates[start + 50..]
+        let without_motion = &updates[start..start + 50];
+        let with_motion: Vec<&(u32, u64)> = updates[start + 50..]
             .iter()
             .filter(|(characters, _)| *characters > 2_000)
             .take(50)
             .collect();
 
         assert!(
-            still.iter().all(|(characters, _)| *characters < 100),
-            "show-only frames: {still:?}"
+            without_motion
+                .iter()
+                .all(|(characters, _)| *characters < 100),
+            "show-only frames: {without_motion:?}"
         );
-        assert_eq!(moving.len(), 50, "frames: {updates:?}");
+        assert_eq!(with_motion.len(), 50, "frames: {updates:?}");
 
         for (name, phase) in [
-            ("SHOW_ONLY", still.iter().collect::<Vec<_>>()),
-            ("MOVE_500", moving),
+            ("SHOW_ONLY", without_motion.iter().collect::<Vec<_>>()),
+            ("MOVE_500", with_motion),
         ] {
             let mut times: Vec<u64> = phase.iter().map(|(_, time)| *time).collect();
 
@@ -627,9 +623,6 @@ fn measure_scene_costs() {
     });
 }
 
-/// 500 sprites of an 8 × 8 image in a 320 × 200 scene: 50 frames that only show, then 50 that move every sprite; then
-/// the GreyScript time per frame of moving 50 sprites against clearing an image and blitting 50 sprites into it, as
-/// the median of 50 frames.
 const SCENE_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 greybel.init
@@ -847,9 +840,6 @@ fn measure_span_and_line_costs() {
     });
 }
 
-/// Microseconds per call of the library's hot paths, the empty loop's time removed, as the median of the samples: a
-/// blit, a frame of 159 spans, and `print` and `poll_input` after `greybel.init`; the samples are noisy, so it takes
-/// 15.
 const HOT_PATH_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 #import { extension } from "greybel:extension"

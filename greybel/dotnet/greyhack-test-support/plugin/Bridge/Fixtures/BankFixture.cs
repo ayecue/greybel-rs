@@ -69,7 +69,7 @@ internal sealed class BankFixture(Player player) : IFixture
             computer.GetUserBank().userName,
             router.GetPublicIP()
         );
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     /// <summary>The bank's page RPCs report only to the client.</summary>
@@ -85,7 +85,7 @@ internal sealed class BankFixture(Player player) : IFixture
         {
             server.bankHelper.FireAdminRentalServerRpc(request.PublicIp, -1);
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply RunPayments()
@@ -101,7 +101,7 @@ internal sealed class BankFixture(Player player) : IFixture
                 GameField.PaymentRunPayment.Invoke(payment, null);
             }
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply RunPayment(RunPaymentRpc request)
@@ -115,7 +115,7 @@ internal sealed class BankFixture(Player player) : IFixture
             );
 
         GameField.PaymentRunPayment.Invoke(payment, null);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply SetMoney(SetPlayerMoneyRpc request)
@@ -128,7 +128,7 @@ internal sealed class BankFixture(Player player) : IFixture
 
         bank.SetMoney((float)request.Money);
         Database.Singleton.SyncBankAccount(bank);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public static List<SubscriptionSnapshot> Read(string playerId)

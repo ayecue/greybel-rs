@@ -5,9 +5,7 @@ use crate::{
     Area, Command, CommandError, ObjectContent, Placement, Point, Rgba, SceneKind, SceneObject,
 };
 
-/// The object commands: creating objects and changing them.
 impl SceneLayer {
-    /// The placement of objects without one: walls, planes and backgrounds.
     pub(super) const IDENTITY: Placement = Placement {
         x: 0.0,
         y: 0.0,
@@ -112,7 +110,6 @@ impl SceneLayer {
         }
     }
 
-    /// The object a creating command describes, checked against the limits that don't depend on other objects.
     pub(super) fn create_object(
         &self,
         command: &Command,
@@ -210,7 +207,6 @@ impl SceneLayer {
         Ok(Some((id, SceneObject::new(content, *placement, order))))
     }
 
-    /// The rectangle, circle, polygon or segment a creating command describes.
     fn create_shape(
         command: &Command,
     ) -> Result<Option<(u32, ObjectContent, &Placement, i32)>, CommandError> {
@@ -327,7 +323,6 @@ impl SceneLayer {
         })
     }
 
-    /// Fails for a missing image, a tile size or count outside the limits, or a tile count other than the grid's.
     fn check_tilemap(
         &self,
         image: u32,
@@ -366,7 +361,6 @@ impl SceneLayer {
         })
     }
 
-    /// Adds or replaces object `id` within the object, triangle and memory limits.
     pub(super) fn add_object(&mut self, id: u32, object: SceneObject) -> Result<(), CommandError> {
         let memory = self.memory();
         let scene = self.find_scene()?;
@@ -504,13 +498,11 @@ impl SceneLayer {
         })
     }
 
-    /// Fails unless object `id` is a 2D object.
     pub(super) fn check_flat(&self, id: u32) -> Result<(), CommandError> {
         self.find_content(id, "2D object", ObjectContent::is_flat)
             .map(|_| ())
     }
 
-    /// Fails unless object `id` is a 2D object or a billboard.
     fn check_flat_or_billboard(&self, id: u32) -> Result<(), CommandError> {
         self.find_content(id, "2D object or billboard", |content| {
             content.is_flat() || matches!(content, ObjectContent::Billboard { .. })
@@ -518,7 +510,6 @@ impl SceneLayer {
         .map(|_| ())
     }
 
-    /// Object `id`'s content, which `is_kind` accepts.
     pub(super) fn find_content(
         &self,
         id: u32,

@@ -19,9 +19,6 @@ namespace GreyHackBrowser.Native
 
 
         /// <summary>
-        ///  Starts `greyhack-browser-renderer` from the plugin folder `folder`, which also contains Ultralight's libraries and
-        ///  `resources/`, and waits until it is ready.
-        ///
         ///  # Safety
         ///  `folder` points to `folder_length` bytes.
         /// </summary>
@@ -29,7 +26,7 @@ namespace GreyHackBrowser.Native
         internal static extern BrowserStartStatus greyhack_browser_start(byte* folder, nuint folder_length);
 
         /// <summary>
-        ///  Exits the renderer and its views; kills the renderer after a timeout.
+        ///  Kills the renderer if it does not exit within the stop timeout.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "greyhack_browser_stop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void greyhack_browser_stop();
@@ -160,7 +157,7 @@ namespace GreyHackBrowser.Native
         /// <summary>
         ///  The renderer dispatched the bridge's mouse or keyboard input when the page sent the command.
         /// </summary>
-        [MarshalAs(UnmanagedType.U1)] public bool trusted_input;
+        [MarshalAs(UnmanagedType.U1)] public bool is_trusted;
         /// <summary>
         ///  The Copy or Cut operation that authorized a clipboard write.
         /// </summary>
@@ -209,7 +206,7 @@ namespace GreyHackBrowser.Native
     internal enum BrowserEventKind : uint
     {
         /// <summary>
-        ///  `view`, `name`, `argument`, `trusted_input`.
+        ///  `view`, `name`, `argument`, `is_trusted`.
         /// </summary>
         Command = 0,
         /// <summary>
@@ -305,15 +302,9 @@ namespace GreyHackBrowser.Native
         Down = 0,
         Up = 1,
         RawDown = 2,
-        /// <summary>
-        ///  Text input of the character `character`.
-        /// </summary>
         Character = 3,
     }
 
-    /// <summary>
-    ///  Bits of a key event's modifiers.
-    /// </summary>
     internal enum BrowserKeyModifier : uint
     {
         Alt = 1,

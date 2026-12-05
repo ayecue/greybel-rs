@@ -222,7 +222,7 @@ impl SetupCli {
         }
 
         Err(SetupError::Refusal(format!(
-            "{refusal_text} Pass --yes to download without asking."
+            "{refusal_text} Pass --yes to download without confirmation."
         )))
     }
 }

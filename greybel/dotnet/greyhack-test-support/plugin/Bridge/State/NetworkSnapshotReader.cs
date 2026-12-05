@@ -346,7 +346,7 @@ internal static class NetworkSnapshotReader
             computer
                 .GetConfigOS()
                 .GetSavedNetworks()
-                .Select(network => new SavedNetworkSnapshot(
+                .Select(network => new NetworkSaveSnapshot(
                     network.bssid,
                     network.essid,
                     network.password,

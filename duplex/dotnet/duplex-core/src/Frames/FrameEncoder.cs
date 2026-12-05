@@ -72,7 +72,10 @@ internal sealed class FrameEncoder
         var start = StartFrame(FrameKind.Failure);
         writer.WriteU32(id);
         writer.WriteU32((uint)code);
-        violation?.Write(writer);
+        if (violation != null)
+        {
+            ViolationCodec.Write(writer, violation);
+        }
         FinishFrame(start);
     }
 
@@ -96,37 +99,46 @@ internal sealed class FrameEncoder
         switch (control.Kind)
         {
             case FrameKind.Open:
-                new Open(
-                    control.Id,
-                    control.Core.ToVersion(),
-                    control.Protocol.ToVersion(),
-                    control.Fingerprint
-                ).Write(writer);
+                OpenCodec.Write(
+                    writer,
+                    new Open(
+                        control.Id,
+                        control.Core.ToVersion(),
+                        control.Protocol.ToVersion(),
+                        control.Fingerprint
+                    )
+                );
                 writer.WriteRaw(control.Payload);
                 break;
             case FrameKind.Ack:
-                new Ack(
-                    control.Id,
-                    control.Connection,
-                    control.Core.ToVersion(),
-                    control.Protocol.ToVersion(),
-                    control.Fingerprint,
-                    control.Deprecation
-                ).Write(writer);
+                AckCodec.Write(
+                    writer,
+                    new Ack(
+                        control.Id,
+                        control.Connection,
+                        control.Core.ToVersion(),
+                        control.Protocol.ToVersion(),
+                        control.Fingerprint,
+                        control.Deprecation
+                    )
+                );
                 writer.WriteRaw(control.Payload);
                 break;
             case FrameKind.Refuse:
-                new Refuse(
-                    control.Id,
-                    (uint)control.Reason,
-                    control.Core.ToVersion(),
-                    control.Protocol.ToVersion(),
-                    control.Majors
-                ).Write(writer);
+                RefuseCodec.Write(
+                    writer,
+                    new Refuse(
+                        control.Id,
+                        (uint)control.Reason,
+                        control.Core.ToVersion(),
+                        control.Protocol.ToVersion(),
+                        control.Majors
+                    )
+                );
                 writer.WriteRaw(control.Payload);
                 break;
             case FrameKind.Close:
-                new Close(control.Reason).Write(writer);
+                CloseCodec.Write(writer, new Close(control.Reason));
                 break;
         }
     }

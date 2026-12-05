@@ -353,7 +353,7 @@ namespace GreyHackMessageHook
         public Vector2Int GetTextSize()
         {
             Vector2Int size = GetSize();
-            int regionHeight = Mathf.RoundToInt(region.GetRegionHeight(size.y));
+            int regionHeight = Mathf.RoundToInt(region.GetRegionHeightPixels(size.y));
             return new Vector2Int(size.x, Math.Max(0, size.y - regionHeight));
         }
 
@@ -389,7 +389,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        public bool IsMaximizationPending()
+        public bool IsMaximizeAnimating()
         {
             return false;
         }

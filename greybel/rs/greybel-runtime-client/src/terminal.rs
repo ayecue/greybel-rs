@@ -4,7 +4,7 @@ use std::time::Duration;
 use duplex_core::{Channel, Driver};
 use greybel_io::{BatchSummary, KeyPollResult, Output, ReadFailure, Stdin, Stdout};
 use greybel_io_web::protocol::{
-    OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine, RegroupedText, TransactionEnd,
+    OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine, TextRevision, TransactionEnd,
 };
 use greybel_terminal_extension::{Failure, TransactionResult, TransactionStatus};
 
@@ -40,26 +40,26 @@ impl TerminalServer {
                 stdout.flush();
             }
         });
-        channel.subscribe::<RegroupedText>({
+        channel.subscribe::<TextRevision>({
             let stdout = Rc::clone(stdout);
 
-            move |text, _next| stdout.report_regrouped_text(text.original)
+            move |text, _next| stdout.report_text_revision(text.original)
         });
         channel.subscribe::<TransactionEnd>({
             let stdout = Rc::clone(stdout);
 
             move |end, _next| {
                 let status = match end.status {
-                    "Applied" => TransactionStatus::Applied,
+                    "Success" => TransactionStatus::Success,
                     "OverLimit" => TransactionStatus::OverLimit,
-                    "Abandoned" => TransactionStatus::Abandoned,
+                    "Abandonment" => TransactionStatus::Abandonment,
                     _ => TransactionStatus::Incomplete,
                 };
 
                 stdout.report_transaction(&TransactionResult {
                     transaction: end.transaction,
                     status,
-                    received: end.received,
+                    arrival_count: end.arrival_count,
                     failures: end.failures.iter().map(|&kind| Failure { kind }).collect(),
                 });
             }
@@ -109,7 +109,7 @@ impl TerminalServer {
                 response.respond(KeyPollResult {
                     key: poll.key,
                     presses: Some(poll.presses),
-                    pressed_keys: Some(poll.pressed_keys),
+                    active_keys: Some(poll.active_keys),
                 });
             });
         });

@@ -344,6 +344,9 @@ enum DiagnosticCode {
     InactiveCode,
     UnknownEnvar,
     ShadowingAcrossFiles,
+    UnreachableLocal,
+    ModuleTopLevelRead,
+    ModuleGlobalRead,
 }
 
 /// A Greybel syntax feature that `syntax` turns on or off.

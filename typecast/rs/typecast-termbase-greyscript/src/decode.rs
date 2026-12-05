@@ -6,7 +6,6 @@ use typedef_schema::TypeShape;
 use crate::code::GreyScriptCode;
 use crate::codec::{GreyScriptCodec, UnsupportedItem};
 
-/// Where a decoded value goes.
 enum Target<'t> {
     Key { owner: &'t str, key: &'t str },
     Push(&'t str),
@@ -22,13 +21,6 @@ impl Target<'_> {
 }
 
 impl<'a> GreyScriptCodec<'a> {
-    /// `decode_<union>` reads a line's body, the header, the numbers and the strings separated by `|`, into the list
-    /// of the header's count of values; every line of the format is a batch, so a single value is a list of one. It
-    /// returns null when the body isn't such a line. It calls the variant's `decode_<variant>` through `read_<union>`
-    /// and the table `<UNION>_DECODERS`. In those, `_values` is the texts of the numbers and `_i` the next one; `_texts`
-    /// is the strings and `_position` their next character; `_cursor` is `[_i, _position]` before and after the
-    /// variant's fields. `decoder_declarations` names the structs and enumerations of the decoded unions; each struct
-    /// and variant gets a `type` declaration.
     pub(crate) fn write_decoder(
         &self,
         code: &mut GreyScriptCode,
@@ -147,8 +139,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(())
     }
 
-    /// Splits `text` at its first two `|` into `_header`, the header's numbers, `_values`, the texts of the numbers,
-    /// and `_texts`, the strings.
     fn write_body_split(code: &mut GreyScriptCode) {
         code.write_line("_end = text.indexOf(\"|\")");
         code.write_line("if _end == null then return null");
@@ -160,7 +150,6 @@ impl<'a> GreyScriptCodec<'a> {
         code.write_line("_texts = _texts[_end + 1:]");
     }
 
-    /// A `type` with a member per field, after `kind`, the variant's name, when there is one.
     fn write_type(
         code: &mut GreyScriptCode,
         name: &str,
@@ -195,8 +184,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// Reads `fields` into `owner`, first checking the numbers they have before any list's items are there, and again
-    /// after each list for the fields after it.
     fn write_fields_read(
         &self,
         code: &mut GreyScriptCode,
@@ -210,10 +197,10 @@ impl<'a> GreyScriptCodec<'a> {
 
         let fields: Vec<_> = fields.fields().collect();
         let mut offset = 0;
-        let mut is_checked = false;
+        let mut has_count_check = false;
 
         for (position, field) in fields.iter().enumerate() {
-            if !is_checked {
+            if !has_count_check {
                 let count: usize = fields[position..]
                     .iter()
                     .map(|field| self.count_values(&field.ty))
@@ -223,7 +210,7 @@ impl<'a> GreyScriptCodec<'a> {
                     "if _i + {} > _values.len then return null",
                     offset + count
                 ));
-                is_checked = true;
+                has_count_check = true;
             }
 
             let key = Self::to_snake(&field.field.name)?;
@@ -237,7 +224,7 @@ impl<'a> GreyScriptCodec<'a> {
             )?;
 
             if self.has_items(&field.ty) {
-                is_checked = false;
+                has_count_check = false;
             }
         }
 
@@ -246,7 +233,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(())
     }
 
-    /// Moves `_i` past the numbers read at offsets from it.
     fn write_offset(code: &mut GreyScriptCode, offset: &mut usize) {
         if *offset > 0 {
             code.write_line(&format!("_i = _i + {offset}"));
@@ -254,7 +240,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// The count of numbers a value of `shape` has before any list's items.
     fn count_values(&self, shape: &TypeShape<'a>) -> usize {
         match shape {
             TypeShape::Struct(name) => self
@@ -266,7 +251,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// Whether a value of `shape` has a list, whose items come after its count.
     fn has_items(&self, shape: &TypeShape<'a>) -> bool {
         match shape {
             TypeShape::List(..) => true,
@@ -278,7 +262,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// Reads the value of `shape`, whose numbers before any list's items were checked, at `offset` from `_i`.
     fn write_value_read(
         &self,
         code: &mut GreyScriptCode,

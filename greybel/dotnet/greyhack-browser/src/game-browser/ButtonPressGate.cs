@@ -6,21 +6,14 @@ using System.Text.RegularExpressions;
 namespace GreyHackBrowser.GameBrowser
 {
     /// <summary>
-    /// Decides which button commands press the game's web gate. A page's scripts can't be trusted with this, so a
-    /// command counts only if the game loaded the page with button listeners, as it does for company pages, names a
-    /// <c>.btn.btn-primary</c> element of the HTML the plugin loaded, and arrives during a real left mouse press, once
-    /// per press.
+    /// A command is authorized only for a <c>.btn.btn-primary</c> element in the plugin-loaded HTML of a page
+    /// with game button listeners, during a trusted left mouse press. Page scripts cannot authorize a press.
     /// </summary>
     internal sealed class ButtonPressGate
     {
-        /// <summary>Seconds a press may take to reach the renderer and its command to return.</summary>
-        public const double PressDuration = 0.5;
+        public const double PressTimeoutSeconds = 0.5;
 
-        /// <summary>
-        /// Runs before the page's scripts and reports presses of <c>.btn.btn-primary</c> elements with the renderer's
-        /// <c>send</c>, which only this function receives. It retains the built-in functions it uses, so page scripts
-        /// that replace them later can't change which button it reports.
-        /// </summary>
+        /// <summary>Captures built-in functions before page scripts can replace them.</summary>
         public const string Bootstrap =
             @"(function (send) {
     'use strict';
@@ -63,7 +56,6 @@ namespace GreyHackBrowser.GameBrowser
         private readonly HashSet<string> ids = new HashSet<string>();
         private double? pressTime;
 
-        /// <summary>The ids of the page's <c>.btn.btn-primary</c> elements, if the game loaded it with listeners.</summary>
         public IReadOnlyCollection<string> Ids => ids;
 
         public void Load(string html, bool hasListeners)
@@ -75,14 +67,14 @@ namespace GreyHackBrowser.GameBrowser
                 ids.UnionWith(FindButtonIds(html));
         }
 
-        /// <summary>The player pressed the left mouse button on the page at <paramref name="time"/> seconds.</summary>
         public void RecordPress(double time) => pressTime = time;
 
-        public bool Accept(string id, bool isTrustedInput, double time)
+        public bool Accept(string id, bool isTrusted, double time)
         {
-            bool isPressed = pressTime.HasValue && time - pressTime.Value <= PressDuration;
+            bool hasRecentPress =
+                pressTime.HasValue && time - pressTime.Value <= PressTimeoutSeconds;
 
-            if (!isTrustedInput || !isPressed || !ids.Contains(id))
+            if (!isTrusted || !hasRecentPress || !ids.Contains(id))
                 return false;
 
             pressTime = null;

@@ -6,26 +6,19 @@ use typedef_schema::TypeShape;
 use crate::code::GreyScriptCode;
 use crate::codec::{GreyScriptCodec, UnsupportedItem};
 
-/// A run of a variant's numbers, in order.
 enum ValueRun {
-    /// Values written as they are.
     Values(Vec<String>),
-    /// The items of a list of integers, after its count.
     Items(String),
-    /// The entries of a list of structs of integers, each a list of its fields, after its count.
     Entries(String),
-    /// The lengths of the items of a list of strings, after its count.
     Lengths(String),
 }
 
 impl<'a> GreyScriptCodec<'a> {
-    /// `encode_<variant>` per variant, or `encode_<union>_<variant>` for a variant name in `shared_variants`, which
-    /// another encoded union also has.
     pub(crate) fn write_encoders(
         &self,
         code: &mut GreyScriptCode,
         plan: &'a TypePlan<'a>,
-        shared_variants: &BTreeSet<String>,
+        duplicate_variants: &BTreeSet<String>,
     ) -> Result<(), UnsupportedItem> {
         let TypeContent::Union(variants) = &plan.content else {
             unreachable!("find_union returns unions");
@@ -57,7 +50,7 @@ impl<'a> GreyScriptCodec<'a> {
         ));
 
         for variant in variants {
-            let prefix = if shared_variants.contains(&variant.variant.name) {
+            let prefix = if duplicate_variants.contains(&variant.variant.name) {
                 format!("{}_", Self::to_snake(name)?)
             } else {
                 String::new()
@@ -69,7 +62,6 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(())
     }
 
-    /// `encode_<variant>` returns the command's numbers and strings as a list of two texts.
     fn write_encoder(
         &self,
         code: &mut GreyScriptCode,
@@ -93,7 +85,7 @@ impl<'a> GreyScriptCodec<'a> {
         code.write_comment(variant.variant.docs.lines());
         code.write_block(
             &format!(
-                "export encode_{name} = function({}): Encoded",
+                "export encode_{name} = function({}): TermbaseValue",
                 parameters.join(", ")
             ),
             "end function",
@@ -108,7 +100,7 @@ impl<'a> GreyScriptCodec<'a> {
                     buffer.join(" + ")
                 };
 
-                match Self::create_joined_values(code, &parts) {
+                match Self::create_number_expression(code, &parts) {
                     Some(values) => code.write_line(&format!("return [{values}, {buffer}]")),
                     None => code.write_line(&format!("return [_values.join(\",\"), {buffer}]")),
                 }
@@ -172,9 +164,7 @@ impl<'a> GreyScriptCodec<'a> {
         Ok(())
     }
 
-    /// The expression of the numbers when it needs no statements; otherwise writes statements that build `_values`, the
-    /// list of the numbers' texts.
-    fn create_joined_values(code: &mut GreyScriptCode, parts: &[ValueRun]) -> Option<String> {
+    fn create_number_expression(code: &mut GreyScriptCode, parts: &[ValueRun]) -> Option<String> {
         if !parts
             .iter()
             .any(|part| matches!(part, ValueRun::Entries(_) | ValueRun::Lengths(_)))
@@ -231,7 +221,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// The values of parameter `name`, or of the parameters of a struct prefixed `name`, in field order.
     fn create_values(
         &self,
         shape: &TypeShape<'a>,
@@ -259,8 +248,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// Whether every field of the struct, and of the structs in it, is an integer or a `bool`, so a list of its
-    /// values joins to its numbers.
     fn has_scalar_fields(&self, name: &str) -> bool {
         self.find_struct_fields(name)
             .fields()
@@ -271,7 +258,6 @@ impl<'a> GreyScriptCodec<'a> {
             })
     }
 
-    /// A struct field of a variant becomes one parameter per field of the struct; each parameter has its type.
     fn collect_parameters(
         &self,
         field: &FieldPlan<'a>,
@@ -313,7 +299,6 @@ impl<'a> GreyScriptCodec<'a> {
         }
     }
 
-    /// A list item: a number, a string, or a struct as the list of its fields.
     fn write_entry_type(&self, shape: &TypeShape<'a>) -> Result<String, UnsupportedItem> {
         match shape {
             TypeShape::Bool | TypeShape::Number(..) => Ok("number".to_owned()),

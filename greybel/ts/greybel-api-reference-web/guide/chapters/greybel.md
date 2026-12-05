@@ -26,6 +26,21 @@ module.exports = {"square": @square}
 
 The included `lib/version.src` in this example contains `VERSION = 1`. A build incorporates included and imported code into its output. For code that should remain in separate files in the game, use [import_code](#GENERAL_IMPORT_CODE) as described in [GreyScript programs](#guide-greyscript).
 
+A module runs inside a function, so its top-level names are locals of that function, not globals as in the program's main file. A function defined at the module's top level sees them through `outer`. A function nested inside it sees only its own locals, the locals of the function that defined it and globals, so a top-level name of the module is not found there:
+
+```
+#import term from "greybel:terminal"
+create = function
+    progress = function(step)
+        term.replace_line(0, "Loading " + step) // error: "term" is a top-level name of this module
+    end function
+    progress("map")
+end function
+module.exports = {"create": @create}
+```
+
+The type analyzer reports such a read as an error (`module-top-level-read`) in files that another file of the project imports with `#import`, and as a warning (`module-global-read`) when the entry file assigns a global of the same name, which the read finds instead until the entry file changes. A file that nobody imports runs as a main file, so its top-level names are globals and the same code works. Read the name in the function defined at the top level and pass it on (`progress = function(step, term)`), or assign it to `globals` (`globals.term = term`). A local of a function two or more levels up is not found either, module or not (`unreachable-local`).
+
 `#include type "path"` reads only the type declarations of a file (`@type`, `@vtype`, `@typedef`, `type` statements; see [Documentation comments](#guide-documentation-comments)) for the type analyzer and editor. It writes no code and runs nothing, so a file can share types without including its values.
 
 `//include "path"` and `//import name from "path"` work like `#include` and `#import`, but read as comments to Grey Hack's editor and compiler.

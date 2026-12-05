@@ -2,7 +2,7 @@ import type { BuildSettings, Manifest, VariableSettings } from './manifest.gener
 import { ManifestError } from './manifest-error.js';
 import { ProfileChain } from './profile-chain.js';
 
-/** Project-relative paths of `greybel.json` use `/` and no drive letter, so a project works on every machine. */
+/** Project files must work across operating systems. */
 export class ManifestPathValidation {
   readonly #manifest: Manifest;
 
@@ -10,7 +10,6 @@ export class ManifestPathValidation {
     this.#manifest = manifest;
   }
 
-  /** Checks the settings and every profile's settings; throws a `ManifestError` for the first path that isn't portable. */
   verify(): void {
     ManifestPathValidation.#verifyManifest(this.#manifest, '');
 
@@ -21,7 +20,7 @@ export class ManifestPathValidation {
 
   static #verifyManifest(manifest: Manifest, prefix: string): void {
     if (prefix === '') {
-      ManifestPathValidation.#verifyList('entries', manifest.entries);
+      ManifestPathValidation.#verifyPaths('entries', manifest.entries);
       ManifestPathValidation.#verifyPath('exclude', manifest.exclude);
     }
 
@@ -34,16 +33,16 @@ export class ManifestPathValidation {
 
     if (build.outputName !== null) ManifestPathValidation.#verifyPath(`${prefix}build.outputName`, build.outputName);
 
-    ManifestPathValidation.#verifyList(`${prefix}build.assets.files`, build.assets.files);
-    ManifestPathValidation.#verifyList(`${prefix}build.assets.exclude`, build.assets.exclude);
+    ManifestPathValidation.#verifyPaths(`${prefix}build.assets.files`, build.assets.files);
+    ManifestPathValidation.#verifyPaths(`${prefix}build.assets.exclude`, build.assets.exclude);
     ManifestPathValidation.#verifyVariables(build.variables, `${prefix}build.variables`);
   }
 
   static #verifyVariables(variables: VariableSettings, field: string): void {
-    ManifestPathValidation.#verifyList(`${field}.files`, variables.files);
+    ManifestPathValidation.#verifyPaths(`${field}.files`, variables.files);
   }
 
-  static #verifyList(field: string, paths: string[]): void {
+  static #verifyPaths(field: string, paths: string[]): void {
     paths.forEach((path, index) => ManifestPathValidation.#verifyPath(`${field}[${index}]`, path));
   }
 

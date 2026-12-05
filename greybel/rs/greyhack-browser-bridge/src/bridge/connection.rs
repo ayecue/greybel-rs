@@ -37,7 +37,6 @@ impl Connection {
     /// After this, the renderer is killed: a page's script may block it.
     const STOP_TIMEOUT: Duration = Duration::from_secs(2);
 
-    /// Starts the renderer of the plugin folder `folder` and sends it `deliveries` once it is ready.
     pub fn open(
         folder: &Path,
         frames: Arc<FrameTable>,
@@ -88,7 +87,6 @@ impl Connection {
         self.active.load(Ordering::SeqCst)
     }
 
-    /// False once the renderer has exited.
     pub fn send(&self, delivery: Delivery<BridgePeer>) -> bool {
         self.is_active() && self.requests.send(Request::Delivery(delivery)).is_ok()
     }
@@ -259,7 +257,7 @@ fn receive(notification: BridgeNotification, frames: &FrameTable) {
             view: message.view,
             name: message.name.into_owned(),
             argument: message.argument.into_owned(),
-            trusted_input: message.trusted_input,
+            is_trusted: message.is_trusted,
         }),
         BridgeNotification::Console(message) => EVENTS.push(Event::Console {
             view: message.view,
@@ -300,7 +298,6 @@ fn receive(notification: BridgeNotification, frames: &FrameTable) {
     }
 }
 
-/// The renderer's errors before the protocol starts, such as Ultralight load failures.
 async fn log_stderr(stderr: impl tokio::io::AsyncRead + Unpin) {
     let mut lines = BufReader::new(stderr).lines();
 

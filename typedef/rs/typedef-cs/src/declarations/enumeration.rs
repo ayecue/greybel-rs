@@ -24,7 +24,7 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
         code.write_block(
             format!(
                 "public static class {}",
-                declaration.name.to_enumeration_class_name()
+                declaration.name.to_codec_class_name()
             ),
             |code| {
                 let member_types: Vec<String> = Member::resolve_values(members)

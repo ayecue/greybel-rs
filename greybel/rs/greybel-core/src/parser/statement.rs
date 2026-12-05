@@ -165,7 +165,6 @@ impl Parser<'_> {
         self.require_statement_end()
     }
 
-    /// An assignment or expression statement, with an optional `let` or `const` and a type after the name.
     pub(crate) fn parse_assignment_statement(&mut self) -> ParseResult<NodeId> {
         let declaration = self.declaration_prefix()?;
         let with_type = match declaration {
@@ -440,7 +439,7 @@ impl Parser<'_> {
         let name = block.name();
         let requires_end_keyword = block.requires_end_keyword(&self.stream.nodes)
             || (self.grammar().per_function_open_block_check && name == Keyword::If.as_str());
-        let enclosing_block = self.stream.blocks.top_inner().map(|parent| {
+        let parent_block = self.stream.blocks.top_inner().map(|parent| {
             let parent_start = parent.start(&self.stream.nodes);
 
             (parent.name(), self.line(parent_start))
@@ -449,7 +448,7 @@ impl Parser<'_> {
             BlockDiagnostic::MissingEnd {
                 block: name,
                 requires_end_keyword,
-                enclosing_block,
+                enclosing_block: parent_block,
             },
             Span::empty(start),
         );

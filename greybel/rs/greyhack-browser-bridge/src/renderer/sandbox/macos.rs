@@ -69,7 +69,6 @@ fn canonical(path: &Path) -> Result<String, SandboxError> {
         .map_err(|path| SandboxError::Refusal(format!("{} is not UTF-8", path.to_string_lossy())))
 }
 
-/// A Seatbelt string literal.
 fn quote(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }

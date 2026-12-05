@@ -1,17 +1,12 @@
 import { Key, KeyPollResult } from '../protocol.generated.js';
 import { KeyMap } from './key-map.js';
 
-/**
- * A poll returns the latest press, else the current key; presses between polls are not queued. With key-up events
- * the poll result also lists every press since the previous poll and every key down, for terminal-extension key
- * capture, where several keys can be down.
- */
+/** Grey Hack polls return the latest press, otherwise the current key; presses between polls are not queued. */
 export class KeyPoll {
   #downKey: { readonly code: string; readonly key: Key } | undefined;
   #latestPress: Key | undefined;
   #presses: Key[] = [];
-  /** Oldest press first. */
-  #downKeys: { readonly code: string; readonly key: Key }[] = [];
+  #activeKeys: { readonly code: string; readonly key: Key }[] = [];
 
   static accepts(event: KeyboardEvent): boolean {
     const key = KeyMap.findKey(event);
@@ -21,7 +16,6 @@ export class KeyPoll {
     return !(key instanceof Key.Shift || key instanceof Key.Control || key instanceof Key.Alt);
   }
 
-  /** Auto-repeats change nothing. */
   recordKeyDown(event: KeyboardEvent): void {
     const key = KeyMap.findKey(event);
 
@@ -29,12 +23,12 @@ export class KeyPoll {
     this.#downKey = { code: event.code, key };
     this.#latestPress = key;
     this.#presses.push(key);
-    if (this.#downKeys.some((down) => down.code === event.code)) return;
-    this.#downKeys.push({ code: event.code, key });
+    if (this.#activeKeys.some((active) => active.code === event.code)) return;
+    this.#activeKeys.push({ code: event.code, key });
   }
 
   recordKeyUp(event: KeyboardEvent): void {
-    this.#downKeys = this.#downKeys.filter((down) => down.code !== event.code);
+    this.#activeKeys = this.#activeKeys.filter((active) => active.code !== event.code);
     if (this.#downKey?.code !== event.code) return;
     this.#downKey = undefined;
   }
@@ -47,14 +41,14 @@ export class KeyPoll {
   /** As the game does when the terminal loses focus. */
   release(): void {
     this.#downKey = undefined;
-    this.#downKeys = [];
+    this.#activeKeys = [];
   }
 
   clear(): void {
     this.#downKey = undefined;
     this.#latestPress = undefined;
     this.#presses = [];
-    this.#downKeys = [];
+    this.#activeKeys = [];
   }
 
   poll(): Key | undefined {
@@ -65,7 +59,6 @@ export class KeyPoll {
     return key;
   }
 
-  /** A poll for a page with key-up events: `poll`'s key, the presses since the previous poll and the keys down. */
   createResult(): KeyPollResult {
     const presses = this.#presses;
 
@@ -74,7 +67,7 @@ export class KeyPoll {
     return new KeyPollResult({
       key: this.poll(),
       presses,
-      pressedKeys: this.#downKeys.map((down) => down.key)
+      activeKeys: this.#activeKeys.map((active) => active.key)
     });
   }
 }

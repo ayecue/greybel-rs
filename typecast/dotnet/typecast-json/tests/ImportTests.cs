@@ -13,30 +13,36 @@ public class ImportTests
     public void ShouldUseTheClassesOfTheImportedSchema()
     {
         var screen = new Screen(new Limits(80, 4), Level.Info, 3);
-        var text = JsonText.Write(screen.WriteJson);
+        var text = JsonText.Write(ScreenCodec.Write, screen);
 
         Assert.Equal(
             "{\"limits\":{\"textPerLine\":80,\"tagsPerLine\":4},\"level\":\"Info\",\"lines\":3}",
             text
         );
-        Assert.Equal(text, JsonText.Write(Screen.ReadJson(JsonReader.Parse(text)).WriteJson));
+        Assert.Equal(
+            text,
+            JsonText.Write(ScreenCodec.Write, ScreenCodec.Read(JsonReader.Parse(text)))
+        );
         Assert.IsType<Limits>(new Screen().Limits);
     }
 
     [Fact]
     public void ShouldWriteTheFieldsOfAFlattenedImportedStructBesideItsOwn()
     {
-        var terminal = Terminal.ReadJson(JsonReader.Parse("{\"name\":\"t\",\"textPerLine\":40}"));
+        var terminal = TerminalCodec.Read(JsonReader.Parse("{\"name\":\"t\",\"textPerLine\":40}"));
 
         Assert.Equal(("t", 40u), (terminal.Name, terminal.TextPerLine));
-        Assert.Equal("{\"name\":\"t\",\"textPerLine\":40}", JsonText.Write(terminal.WriteJson));
+        Assert.Equal(
+            "{\"name\":\"t\",\"textPerLine\":40}",
+            JsonText.Write(TerminalCodec.Write, terminal)
+        );
     }
 
     [Fact]
     public void ShouldValidateAnImportedTypeAsItsSchemaDeclaresItAlsoUnderAnAlias()
     {
         Assert.Throws<JsonValidationException>(() =>
-            Panel.ReadJson(JsonReader.Parse("{\"limits\":{\"textPerLine\":0}}", validates: true))
+            PanelCodec.Read(JsonReader.Parse("{\"limits\":{\"textPerLine\":0}}", validates: true))
         );
         Assert.Equal(Level.Info, new Panel().Level);
     }

@@ -18,8 +18,8 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         Router router =
             ServerMap.Singleton.GetRouter(new IP(request.PublicIp), true)
             ?? throw new InvalidOperationException("Unable to create network: " + request.PublicIp);
-        return new Reply.NetworkCreated(
-            new NetworkCreatedReply(router.GetPublicIP(), router.GetLocalIP())
+        return new Reply.NetworkCreation(
+            new NetworkCreationReply(router.GetPublicIP(), router.GetLocalIP())
         );
     }
 
@@ -29,8 +29,8 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
             Enum.Parse(typeof(ServerMap.TipoRed), request.Kind);
         Router router = ServerMap.Singleton.SpawnRouter(kind);
 
-        return new Reply.NetworkCreated(
-            new NetworkCreatedReply(router.GetPublicIP(), router.GetLocalIP())
+        return new Reply.NetworkCreation(
+            new NetworkCreationReply(router.GetPublicIP(), router.GetLocalIP())
         );
     }
 
@@ -40,8 +40,8 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         router.SetTipoRed(ServerMap.TipoRed.CTF);
         store.AddNetwork(router.GetPublicIP());
 
-        return new Reply.NetworkCreated(
-            new NetworkCreatedReply(router.GetPublicIP(), router.GetLocalIP())
+        return new Reply.NetworkCreation(
+            new NetworkCreationReply(router.GetPublicIP(), router.GetLocalIP())
         );
     }
 
@@ -306,9 +306,9 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
             ServerMap.Singleton.GetRouter(new IP(request.PublicIp), false)
             ?? throw new InvalidOperationException("No network at " + request.PublicIp);
 
-        router.GetNetworkLan().disabledNetwork = request.Disabled;
+        router.GetNetworkLan().disabledNetwork = request.IsDisabled;
         Database.Singleton.SyncConfigOS(router);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply ForwardService(ForwardServiceRpc request)
@@ -329,7 +329,7 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
             router.GetConfigOS().puertos.AddPuerto(port, target.GetLocalIP());
             Database.Singleton.SyncConfigOS(router);
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply InstallLibrary(InstallLibraryRpc request)
@@ -350,7 +350,7 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
                 false
             )
         );
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply InstallFixture(InstallFixtureLibraryRpc request)
@@ -494,7 +494,7 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         }
 
         Database.Singleton.SyncConfigOS(main);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     /// <summary>
@@ -534,7 +534,7 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
                 maximum
             );
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static void ValidateWeakness(

@@ -7,7 +7,7 @@ const BACKGROUND: u32 = 0x1020_30ff;
 
 #[test]
 fn should_draw_the_space_reference_scenes_exactly() {
-    for scene in ReferenceScene::all_spaces() {
+    for scene in ReferenceScene::create_all_spaces() {
         let frame = ReferenceScene::show_space(&scene.commands);
 
         scene.verify(
@@ -20,10 +20,10 @@ fn should_draw_the_space_reference_scenes_exactly() {
 
 #[test]
 fn should_hide_a_mesh_behind_a_nearer_wall() {
-    let wall = ReferenceScene::wall(1, [64.0, -32.0, 64.0, 32.0], [0.0, 64.0], 255);
-    let cube = ReferenceScene::cube(2, [112.0, 0.0, 32.0], [30.0, 20.0, 0.0], 32.0, 255);
+    let wall = ReferenceScene::create_wall(1, [64.0, -32.0, 64.0, 32.0], [0.0, 64.0], 255);
+    let cube = ReferenceScene::create_cube(2, [112.0, 0.0, 32.0], [30.0, 20.0, 0.0], 32.0, 255);
     let alone = SceneRender::render(&ReferenceScene::show_space(std::slice::from_ref(&cube)));
-    let hidden = SceneRender::render(&ReferenceScene::show_space(std::slice::from_ref(&wall)));
+    let wall_view = SceneRender::render(&ReferenceScene::show_space(std::slice::from_ref(&wall)));
     let both = SceneRender::render(&ReferenceScene::show_space(&[cube, wall]));
 
     assert!(
@@ -31,7 +31,7 @@ fn should_hide_a_mesh_behind_a_nearer_wall() {
             .iter()
             .any(|&color| color != Rgba::from_rgba(BACKGROUND))
     );
-    assert_eq!(both, hidden);
+    assert_eq!(both, wall_view);
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn should_light_a_mesh_as_a_wall() {
     let center = (ReferenceScene::LEVEL_HEIGHT / 2 * ReferenceScene::LEVEL_WIDTH
         + ReferenceScene::LEVEL_WIDTH / 2) as usize;
     let draw = |light: u8| {
-        SceneRender::render(&ReferenceScene::show_space(&[ReferenceScene::cube(
+        SceneRender::render(&ReferenceScene::show_space(&[ReferenceScene::create_cube(
             1,
             [64.0, 0.0, 32.0],
             [0.0, 0.0, 0.0],
@@ -68,7 +68,7 @@ fn should_move_the_background_down_as_the_camera_looks_up() {
     let rows = |pitch: f64| -> usize {
         let pixels = SceneRender::render(&ReferenceScene::show_space(&[
             sky.clone(),
-            ReferenceScene::pitched_camera(0.0, 0.0, 32.0, 0.0, pitch),
+            ReferenceScene::create_pitch_camera(0.0, 0.0, 32.0, 0.0, pitch),
         ]));
 
         pixels
@@ -78,7 +78,6 @@ fn should_move_the_background_down_as_the_camera_looks_up() {
     };
 
     assert_eq!(rows(0.0), 0);
-    // 10° up with a 90° field of view across 64 pixels: 32 × tan(10°) = 5.6 rows.
     assert_eq!(rows(10.0), 6);
 }
 
@@ -93,7 +92,7 @@ fn should_fail_a_mesh_in_a_level_and_a_level_command_in_a_flat_scene() {
     layer
         .apply(&Command::Scene {
             kind: greybel_terminal_extension::SceneKind::Level,
-            area: ReferenceScene::scene_rectangle(8, 8),
+            area: ReferenceScene::create_scene_rectangle(8, 8),
             scale: 1.0,
             background: BACKGROUND,
         })
@@ -101,7 +100,7 @@ fn should_fail_a_mesh_in_a_level_and_a_level_command_in_a_flat_scene() {
 
     assert_eq!(
         layer
-            .apply(&ReferenceScene::cube(
+            .apply(&ReferenceScene::create_cube(
                 1,
                 [0.0, 0.0, 0.0],
                 [0.0, 0.0, 0.0],

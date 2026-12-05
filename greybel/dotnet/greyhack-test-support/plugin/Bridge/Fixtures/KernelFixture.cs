@@ -34,7 +34,7 @@ internal sealed class KernelFixture(
                 false
             )
         );
-        return new Reply.KernelReplaced(new KernelReplacedReply(original));
+        return new Reply.KernelReplacement(new KernelReplacementReply(original));
     }
 
     public Reply Write(WriteRouterKernelRpc request)
@@ -42,6 +42,6 @@ internal sealed class KernelFixture(
         restore.RecordKernel(request.LocalIp);
         kernels.Write(request.LocalIp, request.Content);
         restore.RemoveRestoredKernel(request.LocalIp, request.Content);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 }

@@ -69,7 +69,6 @@ pub struct GameSetupRequest {
 }
 
 impl Server {
-    /// Whether this server may run programs in the game and a single-player game responds.
     pub(in crate::server) async fn is_game_available(&self) -> bool {
         self.options.allow_game
             && GameProbe {

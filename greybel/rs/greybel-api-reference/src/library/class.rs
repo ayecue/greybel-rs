@@ -5,8 +5,6 @@ use greybel_type_analyzer::{DocComment, Query, TypeId};
 use super::LibraryFunction;
 use crate::protocol::TypeText;
 
-/// A class a library module exports, such as `Scene` of `greybel:scene`, with the types the analyzer infers and the
-/// doc comments of its members.
 pub(crate) struct LibraryClass {
     pub(crate) name: String,
     pub(crate) description: Option<String>,
@@ -28,7 +26,6 @@ impl LibraryClass {
     const CREATE: &str = "create";
     pub(crate) const STATIC_TAG: &str = "static";
 
-    /// The class statement of `ast`'s top level named `name`, whose class map has the type `ty`.
     pub(crate) fn read(query: &mut Query<'_>, ast: &Ast, name: &str, ty: TypeId) -> Option<Self> {
         let NodeKind::Chunk(chunk) = ast.kind(ast.root()) else {
             return None;
@@ -124,7 +121,6 @@ impl LibraryClass {
         })
     }
 
-    /// The doc comment of the line comments right above `node`'s first line.
     fn read_doc(ast: &Ast, node: NodeId) -> Option<DocComment> {
         let lines = ast.lines();
         let mut line = lines.line(ast.span(node).start);
@@ -153,7 +149,6 @@ impl LibraryClass {
         Some(DocComment::parse(&texts))
     }
 
-    /// Whether only whitespace precedes `offset` on its line.
     fn is_line_start(ast: &Ast, offset: u32) -> bool {
         let source = ast.source().as_bytes();
         let mut index = offset as usize;

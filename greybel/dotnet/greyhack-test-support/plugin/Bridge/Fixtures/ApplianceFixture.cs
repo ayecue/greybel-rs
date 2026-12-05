@@ -12,7 +12,7 @@ internal sealed class ApplianceFixture(Player player, ClockFixture clock)
 
         GameField.ApplianceOverrideSettings.SetValue(appliance.GetConfigOS(), false);
         Database.Singleton.SyncConfigOS(appliance);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply Configure(ConfigureApplianceRpc request)
@@ -50,6 +50,6 @@ internal sealed class ApplianceFixture(Player player, ClockFixture clock)
         }
 
         Database.Singleton.SyncConfigOS(appliance);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 }

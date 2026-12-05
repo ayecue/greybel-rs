@@ -1,6 +1,6 @@
 use greybel_test_support::game::headless::RUN_TIME;
 use greyhack_message_hook_client::protocol::greyhack::{
-    ContextBreakpointRpc, DisposedContextRpc, FinishedContextRpc,
+    ContextBreakpointRpc, ContextCompletionRpc, ContextDisposalRpc,
 };
 use greyhack_message_hook_client::{
     Breakpoint, Client, Context, ContextOptions, GreybelNotification, Payload, Subscription,
@@ -47,7 +47,7 @@ pub async fn wait_for_breakpoint(events: &mut Subscription) -> ContextBreakpoint
     loop {
         match events.receive().await.expect("the context runs") {
             GreybelNotification::ContextBreakpointRpc(breakpoint) => return breakpoint,
-            GreybelNotification::FinishedContextRpc(_) => {
+            GreybelNotification::ContextCompletionRpc(_) => {
                 panic!("the context finished without stopping")
             }
             _ => {}
@@ -55,10 +55,10 @@ pub async fn wait_for_breakpoint(events: &mut Subscription) -> ContextBreakpoint
     }
 }
 
-pub async fn wait_for_disposal(events: &mut Subscription) -> DisposedContextRpc<'static> {
+pub async fn wait_for_disposal(events: &mut Subscription) -> ContextDisposalRpc<'static> {
     let wait = async {
         loop {
-            if let GreybelNotification::DisposedContextRpc(disposal) =
+            if let GreybelNotification::ContextDisposalRpc(disposal) =
                 events.receive().await.expect("the context runs")
             {
                 return disposal;
@@ -73,7 +73,7 @@ pub async fn wait_for_disposal(events: &mut Subscription) -> DisposedContextRpc<
 
 pub struct Run {
     pub prints: Vec<String>,
-    pub completion: FinishedContextRpc<'static>,
+    pub completion: ContextCompletionRpc<'static>,
 }
 
 impl Run {
@@ -94,7 +94,7 @@ async fn collect_to_end(mut events: Subscription) -> Run {
                 GreybelNotification::PrintSentClientRpc(print) => {
                     prints.push(print.zip_output.decode_text())
                 }
-                GreybelNotification::FinishedContextRpc(completion) => return completion,
+                GreybelNotification::ContextCompletionRpc(completion) => return completion,
                 _ => {}
             }
         }

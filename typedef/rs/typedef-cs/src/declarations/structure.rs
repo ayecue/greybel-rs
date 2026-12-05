@@ -53,10 +53,21 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             {
                 self.write_overlay_apply(code, declaration, original);
             }
-
-            for codec in &self.codecs {
-                codec.write_struct_members(code, declaration);
-            }
         });
+
+        if !self.codecs.is_empty() {
+            code.write_line("");
+            code.write_block(
+                format!(
+                    "public static class {}",
+                    declaration.name.to_codec_class_name()
+                ),
+                |code| {
+                    for codec in &self.codecs {
+                        codec.write_struct_members(code, declaration);
+                    }
+                },
+            );
+        }
     }
 }

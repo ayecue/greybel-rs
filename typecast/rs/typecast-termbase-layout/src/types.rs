@@ -15,7 +15,6 @@ pub enum TypeContent<'s> {
     Enumeration(Vec<MemberPlan<'s>>),
 }
 
-/// A unit variant has no fields.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VariantPlan<'s> {
     pub variant: &'s Variant,

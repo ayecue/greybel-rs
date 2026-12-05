@@ -85,7 +85,7 @@ impl Inference<'_> {
             document,
             node: self.documents[document as usize].ast.root(),
         };
-        let scope = ScopeId::Function(self.model.add_function(site, ScopeId::Global, None));
+        let scope = self.model.add_module_scope(site);
 
         self.model.insert_variable(scope, MODULE);
 

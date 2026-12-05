@@ -12,12 +12,12 @@ pub struct LoadFailure {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
-    /// A call of a bootstrap's `send`; `trusted_input` if during the bridge's input.
+    /// A call of a bootstrap's `send`; `is_trusted` if during the bridge's input.
     Command {
         view: u32,
         name: String,
         argument: String,
-        trusted_input: bool,
+        is_trusted: bool,
     },
     Console {
         view: u32,

@@ -1,10 +1,9 @@
 use greybel_terminal_extension::{CommandLine, Response, TerminalKey};
 
-/// A snapshot's key presses and keys down as `poll_input` returns them, failed command kinds and transaction ids.
 #[derive(Debug, PartialEq, Eq)]
 pub struct SnapshotView {
     pub presses: Vec<String>,
-    pub key_down: Vec<String>,
+    pub active_keys: Vec<String>,
     pub failures: Vec<u32>,
     pub transactions: Vec<u32>,
 }
@@ -15,7 +14,7 @@ impl SnapshotView {
 
         match CommandLine::read_response(line) {
             Some(Ok(Response::Snapshot {
-                key_down,
+                active_keys,
                 key_history,
                 failures,
                 transactions,
@@ -26,7 +25,7 @@ impl SnapshotView {
                     .iter()
                     .map(|press| to_text(press.key))
                     .collect(),
-                key_down: key_down.into_iter().map(to_text).collect(),
+                active_keys: active_keys.into_iter().map(to_text).collect(),
                 failures: failures
                     .failures
                     .iter()

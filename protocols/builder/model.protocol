@@ -25,8 +25,8 @@ protocol Builds = "greybel-builder" {
             split?: SplitSettings,
             /// Project files copied unchanged into the game, the output folder and the installer.
             assets?: AssetSettings,
-            /// Images packed into upload files that go with the assets; the build reads their modules from `generated`
-            /// of the result instead of the project's copies.
+            /// Images packed into upload files that go with the assets; the build uses the modules it generates from
+            /// them instead of the project's copies and returns the ones that differ in `modules`.
             pack?: PackSettings,
         } -> Result<BuildResult, BuildFailure>
         message Import {
@@ -54,15 +54,15 @@ protocol Builds = "greybel-builder" {
         /// A step of a deploy into Grey Hack, as the deploy script reports it.
         message DeployProgress {
             stage: DeployStage,
-            /// `Written`: the files written so far; `Checked`: the unchanged assets.
+            /// `Write`: the files written so far; `Check`: the unchanged assets.
             count: u32,
-            /// `Written`: the files the deploy writes; `Checked`: the checked assets; 0 for other stages.
+            /// `Write`: the files the deploy writes; `Check`: the checked assets; 0 for other stages.
             total: u32,
             /// The written or deleted file, the compiled source or program.
             path?: string,
-            /// `Failed`: why the command failed.
+            /// `Failure`: why the command failed.
             message?: string,
-            /// `Finished`: the deploy's counts.
+            /// `Completion`: the deploy's counts.
             report?: DeployReport,
         }
     }
@@ -77,22 +77,22 @@ enum DeployStage {
     PostScript,
     Cleanup,
     /// The assets were compared with the files in the game.
-    Checked,
+    Check,
     /// An asset the project no longer has was deleted from the game.
-    Deleted,
-    Written,
-    Compiling,
-    Compiled,
-    Failed,
-    Finished,
+    Deletion,
+    Write,
+    CompilationStart,
+    CompilationEnd,
+    Failure,
+    Completion,
 }
 
 /// What a deploy into Grey Hack did.
 struct DeployReport {
-    written: u32,
-    unchanged: u32,
-    deleted: u32,
-    compiled: u32,
+    write_count: u32,
+    match_count: u32,
+    delete_count: u32,
+    compile_count: u32,
 }
 
 struct TranspileSettings {
@@ -103,9 +103,9 @@ struct TranspileSettings {
     /// Values for `#envar`.
     variables: record<string>,
     /// `params` and game API names are always preserved.
-    excluded_names: list<string>,
+    name_exclusions: list<string>,
     /// Names as in `greybel.json`; absent turns none off.
-    disabled_syntax?: list<string>,
+    syntax_exclusions?: list<string>,
     /// Absent writes `Replace`.
     multiline_strings?: MultilineStringStyle,
 }
@@ -150,14 +150,14 @@ struct BuildResult {
     /// `.greybel-source-maps.json`, written into the output folder with the `files`.
     source_map_index?: BuiltFile,
     /// Files longer than Grey Hack's per-file character limit; importing or deploying them fails.
-    oversized_files?: list<string>,
+    size_violations?: list<string>,
     /// Number of additional files produced by splitting output.
     split_parts?: u32,
     /// Assets with their paths in the output folder, `pack` upload files included.
     assets?: list<BuiltFile>,
-    /// Project files the build generated, `pack` modules, with project-relative paths; the caller writes them into the
-    /// project.
-    generated?: list<BuiltFile>,
+    /// The `pack` and `bundle_module` modules whose content differs from the project's file, with project-relative
+    /// paths; the caller writes them into the project.
+    modules?: list<BuiltFile>,
     /// What the deploy into Grey Hack did, for a build with `deploy_port`.
     deploy?: DeployReport,
 }
@@ -190,7 +190,7 @@ struct AssetSettings {
     /// Absolute in-game folder; each asset retains its path relative to the root folder within it.
     ingame_folder: string,
     /// Project-relative module of `build.assets.bundle`: the assets go into the game joined into bundle files, and the
-    /// build reads the module from `generated` of the result.
+    /// build returns the module in `modules` when it differs from the project's file.
     bundle_module?: string,
 }
 

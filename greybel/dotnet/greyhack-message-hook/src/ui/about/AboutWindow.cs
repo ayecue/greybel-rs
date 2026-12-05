@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>What the hook serves and runs; read-only.</summary>
     public sealed class AboutWindow
     {
         public const string Id = "about";
@@ -78,7 +77,7 @@ namespace GreyHackMessageHook
 
         private static string DescribeFeatures()
         {
-            string features = Plugin.Features?.Value ?? FeatureList.TerminalExtension;
+            string features = Plugin.Features?.Value ?? FeatureSet.TerminalExtension;
             return features.Trim().Length == 0 ? "none" : features;
         }
 

@@ -134,7 +134,7 @@ pub(super) enum RequestKind {
     FreezeClock,
     DisableNetwork {
         public_ip: String,
-        disabled: bool,
+        is_disabled: bool,
     },
     PromoteAdmin {
         public_ip: String,

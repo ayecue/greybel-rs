@@ -8,7 +8,6 @@ use crate::support::scene_parity::SceneParity;
 use crate::support::{Harness, MAIN};
 
 const WIDTH: u32 = 640;
-/// A level has no texts, which the comparison counts apart.
 const NO_TEXT: Area = Area {
     x: 0,
     y: 0,
@@ -16,16 +15,12 @@ const NO_TEXT: Area = Area {
     height: 0,
 };
 const HEIGHT: u32 = 360;
-/// Camera positions and flashes of the room: from its west side facing east, from its southwest corner facing
-/// northeast past the pillar, and from its northeast corner facing southwest with a red flash.
-const ROOM_VIEWS: [(&str, &str, &str); 3] = [
+const LEVEL_VIEWS: [(&str, &str, &str); 3] = [
     ("west", "24, 0, 40, 0", "00000000"),
     ("southwest", "40, 90, 40, -30", "00000000"),
     ("northeast", "230, -100, 48, 150", "ff000040"),
 ];
 
-/// Camera positions of the space: level from the west, looking 25° up from the southwest under the ceiling's edge,
-/// and looking 35° down at the crates from above the northeast corner.
 const SPACE_VIEWS: [(&str, &str); 3] = [
     ("west", "24, 0, 40, 0"),
     ("pitch-up", "40, 90, 30, -30, null, 25"),
@@ -37,8 +32,8 @@ fn should_draw_a_level_as_the_simulator_from_several_camera_positions_in_the_gam
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut failures = Vec::new();
 
-        for (name, camera, flash) in ROOM_VIEWS {
-            let source = LevelProgram::create_room(camera, flash);
+        for (name, camera, flash) in LEVEL_VIEWS {
+            let source = LevelProgram::create_level(camera, flash);
             let mut harness = Harness::new(&[(MAIN, source.as_str())]);
             let launch = harness.launch_in_game_with_capture(
                 port,
@@ -151,7 +146,7 @@ fn should_draw_a_space_as_the_simulator_from_several_camera_positions_and_pitche
 #[test]
 fn should_draw_only_after_a_show_that_changed_the_level_in_the_game() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
-        let source = LevelProgram::create_grid(UNCHANGED_SHOW_BODY);
+        let source = LevelProgram::create_grid(SHOW_COMPARISON_BODY);
         let mut harness = Harness::new(&[(MAIN, source.as_str())]);
         let launch = harness.launch_in_game_with_capture(
             port,
@@ -180,7 +175,6 @@ fn should_draw_only_after_a_show_that_changed_the_level_in_the_game() {
             })
             .collect();
 
-        // The last 40 shows: 20 that move the camera, then 20 that only show.
         assert!(times.len() >= 41, "shows: {times:?}");
 
         let start = times.len() - 40;
@@ -191,15 +185,15 @@ fn should_draw_only_after_a_show_that_changed_the_level_in_the_game() {
 
             samples[samples.len() / 2]
         };
-        let changed = median(&times[start..start + 20]);
-        let unchanged = median(&times[start + 20..start + 40]);
+        let with_motion = median(&times[start..start + 20]);
+        let without_motion = median(&times[start + 20..start + 40]);
 
         println!(
-            "LEVEL_SHOW_CHANGED_MEDIAN_US={changed} LEVEL_SHOW_UNCHANGED_MEDIAN_US={unchanged}"
+            "LEVEL_SHOW_CHANGED_MEDIAN_US={with_motion} LEVEL_SHOW_UNCHANGED_MEDIAN_US={without_motion}"
         );
         assert!(
-            unchanged * 4 < changed,
-            "an unchanged show costs {unchanged} µs, a changed one {changed} µs: {times:?}"
+            without_motion * 4 < with_motion,
+            "an unchanged show costs {without_motion} µs, a changed one {with_motion} µs: {times:?}"
         );
     });
 }
@@ -252,8 +246,7 @@ fn measure_level_and_place_batch_costs() {
     });
 }
 
-/// 20 frames that move the camera, then 20 that only show.
-const UNCHANGED_SHOW_BODY: &str = r#"for n in range(1, 20)
+const SHOW_COMPARISON_BODY: &str = r#"for n in range(1, 20)
 	level.camera.move(64 + n * 8, 64, 41, n * 3)
 	level.show
 	wait(0.1)
@@ -265,9 +258,6 @@ end for
 wait(0.3)
 "#;
 
-/// 60 frames that move the camera and the 20 billboards with one place batch; then the GreyScript time per frame of
-/// moving 50 and 200 objects in a flat scene, in a level and in a space (sprites, billboards and meshes): setting their fields and one place batch, against a move
-/// per object, each with its show timed apart.
 const MEASURE_BODY: &str = r#"frames = []
 for n in range(1, 60)
 	start = time
@@ -284,7 +274,6 @@ print("LEVEL_FRAME_US=" + median(frames))
 wait(0.5)
 level.destroy
 ball = scene.Image.create(8, 8, scene.encode([1, 2, 3, 1, 2, 3, 1, 2] * 8))
-// Per frame: setting the fields, the place call, its show; the loop of moves (with the same arithmetic), its show.
 measure = function(view, objects, kind, count)
 	fields = []
 	places = []

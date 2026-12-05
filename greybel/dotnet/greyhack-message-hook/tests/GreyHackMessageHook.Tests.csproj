@@ -49,11 +49,31 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/commands.json" Link="Fixtures/commands.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/scene.json" Link="Fixtures/scene.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/region.json" Link="Fixtures/region.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/snapshots.json" Link="Fixtures/snapshots.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/transactions.json" Link="Fixtures/transactions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/commands.json"
+      Link="Fixtures/commands.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/scene.json"
+      Link="Fixtures/scene.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/region.json"
+      Link="Fixtures/region.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/snapshots.json"
+      Link="Fixtures/snapshots.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="$(GreybelDotnet)../rs/greybel-terminal-extension/tests/fixtures/transactions.json"
+      Link="Fixtures/transactions.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
 
   <ItemGroup>

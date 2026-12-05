@@ -122,7 +122,7 @@ impl Server {
             files: &result.files,
             installers: &result.installer,
             source_map_index: result.source_map_index.as_ref(),
-            size_violations: result.oversized_files.as_deref().unwrap_or_default(),
+            size_violations: result.size_violations.as_deref().unwrap_or_default(),
             ingame_directory,
             has_auto_compile: project.manifest.build.auto_compile,
             assets: result.assets.as_deref().unwrap_or_default(),
@@ -134,7 +134,7 @@ impl Server {
 
         let mut module_notes = String::new();
 
-        for file in result.generated.as_deref().unwrap_or_default() {
+        for file in result.modules.as_deref().unwrap_or_default() {
             let path = FsProvider::path(&project.folder)
                 .unwrap_or_default()
                 .join(&file.path);

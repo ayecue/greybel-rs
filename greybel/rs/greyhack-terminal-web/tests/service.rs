@@ -203,13 +203,13 @@ fn should_not_follow_new_output_while_scroll_is_locked() {
     }]));
     harness.print(&create_output(40));
 
-    let locked = harness.draw();
+    let scroll_lock_view = harness.draw();
 
-    assert_eq!(locked.meshes, before.meshes);
+    assert_eq!(scroll_lock_view.meshes, before.meshes);
 
     harness.page.send(&Scroll { delta: -200.0 }).expect("sent");
 
-    assert_ne!(harness.draw().meshes, locked.meshes);
+    assert_ne!(harness.draw().meshes, scroll_lock_view.meshes);
 }
 
 #[test]

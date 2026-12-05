@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 
 use md5::{Digest, Md5};
 
-use crate::line::{DeployLine, EncodedCommand, LineError};
+use crate::line::{CommandBuffer, DeployLine, LineError};
 use crate::plan::DeployPlan;
 use crate::report::DeployReport;
 use crate::schema::{AssetHash, Command, Response};
@@ -32,20 +32,16 @@ pub enum DeployError {
 enum Stage {
     Start,
     Write,
-    /// After a failure: the temporary folder is deleted and the script ends.
     Close,
     End,
 }
 
-/// The commands of a deploy session, without the transport: each prompt of the deploy script goes to
-/// [`Self::respond`], which returns the script's input.
 #[derive(Debug)]
 pub struct DeploySession {
     plan: DeployPlan,
     stage: Stage,
-    batches: VecDeque<Vec<EncodedCommand>>,
+    batches: VecDeque<Vec<CommandBuffer>>,
     parts: VecDeque<String>,
-    /// The commands of the last batch, which the next prompt has the responses of.
     batch: Vec<Command>,
     report: DeployReport,
     failure: Option<DeployError>,
@@ -65,19 +61,16 @@ impl DeploySession {
         }
     }
 
-    /// The deploy script that runs the session's commands.
     #[must_use]
     pub fn script(&self) -> String {
         DeployScript::render(self.plan.temporary_folder.as_deref().unwrap_or(""))
     }
 
-    /// Whether the script ends after the input of the last [`Self::respond`].
     #[must_use]
-    pub fn has_ended(&self) -> bool {
+    pub fn is_complete(&self) -> bool {
         self.stage == Stage::End
     }
 
-    /// The input for the deploy script's prompt.
     pub fn respond(&mut self, prompt: &str) -> Result<String, DeployError> {
         match self.stage {
             Stage::End => Err(DeployError::End),
@@ -94,7 +87,6 @@ impl DeploySession {
         }
     }
 
-    /// The report of an ended session, or its first failure.
     pub fn into_report(self) -> Result<DeployReport, DeployError> {
         match self.failure {
             Some(failure) => Err(failure),
@@ -103,7 +95,6 @@ impl DeploySession {
         }
     }
 
-    /// The MD5 of `content` as Grey Hack's `md5` writes it.
     #[must_use]
     pub fn hash(content: &str) -> String {
         Md5::digest(content.as_bytes())
@@ -115,7 +106,6 @@ impl DeploySession {
             })
     }
 
-    /// The first batch: the check of the assets alone, since the writes depend on its response, or else the writes.
     fn queue_start(&mut self) {
         let Some(assets) = self
             .plan
@@ -139,17 +129,17 @@ impl DeploySession {
                 .collect(),
         };
 
-        self.batches.push_back(vec![EncodedCommand::new(command)]);
+        // Writes depend on the asset check's response.
+        self.batches.push_back(vec![CommandBuffer::new(command)]);
     }
 
-    /// Applies the responses in `prompt` to the last batch and returns the next batch's first input.
     fn read_responses(&mut self, prompt: &str) -> String {
         let batch = std::mem::take(&mut self.batch);
         let responses = match DeployLine::read::<Response>(prompt) {
             Ok(responses) if responses.len() == batch.len() => responses,
             Ok(responses) => {
                 let failure = match responses.as_slice() {
-                    [Response::Failed { message }] => DeployError::Command {
+                    [Response::Failure { message }] => DeployError::Command {
                         action: "Reading the command line".to_owned(),
                         message: message.clone(),
                     },
@@ -163,25 +153,25 @@ impl DeploySession {
             }
             Err(error) => return self.close(error.into()),
         };
-        let mut is_finished = false;
+        let mut is_complete = false;
         let mut failure = None;
 
         for (command, response) in batch.iter().zip(responses) {
             match response {
-                Response::Checked { changed, deleted } => {
+                Response::Check { changes, deletions } => {
                     if let Command::Check { files, .. } = command {
                         self.report.match_count +=
-                            Self::count(files.len()).saturating_sub(Self::count(changed.len()));
+                            Self::count(files.len()).saturating_sub(Self::count(changes.len()));
                     }
 
-                    self.report.deletions.extend(deleted);
-                    self.queue_writes(&changed);
+                    self.report.deletions.extend(deletions);
+                    self.queue_writes(&changes);
                 }
-                Response::Written => self.report.write_count += 1,
-                Response::Compiled { path } => self.report.programs.push(path),
-                Response::Cleaned | Response::Skipped | Response::Planned => {}
-                Response::Finished => is_finished = true,
-                Response::Failed { message } => {
+                Response::Write => self.report.write_count += 1,
+                Response::Compile { path } => self.report.programs.push(path),
+                Response::Cleanup | Response::Skip | Response::Plan => {}
+                Response::Finish => is_complete = true,
+                Response::Failure { message } => {
                     failure = Some(DeployError::Command {
                         action: Self::describe(command),
                         message,
@@ -190,7 +180,7 @@ impl DeploySession {
             }
         }
 
-        if is_finished {
+        if is_complete {
             self.stage = Stage::End;
 
             return String::new();
@@ -202,7 +192,7 @@ impl DeploySession {
 
         if self.batches.is_empty() {
             self.batches
-                .push_back(vec![EncodedCommand::new(Command::Finish {
+                .push_back(vec![CommandBuffer::new(Command::Finish {
                     folder: String::new(),
                 })]);
         }
@@ -210,8 +200,6 @@ impl DeploySession {
         self.send_batch()
     }
 
-    /// The count of the writes, the writes of the assets at `indexes` in the plan's assets and of the files, then the
-    /// compilation, the deletion of the temporary folder and the end.
     fn queue_writes(&mut self, indexes: &[u32]) {
         let mut commands = Vec::new();
         let folder = match &self.plan.assets {
@@ -258,25 +246,24 @@ impl DeploySession {
 
         commands.push(Command::Finish { folder });
 
-        let writes = Self::count(
+        let write_count = Self::count(
             commands
                 .iter()
                 .filter(|command| matches!(command, Command::Write { .. }))
                 .count(),
         );
 
-        commands.insert(0, Command::Plan { writes });
+        commands.insert(0, Command::Plan { write_count });
         self.batches = Self::pack(commands);
     }
 
-    /// Batches of `commands` whose lines stay within [`DeployLine::PART_LIMIT`], unless one command alone is larger.
-    fn pack(commands: Vec<Command>) -> VecDeque<Vec<EncodedCommand>> {
+    fn pack(commands: Vec<Command>) -> VecDeque<Vec<CommandBuffer>> {
         let mut batches = VecDeque::new();
-        let mut batch: Vec<EncodedCommand> = Vec::new();
+        let mut batch: Vec<CommandBuffer> = Vec::new();
         let mut size = 0;
 
         for command in commands {
-            let entry = EncodedCommand::new(command);
+            let entry = CommandBuffer::new(command);
 
             if !batch.is_empty()
                 && DeployLine::frame_size(batch.len() + 1) + size + entry.size()
@@ -314,8 +301,6 @@ impl DeploySession {
             .expect("a line has at least one part")
     }
 
-    /// Records `failure` and sends the commands that delete the temporary folder and end the script; a failure while
-    /// closing ends the script at once.
     fn close(&mut self, failure: DeployError) -> String {
         if self.failure.is_none() {
             self.failure = Some(failure);

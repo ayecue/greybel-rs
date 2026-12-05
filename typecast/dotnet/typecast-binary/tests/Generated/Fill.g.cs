@@ -60,16 +60,19 @@ public sealed class Task
     public byte Priority { get; }
 
     public byte Retries { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class TaskCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Task value)
     {
-        writer.WriteString(this.Client);
-        LevelCodec.Write(writer, this.Level);
+        writer.WriteString(value.Client);
+        LevelCodec.Write(writer, value.Level);
         if (writer.Minor >= 1)
         {
-            writer.WriteString(this.Owner);
-            writer.WriteU8(this.Priority);
-            writer.WriteU8(this.Retries);
+            writer.WriteString(value.Owner);
+            writer.WriteU8(value.Priority);
+            writer.WriteU8(value.Retries);
         }
     }
 

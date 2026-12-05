@@ -2,8 +2,6 @@ use std::sync::Arc;
 
 use crate::{DockSide, SceneFrame, TerminalSize};
 
-/// What the canvas region shows at one moment: the scene's visible frame, if any, and the edge the region is docked
-/// to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegionFrame {
     pub dock: DockSide,

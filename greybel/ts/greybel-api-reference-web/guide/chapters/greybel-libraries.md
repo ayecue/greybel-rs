@@ -45,8 +45,8 @@ With the extension, `init` replaces `print`, `poll_input`, `user_input`, `clear_
 - [greybel.init](#GREYBEL:UTIL_INIT)`(): number`: 1 with the terminal extension, else 0; with it, replaces `print`, `poll_input`, `user_input`, `clear_screen` and `wait`.
 - [greybel.poll_input](#GREYBEL:UTIL_POLL_INPUT)`(): string`: after `greybel.init` it is `poll_input`: the oldest unread key press, else the latest key down, else `""`.
 - [greybel.key_history](#GREYBEL:UTIL_KEY_HISTORY)`(): list<KeyHistoryEntry>`: the presses `poll_input` didn't return yet, each with its `key` and its `age` in milliseconds; they count as read afterwards.
-- [greybel.pressed_keys](#GREYBEL:UTIL_PRESSED_KEYS)`(): list<string>`: the keys down now, oldest press first, such as `["w", "LeftArrow"]`; `[]` without the extension.
-- [greybel.is_pressed](#GREYBEL:UTIL_IS_PRESSED)`(key: string): number`: 1 when `key` is in `greybel.pressed_keys`.
+- [greybel.active_keys](#GREYBEL:UTIL_ACTIVE_KEYS)`(): list<string>`: the active keys, the keys down now, oldest press first, such as `["w", "LeftArrow"]`; `[]` without the extension.
+- [greybel.is_key_active](#GREYBEL:UTIL_IS_KEY_ACTIVE)`(key: string): number`: 1 when `key` is in `greybel.active_keys`.
 - [greybel.flush](#GREYBEL:UTIL_FLUSH)`()`: prints the queued commands as one line, or as several with a short `wait` between them when they pass 140,000 characters.
 - [greybel.version](#GREYBEL:UTIL_VERSION)`(): number|null`: the terminal's extension version after `greybel.init`, 0 without the extension.
 - [greybel.Transaction](#TRANSACTION): `Transaction.create()`, then `begin()` and `commit()`, which returns a [TransactionResult](#TRANSACTIONRESULT); described under Transactions and uploads below.
@@ -77,24 +77,24 @@ After [greybel.init](#GREYBEL:UTIL_INIT) returned 1 the terminal writes a snapsh
 
 `poll_input` returns every press in order, then the latest key that is still pressed, as Grey Hack does; [greybel.key_history](#GREYBEL:UTIL_KEY_HISTORY) returns the unread presses with their age in milliseconds, for programs that time their input. `term.state`, `term.size` and `term.text_size` read the newest snapshot without a request. `user_input` without a request ends the snapshots so the typed line reaches the program, and the library's `user_input` starts them again afterwards.
 
-Grey Hack's terminal tracks one pressed key: a new key replaces it, and releasing that key ends it although another is still down, so a program can't walk and turn at once. After `greybel.init` the terminal tracks every key from its press to its release instead, and a snapshot carries them all; [greybel.pressed_keys](#GREYBEL:UTIL_PRESSED_KEYS) returns them in press order and [greybel.is_pressed](#GREYBEL:UTIL_IS_PRESSED) checks one. Releasing every key needs the terminal's focus: when the window loses it, no key is down. The simulator and the web editor report every key down too; VS Code's terminal and the CLI terminal report no key releases, so there `greybel.pressed_keys` stays empty and `poll_input` returns presses only.
+Grey Hack's terminal tracks one pressed key: a new key replaces it, and releasing that key ends it although another is still down, so a program can't walk and turn at once. After `greybel.init` the terminal tracks every key from its press to its release instead, and a snapshot carries them all; [greybel.active_keys](#GREYBEL:UTIL_ACTIVE_KEYS) returns them in press order and [greybel.is_key_active](#GREYBEL:UTIL_IS_KEY_ACTIVE) checks one. Releasing every key needs the terminal's focus: when the window loses it, no key is down. The simulator and the web editor report every key down too; VS Code's terminal and the CLI terminal report no key releases, so there `greybel.active_keys` stays empty and `poll_input` returns presses only.
 
 ```greybel
 #import greybel from "greybel:util"
 greybel.init
 while true
-	if greybel.is_pressed("w") then walk
-	if greybel.is_pressed("LeftArrow") then turn(-1)
-	if greybel.is_pressed("RightArrow") then turn(1)
+	if greybel.is_key_active("w") then walk
+	if greybel.is_key_active("LeftArrow") then turn(-1)
+	if greybel.is_key_active("RightArrow") then turn(1)
 	wait(0.03)
 end while
 ```
 
-Snapshots reach the program late. In Grey Hack the terminal sends a snapshot once 20 ms pass without a further change, at the latest 100 ms after the first change it carries, as each one is a message to the game's server; `poll_input` then refreshes the program's input at most every 250 ms. A change therefore reaches the program up to 100 ms after it happened plus up to 250 ms until the next `poll_input` read, and the same applies to `greybel.pressed_keys`, `greybel.is_pressed`, `greybel.key_history` and `term.state`. For a game this means:
+Snapshots reach the program late. In Grey Hack the terminal sends a snapshot once 20 ms pass without a further change, at the latest 100 ms after the first change it carries, as each one is a message to the game's server; `poll_input` then refreshes the program's input at most every 250 ms. A change therefore reaches the program up to 100 ms after it happened plus up to 250 ms until the next `poll_input` read, and the same applies to `greybel.active_keys`, `greybel.is_key_active`, `greybel.key_history` and `term.state`. For a game this means:
 
-- a key that stays down shows in steps of up to 250 ms, so movement from `greybel.pressed_keys` advances in steps unless the game moves smoothly while a key stays down;
+- a key that stays down shows in steps of up to 250 ms, so movement from `greybel.active_keys` advances in steps unless the game moves smoothly while a key stays down;
 - a release shows up to 350 ms late, so a player stops that much after letting go;
-- a key down for less than that may never show in `greybel.pressed_keys`, only as a press in `greybel.key_history`, so a game reads presses (a jump, a shot) from `key_history` and keys down (walking, turning) from `pressed_keys`.
+- a key down for less than that may never show in `greybel.active_keys`, only as a press in `greybel.key_history`, so a game reads presses (a jump, a shot) from `key_history` and active keys (walking, turning) from `active_keys`.
 
 There is no request that reads the keys every frame: in multiplayer its round trip goes through the server, possibly 100 ms or more, and would block every frame, which is worse than late input.
 
@@ -120,7 +120,7 @@ Two rare cases remain. A snapshot that the terminal writes just as the program e
 
 ## greybel:scene
 
-A scene is a picture that the terminal draws itself, in a docked, full-width region separate from the text area: a 2D [Scene](#SCENE), a [Level](#LEVEL) seen in perspective as Doom's, or a 3D [Space](#SPACE) (sections Levels and Spaces below). The region's height is the scene's bottom, capped to preserve one 24-pixel text line; `term.dock` selects its side. A terminal has one scene. The terminal keeps the scene's objects (sprites of images, shapes, texts and tile maps), so a program creates them once and afterwards sends only what changes, such as one sprite's `move`, and [show](#SCENE_SHOW) makes their current state the visible frame; a `show` after which nothing changed costs the terminal no drawing. In Grey Hack the message hook draws them with Unity, unlit and without smoothing, so pixels stay sharp; the simulator draws the same picture in software.
+A scene is a picture that the terminal draws itself, in a docked, full-width region separate from the text area: a 2D [Scene](#SCENE), a [Level](#LEVEL) seen in perspective as Doom's, or a 3D [Space](#SPACE) (sections Levels and Spaces below). The region's height is the scene's bottom, capped to preserve one 24-pixel text line; `term.dock` selects its side. A terminal has one scene. The terminal stores the scene's objects (sprites of images, shapes, texts and tile maps), so a program creates them once and afterwards sends only what changes, such as one sprite's `move`, and [show](#SCENE_SHOW) makes their current state the visible frame; a `show` after which nothing changed costs the terminal no drawing. In Grey Hack the message hook draws them with Unity, unlit and without smoothing, so pixels stay sharp; the simulator draws the same picture in software.
 
 ```greyscript
 #import greybel from "greybel:util"
@@ -142,7 +142,7 @@ end for
 view.destroy
 ```
 
-- [scene.Scene](#SCENE)`.create(x, y, width, height, scale = 1, background = "000000")`: the terminal's scene at `x`, `y` pixels from the region's top left, `width` × `height` scene pixels (1 to 1,024 per side), each drawn as `scale` × `scale` screen pixels (1/256 to 16), filled with the opaque `background`. `x`, `y` and `scale` may have fractions; `width` and `height` are integers, the scene pixels of the texture the scene is drawn into, and a fraction stops the program with `Runtime error: scene height 278.4 isn't a whole number of scene pixels`. A horizon on a pixel row's edge takes an integer height and a fractional `y`, or the camera's pitch or eye height. A second scene stops the program with an error until [destroy](#SCENE_DESTROY)`()` removed the first, with its objects. [move](#SCENE_MOVE)`(x, y, width, height, scale)` places and sizes it again.
+- [scene.Scene](#SCENE)`.create(x, y, width, height, scale = 1, background = "000000")`: the terminal's scene at `x`, `y` pixels from the region's top left, `width` × `height` scene pixels (1 to 1,024 per side), each drawn as `scale` × `scale` screen pixels (1/256 to 16), filled with the opaque `background`. `x`, `y` and `scale` may have fractions; `width` and `height` are integers, the scene pixels of the texture the scene is drawn into, and a fractional value stops the program with a runtime error. A horizon on a pixel row's edge takes an integer height and a fractional `y`, or the camera's pitch or eye height. A second scene stops the program with an error until [destroy](#SCENE_DESTROY)`()` removes the first, with its objects. [move](#SCENE_MOVE)`(x, y, width, height, scale)` places and sizes it again.
 - Objects, the methods of [Screen](#SCREEN), which a Scene extends: [add_sprite](#SCREEN_ADD_SPRITE)`(image, x, y, source, pivot_x, pivot_y)` shows an image or an area `[sx, sy, sw, sh]` of it with pixel `pivot_x`, `pivot_y` of the area at `x`, `y`, without them its image's pivot (below), else the area's top left; [add_rectangle](#SCREEN_ADD_RECTANGLE), [add_circle](#SCREEN_ADD_CIRCLE) (32 points), [add_polygon](#SCREEN_ADD_POLYGON) (3 to 64 points, convex) and [add_line](#SCREEN_ADD_LINE) draw shapes filled with one color and, with an `outline_width`, outlined inside their edge; [add_text](#SCREEN_ADD_TEXT)`(text, x, y, size, color)` writes up to 256 characters in the terminal's font, 4 to 128 pixels high, markup shown as typed; [add_tilemap](#SCREEN_ADD_TILEMAP)`(image, tile_width, tile_height, columns, rows, tiles, x, y)` draws a grid of tiles from an atlas image, tile `n` being the `n`th tile of the image row by row and 0 nothing.
 - Each object ([SceneObject](#SCENEOBJECT)) has [move](#SCENEOBJECT_MOVE)`(x, y)`, [rotate](#SCENEOBJECT_ROTATE)`(degrees)` (clockwise, around its origin), [scale](#SCENEOBJECT_SCALE)`(scale_x, scale_y)` (1/256 to 64, negative to mirror), [tint](#SCENEOBJECT_TINT)`(color)` (multiplies its colors: `"ffffff80"` fades it to half, `"808080"` darkens it), [set_order](#SCENEOBJECT_SET_ORDER)`(order)` (higher orders are drawn over lower ones, then later objects over earlier ones), [hide](#SCENEOBJECT_HIDE)`(is_hidden = 1)` and [destroy](#SCENEOBJECT_DESTROY)`()`. Each call sends only that change. [Sprite.set_image](#SPRITE_SET_IMAGE) shows another image area, such as an animation's next frame; [Text.set_text](#TEXT_SET_TEXT) and [Tilemap.set_tiles](#TILEMAP_SET_TILES) replace text and tiles.
 - [Screen.place](#SCREEN_PLACE)`(objects)` moves and turns many objects with one command, from their `x`, `y` and `rotation` fields: set the fields of the objects that changed, then place them. In Grey Hack it cost 1.7 ms of script work for 50 sprites against 3.3 ms for 50 `move` calls, and 4.7 ms against 11.2 ms for 200; most of the cost is GreyScript's work per object, about 3 µs per operation.
@@ -327,8 +327,8 @@ if not result.is_applied then exit("Level upload failed: " + result.reason)
 `begin` prints the queued commands and opens the transaction; the terminal collects the scene and image commands queued until `commit` (`scene.palette`, every `Image` method, `Scene.create` and every scene, camera and object method) and runs them in order in one frame once every one of them arrived; if any is missing, it runs none. The `greybel:terminal` commands and the requests (`term.size`, `term.text_size`) run at once, also inside the transaction, and don't count, so a program can update a progress line with `term.replace_line` while its images wait for the commit. `commit` returns a [TransactionResult](#TRANSACTIONRESULT):
 
 - `is_applied`: 1 when every command arrived and ran.
-- `reason`: empty when applied; else `incomplete: <arrived> of <expected> commands arrived`, `the transaction's commands would use more than 16777216 bytes`, `no Commit within 30 s`, `the terminal sent <message>` when it rejected the request, or `the terminal extension is unavailable` (the commands were still queued, so a fallback renderer can branch on it).
-- `arrived` and `expected`: the commands the terminal received and the commands the transaction counted.
+- `reason`: empty when applied; else `incomplete: <arrival_count> of <command_count> commands arrived`, `the transaction's commands would use more than 16777216 bytes`, `no Commit within 30 s`, `the terminal sent <message>` when it rejected the request, or `the terminal extension is unavailable` (the commands were still queued, so a fallback renderer can branch on it).
+- `arrival_count` and `command_count`: the commands the terminal received and the commands the transaction counted.
 - `failures`: the commands that failed while running, such as a sprite of a missing image, as maps with `kind`. They don't undo the others.
 
 A transaction never retries; `begin` and `commit` it again to retry. Only one transaction can be open: a second `begin` before `commit`, or `commit` without `begin`, stops the program with an error. The terminal drops a transaction when another starts, when 30 seconds pass without its end, or when the program ends. The collected commands count toward the memory limit below. `commit` sends its `Commit` as a request (section Snapshots), so the result arrives within one frame, about 8 ms in Grey Hack at 120 frames per second; keys the player presses meanwhile reach `poll_input` afterwards through the next snapshot.
@@ -360,7 +360,7 @@ The ids come from the entry's `firstImage` in sorted path order; a build refuses
 #import walls from "art/walls.src"
 
 show_progress = function(event)
-	term.replace_line(0, "Loading " + event.name + ": " + floor(event.sent * 100 / event.total) + "%")
+	term.replace_line(0, "Loading " + event.name + ": " + floor(event.progress * 100 / event.total) + "%")
 end function
 
 greybel.init
@@ -380,8 +380,8 @@ Doom 31's 625 pictures (2,300,055 pixels) as `Image.create` commands with pixel 
 
 [greybel.on](#GREYBEL:UTIL_ON) calls a callback with one map per event, in the order they happen, until [greybel.off](#GREYBEL:UTIL_OFF) removes it; an event without callbacks costs one map lookup.
 
-- `"upload"`: after each line `greybel.upload` prints, with `name` (the first upload file's name), `part` and `part_count` (the file and the file count), and `sent` and `total` (characters).
-- `"transaction"`: when a transaction's result is read, with `transaction`, `is_applied`, `arrived`, `expected` and `failures`.
+- `"upload"`: after each line `greybel.upload` prints, with `name` (the first upload file's name), `part` and `part_count` (the file and the file count), and `progress` and `total` (characters).
+- `"transaction"`: when a transaction's result is read, with `transaction`, `is_applied`, `arrival_count`, `command_count` and `failures`.
 - `"wait"`: when the library pauses so a terminal update stays below 160,000 characters, with `characters` (printed since the previous pause) and `seconds`.
 
 ## Limits

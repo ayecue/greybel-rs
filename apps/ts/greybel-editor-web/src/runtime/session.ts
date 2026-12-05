@@ -214,7 +214,7 @@ export class RuntimeSession {
     return this.#channels.then(({ runtime }) => runtime.send(new SetVariable({ reference, name, value })));
   }
 
-  /** Returns undefined for statements. */
+  /** `null` for statements. */
   evaluate(code: string): Promise<Evaluation | null> {
     return this.#channels.then(({ runtime }) => runtime.send(new Evaluate({ code })));
   }

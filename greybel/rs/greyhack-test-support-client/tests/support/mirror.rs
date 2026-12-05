@@ -46,7 +46,7 @@ pub fn to_network_layout(snapshot: &NetworkSnapshot) -> NetworkLayout {
                 mail: contact.mail.clone(),
                 phone: contact.phone.clone(),
             }),
-        inactive: snapshot.disabled,
+        inactive: snapshot.is_disabled,
         net_speed: snapshot.net_speed,
         has_rental_admin: snapshot.rental_admin,
         admin: snapshot
@@ -58,7 +58,7 @@ pub fn to_network_layout(snapshot: &NetworkSnapshot) -> NetworkLayout {
                 pc_experience: admin.pc_experience,
                 work_performance: WorkPerformance::from_code(admin.work_performance)
                     .expect("the game's work performance"),
-                dead_or_fired: admin.dead_or_fired,
+                dead_or_fired: admin.is_dead_or_fired,
             }),
         nodes: snapshot
             .nodes
@@ -71,7 +71,7 @@ pub fn to_network_layout(snapshot: &NetworkSnapshot) -> NetworkLayout {
                     LanNodeKind::Hub => DeviceLayout::Hub,
                     LanNodeKind::Computer(computer) => {
                         DeviceLayout::Computer(Box::new(ComputerDraft {
-                            is_hidden: node.hidden,
+                            is_hidden: node.is_hidden,
                             ..to_computer_draft(&node.local_ip, computer)
                         }))
                     }
@@ -133,9 +133,9 @@ pub fn to_economy_layout(snapshot: &NetworkSnapshot) -> EconomyLayout {
                 creator_user: coin.creator_user.clone(),
                 creator_password: coin.creator_password.clone(),
                 address: coin.address.clone(),
-                cycle_hours: coin.mining_cycle,
+                cycle_hours: coin.mine_cycle,
                 reward: coin.reward,
-                mined_coins: coin.mined_coins,
+                mined_coins: coin.coin_yield,
                 max_supply: coin.max_supply,
                 price: coin.price,
                 prices: coin
@@ -228,7 +228,7 @@ fn to_router_layout(local_ip: &str, router: &RouterSnapshot) -> DeviceLayout {
                     number: port.number,
                     service: ServiceId::from_name(&port.service)?,
                     version: normalize_port_version(&port.version),
-                    closed: port.closed,
+                    closed: port.is_closed,
                     visible: port.visible,
                 })
             })
@@ -292,7 +292,7 @@ fn to_computer_draft(local_ip: &str, computer: &ComputerSnapshot) -> ComputerDra
             .collect(),
         rental_home_ip: computer.rental_home_ip.clone(),
         saved_networks: computer
-            .saved_networks
+            .network_saves
             .iter()
             .map(|network| SavedNetwork {
                 bssid: network.bssid.clone(),
@@ -309,17 +309,17 @@ fn to_computer_draft(local_ip: &str, computer: &ComputerSnapshot) -> ComputerDra
         ports: computer.ports.iter().filter_map(to_port).collect(),
         filesystem: to_filesystem(&computer.files),
         hardware: to_hardware(computer),
-        reboot_end: if computer.rebooting { u64::MAX } else { 0 },
+        reboot_end: if computer.is_rebooting { u64::MAX } else { 0 },
         smart: computer.smart.as_ref().map(|smart| SmartApplianceSettings {
             model: smart.model.clone(),
-            required_power: smart.required_power,
-            required_temperature: smart.required_temperature,
+            required_power: smart.power_requirement,
+            required_temperature: smart.temperature_requirement,
             power: smart.power,
             temperature: smart.temperature,
             alarm: smart.alarm,
-            override_enabled: smart.override_enabled,
+            override_enabled: smart.is_override_enabled,
             recovery_at: smart
-                .broken_until
+                .repair_date
                 .as_deref()
                 .map_or(0, greyhack_behaviour::parse_date),
         }),
@@ -343,7 +343,7 @@ fn to_hardware(computer: &ComputerSnapshot) -> Hardware {
         .enumerate()
         .map(|(index, card)| NetCard {
             part: Part::new(&card.name),
-            monitor_active: card.monitor_enabled,
+            monitor_active: card.is_monitor_enabled,
             active: Some(index) == active_index,
             ..NetCard::new(card.wifi, card.monitor_support)
         })
@@ -381,7 +381,7 @@ fn to_port(port: &PortSnapshot) -> Option<Port> {
         number: port.number,
         service: ServiceId::from_name(&port.service)?,
         version: normalize_port_version(&port.version),
-        closed: port.closed,
+        closed: port.is_closed,
         visible: port.visible,
     })
 }
@@ -415,7 +415,7 @@ fn to_filesystem(files: &[FileSnapshot]) -> FileSystemDraft {
 
         node.group.clone_from(&file.group);
         node.symlink.clone_from(&file.symlink);
-        node.is_protected = file.protected;
+        node.is_protected = file.is_protected;
         node.timestamp = file.timestamp;
         node.library = (FileKind::from_layout(file.type_file, file.binary) == FileKind::Library)
             .then(|| parse_library(&file.content))

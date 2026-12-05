@@ -9,9 +9,7 @@ public class FillTest
     [Fact]
     public void ShouldFillMandatoryFieldsAbsentFromJson()
     {
-        var result = FillTask.ReadJson(
-            JsonReader.Parse("{\"client\":\"root\",\"level\":\"High\"}")
-        );
+        var result = TaskCodec.Read(JsonReader.Parse("{\"client\":\"root\",\"level\":\"High\"}"));
 
         Assert.Equal("root", result.Client);
         Assert.Equal(Level.High, result.Level);

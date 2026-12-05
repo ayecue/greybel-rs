@@ -16,9 +16,65 @@ public abstract class SetupEvent
 
     private protected SetupEvent() { }
 
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
+    public sealed class Progress : SetupEvent
+    {
+        public Progress(string message)
+        {
+            Message = message;
+        }
 
-    public static SetupEvent ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public string Message { get; }
+    }
+
+    public sealed class Error : SetupEvent
+    {
+        public Error(string message)
+        {
+            Message = message;
+        }
+
+        public string Message { get; }
+    }
+
+    public sealed class Status : SetupEvent
+    {
+        public Status(StatusReport value)
+        {
+            Value = value;
+        }
+
+        public StatusReport Value { get; }
+    }
+
+    /// <summary>
+    /// The last line of a command that changes the setup.
+    /// </summary>
+    public sealed class Done : SetupEvent
+    {
+        public Done(StatusReport value)
+        {
+            Value = value;
+        }
+
+        public StatusReport Value { get; }
+    }
+}
+
+public static class SetupEventCodec
+{
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, SetupEvent value)
+    {
+        switch (value)
+        {
+            case SetupEvent.Progress variant: ProgressCodec.Write(writer, variant); return;
+            case SetupEvent.Error variant: ErrorCodec.Write(writer, variant); return;
+            case SetupEvent.Status variant: StatusCodec.Write(writer, variant); return;
+            case SetupEvent.Done variant: DoneCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static SetupEvent Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         SetupEvent? value = null;
@@ -31,39 +87,32 @@ public abstract class SetupEvent
             }
             switch (key)
             {
-                case "progress": value = Progress.ReadJson(reader); break;
-                case "error": value = Error.ReadJson(reader); break;
-                case "status": value = Status.ReadJson(reader); break;
-                case "done": value = Done.ReadJson(reader); break;
+                case "progress": value = ProgressCodec.Read(reader); break;
+                case "error": value = ErrorCodec.Read(reader); break;
+                case "status": value = StatusCodec.Read(reader); break;
+                case "done": value = DoneCodec.Read(reader); break;
                 default: throw reader.FailUnknownVariant(key, "SetupEvent");
             }
         }
         return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
     }
 
-    public sealed class Progress : SetupEvent
+    private static class ProgressCodec
     {
-        public Progress(string message)
-        {
-            Message = message;
-        }
-
-        public string Message { get; }
-
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonMessageCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, SetupEvent.Progress value)
         {
             writer.BeginObject();
             writer.WriteKey("progress");
             writer.BeginObject();
             writer.WriteKey("message");
-            JsonMessageCodec.Write(writer, this.Message);
+            JsonMessageCodec.Write(writer, value.Message);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Progress ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static SetupEvent.Progress Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldMessage = default!;
@@ -93,33 +142,26 @@ public abstract class SetupEvent
             {
                 throw reader.FailMissingField(scope.Offset, "message");
             }
-            return new Progress(fieldMessage);
+            return new SetupEvent.Progress(fieldMessage);
         }
     }
 
-    public sealed class Error : SetupEvent
+    private static class ErrorCodec
     {
-        public Error(string message)
-        {
-            Message = message;
-        }
-
-        public string Message { get; }
-
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonMessageCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, SetupEvent.Error value)
         {
             writer.BeginObject();
             writer.WriteKey("error");
             writer.BeginObject();
             writer.WriteKey("message");
-            JsonMessageCodec.Write(writer, this.Message);
+            JsonMessageCodec.Write(writer, value.Message);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Error ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static SetupEvent.Error Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldMessage = default!;
@@ -149,60 +191,43 @@ public abstract class SetupEvent
             {
                 throw reader.FailMissingField(scope.Offset, "message");
             }
-            return new Error(fieldMessage);
+            return new SetupEvent.Error(fieldMessage);
         }
     }
 
-    public sealed class Status : SetupEvent
+    private static class StatusCodec
     {
-        public Status(StatusReport value)
-        {
-            Value = value;
-        }
+        private static readonly global::Typecast.Json.Values.IJsonCodec<StatusReport> JsonValueCodec = new global::Typecast.Json.Values.JsonCodec<StatusReport>(StatusReportCodec.Write, StatusReportCodec.Read);
 
-        public StatusReport Value { get; }
-
-        private static readonly global::Typecast.Json.Values.IJsonCodec<StatusReport> JsonValueCodec = new global::Typecast.Json.Values.JsonCodec<StatusReport>((output, item) => item.WriteJson(output), StatusReport.ReadJson);
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, SetupEvent.Status value)
         {
             writer.BeginObject();
             writer.WriteKey("status");
-            JsonValueCodec.Write(writer, this.Value);
+            JsonValueCodec.Write(writer, value.Value);
             writer.EndObject();
         }
 
-        public static new Status ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static SetupEvent.Status Read(global::Typecast.Json.Read.JsonReader reader)
         {
-            return new Status(JsonValueCodec.Read(reader));
+            return new SetupEvent.Status(JsonValueCodec.Read(reader));
         }
     }
 
-    /// <summary>
-    /// The last line of a command that changes the setup.
-    /// </summary>
-    public sealed class Done : SetupEvent
+    private static class DoneCodec
     {
-        public Done(StatusReport value)
-        {
-            Value = value;
-        }
+        private static readonly global::Typecast.Json.Values.IJsonCodec<StatusReport> JsonValueCodec = new global::Typecast.Json.Values.JsonCodec<StatusReport>(StatusReportCodec.Write, StatusReportCodec.Read);
 
-        public StatusReport Value { get; }
-
-        private static readonly global::Typecast.Json.Values.IJsonCodec<StatusReport> JsonValueCodec = new global::Typecast.Json.Values.JsonCodec<StatusReport>((output, item) => item.WriteJson(output), StatusReport.ReadJson);
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, SetupEvent.Done value)
         {
             writer.BeginObject();
             writer.WriteKey("done");
-            JsonValueCodec.Write(writer, this.Value);
+            JsonValueCodec.Write(writer, value.Value);
             writer.EndObject();
         }
 
-        public static new Done ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static SetupEvent.Done Read(global::Typecast.Json.Read.JsonReader reader)
         {
-            return new Done(JsonValueCodec.Read(reader));
+            return new SetupEvent.Done(JsonValueCodec.Read(reader));
         }
     }
 }
@@ -236,30 +261,33 @@ public sealed class StatusReport
     /// The greyhack protocol's `DEFAULT_PORT`.
     /// </summary>
     public ushort DefaultPort { get; }
+}
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<GameStatus> JsonStatusCodec = new global::Typecast.Json.Values.JsonCodec<GameStatus>((output, item) => item.WriteJson(output), GameStatus.ReadJson);
+public static class StatusReportCodec
+{
+    private static readonly global::Typecast.Json.Values.IJsonCodec<GameStatus> JsonStatusCodec = new global::Typecast.Json.Values.JsonCodec<GameStatus>(GameStatusCodec.Write, GameStatusCodec.Read);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonReadinessTextCodec = global::Typecast.Json.Values.JsonValue.String;
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink>> JsonBepinexReleasesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<BepInExReleaseLink>((output, item) => item.WriteJson(output), BepInExReleaseLink.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink>> JsonBepinexReleasesCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<BepInExReleaseLink>(BepInExReleaseLinkCodec.Write, BepInExReleaseLinkCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonHookReleaseCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonDefaultPortCodec = global::Typecast.Json.Values.JsonValue.U16;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, StatusReport value)
     {
         writer.BeginObject();
         writer.WriteKey("status");
-        JsonStatusCodec.Write(writer, this.Status);
+        JsonStatusCodec.Write(writer, value.Status);
         writer.WriteKey("readinessText");
-        JsonReadinessTextCodec.Write(writer, this.ReadinessText);
+        JsonReadinessTextCodec.Write(writer, value.ReadinessText);
         writer.WriteKey("bepinexReleases");
-        JsonBepinexReleasesCodec.Write(writer, this.BepinexReleases);
+        JsonBepinexReleasesCodec.Write(writer, value.BepinexReleases);
         writer.WriteKey("hookRelease");
-        JsonHookReleaseCodec.Write(writer, this.HookRelease);
+        JsonHookReleaseCodec.Write(writer, value.HookRelease);
         writer.WriteKey("defaultPort");
-        JsonDefaultPortCodec.Write(writer, this.DefaultPort);
+        JsonDefaultPortCodec.Write(writer, value.DefaultPort);
         writer.EndObject();
     }
 
-    public static StatusReport ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static StatusReport Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         GameStatus fieldStatus = default!;
@@ -400,10 +428,13 @@ public sealed class GameStatus
     public string? DuplicateSteamApi { get; }
 
     public Readiness Readiness { get; }
+}
 
+public static class GameStatusCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonFolderCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonExecutableCodec = global::Typecast.Json.Values.JsonValue.String;
-    private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExInstallation?> JsonBepinexCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<BepInExInstallation>((output, item) => item.WriteJson(output), BepInExInstallation.ReadJson));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExInstallation?> JsonBepinexCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<BepInExInstallation>(BepInExInstallationCodec.Write, BepInExInstallationCodec.Read));
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<string>> JsonPluginsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonHookCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonHookVersionCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
@@ -411,37 +442,37 @@ public sealed class GameStatus
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonLaunchOptionCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonDuplicateSteamApiCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<Readiness> JsonReadinessCodec = new global::Typecast.Json.Values.JsonCodec<Readiness>((output, item) => item.WriteJson(output), Readiness.ReadJson);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<Readiness> JsonReadinessCodec = new global::Typecast.Json.Values.JsonCodec<Readiness>(ReadinessCodec.Write, ReadinessCodec.Read);
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, GameStatus value)
     {
         writer.BeginObject();
         writer.WriteKey("folder");
-        JsonFolderCodec.Write(writer, this.Folder);
+        JsonFolderCodec.Write(writer, value.Folder);
         writer.WriteKey("executable");
-        JsonExecutableCodec.Write(writer, this.Executable);
+        JsonExecutableCodec.Write(writer, value.Executable);
         writer.WriteKey("bepinex");
-        JsonBepinexCodec.Write(writer, this.Bepinex);
+        JsonBepinexCodec.Write(writer, value.Bepinex);
         writer.WriteKey("plugins");
-        JsonPluginsCodec.Write(writer, this.Plugins);
+        JsonPluginsCodec.Write(writer, value.Plugins);
         writer.WriteKey("hook");
-        JsonHookCodec.Write(writer, this.Hook);
+        JsonHookCodec.Write(writer, value.Hook);
         writer.WriteKey("hookVersion");
-        JsonHookVersionCodec.Write(writer, this.HookVersion);
+        JsonHookVersionCodec.Write(writer, value.HookVersion);
         writer.WriteKey("port");
-        JsonPortCodec.Write(writer, this.Port);
+        JsonPortCodec.Write(writer, value.Port);
         writer.WriteKey("features");
-        JsonFeaturesCodec.Write(writer, this.Features);
+        JsonFeaturesCodec.Write(writer, value.Features);
         writer.WriteKey("launchOption");
-        JsonLaunchOptionCodec.Write(writer, this.LaunchOption);
+        JsonLaunchOptionCodec.Write(writer, value.LaunchOption);
         writer.WriteKey("duplicateSteamApi");
-        JsonDuplicateSteamApiCodec.Write(writer, this.DuplicateSteamApi);
+        JsonDuplicateSteamApiCodec.Write(writer, value.DuplicateSteamApi);
         writer.WriteKey("readiness");
-        JsonReadinessCodec.Write(writer, this.Readiness);
+        JsonReadinessCodec.Write(writer, value.Readiness);
         writer.EndObject();
     }
 
-    public static GameStatus ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static GameStatus Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldFolder = default!;
@@ -583,21 +614,24 @@ public sealed class BepInExInstallation
     /// The core assembly's product version without build metadata; empty when unreadable.
     /// </summary>
     public string Version { get; }
+}
 
+public static class BepInExInstallationCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExMajor> JsonMajorCodec = BepInExMajorCodec.Json;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, BepInExInstallation value)
     {
         writer.BeginObject();
         writer.WriteKey("major");
-        JsonMajorCodec.Write(writer, this.Major);
+        JsonMajorCodec.Write(writer, value.Major);
         writer.WriteKey("version");
-        JsonVersionCodec.Write(writer, this.Version);
+        JsonVersionCodec.Write(writer, value.Version);
         writer.EndObject();
     }
 
-    public static BepInExInstallation ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static BepInExInstallation Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         BepInExMajor fieldMajor = default!;
@@ -679,24 +713,27 @@ public sealed class BepInExReleaseLink
     public string Version { get; }
 
     public string Url { get; }
+}
 
+public static class BepInExReleaseLinkCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExMajor> JsonMajorCodec = BepInExMajorCodec.Json;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonUrlCodec = global::Typecast.Json.Values.JsonValue.String;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, BepInExReleaseLink value)
     {
         writer.BeginObject();
         writer.WriteKey("major");
-        JsonMajorCodec.Write(writer, this.Major);
+        JsonMajorCodec.Write(writer, value.Major);
         writer.WriteKey("version");
-        JsonVersionCodec.Write(writer, this.Version);
+        JsonVersionCodec.Write(writer, value.Version);
         writer.WriteKey("url");
-        JsonUrlCodec.Write(writer, this.Url);
+        JsonUrlCodec.Write(writer, value.Url);
         writer.EndObject();
     }
 
-    public static BepInExReleaseLink ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static BepInExReleaseLink Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         BepInExMajor fieldMajor = default!;
@@ -763,100 +800,14 @@ public abstract class Readiness
 
     private protected Readiness() { }
 
-    public abstract void WriteJson(global::Typecast.Json.Write.JsonWriter writer);
-
-    public static Readiness ReadJson(global::Typecast.Json.Read.JsonReader reader)
-    {
-        var scope = reader.BeginObject();
-        Readiness? value = null;
-        while (reader.ReadNextKey(ref scope, out var key))
-        {
-            if (value != null)
-            {
-                reader.Skip();
-                continue;
-            }
-            switch (key)
-            {
-                case "NoBepInEx": value = NoBepInEx.ReadJson(reader); break;
-                case "NoHook": value = NoHook.ReadJson(reader); break;
-                case "InvalidHook": value = InvalidHook.ReadJson(reader); break;
-                case "Ready": value = Ready.ReadJson(reader); break;
-                case "OtherHookVersion": value = OtherHookVersion.ReadJson(reader); break;
-                default: throw reader.FailUnknownVariant(key, "Readiness");
-            }
-        }
-        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
-    }
-
     public sealed class NoBepInEx : Readiness
     {
         public NoBepInEx() { }
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
-        {
-            writer.BeginObject();
-            writer.WriteKey("NoBepInEx");
-            writer.BeginObject();
-            writer.EndObject();
-            writer.EndObject();
-        }
-
-        public static new NoBepInEx ReadJson(global::Typecast.Json.Read.JsonReader reader)
-        {
-            var scope = reader.BeginObject();
-            while (reader.ReadNextKey(ref scope, out var key))
-            {
-                switch (key)
-                {
-                    default:
-                    {
-                        if (reader.RejectsUnknownFields)
-                        {
-                            throw reader.FailUnknownField(key, "Readiness.NoBepInEx");
-                        }
-                        reader.Skip();
-                        break;
-                    }
-                }
-            }
-            return new NoBepInEx();
-        }
     }
 
     public sealed class NoHook : Readiness
     {
         public NoHook() { }
-
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
-        {
-            writer.BeginObject();
-            writer.WriteKey("NoHook");
-            writer.BeginObject();
-            writer.EndObject();
-            writer.EndObject();
-        }
-
-        public static new NoHook ReadJson(global::Typecast.Json.Read.JsonReader reader)
-        {
-            var scope = reader.BeginObject();
-            while (reader.ReadNextKey(ref scope, out var key))
-            {
-                switch (key)
-                {
-                    default:
-                    {
-                        if (reader.RejectsUnknownFields)
-                        {
-                            throw reader.FailUnknownField(key, "Readiness.NoHook");
-                        }
-                        reader.Skip();
-                        break;
-                    }
-                }
-            }
-            return new NoHook();
-        }
     }
 
     /// <summary>
@@ -876,27 +827,165 @@ public abstract class Readiness
         public BepInExMajor Major { get; }
 
         public string AssemblyName { get; }
+    }
 
+    public sealed class Ready : Readiness
+    {
+        public Ready(ushort port)
+        {
+            Port = port;
+        }
+
+        public ushort Port { get; }
+    }
+
+    /// <summary>
+    /// The hook's `version` differs from `target_version`; programs still run.
+    /// </summary>
+    public sealed class OtherHookVersion : Readiness
+    {
+        public OtherHookVersion(string version, string targetVersion, ushort port)
+        {
+            Version = version;
+            TargetVersion = targetVersion;
+            Port = port;
+        }
+
+        public string Version { get; }
+
+        public string TargetVersion { get; }
+
+        public ushort Port { get; }
+    }
+}
+
+public static class ReadinessCodec
+{
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness value)
+    {
+        switch (value)
+        {
+            case Readiness.NoBepInEx variant: NoBepInExCodec.Write(writer, variant); return;
+            case Readiness.NoHook variant: NoHookCodec.Write(writer, variant); return;
+            case Readiness.InvalidHook variant: InvalidHookCodec.Write(writer, variant); return;
+            case Readiness.Ready variant: ReadyCodec.Write(writer, variant); return;
+            case Readiness.OtherHookVersion variant: OtherHookVersionCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Readiness Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        Readiness? value = null;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            if (value != null)
+            {
+                reader.Skip();
+                continue;
+            }
+            switch (key)
+            {
+                case "NoBepInEx": value = NoBepInExCodec.Read(reader); break;
+                case "NoHook": value = NoHookCodec.Read(reader); break;
+                case "InvalidHook": value = InvalidHookCodec.Read(reader); break;
+                case "Ready": value = ReadyCodec.Read(reader); break;
+                case "OtherHookVersion": value = OtherHookVersionCodec.Read(reader); break;
+                default: throw reader.FailUnknownVariant(key, "Readiness");
+            }
+        }
+        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
+    }
+
+    private static class NoBepInExCodec
+    {
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness.NoBepInEx value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("NoBepInEx");
+            writer.BeginObject();
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Readiness.NoBepInEx Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Readiness.NoBepInEx");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            return new Readiness.NoBepInEx();
+        }
+    }
+
+    private static class NoHookCodec
+    {
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness.NoHook value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("NoHook");
+            writer.BeginObject();
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Readiness.NoHook Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Readiness.NoHook");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            return new Readiness.NoHook();
+        }
+    }
+
+    private static class InvalidHookCodec
+    {
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonHookCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExMajor> JsonMajorCodec = BepInExMajorCodec.Json;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonAssemblyNameCodec = global::Typecast.Json.Values.JsonValue.String;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness.InvalidHook value)
         {
             writer.BeginObject();
             writer.WriteKey("InvalidHook");
             writer.BeginObject();
             writer.WriteKey("hook");
-            JsonHookCodec.Write(writer, this.Hook);
+            JsonHookCodec.Write(writer, value.Hook);
             writer.WriteKey("major");
-            JsonMajorCodec.Write(writer, this.Major);
+            JsonMajorCodec.Write(writer, value.Major);
             writer.WriteKey("assemblyName");
-            JsonAssemblyNameCodec.Write(writer, this.AssemblyName);
+            JsonAssemblyNameCodec.Write(writer, value.AssemblyName);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new InvalidHook ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Readiness.InvalidHook Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldHook = default!;
@@ -950,33 +1039,26 @@ public abstract class Readiness
             {
                 throw reader.FailMissingField(scope.Offset, "assemblyName");
             }
-            return new InvalidHook(fieldHook, fieldMajor, fieldAssemblyName);
+            return new Readiness.InvalidHook(fieldHook, fieldMajor, fieldAssemblyName);
         }
     }
 
-    public sealed class Ready : Readiness
+    private static class ReadyCodec
     {
-        public Ready(ushort port)
-        {
-            Port = port;
-        }
-
-        public ushort Port { get; }
-
         private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonPortCodec = global::Typecast.Json.Values.JsonValue.U16;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness.Ready value)
         {
             writer.BeginObject();
             writer.WriteKey("Ready");
             writer.BeginObject();
             writer.WriteKey("port");
-            JsonPortCodec.Write(writer, this.Port);
+            JsonPortCodec.Write(writer, value.Port);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new Ready ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Readiness.Ready Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             ushort fieldPort = default!;
@@ -1006,48 +1088,32 @@ public abstract class Readiness
             {
                 throw reader.FailMissingField(scope.Offset, "port");
             }
-            return new Ready(fieldPort);
+            return new Readiness.Ready(fieldPort);
         }
     }
 
-    /// <summary>
-    /// The hook's `version` differs from `target_version`; programs still run.
-    /// </summary>
-    public sealed class OtherHookVersion : Readiness
+    private static class OtherHookVersionCodec
     {
-        public OtherHookVersion(string version, string targetVersion, ushort port)
-        {
-            Version = version;
-            TargetVersion = targetVersion;
-            Port = port;
-        }
-
-        public string Version { get; }
-
-        public string TargetVersion { get; }
-
-        public ushort Port { get; }
-
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTargetVersionCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<ushort> JsonPortCodec = global::Typecast.Json.Values.JsonValue.U16;
 
-        public override void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Readiness.OtherHookVersion value)
         {
             writer.BeginObject();
             writer.WriteKey("OtherHookVersion");
             writer.BeginObject();
             writer.WriteKey("version");
-            JsonVersionCodec.Write(writer, this.Version);
+            JsonVersionCodec.Write(writer, value.Version);
             writer.WriteKey("targetVersion");
-            JsonTargetVersionCodec.Write(writer, this.TargetVersion);
+            JsonTargetVersionCodec.Write(writer, value.TargetVersion);
             writer.WriteKey("port");
-            JsonPortCodec.Write(writer, this.Port);
+            JsonPortCodec.Write(writer, value.Port);
             writer.EndObject();
             writer.EndObject();
         }
 
-        public static new OtherHookVersion ReadJson(global::Typecast.Json.Read.JsonReader reader)
+        public static Readiness.OtherHookVersion Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
             string fieldVersion = default!;
@@ -1101,7 +1167,7 @@ public abstract class Readiness
             {
                 throw reader.FailMissingField(scope.Offset, "port");
             }
-            return new OtherHookVersion(fieldVersion, fieldTargetVersion, fieldPort);
+            return new Readiness.OtherHookVersion(fieldVersion, fieldTargetVersion, fieldPort);
         }
     }
 }

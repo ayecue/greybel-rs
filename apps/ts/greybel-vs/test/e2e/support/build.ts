@@ -6,6 +6,11 @@ export const ENTRY = 'project/entry.src';
 
 export const OUTPUT = 'build';
 
+export const PACK_IMAGE = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4zwAE/wEHAAH/4iOeWQAAAABJRU5ErkJggg=='),
+  (character) => character.charCodeAt(0)
+);
+
 export async function editorWith(content: string): Promise<vscode.TextEditor> {
   const document = await vscode.workspace.openTextDocument({ language: 'greyscript', content });
 
@@ -15,7 +20,7 @@ export async function editorWith(content: string): Promise<vscode.TextEditor> {
 export async function waitForFiles(folder: vscode.Uri, count: number): Promise<string[]> {
   const read = () =>
     vscode.workspace.fs.readDirectory(folder).then(
-      (found) => found.map(([name]) => name),
+      (listing) => listing.map(([name]) => name),
       () => [] as string[]
     );
   let entries: string[] = [];

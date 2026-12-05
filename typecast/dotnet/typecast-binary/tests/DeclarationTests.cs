@@ -22,11 +22,11 @@ public class DeclarationTests
             lineLimits: new LineLimits(textPerLine: 80, tagsPerLine: 12),
             ratio: -0.25
         );
-        var data = Encode(settings.Write);
+        var data = Encode(writer => SettingsCodec.Write(writer, settings));
 
-        var read = Decode(Settings.Read, data);
+        var read = Decode(SettingsCodec.Read, data);
 
-        Assert.Equal(data, Encode(read.Write));
+        Assert.Equal(data, Encode(writer => SettingsCodec.Write(writer, read)));
         Assert.Equal(
             (Level.Warning, Signal.Hang, 80u, (uint?)12, -0.25),
             (
@@ -45,7 +45,7 @@ public class DeclarationTests
     {
         var program = new ScheduledProgram("backup", ["-q"], "guest", 300);
 
-        var data = Encode(program.Write);
+        var data = Encode(writer => ScheduledProgramCodec.Write(writer, program));
 
         Assert.Equal(
             [
@@ -61,7 +61,12 @@ public class DeclarationTests
             ],
             data
         );
-        Assert.Equal(data, Encode(Decode(ScheduledProgram.Read, data).Write));
+        Assert.Equal(
+            data,
+            Encode(writer =>
+                ScheduledProgramCodec.Write(writer, Decode(ScheduledProgramCodec.Read, data))
+            )
+        );
     }
 
     [Fact]
@@ -74,15 +79,19 @@ public class DeclarationTests
             new Output.Nothing(),
         ];
 
-        var read = outputs.Select(output => Decode(Output.Read, Encode(output.Write))).ToArray();
+        var read = outputs
+            .Select(output =>
+                Decode(OutputCodec.Read, Encode(writer => OutputCodec.Write(writer, output)))
+            )
+            .ToArray();
 
         Assert.Equal(
             outputs.Select(output => output.GetType()),
             read.Select(output => output.GetType())
         );
         Assert.Equal(
-            outputs.Select(output => Encode(output.Write)),
-            read.Select(output => Encode(output.Write))
+            outputs.Select(output => Encode(writer => OutputCodec.Write(writer, output))),
+            read.Select(output => Encode(writer => OutputCodec.Write(writer, output)))
         );
     }
 }

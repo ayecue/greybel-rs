@@ -2178,7 +2178,10 @@ export enum DiagnosticCode {
   DynamicReference = 39,
   InactiveCode = 40,
   UnknownEnvar = 41,
-  ShadowingAcrossFiles = 42
+  ShadowingAcrossFiles = 42,
+  UnreachableLocal = 43,
+  ModuleTopLevelRead = 44,
+  ModuleGlobalRead = 45
 }
 export namespace DiagnosticCode {
   export const jsonTexts: ReadonlyMap<number, string> = new Map([
@@ -2224,7 +2227,10 @@ export namespace DiagnosticCode {
     [39, "dynamic-reference"],
     [40, "inactive-code"],
     [41, "unknown-envar"],
-    [42, "shadowing-across-files"]
+    [42, "shadowing-across-files"],
+    [43, "unreachable-local"],
+    [44, "module-top-level-read"],
+    [45, "module-global-read"]
   ]);
   export const docs: string = "The code of a type-analyzer diagnostic.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
@@ -2442,6 +2448,21 @@ export namespace DiagnosticCode {
     {
       name: "ShadowingAcrossFiles",
       value: 42,
+      tags: []
+    },
+    {
+      name: "UnreachableLocal",
+      value: 43,
+      tags: []
+    },
+    {
+      name: "ModuleTopLevelRead",
+      value: 44,
+      tags: []
+    },
+    {
+      name: "ModuleGlobalRead",
+      value: 45,
       tags: []
     }
   ];

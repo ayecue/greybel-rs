@@ -3,7 +3,6 @@ using System.Globalization;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>The run monitor's line of a program's state and the time since its start.</summary>
     public static class RunStateLine
     {
         /// <summary><paramref name="line"/> is the source line of a <see cref="RunPhase.Pause"/>.</summary>

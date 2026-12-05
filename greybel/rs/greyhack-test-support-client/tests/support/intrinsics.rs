@@ -414,7 +414,7 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
                 .add_ctf_player(&ctf.name, world.handle.player()),
         )
         .expect("the mirrored CTF participant");
-        if ctf.completed {
+        if ctf.is_completed {
             block_on(
                 world
                     .modules
@@ -475,13 +475,13 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
             AlarmConfig {
                 hour: npc.alarm_hour,
                 minute: npc.alarm_minute,
-                is_modified: npc.alarm_modified,
-                is_deleted: npc.alarm_deleted,
+                is_modified: npc.is_alarm_modified,
+                is_deleted: npc.is_alarm_deleted,
             },
             npc.wake_up_time,
             npc.day_alarm,
             npc.late_strikes,
-            npc.fired,
+            npc.is_fired,
         ))
         .expect("the mirrored NPC alarm");
         // Preserve NPC login state so the first switch does not repeat the administrator's network restore.
@@ -490,12 +490,12 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
                 .modules
                 .npcs
                 .schedules
-                .set_npc_login(person, npc.logged),
+                .set_npc_login(person, npc.is_logged),
         )
         .expect("the mirrored NPC login");
 
         let forced_login_end = npc
-            .forced_login_seconds
+            .force_login_seconds
             .map(|seconds| world.handle.time_seconds() + seconds);
 
         block_on(
@@ -531,7 +531,7 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
             block_on(world.modules.npcs.mail.restore_mail_account(
                 &mail.address,
                 &mail.password,
-                mail.generated,
+                mail.is_generated,
                 &to_emails(&mail.emails),
             ))
             .expect("the mirrored NPC mailbox");
@@ -566,7 +566,7 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
         let credentials = npc_ids.get(&*traffic.credentials_user).copied();
         let initial_state = TrafficNet {
             credentials,
-            override_enabled_flag: traffic.override_enabled,
+            override_enabled_flag: traffic.is_override_enabled,
             override_used_flag: false,
         };
 
@@ -579,7 +579,7 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
         )
         .expect("the mirrored traffic state");
 
-        if traffic.override_used {
+        if traffic.is_override_used {
             if let Some(accident_at) = &traffic.accident_at {
                 world.modules.routines.set_date(accident_at);
             }
@@ -633,8 +633,8 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
 
         let state = TrafficNet {
             credentials,
-            override_enabled_flag: traffic.override_enabled,
-            override_used_flag: traffic.override_used,
+            override_enabled_flag: traffic.is_override_enabled,
+            override_used_flag: traffic.is_override_used,
         };
 
         block_on(

@@ -5,7 +5,6 @@ using BepInEx.Logging;
 
 namespace GreyHackBrowser.Native
 {
-    /// <summary>Dispatch the renderer's events on Unity's main thread.</summary>
     internal static unsafe class BrowserBridge
     {
         private static readonly Dictionary<uint, BrowserView> Views =
@@ -82,7 +81,6 @@ namespace GreyHackBrowser.Native
 
         public static void Remove(BrowserView view) => Views.Remove(view.Id);
 
-        /// <summary>Dispatch events once per Unity frame.</summary>
         public static void PollEvents()
         {
             if (lastPollFrame == UnityEngine.Time.frameCount)

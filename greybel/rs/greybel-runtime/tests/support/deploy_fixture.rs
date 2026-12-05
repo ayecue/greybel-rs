@@ -1,13 +1,11 @@
 use serde_json::Value;
 
-/// greybel-deploy's `tests/fixtures/deploy.json`, which its tests write the lines of.
 pub struct DeployFixture(Value);
 
 pub const CODEC: &str = include_str!("../../../greybel-deploy/script/codec.src");
 pub const CODEC_URI: &str = "file:///project/codec.src";
 
 impl DeployFixture {
-    /// The GreyScript `dump` function the parity programs write values with.
     pub const DUMP: &str = "dump = function(value)
 \tif value isa map then
 \t\tkeys = value.indexes
@@ -40,8 +38,6 @@ end function
         self.0[section].as_array().expect("a section")
     }
 
-    /// A decoded value as the GreyScript `dump` of the parity programs writes it: a union value is a map with its
-    /// `kind` and its fields by snake-case name, a `bool` is 1 or 0, map keys are sorted.
     pub fn dump(value: &Value) -> String {
         match value {
             Value::Object(fields) => {
@@ -79,7 +75,6 @@ end function
         }
     }
 
-    /// A GreyScript expression of `text`: string literals, with `char(n)` for control characters.
     pub fn to_greyscript(text: &str) -> String {
         let mut parts = Vec::new();
         let mut literal = String::new();

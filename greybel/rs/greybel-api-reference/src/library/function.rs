@@ -2,14 +2,12 @@ use greybel_type_analyzer::{FunctionRef, Query, Type, TypeExpr, TypeId};
 
 use crate::protocol::{Argument, Literal, TypePart, TypeText};
 
-/// An exported function with the types written in its code, or else the ones the analyzer infers.
 pub(crate) struct LibraryFunction {
     pub(crate) name: String,
     pub(crate) arguments: Vec<Argument>,
     pub(crate) returns: Vec<TypeText>,
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
-    /// A class's function called on the class, such as `Scene.create`, not on its instances.
     pub(crate) is_static: bool,
 }
 
@@ -71,7 +69,6 @@ impl LibraryFunction {
             .collect()
     }
 
-    /// Other defaults are expressions the reference doesn't show.
     fn parse_literal(text: &str) -> Option<Literal> {
         if let Ok(value) = text.parse::<f64>() {
             return Some(Literal::Number { value });

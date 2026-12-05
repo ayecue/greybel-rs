@@ -53,7 +53,7 @@ impl std::fmt::Debug for Client {
 }
 
 impl Client {
-    /// Hooks older than a capability don't respond to its request, so the wait is short.
+    /// Hooks without a capability do not respond to its request.
     const CAPABILITY_TIMEOUT: Duration = Duration::from_secs(2);
 
     pub async fn connect(options: ClientOptions) -> Result<Self, ClientError> {
@@ -124,7 +124,7 @@ impl Client {
         let request_id = i32::try_from(M::ID).unwrap_or(i32::MAX);
         let mut subscription = self.subscribe(move |notification| {
             matches(notification)
-                || matches!(notification, GreybelNotification::RefusedRequestRpc(refusal) if refusal.request == request_id)
+                || matches!(notification, GreybelNotification::RequestRefusalRpc(refusal) if refusal.request == request_id)
         });
 
         self.send(message).await?;
@@ -133,7 +133,7 @@ impl Client {
             .receive_message(Some(timeout.unwrap_or(self.inner.request_timeout)))
             .await?
         {
-            GreybelNotification::RefusedRequestRpc(refusal) => {
+            GreybelNotification::RequestRefusalRpc(refusal) => {
                 Err(ClientError::RequestRefusal(refusal.reason.into_owned()))
             }
             notification => Ok(notification),
@@ -200,8 +200,6 @@ impl Client {
         }
     }
 
-    /// Starts the deploy script `script` in a terminal of the player's computer; the hook's installer window shows
-    /// `title`, the deployed project's name.
     pub async fn start_deployment(
         &self,
         script: &str,

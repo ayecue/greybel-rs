@@ -61,7 +61,7 @@ public class TransactionTests
                                         new TransactionResult(
                                             result.Result!.Transaction,
                                             result.Result.Status,
-                                            result.Result.Received,
+                                            result.Result.ArrivalCount,
                                             failures
                                         )
                                     )
@@ -101,7 +101,7 @@ public class TransactionTests
         {
             ["transaction"] = result.Transaction,
             ["status"] = result.Status.ToString(),
-            ["received"] = result.Received,
+            ["arrivalCount"] = result.ArrivalCount,
             ["failures"] = new JArray(
                 result.Failures.Select(failure => new JObject { ["kind"] = failure.Kind })
             ),

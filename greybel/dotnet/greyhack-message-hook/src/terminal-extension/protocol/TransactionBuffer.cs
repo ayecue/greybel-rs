@@ -14,7 +14,7 @@ namespace GreyHackMessageHook.TerminalExtension
         /// <summary>Executes <see cref="TransactionStep.Commands"/> in order, then reports the result with their failures.</summary>
         Apply,
 
-        /// <summary>Reports a transaction that commitTarget without executing anything.</summary>
+        /// <summary>Reports the commit target without executing commands.</summary>
         Report,
     }
 
@@ -59,7 +59,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 return null;
             }
 
-            TransactionResult result = open.End(TransactionStatus.Abandoned);
+            TransactionResult result = open.End(TransactionStatus.Abandonment);
             open = null;
             return result;
         }
@@ -81,7 +81,7 @@ namespace GreyHackMessageHook.TerminalExtension
                         ? Create(TransactionStepKind.Collect, null)
                         : Create(
                             TransactionStepKind.Report,
-                            previous.End(TransactionStatus.Abandoned)
+                            previous.End(TransactionStatus.Abandonment)
                         );
                 }
                 case Command.Commit commit:
@@ -118,7 +118,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     return new TransactionStep(
                         TransactionStepKind.Apply,
                         commitTarget.Commands,
-                        commitTarget.End(TransactionStatus.Applied)
+                        commitTarget.End(TransactionStatus.Success)
                     );
                 }
                 default:
@@ -135,7 +135,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The program commitTarget: the open transaction is discarded without a result.</summary>
         public void Clear()
         {
             open = null;

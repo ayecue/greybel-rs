@@ -30,7 +30,6 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `None` if Ultralight created no renderer.
     pub fn create(ultralight: &'static Ultralight, folder: PathBuf) -> Option<Self> {
         let functions = &ultralight.functions;
 

@@ -22,8 +22,8 @@ public class ButtonPressGateTests
         gate.Load(TestPages.ButtonMarkup, hasListeners: true);
         gate.RecordPress(10);
 
-        Assert.True(gate.Accept("Main", isTrustedInput: true, 10.1));
-        Assert.False(gate.Accept("Main", isTrustedInput: true, 10.2));
+        Assert.True(gate.Accept("Main", isTrusted: true, 10.1));
+        Assert.False(gate.Accept("Main", isTrusted: true, 10.2));
     }
 
     [Fact]
@@ -33,13 +33,13 @@ public class ButtonPressGateTests
 
         gate.Load(TestPages.ButtonMarkup, hasListeners: true);
 
-        Assert.False(gate.Accept("Main", isTrustedInput: true, 1));
+        Assert.False(gate.Accept("Main", isTrusted: true, 1));
 
         gate.RecordPress(1);
 
-        Assert.False(gate.Accept("Main", isTrustedInput: false, 1.1));
+        Assert.False(gate.Accept("Main", isTrusted: false, 1.1));
         Assert.False(
-            gate.Accept("Main", isTrustedInput: true, 1 + ButtonPressGate.PressDuration + 0.1)
+            gate.Accept("Main", isTrusted: true, 1 + ButtonPressGate.PressTimeoutSeconds + 0.1)
         );
     }
 
@@ -51,8 +51,8 @@ public class ButtonPressGateTests
         gate.Load(TestPages.ButtonMarkup, hasListeners: true);
         gate.RecordPress(1);
 
-        Assert.False(gate.Accept("Plain", isTrustedInput: true, 1));
-        Assert.False(gate.Accept("HackShopTools", isTrustedInput: true, 1));
+        Assert.False(gate.Accept("Plain", isTrusted: true, 1));
+        Assert.False(gate.Accept("HackShopTools", isTrusted: true, 1));
     }
 
     [Fact]
@@ -64,6 +64,6 @@ public class ButtonPressGateTests
         gate.RecordPress(1);
 
         Assert.Empty(gate.Ids);
-        Assert.False(gate.Accept("Main", isTrustedInput: true, 1));
+        Assert.False(gate.Accept("Main", isTrusted: true, 1));
     }
 }

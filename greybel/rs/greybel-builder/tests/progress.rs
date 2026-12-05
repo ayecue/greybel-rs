@@ -17,7 +17,7 @@ fn should_describe_a_written_file_with_the_count_of_files() {
         count: 120,
         total: 250,
         path: Some("/root/app/lib.src".into()),
-        ..create_progress(DeployStage::Written)
+        ..create_progress(DeployStage::Write)
     };
 
     assert_eq!(
@@ -33,33 +33,33 @@ fn should_describe_each_step_of_the_deploy_script() {
         DeployProgress {
             count: 22,
             total: 25,
-            ..create_progress(DeployStage::Checked)
+            ..create_progress(DeployStage::Check)
         },
         DeployProgress {
             path: Some("maps/old.txt".into()),
-            ..create_progress(DeployStage::Deleted)
+            ..create_progress(DeployStage::Deletion)
         },
         DeployProgress {
             path: Some("/root/app/abc12/main.src".into()),
-            ..create_progress(DeployStage::Compiling)
+            ..create_progress(DeployStage::CompilationStart)
         },
         DeployProgress {
             path: Some("/root/app/main".into()),
-            ..create_progress(DeployStage::Compiled)
+            ..create_progress(DeployStage::CompilationEnd)
         },
         DeployProgress {
             path: Some("compile".into()),
             message: Some("unexpected keyword 'end' at line 3".into()),
-            ..create_progress(DeployStage::Failed)
+            ..create_progress(DeployStage::Failure)
         },
         DeployProgress {
             report: Some(DeployReport {
-                written: 3,
-                unchanged: 22,
-                deleted: 1,
-                compiled: 1,
+                write_count: 3,
+                match_count: 22,
+                delete_count: 1,
+                compile_count: 1,
             }),
-            ..create_progress(DeployStage::Finished)
+            ..create_progress(DeployStage::Completion)
         },
     ]
     .iter()

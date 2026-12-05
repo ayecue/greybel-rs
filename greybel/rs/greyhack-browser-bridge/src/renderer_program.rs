@@ -63,7 +63,6 @@ impl RendererProgram {
         RendererExit::Success.into()
     }
 
-    /// Renders at 60 frames per second while views exist.
     async fn serve(mut engine: Engine) {
         let transport = StreamDriver::from_stdio();
         let channel = Channel::<Renderer, _>::new(&transport, ChannelOptions::default());

@@ -14,7 +14,6 @@ namespace GreyHackTestSupport.Plugin.Bridge.Fixtures;
 /// </summary>
 internal sealed class ThemeFixture : IFixture
 {
-    /// <summary>The theme before the first <see cref="Apply"/>, which <see cref="Reset"/> restores.</summary>
     private UI_Theme original;
 
     public void Reset()
@@ -48,7 +47,7 @@ internal sealed class ThemeFixture : IFixture
             );
         original ??= OS.GetThemeFromFile();
         Show(Serialization.DeserializeFromString<UI_Theme>(file.text));
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static void Show(UI_Theme theme)

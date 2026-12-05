@@ -6,7 +6,6 @@ use greyhack_browser_bridge::exports::{
     BrowserStartStatus, greyhack_browser_start, greyhack_browser_stop,
 };
 
-/// A temporary folder; `Drop` removes it.
 pub struct PluginFolder {
     path: PathBuf,
 }
@@ -25,7 +24,6 @@ impl PluginFolder {
         Self { path }
     }
 
-    /// A plugin folder with the renderer, without Ultralight.
     pub fn create_with_renderer(name: &str) -> Self {
         let folder = Self::create(name);
         let renderer = Path::new(env!("CARGO_BIN_EXE_greyhack-browser-renderer"));
@@ -40,9 +38,7 @@ impl PluginFolder {
         folder
     }
 
-    /// A plugin folder with the renderer and the libraries and resources of the Ultralight SDK in `ULTRALIGHT_SDK`.
-    /// The files are linked rather than copied where possible; symbolic links would lead the sandbox outside the
-    /// folder.
+    /// Symbolic links would let the sandbox access paths outside the plugin folder.
     #[cfg(feature = "ultralight")]
     pub fn create_with_ultralight() -> Self {
         let folder = Self::create_with_renderer("ultralight");
@@ -61,7 +57,6 @@ impl PluginFolder {
         folder
     }
 
-    /// Starts the browser on the folder and stops it again.
     pub fn start_browser(&self) -> BrowserStartStatus {
         let text = self.path.to_str().expect("the folder is UTF-8");
         // SAFETY: the text is valid for its length.

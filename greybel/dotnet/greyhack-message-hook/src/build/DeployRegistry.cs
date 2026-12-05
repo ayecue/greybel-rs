@@ -38,7 +38,7 @@ namespace GreyHackMessageHook
             if (!Sessions.TryAdd(id, session))
             {
                 Proxy.Publish(
-                    new DeployFinishedRpc(id, "The deploy session already runs", new byte[0])
+                    new DeployCompletionRpc(id, "The deploy session already runs", new byte[0])
                 );
                 return;
             }
@@ -58,7 +58,6 @@ namespace GreyHackMessageHook
             });
         }
 
-        /// <summary>The sessions in the order they started, queued ones included.</summary>
         public static List<DeploySession> GetSessions()
         {
             return Sessions.Values.OrderBy(session => session.GetSequence()).ToList();
@@ -83,7 +82,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>An unknown session ended already.</summary>
         public static void Dispose(string id)
         {
             if (Sessions.TryGetValue(id, out DeploySession session))
@@ -92,10 +90,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>
-        /// True when the print belongs to a deploy script: its progress lines go to Greybel, its other lines to the
-        /// game. Called on the network reader thread.
-        /// </summary>
+        /// <summary>On the network reader thread.</summary>
         public static bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             return SessionsByPid.TryGetValue(print.WindowPid, out DeploySession session)

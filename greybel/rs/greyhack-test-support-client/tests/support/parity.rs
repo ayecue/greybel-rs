@@ -70,9 +70,12 @@ pub async fn collect_game_outcomes(client: &TestClient, scripts: &[&str]) -> Vec
 
         outcomes.push(Outcome {
             script: (*script).to_owned(),
-            is_failure: result.failed,
-            error: result.failed.then(|| extract_game_error(&output)).flatten(),
-            output: (!result.failed).then(|| without_ack_counts(&output)),
+            is_failure: result.is_failed,
+            error: result
+                .is_failed
+                .then(|| extract_game_error(&output))
+                .flatten(),
+            output: (!result.is_failed).then(|| without_ack_counts(&output)),
         });
     }
 
@@ -111,9 +114,12 @@ pub async fn compare_interactive(
     let output = result.output.clone();
     let actual_outcome = Outcome {
         script: script.to_owned(),
-        is_failure: result.failed,
-        error: result.failed.then(|| extract_game_error(&output)).flatten(),
-        output: (!result.failed).then(|| without_ack_counts(&output)),
+        is_failure: result.is_failed,
+        error: result
+            .is_failed
+            .then(|| extract_game_error(&output))
+            .flatten(),
+        output: (!result.is_failed).then(|| without_ack_counts(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);
@@ -164,9 +170,12 @@ pub async fn compare_interactive_action<F>(
     let output = result.output.clone();
     let actual_outcome = Outcome {
         script: script.to_owned(),
-        is_failure: result.failed,
-        error: result.failed.then(|| extract_game_error(&output)).flatten(),
-        output: (!result.failed).then(|| without_ack_counts(&output)),
+        is_failure: result.is_failed,
+        error: result
+            .is_failed
+            .then(|| extract_game_error(&output))
+            .flatten(),
+        output: (!result.is_failed).then(|| without_ack_counts(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);
@@ -184,8 +193,8 @@ pub async fn collect_game_pair_outcomes(client: &TestClient, scripts: [&str; 2])
         .await
         .unwrap_or_else(|error| panic!("{scripts:?}: {error}"));
     let results = [
-        (result.first_output, result.first_failed),
-        (result.second_output, result.second_failed),
+        (result.first_output, result.is_first_failed),
+        (result.second_output, result.is_second_failed),
     ];
 
     results

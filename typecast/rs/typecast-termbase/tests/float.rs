@@ -10,7 +10,6 @@ fn should_read_the_shared_float_cases() {
     assert!(cases.len() > 50, "{}", cases.len());
 
     for case in cases {
-        // A text alone, as the last number of a line; the empty text is a missing number there.
         let line = format!("{},0", case.text);
         let result = match TermbaseReader::new(&line, "").read_float() {
             Ok(value) => format!("{:016x}", value.to_bits()),

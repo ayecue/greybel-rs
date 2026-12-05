@@ -22,13 +22,16 @@ public sealed class Ruler
     public uint Length { get; }
 
     public uint Marks { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class RulerCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Ruler value)
     {
-        writer.WriteU32(this.Length);
+        writer.WriteU32(value.Length);
         if (writer.Minor >= 1)
         {
-            writer.WriteU32(this.Marks);
+            writer.WriteU32(value.Marks);
         }
     }
 

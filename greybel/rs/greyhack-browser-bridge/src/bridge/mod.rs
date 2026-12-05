@@ -58,7 +58,6 @@ struct Image {
     pixels: Vec<u8>,
 }
 
-/// State of the exported functions: the renderer's connection, and the images each new renderer receives.
 pub struct Bridge {
     connection: Option<Connection>,
     images: Vec<Image>,
@@ -72,7 +71,6 @@ static FRAMES: LazyLock<Arc<FrameTable>> = LazyLock::new(|| Arc::new(FrameTable:
 static NEXT_VIEW: AtomicU32 = AtomicU32::new(1);
 
 impl Bridge {
-    /// Replaces a renderer that exited.
     pub fn start(folder: &Path) -> Result<(), StartError> {
         let mut bridge = Self::lock();
 
@@ -116,7 +114,6 @@ impl Bridge {
             .is_some_and(Connection::is_active)
     }
 
-    /// `None` if the browser is not active.
     pub fn create_view(width: u32, height: u32, bootstrap: &str) -> Option<u32> {
         let view = NEXT_VIEW.fetch_add(1, Ordering::Relaxed);
 
@@ -227,7 +224,6 @@ impl Bridge {
         bridge.images.push(image);
     }
 
-    /// Copies the view's newest frame, see [`FrameTable::copy`].
     pub fn copy_frame(
         view: u32,
         destination: &mut [u8],

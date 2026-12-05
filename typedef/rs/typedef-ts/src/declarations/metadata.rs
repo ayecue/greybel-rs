@@ -100,7 +100,6 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         self.generate_value(self.schema.resolve_tag_value(tag)?, ty)
     }
 
-    /// A struct value is an object of its field names and values.
     fn generate_value(&self, value: Value, ty: &TypeRef) -> Option<Expression<'a>> {
         let ts = self.ts;
 

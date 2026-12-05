@@ -21,13 +21,11 @@ namespace GreyHackMessageHook.TerminalExtension
             return 0;
         }
 
-        /// <summary>Bytes of its tiles.</summary>
         public virtual long GetMemory()
         {
             return 0;
         }
 
-        /// <summary>The image it draws from, if any.</summary>
         public virtual bool TryGetImage(out uint image)
         {
             image = 0;
@@ -55,10 +53,6 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
-    /// <summary>
-    /// <see cref="Source"/> of image <see cref="Image"/> with its pixel <see cref="Pivot"/> at the origin; without
-    /// <see cref="HasPivot"/> the image's pivot replaces it while the image has one.
-    /// </summary>
     public sealed class SpriteContent : ObjectContent
     {
         public readonly uint Image;
@@ -78,7 +72,6 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public override bool IsFlat => true;
 
-        /// <summary>The pixel of the source at its position, with its image's pivot <paramref name="imagePivot"/> or null.</summary>
         public Point GetPivot(Point imagePivot)
         {
             return FollowPivot(Source, Pivot, HasPivot, imagePivot);
@@ -204,7 +197,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>A copy with the tiles of <paramref name="area"/> (in tiles) replaced, row by row.</summary>
         public TilemapContent ReplaceTiles(Area area, IReadOnlyList<ushort> tiles)
         {
             var result = (ushort[])Tiles.Clone();
@@ -322,7 +314,6 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public override string Kind => "billboard";
 
-        /// <summary>The pixel of the source at its position, as a sprite's.</summary>
         public Point GetPivot(Point imagePivot)
         {
             return FollowPivot(Source, Pivot, HasPivot, imagePivot);
@@ -421,7 +412,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>The same mesh at height <paramref name="z"/>, turned by <paramref name="pitch"/> and <paramref name="roll"/>.</summary>
         public MeshContent Turn(double z, double pitch, double roll)
         {
             return new MeshContent(Image, Vertices, Triangles, z, pitch, roll);

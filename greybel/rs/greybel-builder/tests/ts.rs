@@ -14,7 +14,7 @@ use crate::support::ts::SCHEMA_HEADER;
 
 #[test]
 fn should_generate_the_protocol() {
-    let major = load_major("builder", 1);
+    let major = load_major("builder", 2);
 
     create_typescript("greybel-builder").assert_up_to_date(
         "src/protocol.generated.ts",
@@ -24,7 +24,7 @@ fn should_generate_the_protocol() {
 
 #[test]
 fn should_generate_the_editor() {
-    let major = load_major("builder", 1);
+    let major = load_major("builder", 2);
 
     create_typescript("greybel-builder").assert_up_to_date(
         "src/editor.generated.ts",

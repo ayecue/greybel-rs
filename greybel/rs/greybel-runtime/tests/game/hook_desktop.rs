@@ -5,7 +5,7 @@ use greybel_test_support::game::headless::RUN_TIME;
 use greyhack_message_hook_client::{ContextOptions, DeployEvent};
 
 use crate::support::hook_desktop::{
-    CLOSE_TIME, PROGRAM_NAME, THEME, TICKER, TITLE, TITLE_PIXEL, VIEWPORT_PIXEL,
+    BASE_THEME, CLOSE_TIME, PROGRAM_NAME, THEME, TICKER, TITLE, TITLE_PIXEL, VIEWPORT_PIXEL,
     connect_test_client, create_plan, find_window, run_game_desktop_test, run_to_end,
     run_until_prompt, wait_for_disposal, wait_for_hook,
 };
@@ -29,7 +29,7 @@ fn should_show_the_tray_icon_its_menu_and_the_about_window() {
             &client.capture_desktop("tray").await.expect("an image"),
         );
 
-        let opened = client
+        let after_open = client
             .press_hook_menu_entry("About")
             .await
             .expect("a state");
@@ -39,7 +39,7 @@ fn should_show_the_tray_icon_its_menu_and_the_about_window() {
             &client.capture_desktop("about").await.expect("an image"),
         );
 
-        let closed = client
+        let after_close = client
             .press_hook_button("about", "Close")
             .await
             .expect("a state");
@@ -48,9 +48,9 @@ fn should_show_the_tray_icon_its_menu_and_the_about_window() {
 
         assert!(idle.has_tray && idle.badge.is_empty(), "{idle:?}");
         assert_eq!(menu.menu, ["About Greybel"]);
-        assert!(opened.menu.is_empty(), "{opened:?}");
+        assert!(after_open.menu.is_empty(), "{after_open:?}");
 
-        let about = find_window(&opened, "about");
+        let about = find_window(&after_open, "about");
 
         assert!(
             about.lines[0].starts_with("Greybel message hook ")
@@ -60,7 +60,7 @@ fn should_show_the_tray_icon_its_menu_and_the_about_window() {
             "{about:?}"
         );
         assert_eq!(about.buttons, ["Close"]);
-        assert!(closed.windows.is_empty(), "{closed:?}");
+        assert!(after_close.windows.is_empty(), "{after_close:?}");
     });
 }
 
@@ -75,7 +75,7 @@ fn should_show_a_deploy_in_its_installer_and_hide_the_deploy_windows() {
             .expect("a deployment");
         let window = format!("installer:{}", deployment.id());
         let prompt = run_until_prompt(&mut deployment, &mut session, 2).await;
-        let during = client.query_hook().await.expect("a state");
+        let during_deploy = client.query_hook().await.expect("a state");
 
         WindowImage::save(
             "installer-during",
@@ -91,13 +91,13 @@ fn should_show_a_deploy_in_its_installer_and_hide_the_deploy_windows() {
         );
 
         let menu = client.open_hook_menu().await.expect("a state");
-        let focused = client.press_hook_menu_entry(TITLE).await.expect("a state");
+        let after_focus = client.press_hook_menu_entry(TITLE).await.expect("a state");
         let end = run_to_end(&mut deployment, &mut session, prompt).await;
-        let done = wait_for_hook(&client, |state| {
+        let after_deploy = wait_for_hook(&client, |state| {
             state
                 .windows
                 .iter()
-                .any(|window| window.buttons == ["Close"])
+                .any(|entry| entry.id == window && entry.buttons == ["Close"])
         })
         .await;
 
@@ -107,11 +107,11 @@ fn should_show_a_deploy_in_its_installer_and_hide_the_deploy_windows() {
         );
         tokio::time::sleep(CLOSE_TIME).await;
 
-        let closed = client.query_hook().await.expect("a state");
+        let after_close = client.query_hook().await.expect("a state");
 
         hook.shutdown().await;
 
-        let installer = find_window(&during, &window);
+        let installer = find_window(&during_deploy, &window);
 
         assert_eq!(installer.title, "Greybel installer · doom");
         assert!(
@@ -122,14 +122,14 @@ fn should_show_a_deploy_in_its_installer_and_hide_the_deploy_windows() {
             "{installer:?}"
         );
         assert_eq!(installer.buttons, ["Cancel"]);
-        assert_eq!(during.badge, "1");
-        assert!(during.taskbar.is_empty(), "{during:?}");
+        assert_eq!(during_deploy.badge, "1");
+        assert!(during_deploy.taskbar.is_empty(), "{during_deploy:?}");
         assert_eq!(menu.menu.len(), 2, "{menu:?}");
         assert!(menu.menu[1].starts_with("doom · "), "{menu:?}");
-        assert!(focused.menu.is_empty(), "{focused:?}");
+        assert!(after_focus.menu.is_empty(), "{after_focus:?}");
         assert_eq!(end.error_message, "");
 
-        let installer = find_window(&done, &window);
+        let installer = find_window(&after_deploy, &window);
 
         assert_eq!(
             installer.lines,
@@ -140,8 +140,8 @@ fn should_show_a_deploy_in_its_installer_and_hide_the_deploy_windows() {
             ]
         );
         assert_eq!(installer.buttons, ["Close"]);
-        assert!(closed.windows.is_empty(), "{closed:?}");
-        assert!(closed.badge.is_empty(), "{closed:?}");
+        assert!(after_close.windows.is_empty(), "{after_close:?}");
+        assert!(after_close.badge.is_empty(), "{after_close:?}");
     });
 }
 
@@ -169,11 +169,11 @@ fn should_stop_a_deploy_from_the_installer_cancel() {
                 break end;
             }
         };
-        let cancelled = wait_for_hook(&client, |state| {
+        let after_cancel = wait_for_hook(&client, |state| {
             state
                 .windows
                 .iter()
-                .any(|window| window.buttons == ["Close"])
+                .any(|entry| entry.id == window && entry.buttons == ["Close"])
         })
         .await;
 
@@ -182,20 +182,20 @@ fn should_stop_a_deploy_from_the_installer_cancel() {
             &client.capture_desktop(&window).await.expect("an image"),
         );
 
-        let closed = client
+        let after_close = client
             .press_hook_button(&window, "Close")
             .await
             .expect("pressed");
 
         hook.shutdown().await;
 
-        let installer = find_window(&cancelled, &window);
+        let installer = find_window(&after_cancel, &window);
 
         assert_eq!(end.error_message, "The deploy session was stopped");
         assert_eq!(installer.title, "Greybel installer");
         assert_eq!(installer.lines[0], "The deploy session was stopped");
         assert_eq!(installer.buttons, ["Close"]);
-        assert!(closed.windows.is_empty(), "{closed:?}");
+        assert!(after_close.windows.is_empty(), "{after_close:?}");
     });
 }
 
@@ -221,7 +221,7 @@ fn should_open_a_run_monitor_from_the_tray_menu_and_stop_the_run() {
             &client.capture_desktop("tray").await.expect("an image"),
         );
 
-        let opened = client
+        let after_open = client
             .press_hook_menu_entry(PROGRAM_NAME)
             .await
             .expect("a state");
@@ -232,8 +232,8 @@ fn should_open_a_run_monitor_from_the_tray_menu_and_stop_the_run() {
             &client.capture_desktop(&window).await.expect("an image"),
         );
 
-        let running = client.query_hook().await.expect("a state");
-        let collapsed = client
+        let during_run = client.query_hook().await.expect("a state");
+        let after_collapse = client
             .press_hook_button(&window, "Collapse")
             .await
             .expect("pressed");
@@ -243,7 +243,7 @@ fn should_open_a_run_monitor_from_the_tray_menu_and_stop_the_run() {
             &client.capture_desktop(&window).await.expect("an image"),
         );
 
-        let expanded = client
+        let after_expand = client
             .press_hook_button(&window, "Collapse")
             .await
             .expect("pressed");
@@ -254,11 +254,11 @@ fn should_open_a_run_monitor_from_the_tray_menu_and_stop_the_run() {
             .expect("pressed");
 
         let disposal = wait_for_disposal(&mut events).await;
-        let stopped = wait_for_hook(&client, |state| {
+        let after_stop = wait_for_hook(&client, |state| {
             state
                 .windows
                 .iter()
-                .any(|window| window.buttons == ["Close"])
+                .any(|entry| entry.id == window && entry.buttons == ["Close"])
         })
         .await;
 
@@ -266,27 +266,31 @@ fn should_open_a_run_monitor_from_the_tray_menu_and_stop_the_run() {
             "run-monitor-stopped",
             &client.capture_desktop(&window).await.expect("an image"),
         );
+        client
+            .press_hook_button(&window, "Close")
+            .await
+            .expect("pressed");
         hook.shutdown().await;
 
         assert_eq!(menu.badge, "1");
         assert_eq!(menu.menu.len(), 2, "{menu:?}");
         assert!(menu.menu[1].starts_with("ticker · Running · "), "{menu:?}");
-        assert!(opened.menu.is_empty(), "{opened:?}");
+        assert!(after_open.menu.is_empty(), "{after_open:?}");
 
-        let monitor = find_window(&running, &window);
+        let monitor = find_window(&during_run, &window);
 
         assert_eq!(monitor.title, "Greybel · ticker");
         assert!(monitor.lines[0].starts_with("Running · "), "{monitor:?}");
         assert_eq!(monitor.buttons, ["Stop"]);
-        assert!(find_window(&collapsed, &window).is_collapsed);
-        assert!(!find_window(&expanded, &window).is_collapsed);
+        assert!(find_window(&after_collapse, &window).is_collapsed);
+        assert!(!find_window(&after_expand, &window).is_collapsed);
         assert_eq!(disposal.context_id, context.id());
 
-        let monitor = find_window(&stopped, &window);
+        let monitor = find_window(&after_stop, &window);
 
         assert!(monitor.lines[0].starts_with("Ended · "), "{monitor:?}");
         assert_eq!(monitor.buttons, ["Close"]);
-        assert!(stopped.badge.is_empty(), "{stopped:?}");
+        assert!(after_stop.badge.is_empty(), "{after_stop:?}");
     });
 }
 
@@ -300,6 +304,7 @@ fn should_color_greybel_windows_as_the_game_windows_in_the_applied_theme() {
             .expect("a terminal")
             .pid;
 
+        client.apply_theme(BASE_THEME).await.expect("applied");
         client.open_hook_menu().await.expect("a state");
         client
             .press_hook_menu_entry("About")
@@ -318,6 +323,11 @@ fn should_color_greybel_windows_as_the_game_windows_in_the_applied_theme() {
 
         WindowImage::save("about-theme", &about);
         WindowImage::save("terminal-theme", &terminal);
+        client
+            .press_hook_button("about", "Close")
+            .await
+            .expect("pressed");
+        client.close_player_terminal(pid).await.expect("closed");
         hook.shutdown().await;
 
         for (right, top) in [TITLE_PIXEL, VIEWPORT_PIXEL] {

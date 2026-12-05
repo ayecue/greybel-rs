@@ -5,7 +5,6 @@ use crate::types::{Output, PrintOptions};
 
 const NEW_LINE: char = '\n';
 
-/// Clearing removes output lines but retains the terminal-extension state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextScreen {
     line_table: OutputLineTable,
@@ -58,7 +57,7 @@ impl TextScreen {
         self.is_extension_active
     }
 
-    /// A vanilla Grey Hack terminal prints command lines as text instead of executing them.
+    /// A vanilla Grey Hack terminal prints command lines as text.
     pub fn set_extension_active(&mut self, is_active: bool) {
         self.is_extension_active = is_active;
     }
@@ -81,7 +80,6 @@ impl TextScreen {
         )
     }
 
-    /// Scene `Show` commands in the batch's command lines.
     #[must_use]
     pub fn count_shows(batch: &[Output]) -> usize {
         batch
@@ -102,7 +100,6 @@ impl TextScreen {
         text.split(NEW_LINE).any(CommandLine::is_line)
     }
 
-    /// Terminal-extension command failures become visible lines.
     pub fn print(&mut self, text: &str, options: PrintOptions) -> Vec<LineChange> {
         let mut changes = Vec::new();
 
@@ -137,6 +134,7 @@ impl TextScreen {
                 };
 
                 if command.is_text_change() && !visible.is_empty() {
+                    // Line command indexes include visible text before the command.
                     self.show(
                         Self::create_visible_change(
                             &visible,
@@ -169,7 +167,6 @@ impl TextScreen {
         changes
     }
 
-    /// Visible lines before a command that changes lines end their line, so the command counts them.
     fn create_visible_change(visible: &[String], replace: bool, new_line: bool) -> LineChange {
         LineChange::Text {
             text: visible.join("\n"),
@@ -211,6 +208,7 @@ impl TextScreen {
         Ok(())
     }
 
+    /// Clearing retains terminal-extension state.
     pub fn clear(&mut self) {
         self.line_table.clear();
     }

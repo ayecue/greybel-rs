@@ -202,7 +202,7 @@ namespace GreyHackMessageHook
                         ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
-                        SendData(new CreatedContextRpc(request.ContextId, process.Pid), server);
+                        SendData(new ContextCreationRpc(request.ContextId, process.Pid), server);
 
                         break;
                     }
@@ -418,7 +418,7 @@ namespace GreyHackMessageHook
                             if (!metadata.activeBreakpoint || metadata.pendingEvaluation != null)
                             {
                                 SendData(
-                                    new ContextEvaluatedRpc(
+                                    new ContextEvaluationRpc(
                                         request.ContextId,
                                         true,
                                         "The program runs: code is evaluated where it stopped.",
@@ -438,7 +438,7 @@ namespace GreyHackMessageHook
                             if (error != null)
                             {
                                 SendData(
-                                    new ContextEvaluatedRpc(
+                                    new ContextEvaluationRpc(
                                         request.ContextId,
                                         true,
                                         error,

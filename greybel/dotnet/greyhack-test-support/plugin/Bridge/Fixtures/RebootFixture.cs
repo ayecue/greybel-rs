@@ -56,7 +56,7 @@ internal sealed class RebootFixture(MainThread main, Player player)
                         );
                     }
 
-                    requester.Reply(new Reply.Applied());
+                    requester.Reply(new Reply.Application());
                 }
                 finally
                 {

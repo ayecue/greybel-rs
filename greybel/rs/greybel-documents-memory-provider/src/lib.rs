@@ -9,7 +9,6 @@ use vscode_uri::PosixPath;
 #[derive(Debug, Clone, Default)]
 pub struct MemoryProvider {
     files: BTreeMap<String, String>,
-    /// Files that aren't text, such as images; `read` finds none of them.
     binary_files: BTreeMap<String, Vec<u8>>,
     resolution: PathResolution,
 }

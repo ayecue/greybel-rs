@@ -71,8 +71,8 @@
     "results": [
       {
         "transaction": 1,
-        "status": "Applied",
-        "received": 4,
+        "status": "Success",
+        "arrivalCount": 4,
         "failures": []
       }
     ],
@@ -132,7 +132,7 @@
       {
         "transaction": 2,
         "status": "Incomplete",
-        "received": 2,
+        "arrivalCount": 2,
         "failures": []
       }
     ],
@@ -161,7 +161,7 @@
       {
         "transaction": 5,
         "status": "Incomplete",
-        "received": 0,
+        "arrivalCount": 0,
         "failures": []
       }
     ],
@@ -222,20 +222,20 @@
     "results": [
       {
         "transaction": 1,
-        "status": "Abandoned",
-        "received": 1,
+        "status": "Abandonment",
+        "arrivalCount": 1,
         "failures": []
       },
       {
         "transaction": 1,
         "status": "Incomplete",
-        "received": 0,
+        "arrivalCount": 0,
         "failures": []
       },
       {
         "transaction": 2,
-        "status": "Applied",
-        "received": 2,
+        "status": "Success",
+        "arrivalCount": 2,
         "failures": []
       }
     ],
@@ -294,7 +294,7 @@
       {
         "transaction": 3,
         "status": "OverLimit",
-        "received": 2100,
+        "arrivalCount": 2100,
         "failures": []
       }
     ],
@@ -360,8 +360,8 @@
     "results": [
       {
         "transaction": 4,
-        "status": "Applied",
-        "received": 4,
+        "status": "Success",
+        "arrivalCount": 4,
         "failures": [
           {
             "kind": 19
@@ -413,8 +413,8 @@
     "results": [
       {
         "transaction": 6,
-        "status": "Applied",
-        "received": 1,
+        "status": "Success",
+        "arrivalCount": 1,
         "failures": []
       }
     ],
@@ -474,14 +474,14 @@
     "results": [
       {
         "transaction": 7,
-        "status": "Abandoned",
-        "received": 2,
+        "status": "Abandonment",
+        "arrivalCount": 2,
         "failures": []
       },
       {
         "transaction": 7,
         "status": "Incomplete",
-        "received": 0,
+        "arrivalCount": 0,
         "failures": []
       }
     ],
@@ -521,13 +521,13 @@
       {
         "transaction": 9,
         "status": "Incomplete",
-        "received": 0,
+        "arrivalCount": 0,
         "failures": []
       },
       {
         "transaction": 8,
-        "status": "Applied",
-        "received": 1,
+        "status": "Success",
+        "arrivalCount": 1,
         "failures": []
       }
     ],
@@ -610,8 +610,8 @@
     "results": [
       {
         "transaction": 10,
-        "status": "Applied",
-        "received": 4,
+        "status": "Success",
+        "arrivalCount": 4,
         "failures": []
       }
     ],
@@ -684,7 +684,7 @@
       {
         "transaction": 11,
         "status": "Incomplete",
-        "received": 2,
+        "arrivalCount": 2,
         "failures": []
       }
     ],
@@ -728,8 +728,8 @@
     "results": [
       {
         "transaction": 12,
-        "status": "Applied",
-        "received": 1,
+        "status": "Success",
+        "arrivalCount": 1,
         "failures": []
       }
     ],

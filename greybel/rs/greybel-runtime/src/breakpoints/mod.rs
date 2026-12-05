@@ -23,7 +23,6 @@ struct BreakpointRule {
     hit_condition: Option<HitCondition>,
     log_message: Option<String>,
     reach_count: u32,
-    /// Reaches whose condition was true.
     hits: u32,
 }
 
@@ -145,7 +144,6 @@ impl BreakpointTable {
         }
     }
 
-    /// The counts of each file's breakpoints that resolved to a statement.
     pub(crate) fn report(&self) -> Vec<BreakpointReport<'static>> {
         self.files
             .iter()

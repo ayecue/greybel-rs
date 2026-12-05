@@ -31,8 +31,8 @@ public class DeployPrintTests
     {
         List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|7,25|\u0007");
 
-        var planned = Assert.IsType<Progress.Planned>(Assert.Single(steps));
-        Assert.Equal(25u, planned.Writes);
+        var plan = Assert.IsType<Progress.Plan>(Assert.Single(steps));
+        Assert.Equal(25u, plan.WriteCount);
     }
 
     [Fact]
@@ -40,8 +40,8 @@ public class DeployPrintTests
     {
         List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|2,9,4|/root/a|b\u0007");
 
-        var written = Assert.IsType<Progress.Written>(Assert.Single(steps));
-        Assert.Equal("/root/a|b", written.Path);
+        var write = Assert.IsType<Progress.Write>(Assert.Single(steps));
+        Assert.Equal("/root/a|b", write.Path);
     }
 
     [Theory]

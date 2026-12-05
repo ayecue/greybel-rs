@@ -5,7 +5,6 @@ use greybel_terminal_extension::Point;
 pub struct ShapeGeometry;
 
 impl ShapeGeometry {
-    /// `points` without a point equal to the one before it.
     #[must_use]
     pub fn create_polygon(points: &[Point]) -> Vec<[f64; 2]> {
         let mut polygon: Vec<[f64; 2]> = Vec::with_capacity(points.len());
@@ -25,11 +24,9 @@ impl ShapeGeometry {
         polygon
     }
 
-    /// The polygon `width` inside `polygon`, whose edges are `width` from the polygon's edges, or `None` where the
-    /// outline covers the entire polygon.
     #[must_use]
     pub fn inset(polygon: &[[f64; 2]], width: f64) -> Option<Vec<[f64; 2]>> {
-        let orientation = Self::area(polygon).signum();
+        let orientation = Self::compute_area(polygon).signum();
         let count = polygon.len();
         let normals: Vec<[f64; 2]> = (0..count)
             .map(|index| {
@@ -54,12 +51,11 @@ impl ShapeGeometry {
                 ]
             })
             .collect();
-        let inner_area = Self::area(&inner);
+        let inner_area = Self::compute_area(&inner);
 
         (inner_area * orientation > 0.0).then_some(inner)
     }
 
-    /// The rectangle `width` wide around the line from `start` to `end`, reaching `width` / 2 past both points.
     #[must_use]
     pub fn create_segment(start: Point, end: Point, width: f64) -> [[f64; 2]; 4] {
         let [start_x, start_y] = [start.x, start.y];
@@ -82,8 +78,7 @@ impl ShapeGeometry {
         ]
     }
 
-    /// Twice the signed area.
-    fn area(polygon: &[[f64; 2]]) -> f64 {
+    fn compute_area(polygon: &[[f64; 2]]) -> f64 {
         polygon
             .iter()
             .zip(polygon.iter().cycle().skip(1))

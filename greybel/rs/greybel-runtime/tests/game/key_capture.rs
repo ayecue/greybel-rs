@@ -239,7 +239,7 @@ print("key " + key)
             response.respond(KeyPollResult {
                 key,
                 presses: key.into_iter().collect::<Vec<_>>().into(),
-                pressed_keys: Some(key.into_iter().collect()),
+                active_keys: Some(key.into_iter().collect()),
             });
         });
 
@@ -304,7 +304,7 @@ end while
 }
 
 #[test]
-fn should_report_every_key_down_until_its_key_up_or_focus_loss() {
+fn should_report_every_key_down_until_its_key_up_or_deselection() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = connect(port).await;
         let pid = run(
@@ -314,7 +314,7 @@ fn should_report_every_key_down_until_its_key_up_or_focus_loss() {
 greybel.init
 last = ""
 while true
-	text = "keys;[" + greybel.pressed_keys.join("+") + "]"
+	text = "keys;[" + greybel.active_keys.join("+") + "]"
 	if text != last then
 		term.title(text)
 		last = text
@@ -417,7 +417,6 @@ pub(super) async fn wait_for_title(
         .unwrap_or_else(|error| panic!("the {prefix} window title: {error}"))
 }
 
-/// `keydown:W`, `keyup:W` and `focus:on` or `focus:off` reach the terminal as Unity's key and focus events.
 pub(super) async fn send_key(client: &TestClient, pid: i32, key: &str) {
     client
         .press_player_terminal_key(pid, key)

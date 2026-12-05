@@ -95,7 +95,7 @@ impl ScreenCapture {
         self
     }
 
-    pub fn find_frame_number(&self) -> Option<usize> {
+    pub fn latest_frame(&self) -> Option<usize> {
         self.frames
             .as_ref()
             .map(FrameLog::next_number)
@@ -335,7 +335,6 @@ impl ScreenCapture {
         );
     }
 
-    /// The rich screen parses the print once; the plain screen follows the lines it changed.
     fn show(&mut self, text: &str, options: PrintOptions, convert: impl Fn(&str) -> String) {
         let changes = self.rich.print(text, options);
 
@@ -402,7 +401,7 @@ impl Stdout for ScreenStdout {
         screen.batch_excess_units += excess_units;
     }
 
-    fn report_regrouped_text(&self, original: &str) {
+    fn report_text_revision(&self, original: &str) {
         self.screen.borrow_mut().original_text = Some(original.to_owned());
     }
 
@@ -429,13 +428,11 @@ pub struct ScreenStdin {
     pub screen: Rc<RefCell<ScreenCapture>>,
     pub input: Rc<ProgramInput>,
     pub down_key: RefCell<Option<KeyPress>>,
-    /// The keys down for terminal-extension snapshots, oldest press first; several can be down at once.
-    pub down_keys: RefCell<Vec<KeyPress>>,
+    /// The active keys for terminal-extension snapshots, oldest press first.
+    pub active_keys: RefCell<Vec<KeyPress>>,
 }
 
 impl ScreenStdin {
-    /// A prompt the program waits at is output: it starts a key clock that waits for the first output, so keys can
-    /// complete it.
     fn print_prompt(&self, prompt: &str) {
         self.screen
             .borrow_mut()
@@ -500,7 +497,7 @@ impl Stdin for ScreenStdin {
             return Box::pin(async move {
                 input.await_clock_start().await;
                 tokio::time::sleep_until(input.start() + press.time).await;
-                input.record_read_key(press.key, screen.borrow().find_frame_number());
+                input.record_read_key(press.key, screen.borrow().latest_frame());
 
                 Ok(press.key)
             });
@@ -538,7 +535,7 @@ impl Stdin for ScreenStdin {
 
         let elapsed = self.input.start().elapsed();
         let mut down_key = self.down_key.borrow_mut();
-        let mut down_keys = self.down_keys.borrow_mut();
+        let mut active_presses = self.active_keys.borrow_mut();
         let poll_key = self.input.read_poll_key();
         let mut presses: Vec<Key> = poll_key.into_iter().collect();
         let due_presses = self.input.drain_due_keys(elapsed);
@@ -556,24 +553,24 @@ impl Stdin for ScreenStdin {
         });
 
         for press in &due_presses {
-            down_keys.retain(|down| down.key != press.key);
-            down_keys.push(*press);
+            active_presses.retain(|active| active.key != press.key);
+            active_presses.push(*press);
         }
 
-        down_keys.retain(|press| press.time + press.duration > elapsed);
+        active_presses.retain(|press| press.time + press.duration > elapsed);
         presses.extend(due_presses.iter().map(|press| press.key));
 
-        let pressed_keys: Vec<Key> = down_keys.iter().map(|press| press.key).collect();
+        let active_keys: Vec<Key> = active_presses.iter().map(|press| press.key).collect();
 
-        if let Some(key) = presses.last().or(pressed_keys.last()) {
+        if let Some(key) = presses.last().or(active_keys.last()) {
             self.input
-                .record_poll_key(*key, self.screen.borrow().find_frame_number());
+                .record_poll_key(*key, self.screen.borrow().latest_frame());
         }
 
         Box::pin(std::future::ready(Ok(KeyPoll {
             key,
             presses,
-            pressed_keys,
+            active_keys,
         })))
     }
 
@@ -599,7 +596,7 @@ impl Stdin for ScreenStdin {
 
         if let Some(key) = key {
             self.input
-                .record_poll_key(key, self.screen.borrow().find_frame_number());
+                .record_poll_key(key, self.screen.borrow().latest_frame());
         }
 
         Box::pin(std::future::ready(Ok(key)))

@@ -24,7 +24,7 @@ pub enum BrowserStartStatus {
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BrowserEventKind {
-    /// `view`, `name`, `argument`, `trusted_input`.
+    /// `view`, `name`, `argument`, `is_trusted`.
     Command = 0,
     /// `view`, `level` ([`BrowserMessageLevel`]), `message`, `source`, `line`, `column`.
     Console = 1,
@@ -84,7 +84,7 @@ pub struct BrowserEvent {
     pub column: u32,
     pub exit_code: i32,
     /// The renderer dispatched the bridge's mouse or keyboard input when the page sent the command.
-    pub trusted_input: bool,
+    pub is_trusted: bool,
     /// The Copy or Cut operation that authorized a clipboard write.
     pub operation: u64,
     pub name: BrowserText,
@@ -140,11 +140,9 @@ pub enum BrowserKeyAction {
     Down = 0,
     Up = 1,
     RawDown = 2,
-    /// Text input of the character `character`.
     Character = 3,
 }
 
-/// Bits of a key event's modifiers.
 #[repr(u32)]
 pub enum BrowserKeyModifier {
     Alt = 1,
@@ -180,7 +178,7 @@ impl BrowserEvent {
             line: 0,
             column: 0,
             exit_code: 0,
-            trusted_input: false,
+            is_trusted: false,
             operation: 0,
             name: BrowserText::EMPTY,
             argument: BrowserText::EMPTY,
@@ -199,12 +197,12 @@ impl BrowserEvent {
                 view,
                 name,
                 argument,
-                trusted_input,
+                is_trusted,
             } => Self {
                 view: *view,
                 name: BrowserText::from_text(name),
                 argument: BrowserText::from_text(argument),
-                trusted_input: *trusted_input,
+                is_trusted: *is_trusted,
                 ..Self::with_kind(BrowserEventKind::Command)
             },
             Event::Console {

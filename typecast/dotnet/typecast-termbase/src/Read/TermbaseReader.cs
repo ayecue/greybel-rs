@@ -8,10 +8,6 @@ using Typecast.Termbase.Write;
 
 namespace Typecast.Termbase.Read;
 
-/// <summary>
-/// Reads values from their numbers, decimal and separated by commas, and the characters of their strings and unit
-/// lists. Failures name the field path of the value, such as <c>spans[12].u</c>.
-/// </summary>
 public sealed class TermbaseReader
 {
     private const int First = 0x4000;
@@ -37,7 +33,6 @@ public sealed class TermbaseReader
 
     public ushort Minor { get; set; } = TermbaseWriter.NewestMinor;
 
-    /// <summary>At least the number of numbers left, for the capacity of a list.</summary>
     public int UnreadValues => hasValues ? (values.Length - valuePosition + 1) / 2 : 0;
 
     public void EnterField(string name) => path.Add(name);
@@ -165,7 +160,6 @@ public sealed class TermbaseReader
         return value;
     }
 
-    /// <summary>The text of the next number.</summary>
     private string TakeNumber()
     {
         if (!hasValues)
@@ -188,7 +182,6 @@ public sealed class TermbaseReader
         return token;
     }
 
-    /// <summary>An integer from <paramref name="min"/> to <paramref name="max"/>.</summary>
     private decimal ReadInteger(decimal min, decimal max)
     {
         var token = TakeNumber();
@@ -224,7 +217,6 @@ public sealed class TermbaseReader
         throw CreateException($"is \"{token}\", not a number");
     }
 
-    /// <summary>A unit list: its count of units, then as many units of varuints in the strings.</summary>
     private List<T> ReadUnits<T>(ulong max, Func<ulong, T> convert)
     {
         var text = TakeText(ReadLength());
@@ -267,7 +259,6 @@ public sealed class TermbaseReader
         return values;
     }
 
-    /// <summary>The next <paramref name="length"/> UTF-16 units of the strings.</summary>
     private string TakeText(int length)
     {
         if (length > buffer.Length - bufferPosition)

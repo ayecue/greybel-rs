@@ -16,9 +16,7 @@ use crate::support::{Harness, MAIN, create_mock_launch};
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
 const GAME_TIME: Duration = Duration::from_secs(600);
-/// Doom 31's pictures as PNG files with `palette.txt`, made from its `assets/gfx` by the phase-2 measurement script.
 const DOOM_PNG_FOLDER: &str = "GREYBEL_DOOM_PNG_FOLDER";
-/// Doom 31's `assets/gfx` text files.
 const DOOM_TEXT_FOLDER: &str = "GREYBEL_DOOM_TEXT_FOLDER";
 
 #[test]
@@ -38,7 +36,7 @@ view = scene.Scene.create(0, 0, 8, 8, 2)
 view.add_sprite(images[2], 0, 0, [0, 0, 8, 8])
 view.show
 result = transaction.commit
-print("applied " + result.is_applied + " " + result.arrived + "/" + result.expected + " " + result.reason)
+print("applied " + result.is_applied + " " + result.arrival_count + "/" + result.command_count + " " + result.reason)
 wait(0.5)
 "#;
         let mut harness = Harness::new(&[(MAIN, source)]);
@@ -98,8 +96,6 @@ fn should_return_player_keys_pressed_during_a_transaction() {
     });
 }
 
-/// Presses `a` while a transaction is open and `b` after its result, and returns the title listing the keys the
-/// program read, a repeating key once.
 async fn read_transaction_keys(port: u16) -> String {
     let client = connect(port).await;
     let pid = run(
@@ -166,7 +162,7 @@ view = scene.Scene.create(0, 0, 8, 8, 2, "0000ff")
 view.add_sprite(art.IMAGES["art/a.png"], 0, 0).scale(2, 8)
 view.add_sprite(art.IMAGES["art/b.png"], 4, 0).scale(4, 8)
 view.show
-print("applied " + result.is_applied + " " + result.arrived + " " + result.reason)
+print("applied " + result.is_applied + " " + result.arrival_count + " " + result.reason)
 wait(0.5)
 "#;
         let mut harness = Harness::with_binary_files(
@@ -249,7 +245,6 @@ print("applied " + result.is_applied)
 wait(0.5)
 "#;
 
-        // The same pack in the same game folder, its image changed between the runs as a rebuild changes it.
         for color in [[255, 0, 0, 255], [0, 0, 255, 255]] {
             let mut harness = Harness::with_binary_files(
                 &[
@@ -298,7 +293,6 @@ fn measure_transaction_round_trip() {
 #import scene from "greybel:scene"
 pixels = scene.encode([0] * 4096)
 transaction = greybel.Transaction.create
-// With `pause`, the program waits 0.3 s before each Commit; else the Commits follow each other.
 measure = function(pause)
 	samples = []
 	for i in range(1, 8)
@@ -405,7 +399,7 @@ for file in folder.get_files
 end for
 greybel.flush
 result = transaction.commit
-print("Image.create applied " + result.is_applied + " " + result.arrived + " seconds " + (time - start))
+print("Image.create applied " + result.is_applied + " " + result.arrival_count + " seconds " + (time - start))
 "#
         );
         let mut files: Vec<(String, String)> = text_files.clone();
@@ -461,7 +455,7 @@ end for
 scene.palette(computer.File("{folder}/palette.txt").get_content.trim.split(" "))
 start = time
 result = greybel.upload({{"FILES": files}})
-print("level {level} files " + files.len + " characters " + characters + " applied " + result.is_applied + " " + result.arrived + " seconds " + (time - start))
+print("level {level} files " + files.len + " characters " + characters + " applied " + result.is_applied + " " + result.arrival_count + " seconds " + (time - start))
 "#
             );
             let mut harness = Harness::with_binary_files(
@@ -536,7 +530,6 @@ async fn capture(harness: &mut Harness) -> RgbaImage {
     decode_png(&screenshot.png.0)
 }
 
-/// RGBA pixels, row by row.
 fn create_png(width: u32, height: u32, pixels: &[[u8; 4]]) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut encoder = png::Encoder::new(&mut bytes, width, height);
@@ -553,7 +546,6 @@ fn create_png(width: u32, height: u32, pixels: &[[u8; 4]]) -> Vec<u8> {
     bytes
 }
 
-/// Characters of the compression-0 lines `Image.create` prints for a Doom 31 picture file, one image per line.
 fn count_image_line_characters(text: &str) -> usize {
     let lines: Vec<&str> = text.split('\n').collect();
 

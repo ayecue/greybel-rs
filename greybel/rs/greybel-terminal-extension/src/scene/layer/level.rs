@@ -7,15 +7,12 @@ use crate::{
 };
 
 impl SceneLayer {
-    /// Field of view limits in degrees.
     pub const FIELD_OF_VIEW_LIMIT: f64 = 120.0;
     pub const FIELD_OF_VIEW_MINIMUM: f64 = 30.0;
-    /// A camera's pitch in degrees.
     pub const PITCH_LIMIT: f64 = 85.0;
     pub const TURN_WIDTH_LIMIT: u32 = 1 << 24;
     pub const VERTEX_LIMIT: usize = 65_536;
 
-    /// A `Level` scene's commands, after the scene's kind was checked.
     pub(super) fn apply_level(&mut self, command: &Command) -> Result<(), CommandError> {
         match command {
             Command::Fade { distance, level } => self.set_fade(*distance, *level),
@@ -108,7 +105,6 @@ impl SceneLayer {
         }
     }
 
-    /// Sets the fade unless the scene's triangles would pass the limit with its split.
     fn set_fade(&mut self, distance: f64, level: u8) -> Result<(), CommandError> {
         Self::check_extent(distance)?;
 
@@ -130,8 +126,6 @@ impl SceneLayer {
         Ok(())
     }
 
-    /// The wall, plane, billboard or background a creating command describes, checked against the limits that don't
-    /// depend on other objects.
     fn create_level_object(
         &self,
         command: &Command,

@@ -12,11 +12,7 @@ pub enum TagValue {
     Float(f64),
     Text(&'static str),
     Char(char),
-    Member {
-        name: &'static str,
-        value: u32,
-    },
-    /// A struct-typed tag's value: each field of the struct in declaration order.
+    Member { name: &'static str, value: u32 },
     Fields(&'static [TagField]),
 }
 
@@ -53,7 +49,6 @@ impl Tag {
         }
     }
 
-    /// The value of field `name` of a struct-typed tag.
     #[must_use]
     pub fn field(&self, name: &str) -> Option<TagValue> {
         match self.value {

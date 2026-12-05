@@ -112,7 +112,7 @@ internal static class TestFrames
             return "";
         }
         var writer = new BinaryWriter();
-        violation.Write(writer);
+        ViolationCodec.Write(writer, violation);
         return ToHex(writer.ToArray());
     }
 

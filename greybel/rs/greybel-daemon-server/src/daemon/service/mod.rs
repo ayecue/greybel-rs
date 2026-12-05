@@ -38,7 +38,6 @@ impl TaskServiceBinding {
 }
 
 impl ServiceRegistry {
-    /// Includes a world server generating its world.
     const START_TIMEOUT: Duration = Duration::from_secs(60);
 
     pub(super) async fn acquire<P: Platform>(
@@ -122,7 +121,6 @@ impl ServiceRegistry {
         self.table.remove_task_service(task);
     }
 
-    /// Responds once the service's program has ended, so its files, such as a world's lock, are released.
     pub(super) async fn stop<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
@@ -137,6 +135,7 @@ impl ServiceRegistry {
         Self::stop_tasks(daemon, &[info.task], "it was stopped");
         self.table.remove_task_service(info.task);
 
+        // Wait for program exit so file locks are released before reporting the stop.
         let _ = end.await;
 
         daemon

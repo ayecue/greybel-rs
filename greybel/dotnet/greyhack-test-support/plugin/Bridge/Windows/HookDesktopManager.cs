@@ -12,18 +12,16 @@ using UnityEngine.UI;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Windows;
 
-/// <summary>Greybel's tray icon, its menu and its windows, pressed and read as the player sees them.</summary>
 internal sealed class HookDesktopManager(MainThread main)
 {
     private const string TrayArea = "tray";
-    private static readonly TimeSpan WindowTime = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan PollTime = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
 
     /// <summary>Windows and menus lay out in the frames after they change.</summary>
-    private static readonly TimeSpan LayoutTime = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan LayoutDelay = TimeSpan.FromMilliseconds(300);
 
-    /// <summary>Around the tray icon and its menu in a tray capture, in UI pixels.</summary>
-    private const int TrayMargin = 24;
+    private const int TrayMarginPixels = 24;
 
     public void Query(Requester requester, QueryHookRpc request)
     {
@@ -119,7 +117,7 @@ internal sealed class HookDesktopManager(MainThread main)
                     },
                     () => "Nothing on the desktop is \"" + request.Area + "\""
                 );
-                await Task.Delay(LayoutTime);
+                await Task.Delay(LayoutDelay);
                 Canvas canvas = FindCanvas();
                 using CanvasRender render = new CanvasRender(canvas);
                 RectInt area = render.GetScreenArea((RectTransform)canvas.transform);
@@ -161,10 +159,10 @@ internal sealed class HookDesktopManager(MainThread main)
 
     private static RectInt Expand(RectInt screen, RectInt area)
     {
-        int left = Math.Max(screen.xMin, area.xMin - TrayMargin);
-        int bottom = Math.Max(screen.yMin, area.yMin - TrayMargin);
-        int right = Math.Min(screen.xMax, area.xMax + TrayMargin);
-        int top = Math.Min(screen.yMax, area.yMax + TrayMargin);
+        int left = Math.Max(screen.xMin, area.xMin - TrayMarginPixels);
+        int bottom = Math.Max(screen.yMin, area.yMin - TrayMarginPixels);
+        int right = Math.Min(screen.xMax, area.xMax + TrayMarginPixels);
+        int top = Math.Min(screen.yMax, area.yMax + TrayMarginPixels);
         return new RectInt(left, bottom, right - left, top - bottom);
     }
 
@@ -227,7 +225,7 @@ internal sealed class HookDesktopManager(MainThread main)
         foreach (Graphic graphic in content.GetComponentsInChildren<Graphic>(true))
         {
             string text = ReadText(graphic);
-            if (text.Length == 0 || !IsShown(graphic.transform, content))
+            if (text.Length == 0 || !IsVisible(graphic.transform, content))
             {
                 continue;
             }
@@ -250,8 +248,7 @@ internal sealed class HookDesktopManager(MainThread main)
         );
     }
 
-    /// <summary>Active below <paramref name="content"/>, which a collapsed window deactivates.</summary>
-    private static bool IsShown(Transform item, Transform content)
+    private static bool IsVisible(Transform item, Transform content)
     {
         for (Transform node = item; node != null && node != content; node = node.parent)
         {
@@ -280,7 +277,6 @@ internal sealed class HookDesktopManager(MainThread main)
         return button.GetComponentInChildren<TMP_Text>(true).text;
     }
 
-    /// <summary>Empty for a graphic that isn't text; the hook's windows use both kinds of text.</summary>
     private static string ReadText(Graphic graphic)
     {
         return graphic switch
@@ -311,14 +307,14 @@ internal sealed class HookDesktopManager(MainThread main)
 
     private static async Task WaitUntil(Func<bool> condition, Func<string> describe)
     {
-        DateTime deadline = DateTime.UtcNow + WindowTime;
+        DateTime deadline = DateTime.UtcNow + WindowTimeout;
         while (!condition())
         {
             if (DateTime.UtcNow > deadline)
             {
                 throw new TimeoutException(describe());
             }
-            await Task.Delay(PollTime);
+            await Task.Delay(PollInterval);
         }
     }
 }

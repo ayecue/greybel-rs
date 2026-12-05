@@ -26,24 +26,27 @@ public sealed class Screen
     public Level Level { get; }
 
     public uint Lines { get; }
+}
 
-    private static readonly global::Typecast.Json.Values.IJsonCodec<Limits> JsonLimitsCodec = new global::Typecast.Json.Values.JsonCodec<Limits>((output, item) => item.WriteJson(output), Limits.ReadJson);
+public static class ScreenCodec
+{
+    private static readonly global::Typecast.Json.Values.IJsonCodec<Limits> JsonLimitsCodec = new global::Typecast.Json.Values.JsonCodec<Limits>(LimitsCodec.Write, LimitsCodec.Read);
     private static readonly global::Typecast.Json.Values.IJsonCodec<Level> JsonLevelCodec = LevelCodec.Json;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonLinesCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Screen value)
     {
         writer.BeginObject();
         writer.WriteKey("limits");
-        JsonLimitsCodec.Write(writer, this.Limits);
+        JsonLimitsCodec.Write(writer, value.Limits);
         writer.WriteKey("level");
-        JsonLevelCodec.Write(writer, this.Level);
+        JsonLevelCodec.Write(writer, value.Level);
         writer.WriteKey("lines");
-        JsonLinesCodec.Write(writer, this.Lines);
+        JsonLinesCodec.Write(writer, value.Lines);
         writer.EndObject();
     }
 
-    public static Screen ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Screen Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         Limits fieldLimits = default!;
@@ -109,27 +112,30 @@ public sealed class Terminal
     public uint TextPerLine { get; }
 
     public uint? TagsPerLine { get; }
+}
 
+public static class TerminalCodec
+{
     private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typecast.Json.Values.JsonValue.String;
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextPerLineCodec = global::Typecast.Json.Values.JsonValue.CreateRangeCheck(global::Typecast.Json.Values.JsonValue.U32, (uint)(1L), (uint)((long)uint.MaxValue));
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTagsPerLineCodec = global::Typecast.Json.Values.JsonValue.U32;
 
-    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, Terminal value)
     {
         writer.BeginObject();
         writer.WriteKey("name");
-        JsonNameCodec.Write(writer, this.Name);
+        JsonNameCodec.Write(writer, value.Name);
         writer.WriteKey("textPerLine");
-        JsonTextPerLineCodec.Write(writer, this.TextPerLine);
-        if (this.TagsPerLine != null)
+        JsonTextPerLineCodec.Write(writer, value.TextPerLine);
+        if (value.TagsPerLine != null)
         {
             writer.WriteKey("tagsPerLine");
-            JsonTagsPerLineCodec.Write(writer, this.TagsPerLine.Value);
+            JsonTagsPerLineCodec.Write(writer, value.TagsPerLine.Value);
         }
         writer.EndObject();
     }
 
-    public static Terminal ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    public static Terminal Read(global::Typecast.Json.Read.JsonReader reader)
     {
         var scope = reader.BeginObject();
         string fieldName = default!;

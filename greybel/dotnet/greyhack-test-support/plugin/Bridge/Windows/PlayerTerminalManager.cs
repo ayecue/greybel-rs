@@ -17,12 +17,12 @@ namespace GreyHackTestSupport.Plugin.Bridge.Windows;
 
 internal sealed class PlayerTerminalManager(MainThread main)
 {
-    private static readonly TimeSpan OpenTime = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan TitleTime = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan PollTime = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TitleTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
 
     /// <summary>The window's list lays out changed rows in its own updates after a command.</summary>
-    private static readonly TimeSpan LayoutTime = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan LayoutDelay = TimeSpan.FromMilliseconds(400);
 
     public void Run(Requester requester, RunInPlayerTerminalRpc request)
     {
@@ -52,7 +52,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                     () =>
                         dialog != null
                         && dialog.TitleText.StartsWith(request.Title, StringComparison.Ordinal),
-                    TitleTime,
+                    TitleTimeout,
                     () =>
                         "The window's title stayed \""
                         + (dialog == null ? "closed" : dialog.TitleText)
@@ -60,7 +60,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                         + request.Title
                         + "\""
                 );
-                await Task.Delay(LayoutTime);
+                await Task.Delay(LayoutDelay);
                 requester.Reply(new Reply.WindowImage(Render(terminal, dialog)));
             }
         );
@@ -73,10 +73,8 @@ internal sealed class PlayerTerminalManager(MainThread main)
     private const string KeyDownEvent = "keydown:";
     private const string KeyUpEvent = "keyup:";
 
-    /// <summary>Before the key's name, such as <c>keydown:ctrl+C</c>, presses Control with the key.</summary>
     private const string ControlModifier = "ctrl+";
 
-    /// <summary><c>focus:on</c> and <c>focus:off</c> give or take the terminal's keyboard focus.</summary>
     private const string FocusChange = "focus:";
 
     public void SendKey(Requester requester, PressPlayerTerminalKeyRpc request)
@@ -87,10 +85,10 @@ internal sealed class PlayerTerminalManager(MainThread main)
             {
                 Terminal terminal = FindTerminal(request.Pid);
                 string key = request.Key;
-                if (key == TimedKey)
+                if (key == LatencyKey)
                 {
-                    SendTimedKey(terminal, request.Pid);
-                    return new Reply.Applied();
+                    SendLatencyKey(terminal, request.Pid);
+                    return new Reply.Application();
                 }
                 if (key.StartsWith(FocusChange, StringComparison.Ordinal))
                 {
@@ -107,7 +105,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                     EventSystem.current.SetSelectedGameObject(
                         key.Substring(FocusChange.Length) == "on" ? selectable.gameObject : null
                     );
-                    return new Reply.Applied();
+                    return new Reply.Application();
                 }
                 if (
                     key.StartsWith(KeyDownEvent, StringComparison.Ordinal)
@@ -115,12 +113,12 @@ internal sealed class PlayerTerminalManager(MainThread main)
                 )
                 {
                     SendKeyEvent(terminal, key);
-                    return new Reply.Applied();
+                    return new Reply.Application();
                 }
                 if (key.StartsWith("up:", StringComparison.Ordinal))
                 {
                     GameMethod.TerminalResetPollInput.Invoke(terminal, new object[] { true });
-                    return new Reply.Applied();
+                    return new Reply.Application();
                 }
                 bool isTap = !key.StartsWith("down:", StringComparison.Ordinal);
                 if (!isTap)
@@ -135,7 +133,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                 {
                     GameMethod.TerminalResetPollInput.Invoke(terminal, new object[] { true });
                 }
-                return new Reply.Applied();
+                return new Reply.Application();
             }
         );
     }
@@ -144,11 +142,11 @@ internal sealed class PlayerTerminalManager(MainThread main)
     /// <c>timed</c> presses and releases a key whose character tells the program's clock at the press: U+4E00 plus
     /// the clock's milliseconds modulo 20,000, so the program computes the key's latency from <c>time</c>.
     /// </summary>
-    private const string TimedKey = "timed";
-    private const int TimedKeyBase = 0x4E00;
-    private const long TimedKeyPeriod = 20000;
+    private const string LatencyKey = "timed";
+    private const int LatencyKeyBase = 0x4E00;
+    private const long LatencyKeyPeriod = 20000;
 
-    private static void SendTimedKey(Terminal terminal, int pid)
+    private static void SendLatencyKey(Terminal terminal, int pid)
     {
         HelperScript helper = PlayerServerEx.Current.greyScriptHelper.helperScript[pid];
         object program = GameMethod.AppLauncherProgram.GetValue(helper.GetAppLauncher());
@@ -156,7 +154,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
             program.GetType().GetField("interpreter").GetValue(program);
         long milliseconds = (long)
             Math.Floor(interpreter.vm.GetRuntimeClock().Elapsed.TotalSeconds * 1000);
-        char character = (char)(TimedKeyBase + milliseconds % TimedKeyPeriod);
+        char character = (char)(LatencyKeyBase + milliseconds % LatencyKeyPeriod);
         Event.current = new Event
         {
             type = EventType.KeyDown,
@@ -205,7 +203,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                     if (button.name == CanvasRegionBar.ToggleName)
                     {
                         button.onClick.Invoke();
-                        return new Reply.Applied();
+                        return new Reply.Application();
                     }
                 }
                 throw new InvalidOperationException("The Terminal has no canvas toggle");
@@ -220,7 +218,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
             () =>
             {
                 FindTerminal(request.Pid).CloseTaskBar();
-                return new Reply.Applied();
+                return new Reply.Application();
             }
         );
     }
@@ -240,14 +238,14 @@ internal sealed class PlayerTerminalManager(MainThread main)
         try
         {
             InternalBash.Singleton.ProcesaLinea("Terminal.exe");
-            if (await Task.WhenAny(newTerminal.Task, Task.Delay(OpenTime)) != newTerminal.Task)
+            if (await Task.WhenAny(newTerminal.Task, Task.Delay(OpenTimeout)) != newTerminal.Task)
             {
                 throw new TimeoutException("No Terminal window opened");
             }
             Terminal terminal = newTerminal.Task.Result;
             await WaitUntil(
                 terminal.IsBashReady,
-                OpenTime,
+                OpenTimeout,
                 () => "The Terminal's bash never waited for a command"
             );
             return terminal;
@@ -268,7 +266,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
                     && notification.WindowPid == pid
                 || message is GameProtocol.CloseConnectionClientRpc connection
                     && connection.TerminalPid == pid,
-            (int)OpenTime.TotalMilliseconds
+            (int)OpenTimeout.TotalMilliseconds
         );
         PlayerClient.Singleton.SendData(
             new MessageServer(
@@ -307,7 +305,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
             {
                 throw new TimeoutException(describe());
             }
-            await Task.Delay(PollTime);
+            await Task.Delay(PollInterval);
         }
     }
 

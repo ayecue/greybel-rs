@@ -9,14 +9,12 @@ use crate::support::{Harness, MAIN};
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
-/// The text of the screen layer, "AMMO 50" at 4, 84 in 8 scene pixels, whose anti-aliased edges are counted apart.
 const SCREEN_TEXT: Area = Area {
     x: 2,
     y: 82,
     width: 48,
     height: 12,
 };
-/// Flat scenes of sprites following their images' pivots have no texts.
 const NO_TEXT: Area = Area {
     x: 0,
     y: 0,
@@ -30,11 +28,11 @@ fn should_draw_the_screen_layer_of_a_level_and_a_space_as_the_simulator_in_the_g
         let programs = [
             (
                 "level",
-                LevelProgram::create_screen_room("scene.Level", "40, 90, 40, -30", "ff000040"),
+                LevelProgram::create_screen_level("scene.Level", "40, 90, 40, -30", "ff000040"),
             ),
             (
                 "space",
-                LevelProgram::create_screen_room("scene.Space", "24, 0, 40, 0", "00000000"),
+                LevelProgram::create_screen_level("scene.Space", "24, 0, 40, 0", "00000000"),
             ),
         ];
         let mut failures = Vec::new();
@@ -92,7 +90,6 @@ fn measure_a_status_bar_as_screen_sprites_and_as_billboards() {
                 })
                 .collect();
 
-            // The last 2 × 40 shows: the screen sprites, then the billboards.
             let start = shows.len().saturating_sub(80);
 
             vec![
@@ -101,11 +98,11 @@ fn measure_a_status_bar_as_screen_sprites_and_as_billboards() {
             ]
         };
         let median = |samples: &[u64]| -> u64 {
-            let mut sorted = samples.to_vec();
+            let mut values = samples.to_vec();
 
-            sorted.sort_unstable();
+            values.sort_unstable();
 
-            sorted[sorted.len() / 2]
+            values[values.len() / 2]
         };
 
         println!(
@@ -120,8 +117,6 @@ fn measure_a_status_bar_as_screen_sprites_and_as_billboards() {
     });
 }
 
-/// Runs `source` in the game, compares its scene with the simulator's and returns why it differs too much, if it does;
-/// the images go to `target/scene-parity/<name>`.
 async fn compare_with_simulator(
     port: u16,
     source: &str,
@@ -176,9 +171,6 @@ async fn compare_with_simulator(
     })
 }
 
-/// A flat scene at a fractional position and scale: sprites following their image's pivot (of an image with one, of
-/// one without, after a `set_image` to a part of another and after a `set_pivot`), one turned, and one with a pivot
-/// of its own.
 const PIVOT_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 greybel.init
@@ -201,9 +193,6 @@ view.show
 wait(1)
 "#;
 
-/// 40 frames of a Doom-style status bar drawn as screen sprites (a bar, 3 digits of ammo and 3 of health, a face and a
-/// weapon), each frame changing two digits, the face and the weapon's height; then 40 frames of the same pictures as
-/// billboards placed in front of the camera, which moves, with one place batch. Prints the GreyScript time per frame.
 const STATUS_BAR_BODY: &str = r#"bar_image = scene.Image.create(320, 32, scene.encode([2] * 10240))
 digits = []
 for n in range(0, 9)

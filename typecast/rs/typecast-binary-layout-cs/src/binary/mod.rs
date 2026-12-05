@@ -61,31 +61,28 @@ impl CsCodec for BinaryCodec<'_, '_> {
         };
         let name = declaration.name.to_pascal_name();
         let owner = self.codec.create_owner(name.clone(), fields);
-
-        let schema = self.codec.layout().schema();
-        let (write, read) = if schema.find_parent(declaration).is_some() {
-            ("public override void Write", "public static new")
-        } else if schema.has_extensions(declaration) {
-            ("public virtual void Write", "public static")
-        } else {
-            ("public void Write", "public static")
-        };
         let writer_parameter = self.codec.codec().writer_parameter();
         let reader_parameter = self.codec.codec().reader_parameter();
 
         code.write_line("");
-        code.write_block(format!("{write}({writer_parameter})"), |code| {
-            self.codec.reset_locals();
-            self.codec.write_fields(code, fields, &owner, "this");
-        });
+        code.write_block(
+            format!("public static void Write({writer_parameter}, {name} value)"),
+            |code| {
+                self.codec.reset_locals();
+                self.codec.write_fields(code, fields, &owner, "value");
+            },
+        );
         code.write_line("");
-        code.write_block(format!("{read} {name} Read({reader_parameter})"), |code| {
-            self.codec.reset_locals();
+        code.write_block(
+            format!("public static {name} Read({reader_parameter})"),
+            |code| {
+                self.codec.reset_locals();
 
-            let locals = self.codec.read_fields(code, fields, &owner);
+                let locals = self.codec.read_fields(code, fields, &owner);
 
-            code.write_line(format!("return new {name}({});", locals.join(", ")));
-        });
+                code.write_line(format!("return new {name}({});", locals.join(", ")));
+            },
+        );
     }
 
     fn write_union_members(&self, code: &mut CsCode, declaration: &TypeDeclaration) {
@@ -98,7 +95,24 @@ impl CsCodec for BinaryCodec<'_, '_> {
         let errors = self.codec.codec().error_path();
 
         code.write_line("");
-        code.write_line(format!("public abstract void Write({writer_parameter});"));
+        code.write_block(
+            format!("public static void Write({writer_parameter}, {name} value)"),
+            |code| {
+                code.write_block("switch (value)", |code| {
+                    for variant in variants {
+                        code.write_line(format!(
+                            "case {name}.{} variant: {}.Write(writer, variant); return;",
+                            variant.variant.name.to_pascal_name(),
+                            variant.variant.name.to_codec_class_name()
+                        ));
+                    }
+
+                    code.write_line(
+                        "default: throw new global::System.ArgumentNullException(nameof(value));",
+                    );
+                });
+            },
+        );
         code.write_line("");
         code.write_block(
             format!("public static {name} Read({reader_parameter})"),
@@ -109,7 +123,7 @@ impl CsCodec for BinaryCodec<'_, '_> {
                         code.write_line(format!(
                             "case {}: return {}.Read(reader);",
                             variant.index,
-                            variant.variant.name.to_pascal_name()
+                            variant.variant.name.to_codec_class_name()
                         ));
                     }
 
@@ -123,13 +137,14 @@ impl CsCodec for BinaryCodec<'_, '_> {
 
     fn write_variant_members(&self, code: &mut CsCode, union: &TypeDeclaration, variant: &Variant) {
         let plan = self.find_variant_plan(union, variant);
-        let name = variant.name.to_pascal_name();
+        let variant_name = variant.name.to_pascal_name();
+        let name = format!("{}.{variant_name}", union.name.to_pascal_name());
         let writer_parameter = self.codec.codec().writer_parameter();
         let reader_parameter = self.codec.codec().reader_parameter();
 
         code.write_line("");
         code.write_block(
-            format!("public override void Write({writer_parameter})"),
+            format!("public static void Write({writer_parameter}, {name} value)"),
             |code| {
                 self.codec.reset_locals();
                 self.write_version_guard(code, plan.since);
@@ -142,20 +157,20 @@ impl CsCodec for BinaryCodec<'_, '_> {
                             code,
                             "writer",
                             Self::payload_type(variant),
-                            |code| self.codec.write_value(code, shape, "this.Value"),
+                            |code| self.codec.write_value(code, shape, "value.Value"),
                         );
                     }
                     PayloadPlan::Fields(fields) => {
-                        let owner = self.codec.create_owner(name.clone(), fields);
+                        let owner = self.codec.create_owner(variant_name.clone(), fields);
 
-                        self.codec.write_fields(code, fields, &owner, "this");
+                        self.codec.write_fields(code, fields, &owner, "value");
                     }
                 }
             },
         );
         code.write_line("");
         code.write_block(
-            format!("public static new {name} Read({reader_parameter})"),
+            format!("public static {name} Read({reader_parameter})"),
             |code| {
                 self.codec.reset_locals();
 
@@ -171,7 +186,7 @@ impl CsCodec for BinaryCodec<'_, '_> {
                         code.write_line(format!("return new {name}(value);"));
                     }
                     PayloadPlan::Fields(fields) => {
-                        let owner = self.codec.create_owner(name.clone(), fields);
+                        let owner = self.codec.create_owner(variant_name.clone(), fields);
                         let locals = self.codec.read_fields(code, fields, &owner);
 
                         code.write_line(format!("return new {name}({});", locals.join(", ")));

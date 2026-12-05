@@ -43,7 +43,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly Dictionary<uint, MeshEntry> meshes = new Dictionary<uint, MeshEntry>();
         private readonly List<FrameObject> meshObjects = new List<FrameObject>();
         private readonly Dictionary<uint, QuadEntry> quads = new Dictionary<uint, QuadEntry>();
-        private readonly HashSet<uint> shownIds = new HashSet<uint>();
+        private readonly HashSet<uint> visibleIds = new HashSet<uint>();
         private readonly List<uint> removals = new List<uint>();
         private readonly List<(float Depth, int Index, FrameObject Entry)> billboards =
             new List<(float, int, FrameObject)>();
@@ -68,7 +68,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 Matrix4x4.identity,
                 Matrix4x4.Ortho(0f, frame.Area.Width, frame.Area.Height, 0f, -1f, 1f)
             );
-            shownIds.Clear();
+            visibleIds.Clear();
             billboards.Clear();
             meshObjects.Clear();
             foreach (List<SceneObject> members in surfaceMembers.Values)
@@ -78,7 +78,7 @@ namespace GreyHackMessageHook.TerminalExtension
             for (int index = 0; index < frame.Objects.Count; index++)
             {
                 FrameObject entry = frame.Objects[index];
-                shownIds.Add(entry.Id);
+                visibleIds.Add(entry.Id);
                 switch (entry.Object.Content)
                 {
                     case BackgroundContent background:
@@ -210,7 +210,6 @@ namespace GreyHackMessageHook.TerminalExtension
             buffer.DrawMesh(quad.Mesh, Matrix4x4.identity, spriteMaterial, 0, 0, properties);
         }
 
-        /// <summary>Builds or updates the merged walls and planes of each image and the meshes, and their shades.</summary>
         private void PrepareSurfaces(
             SceneFrame frame,
             LevelProjection view,
@@ -345,7 +344,7 @@ namespace GreyHackMessageHook.TerminalExtension
             removals.Clear();
             foreach (uint id in meshes.Keys)
             {
-                if (!shownIds.Contains(id))
+                if (!visibleIds.Contains(id))
                 {
                     removals.Add(id);
                 }
@@ -358,7 +357,7 @@ namespace GreyHackMessageHook.TerminalExtension
             removals.Clear();
             foreach (uint id in quads.Keys)
             {
-                if (!shownIds.Contains(id))
+                if (!visibleIds.Contains(id))
                 {
                     removals.Add(id);
                 }
@@ -380,7 +379,7 @@ namespace GreyHackMessageHook.TerminalExtension
         /// faces; submesh 1 with one winding for the shade, whose shader culls none. Each vertex has its object's light
         /// level; the shade's vertex colors follow the camera, the fade and the lights.
         /// </summary>
-        private abstract class ShadedMesh
+        private abstract class MeshBuffer
         {
             public readonly Mesh Mesh = new Mesh();
             protected readonly List<Vector3> vertices = new List<Vector3>();
@@ -390,9 +389,9 @@ namespace GreyHackMessageHook.TerminalExtension
             private readonly List<int> shades = new List<int>();
             private readonly List<Color32> colors = new List<Color32>();
             private LevelSettings shadeLevel;
-            protected bool isShaded;
+            protected bool hasVertexShade;
 
-            protected ShadedMesh()
+            protected MeshBuffer()
             {
                 Mesh.MarkDynamic();
             }
@@ -405,7 +404,7 @@ namespace GreyHackMessageHook.TerminalExtension
             /// <summary>Sets each vertex's alpha to 1 - its light, unless the camera, the fade and the lights are unchanged.</summary>
             public void Shade(LevelProjection view)
             {
-                if (isShaded && view.HasSameLight(shadeLevel))
+                if (hasVertexShade && view.HasSameLight(shadeLevel))
                 {
                     return;
                 }
@@ -418,7 +417,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 Mesh.SetColors(colors);
                 shadeLevel = view.Settings;
-                isShaded = true;
+                hasVertexShade = true;
             }
 
             public void Dispose()
@@ -433,7 +432,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 faces.Clear();
                 shades.Clear();
                 lights.Clear();
-                isShaded = false;
+                hasVertexShade = false;
             }
 
             /// <summary>A corner at map point x, y and height z (world units), its texel scaled to <paramref name="image"/>'s size.</summary>
@@ -475,7 +474,7 @@ namespace GreyHackMessageHook.TerminalExtension
         /// The walls and planes of one image as one mesh, so they cost one draw per pass: built again when one of them,
         /// the fade or the image's size changes, shaded again when a light changes.
         /// </summary>
-        private sealed class SurfaceGroup : ShadedMesh
+        private sealed class SurfaceGroup : MeshBuffer
         {
             private readonly List<ObjectContent> contents = new List<ObjectContent>();
             private readonly List<byte> memberLights = new List<byte>();
@@ -555,13 +554,13 @@ namespace GreyHackMessageHook.TerminalExtension
                     {
                         lights[vertex] = light;
                     }
-                    isShaded = false;
+                    hasVertexShade = false;
                 }
             }
         }
 
         /// <summary>A mesh in world coordinates, placed again when it moves or its content changes.</summary>
-        private sealed class MeshEntry : ShadedMesh
+        private sealed class MeshEntry : MeshBuffer
         {
             public Texture Texture;
             private SceneObject source;
@@ -587,7 +586,7 @@ namespace GreyHackMessageHook.TerminalExtension
                         {
                             lights[index] = sceneObject.Light;
                         }
-                        isShaded = false;
+                        hasVertexShade = false;
                     }
                     source = sceneObject;
                     return;
@@ -765,7 +764,6 @@ namespace GreyHackMessageHook.TerminalExtension
             );
         }
 
-        /// <summary>Whether <paramref name="other"/> gives every point the same light: the same camera position, angle and pitch and the same fade.</summary>
         public bool HasSameLight(LevelSettings other)
         {
             return Settings.Camera.X == other.Camera.X

@@ -2,7 +2,6 @@ using System;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>What a snapshot reports of the terminal besides its records.</summary>
     public readonly struct TerminalState : IEquatable<TerminalState>
     {
         public readonly uint Width;

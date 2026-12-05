@@ -121,7 +121,7 @@ export class BuildCommand extends Feature {
       const projectFolder = Uri.from(project.folder);
 
       await Promise.all(
-        (result.generated ?? []).map((file) =>
+        (result.modules ?? []).map((file) =>
           vscode.workspace.fs.writeFile(Uri.joinPath(projectFolder, file.path), encoder.encode(file.code))
         )
       );

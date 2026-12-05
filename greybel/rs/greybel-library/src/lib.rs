@@ -1,16 +1,12 @@
 use vscode_uri::Uri;
 
-/// GreyScript modules embedded in Greybel; `#import scene from "greybel:scene"` reads them like project files.
 pub struct Library;
 
 struct Module {
     name: &'static str,
-    /// The name programs import the module as, such as `term` for `greybel:terminal`.
     binding: &'static str,
     source: &'static str,
     availability: Availability,
-    /// Only the other modules use it, such as the termbase codecs behind `greybel:scene`; references and symbol
-    /// searches omit it.
     is_internal: bool,
 }
 
@@ -102,7 +98,6 @@ impl Library {
             })
     }
 
-    /// Whether the module is one programs import, not one only Greybel's other modules use, such as `greybel:termbase`.
     #[must_use]
     pub fn is_public(uri: &Uri) -> bool {
         Self::is_module(uri)

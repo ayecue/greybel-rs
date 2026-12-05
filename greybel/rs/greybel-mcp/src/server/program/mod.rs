@@ -266,7 +266,7 @@ impl Program {
                 screen: Rc::clone(&screen),
                 input: Rc::clone(&input),
                 down_key: RefCell::new(None),
-                down_keys: RefCell::default(),
+                active_keys: RefCell::default(),
             }),
         };
         let runtime = RuntimeClient::start(

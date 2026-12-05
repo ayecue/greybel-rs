@@ -39,10 +39,14 @@ impl From<&TranspileSettings> for TranspileOptions {
                 .collect(),
             strict_mode: settings.strict_mode,
             syntax_features: SyntaxFeatures::without_names(
-                settings.disabled_syntax.iter().flatten().map(AsRef::as_ref),
+                settings
+                    .syntax_exclusions
+                    .iter()
+                    .flatten()
+                    .map(AsRef::as_ref),
             ),
             excluded_names: settings
-                .excluded_names
+                .name_exclusions
                 .iter()
                 .map(ToString::to_string)
                 .collect(),

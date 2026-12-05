@@ -3,7 +3,6 @@ use crate::Command;
 include!(concat!(env!("OUT_DIR"), "/drawing.rs"));
 
 impl Command {
-    /// Command names by variant index, as failures and logs show them.
     const NAMES: [&'static str; 59] = [
         "hello",
         "size",
@@ -66,7 +65,6 @@ impl Command {
         "pivot",
     ];
 
-    /// The variant index the command's line carries.
     #[must_use]
     pub const fn index(&self) -> u32 {
         match self {
@@ -137,7 +135,6 @@ impl Command {
         Self::NAMES[self.index() as usize]
     }
 
-    /// The name of the command of variant index `index`.
     #[must_use]
     pub fn find_name(index: u32) -> Option<&'static str> {
         usize::try_from(index)
@@ -145,7 +142,7 @@ impl Command {
             .and_then(|index| Self::NAMES.get(index).copied())
     }
 
-    /// The text printed before it must be on screen first.
+    /// Terminal output must precede these commands.
     #[must_use]
     pub const fn is_text_change(&self) -> bool {
         matches!(self, Self::RemoveLines { .. } | Self::ReplaceLine { .. })

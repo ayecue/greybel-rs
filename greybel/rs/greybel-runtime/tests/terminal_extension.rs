@@ -54,7 +54,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
 #[test]
 fn should_decode_responses_in_greyscript() {
     let code = format!(
-        "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"{}\", \"x\"]\n\tresponses = codec.decode_response(text[5:-1])\n\tresponse = null\n\tif responses != null and responses.len == 1 then response = responses[0]\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"error\" then print(\"error \" + response.message)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\n\tif response != null and response.kind == \"transaction\" then print(\"transaction \" + response.result.transaction + \" \" + response.result.status + \" \" + response.result.received + \" \" + response.result.failures.len)\nend for",
+        "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"{}\", \"x\"]\n\tresponses = codec.decode_response(text[5:-1])\n\tresponse = null\n\tif responses != null and responses.len == 1 then response = responses[0]\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"error\" then print(\"error \" + response.message)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\n\tif response != null and response.kind == \"transaction\" then print(\"transaction \" + response.result.transaction + \" \" + response.result.status + \" \" + response.result.arrival_count + \" \" + response.result.failures.len)\nend for",
         escape(&CommandLine::write_response(&Response::Error {
             message: "no request".to_owned(),
         })),
@@ -67,7 +67,7 @@ fn should_decode_responses_in_greyscript() {
             result: TransactionResult {
                 transaction: 7,
                 status: TransactionStatus::Incomplete,
-                received: 40,
+                arrival_count: 40,
                 failures: Vec::new(),
             },
         })),
@@ -586,7 +586,6 @@ fn create_call(command: &Command) -> String {
     }
 }
 
-/// The codec call of an object command.
 #[expect(clippy::too_many_lines, reason = "one call per command kind")]
 fn create_object_call(command: &Command) -> String {
     let area = |area: &Area| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
@@ -877,7 +876,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
         text_width: 1200,
         text_height: 400,
         dock: DockSide::Bottom,
-        key_down: vec![5],
+        active_keys: vec![5],
         key_history: KeyHistory {
             presses: vec![
                 press(120, 97, 1000),
@@ -898,7 +897,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
             results: vec![TransactionResult {
                 transaction: 9,
                 status: TransactionStatus::OverLimit,
-                received: 412,
+                arrival_count: 412,
                 failures: vec![Failure { kind: 18 }],
             }],
             is_truncated: true,
@@ -920,7 +919,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
         body.replacen(",1,1048576", ",1048576", 1),
     ];
     let code = format!(
-        "#import codec from \"greybel:termbase/terminal-extension\"\nfor body in [{}]\n\tresponses = codec.decode_response(body)\n\tr = null\n\tif responses != null and responses.len == 1 then r = responses[0]\n\tif r == null then\n\t\tprint(\"null\")\n\telse if r.kind == \"size\" then\n\t\tprint(\"size \" + r.request + \" \" + r.width)\n\telse\n\t\tprint(r.time + \" \" + r.dock + \" \" + str(r.key_down) + \" \" + r.key_history.presses.len + \" \" + r.key_history.presses[3].key + \" \" + r.key_history.presses[0].id + \" \" + r.failures.failures[1].kind + \" \" + r.failures.failures[1].id + \" \" + r.transactions.results[0].transaction + \" \" + r.transactions.results[0].status + \" \" + r.transactions.results[0].failures[0].kind + \" \" + r.transactions.is_truncated + \" \" + r.truncation_count + \" \" + r.memory)\n\tend if\nend for",
+        "#import codec from \"greybel:termbase/terminal-extension\"\nfor body in [{}]\n\tresponses = codec.decode_response(body)\n\tr = null\n\tif responses != null and responses.len == 1 then r = responses[0]\n\tif r == null then\n\t\tprint(\"null\")\n\telse if r.kind == \"size\" then\n\t\tprint(\"size \" + r.request + \" \" + r.width)\n\telse\n\t\tprint(r.time + \" \" + r.dock + \" \" + str(r.active_keys) + \" \" + r.key_history.presses.len + \" \" + r.key_history.presses[3].key + \" \" + r.key_history.presses[0].id + \" \" + r.failures.failures[1].kind + \" \" + r.failures.failures[1].id + \" \" + r.transactions.results[0].transaction + \" \" + r.transactions.results[0].status + \" \" + r.transactions.results[0].failures[0].kind + \" \" + r.transactions.is_truncated + \" \" + r.truncation_count + \" \" + r.memory)\n\tend if\nend for",
         bodies
             .iter()
             .map(|body| format!("\"{}\"", escape(body)))
@@ -975,10 +974,10 @@ computer.File(path).set_content(\"{}\")
 result = greybel.upload({{\"FILES\": [path, path + \".2\"]}})
 print(\"missing \" + result.is_applied + \" \" + result.reason)
 progress = function(event)
-\tprint(\"upload \" + event.name + \" \" + event.part + \"/\" + event.part_count + \" \" + (event.sent == event.total))
+\tprint(\"upload \" + event.name + \" \" + event.part + \"/\" + event.part_count + \" \" + (event.progress == event.total))
 end function
 report = function(event)
-\tprint(\"transaction \" + event.is_applied + \" \" + event.arrived + \"/\" + event.expected)
+\tprint(\"transaction \" + event.is_applied + \" \" + event.arrival_count + \"/\" + event.command_count)
 end function
 greybel.on(\"upload\", @progress)
 greybel.on(\"transaction\", @report)
@@ -1002,9 +1001,9 @@ draw = function(transaction)
 end function
 transaction = greybel.Transaction.create
 result = draw(transaction)
-print(\"draw \" + result.is_applied + \" \" + result.arrived + \"/\" + result.expected + \" \" + result.failures[0].kind)
+print(\"draw \" + result.is_applied + \" \" + result.arrival_count + \"/\" + result.command_count + \" \" + result.failures[0].kind)
 result = draw(transaction)
-print(\"again \" + result.is_applied + \" \" + result.arrived)",
+print(\"again \" + result.is_applied + \" \" + result.arrival_count)",
         escape(&line)
     );
     let mut harness = Harness::new(&[(MAIN, code.as_str())]);
@@ -1057,7 +1056,7 @@ computer.touch(home_dir, \"art.pak\")
 path = home_dir + \"/art.pak\"
 computer.File(path).set_content(\"{}\")
 show_progress = function(event)
-\tterm.replace_line(0, \"Loading \" + event.name + \": \" + floor(event.sent * 100 / event.total) + \"%\")
+\tterm.replace_line(0, \"Loading \" + event.name + \": \" + floor(event.progress * 100 / event.total) + \"%\")
 end function
 print(\"Loading\")
 greybel.on(\"upload\", @show_progress)
@@ -1066,7 +1065,7 @@ transaction.begin
 print(\"joined \" + (greybel.upload({{\"FILES\": [path]}}) == null))
 result = transaction.commit
 greybel.off(\"upload\", @show_progress)
-print(\"applied \" + result.is_applied + \" \" + result.arrived)",
+print(\"applied \" + result.is_applied + \" \" + result.arrival_count)",
         escape(&lines.join("\n"))
     );
     let mut harness = Harness::new(&[(MAIN, code.as_str())]);
@@ -1208,7 +1207,7 @@ fn should_stop_at_a_commit_without_begin_and_at_a_second_open_transaction() {
 }
 
 #[test]
-fn should_answer_a_commit_at_once_after_a_poll() {
+fn should_respond_to_a_commit_at_once_after_a_poll() {
     let output = output_with_features(
         "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\ntransaction = greybel.Transaction.create\nfor is_polled in [0, 1]\n\tif is_polled then poll_input\n\ttransaction.begin\n\tscene.palette([\"ff0000\"])\n\tstart = time\n\tresult = transaction.commit\n\tprint(\"applied \" + result.is_applied + \" fast \" + (time - start < 0.01))\nend for",
         None,
@@ -1243,7 +1242,7 @@ print(\"result \" + available + \" \" + key + \" [\" + next + \"] \" + size.widt
         response.respond(KeyPollResult {
             key,
             presses: key.into_iter().collect::<Vec<_>>().into(),
-            pressed_keys: None,
+            active_keys: None,
         });
     });
 
@@ -1270,12 +1269,12 @@ fn should_show_a_scene_and_report_a_failing_object_change_in_the_simulator() {
 }
 
 #[test]
-fn should_report_down_keys_through_pressed_keys_and_is_pressed() {
+fn should_report_active_keys_through_the_poll_response_and_key_state() {
     let code = "#import greybel from \"greybel:util\"
 greybel.init
 wait(0.3)
 for n in range(1, 4)
-\tprint(\"keys \" + greybel.pressed_keys.join(\"+\") + \" \" + greybel.is_pressed(\"w\"))
+\tprint(\"keys \" + greybel.active_keys.join(\"+\") + \" \" + greybel.is_key_active(\"w\"))
 \twait(0.3)
 end for";
     let mut harness = Harness::new(&[(MAIN, code)]);
@@ -1291,15 +1290,15 @@ end for";
     harness.page().handle(move |_: PollKey, response, _next| {
         poll_count.set(poll_count.get() + 1);
 
-        let (presses, pressed_keys) = polls
+        let (presses, active_keys) = polls
             .get(poll_count.get().saturating_sub(1))
             .cloned()
             .unwrap_or_default();
 
         response.respond(KeyPollResult {
-            key: presses.last().or(pressed_keys.last()).copied(),
+            key: presses.last().or(active_keys.last()).copied(),
             presses: Some(presses),
-            pressed_keys: Some(pressed_keys),
+            active_keys: Some(active_keys),
         });
     });
 
@@ -1320,12 +1319,12 @@ end for";
 }
 
 #[test]
-fn should_stop_at_a_scene_size_that_is_not_whole_scene_pixels() {
+fn should_stop_at_a_scene_size_with_fractional_scene_pixels() {
     let output = output_with_features(
         "#import scene from \"greybel:scene\"\nlevel = scene.Level.create(0.5, 1.25, 16, 8, 1.5)\nprint(\"level \" + level.x + \" \" + level.y + \" \" + level.scale)\nlevel.move(2.5, 0, 16, 8.5)\nprint(\"after\")",
         None,
     );
-    let created = output_with_features(
+    let second_output = output_with_features(
         "#import scene from \"greybel:scene\"\nview = scene.Scene.create(0, 0, 320, 278.4)\nprint(\"after\")",
         None,
     );
@@ -1338,13 +1337,13 @@ fn should_stop_at_a_scene_size_that_is_not_whole_scene_pixels() {
         lines,
         [
             "level 0.5 1.25 1.5",
-            "Runtime error: scene height 8.5 isn't a whole number of scene pixels"
+            "Runtime error: scene height 8.5 isn't an integer number of scene pixels"
         ],
         "{output}"
     );
     assert_eq!(
-        created.trim(),
-        "Runtime error: scene height 278.4 isn't a whole number of scene pixels"
+        second_output.trim(),
+        "Runtime error: scene height 278.4 isn't an integer number of scene pixels"
     );
 }
 

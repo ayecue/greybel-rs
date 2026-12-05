@@ -71,7 +71,7 @@ pub fn find_forwarded_service(snapshot: &NetworkSnapshot, service: &str) -> Opti
                 router
                     .ports
                     .iter()
-                    .find(|port| port.service == service && !port.closed)
+                    .find(|port| port.service == service && !port.is_closed)
                     .map(|port| port.number)
             })
             .flatten()

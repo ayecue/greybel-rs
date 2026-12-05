@@ -11,7 +11,6 @@ use super::extension_io::ExtensionIo;
 use super::snapshot_view::SnapshotView;
 use super::stdout_buffer::ManualClock;
 
-/// What the terminal extension passes on to the screen.
 #[derive(Default)]
 pub struct PrintRecorder {
     pub texts: RefCell<Vec<String>>,
@@ -19,14 +18,12 @@ pub struct PrintRecorder {
     pub transactions: RefCell<Vec<TransactionResult>>,
 }
 
-/// Returns the queued keys one per poll, with `key_down` as the keys down.
 #[derive(Default)]
 pub struct KeyQueue {
     pub keys: RefCell<VecDeque<Key>>,
-    pub key_down: RefCell<Vec<Key>>,
+    pub active_keys: RefCell<Vec<Key>>,
 }
 
-/// An extension over a print recorder and a key queue, with its clock.
 pub struct TransactionTerminal {
     pub io: Io,
     pub recorder: Rc<PrintRecorder>,
@@ -41,7 +38,7 @@ impl Stdout for PrintRecorder {
 
     fn clear(&self) {}
 
-    fn report_regrouped_text(&self, original: &str) {
+    fn report_text_revision(&self, original: &str) {
         self.originals.borrow_mut().push(original.to_owned());
     }
 
@@ -69,13 +66,13 @@ impl Stdin for KeyQueue {
 
     fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
         let key = self.keys.borrow_mut().pop_front();
-        let pressed_keys = self.key_down.borrow().clone();
+        let active_keys = self.active_keys.borrow().clone();
 
         Box::pin(async move {
             Ok(KeyPoll {
                 key,
                 presses: key.into_iter().collect(),
-                pressed_keys,
+                active_keys,
             })
         })
     }
@@ -107,7 +104,6 @@ impl TransactionTerminal {
         self.io.stdout.print(text, PrintOptions::default());
     }
 
-    /// The snapshot `poll_input` reads after `key` was pressed.
     pub fn poll_key(&self, key: Key) -> SnapshotView {
         self.keys.keys.borrow_mut().push_back(key);
 

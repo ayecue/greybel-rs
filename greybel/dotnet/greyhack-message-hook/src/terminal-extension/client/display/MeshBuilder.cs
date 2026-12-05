@@ -162,7 +162,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>A convex polygon as a fan of triangles from its first point.</summary>
         private void AddPolygon(List<double[]> polygon, Rgba color)
         {
             int start = vertices.Count;

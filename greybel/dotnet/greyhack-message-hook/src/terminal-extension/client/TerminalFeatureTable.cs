@@ -3,13 +3,13 @@ using System.Collections.Concurrent;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    public sealed class TerminalFeatureMap
+    public sealed class TerminalFeatureTable
     {
         private readonly ConcurrentDictionary<int, bool> states =
             new ConcurrentDictionary<int, bool>();
         private readonly Func<bool> read;
 
-        public TerminalFeatureMap(Func<bool> read)
+        public TerminalFeatureTable(Func<bool> read)
         {
             this.read = read;
         }

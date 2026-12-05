@@ -171,7 +171,6 @@ namespace GreyHackMessageHook
             return content;
         }
 
-        /// <summary>The window's width minus the content's width.</summary>
         public float GetContentInset()
         {
             RectOffset padding = viewport.GetComponent<VerticalLayoutGroup>().padding;
@@ -230,7 +229,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Collapses the window to its title bar or opens it again.</summary>
         public void Toggle()
         {
             viewport.gameObject.SetActive(!viewport.gameObject.activeSelf);

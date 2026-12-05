@@ -45,19 +45,18 @@ internal static class GameMethod
             BindingFlags.Instance | BindingFlags.NonPublic
         );
 
-    /// <summary>A key press in a terminal whose program polls input (<c>Terminal.OnGUI</c>).</summary>
+    /// <summary><c>Terminal.OnGUI</c> updates this while a program polls input.</summary>
     public static readonly MethodInfo TerminalUpdatePollInput = typeof(Terminal).GetMethod(
         "UpdatePollInput",
         BindingFlags.Instance | BindingFlags.NonPublic
     );
 
-    /// <summary>The terminal's handler of IMGUI events, such as key-downs and key-ups.</summary>
     public static readonly MethodInfo TerminalOnGui = typeof(Terminal).GetMethod(
         "OnGUI",
         BindingFlags.Instance | BindingFlags.NonPublic
     );
 
-    /// <summary>The key's release (<c>Terminal.OnGUI</c>).</summary>
+    /// <summary><c>Terminal.OnGUI</c> resets this on key release.</summary>
     public static readonly MethodInfo TerminalResetPollInput = typeof(Terminal).GetMethod(
         "ResetPollInput",
         BindingFlags.Instance | BindingFlags.NonPublic

@@ -3,22 +3,17 @@ use std::sync::{Arc, OnceLock};
 
 use crate::{Point, Rgba, SceneKind, SceneObject, SceneRectangle};
 
-/// The scene as its last `Show` made it visible: what a renderer draws. Immutable, so displays and captures share it.
 #[derive(Debug)]
 pub struct SceneFrame {
-    /// Grows with every `Show` of the terminal.
     pub version: u64,
     pub kind: SceneKind,
     pub area: SceneRectangle,
     /// UI pixels per scene pixel.
     pub scale: f32,
-    /// Opaque.
     pub background: Rgba,
     pub camera: SceneCamera,
     pub level: LevelSettings,
-    /// The visible objects in drawing order.
     pub objects: Vec<FrameObject>,
-    /// The images the objects use, resolved with the palette of the `Show`.
     pub images: BTreeMap<u32, FrameImage>,
     pub(crate) pixels: OnceLock<Arc<[Rgba]>>,
 }
@@ -35,11 +30,9 @@ pub struct FrameImage {
     pub height: u32,
     /// Pixels from the image's top left.
     pub pivot: Option<Point>,
-    /// Row by row.
     pub colors: Arc<[Rgba]>,
 }
 
-/// The camera of a `Flat` scene: scene point `x`, `y` (pixels) at the scene's center, magnified `zoom` times.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SceneCamera {
     pub x: f64,
@@ -47,7 +40,6 @@ pub struct SceneCamera {
     pub zoom: f64,
 }
 
-/// The camera, fade and flash of a `Level` scene.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LevelSettings {
     pub camera: LevelCamera,
@@ -70,7 +62,6 @@ pub struct LevelCamera {
 }
 
 impl LevelSettings {
-    /// A new scene's: at 0, 0, 0 facing +x with a 90° field of view, no fade and no flash.
     pub const DEFAULT: Self = Self {
         camera: LevelCamera {
             x: 0.0,
@@ -87,7 +78,6 @@ impl LevelSettings {
 }
 
 impl SceneFrame {
-    /// The frame's pixels, row by row, drawn by `render` once and shared afterwards.
     pub fn pixels(&self, render: impl FnOnce(&Self) -> Vec<Rgba>) -> Arc<[Rgba]> {
         Arc::clone(self.pixels.get_or_init(|| Arc::from(render(self))))
     }

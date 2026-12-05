@@ -2,8 +2,6 @@ use std::sync::OnceLock;
 
 use crate::{CommandError, Rgba};
 
-/// The palette's colors multiplied by each shade, as [`Rgba::darken`] does, built per shade on its first use, so
-/// resolving a pixel is a table read. At most 255 × 4096 colors.
 #[derive(Debug, Clone)]
 pub(crate) struct ShadedPalette {
     colors: Vec<Rgba>,
@@ -46,7 +44,6 @@ impl ShadedPalette {
             })
     }
 
-    /// Fails for a pixel count other than `count` or an index outside the palette.
     pub(crate) fn check_pixels(&self, pixels: &[u16], count: usize) -> Result<(), CommandError> {
         if pixels.len() != count {
             return Err(CommandError::PixelCount {

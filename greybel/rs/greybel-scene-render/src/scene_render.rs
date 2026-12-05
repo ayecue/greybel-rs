@@ -17,7 +17,6 @@ use crate::{LevelRender, ShapeGeometry, TextRaster};
 /// [`LevelRender`], then its screen layer as a `Flat` scene's objects seen by a camera at the scene's center.
 pub struct SceneRender;
 
-/// One object's drawing: its paint and its transform from its own pixels to scene pixels.
 struct ObjectDraw<'a> {
     pixmap: &'a mut Pixmap,
     transform: Transform,
@@ -30,13 +29,11 @@ impl SceneRender {
     /// rule decides.
     const EDGE_OFFSET: f64 = 1.0 / 4096.0;
 
-    /// The frame's pixels, row by row, drawn once per frame.
     #[must_use]
     pub fn pixels(frame: &SceneFrame) -> Arc<[Rgba]> {
         frame.pixels(Self::render)
     }
 
-    /// The frame's pixels, row by row; all of them are opaque.
     #[must_use]
     pub fn render(frame: &SceneFrame) -> Vec<Rgba> {
         let Some(mut pixmap) = Pixmap::new(frame.area.width, frame.area.height) else {
@@ -148,8 +145,6 @@ impl SceneRender {
         }
     }
 
-    /// From an object's own scene pixels to the frame's pixels: scaled, rotated clockwise, moved, then seen through
-    /// `camera` at the frame's center.
     #[expect(
         clippy::cast_possible_truncation,
         reason = "Transforms are f32 in tiny-skia"
@@ -189,7 +184,6 @@ impl SceneRender {
         )
     }
 
-    /// `color` multiplied by `tint`, rounded as the game's 8-bit color channels are.
     fn multiply(color: Rgba, tint: Rgba) -> Rgba {
         Rgba {
             r: Self::scale(color.r, tint.r),
@@ -216,7 +210,6 @@ impl SceneRender {
 }
 
 impl ObjectDraw<'_> {
-    /// Draws a 2D object's `content`; level objects draw nothing.
     fn draw(&mut self, frame: &SceneFrame, content: &ObjectContent) {
         match content {
             ObjectContent::Sprite { image, source, .. } => {
@@ -300,7 +293,6 @@ impl ObjectDraw<'_> {
         }
     }
 
-    /// Fills `polygon` without `hole`.
     #[expect(
         clippy::cast_possible_truncation,
         reason = "Paths are f32 in tiny-skia"
@@ -339,7 +331,6 @@ impl ObjectDraw<'_> {
         }
     }
 
-    /// Draws `source` of `image` over `target` of the object's own pixels.
     #[expect(
         clippy::cast_precision_loss,
         reason = "Image coordinates are at most 1024 pixels and tile maps at most 262,144"
@@ -450,7 +441,6 @@ impl ObjectDraw<'_> {
         self.pixmap.fill_rect(rect, &paint, self.transform, None);
     }
 
-    /// `source` of `image` multiplied by the tint, as a premultiplied pixmap.
     fn create_texture(&self, image: &FrameImage, source: Area) -> Option<Pixmap> {
         let mut texture = Pixmap::new(source.width, source.height)?;
         let x = usize::try_from(source.x).ok()?;

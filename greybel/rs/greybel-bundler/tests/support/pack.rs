@@ -4,7 +4,6 @@ use greybel_documents_memory_provider::MemoryProvider;
 use greybel_terminal_extension::{Command, CommandLine, Point};
 use greybel_test_support::future::poll_ready_output;
 
-/// A project at `/project` with PNG images and a palette for `build.pack`.
 pub struct PackProject {
     pub provider: MemoryProvider,
 }
@@ -21,12 +20,10 @@ impl PackProject {
         Self { provider }
     }
 
-    /// RGBA pixels, row by row.
     pub fn add_image(&mut self, path: &str, width: u32, height: u32, pixels: &[[u8; 4]]) {
         self.add_offset_image(path, width, height, pixels, None);
     }
 
-    /// RGBA pixels, row by row, with a `grAb` chunk of `offset` (x, y) before them.
     pub fn add_offset_image(
         &mut self,
         path: &str,
@@ -81,7 +78,6 @@ impl PackProject {
         poll_ready_output(selection.collect(&Uri::memory("/project"), &self.provider, &[]))
     }
 
-    /// The commands of every line of every upload file.
     pub fn read_commands(bundle: &PackBundle) -> Vec<Command> {
         bundle
             .parts

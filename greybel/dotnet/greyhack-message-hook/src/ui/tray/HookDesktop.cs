@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>Greybel's tray icon and the windows it opens; on Unity's main thread only.</summary>
+    /// <summary>Unity's main thread only.</summary>
     public static class HookDesktop
     {
         private static readonly Dictionary<string, RunMonitor> Monitors =
@@ -56,7 +56,7 @@ namespace GreyHackMessageHook
                     session.DescribeProgress()
                 ))
                 .ToList();
-            return TrayMenuEntryList.Create(runs, deploys);
+            return TrayMenuEntryFactory.Create(runs, deploys);
         }
 
         public static HookMenu GetMenu()

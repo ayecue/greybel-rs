@@ -3,7 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>Moves its window with the title bar.</summary>
     public sealed class HookWindowDrag : MonoBehaviour, IDragHandler
     {
         public RectTransform Window;

@@ -5,7 +5,6 @@ namespace Typecast.Termbase.Tests.Support;
 
 public static class TermbaseCodecFixture
 {
-    /// <summary>The numbers, <c>|</c>, then the strings, as the Rust codec writes a value on its own.</summary>
     public static string Encode(Action<TermbaseWriter> write)
     {
         var writer = new TermbaseWriter();

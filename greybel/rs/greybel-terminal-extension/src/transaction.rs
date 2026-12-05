@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use crate::{Command, SceneLayer, TransactionResult, TransactionStatus};
 
-/// The transaction a program's terminal collects commands for, between `Begin` and `Commit`. The message hook has
-/// the same state machine; both are tested against `tests/fixtures/transactions.json`.
+/// The message hook has the same transaction state machine.
 #[derive(Debug, Default)]
 pub struct TransactionBuffer {
     open: Option<OpenTransaction>,
@@ -19,18 +18,15 @@ struct OpenTransaction {
     is_over_limit: bool,
 }
 
-/// What a terminal does with a command that arrived.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TransactionStep {
     Execute(Command),
-    /// The open transaction collected the command, or discarded it after passing the memory limit.
     Collect,
     /// Executes `commands` in order within one update, then reports `result` with their failures added.
     Apply {
         commands: Vec<Command>,
         result: TransactionResult,
     },
-    /// Reports a transaction that ended without executing anything.
     Report(TransactionResult),
 }
 
@@ -42,11 +38,10 @@ impl TransactionBuffer {
         self.open.is_some()
     }
 
-    /// Discards the open transaction when it began `TIME_LIMIT` or longer before `now`.
     pub fn expire(&mut self, now: Duration) -> Option<TransactionResult> {
         self.open
             .take_if(|open| now.saturating_sub(open.start) >= Self::TIME_LIMIT)
-            .map(|open| open.end(TransactionStatus::Abandoned))
+            .map(|open| open.end(TransactionStatus::Abandonment))
     }
 
     /// `memory` is the bytes the images and the scene use, which the collected commands count toward.
@@ -64,7 +59,7 @@ impl TransactionBuffer {
                 .open
                 .replace(OpenTransaction::new(transaction, now))
                 .map_or(TransactionStep::Collect, |previous| {
-                    TransactionStep::Report(previous.end(TransactionStatus::Abandoned))
+                    TransactionStep::Report(previous.end(TransactionStatus::Abandonment))
                 }),
             Command::Commit {
                 transaction,
@@ -76,8 +71,8 @@ impl TransactionBuffer {
                 Some(open) if open.arrival_count == command_count => TransactionStep::Apply {
                     result: TransactionResult {
                         transaction,
-                        status: TransactionStatus::Applied,
-                        received: open.arrival_count,
+                        status: TransactionStatus::Success,
+                        arrival_count: open.arrival_count,
                         failures: Vec::new(),
                     },
                     commands: open.commands,
@@ -86,11 +81,11 @@ impl TransactionBuffer {
                 None => TransactionStep::Report(TransactionResult {
                     transaction,
                     status: TransactionStatus::Incomplete,
-                    received: 0,
+                    arrival_count: 0,
                     failures: Vec::new(),
                 }),
             },
-            command if !command.is_drawing() => TransactionStep::Execute(command),
+            command if !command.affects_scene() => TransactionStep::Execute(command),
             command => match &mut self.open {
                 Some(open) => {
                     open.add(command, memory);
@@ -102,7 +97,6 @@ impl TransactionBuffer {
         }
     }
 
-    /// The program ended: the open transaction is discarded without a result.
     pub fn clear(&mut self) {
         self.open = None;
     }
@@ -144,7 +138,7 @@ impl OpenTransaction {
         TransactionResult {
             transaction: self.transaction,
             status,
-            received: self.arrival_count,
+            arrival_count: self.arrival_count,
             failures: Vec::new(),
         }
     }

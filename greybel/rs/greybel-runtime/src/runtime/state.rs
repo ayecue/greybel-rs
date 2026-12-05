@@ -36,7 +36,6 @@ impl<H: Host> RuntimeState<H> {
         }
     }
 
-    /// Sends how often each breakpoint was reached, before the launch response.
     pub(crate) fn report_breakpoints(&self) {
         for report in self.breakpoints.borrow().report() {
             self.host.report_breakpoints(&report);

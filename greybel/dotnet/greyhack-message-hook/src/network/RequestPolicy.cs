@@ -69,7 +69,6 @@ namespace GreyHackMessageHook
             return Requirements.Keys;
         }
 
-        /// <summary>Internal-bash commands require single-player because they run on the server.</summary>
         public static RequestRequirement? FindRequirement(Message message, bool isExtension)
         {
             if (
@@ -118,7 +117,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        public static RefusedRequestRpc CreateRefusal(Message message, string reason)
+        public static RequestRefusalRpc CreateRefusal(Message message, string reason)
         {
             MessageType type = message.GetMessageType();
             FieldType keyField = type.Fields.FirstOrDefault(field =>
@@ -126,7 +125,7 @@ namespace GreyHackMessageHook
             );
             string key = keyField?.Get(message) as string ?? "";
 
-            return new RefusedRequestRpc((int)type.Id, key, reason);
+            return new RequestRefusalRpc((int)type.Id, key, reason);
         }
     }
 }

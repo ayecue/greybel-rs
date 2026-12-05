@@ -27,7 +27,7 @@ async fn should_write_query_execute_and_create_a_network_through_the_bridge() {
     assert_eq!(write_reply.path, path);
     assert!(query.exists);
     assert_eq!(query.content, "bridge-state");
-    assert!(!execution.failed);
+    assert!(!execution.is_failed);
     assert!(execution.output.contains("bridge-execution"));
     assert_eq!(network.public_ip, "45.45.45.45");
     assert!(!network.local_ip.is_empty());

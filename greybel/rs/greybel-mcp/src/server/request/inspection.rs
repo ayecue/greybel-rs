@@ -119,7 +119,6 @@ pub enum TerminalDetail {
 
 impl TerminalDetail {
     const AUTO_GRAPHIC_LINE_LIMIT: usize = 8;
-    /// The characters the terminal extension encodes its commands in.
     const COMMAND_CHARACTERS: std::ops::RangeInclusive<char> = '\u{4000}'..='\u{BFFF}';
     /// Shorter runs of those characters are taken for text, such as Chinese.
     const COMMAND_REMNANT_LENGTH: usize = 64;

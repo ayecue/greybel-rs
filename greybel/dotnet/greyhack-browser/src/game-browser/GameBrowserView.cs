@@ -8,7 +8,7 @@ namespace GreyHackBrowser.GameBrowser
 {
     internal sealed class GameBrowserView : IDisposable
     {
-        private const float ResizeDelay = 0.15f;
+        private const float ResizeDelaySeconds = 0.15f;
         private const int MinimumSize = 100;
 
         /// <summary>HTML 4's default style sheet (https://www.w3.org/TR/CSS2/sample.html), which PowerUI applies.</summary>
@@ -79,7 +79,7 @@ html, body { height: 100%; background: #0a0a0f; }
         private int height;
         private int targetWidth;
         private int targetHeight;
-        private float resizeDelay;
+        private float resizeDelaySeconds;
 
         public bool IsDisposalComplete => view.IsDisposalComplete;
 
@@ -117,7 +117,6 @@ html, body { height: 100%; background: #0a0a0f; }
                 : new GameBrowserView(htmlBrowser, image, view, width, height);
         }
 
-        /// <summary>The game loads company pages <paramref name="hasListeners"/>, with working buttons.</summary>
         public void LoadHtml(string html, bool hasListeners)
         {
             string page = ToRenderableHtml(html);
@@ -147,7 +146,6 @@ html, body { height: 100%; background: #0a0a0f; }
             view.FireMouse(action, (int)position.x, (int)position.y, button);
         }
 
-        /// <summary>Scrolls by pixels at the view's center.</summary>
         public void Scroll(int deltaX, int deltaY) =>
             view.FireScroll(BrowserScrollUnit.Pixel, deltaX, deltaY, width / 2, height / 2);
 
@@ -166,15 +164,15 @@ html, body { height: 100%; background: #0a0a0f; }
             {
                 targetWidth = currentWidth;
                 targetHeight = currentHeight;
-                resizeDelay = ResizeDelay;
+                resizeDelaySeconds = ResizeDelaySeconds;
             }
 
             // The old frame stays visible until the window stops changing size.
-            if (resizeDelay > 0)
+            if (resizeDelaySeconds > 0)
             {
-                resizeDelay -= Time.deltaTime;
+                resizeDelaySeconds -= Time.deltaTime;
 
-                if (resizeDelay <= 0 && (targetWidth != width || targetHeight != height))
+                if (resizeDelaySeconds <= 0 && (targetWidth != width || targetHeight != height))
                 {
                     width = targetWidth;
                     height = targetHeight;
@@ -224,12 +222,12 @@ html, body { height: 100%; background: #0a0a0f; }
                 );
         }
 
-        private void ReceiveCommand(string name, string argument, bool isTrustedInput)
+        private void ReceiveCommand(string name, string argument, bool isTrusted)
         {
             if (name != "button")
                 return;
 
-            if (buttonPresses.Accept(argument, isTrustedInput, Time.unscaledTimeAsDouble))
+            if (buttonPresses.Accept(argument, isTrusted, Time.unscaledTimeAsDouble))
                 PressButton(argument);
             else
                 Plugin.Log.LogDebug($"Ignored the page's press of button '{argument}'");

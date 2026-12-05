@@ -72,7 +72,7 @@ Requests have IDs repeated by one `ReplyRpc` on the originating connection.
 Operations run on Unity's main thread, asynchronous operations may await game
 events, and player setups are serialized. Failures return `Reply.TestFailure`
 with the exception and stack; the Rust client exposes them as
-`TestClientError::Bridge`. Valueless fixture successes return `Reply.Applied`.
+`TestClientError::Bridge`. Valueless fixture successes return `Reply.Application`.
 
 The bridge provides:
 

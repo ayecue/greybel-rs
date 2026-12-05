@@ -206,7 +206,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
             case GameProtocol.InputSentClientRpc input
                 when FindExecution(input.WindowPid) is Execution { Pauses: true } execution:
                 execution.InputRequest = input;
-                execution.Requester.Reply(new Reply.InputRequested());
+                execution.Requester.Reply(new Reply.InputRequest());
                 break;
             case GameProtocol.InputSentClientRpc input:
                 string inputText = SendQueuedInput(input.WindowPid);
@@ -233,18 +233,18 @@ internal sealed class ScriptRunner(MainThread main, Player player)
             case GameProtocol.ClearScreenClientRpc clear:
                 FindExecution(clear.TerminalPid)?.Output.Clear();
                 break;
-            case GameProtocol.FinishedContextRpc contextEnd
+            case GameProtocol.ContextCompletionRpc contextEnd
                 when executions.Remove(contextEnd.ContextId, out Execution execution):
                 // ContextRegistry.Finish sends this only after its teardown has saved the computer.
                 if (execution.Capture != null)
                 {
-                    FinishCapture(execution, contextEnd.Failed);
+                    FinishCapture(execution, contextEnd.IsFailed);
                 }
                 else
                 {
                     Finish(
                         execution,
-                        new ExecutionResultReply(execution.Output.ToString(), contextEnd.Failed)
+                        new ExecutionResultReply(execution.Output.ToString(), contextEnd.IsFailed)
                     );
                 }
                 break;
@@ -414,9 +414,9 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                 new Reply.PairExecutionResult(
                     new PairExecutionResultReply(
                         pair.First.Output,
-                        pair.First.Failed,
+                        pair.First.IsFailed,
                         pair.Second.Output,
-                        pair.Second.Failed
+                        pair.Second.IsFailed
                     )
                 )
             );

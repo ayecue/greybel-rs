@@ -26,7 +26,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         void SetMaximization(bool maximize);
 
-        bool IsMaximizationPending();
+        bool IsMaximizeAnimating();
 
         void Move(int x, int y);
 

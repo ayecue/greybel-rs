@@ -42,6 +42,10 @@ pub fn format_path(folder: &Path, file: &str) -> String {
     folder.join(file).display().to_string()
 }
 
+pub const MODULE_ENTRY: &str = "#import lib from \"lib.src\"\nlib.create\n";
+
+pub const MODULE_LIBRARY: &str = "label = \"module\"\ncreate = function\n  progress = function\n    print label\n  end function\n  progress\nend function\nmodule.exports = { \"create\": @create }\n";
+
 pub fn create_project_from_files(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let folder =
         std::env::temp_dir().join(format!("greybel-mcp-project-{name}-{}", std::process::id()));
@@ -57,7 +61,6 @@ pub fn create_project_from_files(name: &str, files: &[(&str, &str)]) -> PathBuf 
     folder
 }
 
-/// A 1 × 1 PNG of one RGB color.
 pub fn create_png(color: [u8; 3]) -> Vec<u8> {
     let mut png = Vec::new();
     let mut encoder = png::Encoder::new(&mut png, 1, 1);
@@ -72,8 +75,6 @@ pub fn create_png(color: [u8; 3]) -> Vec<u8> {
     png
 }
 
-/// A project with a data asset and a `build.pack` entry of `art/*.png` (ids from 40) whose module `art.src` lists no
-/// image yet; `main.src` prints each packed path with its image id.
 pub fn create_pack_project(name: &str) -> PathBuf {
     let folder = create_project_from_files(
         name,

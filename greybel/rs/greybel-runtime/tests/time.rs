@@ -66,7 +66,7 @@ fn should_terminate_a_program_while_it_waits() {
 }
 
 #[test]
-fn should_answer_hello_once_and_return_no_key_from_its_snapshot() {
+fn should_respond_to_hello_once_and_return_no_key_from_its_snapshot() {
     let mut harness = Harness::new(&[(
         MAIN,
         "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)\nprint(\"again \" + greybel.init)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",

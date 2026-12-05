@@ -82,7 +82,6 @@ impl Project {
         }
     }
 
-    /// `None` without `build.pack` entries.
     fn launch_pack_settings(&self) -> Option<PackSettings> {
         if self.manifest.build.pack.is_empty() {
             return None;

@@ -7,7 +7,7 @@ fn should_run_the_shared_snapshot_cases() {
     for fixture in SnapshotFixture::read_all() {
         assert_eq!(
             fixture.run(),
-            fixture.expected_results(),
+            fixture.reference_results(),
             "{}",
             fixture.name
         );

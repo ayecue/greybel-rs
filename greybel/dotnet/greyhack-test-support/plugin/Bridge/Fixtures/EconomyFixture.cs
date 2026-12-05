@@ -213,7 +213,7 @@ internal sealed class EconomyFixture(Player player)
             default:
                 throw new InvalidOperationException("Unknown economy fixture: " + request.Fixture);
         }
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply CreateWallet(SetupWalletRpc request)
@@ -238,7 +238,7 @@ internal sealed class EconomyFixture(Player player)
             ClockServer.Singleton.GetDateTime().AddDays(-1)
         );
         Database.Singleton.SyncWallet(wallet);
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply CreateForeignCoin(SetupForeignCoinRpc request)
@@ -256,7 +256,7 @@ internal sealed class EconomyFixture(Player player)
             PasswordsEncrypter.Encrypt(request.Password),
             request.Password
         );
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     private static string FindNpcBank(Router main, NetworkLan.Device device, string exclude)

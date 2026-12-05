@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Windows virtual-key codes, which Ultralight expects, of Unity's key codes.</summary>
     internal static class KeyCodeTable
     {
         private static readonly Dictionary<KeyCode, int> VirtualKeyCodes = new Dictionary<

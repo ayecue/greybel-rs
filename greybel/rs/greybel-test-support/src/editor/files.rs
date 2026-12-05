@@ -17,7 +17,6 @@ impl FileEditor {
         Self::serve_with_binary_files(channel, files, &[])
     }
 
-    /// `binary_files` are files that aren't text, such as images, by URI.
     pub fn serve_with_binary_files<D: Driver>(
         channel: &Channel<Editor, D>,
         files: &[(&str, &str)],

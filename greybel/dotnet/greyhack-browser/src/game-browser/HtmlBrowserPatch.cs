@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace GreyHackBrowser.GameBrowser
 {
-    /// <summary>Fall back to PowerUI when a view can't be created.</summary>
+    /// <summary>PowerUI handles pages when browser view creation fails.</summary>
     [HarmonyPatch(typeof(HtmlBrowser))]
     internal static class HtmlBrowserPatch
     {
@@ -41,7 +41,7 @@ namespace GreyHackBrowser.GameBrowser
             }
         }
 
-        /// <summary>PowerUI's listeners of the page's buttons; the view's bootstrap and <see cref="PageButtons"/> replace them.</summary>
+        /// <summary>The view replaces PowerUI's button listeners.</summary>
         [HarmonyPrefix]
         [HarmonyPatch("AddListeners")]
         static bool AddListenersPrefix(HtmlBrowser __instance) =>
@@ -121,10 +121,7 @@ namespace GreyHackBrowser.GameBrowser
             return view;
         }
 
-        /// <summary>
-        /// Stops PowerUI from drawing over the view's texture, and hides the window's scrollbar: Ultralight scrolls the
-        /// page itself.
-        /// </summary>
+        /// <summary>Ultralight handles drawing and scrolling instead of PowerUI.</summary>
         private static void HidePowerUI(HtmlBrowser htmlBrowser)
         {
             var panel = htmlBrowser.GetComponent<HtmlUIPanelCustom>();
@@ -137,7 +134,7 @@ namespace GreyHackBrowser.GameBrowser
                 htmlBrowser.scrollbarMain.gameObject.SetActive(false);
         }
 
-        /// <summary>Hides the company's name in streaming mode, as the game does.</summary>
+        /// <summary>Matches the game's streaming-mode redaction of company names.</summary>
         private static string RedactCompanyName(HtmlBrowser htmlBrowser, string html)
         {
             string companyName = Traverse

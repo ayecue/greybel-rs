@@ -21,17 +21,12 @@ pub fn create_bundle(files: &[(&str, &str)]) -> AssetBundle {
     }
 }
 
-/// Responds to a session's command lines as the deploy script would, without a game.
 #[derive(Default)]
 pub struct ScriptDouble {
-    /// The indexes of the assets that differ, for every `Check`.
     pub differences: Vec<u32>,
     pub deletions: Vec<String>,
-    /// The command kind that fails, such as `"compile"`.
     pub failure_kind: Option<&'static str>,
-    /// Every batch the session sent, in order.
     pub batches: Vec<Vec<Command>>,
-    /// The inputs the session sent, each a line or a part of one.
     pub inputs: Vec<String>,
 }
 
@@ -40,12 +35,12 @@ impl ScriptDouble {
         let mut prompt = DeployLine::encode::<Response>(&[]);
         let mut line = String::new();
 
-        while !session.has_ended() {
+        while !session.is_complete() {
             let input = session.respond(&prompt).expect("the session responds");
 
             self.inputs.push(input.clone());
 
-            if session.has_ended() {
+            if session.is_complete() {
                 break;
             }
 
@@ -86,26 +81,26 @@ impl ScriptDouble {
                 };
 
                 if has_failure {
-                    return Response::Skipped;
+                    return Response::Skip;
                 }
 
                 if self.failure_kind == Some(kind) {
                     has_failure = true;
 
-                    return Response::Failed {
+                    return Response::Failure {
                         message: "refused".to_owned(),
                     };
                 }
 
                 match command {
-                    Command::Check { .. } => Response::Checked {
-                        changed: self.differences.clone(),
-                        deleted: self.deletions.clone(),
+                    Command::Check { .. } => Response::Check {
+                        changes: self.differences.clone(),
+                        deletions: self.deletions.clone(),
                     },
-                    Command::Write { .. } => Response::Written,
+                    Command::Write { .. } => Response::Write,
                     Command::Compile {
                         entry, destination, ..
-                    } => Response::Compiled {
+                    } => Response::Compile {
                         path: format!(
                             "{destination}/{}",
                             entry
@@ -115,17 +110,15 @@ impl ScriptDouble {
                                 .trim_end_matches(".src")
                         ),
                     },
-                    Command::Cleanup => Response::Cleaned,
-                    Command::Finish { .. } => Response::Finished,
-                    Command::Plan { .. } => Response::Planned,
+                    Command::Cleanup => Response::Cleanup,
+                    Command::Finish { .. } => Response::Finish,
+                    Command::Plan { .. } => Response::Plan,
                 }
             })
             .collect()
     }
 }
 
-/// `tests/fixtures/deploy.json`: command, response and progress lines that the Rust codec, the generated GreyScript codec
-/// and the deploy script must agree on.
 pub struct DeployFixture {
     value: Value,
     is_stale: bool,
@@ -176,7 +169,6 @@ impl DeployFixture {
     }
 }
 
-/// Each batch's commands as short text, such as `write /a.src (temporary)`.
 pub fn describe(batches: &[Vec<Command>]) -> Vec<Vec<String>> {
     batches
         .iter()
@@ -200,7 +192,7 @@ pub fn describe(batches: &[Vec<Command>]) -> Vec<Vec<String>> {
                     } => format!("compile {entry} {destination} {allow_import}"),
                     Command::Cleanup => "cleanup".to_owned(),
                     Command::Finish { folder } => format!("finish {folder}"),
-                    Command::Plan { writes } => format!("plan {writes}"),
+                    Command::Plan { write_count } => format!("plan {write_count}"),
                 })
                 .collect()
         })

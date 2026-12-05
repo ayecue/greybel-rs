@@ -7,8 +7,6 @@ use greybel_documents::{AsyncResourceProvider, Uri};
 use crate::protocol::{Launch, LaunchFailure};
 use crate::uri::EditorUri as _;
 
-/// The files a launch writes into the world and the `build.pack` and `build.assets.bundle` modules its program
-/// imports instead of the project's copies.
 #[derive(Default)]
 pub(crate) struct AssetCollection {
     pub bundle: Option<AssetBundle>,
@@ -17,8 +15,7 @@ pub(crate) struct AssetCollection {
 }
 
 impl AssetCollection {
-    /// Notes on the modules whose project copy differs from what their entry generates now.
-    pub(crate) fn describe_changed_modules(&self) -> Vec<String> {
+    pub(crate) fn describe_module_differences(&self) -> Vec<String> {
         let pack = self
             .pack
             .modules
@@ -46,7 +43,6 @@ impl AssetCollection {
         pack.chain(bundle).collect()
     }
 
-    /// `provider` with the generated modules in place of the project's copies.
     pub(crate) fn overlay<P: AsyncResourceProvider>(&self, provider: P) -> PackOverlay<P> {
         let mut overlay = PackOverlay::new(provider, &self.pack);
 
@@ -65,7 +61,6 @@ impl AssetCollection {
 }
 
 impl Launch<'_> {
-    /// The assets with the upload files of `pack`, and its generated modules.
     pub(crate) async fn collect_assets(
         &self,
         provider: &impl AsyncResourceProvider,

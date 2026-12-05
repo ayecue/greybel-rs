@@ -6,7 +6,7 @@ use crate::support::game::run_game_capture_test;
 
 const WIDTH: u16 = 200;
 const HEIGHT: u16 = 80;
-/// The game mirror's scrollbar on the right has no counterpart in the simulator image.
+/// The game mirror's scrollbar has no counterpart in the simulator image.
 const SCROLLBAR_WIDTH: u32 = 20;
 
 #[test]
@@ -43,7 +43,6 @@ fn should_hide_text_under_an_opaque_mark_as_the_game_does() {
     });
 }
 
-/// The highest of the pixels' darkest channel, so colored pixels don't count as bright.
 fn find_brightest(image: &RgbaImage) -> u8 {
     (0..image.height)
         .flat_map(|y| (0..image.width - SCROLLBAR_WIDTH).map(move |x| (x, y)))

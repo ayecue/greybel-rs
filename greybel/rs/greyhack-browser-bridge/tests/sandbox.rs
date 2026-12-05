@@ -1,5 +1,3 @@
-//! Runs this test binary again as a sandboxed process that reports what it could do.
-
 use std::net::TcpListener;
 use std::process::Command;
 
@@ -48,7 +46,7 @@ fn should_confine_the_renderer_to_its_folders() {
         .collect::<Vec<_>>();
 
     #[cfg(target_os = "linux")]
-    let expected = [
+    let expectations = [
         "sandbox entered",
         "read plugin folder: allowed",
         "read other folder: denied",
@@ -59,7 +57,7 @@ fn should_confine_the_renderer_to_its_folders() {
         "signal parent: denied",
     ];
     #[cfg(not(target_os = "linux"))]
-    let expected = [
+    let expectations = [
         "sandbox entered",
         "read plugin folder: allowed",
         "read other folder: denied",
@@ -71,7 +69,7 @@ fn should_confine_the_renderer_to_its_folders() {
 
     assert_eq!(
         results,
-        expected,
+        expectations,
         "{stdout}\n{}",
         String::from_utf8_lossy(&output.stderr)
     );

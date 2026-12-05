@@ -178,8 +178,8 @@ export class KeyPollResult {
       tags: []
     },
     {
-      name: "pressed_keys",
-      property: "pressedKeys",
+      name: "active_keys",
+      property: "activeKeys",
       type: {
         kind: "list",
         item: {
@@ -207,12 +207,12 @@ export class KeyPollResult {
     return this[BODY].presses;
   }
   /** The keys still down, oldest press first; absent from a page that reports no key-ups. */
-  get pressedKeys(): Key[] | undefined {
-    return this[BODY].pressedKeys;
+  get activeKeys(): Key[] | undefined {
+    return this[BODY].activeKeys;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte((body.key !== undefined ? 1 : 0) | (body.presses !== undefined ? 2 : 0) | (body.pressedKeys !== undefined ? 4 : 0));
+    writer.writeByte((body.key !== undefined ? 1 : 0) | (body.presses !== undefined ? 2 : 0) | (body.activeKeys !== undefined ? 4 : 0));
     if (body.key !== undefined) {
       body.key.write(writer);
     }
@@ -223,8 +223,8 @@ export class KeyPollResult {
         item1.write(writer);
       }
     }
-    if (body.pressedKeys !== undefined) {
-      const items2 = body.pressedKeys;
+    if (body.activeKeys !== undefined) {
+      const items2 = body.activeKeys;
       writer.writeLength(items2.length);
       for (const item3 of items2) {
         item3.write(writer);
@@ -242,18 +242,18 @@ export class KeyPollResult {
       }
       fieldPresses = value1;
     }
-    let fieldPressedKeys: Key[] | undefined = undefined;
+    let fieldActiveKeys: Key[] | undefined = undefined;
     if ((flags0 & 4) !== 0) {
       const value3: Key[] = [];
       for (let count4 = reader.readLength(); count4 > 0; count4--) {
         value3.push(Key.read(reader));
       }
-      fieldPressedKeys = value3;
+      fieldActiveKeys = value3;
     }
     return new KeyPollResult({
       key: fieldKey,
       presses: fieldPresses,
-      pressedKeys: fieldPressedKeys
+      activeKeys: fieldActiveKeys
     });
   }
 }
@@ -261,7 +261,7 @@ export namespace KeyPollResult {
   export interface Fields {
     key?: Key;
     presses?: Key[];
-    pressedKeys?: Key[];
+    activeKeys?: Key[];
   }
 }
 export class PrintOptions {
@@ -970,11 +970,11 @@ export class ProgramStart extends Message<IoPeer.Program, object> {
 * The text the program printed; the next print is that text with the commands of a terminal-extension
 * transaction moved to its `Commit`.
 */
-export class RegroupedText extends Message<IoPeer.Program, RegroupedText.Fields> {
+export class TextRevision extends Message<IoPeer.Program, TextRevision.Fields> {
   static readonly id = 6;
   static readonly since = 1;
   static readonly sender = IoPeer.Program;
-  constructor(body: RegroupedText.Fields) {
+  constructor(body: TextRevision.Fields) {
     super(body);
   }
   static override readonly limit = 16777216;
@@ -993,12 +993,12 @@ export class RegroupedText extends Message<IoPeer.Program, RegroupedText.Fields>
     const body = this[BODY];
     writer.writeString(body.original);
   }
-  static read(reader: BinaryReader): RegroupedText {
+  static read(reader: BinaryReader): TextRevision {
     const fieldOriginal = reader.readString();
-    return new RegroupedText({ original: fieldOriginal });
+    return new TextRevision({ original: fieldOriginal });
   }
 }
-export namespace RegroupedText {
+export namespace TextRevision {
   export interface Fields {
     original: string;
   }
@@ -1024,12 +1024,12 @@ export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Field
       name: "status",
       property: "status",
       type: { kind: "string" },
-      docs: "The `TransactionStatus` member, such as `Applied`.",
+      docs: "The `TransactionStatus` member, such as `Success`.",
       tags: []
     },
     {
-      name: "received",
-      property: "received",
+      name: "arrival_count",
+      property: "arrivalCount",
       type: { kind: "number" },
       tags: []
     },
@@ -1047,12 +1047,12 @@ export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Field
   get transaction(): number {
     return this[BODY].transaction;
   }
-  /** The `TransactionStatus` member, such as `Applied`. */
+  /** The `TransactionStatus` member, such as `Success`. */
   get status(): string {
     return this[BODY].status;
   }
-  get received(): number {
-    return this[BODY].received;
+  get arrivalCount(): number {
+    return this[BODY].arrivalCount;
   }
   /** The variant indexes of the commands that failed while it was applied. */
   get failures(): number[] {
@@ -1062,7 +1062,7 @@ export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Field
     const body = this[BODY];
     writer.writeU32(body.transaction);
     writer.writeString(body.status);
-    writer.writeU32(body.received);
+    writer.writeU32(body.arrivalCount);
     const items0 = body.failures;
     writer.writeLength(items0.length);
     for (const item1 of items0) {
@@ -1072,7 +1072,7 @@ export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Field
   static read(reader: BinaryReader): TransactionEnd {
     const fieldTransaction = reader.readU32();
     const fieldStatus = reader.readString();
-    const fieldReceived = reader.readU32();
+    const fieldArrivalCount = reader.readU32();
     const fieldFailures: number[] = [];
     for (let count0 = reader.readLength(); count0 > 0; count0--) {
       fieldFailures.push(reader.readU32());
@@ -1080,7 +1080,7 @@ export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Field
     return new TransactionEnd({
       transaction: fieldTransaction,
       status: fieldStatus,
-      received: fieldReceived,
+      arrivalCount: fieldArrivalCount,
       failures: fieldFailures
     });
   }
@@ -1089,7 +1089,7 @@ export namespace TransactionEnd {
   export interface Fields {
     transaction: number;
     status: string;
-    received: number;
+    arrivalCount: number;
     failures: number[];
   }
 }
@@ -1113,7 +1113,7 @@ export const Io = {
     PollKey,
     OutputLimit,
     ProgramStart,
-    RegroupedText,
+    TextRevision,
     TransactionEnd
   ]],
   tags: []

@@ -98,7 +98,7 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
         panic!("columns is a function");
     };
     let column_types: Vec<String> = arguments[1].types.iter().map(format_type_text).collect();
-    let is_named = arguments[1].types[0]
+    let has_name_part = arguments[1].types[0]
         .parts
         .iter()
         .any(|part| matches!(part, TypePart::Name { name } if name == "ImageColumn"));
@@ -109,7 +109,7 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
     assert!(format_text(&scene.description).starts_with("A scene drawn by the terminal"));
     assert_eq!(arguments[1].name, "columns");
     assert_eq!(column_types, ["list<ImageColumn>"]);
-    assert!(is_named);
+    assert!(has_name_part);
     assert_eq!(
         returns.iter().map(format_type_text).collect::<Vec<_>>(),
         ["null"]

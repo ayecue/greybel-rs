@@ -10,30 +10,21 @@ use scheduler::Clock;
 
 use crate::{BatchSummary, Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout};
 
-/// Greybel's terminal extension in the simulator, as the message hook runs it in Grey Hack: printed lines draw and
-/// control the terminal, a `user_input` prompt with a request line gets its response without being shown, and from
-/// `Hello` until a prompt without a request `poll_input` reads the newest snapshot. A transaction's commands wait here
-/// until its `Commit`; the screen gets them together, followed by the `Commit`.
 pub struct TerminalExtension {
     size: Cell<TerminalSize>,
     scene: RefCell<SceneLayer>,
     transactions: RefCell<TransactionBuffer>,
-    /// Results of transactions that ended while no output passed, for `Stdout::report_transaction`.
-    ended_transactions: RefCell<Vec<TransactionResult>>,
+    transaction_results: RefCell<Vec<TransactionResult>>,
     recorder: RefCell<SnapshotRecorder>,
-    is_registered: Cell<bool>,
-    /// The newest snapshot in the program's input, which every `poll_input` returns until the next one, as Grey Hack's
-    /// input does; a prompt empties it.
+    is_active: Cell<bool>,
     snapshot: RefCell<String>,
-    /// The screen the commands of a transaction that a request commits go to.
     screen: RefCell<Option<Rc<dyn Stdout>>>,
     clock: Rc<dyn Clock>,
 }
 
-/// A printed text with the commands a transaction collects taken out.
-struct RegroupedText {
+struct TextRevision {
     text: String,
-    is_changed: bool,
+    is_dirty: bool,
 }
 
 struct ExtensionStdout {
@@ -60,9 +51,9 @@ impl TerminalExtension {
             size: Cell::new(size),
             scene: RefCell::default(),
             transactions: RefCell::default(),
-            ended_transactions: RefCell::default(),
+            transaction_results: RefCell::default(),
             recorder: RefCell::default(),
-            is_registered: Cell::new(false),
+            is_active: Cell::new(false),
             snapshot: RefCell::default(),
             screen: RefCell::default(),
             clock,
@@ -91,17 +82,16 @@ impl TerminalExtension {
         self.size.set(size);
     }
 
-    /// Runs the commands of `text` and takes out those a transaction collects.
-    fn regroup(&self, text: &str) -> RegroupedText {
+    fn regroup(&self, text: &str) -> TextRevision {
         let mut lines = Vec::new();
-        let mut is_changed = false;
+        let mut is_dirty = false;
 
         for line in text.split('\n') {
             match CommandLine::read_commands(line) {
                 Some(commands) => match self.regroup_line(commands) {
                     Some(replacement) => {
                         lines.extend(replacement);
-                        is_changed = true;
+                        is_dirty = true;
                     }
                     None => lines.push(line.to_owned()),
                 },
@@ -109,17 +99,16 @@ impl TerminalExtension {
             }
         }
 
-        RegroupedText {
-            text: if is_changed {
+        TextRevision {
+            text: if is_dirty {
                 lines.join("\n")
             } else {
                 text.to_owned()
             },
-            is_changed,
+            is_dirty,
         }
     }
 
-    /// `None` when the line is printed as it is: no transaction is open and it begins or commits none.
     fn regroup_line(
         &self,
         commands: Vec<Result<Command, greybel_terminal_extension::CommandError>>,
@@ -157,8 +146,6 @@ impl TerminalExtension {
         )
     }
 
-    /// Passes `command` through the open transaction into `output_commands`, the commands the screen gets; the result
-    /// of a transaction that ended with it.
     fn receive(
         &self,
         command: Command,
@@ -229,10 +216,9 @@ impl TerminalExtension {
         self.recorder
             .borrow_mut()
             .record_transaction(result.clone(), self.read_time());
-        self.ended_transactions.borrow_mut().push(result);
+        self.transaction_results.borrow_mut().push(result);
     }
 
-    /// False when the command failed. Requests in printed lines get no response.
     fn run(&self, command: &Command) -> bool {
         if let Command::Resize { width, height } = *command {
             self.size.set(TerminalSize::new(width, height));
@@ -241,6 +227,7 @@ impl TerminalExtension {
         }
 
         if command.is_request() {
+            // Printed requests do not receive responses.
             return true;
         }
 
@@ -255,7 +242,6 @@ impl TerminalExtension {
         is_applied
     }
 
-    /// Runs a request line and returns its response line.
     fn respond(&self, line: &str) -> String {
         let commands = CommandLine::read_commands(line).unwrap_or_default();
         let mut response = None;
@@ -275,7 +261,7 @@ impl TerminalExtension {
 
             match command {
                 Command::Hello { .. } => {
-                    self.is_registered.set(true);
+                    self.is_active.set(true);
                     response = Some(
                         self.recorder
                             .borrow_mut()
@@ -319,7 +305,7 @@ impl TerminalExtension {
                 );
             }
 
-            for result in self.take_ended_transactions() {
+            for result in self.take_transaction_results() {
                 screen.report_transaction(&result);
             }
         }
@@ -329,14 +315,13 @@ impl TerminalExtension {
         }))
     }
 
-    /// The prompt's response when it carries a request. Grey Hack empties the program's input for every prompt; one
-    /// without a request ends the snapshots.
     fn respond_to_prompt(&self, prompt: &str) -> Option<String> {
+        // Grey Hack clears program input for every prompt.
         self.snapshot.borrow_mut().clear();
 
         let Some(line) = CommandLine::find_prompt_line(prompt) else {
-            self.is_registered.set(false);
-            self.recorder.borrow_mut().clear_key_down();
+            self.is_active.set(false);
+            self.recorder.borrow_mut().clear_active_keys();
 
             return None;
         };
@@ -350,7 +335,6 @@ impl TerminalExtension {
         Some(response)
     }
 
-    /// Records the keys of `poll` and returns the program's input: a new snapshot when anything changed.
     fn read_snapshot(&self, poll: &KeyPoll) -> String {
         self.expire_transaction();
 
@@ -361,8 +345,8 @@ impl TerminalExtension {
             recorder.record_press(key, time);
         }
 
-        recorder.set_key_down(
-            poll.pressed_keys
+        recorder.set_active_keys(
+            poll.active_keys
                 .iter()
                 .filter_map(|key| Self::to_code(*key))
                 .collect(),
@@ -387,7 +371,6 @@ impl TerminalExtension {
         }
     }
 
-    /// Milliseconds on the simulator's clock.
     fn read_time(&self) -> u32 {
         #[expect(
             clippy::cast_possible_truncation,
@@ -398,7 +381,6 @@ impl TerminalExtension {
         time
     }
 
-    /// The key code of `key`, as `poll_input` names it; `None` for a modifier.
     fn to_code(key: Key) -> Option<u16> {
         let name = match key {
             Key::Char(character) => {
@@ -425,14 +407,14 @@ impl TerminalExtension {
         TerminalKey::parse(name).map(|key| key.0)
     }
 
-    fn take_ended_transactions(&self) -> Vec<TransactionResult> {
-        std::mem::take(&mut *self.ended_transactions.borrow_mut())
+    fn take_transaction_results(&self) -> Vec<TransactionResult> {
+        std::mem::take(&mut *self.transaction_results.borrow_mut())
     }
 }
 
 impl ExtensionStdout {
-    fn report_ended_transactions(&self) {
-        for result in self.extension.take_ended_transactions() {
+    fn report_transaction_results(&self) {
+        for result in self.extension.take_transaction_results() {
             self.inner.report_transaction(&result);
         }
     }
@@ -442,25 +424,25 @@ impl Stdout for ExtensionStdout {
     fn print(&self, text: &str, options: PrintOptions) {
         let output = self.extension.regroup(text);
 
-        self.report_ended_transactions();
+        self.report_transaction_results();
 
-        if output.is_changed {
-            self.inner.report_regrouped_text(text);
+        if output.is_dirty {
+            self.inner.report_text_revision(text);
         }
 
         self.inner.print(&output.text, options);
     }
 
     fn print_batch(&self, lines: &[String], is_replacement: bool) {
-        let outputs: Vec<RegroupedText> = lines
+        let outputs: Vec<TextRevision> = lines
             .iter()
             .map(|line| self.extension.regroup(line))
             .collect();
 
-        self.report_ended_transactions();
+        self.report_transaction_results();
 
-        if outputs.iter().any(|line| line.is_changed) {
-            self.inner.report_regrouped_text(&lines.join("\n"));
+        if outputs.iter().any(|line| line.is_dirty) {
+            self.inner.report_text_revision(&lines.join("\n"));
             self.inner.print_batch(
                 &outputs
                     .into_iter()
@@ -519,8 +501,8 @@ impl Stdout for ExtensionStdout {
         self.inner.report_output_limit(excess_units);
     }
 
-    fn report_regrouped_text(&self, original: &str) {
-        self.inner.report_regrouped_text(original);
+    fn report_text_revision(&self, original: &str) {
+        self.inner.report_text_revision(original);
     }
 
     fn report_transaction(&self, result: &TransactionResult) {
@@ -554,7 +536,7 @@ impl Stdin for ExtensionStdin {
     }
 
     fn read_snapshot(&self) -> Option<InputFuture<String>> {
-        if !self.extension.is_registered.get() {
+        if !self.extension.is_active.get() {
             return None;
         }
 

@@ -41,9 +41,12 @@ pub async fn compare_after_report(
 
         actual_outcomes.push(Outcome {
             script: script.clone(),
-            is_failure: result.failed,
-            error: result.failed.then(|| extract_game_error(&output)).flatten(),
-            output: (!result.failed).then(|| without_ack_counts(&output)),
+            is_failure: result.is_failed,
+            error: result
+                .is_failed
+                .then(|| extract_game_error(&output))
+                .flatten(),
+            output: (!result.is_failed).then(|| without_ack_counts(&output)),
         });
 
         // On a thread of its own: the run blocks on its own executor, which can't run inside the test's runtime.

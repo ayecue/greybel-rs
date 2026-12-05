@@ -102,7 +102,7 @@ fn should_report_frame_intervals_and_output() {
     assert_eq!(
         statistics,
         "Frames: 4 in 0.90 s; interval median 0.250 s, max 0.400 s before frame 4 at 0.90 s.\nOutput per frame: \
-         median 12 characters, max 12; Grey Hack keeps 160000 per batch.\nPrinted lines over all frames: at most \
+         median 12 characters, max 12; Grey Hack retains 160000 per batch.\nPrinted lines over all frames: at most \
          12 visible characters (of 256, frame 2 line 1) and 0 tag characters (of 2048, frame 1 line 1); Grey Hack splits a line \
          past either limit."
     );
@@ -164,14 +164,14 @@ fn should_warn_when_a_replacement_frame_has_several_prints() {
 #[test]
 fn should_note_frames_drawn_faster_than_the_terminal_updates() {
     let mut log = FrameLog::default();
-    let mut paced = FrameLog::default();
+    let mut interval_log = FrameLog::default();
 
     for time in [200, 400, 600, 800, 1000] {
         log.record(Frame {
             show_count: 100,
             ..create_frame(time, "")
         });
-        paced.record(Frame {
+        interval_log.record(Frame {
             show_count: 2,
             replace_count: 1,
             ..create_frame(time, "")
@@ -188,9 +188,9 @@ fn should_note_frames_drawn_faster_than_the_terminal_updates() {
         "{statistics}"
     );
     assert!(
-        !paced.format_statistics().contains("never seen"),
+        !interval_log.format_statistics().contains("never seen"),
         "{}",
-        paced.format_statistics()
+        interval_log.format_statistics()
     );
 }
 
@@ -245,8 +245,8 @@ fn should_name_frames_that_the_log_no_longer_keeps() {
     assert_eq!(
         selection.describe_time_matches(&log.list_from(1)),
         [
-            "0.50 s is in frames no longer kept: only the last 2000 frames are, the oldest (#2) at 1.01 s.",
-            "1.00 s is in frames no longer kept: only the last 2000 frames are, the oldest (#2) at 1.01 s."
+            "0.50 s is in frames outside retention: only the last 2000 frames are available, the oldest (#2) at 1.01 s.",
+            "1.00 s is in frames outside retention: only the last 2000 frames are available, the oldest (#2) at 1.01 s."
         ]
     );
 }

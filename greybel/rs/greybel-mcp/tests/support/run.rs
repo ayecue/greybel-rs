@@ -8,8 +8,6 @@ pub fn read_complete_png(path: &std::path::Path) -> Vec<u8> {
     png
 }
 
-/// A program that prints `ready`, opens a transaction for about 0.5 s, prints its result and then polls keys for 2 s,
-/// printing the keys it read.
 pub fn create_transaction_key_code() -> String {
     "#import greybel from \"greybel:util\"
 #import scene from \"greybel:scene\"
@@ -32,7 +30,6 @@ print(\"polled \" + polled.join(\",\"))"
         .to_owned()
 }
 
-/// A message hook that answers health checks as a running single-player game.
 pub fn start_single_player_hook() -> greybel_test_support::game::message_hook::MockMessageHook {
     use std::sync::Arc;
 

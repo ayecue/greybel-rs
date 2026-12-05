@@ -416,13 +416,11 @@ impl SchemaParser {
         Ok(tags)
     }
 
-    /// Whether the next tokens are `name =`, the first argument of a struct-typed tag's value.
     fn has_named_argument(&self) -> bool {
         matches!(self.peek().kind, TokenKind::Ident(_))
             && matches!(self.peek_next().kind, TokenKind::Punct('='))
     }
 
-    /// `name = value, ...)`: a struct value given field by field, as the map of its field names.
     fn parse_named_arguments(&mut self) -> Result<Literal, DefinitionError> {
         let mut entries = Vec::new();
 

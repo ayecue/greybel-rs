@@ -488,7 +488,10 @@ internal static class ScenarioBatches
                 encoder.WriteEncodedMessage(
                     outgoingMessage.GetMessageType().Id,
                     id,
-                    Encode(minor, outgoingMessage.Write)
+                    Encode(
+                        minor,
+                        writer => outgoingMessage.GetMessageType().Write(outgoingMessage, writer)
+                    )
                 );
                 break;
             }

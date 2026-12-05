@@ -29,12 +29,15 @@ public class Example
     public ushort Count { get; }
 
     public bool Flag { get; }
+}
 
-    public virtual void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ExampleCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Example value)
     {
-        writer.WriteByte((byte)((this.Flag ? 1 : 0)));
-        writer.WriteString(this.Text);
-        writer.WriteU16(this.Count);
+        writer.WriteByte((byte)((value.Flag ? 1 : 0)));
+        writer.WriteString(value.Text);
+        writer.WriteU16(value.Count);
     }
 
     public static Example Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -88,19 +91,22 @@ public sealed class NumberLayout
     public float F32 { get; }
 
     public double F64 { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class NumberLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, NumberLayout value)
     {
-        writer.WriteU8(this.U8);
-        writer.WriteU16(this.U16);
-        writer.WriteU32(this.U32);
-        writer.WriteU64(this.U64);
-        writer.WriteI8(this.I8);
-        writer.WriteI16(this.I16);
-        writer.WriteI32(this.I32);
-        writer.WriteI64(this.I64);
-        writer.WriteF32(this.F32);
-        writer.WriteF64(this.F64);
+        writer.WriteU8(value.U8);
+        writer.WriteU16(value.U16);
+        writer.WriteU32(value.U32);
+        writer.WriteU64(value.U64);
+        writer.WriteI8(value.I8);
+        writer.WriteI16(value.I16);
+        writer.WriteI32(value.I32);
+        writer.WriteI64(value.I64);
+        writer.WriteF32(value.F32);
+        writer.WriteF64(value.F64);
     }
 
     public static NumberLayout Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -154,14 +160,17 @@ public sealed class Flags
     public bool Third { get; }
 
     public bool Fourth { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class FlagsCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Flags value)
     {
-        writer.WriteByte((byte)((this.First ? 1 : 0) | (this.Maybe != null ? 2 : 0) | (this.Maybe == true ? 4 : 0) | (this.Nullable != null ? 8 : 0) | (this.Nullable == true ? 16 : 0) | (this.Either.HasValue ? 32 : 0) | ((this.Either.HasValue && this.Either.Value != null) ? 64 : 0) | ((this.Either.HasValue && this.Either.Value == true) ? 128 : 0)));
-        writer.WriteByte((byte)((this.Text.HasValue ? 1 : 0) | ((this.Text.HasValue && this.Text.Value != null) ? 2 : 0) | (this.Second ? 4 : 0) | (this.Third ? 8 : 0) | (this.Fourth ? 16 : 0)));
-        if (this.Text.HasValue && this.Text.Value != null)
+        writer.WriteByte((byte)((value.First ? 1 : 0) | (value.Maybe != null ? 2 : 0) | (value.Maybe == true ? 4 : 0) | (value.Nullable != null ? 8 : 0) | (value.Nullable == true ? 16 : 0) | (value.Either.HasValue ? 32 : 0) | ((value.Either.HasValue && value.Either.Value != null) ? 64 : 0) | ((value.Either.HasValue && value.Either.Value == true) ? 128 : 0)));
+        writer.WriteByte((byte)((value.Text.HasValue ? 1 : 0) | ((value.Text.HasValue && value.Text.Value != null) ? 2 : 0) | (value.Second ? 4 : 0) | (value.Third ? 8 : 0) | (value.Fourth ? 16 : 0)));
+        if (value.Text.HasValue && value.Text.Value != null)
         {
-            writer.WriteString(this.Text.Value!);
+            writer.WriteString(value.Text.Value!);
         }
     }
 
@@ -210,11 +219,14 @@ public sealed class CharacterLayout
     public int Letter { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<int?> Letters { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class CharacterLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, CharacterLayout value)
     {
-        writer.WriteChar(this.Letter);
-        var items0 = this.Letters;
+        writer.WriteChar(value.Letter);
+        var items0 = value.Letters;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -265,11 +277,14 @@ public sealed class PrintLayout
     public bool NewLine { get; }
 
     public bool Replace { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class PrintLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, PrintLayout value)
     {
-        writer.WriteString(this.Text);
-        writer.WriteByte((byte)((this.NewLine ? 1 : 0) | (this.Replace ? 2 : 0)));
+        writer.WriteString(value.Text);
+        writer.WriteByte((byte)((value.NewLine ? 1 : 0) | (value.Replace ? 2 : 0)));
     }
 
     public static PrintLayout Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -299,10 +314,13 @@ public sealed class Options
     public bool NewLine { get; }
 
     public bool Replace { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class OptionsCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Options value)
     {
-        writer.WriteByte((byte)((this.NewLine ? 1 : 0) | (this.Replace ? 2 : 0)));
+        writer.WriteByte((byte)((value.NewLine ? 1 : 0) | (value.Replace ? 2 : 0)));
     }
 
     public static Options Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -323,33 +341,9 @@ public abstract class Shape
 
     private protected Shape() { }
 
-    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
-
-    public static Shape Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var index = reader.ReadU32();
-        switch (index)
-        {
-            case 0: return Point.Read(reader);
-            case 1: return Circle.Read(reader);
-            case 2: return Rectangle.Read(reader);
-            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
-        }
-    }
-
     public sealed class Point : Shape
     {
         public Point() { }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(0);
-        }
-
-        public static new Point Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            return new Point();
-        }
     }
 
     public sealed class Circle : Shape
@@ -360,18 +354,6 @@ public abstract class Shape
         }
 
         public double Value { get; }
-
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
-        {
-            writer.WriteU32(1);
-            writer.WriteF64(this.Value);
-        }
-
-        public static new Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
-        {
-            var value = reader.ReadF64();
-            return new Circle(value);
-        }
     }
 
     public sealed class Rectangle : Shape
@@ -388,22 +370,79 @@ public abstract class Shape
         public uint Height { get; }
 
         public bool Filled { get; }
+    }
+}
 
-        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class ShapeCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape value)
+    {
+        switch (value)
         {
-            writer.WriteU32(2);
-            writer.WriteByte((byte)((this.Filled ? 1 : 0)));
-            writer.WriteU32(this.Width);
-            writer.WriteU32(this.Height);
+            case Shape.Point variant: PointCodec.Write(writer, variant); return;
+            case Shape.Circle variant: CircleCodec.Write(writer, variant); return;
+            case Shape.Rectangle variant: RectangleCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static Shape Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var index = reader.ReadU32();
+        switch (index)
+        {
+            case 0: return PointCodec.Read(reader);
+            case 1: return CircleCodec.Read(reader);
+            case 2: return RectangleCodec.Read(reader);
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
+        }
+    }
+
+    private static class PointCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Point value)
+        {
+            writer.WriteU32(0);
         }
 
-        public static new Rectangle Read(global::Typecast.Binary.Read.BinaryReader reader)
+        public static Shape.Point Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            return new Shape.Point();
+        }
+    }
+
+    private static class CircleCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Circle value)
+        {
+            writer.WriteU32(1);
+            writer.WriteF64(value.Value);
+        }
+
+        public static Shape.Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value = reader.ReadF64();
+            return new Shape.Circle(value);
+        }
+    }
+
+    private static class RectangleCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Shape.Rectangle value)
+        {
+            writer.WriteU32(2);
+            writer.WriteByte((byte)((value.Filled ? 1 : 0)));
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+        }
+
+        public static Shape.Rectangle Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var flags0 = reader.ReadFlags(1);
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
             bool fieldFilled = (flags0 & 1) != 0;
-            return new Rectangle(fieldWidth, fieldHeight, fieldFilled);
+            return new Shape.Rectangle(fieldWidth, fieldHeight, fieldFilled);
         }
     }
 }
@@ -454,11 +493,14 @@ public sealed class KeywordLayout
     public Keyword Type { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<Keyword> Match { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class KeywordLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, KeywordLayout value)
     {
-        KeywordCodec.Write(writer, this.Type);
-        var items0 = this.Match;
+        KeywordCodec.Write(writer, value.Type);
+        var items0 = value.Match;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -503,13 +545,16 @@ public sealed class Raw
     public byte[] Data { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<byte[]> Chunks { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class RawCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Raw value)
     {
-        writer.WriteFixed32(this.Hash);
-        writer.WriteFixed64(this.Seed);
-        writer.WriteBytes(this.Data);
-        var items0 = this.Chunks;
+        writer.WriteFixed32(value.Hash);
+        writer.WriteFixed64(value.Seed);
+        writer.WriteBytes(value.Data);
+        var items0 = value.Chunks;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -580,11 +625,14 @@ public sealed class SignalLayout
     public Signal First { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<Signal> All { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class SignalLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, SignalLayout value)
     {
-        SignalCodec.Write(writer, this.First);
-        var items0 = this.All;
+        SignalCodec.Write(writer, value.First);
+        var items0 = value.All;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
         {
@@ -644,23 +692,26 @@ public sealed class DefaultLayout
     public bool Loud { get; }
 
     public byte Level { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class DefaultLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, DefaultLayout value)
     {
-        writer.WriteByte((byte)((this.Note != null ? 1 : 0) | (this.Loud ? 2 : 0)));
-        writer.WriteU8(this.Precision);
-        writer.WriteString(this.Greeting);
-        SignalCodec.Write(writer, this.Signal);
-        writer.WriteF64(this.Ratio);
-        writer.WriteI32(this.Offset);
-        if (this.Note != null)
+        writer.WriteByte((byte)((value.Note != null ? 1 : 0) | (value.Loud ? 2 : 0)));
+        writer.WriteU8(value.Precision);
+        writer.WriteString(value.Greeting);
+        SignalCodec.Write(writer, value.Signal);
+        writer.WriteF64(value.Ratio);
+        writer.WriteI32(value.Offset);
+        if (value.Note != null)
         {
-            writer.WriteString(this.Note!);
+            writer.WriteString(value.Note!);
         }
-        writer.WriteChar(this.Initial);
+        writer.WriteChar(value.Initial);
         if (writer.Minor >= 1)
         {
-            writer.WriteU8(this.Level);
+            writer.WriteU8(value.Level);
         }
     }
 
@@ -706,10 +757,13 @@ public sealed class EntryLayout
     public global::System.Collections.Generic.IReadOnlyDictionary<Signal, string> Names { get; }
 
     public global::System.Collections.Generic.IReadOnlyDictionary<string, byte> Counts { get; }
+}
 
-    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class EntryLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, EntryLayout value)
     {
-        var record0 = this.Names;
+        var record0 = value.Names;
         writer.WriteLength(record0.Count);
         foreach (var entry1 in record0)
         {
@@ -717,7 +771,7 @@ public sealed class EntryLayout
             writer.WriteString(entry1.Value);
         }
         writer.Enter(1);
-        var record2 = this.Counts;
+        var record2 = value.Counts;
         writer.WriteLength(record2.Count);
         writer.Enter(-1);
         foreach (var entry3 in record2)
@@ -773,16 +827,19 @@ public sealed class LabelLayout : Example
     }
 
     public string Label { get; }
+}
 
-    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
+public static class LabelLayoutCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, LabelLayout value)
     {
-        writer.WriteByte((byte)((this.Flag ? 1 : 0)));
-        writer.WriteString(this.Text);
-        writer.WriteU16(this.Count);
-        writer.WriteString(this.Label);
+        writer.WriteByte((byte)((value.Flag ? 1 : 0)));
+        writer.WriteString(value.Text);
+        writer.WriteU16(value.Count);
+        writer.WriteString(value.Label);
     }
 
-    public static new LabelLayout Read(global::Typecast.Binary.Read.BinaryReader reader)
+    public static LabelLayout Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldText = reader.ReadString();

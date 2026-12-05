@@ -56,13 +56,13 @@ internal static class FixtureSetup
     {
         ["defaults"] = Create(
             new DefaultLayout(),
-            (value, writer) => value.Write(writer),
-            DefaultLayout.Read
+            (value, writer) => DefaultLayoutCodec.Write(writer, value),
+            DefaultLayoutCodec.Read
         ),
         ["example"] = Create(
             new Example("test", 300, true),
-            (value, writer) => value.Write(writer),
-            Example.Read
+            (value, writer) => ExampleCodec.Write(writer, value),
+            ExampleCodec.Read
         ),
         ["numbers"] = Create(
             new NumberLayout(
@@ -77,8 +77,8 @@ internal static class FixtureSetup
                 -1.25f,
                 0.1
             ),
-            (value, writer) => value.Write(writer),
-            NumberLayout.Read
+            (value, writer) => NumberLayoutCodec.Write(writer, value),
+            NumberLayoutCodec.Read
         ),
         ["flags"] = Create(
             new Flags(
@@ -91,43 +91,43 @@ internal static class FixtureSetup
                 true,
                 true
             ),
-            (value, writer) => value.Write(writer),
-            Flags.Read
+            (value, writer) => FlagsCodec.Write(writer, value),
+            FlagsCodec.Read
         ),
         ["otherFlags"] = Create(
             new Flags(false, null, false, new Optional<bool?>(true), default, true, false, false),
-            (value, writer) => value.Write(writer),
-            Flags.Read
+            (value, writer) => FlagsCodec.Write(writer, value),
+            FlagsCodec.Read
         ),
         ["characters"] = Create(
             new CharacterLayout('é', ['a', null, 0x1f600]),
-            (value, writer) => value.Write(writer),
-            CharacterLayout.Read
+            (value, writer) => CharacterLayoutCodec.Write(writer, value),
+            CharacterLayoutCodec.Read
         ),
         ["printed"] = Create(
             new PrintLayout("a", true, false),
-            (value, writer) => value.Write(writer),
-            PrintLayout.Read
+            (value, writer) => PrintLayoutCodec.Write(writer, value),
+            PrintLayoutCodec.Read
         ),
         ["point"] = Create<Shape>(
             new Shape.Point(),
-            (value, writer) => value.Write(writer),
-            Shape.Read
+            (value, writer) => ShapeCodec.Write(writer, value),
+            ShapeCodec.Read
         ),
         ["circle"] = Create<Shape>(
             new Shape.Circle(0.5),
-            (value, writer) => value.Write(writer),
-            Shape.Read
+            (value, writer) => ShapeCodec.Write(writer, value),
+            ShapeCodec.Read
         ),
         ["rectangle"] = Create<Shape>(
             new Shape.Rectangle(2, 3, true),
-            (value, writer) => value.Write(writer),
-            Shape.Read
+            (value, writer) => ShapeCodec.Write(writer, value),
+            ShapeCodec.Read
         ),
         ["keywords"] = Create(
             new KeywordLayout(Keyword.Match, [Keyword.Type]),
-            (value, writer) => value.Write(writer),
-            KeywordLayout.Read
+            (value, writer) => KeywordLayoutCodec.Write(writer, value),
+            KeywordLayoutCodec.Read
         ),
         ["raw"] = Create(
             new Raw(
@@ -139,26 +139,26 @@ internal static class FixtureSetup
                     [255],
                 ]
             ),
-            (value, writer) => value.Write(writer),
-            Raw.Read
+            (value, writer) => RawCodec.Write(writer, value),
+            RawCodec.Read
         ),
         ["signals"] = Create(
             new SignalLayout(Signal.Kill, [Signal.Hang, Signal.Kill]),
-            (value, writer) => value.Write(writer),
-            SignalLayout.Read
+            (value, writer) => SignalLayoutCodec.Write(writer, value),
+            SignalLayoutCodec.Read
         ),
         ["entries"] = Create(
             new EntryLayout(
                 new Dictionary<Signal, string> { [Signal.Hang] = "hang", [Signal.Kill] = "kill" },
                 new Dictionary<string, byte> { ["ab"] = 3 }
             ),
-            (value, writer) => value.Write(writer),
-            EntryLayout.Read
+            (value, writer) => EntryLayoutCodec.Write(writer, value),
+            EntryLayoutCodec.Read
         ),
         ["label"] = Create(
             new LabelLayout("test", 300, true, "a"),
-            (value, writer) => value.Write(writer),
-            LabelLayout.Read
+            (value, writer) => LabelLayoutCodec.Write(writer, value),
+            LabelLayoutCodec.Read
         ),
     };
 

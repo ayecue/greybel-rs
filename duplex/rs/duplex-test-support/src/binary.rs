@@ -49,7 +49,6 @@ pub fn parse_hex(hex: &str) -> Vec<u8> {
         .collect()
 }
 
-/// `duplex/fixtures/binary.json`: hex encodings by name, which the Rust, TypeScript and C# tests write and read.
 pub struct FixtureFile;
 
 impl FixtureFile {
@@ -82,7 +81,7 @@ impl FixtureFile {
         });
 
         if std::env::var_os("UPDATE_FIXTURES").is_some() {
-            let updated_text = match location {
+            let revision = match location {
                 Some((value_start, end)) => {
                     format!("{}{actual}{}", &text[..value_start], &text[end..])
                 }
@@ -97,13 +96,13 @@ impl FixtureFile {
                 }
             };
 
-            std::fs::write(Self::resolve_path(), updated_text).expect("the fixtures write");
+            std::fs::write(Self::resolve_path(), revision).expect("the fixtures write");
 
             return;
         }
 
-        let recorded = location.map(|(value_start, end)| &text[value_start..end]);
+        let expectation = location.map(|(value_start, end)| &text[value_start..end]);
 
-        assert_eq!(Some(actual), recorded, "the fixture `{name}`");
+        assert_eq!(Some(actual), expectation, "the fixture `{name}`");
     }
 }

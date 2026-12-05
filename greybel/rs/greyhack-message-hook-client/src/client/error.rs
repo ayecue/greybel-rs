@@ -22,7 +22,6 @@ pub enum ClientError {
     Timeout(Duration),
     #[error("unexpected response {0}")]
     UnexpectedResponse(&'static str),
-    /// The message hook doesn't carry out the request in the current game mode.
     #[error("{0}")]
     RequestRefusal(String),
 }

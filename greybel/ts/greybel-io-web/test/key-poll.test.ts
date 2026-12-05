@@ -40,7 +40,7 @@ describe('KeyPoll', () => {
     expect([keyPoll.poll(), keyPoll.poll()]).toStrictEqual([new Key.Up(), undefined]);
   });
 
-  it('should report every key down, oldest press first, while they overlap', () => {
+  it('should report every active key, oldest press first, while they overlap', () => {
     const keyPoll = new KeyPoll();
     const results = [];
 
@@ -54,7 +54,7 @@ describe('KeyPoll', () => {
     keyPoll.recordKeyUp(createKeyEvent('w', 'KeyW'));
     results.push(keyPoll.createResult());
 
-    expect(results.map((result) => [result.presses, result.pressedKeys])).toStrictEqual([
+    expect(results.map((result) => [result.presses, result.activeKeys])).toStrictEqual([
       [[new Key.Char({ value: 'w' })], [new Key.Char({ value: 'w' })]],
       [[new Key.Left()], [new Key.Char({ value: 'w' }), new Key.Left()]],
       [[], [new Key.Char({ value: 'w' })]],
@@ -69,7 +69,7 @@ describe('KeyPoll', () => {
     keyPoll.recordKeyDown(createKeyEvent('d', 'KeyD'));
     keyPoll.release();
 
-    expect(keyPoll.createResult().pressedKeys).toStrictEqual([]);
+    expect(keyPoll.createResult().activeKeys).toStrictEqual([]);
   });
 
   it('should accept no modifier key and no Ctrl, Alt or Cmd combination', () => {

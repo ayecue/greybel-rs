@@ -1,5 +1,4 @@
 // Generated from typecast-termbase-greyscript by greybel-library's tests (`cargo reman generate`). The termbase
-// codec's helpers that every schema's codec imports: unit lists are characters U+4000 to U+BFFF.
 termbase = {}
 
 create_units = function()

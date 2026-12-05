@@ -19,7 +19,7 @@ const STOP_TIME: Duration = Duration::from_secs(10);
 const CONNECT_TIME: Duration = Duration::from_secs(30);
 pub const RUN_TIME: Duration = Duration::from_secs(60);
 const LOG_TAIL: usize = 80;
-/// The `game` group in `.config/nextest.toml` uses the same concurrency.
+/// Matches the game group's nextest concurrency.
 const COPIES: usize = 4;
 
 pub struct Game {
@@ -253,7 +253,6 @@ impl Drop for Game {
     }
 }
 
-/// A working copy of the game, locked so concurrent test processes take different copies.
 struct GameCopy {
     folder: PathBuf,
     #[expect(dead_code, reason = "retains the copy's file lock")]
@@ -307,7 +306,6 @@ impl GameCopy {
     }
 }
 
-/// The tool's first output line: a proxy reports only its port, a game command also its test port and log.
 pub struct ReadyReport {
     port: u16,
     test_port: Option<u16>,
@@ -361,6 +359,7 @@ impl Tool {
             .expect("greyhack-test-support starts");
         let stdin = child.stdin.take();
         let mut output = BufReader::new(child.stdout.take().expect("the tool's output")).lines();
+        // The first output line reports ports and log; later lines are program output.
         let Some(Ok(line)) = output.next() else {
             let status = child.wait().expect("the tool's status reads");
 

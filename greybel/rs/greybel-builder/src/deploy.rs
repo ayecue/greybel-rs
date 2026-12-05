@@ -49,17 +49,14 @@ enum DeployFailure {
 
 pub(crate) struct GameDeployment<'a> {
     pub(crate) port: u16,
-    /// The project folder's name, or the entry's file name without a project; the hook's installer window shows it.
     pub(crate) title: Option<String>,
     pub(crate) observer: &'a dyn DeployObserver,
 }
 
 impl GameDeployment<'_> {
-    /// Each event of a running deploy script, a prompt or a progress line, arrives within this time.
     #[cfg(feature = "game")]
     const EVENT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-    /// Writes `output` and `assets` into the game in one deploy session.
     #[cfg(feature = "game")]
     pub(crate) async fn deploy(
         &self,
@@ -116,8 +113,8 @@ impl GameDeployment<'_> {
                     |line| {
                         for step in DeployLine::read::<Progress>(line).unwrap_or_default() {
                             match step {
-                                Progress::Planned { writes } => write_total = writes,
-                                Progress::Written { .. } => write_count += 1,
+                                Progress::Plan { write_count } => write_total = write_count,
+                                Progress::Write { .. } => write_count += 1,
                                 _ => {}
                             }
 
@@ -172,7 +169,6 @@ impl GameDeployment<'_> {
         Err(BuildFailure::Unavailable)
     }
 
-    /// Fails for a file longer than Grey Hack saves.
     fn check_sizes(output: &BuildOutput) -> Result<(), BuildFailure> {
         match output.files.iter().find_map(OutputFile::size_violation) {
             Some(message) => Err(BuildFailure::create_invalid(message)),
@@ -248,7 +244,6 @@ impl GameProbe {
 
 #[cfg(feature = "game")]
 impl DeployProgress<'static> {
-    /// None for `Planned`, whose total goes into the progress of the writes.
     fn from_step(step: Progress, write_count: u32, total: u32) -> Option<Self> {
         let progress = |stage, path: Option<String>| Self {
             stage,
@@ -260,37 +255,44 @@ impl DeployProgress<'static> {
         };
 
         Some(match step {
-            Progress::Planned { .. } => return None,
-            Progress::Checked { unchanged, changed } => Self {
-                count: unchanged,
-                total: unchanged + changed,
-                ..progress(DeployStage::Checked, None)
+            Progress::Plan { .. } => return None,
+            Progress::Check {
+                match_count,
+                change_count,
+            } => Self {
+                count: match_count,
+                total: match_count + change_count,
+                ..progress(DeployStage::Check, None)
             },
-            Progress::Deleted { path } => progress(DeployStage::Deleted, Some(path)),
-            Progress::Written { path, .. } => Self {
+            Progress::Deletion { path } => progress(DeployStage::Deletion, Some(path)),
+            Progress::Write { path, .. } => Self {
                 count: write_count,
                 total: total.max(write_count),
-                ..progress(DeployStage::Written, Some(path))
+                ..progress(DeployStage::Write, Some(path))
             },
-            Progress::Compiling { entry } => progress(DeployStage::Compiling, Some(entry)),
-            Progress::Compiled { binary } => progress(DeployStage::Compiled, Some(binary)),
-            Progress::Failed { command, reason } => Self {
+            Progress::CompilationStart { entry } => {
+                progress(DeployStage::CompilationStart, Some(entry))
+            }
+            Progress::CompilationEnd { binary } => {
+                progress(DeployStage::CompilationEnd, Some(binary))
+            }
+            Progress::Failure { command, reason } => Self {
                 message: Some(reason.into()),
-                ..progress(DeployStage::Failed, Some(command))
+                ..progress(DeployStage::Failure, Some(command))
             },
-            Progress::Finished {
-                written,
-                unchanged,
-                deleted,
-                compiled,
+            Progress::Completion {
+                write_count,
+                match_count,
+                delete_count,
+                compile_count,
             } => Self {
                 report: Some(DeployReport {
-                    written,
-                    unchanged,
-                    deleted,
-                    compiled,
+                    write_count,
+                    match_count,
+                    delete_count,
+                    compile_count,
                 }),
-                ..progress(DeployStage::Finished, None)
+                ..progress(DeployStage::Completion, None)
             },
         })
     }
@@ -301,10 +303,10 @@ impl From<&greybel_deploy::DeployReport> for DeployReport {
         let count = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
 
         Self {
-            written: report.write_count,
-            unchanged: report.match_count,
-            deleted: count(report.deletions.len()),
-            compiled: count(report.programs.len()),
+            write_count: report.write_count,
+            match_count: report.match_count,
+            delete_count: count(report.deletions.len()),
+            compile_count: count(report.programs.len()),
         }
     }
 }

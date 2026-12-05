@@ -51,7 +51,6 @@ pub(crate) struct GameProgram<'r, H: Host> {
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
-    /// Each prompt of the deploy script that writes the assets arrives within this time.
     const DEPLOY_EVENT_TIMEOUT: Duration = Duration::from_secs(120);
 
     pub(crate) async fn run(
@@ -86,6 +85,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
         let outcome = program.start(&client, program_name).await;
 
         if launch.debug {
+            // Report counts before the launch response.
             state.report_breakpoints();
         }
 
@@ -231,11 +231,11 @@ impl<'r, H: Host> GameProgram<'r, H> {
         result
     }
 
-    /// A late capture error does not replace the final image.
     fn store_result(&self, result: Result<Vec<u8>, String>) {
         let mut image = self.state.game_image.borrow_mut();
 
         if result.is_err() && matches!(*image, Some(Ok(_))) {
+            // A late capture error does not replace the final image.
             return;
         }
 
@@ -271,7 +271,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
         collection.add_modules(&mut self.provider);
 
-        for text in collection.describe_changed_modules() {
+        for text in collection.describe_module_differences() {
             self.report_message(text);
         }
 
@@ -561,8 +561,8 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     self.sources.locate(&error.filepath, error.line_num),
                 ));
             }
-            GreybelNotification::FinishedContextRpc(outcome) => {
-                return Some(if outcome.failed {
+            GreybelNotification::ContextCompletionRpc(outcome) => {
+                return Some(if outcome.is_failed {
                     match self.error.take() {
                         Some((message, location)) => Exit::Crash {
                             message,
@@ -587,7 +587,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     stack: Vec::new(),
                 });
             }
-            GreybelNotification::DisposedContextRpc(_) => return Some(Exit::Termination),
+            GreybelNotification::ContextDisposalRpc(_) => return Some(Exit::Termination),
             _ => {}
         }
 

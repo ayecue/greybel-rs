@@ -76,7 +76,7 @@ internal sealed class GuildFixture(Player player) : IFixture
             shields.Add(request.Name);
         }
         Database.Singleton.SyncGuilds();
-        return new Reply.Applied();
+        return new Reply.Application();
     }
 
     public Reply Read(QueryGuildsRpc request)
@@ -135,8 +135,8 @@ internal sealed class GuildFixture(Player player) : IFixture
         Router endedCompany =
             ServerMap.Singleton.GetRouter(new IP(request.CompanyIp), false) ?? company;
 
-        return new Reply.GameEnded(
-            new GameEndedReply(
+        return new Reply.GameEnd(
+            new GameEndReply(
                 player.Server.GetComputer() != null,
                 BankFixture.Read(player.Server.GetPlayerID()),
                 endedCompany.GetNetworkLan().disabledNetwork,

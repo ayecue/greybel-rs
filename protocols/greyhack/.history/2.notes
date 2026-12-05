@@ -44,6 +44,39 @@
 - tag value provider.DisposeBuildRpc
 - field provider.DisposeBuildRpc.build_id
 - tag value provider.DisposeBuildRpc.build_id
+- message client.CreatedContextRpc
+- message settings client.CreatedContextRpc
+- tag value client.CreatedContextRpc
+- field client.CreatedContextRpc.context_id
+- tag value client.CreatedContextRpc.context_id
+- field client.CreatedContextRpc.terminal_pid
+- tag value client.CreatedContextRpc.terminal_pid
+- tag value client.CreatedContextRpc.terminal_pid
+- message client.FinishedContextRpc
+- message settings client.FinishedContextRpc
+- tag value client.FinishedContextRpc
+- field client.FinishedContextRpc.context_id
+- tag value client.FinishedContextRpc.context_id
+- field client.FinishedContextRpc.failed
+- tag value client.FinishedContextRpc.failed
+- message client.ContextEvaluatedRpc
+- message settings client.ContextEvaluatedRpc
+- tag value client.ContextEvaluatedRpc
+- field client.ContextEvaluatedRpc.context_id
+- tag value client.ContextEvaluatedRpc.context_id
+- field client.ContextEvaluatedRpc.failed
+- tag value client.ContextEvaluatedRpc.failed
+- field client.ContextEvaluatedRpc.message
+- tag value client.ContextEvaluatedRpc.message
+- field client.ContextEvaluatedRpc.has_value
+- tag value client.ContextEvaluatedRpc.has_value
+- field client.ContextEvaluatedRpc.value
+- tag value client.ContextEvaluatedRpc.value
+- message client.DisposedContextRpc
+- message settings client.DisposedContextRpc
+- tag value client.DisposedContextRpc
+- field client.DisposedContextRpc.context_id
+- tag value client.DisposedContextRpc.context_id
 - message client.CreatedBuildRpc
 - message settings client.CreatedBuildRpc
 - tag value client.CreatedBuildRpc
@@ -296,8 +329,8 @@
 + tag value provider.TerminalFrameConfigRpc.width
 + field provider.TerminalFrameConfigRpc.height
 + tag value provider.TerminalFrameConfigRpc.height
-+ field provider.TerminalFrameConfigRpc.enabled
-+ tag value provider.TerminalFrameConfigRpc.enabled
++ field provider.TerminalFrameConfigRpc.is_enabled
++ tag value provider.TerminalFrameConfigRpc.is_enabled
 + message provider.TerminalImageCapabilityRpc
 + message settings provider.TerminalImageCapabilityRpc
 + tag value provider.TerminalImageCapabilityRpc
@@ -385,7 +418,39 @@
 ~ tag value client.SetPollInputModeClientRpc.window_pid
 ~ tag value client.SendGuildRankingClientRpc.window_pid
 ~ tag value client.AdminCompanyRestoreClientRpc.window_pid
-~ tag value client.CreatedContextRpc.terminal_pid
++ message client.ContextCreationRpc
++ message settings client.ContextCreationRpc
++ tag value client.ContextCreationRpc
++ field client.ContextCreationRpc.context_id
++ tag value client.ContextCreationRpc.context_id
++ field client.ContextCreationRpc.terminal_pid
++ tag value client.ContextCreationRpc.terminal_pid
++ tag value client.ContextCreationRpc.terminal_pid
++ message client.ContextCompletionRpc
++ message settings client.ContextCompletionRpc
++ tag value client.ContextCompletionRpc
++ field client.ContextCompletionRpc.context_id
++ tag value client.ContextCompletionRpc.context_id
++ field client.ContextCompletionRpc.is_failed
++ tag value client.ContextCompletionRpc.is_failed
++ message client.ContextEvaluationRpc
++ message settings client.ContextEvaluationRpc
++ tag value client.ContextEvaluationRpc
++ field client.ContextEvaluationRpc.context_id
++ tag value client.ContextEvaluationRpc.context_id
++ field client.ContextEvaluationRpc.is_failed
++ tag value client.ContextEvaluationRpc.is_failed
++ field client.ContextEvaluationRpc.message
++ tag value client.ContextEvaluationRpc.message
++ field client.ContextEvaluationRpc.has_value
++ tag value client.ContextEvaluationRpc.has_value
++ field client.ContextEvaluationRpc.value
++ tag value client.ContextEvaluationRpc.value
++ message client.ContextDisposalRpc
++ message settings client.ContextDisposalRpc
++ tag value client.ContextDisposalRpc
++ field client.ContextDisposalRpc.context_id
++ tag value client.ContextDisposalRpc.context_id
 + message client.DeployPromptRpc
 + message settings client.DeployPromptRpc
 + tag value client.DeployPromptRpc
@@ -393,15 +458,15 @@
 + tag value client.DeployPromptRpc.session_id
 + field client.DeployPromptRpc.line
 + tag value client.DeployPromptRpc.line
-+ message client.DeployFinishedRpc
-+ message settings client.DeployFinishedRpc
-+ tag value client.DeployFinishedRpc
-+ field client.DeployFinishedRpc.session_id
-+ tag value client.DeployFinishedRpc.session_id
-+ field client.DeployFinishedRpc.error_message
-+ tag value client.DeployFinishedRpc.error_message
-+ field client.DeployFinishedRpc.output
-+ tag value client.DeployFinishedRpc.output
++ message client.DeployCompletionRpc
++ message settings client.DeployCompletionRpc
++ tag value client.DeployCompletionRpc
++ field client.DeployCompletionRpc.session_id
++ tag value client.DeployCompletionRpc.session_id
++ field client.DeployCompletionRpc.error_message
++ tag value client.DeployCompletionRpc.error_message
++ field client.DeployCompletionRpc.output
++ tag value client.DeployCompletionRpc.output
 + message client.DeployProgressRpc
 + message settings client.DeployProgressRpc
 + tag value client.DeployProgressRpc
@@ -453,10 +518,10 @@
 + tag value client.TerminalSizeReportRpc.default_width
 + field client.TerminalSizeReportRpc.default_height
 + tag value client.TerminalSizeReportRpc.default_height
-+ field client.TerminalSizeReportRpc.maximized_width
-+ tag value client.TerminalSizeReportRpc.maximized_width
-+ field client.TerminalSizeReportRpc.maximized_height
-+ tag value client.TerminalSizeReportRpc.maximized_height
++ field client.TerminalSizeReportRpc.maximum_width
++ tag value client.TerminalSizeReportRpc.maximum_width
++ field client.TerminalSizeReportRpc.maximum_height
++ tag value client.TerminalSizeReportRpc.maximum_height
 + field client.TerminalSizeReportRpc.open_width
 + tag value client.TerminalSizeReportRpc.open_width
 + field client.TerminalSizeReportRpc.open_height
@@ -509,17 +574,21 @@
 + tag value client.ContextErrorRpc.filepath
 + field client.ContextErrorRpc.line_num
 + tag value client.ContextErrorRpc.line_num
-+ message client.RefusedRequestRpc
-+ message settings client.RefusedRequestRpc
-+ tag value client.RefusedRequestRpc
-+ field client.RefusedRequestRpc.request
-+ tag value client.RefusedRequestRpc.request
-+ field client.RefusedRequestRpc.key
-+ tag value client.RefusedRequestRpc.key
-+ field client.RefusedRequestRpc.reason
-+ tag value client.RefusedRequestRpc.reason
++ message client.RequestRefusalRpc
++ message settings client.RequestRefusalRpc
++ tag value client.RequestRefusalRpc
++ field client.RequestRefusalRpc.request
++ tag value client.RequestRefusalRpc.request
++ field client.RequestRefusalRpc.key
++ tag value client.RequestRefusalRpc.key
++ field client.RequestRefusalRpc.reason
++ tag value client.RequestRefusalRpc.reason
 + const DEFAULT_PORT
 
 migration
+rename message client.ContextCreationRpc from CreatedContextRpc
+rename message client.ContextCompletionRpc from FinishedContextRpc
+rename message client.ContextEvaluationRpc from ContextEvaluatedRpc
+rename message client.ContextDisposalRpc from DisposedContextRpc
 up
 down unavailable
