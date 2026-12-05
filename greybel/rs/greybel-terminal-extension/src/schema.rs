@@ -13,6 +13,8 @@ mod schema_types {
 }
 
 pub use schema_types::{
-    Area, Column, Command, DockSide, Failure, FailureEntry, FailureHistory, Key, KeyHistory,
-    KeyPress, Line, Response, Span, TransactionHistory, TransactionResult, TransactionStatus,
+    Area, Column, Command, DockSide, Failure, FailureEntry, FailureHistory, FlatPlace, Key,
+    KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement, Point, Response,
+    SceneKind, SceneRectangle, ShapeArea, SpacePlace, Span, TransactionHistory, TransactionResult,
+    TransactionStatus,
 };

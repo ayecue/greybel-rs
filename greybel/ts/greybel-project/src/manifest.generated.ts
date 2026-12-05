@@ -1284,12 +1284,12 @@ export namespace AssetBundleSettings {
   }
 }
 /**
-* One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,
-* compressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
+* One `build.pack` entry: PNG images as terminal-extension `Image` commands, compressed, in upload files of at most
+* 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
 * rewrite `module`.
 */
 export class PackSettings {
-  static readonly docs: string = "One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,\ncompressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and\nrewrite `module`.";
+  static readonly docs: string = "One `build.pack` entry: PNG images as terminal-extension `Image` commands, compressed, in upload files of at most\n160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and\nrewrite `module`.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -1306,7 +1306,7 @@ export class PackSettings {
       name: "palette",
       property: "palette",
       type: { kind: "string" },
-      docs: "Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`\ntakes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.",
+      docs: "Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as\n`scene.palette` takes them; the first is palette index 0. A fully transparent pixel is the first color with\nalpha `00`.",
       tags: []
     },
     {
@@ -1320,7 +1320,7 @@ export class PackSettings {
       name: "module",
       property: "module",
       type: { kind: "string" },
-      docs: "Project-relative GreyScript file listing the upload files (`FILES`), the images by path as\n`gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as\n`gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the\nmark is never replaced.",
+      docs: "Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as\n`scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the\nmark is never replaced.",
       tags: []
     },
     {
@@ -1328,23 +1328,6 @@ export class PackSettings {
       property: "firstImage",
       type: { kind: "number" },
       docs: "The id of the first image; the ids of two entries may not overlap.",
-      tags: []
-    },
-    {
-      name: "light_tables",
-      property: "lightTables",
-      type: {
-        kind: "list",
-        item: { kind: "string" }
-      },
-      docs: "Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest\nfirst: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose\ncolors are looked up in `palette`. Light table ids follow their sorted paths.",
-      tags: []
-    },
-    {
-      name: "first_light_table",
-      property: "firstLightTable",
-      type: { kind: "number" },
-      docs: "The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`.",
       tags: []
     },
     {
@@ -1360,8 +1343,6 @@ export class PackSettings {
     this[BODY] = {
       ...body,
       firstImage: body.firstImage ?? 0,
-      lightTables: body.lightTables ?? [],
-      firstLightTable: body.firstLightTable ?? 1,
       level: body.level ?? 6
     };
   }
@@ -1370,8 +1351,9 @@ export class PackSettings {
     return this[BODY].files;
   }
   /**
-  * Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`
-  * takes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.
+  * Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as
+  * `scene.palette` takes them; the first is palette index 0. A fully transparent pixel is the first color with
+  * alpha `00`.
   */
   get palette(): string {
     return this[BODY].palette;
@@ -1384,9 +1366,8 @@ export class PackSettings {
     return this[BODY].output;
   }
   /**
-  * Project-relative GreyScript file listing the upload files (`FILES`), the images by path as
-  * `gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as
-  * `gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the
+  * Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as
+  * `scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the
   * mark is never replaced.
   */
   get module(): string {
@@ -1395,18 +1376,6 @@ export class PackSettings {
   /** The id of the first image; the ids of two entries may not overlap. */
   get firstImage(): number {
     return this[BODY].firstImage;
-  }
-  /**
-  * Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest
-  * first: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose
-  * colors are looked up in `palette`. Light table ids follow their sorted paths.
-  */
-  get lightTables(): string[] {
-    return this[BODY].lightTables;
-  }
-  /** The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`. */
-  get firstLightTable(): number {
-    return this[BODY].firstLightTable;
   }
   /** DEFLATE level, 0 (stored) to 9 (smallest). */
   get level(): number {
@@ -1438,14 +1407,6 @@ export class PackSettings {
       codec: JsonValue.u32
     },
     {
-      property: "lightTables",
-      codec: JsonValue.createList(JsonValue.string)
-    },
-    {
-      property: "firstLightTable",
-      codec: JsonValue.createRangeCheck(JsonValue.u32, 1, Infinity)
-    },
-    {
       property: "level",
       codec: JsonValue.createRangeCheck(JsonValue.u8, 0, 9)
     }
@@ -1465,8 +1426,6 @@ export namespace PackSettings {
     output: string;
     module: string;
     firstImage: number;
-    lightTables: string[];
-    firstLightTable: number;
     level: number;
   }
   export interface Init {
@@ -1475,8 +1434,6 @@ export namespace PackSettings {
     output: string;
     module: string;
     firstImage?: number;
-    lightTables?: string[];
-    firstLightTable?: number;
     level?: number;
   }
 }

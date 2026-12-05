@@ -12,23 +12,25 @@ use tokio::task::LocalSet;
 use super::request::{Request, RequestKind};
 use crate::protocol::TestClientNotification;
 use crate::protocol::test_support::{
-    AdvanceClockRpc, AllowFirewallRpc, BuyExploitRpc, CaptureMirrorRpc, CapturePlayerTerminalRpc,
-    ClosePlayerTerminalRpc, ConfigZeroDayInfoRpc, ConfigureApplianceRpc, ConfigureComputerRpc,
-    ConfigureEconomyRpc, ConfigureMailRpc, ConnectNetworkRpc, CreateFixtureNetworkRpc,
-    CreateNetworkRpc, CreateProceduralMissionRpc, CreateZeroDayChainRpc, DeleteCtfRpc,
-    DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc, ExecuteInteractiveRpc, ExecutePairRpc,
-    ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc, ForceAdminLoginRpc, ForwardServiceRpc,
-    FreezeClockRpc, HireRentalAdminRpc, InstallFixtureLibraryRpc, InstallLibraryRpc,
-    LockApplianceRpc, MissionRpc, PressPlayerTerminalKeyRpc, PrimeFloodRpc, PromoteAdminRpc,
-    QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryNetworkRpc, QueryPlayerRpc,
-    QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc, RefreshNpcAccountRpc,
-    ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply, ReportLibraryUpdateRpc,
-    ResetTrafficCooldownRpc, RunInPlayerTerminalRpc, RunPaymentRpc, RunPaymentsRpc,
-    SetPhoneAlarmRpc, SetPlayerMoneyRpc, SetRouterKernelRequirementRpc, SetupBlockchainRpc,
-    SetupCtfRpc, SetupDebugRpc, SetupForeignCoinRpc, SetupGuildRpc, SetupMailRpc, SetupPlayerRpc,
-    SetupTrafficRpc, SetupWalletRpc, SpawnCtfNetworkRpc, SpawnNetworkRpc,
-    TestClient as TestProtocol, TogglePlayerTerminalCanvasRpc, TrafficAccidentRpc, TypeInputRpc,
-    UnlockDebugLibraryRpc, WriteFileRpc, WriteRouterKernelRpc, ZeroDayRumorRpc, ZeroDayStateRpc,
+    AdvanceClockRpc, AllowFirewallRpc, ApplyThemeRpc, BuyExploitRpc, CaptureDesktopRpc,
+    CaptureMirrorRpc, CapturePlayerTerminalRpc, ClosePlayerTerminalRpc, ConfigZeroDayInfoRpc,
+    ConfigureApplianceRpc, ConfigureComputerRpc, ConfigureEconomyRpc, ConfigureMailRpc,
+    ConnectNetworkRpc, CreateFixtureNetworkRpc, CreateNetworkRpc, CreateProceduralMissionRpc,
+    CreateZeroDayChainRpc, DeleteCtfRpc, DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc,
+    ExecuteInteractiveRpc, ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc,
+    ForceAdminLoginRpc, ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc,
+    InstallFixtureLibraryRpc, InstallLibraryRpc, LockApplianceRpc, MissionRpc, OpenHookMenuRpc,
+    PressHookButtonRpc, PressHookMenuEntryRpc, PressPlayerTerminalKeyRpc, PrimeFloodRpc,
+    PromoteAdminRpc, QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryHookRpc, QueryNetworkRpc,
+    QueryPlayerRpc, QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc,
+    RefreshNpcAccountRpc, ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply,
+    ReportLibraryUpdateRpc, ResetTrafficCooldownRpc, RunInPlayerTerminalRpc, RunPaymentRpc,
+    RunPaymentsRpc, SetPhoneAlarmRpc, SetPlayerMoneyRpc, SetRouterKernelRequirementRpc,
+    SetupBlockchainRpc, SetupCtfRpc, SetupDebugRpc, SetupForeignCoinRpc, SetupGuildRpc,
+    SetupMailRpc, SetupPlayerRpc, SetupTrafficRpc, SetupWalletRpc, SpawnCtfNetworkRpc,
+    SpawnNetworkRpc, TestClient as TestProtocol, TogglePlayerTerminalCanvasRpc, TrafficAccidentRpc,
+    TypeInputRpc, UnlockDebugLibraryRpc, WriteFileRpc, WriteRouterKernelRpc, ZeroDayRumorRpc,
+    ZeroDayStateRpc,
 };
 use crate::{TestClientError, TestClientOptions};
 
@@ -168,6 +170,7 @@ impl Connection {
                             RequestKind::Mission { .. } | RequestKind::ZeroDayRumor | RequestKind::ZeroDayState { .. } | RequestKind::CreateZeroDayChain | RequestKind::CreateProceduralMission | RequestKind::UnlockDebugLibrary { .. } | RequestKind::QueryExploits { .. } | RequestKind::BuyExploit { .. } | RequestKind::RentNetwork { .. } | RequestKind::RentalAdminService { .. } | RequestKind::RunPayments | RequestKind::SetPlayerMoney { .. } | RequestKind::RebootPlayer { .. } | RequestKind::ReportLibraryUpdate { .. } | RequestKind::ReleaseLibraryVersion { .. } | RequestKind::SetupGuild(_) | RequestKind::QueryTraces => send_economy(&channel, request, kind),
                             RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::CaptureMirror { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
                             RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::TogglePlayerTerminalCanvas { .. } | RequestKind::ClosePlayerTerminal { .. } => send_window(&channel, request, kind),
+                            RequestKind::QueryHook | RequestKind::OpenHookMenu | RequestKind::PressHookMenuEntry { .. } | RequestKind::PressHookButton { .. } | RequestKind::CaptureDesktop { .. } | RequestKind::ApplyTheme { .. } => send_hook(&channel, request, kind),
                         };
                         if let Err(error) = result
                             && let Some(response) = replies.borrow_mut().remove(&request)
@@ -750,6 +753,36 @@ fn send_window(
         RequestKind::ClosePlayerTerminal { pid } => {
             channel.send(&ClosePlayerTerminalRpc { request, pid })
         }
+        _ => unreachable!(),
+    }
+    .map_err(Into::into)
+}
+
+fn send_hook(
+    channel: &Channel<TestProtocol, StreamDriver>,
+    request: u32,
+    kind: RequestKind,
+) -> Result<(), TestClientError> {
+    match kind {
+        RequestKind::QueryHook => channel.send(&QueryHookRpc { request }),
+        RequestKind::OpenHookMenu => channel.send(&OpenHookMenuRpc { request }),
+        RequestKind::PressHookMenuEntry { label } => channel.send(&PressHookMenuEntryRpc {
+            request,
+            label: label.into(),
+        }),
+        RequestKind::PressHookButton { window, label } => channel.send(&PressHookButtonRpc {
+            request,
+            window: window.into(),
+            label: label.into(),
+        }),
+        RequestKind::CaptureDesktop { area } => channel.send(&CaptureDesktopRpc {
+            request,
+            area: area.into(),
+        }),
+        RequestKind::ApplyTheme { name } => channel.send(&ApplyThemeRpc {
+            request,
+            name: name.into(),
+        }),
         _ => unreachable!(),
     }
     .map_err(Into::into)

@@ -326,6 +326,80 @@ impl ::typedef_core::AsValueRef for Feature {
         }
     }
 }
+/// A decimal number's units, as a struct-typed tag carries them.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::marker::Copy,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+pub struct Scale {
+    pub units: u32,
+    pub per: u32,
+}
+impl ::typedef_core::Validatable for Scale {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Scale {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[];
+        TAGS
+    };
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
+                name: "units",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldMetadata {
+                name: "per",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+        ];
+        FIELDS
+    };
+}
+impl ::typedef_core::FieldAccess for Scale {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
+        <Self as ::typedef_core::Metadata>::FIELDS
+    }
+    fn find_field(
+        &self,
+        name: &str,
+    ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
+        match name {
+            "units" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.units),
+                )
+            }
+            "per" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.per),
+                )
+            }
+            _ => ::std::option::Option::None,
+        }
+    }
+}
+impl ::typedef_core::AsValueRef for Scale {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        ::typedef_core::ValueRef::Struct(self)
+    }
+}
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -372,7 +446,23 @@ impl ::typedef_core::Metadata for LineLimits {
             ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
-                    const TAGS: &[::typedef_core::Tag] = &[];
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "scale",
+                            value: ::typedef_core::TagValue::Fields(
+                                &[
+                                    ::typedef_core::TagField {
+                                        name: "units",
+                                        value: ::typedef_core::TagValue::Integer(256),
+                                    },
+                                    ::typedef_core::TagField {
+                                        name: "per",
+                                        value: ::typedef_core::TagValue::Integer(360),
+                                    },
+                                ],
+                            ),
+                        },
+                    ];
                     TAGS
                 },
             },
@@ -1497,7 +1587,23 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
             ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
-                    const TAGS: &[::typedef_core::Tag] = &[];
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "scale",
+                            value: ::typedef_core::TagValue::Fields(
+                                &[
+                                    ::typedef_core::TagField {
+                                        name: "units",
+                                        value: ::typedef_core::TagValue::Integer(256),
+                                    },
+                                    ::typedef_core::TagField {
+                                        name: "per",
+                                        value: ::typedef_core::TagValue::Integer(360),
+                                    },
+                                ],
+                            ),
+                        },
+                    ];
                     TAGS
                 },
             },

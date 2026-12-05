@@ -25,6 +25,18 @@ macro_rules! impl_integer_codec {
 
 impl_integer_codec!(u8, u16, u32, u64, i8, i16, i32, i64);
 
+impl Encode<Termbase> for f64 {
+    fn encode(&self, writer: &mut TermbaseWriter) -> Result<(), Error> {
+        writer.write_float(*self)
+    }
+}
+
+impl Decode<Termbase> for f64 {
+    fn decode(reader: &mut TermbaseReader<'_>) -> Result<Self, Error> {
+        reader.read_float()
+    }
+}
+
 impl Encode<Termbase> for bool {
     fn encode(&self, writer: &mut TermbaseWriter) -> Result<(), Error> {
         writer.write_integer(u8::from(*self));

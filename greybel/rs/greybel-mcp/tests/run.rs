@@ -5,7 +5,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
-use greybel_terminal_extension::{Command, CommandLine, Compression};
+use greybel_terminal_extension::{Command, CommandLine, Compression, Point};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
@@ -478,19 +478,18 @@ fn should_add_a_screenshot_of_the_terminal_window() {
 }
 
 #[test]
-fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() {
+fn should_draw_the_scene_of_the_terminal_extension_into_the_screenshot() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
             "#import greybel from \"greybel:util\"",
-            "#import gfx from \"greybel:canvas\"",
+            "#import scene from \"greybel:scene\"",
             "#import term from \"greybel:terminal\"",
             "print(\"available \" + greybel.init)",
             "size = term.size",
             "print(\"size \" + size.width + \"x\" + size.height)",
-            "gfx.palette([\"ff0000\"])",
-            "view = gfx.Canvas.create(100, 20, 10, 5, 2)",
-            "view.fill(0, 0, 10, 5, 0)",
+            "view = scene.Scene.create(100, 20, 10, 5, 2, \"0000ff\")",
+            "view.add_rectangle(0, 0, 5, 5, \"ff0000\")",
             "view.show",
         ]
         .join("\n");
@@ -514,8 +513,10 @@ fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() 
 
         assert!(text.contains("available 1\nsize 400x120"), "{text}");
         assert_eq!(pixel(100, 20), [255, 0, 0, 255]);
-        assert_eq!(pixel(119, 29), [255, 0, 0, 255]);
-        assert_ne!(pixel(120, 30), [255, 0, 0, 255]);
+        assert_eq!(pixel(109, 29), [255, 0, 0, 255]);
+        assert_eq!(pixel(110, 20), [0, 0, 255, 255]);
+        assert_eq!(pixel(119, 29), [0, 0, 255, 255]);
+        assert_ne!(pixel(120, 30), [0, 0, 255, 255]);
     });
 }
 
@@ -525,12 +526,11 @@ fn should_capture_every_key_press_and_report_the_terminal_state_after_init() {
         let mut client = Client::connect(create_options()).await;
         let code = [
             "#import greybel from \"greybel:util\"",
-            "#import gfx from \"greybel:canvas\"",
+            "#import scene from \"greybel:scene\"",
             "#import term from \"greybel:terminal\"",
             "greybel.init",
-            "gfx.palette([\"ff0000\"])",
-            "view = gfx.Canvas.create(0, 0, 4, 4, 4)",
-            "view.blit(gfx.Image.reserve(99, 4, 4), 0, 0)",
+            "view = scene.Scene.create(0, 0, 4, 4, 4)",
+            "view.add_sprite(scene.Image.reserve(99, 4, 4), 0, 0)",
             "view.show",
             "term.resize(500, 300)",
             "wait(0.3)",
@@ -566,7 +566,7 @@ fn should_capture_every_key_press_and_report_the_terminal_state_after_init() {
 
         assert!(!is_error, "{text}");
         assert!(
-            text.contains("state 500x300 text 284 failure blit\nkeys a,b,c\nname? neo\nname neo"),
+            text.contains("state 500x300 text 284 failure sprite\nkeys a,b,c\nname? neo\nname neo"),
             "{text}"
         );
     });
@@ -577,15 +577,15 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
-            "#import gfx from \"greybel:canvas\"",
-            "gfx.palette([\"ff0000\"])",
-            "view = gfx.Canvas.create(0, 0, 1, 1)",
-            "px = gfx.encode([0]) * 65536",
-            "for i in range(1, 140)",
-            "\tgfx.Image.create(256, 256, px)",
+            "#import scene from \"greybel:scene\"",
+            "scene.palette([\"ff0000\"])",
+            "view = scene.Scene.create(0, 0, 1, 1)",
+            "px = scene.encode([0]) * 65536",
+            "for i in range(1, 40)",
+            "\tscene.Image.create(256, 256, px)",
             "\tif i % 20 == 0 then wait(0.01)",
             "end for",
-            "view.blit(gfx.Image.reserve(999, 1, 1), 0, 0)",
+            "view.add_sprite(scene.Image.reserve(999, 1, 1), 0, 0)",
             "view.show",
             "print(\"done\")",
         ]
@@ -597,7 +597,7 @@ fn should_show_the_terminal_without_the_text_of_long_command_lines() {
 
         assert!(!text.contains("AAAA"), "{text}");
         assert!(
-            text.contains("(image): canvas and image buffers would use more than 16777216 bytes\n"),
+            text.contains("(image): images and the scene would use more than 16777216 bytes\n"),
             "{text}"
         );
         assert_eq!(text.matches("there is no image 999").count(), 1, "{text}");
@@ -610,9 +610,10 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
-            "#import gfx from \"greybel:canvas\"",
-            "gfx.palette([\"ff0000\"])",
-            "view = gfx.Canvas.create(0, 0, 500, 300, 1)",
+            "#import scene from \"greybel:scene\"",
+            "scene.palette([\"ff0000\"])",
+            "screen = scene.Image.create(400, 300, scene.encode([0]) * 120000)",
+            "view = scene.Scene.create(0, 0, 400, 300, 1)",
             "wait(0.3)",
             "print(\"x\" * 170000)",
             "view.show",
@@ -627,7 +628,7 @@ fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
             .await;
 
         assert!(
-            text.contains("\nCanvas and image buffers: 1.1 MB of 16.8 MB at the end"),
+            text.contains("\nImages and scene: 1.3 MB of 16.8 MB at the end"),
             "{text}"
         );
         assert!(
@@ -645,14 +646,16 @@ fn should_wait_before_command_lines_that_would_overfill_an_update() {
         let mut client = Client::connect(create_options()).await;
         let code = [
             "#import greybel from \"greybel:util\"",
-            "#import gfx from \"greybel:canvas\"",
-            "gfx.palette([\"ff0000\", \"0000ff\"])",
-            "view = gfx.Canvas.create(0, 0, 300, 250, 1)",
-            "frame = gfx.encode([0] * 75000)",
-            "texture = gfx.Image.create(400, 250, gfx.encode([1] * 100000))",
+            "#import scene from \"greybel:scene\"",
+            "scene.palette([\"ff0000\", \"0000ff\"])",
+            "screen = scene.Image.create(300, 250, scene.encode([0] * 75000))",
+            "view = scene.Scene.create(0, 0, 300, 250, 1)",
+            "view.add_sprite(screen, 0, 0)",
+            "frame = scene.encode([0] * 75000)",
+            "texture = scene.Image.create(400, 250, scene.encode([1] * 100000))",
             "greybel.flush",
-            "view.frame(frame)",
-            "view.blit(texture, 0, 0, 10, 10)",
+            "screen.frame(frame)",
+            "screen.blit(texture, 0, 0, 10, 10)",
             "view.show",
             "print(\"done\")",
         ]
@@ -777,12 +780,16 @@ fn should_list_the_commands_of_a_compressed_batch() {
                     image: 10,
                     width: 8,
                     height: 8,
+                    has_pivot: true,
+                    pivot: Point { x: 4.5, y: 8.0 },
                     pixels: vec![1; 64],
                 },
                 Command::Image {
                     image: 11,
                     width: 2,
                     height: 1,
+                    has_pivot: false,
+                    pivot: Point { x: 0.0, y: 0.0 },
                     pixels: vec![0, 3],
                 },
             ]);
@@ -806,6 +813,10 @@ fn should_list_the_commands_of_a_compressed_batch() {
             text.contains("\n- image image=11 width=2 height=1 pixels=[0, 3]"),
             "{text}"
         );
+        assert!(
+            text.contains("\n- image image=10 width=8 height=8 pivot=[4.5, 8] pixels=<64 items>"),
+            "{text}"
+        );
     });
 }
 
@@ -814,11 +825,12 @@ fn should_list_terminal_extension_command_output() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = [
-            "#import gfx from \"greybel:canvas\"",
-            "gfx.palette([\"ff0000\", \"00ff00\"])",
-            "view = gfx.Canvas.create(0, 0, 4, 4, 2)",
-            "view.frame([0] * 16)",
-            "view.blit(gfx.Image.reserve(9, 1, 1), 0, 0)",
+            "#import scene from \"greybel:scene\"",
+            "scene.palette([\"ff0000\", \"00ff00\"])",
+            "screen = scene.Image.create(4, 4, [0] * 16)",
+            "screen.frame([0] * 16)",
+            "screen.blit(scene.Image.reserve(9, 1, 1), 0, 0)",
+            "view = scene.Scene.create(0, 0, 4, 4, 2)",
             "view.show",
             "print(\"shown\")",
         ]
@@ -829,19 +841,17 @@ fn should_list_terminal_extension_command_output() {
             .await;
 
         assert!(
-            text.contains(
-                "Terminal-extension commands: 1 line of 110 characters; blit 1, canvas 1, frame 1, palette 1, show 1."
-            ),
+            text.contains(" characters; blit 1, frame 1, image 1, palette 1, scene 1, show 1."),
             "{text}"
         );
         assert!(
             text.contains(
-                "\n- canvas canvas: 1, area: Area { x: 0, y: 0, width: 4, height: 4 }, scale: 512\n"
+                "\n- scene kind: Flat, area: SceneRectangle { x: 0.0, y: 0.0, width: 4, height: 4 }, scale: 2.0, background: 255\n"
             ),
             "{text}"
         );
         assert!(
-            text.contains("\n- frame canvas=1 pixels=<16 items>"),
+            text.contains("\n- frame image=1 pixels=<16 items>"),
             "{text}"
         );
         assert!(
@@ -1177,7 +1187,7 @@ fn should_use_simulator_images_when_hook_has_no_capture_support() {
         assert!(
             text.contains(
                 "\nProfiling makes this run about 30–40% slower than without `performance` (45–50% with \
-                 `line_profile`), as measured in Grey Hack on canvas programs; measure frame times without it."
+                 `line_profile`), as measured in Grey Hack on drawing programs; measure frame times without it."
             ),
             "{text}"
         );
@@ -1202,6 +1212,36 @@ fn should_note_output_over_the_limit() {
             "{}",
             &text[text.len().saturating_sub(300)..]
         );
+    });
+}
+
+#[test]
+fn should_run_a_case_with_its_own_features() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .call_for_result(
+                "run_tests",
+                json!({
+                    "code": "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)",
+                    "features": ["terminal-extension"],
+                    "cases": [
+                        { "name": "extension", "contains": ["available 1"] },
+                        {
+                            "name": "vanilla",
+                            "features": [],
+                            "keys": [{ "key": "Enter" }],
+                            "keys_from": "first_output",
+                            "contains": ["available 0"],
+                        },
+                    ],
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_ne!(result["isError"], true, "{text}");
+        assert!(text.starts_with("2 of 2 cases passed."), "{text}");
     });
 }
 
@@ -2949,10 +2989,8 @@ fn should_run_test_cases_in_the_game() {
 fn should_list_transactions_with_the_lines_as_printed() {
     run(async {
         let mut client = Client::connect(create_options()).await;
-        let first = CommandLine::write_commands(&[
-            Command::Begin { transaction: 1 },
-            Command::Show { canvas: 3 },
-        ]);
+        let first =
+            CommandLine::write_commands(&[Command::Begin { transaction: 1 }, Command::Show]);
         let second = CommandLine::write_commands(&[Command::Commit {
             transaction: 1,
             command_count: 5,
@@ -3047,12 +3085,12 @@ fn should_note_that_the_images_of_a_failed_run_show_the_failure() {
 }
 
 #[test]
-fn should_note_canvas_frames_shown_faster_than_the_terminal_updates() {
+fn should_note_scene_frames_shown_faster_than_the_terminal_updates() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let create_code = |pause: &str| {
             format!(
-                "#import gfx from \"greybel:canvas\"\n#import greybel from \"greybel:util\"\ngreybel.init\ngfx.palette([\"000000\", \"ffffff\"])\nview = gfx.Canvas.create(0, 0, 8, 8, 2)\nstart = time\nn = 0\nwhile time - start < 1\n  view.fill(0, 0, 8, 8, n % 2)\n  view.show\n  n += 1\n{pause}end while"
+                "#import scene from \"greybel:scene\"\n#import greybel from \"greybel:util\"\ngreybel.init\nview = scene.Scene.create(0, 0, 8, 8, 2)\nbox = view.add_rectangle(0, 0, 4, 4, \"ffffff\")\nstart = time\nn = 0\nwhile time - start < 1\n  box.move(n % 4, 0)\n  view.show\n  n += 1\n{pause}end while"
             )
         };
         let (fast, _) = client
@@ -3069,11 +3107,43 @@ fn should_note_canvas_frames_shown_faster_than_the_terminal_updates() {
             .await;
 
         assert!(
-            fast.contains("canvas frames (`show` commands) in ")
+            fast.contains("scene frames (`Show` commands) in ")
                 && fast.contains("so most frames are never seen; wait for the next tic"),
             "{fast}"
         );
         assert!(!paced.contains("never seen"), "{paced}");
+    });
+}
+
+#[test]
+fn should_estimate_a_scene_program_with_the_slowdown_of_scene_programs() {
+    run(async {
+        let code = "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\nview = scene.Scene.create(0, 0, 8, 8)\nfor i in range(1, 5)\n  view.show\n  print(i, true)\n  wait(0.05)\nend for";
+        let arguments = json!({ "code": code, "performance": true });
+        let mut client = Client::connect(create_options()).await;
+        let full = client.call("run", arguments.clone()).await.0;
+        let hook = start_single_player_hook();
+        let mut game_client = Client::connect(ServerOptions {
+            allow_game: true,
+            port: hook.port,
+            ..create_options()
+        })
+        .await;
+        let brief = game_client.call("run", arguments).await.0;
+
+        assert!(
+            full.contains(
+                "\nGrey Hack estimate per frame, simulated work × the slowdown measured on programs that draw with \
+                 greybel:scene ("
+            ) && !full.contains("String building"),
+            "{full}"
+        );
+        assert!(
+            brief.contains("\nGrey Hack estimate per frame: median ")
+                && brief.contains(" measured on programs that draw with greybel:scene")
+                && brief.contains("; the game is available, so `in_game: true` measures it."),
+            "{brief}"
+        );
     });
 }
 

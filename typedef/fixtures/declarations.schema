@@ -27,7 +27,16 @@ const GREETING: string = "hello";
 
 tag setting: string on field;
 
+/// A decimal number's units, as a struct-typed tag carries them.
+struct Scale {
+    units: u32,
+    per: u32 = 1,
+}
+
+tag scale: Scale on field;
+
 struct LineLimits {
+    @scale(units = 256, per = 360)
     text_per_line: u32(1..) = 256,
     tags_per_line: u32? = null,
 }

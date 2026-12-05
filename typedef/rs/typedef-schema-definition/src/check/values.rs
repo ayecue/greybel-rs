@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use super::{NameCase, SchemaCheck};
 use crate::error::DefinitionError;
-use crate::model::{Field, Literal, Schema, TypeKind, TypeRef};
+use crate::model::{Field, Literal, LiteralError, Schema, TypeKind, TypeRef, Value};
 
 impl SchemaCheck<'_> {
     pub(super) fn verify_constants(&self) -> Result<(), DefinitionError> {
@@ -81,12 +81,25 @@ impl SchemaCheck<'_> {
             ));
         }
 
-        self.schema
+        let value = self
+            .schema
             .resolve_value(default, &field.ty)
-            .map(drop)
             .map_err(|error| {
                 DefinitionError::new(field.span, format!("invalid default for `{name}`: {error}"))
-            })
+            })?;
+
+        match (value, self.schema.resolve_struct(field.ty.non_null())) {
+            (Value::Struct(_), Some(declaration)) => Err(DefinitionError::new(
+                field.span,
+                format!(
+                    "invalid default for `{name}`: {}",
+                    LiteralError::StructEntries {
+                        name: declaration.name.clone()
+                    }
+                ),
+            )),
+            _ => Ok(()),
+        }
     }
 
     fn accepts_default(schema: &Schema, ty: &TypeRef) -> bool {

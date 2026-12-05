@@ -94,7 +94,7 @@ describe('language client', function () {
   it('should open a library definition as GreyScript without reopening it', async () => {
     const main = fixture('library-definition.src');
 
-    await vscode.workspace.fs.writeFile(main, Buffer.from('#import gfx from "greybel:canvas"\nc = gfx.Canvas\n'));
+    await vscode.workspace.fs.writeFile(main, Buffer.from('#import scene from "greybel:scene"\nc = scene.Scene\n'));
 
     const events: string[] = [];
     const listeners = [
@@ -108,11 +108,11 @@ describe('language client', function () {
       await vscode.window.showTextDocument(document);
 
       await waitFor(
-        'the type of gfx.Canvas',
-        async () => (await hoverAt(document, new vscode.Position(1, 9))).length > 0
+        'the type of scene.Scene',
+        async () => (await hoverAt(document, new vscode.Position(1, 12))).length > 0
       );
 
-      const position = new vscode.Position(1, 9);
+      const position = new vscode.Position(1, 12);
       const definitions = await vscode.commands.executeCommand<vscode.LocationLink[]>(
         'vscode.executeDefinitionProvider',
         document.uri,
@@ -121,7 +121,7 @@ describe('language client', function () {
 
       assert.deepStrictEqual(
         definitions.map((definition) => definition.targetUri.toString()),
-        ['greybel:canvas.src']
+        ['greybel:scene.src']
       );
       events.length = 0;
       // editor.action.revealDefinition does nothing while another application has the OS focus, so the test opens
@@ -139,13 +139,13 @@ describe('language client', function () {
       );
       await waitFor(
         'the module in the active editor',
-        () => vscode.window.activeTextEditor?.document.uri.toString() === 'greybel:canvas.src'
+        () => vscode.window.activeTextEditor?.document.uri.toString() === 'greybel:scene.src'
       );
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
-      const libraryEvents = events.filter((event) => event.includes('greybel:canvas'));
+      const libraryEvents = events.filter((event) => event.includes('greybel:scene'));
 
-      assert.deepStrictEqual(libraryEvents, ['open greybel:canvas.src greyscript'], events.join('\n'));
+      assert.deepStrictEqual(libraryEvents, ['open greybel:scene.src greyscript'], events.join('\n'));
     } finally {
       for (const listener of listeners) listener.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');

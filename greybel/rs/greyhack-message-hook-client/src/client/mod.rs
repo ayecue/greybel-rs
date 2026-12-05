@@ -200,9 +200,14 @@ impl Client {
         }
     }
 
-    /// Starts the deploy script `script` in a terminal of the player's computer.
-    pub async fn start_deployment(&self, script: &str) -> Result<Deployment, ClientError> {
-        Deployment::start(self.clone(), script).await
+    /// Starts the deploy script `script` in a terminal of the player's computer; the hook's installer window shows
+    /// `title`, the deployed project's name.
+    pub async fn start_deployment(
+        &self,
+        script: &str,
+        title: Option<&str>,
+    ) -> Result<Deployment, ClientError> {
+        Deployment::start(self.clone(), script, title).await
     }
 
     pub async fn create_context(&self, options: ContextOptions) -> Result<Context, ClientError> {

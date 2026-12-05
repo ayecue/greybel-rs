@@ -5,6 +5,7 @@ using BepInEx;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
 using GreyHackMessageHook.TerminalExtension;
+using NetworkMessages;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
 #endif
@@ -14,7 +15,8 @@ namespace GreyHackMessageHook
     /// <summary>
     /// One run of the deploy script. The script is compiled through the code editor before the terminal opens: a new
     /// terminal's bash loads the computer when it starts, so it finds the program, and no compile overlaps the
-    /// terminal's startup. The terminal then runs it, and its hidden prompts and progress lines go to Greybel.
+    /// terminal's startup. The terminal then runs it, and its hidden prompts and progress lines go to Greybel. Both
+    /// windows stay hidden; the installer window shows the progress lines instead.
     /// </summary>
     public sealed class DeploySession
     {
@@ -22,6 +24,8 @@ namespace GreyHackMessageHook
 
         private readonly string id;
         private readonly string script;
+        private readonly string title;
+        private readonly long sequence;
         private readonly PlayerClient client;
         private readonly Stopwatch clock = Stopwatch.StartNew();
 
@@ -33,11 +37,57 @@ namespace GreyHackMessageHook
         private long inputStart = -1;
         private long inputLength;
 
-        public DeploySession(string id, string script, PlayerClient client)
+        /// <summary>Created and changed on Unity's main thread.</summary>
+        private InstallerWindow installer;
+
+        public DeploySession(
+            string id,
+            string script,
+            string title,
+            long sequence,
+            PlayerClient client
+        )
         {
             this.id = id;
             this.script = script;
+            this.title = title;
+            this.sequence = sequence;
             this.client = client;
+        }
+
+        public string GetId()
+        {
+            return id;
+        }
+
+        public long GetSequence()
+        {
+            return sequence;
+        }
+
+        public string GetTitle()
+        {
+            return title.Length == 0 ? InstallerWindow.Title : title;
+        }
+
+        /// <summary>On Unity's main thread.</summary>
+        public string DescribeProgress()
+        {
+            if (installer == null)
+            {
+                return "Waiting for the previous deploy";
+            }
+            InstallerProgress progress = installer.GetProgress();
+            return progress.HasEnded() ? progress.GetStatusText() : progress.GetCountText();
+        }
+
+        /// <summary>On Unity's main thread.</summary>
+        public void FocusInstaller()
+        {
+            if (installer != null && installer.IsOpen())
+            {
+                installer.Focus();
+            }
         }
 
         public async Task Run()
@@ -45,6 +95,7 @@ namespace GreyHackMessageHook
             string errorMessage = "";
             string output = "";
             Logger.Log($"[Deploy {id}] Starting");
+            ThreadingHelper.Instance.StartSyncInvoke(OpenInstaller);
 
             try
             {
@@ -91,6 +142,7 @@ namespace GreyHackMessageHook
             Logger.Log(
                 $"[Deploy {id}] Ended after {clock.ElapsedMilliseconds} ms and {inputCount} inputs"
             );
+            ThreadingHelper.Instance.StartSyncInvoke(() => installer?.End(errorMessage));
             Proxy.Publish(new DeployFinishedRpc(id, errorMessage, StringCompressor.Zip(output)));
         }
 
@@ -109,6 +161,13 @@ namespace GreyHackMessageHook
         public void Stop()
         {
             hasStopRequest = true;
+            int pid = terminalPid;
+            if (pid >= 0)
+            {
+                // The server doesn't close a terminal whose script waits in user_input; Terminal.CancelCommand
+                // (Ctrl+C) sends this.
+                client.SendData(new MessageServer(IdServer.CancelScriptServerRpc, pid));
+            }
             terminalWindow?.Close();
             codeEditorWindow?.Close();
         }
@@ -127,9 +186,21 @@ namespace GreyHackMessageHook
 
             var progressLines = new List<string>();
             string visibleText = DeployPrint.Split(text, progressLines);
+            var steps = new List<Deploy.Progress>();
             foreach (string line in progressLines)
             {
                 Proxy.Publish(new DeployProgressRpc(id, StringCompressor.Zip(line)));
+                steps.AddRange(DeployPrint.ReadProgress(line));
+            }
+            if (steps.Count > 0)
+            {
+                ThreadingHelper.Instance.StartSyncInvoke(() =>
+                {
+                    foreach (Deploy.Progress step in steps)
+                    {
+                        installer?.Apply(step);
+                    }
+                });
             }
 
             if (visibleText == null)
@@ -174,7 +245,11 @@ namespace GreyHackMessageHook
                 throw new System.Exception("Not enough RAM to start the deploy script");
             }
 
-            codeEditorWindow = await WindowHandler.OpenWindow(client, "CodeEditor.exe");
+            codeEditorWindow = await WindowHandler.OpenWindow(
+                client,
+                "CodeEditor.exe",
+                isHidden: true
+            );
 
             long compileStart = clock.ElapsedMilliseconds;
             string path = PosixPath.Join("/", fileName);
@@ -197,7 +272,7 @@ namespace GreyHackMessageHook
                 await codeEditorWindow.MoveFile("/bin/bash", "/bin", tempBashFileName);
             }
 
-            terminalWindow = await WindowHandler.OpenWindow(client, "Terminal.exe");
+            terminalWindow = await WindowHandler.OpenWindow(client, "Terminal.exe", isHidden: true);
 
             if (bashFile != null)
             {
@@ -205,6 +280,18 @@ namespace GreyHackMessageHook
             }
 
             Logger.Log($"[Deploy {id}] Opened the windows after {clock.ElapsedMilliseconds} ms");
+        }
+
+        private void OpenInstaller()
+        {
+            try
+            {
+                installer = new InstallerWindow(id, title, Stop);
+            }
+            catch (System.Exception error)
+            {
+                Logger.LogError($"[Deploy {id}] the installer window failed: {error}");
+            }
         }
 
         private async Task CloseWindows()

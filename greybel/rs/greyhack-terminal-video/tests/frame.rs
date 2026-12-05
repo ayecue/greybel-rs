@@ -163,11 +163,11 @@ fn should_warn_when_a_replacement_frame_has_several_prints() {
 
 #[test]
 fn should_note_frames_drawn_faster_than_the_terminal_updates() {
-    let mut canvas = FrameLog::default();
+    let mut log = FrameLog::default();
     let mut paced = FrameLog::default();
 
     for time in [200, 400, 600, 800, 1000] {
-        canvas.record(Frame {
+        log.record(Frame {
             show_count: 100,
             ..create_frame(time, "")
         });
@@ -178,11 +178,11 @@ fn should_note_frames_drawn_faster_than_the_terminal_updates() {
         });
     }
 
-    let statistics = canvas.format_statistics();
+    let statistics = log.format_statistics();
 
     assert!(
         statistics.contains(
-            "\nThe program drew 500 canvas frames (`show` commands) in 1.00 s, but the terminal updated 5 times (5.0 \
+            "\nThe program drew 500 scene frames (`Show` commands) in 1.00 s, but the terminal updated 5 times (5.0 \
              a second), so most frames are never seen; wait for the next tic before drawing the next frame."
         ),
         "{statistics}"

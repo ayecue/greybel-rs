@@ -80,7 +80,11 @@ The bridge provides:
 - script execution, queued/stepwise input and paired contexts;
 - networks, libraries, routers, firewalls, accounts, economy, NPCs, clocks,
   traffic, appliances and player files;
-- typed player, file and full-network state queries.
+- typed player, file and full-network state queries;
+- Greybel's tray icon, tray menu and windows: their state, presses of their
+  entries and buttons, and captures of the screen, the tray or one window;
+- the game's built-in themes, applied without saving them; the next
+  `setup_player` restores the theme before.
 
 `setup_player` deletes and recreates the player computer with deterministic
 fixture hardware and credentials. Each test still needs exclusive use of its

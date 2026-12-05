@@ -33,12 +33,13 @@ internal sealed class TestSupportBridge : IDisposable
         ClockFixture clock = new ClockFixture(npcs);
         TrafficFixture traffic = new TrafficFixture(player, clock);
         GuildFixture guilds = new GuildFixture(player);
+        ThemeFixture themes = new ThemeFixture();
         PlayerSetup setup = new PlayerSetup(
             main,
             player,
             restore,
             store,
-            [clock, accounts, npcs, traffic, bank, guilds]
+            [clock, accounts, npcs, traffic, bank, guilds, themes]
         );
         join = new NetworkJoin(main, player);
         scripts = new ScriptRunner(main, player);
@@ -74,7 +75,9 @@ internal sealed class TestSupportBridge : IDisposable
                 missions,
                 guilds,
                 new ZeroDayFixture(player, clock, missions),
-                new PlayerTerminalManager(main)
+                new PlayerTerminalManager(main),
+                new HookDesktopManager(main),
+                themes
             )
         );
     }

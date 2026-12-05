@@ -105,13 +105,71 @@ export namespace Feature {
     }
   ];
 }
+/** A decimal number's units, as a struct-typed tag carries them. */
+export class Scale {
+  static readonly docs: string = "A decimal number's units, as a struct-typed tag carries them.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "units",
+    property: "units",
+    type: { kind: "number" },
+    tags: []
+  }, {
+    name: "per",
+    property: "per",
+    type: { kind: "number" },
+    tags: []
+  }];
+  protected readonly [BODY]: Scale.Fields;
+  constructor(body: Scale.Init) {
+    this[BODY] = {
+      ...body,
+      per: body.per ?? 1
+    };
+  }
+  get units(): number {
+    return this[BODY].units;
+  }
+  get per(): number {
+    return this[BODY].per;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.units);
+    writer.writeU32(body.per);
+  }
+  static read(reader: BinaryReader): Scale {
+    const fieldUnits = reader.readU32();
+    const fieldPer = reader.readU32();
+    return new Scale({
+      units: fieldUnits,
+      per: fieldPer
+    });
+  }
+}
+export namespace Scale {
+  export interface Fields {
+    units: number;
+    per: number;
+  }
+  export interface Init {
+    units: number;
+    per?: number;
+  }
+}
 export class LineLimits {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [{
     name: "text_per_line",
     property: "textPerLine",
     type: { kind: "number" },
-    tags: []
+    tags: [{
+      name: "scale",
+      value: {
+        "units": 256,
+        "per": 360
+      }
+    }]
   }, {
     name: "tags_per_line",
     property: "tagsPerLine",
@@ -1122,7 +1180,13 @@ export class LineLimitsOverlay {
     name: "text_per_line",
     property: "textPerLine",
     type: { kind: "number" },
-    tags: []
+    tags: [{
+      name: "scale",
+      value: {
+        "units": 256,
+        "per": 360
+      }
+    }]
   }, {
     name: "tags_per_line",
     property: "tagsPerLine",

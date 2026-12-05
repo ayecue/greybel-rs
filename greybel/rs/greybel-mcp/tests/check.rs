@@ -185,7 +185,7 @@ fn should_not_report_diagnostics_in_greybel_libraries() {
             ),
             (
                 "main.src",
-                "#import greybel from \"greybel:util\"\n#import gfx from \"greybel:canvas\"\n#import term from \"greybel:terminal\"\nvalue = greybel.init\nprint(value)",
+                "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import term from \"greybel:terminal\"\nvalue = greybel.init\nprint(value)",
             ),
         ],
     );

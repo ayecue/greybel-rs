@@ -37,5 +37,17 @@ pub fn create_scene() -> Scene {
         ],
         pixels: vec![3, 255, 4095, 16383],
         levels: vec![0, 255],
+        turns: vec![
+            Turn {
+                x: 12.5,
+                angle: 90.0,
+                scale: 1.0,
+            },
+            Turn {
+                x: -0.003_906_25,
+                angle: 1e-7,
+                scale: 0.1 + 0.2,
+            },
+        ],
     }
 }

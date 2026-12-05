@@ -57,6 +57,17 @@ public sealed class TermbaseWriter
         values.Append(value.ToString(CultureInfo.InvariantCulture));
     }
 
+    /// <summary>A finite number as the shortest decimal that reads back as the same double, without an exponent.</summary>
+    public void WriteF64(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            throw new ArgumentException("a number isn't finite", nameof(value));
+        }
+        WriteSeparator();
+        values.Append(FloatText.Write(value));
+    }
+
     public void WriteLength(int length)
     {
         if (length < 0)

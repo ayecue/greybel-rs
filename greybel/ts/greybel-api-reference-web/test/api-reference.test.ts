@@ -437,21 +437,21 @@ describe('the API reference', () => {
   it('should show each Greybel library module with its functions and types in its own tab', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
-    const canvas = reference.getSection('greybel:canvas');
+    const scene = reference.getSection('greybel:scene');
 
-    expect(await canvas.isVisible()).toBe(false);
+    expect(await scene.isVisible()).toBe(false);
     expect(await page.locator('#panel-api section.section', { hasText: /^admin/ }).count()).toBe(0);
 
     await reference.openLibraries();
 
     expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Greybel libraries');
-    expect(await canvas.isVisible()).toBe(true);
-    expect(await canvas.locator('.example').first().textContent()).toContain('#import gfx from "greybel:canvas"');
-    expect(await reference.getMember('Canvas', 'columns').locator('h3').textContent()).toBe(
-      'columns(image: Image, columns: list<CanvasColumn>): null'
+    expect(await scene.isVisible()).toBe(true);
+    expect(await scene.locator('.example').first().textContent()).toContain('#import scene from "greybel:scene"');
+    expect(await reference.getMember('Image', 'columns').locator('h3').textContent()).toBe(
+      'columns(source: Image, columns: list<ImageColumn>): null'
     );
-    expect(await reference.getSection('CanvasColumn').locator('h2').textContent()).toBe(
-      'CanvasColumn = [number, number, number, number, number]'
+    expect(await reference.getSection('ImageColumn').locator('h2').textContent()).toBe(
+      'ImageColumn = [number, number, number, number, number, number, number]'
     );
     expect(await reference.getMember('TerminalSize', 'width').locator('.description').textContent()).toBe('Pixels.');
     expect(await reference.getSection('greybel:admin').locator('.exports').textContent()).toBe('Exports admin or null');
@@ -459,7 +459,7 @@ describe('the API reference', () => {
     expect(await page.locator('#panel-libraries section.section h2', { hasText: /codec/ }).count()).toBe(0);
     expect(await page.locator('#panel-libraries nav.contents > ul > li > a.entry').allTextContents()).toEqual([
       'greybel:admin',
-      'greybel:canvas',
+      'greybel:scene',
       'greybel:terminal',
       'greybel:util'
     ]);
@@ -469,19 +469,19 @@ describe('the API reference', () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
 
-    await page.locator('input[aria-label="Search the API"]').fill('gfx.Canvas.blit');
+    await page.locator('input[aria-label="Search the API"]').fill('scene.Image.blit');
     await reference.openLibraries();
 
-    expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('gfx.Canvas.blit');
+    expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('scene.Image.blit');
     await expect.poll(() => page.locator('#panel-libraries article.member:visible').count()).toBe(1);
-    expect(await reference.getMember('Canvas', 'blit').isVisible()).toBe(true);
+    expect(await reference.getMember('Image', 'blit').isVisible()).toBe(true);
     expect(await reference.getSection('greybel:terminal').isVisible()).toBe(false);
   });
 
   it('should open the libraries tab for a guide link to a library function', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
-    const columns = reference.getMember('Canvas', 'columns');
+    const columns = reference.getMember('Image', 'columns');
 
     await reference.openGuide();
     await reference

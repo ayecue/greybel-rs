@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::fmt::Debug;
 
 use duplex_test_support::binary::{decode, encode_bytes, encode_bytes_at_minor};
-use duplex_test_support::conformance::calculator::{Phase, Progress, Quotient, Step};
-use duplex_test_support::conformance::layouts::{
+use duplex_test_support::fixtures::calculator::{Phase, Progress, Quotient, Step};
+use duplex_test_support::fixtures::layouts::{
     CharacterLayout, DefaultLayout, EntryLayout, Example, Flags, Keyword, KeywordLayout,
     LabelLayout, NumberLayout, Options, PrintLayout, Raw, Shape, Signal, SignalLayout,
 };

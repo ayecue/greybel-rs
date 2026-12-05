@@ -29,11 +29,11 @@ struct Overview {
 struct Entry {
     name: string,
     members: list<string>,
-    /// The library module that declares this type, such as `greybel:canvas` for `CanvasColumn`.
+    /// The library module that declares this type, such as `greybel:scene` for `ImageColumn`.
     module?: string,
 }
 
-/// Members sorted by name. A library module's section, named like `greybel:canvas`, has its exported functions as
+/// Members sorted by name. A library module's section, named like `greybel:scene`, has its exported functions as
 /// members.
 struct Section {
     name: string,

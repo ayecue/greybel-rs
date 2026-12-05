@@ -74,22 +74,22 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
         let (symbol_text, is_error) = client
             .call(
                 "find_symbol",
-                json!({ "query": "gfx.palette", "path": folder.display().to_string(), "include_code": true }),
+                json!({ "query": "scene.palette", "path": folder.display().to_string(), "include_code": true }),
             )
             .await;
         let (symbols, is_symbols_error) = client
-            .call("document_symbols", json!({ "path": "greybel:canvas" }))
+            .call("document_symbols", json!({ "path": "greybel:scene" }))
             .await;
         let (module_text, is_module_error) = client
             .call(
                 "find_symbol",
-                json!({ "query": "columns", "path": "greybel:canvas" }),
+                json!({ "query": "columns", "path": "greybel:scene" }),
             )
             .await;
 
         assert!(!is_error, "{symbol_text}");
-        assert!(symbol_text.contains("gfx.palette"), "{symbol_text}");
-        assert!(symbol_text.contains("greybel:canvas:"), "{symbol_text}");
+        assert!(symbol_text.contains("scene.palette"), "{symbol_text}");
+        assert!(symbol_text.contains("greybel:scene:"), "{symbol_text}");
         assert!(
             symbol_text.contains("queue.add(encode_palette(values))"),
             "{symbol_text}"
@@ -97,7 +97,7 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
         assert!(!is_symbols_error, "{symbols}");
         assert!(symbols.contains("columns"), "{symbols}");
         assert!(!is_module_error, "{module_text}");
-        assert!(module_text.contains("gfx.Canvas.columns"), "{module_text}");
+        assert!(module_text.contains("scene.Image.columns"), "{module_text}");
         assert!(!module_text.contains("termbase"), "{module_text}");
 
         let (codec_text, is_codec_error) = client

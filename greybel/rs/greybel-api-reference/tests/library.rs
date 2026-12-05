@@ -17,19 +17,21 @@ fn should_list_each_module_with_the_types_it_declares_in_the_libraries_tab() {
         .iter()
         .map(|entry| (entry.name.as_str(), entry.module.as_deref()))
         .collect();
-    let canvas = overview
+    let scene = overview
         .libraries
         .iter()
-        .find(|entry| entry.name == "greybel:canvas")
-        .expect("greybel:canvas has a page");
+        .find(|entry| entry.name == "greybel:scene")
+        .expect("greybel:scene has a page");
 
     for (name, module) in [
-        ("greybel:canvas", None),
-        ("Canvas", Some("greybel:canvas")),
-        ("Image", Some("greybel:canvas")),
-        ("CanvasColumn", Some("greybel:canvas")),
-        ("CanvasSpan", Some("greybel:canvas")),
-        ("CanvasLine", Some("greybel:canvas")),
+        ("greybel:scene", None),
+        ("Scene", Some("greybel:scene")),
+        ("Image", Some("greybel:scene")),
+        ("Sprite", Some("greybel:scene")),
+        ("Tilemap", Some("greybel:scene")),
+        ("ImageColumn", Some("greybel:scene")),
+        ("ImageSpan", Some("greybel:scene")),
+        ("ImageLine", Some("greybel:scene")),
         ("greybel:terminal", None),
         ("TerminalSize", Some("greybel:terminal")),
         ("greybel:util", None),
@@ -40,18 +42,41 @@ fn should_list_each_module_with_the_types_it_declares_in_the_libraries_tab() {
         assert!(libraries.contains(&(name, module)), "{name}: {libraries:?}");
     }
 
-    let canvas_class = overview
+    let image_class = overview
         .libraries
         .iter()
-        .find(|entry| entry.name == "Canvas")
-        .expect("Canvas has a page");
+        .find(|entry| entry.name == "Image")
+        .expect("Image has a page");
 
     assert_eq!(
-        canvas.members,
-        ["Canvas", "Image", "LightTable", "encode", "palette"]
+        scene.members,
+        [
+            "Background",
+            "Billboard",
+            "Camera",
+            "Image",
+            "Level",
+            "LevelCamera",
+            "LevelObject",
+            "LitObject",
+            "Mesh",
+            "Plane",
+            "Scene",
+            "SceneObject",
+            "Screen",
+            "Shape",
+            "Space",
+            "Sprite",
+            "Text",
+            "Tilemap",
+            "Wall",
+            "World",
+            "encode",
+            "palette"
+        ]
     );
-    assert!(canvas_class.members.contains(&"columns".to_owned()));
-    assert!(canvas_class.members.contains(&"width".to_owned()));
+    assert!(image_class.members.contains(&"columns".to_owned()));
+    assert!(image_class.members.contains(&"width".to_owned()));
     assert!(
         !libraries.iter().any(|(name, _)| name.contains("termbase")),
         "{libraries:?}"
@@ -64,8 +89,8 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
 
     let (_, sections) = harness.fetch_reference();
 
-    let canvas = find_section(&sections, "greybel:canvas");
-    let columns = find_member(find_section(&sections, "Canvas"), "columns");
+    let scene = find_section(&sections, "greybel:scene");
+    let columns = find_member(find_section(&sections, "Image"), "columns");
     let MemberKind::Function {
         arguments, returns, ..
     } = &columns.kind
@@ -76,23 +101,21 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
     let is_named = arguments[1].types[0]
         .parts
         .iter()
-        .any(|part| matches!(part, TypePart::Name { name } if name == "CanvasColumn"));
+        .any(|part| matches!(part, TypePart::Name { name } if name == "ImageColumn"));
 
-    assert_eq!(canvas.binding.as_deref(), Some("gfx"));
-    assert!(format_code(&canvas.example).contains("#import gfx from \"greybel:canvas\""));
-    assert!(format_code(&canvas.example).contains("\tview.show"));
-    assert!(format_text(&canvas.description).starts_with("Pixel graphics in a canvas region"));
+    assert_eq!(scene.binding.as_deref(), Some("scene"));
+    assert!(format_code(&scene.example).contains("#import scene from \"greybel:scene\""));
+    assert!(format_code(&scene.example).contains("\tview.show"));
+    assert!(format_text(&scene.description).starts_with("A scene drawn by the terminal"));
     assert_eq!(arguments[1].name, "columns");
-    assert_eq!(column_types, ["list<CanvasColumn>"]);
+    assert_eq!(column_types, ["list<ImageColumn>"]);
     assert!(is_named);
     assert_eq!(
         returns.iter().map(format_type_text).collect::<Vec<_>>(),
         ["null"]
     );
-    assert!(format_text(&columns.description).starts_with(
-        "Draws vertical strips of an image in one command, such as a raycaster's walls."
-    ));
-    assert!(format_code(&columns.example).contains("view.columns(wall, columns)"));
+    assert!(format_text(&columns.description).starts_with("Draws vertical strips of image"));
+    assert!(format_code(&columns.example).contains("screen.columns(wall, columns)"));
 }
 
 #[test]
@@ -101,7 +124,7 @@ fn should_write_the_declared_types_of_a_module() {
 
     let (_, sections) = harness.fetch_reference();
 
-    let column = find_section(&sections, "CanvasColumn");
+    let column = find_section(&sections, "ImageColumn");
     let size = find_section(&sections, "TerminalSize");
     let width = find_member(size, "width");
 
@@ -109,7 +132,7 @@ fn should_write_the_declared_types_of_a_module() {
         column.alias.as_ref().map(format_type_text).as_deref(),
         Some("[number, number, number, number, number, number, number]")
     );
-    assert!(format_text(&column.description).starts_with("One strip of Canvas.columns"));
+    assert!(format_text(&column.description).starts_with("One strip of Image.columns"));
     assert!(matches!(
         &width.kind,
         MemberKind::Value { r#type } if format_type_text(r#type) == "number"
@@ -152,60 +175,78 @@ fn should_move_greybel_classes_from_the_api_to_the_admin_module() {
 fn should_find_library_functions_types_and_bindings() {
     let mut harness = Harness::new();
 
-    let blit = harness.search("gfx.canvas.blit", &[]);
-    let span = harness.search("canvasspan", &[]);
+    let blit = harness.search("scene.image.blit", &[]);
+    let span = harness.search("imagespan", &[]);
     let codec = harness.search("codec", &[]);
 
     assert!(
         blit.members
             .iter()
-            .any(|path| path.owner == "Canvas" && path.name == "blit"),
+            .any(|path| path.owner == "Image" && path.name == "blit"),
         "{:?}",
         blit.members
     );
-    assert_eq!(span.types, ["CanvasSpan"]);
+    assert_eq!(span.types, ["ImageSpan"]);
     assert!(codec.types.is_empty(), "{:?}", codec.types);
 }
 
 #[test]
 fn should_write_a_module_page_as_markdown_with_its_binding() {
     let reference = ApiReference::instance();
-    let canvas = reference
+    let scene = reference
         .sections()
         .iter()
-        .find(|section| section.name == "greybel:canvas")
-        .expect("a greybel:canvas section");
+        .find(|section| section.name == "greybel:scene")
+        .expect("a greybel:scene section");
     let types: Vec<&str> = reference
-        .module_sections("greybel:canvas")
+        .module_sections("greybel:scene")
         .map(|section| section.name.as_str())
         .collect();
     let class = reference
         .sections()
         .iter()
-        .find(|section| section.name == "Canvas")
-        .expect("a Canvas section");
-    let markdown = canvas.to_markdown("greyscript");
+        .find(|section| section.name == "Image")
+        .expect("an Image section");
+    let markdown = scene.to_markdown("greyscript");
     let class_markdown = class.to_markdown("greyscript");
 
-    assert!(markdown.starts_with("# greybel:canvas\n"), "{markdown}");
+    assert!(markdown.starts_with("# greybel:scene\n"), "{markdown}");
     assert!(
-        markdown.contains("## `gfx.palette(colors: list<string>): null`"),
+        markdown.contains("## `scene.palette(colors: list<string>): null`"),
         "{markdown}"
     );
     assert!(
         class_markdown
-            .contains("## `Canvas.columns(image: Image, columns: list<CanvasColumn>): null`"),
+            .contains("## `Image.columns(source: Image, columns: list<ImageColumn>): null`"),
         "{class_markdown}"
     );
     assert_eq!(
         types,
         [
-            "Canvas",
+            "Background",
+            "Billboard",
+            "Camera",
             "Image",
-            "LightTable",
-            "CanvasColumn",
-            "CanvasSpan",
-            "CanvasLine"
+            "Level",
+            "LevelCamera",
+            "LevelObject",
+            "LitObject",
+            "Mesh",
+            "Plane",
+            "Scene",
+            "SceneObject",
+            "Screen",
+            "Shape",
+            "Space",
+            "Sprite",
+            "Text",
+            "Tilemap",
+            "Wall",
+            "World",
+            "ImageColumn",
+            "ImageSpan",
+            "ImageLine",
+            "ScenePoint"
         ]
     );
 }
@@ -216,15 +257,16 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
 
     let (_, sections) = harness.fetch_reference();
 
-    let canvas = find_section(&sections, "Canvas");
+    let scene = find_section(&sections, "Scene");
+    let screen = find_section(&sections, "Screen");
     let image = find_section(&sections, "Image");
-    let names: Vec<&str> = canvas
+    let names: Vec<&str> = scene
         .members
         .iter()
         .map(|member| member.name.as_str())
         .collect();
-    let create = find_member(canvas, "create");
-    let width = find_member(canvas, "width");
+    let create = find_member(scene, "create");
+    let width = find_member(scene, "width");
     let reserve = find_member(image, "reserve");
     let MemberKind::Function {
         arguments, returns, ..
@@ -238,23 +280,35 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
         .collect();
 
     assert_eq!(names[0], "create");
-    assert!(names.contains(&"blit") && names.contains(&"show") && names.contains(&"id"));
+    assert!(names.contains(&"show") && names.contains(&"camera"));
+    assert!(
+        screen
+            .members
+            .iter()
+            .any(|member| member.name == "add_sprite")
+    );
     assert!(!names.contains(&"constructor"), "{names:?}");
     assert_eq!(create.tags, ["static"]);
     assert_eq!(reserve.tags, ["static"]);
-    assert!(find_member(canvas, "show").tags.is_empty());
-    assert_eq!(argument_names, ["x", "y", "width", "height", "scale"]);
+    assert!(find_member(scene, "show").tags.is_empty());
+    assert_eq!(
+        argument_names,
+        ["x", "y", "width", "height", "scale", "background"]
+    );
     assert!(arguments[4].optional);
     assert_eq!(
         returns.iter().map(format_type_text).collect::<Vec<_>>(),
-        ["Canvas"]
+        ["Scene"]
     );
     assert!(matches!(
         &width.kind,
         MemberKind::Value { r#type } if format_type_text(r#type) == "number"
     ));
-    assert!(format_text(&canvas.description).starts_with("A canvas: width × height canvas pixels"));
-    assert!(format_code(&canvas.example).contains("gfx.Canvas.create(0, 0, 320, 200, 2)"));
+    assert!(
+        format_text(&scene.description)
+            .starts_with("The terminal's 2D scene: width × height scene pixels (integers)")
+    );
+    assert!(format_code(&scene.example).contains("scene.Scene.create(0, 0, 320, 200, 2)"));
     assert!(
         format_text(&find_member(image, "id").description).starts_with("Images take ids from 1 up"),
         "{:?}",

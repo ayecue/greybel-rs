@@ -2,11 +2,11 @@
 
 A protocol folder contains a hand-written `model.protocol`, a schema folder a `model.schema`; each also contains the `.history` folder that records its versions (see [Versions](#versions)). A protocol model declares a duplex protocol, its messages and their types; a schema model declares types alone. Generators construct definitions only from root and imported `.history/*.data`, including the newest open record; they read raw model bytes only to verify the committed source hash, never to parse them. Generators use the newest minor of the selected major.
 
-The multi-major [calculator conformance definition](../duplex/conformance/calculator/) records 1.0, 1.1 and 2.0 in its [`.history`](../duplex/conformance/calculator/.history/). It demonstrates both minor additions and a major layout change.
+The multi-major [calculator conformance definition](../duplex/fixtures/calculator/) records 1.0, 1.1 and 2.0 in its [`.history`](../duplex/fixtures/calculator/.history/). It demonstrates both minor additions and a major layout change.
 
 | Target | Generation entry point |
 |---|---|
-| Rust | `include_protocol!("$DUPLEX/conformance/calculator", major = 1, role = client)` or `include_types!("$DUPLEX/conformance/calculator", major = 1)` |
+| Rust | `include_protocol!("$DUPLEX/fixtures/calculator", major = 1, role = client)` or `include_types!("$DUPLEX/fixtures/calculator", major = 1)` |
 | TypeScript | `duplex_ts::Module::protocol(major)` or `Module::role(major, Role::Provider)`; see the [TypeScript guide](../duplex/ts/README.md#generated-modules) |
 | C# | `duplex_cs::Module::protocol(major, namespace)` or `Module::types(major, namespace)`; see the [.NET guide](../duplex/dotnet/README.md#generated-code) |
 
@@ -92,7 +92,7 @@ Stream credit, cancellation, timeout, validation, and failure behavior are defin
 
 `use name;` declares the types, constants, and tags of the newest version of the schema folder `name` (its `model.schema` and `.history`, versioned like a protocol folder; a snake_case name reads its kebab-case folder, `use source_map;` reads `source-map/`) as if the file declared them; `use name M;` takes the newest minor of major `M`, and `use name M.m;` version `M.m`. Committing a version records the version of each import it uses. `use name as alias;` declares them as `alias.Name` instead, such as `alias.Settings` or `alias.MAX`; the alias is snake_case. A name that is declared twice is an error, unless both declarations come from the same schema version, as when two imports import it. Folders are found in the roots of the schema library the definition is loaded with.
 
-The generators declare only the items a schema declares itself; the code generated for an importing schema references the imported types and constants where the code of their own schema declares them, with that schema's codecs. Rust macros name the module of each imported schema: `include_schema!("$SCHEMAS/language-server", major = 1, codecs = [json], imports = { greybel = greybel_project::manifest })`; a macro reads imports from the folder next to its own (`$SCHEMAS/greybel` here) and rebuilds when its own or an imported `.data` or model file changes; notes files are not macro dependencies. TypeScript generators take the module of each schema (`TsImportTable`, `import { Limits } from ...`, or `import * as l from ...` for an alias) and C# generators its namespace (`CsNamespaceTable`, `using ...;`, or `using L = ...;` with `L.Limits` for an alias). Protocols import schemas the same way: `include_protocol!`, `include_types!` and `include_migration!` take `imports = { units = my_crate::units }`, duplex-ts's `Module::with_imports` takes a `TsImportTable` and exports the imported names again for the modules that import the generated one, and duplex-cs's `Module::with_imports` takes a `CsNamespaceTable`. A migration requires both majors to import an imported schema at one major, as it references the schema's types in one module. The [`measure` conformance protocol](../duplex/conformance/measure/) imports [`units`](../duplex/conformance/units/) in all three languages.
+The generators declare only the items a schema declares itself; the code generated for an importing schema references the imported types and constants where the code of their own schema declares them, with that schema's codecs. Rust macros name the module of each imported schema: `include_schema!("$SCHEMAS/language-server", major = 1, codecs = [json], imports = { greybel = greybel_project::manifest })`; a macro reads imports from the folder next to its own (`$SCHEMAS/greybel` here) and rebuilds when its own or an imported `.data` or model file changes; notes files are not macro dependencies. TypeScript generators take the module of each schema (`TsImportTable`, `import { Limits } from ...`, or `import * as l from ...` for an alias) and C# generators its namespace (`CsNamespaceTable`, `using ...;`, or `using L = ...;` with `L.Limits` for an alias). Protocols import schemas the same way: `include_protocol!`, `include_types!` and `include_migration!` take `imports = { units = my_crate::units }`, duplex-ts's `Module::with_imports` takes a `TsImportTable` and exports the imported names again for the modules that import the generated one, and duplex-cs's `Module::with_imports` takes a `CsNamespaceTable`. A migration requires both majors to import an imported schema at one major, as it references the schema's types in one module. The [`measure` conformance protocol](../duplex/fixtures/measure/) imports [`units`](../duplex/fixtures/units/) in all three languages.
 
 A minor may import a newer minor of the same schema major; another major or an older minor requires a new major. An imported type has the layout of its schema: its fields, variants, and members count from the minors of that schema, and the generated code writes and reads it at the minor of the schema that the writer's or reader's minor imports. `gauge 1.0` importing `ruler 1.1` writes `Ruler` at ruler's minor 1 even at gauge's minor 0. Moving a type into a schema therefore changes no fingerprint only when the schema adds its fields, variants, and members in the same minors as the definition did. Only message fields and the fields of declared types switch to the imported minor: a handshake payload, response, failure, or stream value of a schema imported at other minors than the protocol's would be written at the protocol's minor, so generation rejects it; make it a field of a struct the protocol declares.
 
@@ -107,13 +107,18 @@ tag list: string on field;
 tag window on field;                          // a flag
 tag alias: string on field, variant repeated; // more than once on one item
 tag kind: Kind on struct, enum;               // a member of an enumeration
+tag range: Range on field;                    // a struct, given field by field
+
+struct Range { min: i32, max: i32 = 100 }
 
 @game_id(34)
 message Scan { @list("strValues") ip: string, @list("intValues") @window pid: i32 }
+message Volume { @range(min = -20, max = 20) balance: i32, @range(min = 0) level: i32 }
 ```
 
 - Places are `protocol`, `message`, `field` (of a message, struct or variant), `struct`, `union`, `variant`, `enum`, and `member`. A stream takes no tags.
 - A value is a literal or constant of the tag's type: a boolean, character, text, number, or member of an enumeration.
+- A tag's type may also be a struct whose fields take such values. Its value names the fields, `@range(min = -20, max = 20)`, or is the same map in braces, `@range({ min: 0 })`; a field it doesn't name takes its default. An unknown field, a field given twice, a missing field without a default, and a value of the wrong type are errors at the tag. The history records the value as the map of its field names. A field's default of a struct type remains `{}`, the defaults of its fields.
 - An item takes any number of tags in the order written. A tag occurs once per item unless declared `repeated`.
 - Ordinary `tag` declarations and values are not part of the layout, fingerprint, or migrations. They may change in any minor, released or not. `const tag` declarations and values are versioned (see [Versions](#versions)).
 
@@ -124,6 +129,8 @@ Generated code retains tags as data. See the [TypeScript tag API](../duplex/ts/R
 | Protocol, message, struct, union, or enum | `Metadata::TAGS` |
 | Fields of a message, struct, or variant | `Metadata::FIELDS`, and by name `FieldAccess::find_field` → `ValueRef` |
 | Variant or enum member | `ValueRef::Variant` / `Member` |
+
+A struct-typed tag's value is `TagValue::Fields`, each field in declaration order, and `Tag::field(name)` reads one. In C# it is a `Dictionary<string, object?>` of the field names and values, and in TypeScript an object of them.
 
 Rust also generates, per peer, an enum of handled notifications (`{Peer}Notification`) with `attach`. It presents every notification a channel receives as one value with its `name`, `tags`, and fields. The generated `{Peer}Channel` trait has a `send_{message}` method per message the peer sends. Any driver's peer channel implements it, so sending code can store a `dyn {Peer}Channel` without naming the driver type.
 
@@ -198,9 +205,9 @@ Peers use the client's major and the older minor. Fields introduced later are ab
 Providers chain migrations between consecutive majors to upgrade incoming traffic and downgrade outgoing traffic. The calculator's two majors can be included and connected as follows:
 
 ```rust
-mod v1 { duplex_core::include_protocol!("$DUPLEX/conformance/calculator", major = 1, role = provider); }
-mod v2 { duplex_core::include_protocol!("$DUPLEX/conformance/calculator", major = 2, role = provider); }
-duplex_core::include_migration!("$DUPLEX/conformance/calculator", from = 1, older = v1, newer = v2);
+mod v1 { duplex_core::include_protocol!("$DUPLEX/fixtures/calculator", major = 1, role = provider); }
+mod v2 { duplex_core::include_protocol!("$DUPLEX/fixtures/calculator", major = 2, role = provider); }
+duplex_core::include_migration!("$DUPLEX/fixtures/calculator", from = 1, older = v1, newer = v2);
 ```
 
 Generated migrations pair messages by name or rename and receiver, and typedef pairs their fields and the fields, variants and members of their types the same way. A message or segment converts automatically when everything in it pairs up: paired fields agree on being optional and flattened, fields only the target has are optional, defaulted or filled, fields only the source has are optional, defaulted or dropped, and declared types convert through one method per type, such as `up_daemon` or `downPhase`. That method has a body when every field, variant and member of the type pairs up or has a rule, fails when the migration marks the type unavailable, and is written by hand otherwise; a hand-written conversion fails with typedef-core's `MigrationError`, which duplex reports as `UnsupportedVersion`. Messages present in only one major fail as `UnsupportedVersion`. Handshake payloads cannot change across migrated majors.
@@ -216,7 +223,7 @@ TypeScript migration generation and channel registration are described in the [T
 
 `duplex_protocol::Plan` is the shared layout contract for every generator. It resolves field blocks, flags, encodings, additions, fingerprints, and message ownership. `MigrationPlan` resolves shared message segments and automatic rewrites on top of typedef's `TypeMigration`; `Symbol` supplies generated names.
 
-Rust, TypeScript, and C# conformance tests read and write every fixture in [`duplex/conformance/fixtures.json`](../duplex/conformance/fixtures.json).
+Rust, TypeScript, and C# conformance tests read and write every fixture in [`duplex/fixtures/binary.json`](../duplex/fixtures/binary.json).
 
 ## Runtime and drivers
 

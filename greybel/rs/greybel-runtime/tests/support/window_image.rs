@@ -42,6 +42,26 @@ impl WindowImage {
             .collect()
     }
 
+    /// The pixel `right` pixels left of the image's right edge and `top` below its top edge, or above its bottom edge
+    /// for a negative `top`.
+    pub fn read_edge_pixel(reply: &WindowImageReply, right: u32, top: i32) -> [u8; 4] {
+        let image = RgbaImage::decode_png(&reply.png.0).expect("a PNG");
+        let x = image.width - 1 - right;
+        let y = if top >= 0 {
+            top.unsigned_abs()
+        } else {
+            image.height - top.unsigned_abs()
+        };
+        let offset = ((y * image.width + x) * 4) as usize;
+
+        [
+            image.rgba[offset],
+            image.rgba[offset + 1],
+            image.rgba[offset + 2],
+            image.rgba[offset + 3],
+        ]
+    }
+
     /// The pixels of the content areas that differ. Grey Hack blinks a block cursor while a program runs, which
     /// differs by up to one character cell.
     pub fn count_differences(reply: &WindowImageReply, reference: &WindowImageReply) -> usize {

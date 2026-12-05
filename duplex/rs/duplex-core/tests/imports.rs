@@ -1,6 +1,6 @@
 use duplex_test_support::binary::{decode, encode_bytes_at_minor};
-use duplex_test_support::conformance::measure::Normalize;
-use duplex_test_support::conformance::units::{Length, Unit};
+use duplex_test_support::fixtures::measure::Normalize;
+use duplex_test_support::fixtures::units::{Length, Unit};
 use typecast_binary::{Binary, BinaryReader};
 use typecast_core::Decode;
 

@@ -138,9 +138,9 @@ greybel execute main.src --env-type in-game --port 7777 --debug --break main.src
 
 `greybel build --create-ingame` also writes the ordinary local build output.
 Imports, deployed builds and the assets of in-game runs are written by
-Greybel's deploy script: the hook uploads and compiles it in a terminal it
-opens, and the script writes the files as the player, so this works in
-multiplayer. The script requests its next commands with `user_input` prompts
+Greybel's deploy script: the hook compiles it with a code editor and runs it in
+a terminal it opens, both hidden from the player, and the script writes the
+files as the player, so this works in multiplayer. The script requests its next commands with `user_input` prompts
 that the hook responds to without showing them, and prints a progress line, which
 the hook relays to Greybel and removes from the terminal, followed by a
 sentence for a player watching the terminal. The hook logs the time of each
@@ -151,6 +151,37 @@ when the compiled program needs runtime `import_code`. `greybel execute`
 creates a script context through the hook and supports output, input,
 breakpoints, stepping and evaluation. Project defaults in `greybel.json` and
 `--profile` apply to these commands as they do to local builds and runs.
+
+## Greybel's windows in the game
+
+The hook adds an icon to the tray of the desktop's top bar, after the chat
+icon. Its badge counts the ongoing deploys and in-game runs. A click opens a
+menu with the About Greybel entry, then the ongoing runs (program name, state
+and the time since the start) and deploys (project and progress):
+
+- **About Greybel** opens a read-only window with the hook's version, the
+  `protocols/greyhack` version it serves, the game's version and mode, the
+  listen address, the count of connections, the enabled features and the
+  ongoing deploys and runs.
+- **A deploy** brings its installer window to the front. Every import, build
+  and asset sync opens one: the project folder's name (or the entry's file name
+  without a project) in its title, the file it writes, a bar of the files
+  written out of the files the deploy writes, and Cancel, which stops the
+  deploy. At the end it shows the deploy's counts or its failure; it closes
+  after 8 seconds unless the deploy failed. The code editor and the terminal
+  that run the deploy script are hidden and have no taskbar buttons.
+- **A run** (single-player) opens its run monitor: the state (running, waiting
+  for input, paused at a line, ended), the time since the start and a read-only
+  view of the program's terminal with its canvas. Stop ends the run as Greybel's
+  stop does; closing the monitor doesn't.
+
+The windows and the menu are built from the game's own parts: the window
+frame, glow, title bar and buttons of the game's windows, the progress bar of
+its file copy window and the entries of its context menu, with the current
+theme's colors. Applying another theme in the Appearance settings recolors them
+with the game's windows. They exist on the player's client only: the game's
+server and other players never see them, and they use no RAM of the player's
+computer.
 
 ## Message proxy and message format
 

@@ -82,6 +82,7 @@ impl ScriptDouble {
                     Command::Compile { .. } => "compile",
                     Command::Cleanup => "cleanup",
                     Command::Finish { .. } => "finish",
+                    Command::Plan { .. } => "plan",
                 };
 
                 if has_failure {
@@ -116,13 +117,14 @@ impl ScriptDouble {
                     },
                     Command::Cleanup => Response::Cleaned,
                     Command::Finish { .. } => Response::Finished,
+                    Command::Plan { .. } => Response::Planned,
                 }
             })
             .collect()
     }
 }
 
-/// `fixtures/deploy.json`: command, response and progress lines that the Rust codec, the generated GreyScript codec
+/// `tests/fixtures/deploy.json`: command, response and progress lines that the Rust codec, the generated GreyScript codec
 /// and the deploy script must agree on.
 pub struct DeployFixture {
     value: Value,
@@ -130,7 +132,7 @@ pub struct DeployFixture {
 }
 
 impl DeployFixture {
-    const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/deploy.json");
+    const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/deploy.json");
 
     pub fn read() -> Self {
         Self {
@@ -170,7 +172,7 @@ impl DeployFixture {
             return;
         }
 
-        panic!("fixtures/deploy.json has stale lines; run with UPDATE_FIXTURES=1");
+        panic!("tests/fixtures/deploy.json has stale lines; run with UPDATE_FIXTURES=1");
     }
 }
 
@@ -198,6 +200,7 @@ pub fn describe(batches: &[Vec<Command>]) -> Vec<Vec<String>> {
                     } => format!("compile {entry} {destination} {allow_import}"),
                     Command::Cleanup => "cleanup".to_owned(),
                     Command::Finish { folder } => format!("finish {folder}"),
+                    Command::Plan { writes } => format!("plan {writes}"),
                 })
                 .collect()
         })

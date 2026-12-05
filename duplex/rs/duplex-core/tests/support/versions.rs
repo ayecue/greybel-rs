@@ -1,5 +1,5 @@
 use duplex_core::{ErrorCode, Protocol};
-use duplex_test_support::conformance::legacy::Legacy;
+use duplex_test_support::fixtures::legacy::Legacy;
 use duplex_test_support::frames::{self, Frame, Slice, Version};
 
 pub fn open(protocol: Version) -> Vec<u8> {

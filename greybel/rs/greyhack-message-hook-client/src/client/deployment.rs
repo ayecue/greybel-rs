@@ -46,7 +46,11 @@ impl From<DeployFinishedRpc<'_>> for DeployEnd {
 }
 
 impl Deployment {
-    pub(super) async fn start(client: Client, script: &str) -> Result<Self, ClientError> {
+    pub(super) async fn start(
+        client: Client,
+        script: &str,
+        title: Option<&str>,
+    ) -> Result<Self, ClientError> {
         let session_id = client.generate_id();
         let id = session_id.clone();
         let events = client.subscribe(move |notification| {
@@ -63,6 +67,7 @@ impl Deployment {
             .send(&DeploySessionRpc {
                 session_id: session_id.clone().into(),
                 script: Bytes::from_text(script),
+                title: title.map(|title| title.to_owned().into()),
             })
             .await?;
 

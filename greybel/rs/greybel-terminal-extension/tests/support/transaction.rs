@@ -1,13 +1,13 @@
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    CanvasLayer, Command, Failure, TransactionBuffer, TransactionResult, TransactionStep,
+    Command, Failure, SceneLayer, TransactionBuffer, TransactionResult, TransactionStep,
 };
 use serde_json::Value;
 
 use super::CommandFixture;
 
-/// A case of `fixtures/transactions.json`, which the message hook's tests run too.
+/// A case of `tests/fixtures/transactions.json`, which the message hook's tests run too.
 pub struct TransactionFixture {
     pub name: String,
     steps: Vec<TransactionFixtureStep>,
@@ -29,7 +29,7 @@ pub struct TransactionRun {
 impl TransactionFixture {
     pub fn read_all() -> Vec<Self> {
         let cases: Vec<Value> =
-            serde_json::from_str(include_str!("../../fixtures/transactions.json"))
+            serde_json::from_str(include_str!("../fixtures/transactions.json"))
                 .expect("valid fixtures");
 
         cases
@@ -55,7 +55,7 @@ impl TransactionFixture {
 
     pub fn run(&self) -> TransactionRun {
         let mut buffer = TransactionBuffer::default();
-        let mut layer = CanvasLayer::default();
+        let mut layer = SceneLayer::default();
         let mut now = Duration::ZERO;
         let mut run = TransactionRun {
             results: Vec::new(),
@@ -120,7 +120,7 @@ impl TransactionFixtureStep {
 impl TransactionRun {
     fn execute(
         &mut self,
-        layer: &mut CanvasLayer,
+        layer: &mut SceneLayer,
         command: &Command,
     ) -> Result<(), greybel_terminal_extension::CommandError> {
         self.execution_names.push(command.name().to_owned());

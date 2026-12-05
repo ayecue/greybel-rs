@@ -5,8 +5,8 @@ use std::time::Duration;
 use duplex_core::{
     ErrorCode, HealthCheck, HealthCheckSetting, PendingConnection, TransportFlavour,
 };
-use duplex_test_support::conformance::Directory;
-use duplex_test_support::conformance::login::{Login, ServiceRouter, Session, Whoami};
+use duplex_test_support::fixtures::Directory;
+use duplex_test_support::fixtures::login::{Login, ServiceRouter, Session, Whoami};
 use duplex_test_support::future::poll_ready_output;
 
 use crate::support::handshake::create_signing_pair;

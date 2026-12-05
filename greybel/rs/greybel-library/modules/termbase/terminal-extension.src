@@ -51,12 +51,25 @@ end enum
 export DockSide = DockSide
 DOCK_SIDE_NAMES = {0: "Top", 1: "Bottom"}
 
+// The objects a scene takes, chosen when it is created; objects and commands of another kind fail while it exists.
+enum SceneKind
+	// 2D: sprites, shapes, texts and tile maps seen through an orthographic camera, drawn in `order`.
+	Flat = 0
+	// 2.5D, as Doom: walls, planes, billboards and backgrounds seen through a perspective camera, lit by their light
+	// level and the scene's fade, under a screen layer of 2D objects.
+	Level = 1
+	// 3D: the `Level` objects and meshes, each with a position, a yaw, a pitch, a roll and a scale.
+	Space = 2
+end enum
+// @ignore self-assignment
+export SceneKind = SceneKind
+
 enum TransactionStatus
 	// Every command arrived and was executed.
 	Applied = 0
 	// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
 	Incomplete = 1
-	// The collected commands would have used more than 16,777,216 bytes with the canvas and image buffers.
+	// The collected commands would have used more than 16,777,216 bytes with the images and the scene.
 	OverLimit = 2
 	// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
 	Abandoned = 3
@@ -66,7 +79,8 @@ export TransactionStatus = TransactionStatus
 TRANSACTION_STATUS_NAMES = {0: "Applied", 1: "Incomplete", 2: "OverLimit", 3: "Abandoned"}
 
 // A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
-// `|`, the numbers, `|`, the strings, then BEL. The header is the minor of this schema the batch is written with, the
+// `|`, the numbers, `|`, the strings, then BEL. An `f64` is the number as Grey Hack's `str` prints it (`12.5`, `-90`,
+// `1.234568E+010`), read as the nearest double. The header is the minor of this schema the batch is written with, the
 // compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
 // are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
 // empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
@@ -76,6 +90,49 @@ TRANSACTION_STATUS_NAMES = {0: "Applied", 1: "Incomplete", 2: "OverLimit", 3: "A
 // last command: the terminal runs the batch without showing the prompt and sends the response as that
 // `user_input`'s text. The prompt may wrap the line in markup, such as `<size=0>` before it, and show text after it,
 // which a terminal without the extension shows instead.
+//
+// The scene: a terminal has at most one, created with `Scene` and drawn in the canvas region, a part of the terminal
+// docked to its top or bottom edge beside the text area. It has its own pixels (`area.width` × `area.height`), each
+// shown as `scale` UI pixels square, an opaque background color and a camera. Its objects, the 2D objects (`Sprite`,
+// `Rectangle`, `Circle`, `Polygon`, `Segment`, `Text`, `Tilemap`) in a `Flat` scene, stay in the terminal until
+// destroyed, so a frame sends only what changed; `Show` makes their current state the visible frame. Objects use
+// images: palette-indexed pixels uploaded with `Image` and changed with `Frame`, `Patch`, `Fill`, `Blit`,
+// `ColumnBatch`, `SpanBatch` and `LineBatch`, which can also draw a picture into an image that a sprite shows. An
+// image may have a pivot, a pixel that the sprites and billboards created without one place at their position. 2D
+// objects are drawn unlit and
+// point-filtered with anti-aliasing off: each scene pixel whose center is inside an object's triangles takes the
+// object's color, and a texture pixel is the one under that center. A pixel's color is multiplied by the object's
+// tint, then blended over the pixels drawn before it by its alpha. Objects are drawn by `order`, then by id.
+//
+// A `Level` scene (`LevelCamera`, `Fade`, `Flash`, `Wall`, `Plane`, `Billboard`, `Background`) and a `Space` scene,
+// which also takes meshes (`Mesh`, `SpacePlaceBatch`), are a world seen in perspective: x and y on a map seen from above, y growing downward as in a `Flat` scene, and z up, in world
+// units; angles are degrees clockwise on that map, 0 facing +x. Walls are vertical quads between two map points, planes
+// convex floor or ceiling polygons at a height, billboards pictures standing at a point and facing the camera, and
+// backgrounds pictures behind everything that pan with the camera's angle, as Doom's sky. A texel spans one world
+// unit on walls and planes, whose images repeat. The scene is drawn point-filtered without anti-aliasing:
+// backgrounds by id; walls and planes opaque with a depth test, the alpha of their images ignored, darkened by their
+// light; billboards from the farthest to the nearest, depth-tested and blended by their alpha; then the flash color
+// over every pixel; then the screen layer: the scene's 2D objects, drawn as a `Flat` scene draws them in scene pixels
+// without its camera, by `order`, then by id. The camera sees from 1 to 131,072 world units ahead. Meshes are drawn
+// as walls and planes are, seen from both sides.
+//
+// Light: walls, planes, meshes and billboards have a light level from 0 (black) to 255 (their image's colors). With
+// a `Fade`, it falls linearly with the depth (the distance along the camera's direction) to `level` / 255 of itself at
+// `distance` and beyond. The game computes light per vertex, so walls are split into segments and each triangle of a
+// plane's fan into smaller triangles, no longer than `distance` / 8, which count as triangles; a mesh's light is
+// computed at its own vertices. The game draws walls, planes and meshes twice: textured, writing depth, then the same
+// triangles in black with alpha 1 - light, passing the depth test on their equal depth; a billboard's colors are
+// multiplied by its light. The simulator's renderer does the same arithmetic.
+//
+// Limits, checked before anything is drawn: 4,096 objects and 20,000 triangles (a rectangle 2, a circle 30, a
+// polygon of n points n - 2, a segment 2, an outline 2 per side, a circle's 64, a wall 2 per segment, a plane the
+// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 16,777,216 bytes
+// of images, scene pixels and object data (7 bytes per image pixel, 8 per pixel blended translucently into an image,
+// 2 per tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
+// side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
+// pixels high; positions, sizes and texel offsets finite and within ±65,536 pixels or world units; scales 1/256 to 64
+// (a negative scale -1/256 to -64); fields of view 30 to 120 degrees; camera pitches within ±85 degrees; angles
+// finite.
 enum Command
 	Hello = 0
 	Size = 1
@@ -89,26 +146,57 @@ enum Command
 	RemoveLines = 9
 	ReplaceLine = 10
 	ScrollLock = 11
-	Palette = 12
-	Canvas = 13
-	Frame = 14
-	Patch = 15
-	Fill = 16
-	Image = 17
-	Blit = 18
-	ColumnBatch = 19
-	SpanBatch = 20
-	LineBatch = 21
-	Show = 22
-	Destroy = 23
-	Begin = 24
-	Commit = 25
-	LightTable = 26
-	Shading = 27
+	Begin = 12
+	Commit = 13
+	Palette = 14
+	Image = 15
+	Frame = 16
+	Patch = 17
+	Fill = 18
+	Blit = 19
+	ColumnBatch = 20
+	SpanBatch = 21
+	LineBatch = 22
+	DestroyImage = 23
+	Scene = 24
+	SceneArea = 25
+	Camera = 26
+	Show = 27
+	DestroyScene = 28
+	Sprite = 29
+	Rectangle = 30
+	Circle = 31
+	Polygon = 32
+	Segment = 33
+	Text = 34
+	Tilemap = 35
+	Place = 36
+	Rotate = 37
+	Scale = 38
+	Order = 39
+	Tint = 40
+	Visibility = 41
+	SetSprite = 42
+	SetText = 43
+	SetTiles = 44
+	DestroyObject = 45
+	Fade = 46
+	Flash = 47
+	LevelCamera = 48
+	Wall = 49
+	Plane = 50
+	Billboard = 51
+	Background = 52
+	Light = 53
+	PlaceBatch = 54
+	LevelPlaceBatch = 55
+	Mesh = 56
+	SpacePlaceBatch = 57
+	Pivot = 58
 end enum
 // @ignore self-assignment
 export Command = Command
-export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "palette", 13: "canvas", 14: "frame", 15: "patch", 16: "fill", 17: "image", 18: "blit", 19: "column_batch", 20: "span_batch", 21: "line_batch", 22: "show", 23: "destroy", 24: "begin", 25: "commit", 26: "light_table", 27: "shading"}
+export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "begin", 13: "commit", 14: "palette", 15: "image", 16: "frame", 17: "patch", 18: "fill", 19: "blit", 20: "column_batch", 21: "span_batch", 22: "line_batch", 23: "destroy_image", 24: "scene", 25: "scene_area", 26: "camera", 27: "show", 28: "destroy_scene", 29: "sprite", 30: "rectangle", 31: "circle", 32: "polygon", 33: "segment", 34: "text", 35: "tilemap", 36: "place", 37: "rotate", 38: "scale", 39: "order", 40: "tint", 41: "visibility", 42: "set_sprite", 43: "set_text", 44: "set_tiles", 45: "destroy_object", 46: "fade", 47: "flash", 48: "level_camera", 49: "wall", 50: "plane", 51: "billboard", 52: "background", 53: "light", 54: "place_batch", 55: "level_place_batch", 56: "mesh", 57: "space_place_batch", 58: "pivot"}
 
 // Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
 // prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
@@ -169,108 +257,324 @@ export encode_scroll_lock = function(is_locked: number): Encoded
 	return [[11, is_locked].join(","), ""]
 end function
 
-// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images and back buffers store indices,
-// so the next `Show` of each canvas shows its pixels in the new colors.
-export encode_palette = function(colors: list<number>): Encoded
-	return [([12, colors.len] + colors).join(","), ""]
-end function
-
-// Creates or replaces canvas `canvas` at `area`, each canvas pixel drawn as `scale` / 256 UI pixels square.
-export encode_canvas = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, scale: number): Encoded
-	return [[13, canvas, area_x, area_y, area_width, area_height, scale].join(","), ""]
-end function
-
-// Replaces every pixel of the canvas's back buffer, row by row, as palette indices.
-export encode_frame = function(canvas: number, pixels: list<number>|string): Encoded
-	_pixels = _units(pixels)
-	return [[14, canvas, _pixels.len].join(","), _pixels]
-end function
-
-// Replaces the pixels of `area` of the canvas's back buffer, row by row, as palette indices.
-export encode_patch = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, pixels: list<number>|string): Encoded
-	_pixels = _units(pixels)
-	return [[15, canvas, area_x, area_y, area_width, area_height, _pixels.len].join(","), _pixels]
-end function
-
-export encode_fill = function(canvas: number, area_x: number, area_y: number, area_width: number, area_height: number, color: number): Encoded
-	return [[16, canvas, area_x, area_y, area_width, area_height, color].join(","), ""]
-end function
-
-// Stores an image of `width` × `height` palette indices for blits, column batches and span batches.
-export encode_image = function(image: number, width: number, height: number, pixels: list<number>|string): Encoded
-	_pixels = _units(pixels)
-	return [[17, image, width, height, _pixels.len].join(","), _pixels]
-end function
-
-// Draws image area `source` stretched over canvas area `target`, shaded by `shade` as `Shading` describes.
-export encode_blit = function(canvas: number, image: number, target_x: number, target_y: number, target_width: number, target_height: number, source_x: number, source_y: number, source_width: number, source_height: number, shade: number): Encoded
-	return [[18, canvas, image, target_x, target_y, target_width, target_height, source_x, source_y, source_width, source_height, shade].join(","), ""]
-end function
-
-export encode_column_batch = function(canvas: number, image: number, columns: list<[number, number, number, number, number, number, number]>): Encoded
-	_values = [19, canvas, image, columns.len]
-	for _entry in columns
-		_values.push(_entry.join(","))
-	end for
-	return [_values.join(","), ""]
-end function
-
-export encode_span_batch = function(canvas: number, image: number, spans: list<[number, number, number, number, number, number, number, number]>): Encoded
-	_values = [20, canvas, image, spans.len]
-	for _entry in spans
-		_values.push(_entry.join(","))
-	end for
-	return [_values.join(","), ""]
-end function
-
-export encode_line_batch = function(canvas: number, lines: list<[number, number, number, number, number]>): Encoded
-	_values = [21, canvas, lines.len]
-	for _entry in lines
-		_values.push(_entry.join(","))
-	end for
-	return [_values.join(","), ""]
-end function
-
-// Shows the canvas's back buffer.
-export encode_show = function(canvas: number): Encoded
-	return [[22, canvas].join(","), ""]
-end function
-
-export encode_destroy = function(canvas: number): Encoded
-	return [[23, canvas].join(","), ""]
-end function
-
 // Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
 // the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
 // lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
 // `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
 // end.
 export encode_begin = function(transaction: number): Encoded
-	return [[24, transaction].join(","), ""]
+	return [[12, transaction].join(","), ""]
 end function
 
 // Executes the collected commands in order when `command_count` of them arrived, else discards them. A
 // compressed line inside a transaction carries only `@drawing` commands. As a request the response is
 // `Transaction`; every result is also in the snapshots' `transactions` for a second.
 export encode_commit = function(transaction: number, command_count: number): Encoded
-	return [[25, transaction, command_count].join(","), ""]
+	return [[13, transaction, command_count].join(","), ""]
 end function
 
-// Stores light table `table`: `levels` rows of palette indices, each as long as the palette, the darkest first,
-// such as Doom's `COLORMAP` with its rows reversed. Row `l` maps palette index `i` to `entries[l * palette + i]`.
-// Its length is checked against the palette when a drawing uses it, so `Palette` and `LightTable` arrive in any
-// order.
-export encode_light_table = function(table: number, levels: number, entries: list<number>|string): Encoded
-	_entries = _units(entries)
-	return [[26, table, levels, _entries.len].join(","), _entries]
+// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
+// `Show` draws them in the new colors.
+export encode_palette = function(colors: list<number>): Encoded
+	return [([14, colors.len] + colors).join(","), ""]
 end function
 
-// How the canvas's later `Blit`, `ColumnBatch` and `SpanBatch` apply their `shade` (0 to 255). With `table` 0, the
-// default, a pixel's color is multiplied by `shade` / 255. With a light table, `shade` picks row
-// `shade * levels / 256` (255 is the last row, full light) and the pixel takes the row's palette index for its
-// own. `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
-export encode_shading = function(canvas: number, table: number): Encoded
-	return [[27, canvas, table].join(","), ""]
+// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
+// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
+// of the same size.
+export encode_image = function(image: number, width: number, height: number, has_pivot: number, pivot_x: number, pivot_y: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[15, image, width, height, has_pivot, pivot_x, pivot_y, _pixels.len].join(","), _pixels]
+end function
+
+// Replaces every pixel of the image, row by row, as palette indices.
+export encode_frame = function(image: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[16, image, _pixels.len].join(","), _pixels]
+end function
+
+// Replaces the pixels of `area` of the image, row by row, as palette indices.
+export encode_patch = function(image: number, area_x: number, area_y: number, area_width: number, area_height: number, pixels: list<number>|string): Encoded
+	_pixels = _units(pixels)
+	return [[17, image, area_x, area_y, area_width, area_height, _pixels.len].join(","), _pixels]
+end function
+
+export encode_fill = function(image: number, area_x: number, area_y: number, area_width: number, area_height: number, color: number): Encoded
+	return [[18, image, area_x, area_y, area_width, area_height, color].join(","), ""]
+end function
+
+// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
+// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
+// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+export encode_blit = function(image: number, source: number, area_x: number, area_y: number, area_width: number, area_height: number, source_area_x: number, source_area_y: number, source_area_width: number, source_area_height: number, shade: number): Encoded
+	return [[19, image, source, area_x, area_y, area_width, area_height, source_area_x, source_area_y, source_area_width, source_area_height, shade].join(","), ""]
+end function
+
+export encode_column_batch = function(image: number, source: number, columns: list<[number, number, number, number, number, number, number]>): Encoded
+	_values = [20, image, source, columns.len]
+	for _entry in columns
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+export encode_span_batch = function(image: number, source: number, spans: list<[number, number, number, number, number, number, number, number]>): Encoded
+	_values = [21, image, source, spans.len]
+	for _entry in spans
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+export encode_line_batch = function(image: number, lines: list<[number, number, number, number, number]>): Encoded
+	_values = [22, image, lines.len]
+	for _entry in lines
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+// Removes an image that no object uses.
+export encode_destroy_image = function(image: number): Encoded
+	return [[23, image].join(","), ""]
+end function
+
+// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
+// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
+// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
+export encode_scene = function(kind: SceneKind, area_x: number, area_y: number, area_width: number, area_height: number, scale: number, background: number): Encoded
+	return [[24, kind, area_x, area_y, area_width, area_height, scale, background].join(","), ""]
+end function
+
+// Moves or resizes the scene, as `Scene` places it; its objects stay.
+export encode_scene_area = function(area_x: number, area_y: number, area_width: number, area_height: number, scale: number): Encoded
+	return [[25, area_x, area_y, area_width, area_height, scale].join(","), ""]
+end function
+
+// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
+// new scene's camera is centered at zoom 1.
+export encode_camera = function(x: number, y: number, zoom: number): Encoded
+	return [[26, x, y, zoom].join(","), ""]
+end function
+
+// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
+// previous one keeps the visible frame, which the terminal doesn't draw again.
+export encode_show = function(): Encoded
+	return [[27].join(","), ""]
+end function
+
+// Removes the scene and its objects; the canvas region disappears and another scene may be created.
+export encode_destroy_scene = function(): Encoded
+	return [[28].join(","), ""]
+end function
+
+// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
+// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
+// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
+// position, and `pivot` while the image has none.
+export encode_sprite = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number, has_pivot: number, pivot_x: number, pivot_y: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	return [[29, object, image, source_x, source_y, source_width, source_height, has_pivot, pivot_x, pivot_y, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
+end function
+
+// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
+// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
+export encode_rectangle = function(object: number, area_x: number, area_y: number, area_width: number, area_height: number, fill: number, outline: number, outline_width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	return [[30, object, area_x, area_y, area_width, area_height, fill, outline, outline_width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
+end function
+
+// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
+// of the center.
+export encode_circle = function(object: number, center_x: number, center_y: number, radius: number, fill: number, outline: number, outline_width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	return [[31, object, center_x, center_y, radius, fill, outline, outline_width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
+end function
+
+// Creates or replaces a convex polygon shape of 3 to 64 points in order around it.
+export encode_polygon = function(object: number, points: list<[number, number]>, fill: number, outline: number, outline_width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	_values = [32, object, points.len]
+	for _entry in points
+		_values.push(_entry.join(","))
+	end for
+	_values = _values + [fill, outline, outline_width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order]
+	return [_values.join(","), ""]
+end function
+
+// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
+// coordinates), whose ends reach `width` / 2 past both points.
+export encode_segment = function(object: number, x0: number, y0: number, x1: number, y1: number, color: number, width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	return [[33, object, x0, y0, x1, y1, color, width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
+end function
+
+// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
+// object's position. Markup is shown as typed.
+export encode_text = function(object: number, text: string, size: number, color: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	return [[34, object, text.len, size, color, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), text]
+end function
+
+// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
+// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
+// tiles past the image draw nothing.
+export encode_tilemap = function(object: number, image: number, tile_width: number, tile_height: number, columns: number, rows: number, tiles: list<number>|string, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): Encoded
+	_tiles = _units(tiles)
+	return [[35, object, image, tile_width, tile_height, columns, rows, _tiles.len, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), _tiles]
+end function
+
+// Moves a 2D object to `x`, `y` (scene pixels).
+export encode_place = function(object: number, x: number, y: number): Encoded
+	return [[36, object, x, y].join(","), ""]
+end function
+
+// Turns a 2D object to `rotation` degrees, clockwise.
+export encode_rotate = function(object: number, rotation: number): Encoded
+	return [[37, object, rotation].join(","), ""]
+end function
+
+// Scales a 2D object or a billboard; a negative scale mirrors.
+export encode_scale = function(object: number, scale_x: number, scale_y: number): Encoded
+	return [[38, object, scale_x, scale_y].join(","), ""]
+end function
+
+// The drawing order of a 2D object.
+export encode_order = function(object: number, order: number): Encoded
+	return [[39, object, order].join(","), ""]
+end function
+
+// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
+// `0xffffffff`.
+export encode_tint = function(object: number, color: number): Encoded
+	return [[40, object, color].join(","), ""]
+end function
+
+export encode_visibility = function(object: number, is_visible: number): Encoded
+	return [[41, object, is_visible].join(","), ""]
+end function
+
+// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
+// stays the same pixel of the source; an object following its image's pivot takes the new image's.
+export encode_set_sprite = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number): Encoded
+	return [[42, object, image, source_x, source_y, source_width, source_height].join(","), ""]
+end function
+
+export encode_set_text = function(object: number, text: string): Encoded
+	return [[43, object, text.len].join(","), text]
+end function
+
+// Replaces the tiles of `area` (in tiles) of a tile map, row by row.
+export encode_set_tiles = function(object: number, area_x: number, area_y: number, area_width: number, area_height: number, tiles: list<number>|string): Encoded
+	_tiles = _units(tiles)
+	return [[44, object, area_x, area_y, area_width, area_height, _tiles.len].join(","), _tiles]
+end function
+
+export encode_destroy_object = function(object: number): Encoded
+	return [[45, object].join(","), ""]
+end function
+
+// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
+// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
+export encode_fade = function(distance: number, level: number): Encoded
+	return [[46, distance, level].join(","), ""]
+end function
+
+// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
+// new scene has, shows none.
+export encode_flash = function(color: number): Encoded
+	return [[47, color].join(","), ""]
+end function
+
+// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
+// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
+// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
+// / 2) scene pixels. A new scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view.
+export encode_level_camera = function(x: number, y: number, z: number, angle: number, pitch: number, field_of_view: number): Encoded
+	return [[48, x, y, z, angle, pitch, field_of_view].join(","), ""]
+end function
+
+// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
+// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
+// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
+export encode_wall = function(object: number, image: number, x0: number, y0: number, x1: number, y1: number, bottom: number, top: number, u: number, v: number, light: number): Encoded
+	return [[49, object, image, x0, y0, x1, y1, bottom, top, u, v, light].join(","), ""]
+end function
+
+// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
+// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
+export encode_plane = function(object: number, image: number, points: list<[number, number]>, z: number, u: number, v: number, light: number): Encoded
+	_values = [50, object, image, points.len]
+	for _entry in points
+		_values.push(_entry.join(","))
+	end for
+	_values = _values + [z, u, v, light]
+	return [_values.join(","), ""]
+end function
+
+// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
+// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
+// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
+export encode_billboard = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number, has_pivot: number, pivot_x: number, pivot_y: number, x: number, y: number, z: number, scale_x: number, scale_y: number, light: number): Encoded
+	return [[51, object, image, source_x, source_y, source_width, source_height, has_pivot, pivot_x, pivot_y, x, y, z, scale_x, scale_y, light].join(","), ""]
+end function
+
+// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
+// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
+// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
+// spread linearly across the field of view. Drawn unlit, behind everything.
+export encode_background = function(object: number, image: number, turn_width: number, top: number): Encoded
+	return [[52, object, image, turn_width, top].join(","), ""]
+end function
+
+// The light level of a wall, plane, mesh or billboard.
+export encode_light = function(object: number, level: number): Encoded
+	return [[53, object, level].join(","), ""]
+end function
+
+// Moves and turns the 2D objects of `places` at once, as `Place` and `Rotate` do for each.
+export encode_place_batch = function(places: list<[number, number, number, number]>): Encoded
+	_values = [54, places.len]
+	for _entry in places
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+// Moves the billboards of `places` at once.
+export encode_level_place_batch = function(places: list<[number, number, number, number]>): Encoded
+	_values = [55, places.len]
+	for _entry in places
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
+// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
+// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
+// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
+// units).
+export encode_mesh = function(object: number, image: number, vertices: list<[number, number, number, number, number]>, triangles: list<[number, number, number]>, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number, light: number): Encoded
+	_values = [56, object, image, vertices.len]
+	for _entry in vertices
+		_values.push(_entry.join(","))
+	end for
+	_values = _values + [triangles.len]
+	for _entry in triangles
+		_values.push(_entry.join(","))
+	end for
+	_values = _values + [x, y, z, yaw, pitch, roll, scale, light]
+	return [_values.join(","), ""]
+end function
+
+// Moves and turns the meshes of `places` at once.
+export encode_space_place_batch = function(places: list<[number, number, number, number, number, number, number]>): Encoded
+	_values = [57, places.len]
+	for _entry in places
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), ""]
+end function
+
+// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
+// following it take.
+export encode_pivot = function(image: number, x: number, y: number): Encoded
+	return [[58, image, x, y].join(","), ""]
 end function
 
 // A command that failed; the terminal prints its failure line.
@@ -370,7 +674,7 @@ type SnapshotResponse
 	// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
 	// oldest ones, which may include commands, were dropped.
 	truncation_count: number
-	// Bytes of the canvas buffers and images.
+	// Bytes of the images and the scene, as the limit counts them.
 	memory: number
 end type
 
@@ -578,4 +882,4 @@ export decode_response = function(text: string): list<Response>|null
 end function
 
 // The variant indexes of the `@drawing` commands, which a transaction collects until its `Commit`.
-export DRAWING_COMMANDS = {12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 26: 1, 27: 1}
+export DRAWING_COMMANDS = {14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 55: 1, 56: 1, 57: 1, 58: 1}

@@ -1,9 +1,15 @@
 mod block_scale;
+mod hook_desktop;
 mod images;
 mod key_capture;
+mod missing_member;
+mod number_text;
 mod parity;
 mod player_window;
 mod probe;
+mod rich_text_mark;
+mod scene_level;
+mod scene_screen;
 mod snapshot_push;
 mod terminal_extension;
 mod transaction;

@@ -168,8 +168,7 @@ struct PackSettings {
     entries: list<PackEntry>,
 }
 
-/// PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
-/// at most 160,000 characters.
+/// PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters.
 struct PackEntry {
     /// Glob patterns relative to the build's root folder; image ids follow the sorted paths.
     files: list<string>,
@@ -180,10 +179,6 @@ struct PackEntry {
     /// GreyScript file relative to the root folder that lists the upload files and the image ids.
     module: string,
     first_image: u32,
-    /// Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
-    /// or PNG images as wide as the palette; light table ids follow the sorted paths.
-    light_tables: list<string>,
-    first_light_table: u32,
     /// DEFLATE level, 0 (stored) to 9.
     level: u8,
 }

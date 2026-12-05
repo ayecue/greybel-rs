@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
 use duplex_core::{ErrorCode, Message, Protocol, Requirement, Role, VersionInfo, Violation};
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Add, Calculation, Confirm, Count, Divide, DivisionFailure, Log, Phase, Progress, Quotient,
     Reset, Sum,
 };
-use duplex_test_support::conformance::login::{Credentials, Denial, Login, Session, Whoami};
-use duplex_test_support::conformance::vault::{Reveal, Vault};
+use duplex_test_support::fixtures::login::{Credentials, Denial, Login, Session, Whoami};
+use duplex_test_support::fixtures::vault::{Reveal, Vault};
 use duplex_test_support::frames::{self, Frame, Slice, Version};
 use serde_json::{Value, json};
 use typecast_binary::{Binary, BinaryWriter};

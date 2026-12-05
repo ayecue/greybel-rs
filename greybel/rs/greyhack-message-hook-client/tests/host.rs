@@ -33,7 +33,7 @@ async fn should_relay_a_deploy_session_through_the_proxy() {
         Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let deployment = client.start_deployment("script").await.unwrap();
+    let deployment = client.start_deployment("script", None).await.unwrap();
     let mut progress = Vec::new();
     let end = deployment
         .run(
@@ -63,7 +63,7 @@ async fn should_dispose_the_deploy_sessions_of_a_closed_connection() {
         Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let deployment = client.start_deployment("script").await.unwrap();
+    let deployment = client.start_deployment("script", None).await.unwrap();
     let id = deployment.id().to_owned();
 
     client.shutdown().await;
@@ -99,7 +99,7 @@ async fn should_end_the_wait_for_a_deploy_session_when_the_game_closes_the_conne
         }),
     )
     .await;
-    let deployment = client.start_deployment("script").await.unwrap();
+    let deployment = client.start_deployment("script", None).await.unwrap();
     let wait = tokio::spawn(async move {
         deployment
             .run(

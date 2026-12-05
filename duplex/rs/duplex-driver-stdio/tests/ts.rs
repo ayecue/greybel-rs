@@ -1,4 +1,4 @@
-use duplex_test_support::conformance::resolve_definition_path;
+use duplex_test_support::fixtures::resolve_definition_path;
 use duplex_test_support::generated::{GeneratedFolder, load_major};
 use duplex_ts::{Module, Role};
 

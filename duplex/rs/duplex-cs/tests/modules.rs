@@ -1,6 +1,6 @@
 use duplex_cs::Module;
 use duplex_protocol::Definition;
-use duplex_test_support::conformance::resolve_definition_path;
+use duplex_test_support::fixtures::resolve_definition_path;
 use duplex_test_support::generated::load_major;
 use typedef_schema::{Version, VersionHistory};
 

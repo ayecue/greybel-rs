@@ -3,9 +3,9 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
 use duplex_driver_stdio::{PortDriver, StreamDriver};
-use duplex_test_support::conformance::calculator::CalculatorRouter;
-use duplex_test_support::conformance::login::ServiceRouter;
-use duplex_test_support::conformance::{
+use duplex_test_support::fixtures::calculator::CalculatorRouter;
+use duplex_test_support::fixtures::login::ServiceRouter;
+use duplex_test_support::fixtures::{
     Adder, Directory, calculator, create_credentials, login, user,
 };
 use duplex_test_support::local::run_local;

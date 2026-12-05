@@ -5,8 +5,8 @@ use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
 use greybel_terminal_extension::{
     Area, BatchLine, Column, Command, CommandLine, DockSide, Failure, FailureEntry, FailureHistory,
-    KeyHistory, KeyPress, Line, Response, Span, TransactionHistory, TransactionResult,
-    TransactionStatus,
+    KeyHistory, KeyPress, Line, Placement, Point, Response, SceneImage, SceneKind, SceneLayer,
+    SceneRectangle, ShapeArea, Span, TransactionHistory, TransactionResult, TransactionStatus,
 };
 
 use crate::support::editor::{Exit as EditorExit, Feature, Launch, ResizeTerminal, TerminalArea};
@@ -38,8 +38,16 @@ fn should_encode_commands_in_greyscript_like_rust() {
     assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
     assert_eq!(lines.len(), batches.len(), "{output}");
 
+    // GreyScript prints an `f64` as its `str` does, with at most 6 decimals, and Rust the shortest text of the double,
+    // so the lines are compared by their commands; the test values have at most 6 decimals.
     for (line, batch) in lines.iter().zip(&batches) {
-        assert_eq!(*line, CommandLine::write_commands(batch), "{batch:?}");
+        let commands: Vec<Command> = CommandLine::read_commands(line)
+            .expect("a command line")
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .expect("valid commands");
+
+        assert_eq!(&commands, batch, "{line}");
     }
 }
 
@@ -84,6 +92,13 @@ fn create_batches() -> Vec<Vec<Command>> {
         width,
         height,
     };
+    let placement = Placement {
+        x: 1.0,
+        y: -1.0,
+        rotation: 0.0,
+        scale_x: 1.0,
+        scale_y: 1.0,
+    };
 
     vec![
         vec![
@@ -118,48 +133,50 @@ fn create_batches() -> Vec<Vec<Command>> {
             Command::Palette {
                 colors: vec![0xff00_00ff, 0x00ff_0080, 0],
             },
-            Command::Canvas {
-                canvas: 1,
-                area: area(0, 10, 256, 128),
-                scale: 640,
-            },
-            Command::Frame {
-                canvas: 1,
-                pixels: vec![0, 1, 2, 20000],
-            },
-            Command::Patch {
-                canvas: 1,
-                area: area(-8193, 8192, 2, 1),
-                pixels: vec![0, 1],
-            },
-            Command::Fill {
-                canvas: 1,
-                area: area(0, 0, 4, 4),
-                color: 2,
-            },
             Command::Image {
                 image: 5,
                 width: 2,
                 height: 1,
-                pixels: vec![],
+                has_pivot: true,
+                pivot: Point { x: -0.5, y: 12.25 },
+                pixels: vec![0, 1, 2, 20000],
+            },
+            Command::Pivot {
+                image: 5,
+                x: 3.0,
+                y: -65536.0,
+            },
+            Command::Frame {
+                image: 1,
+                pixels: vec![0, 1, 2, 20000],
+            },
+            Command::Patch {
+                image: 1,
+                area: area(-8193, 8192, 2, 1),
+                pixels: vec![0, 1],
+            },
+            Command::Fill {
+                image: 1,
+                area: area(0, 0, 4, 4),
+                color: 2,
             },
             Command::Blit {
-                canvas: 1,
-                image: 5,
-                target: area(-4, 8, 32, 32),
-                source: area(0, 0, 16, 16),
+                image: 1,
+                source: 5,
+                area: area(-4, 8, 32, 32),
+                source_area: area(0, 0, 16, 16),
                 shade: 200,
             },
             Command::Blit {
-                canvas: 70000,
-                image: 3,
-                target: area(-20000, -1, 640, 400),
-                source: area(-8, -16, 64, 64),
+                image: 70000,
+                source: 3,
+                area: area(-20000, -1, 640, 400),
+                source_area: area(-8, -16, 64, 64),
                 shade: 0,
             },
             Command::ColumnBatch {
-                canvas: 1,
-                image: 5,
+                image: 1,
+                source: 5,
                 columns: vec![Column {
                     x: 0,
                     top: -10,
@@ -171,8 +188,8 @@ fn create_batches() -> Vec<Vec<Command>> {
                 }],
             },
             Command::SpanBatch {
-                canvas: 1,
-                image: 5,
+                image: 1,
+                source: 5,
                 spans: vec![
                     Span {
                         y: 2,
@@ -197,7 +214,7 @@ fn create_batches() -> Vec<Vec<Command>> {
                 ],
             },
             Command::LineBatch {
-                canvas: 1,
+                image: 1,
                 lines: vec![Line {
                     x0: -2_000_000_000,
                     y0: 3,
@@ -206,38 +223,189 @@ fn create_batches() -> Vec<Vec<Command>> {
                     color: 2,
                 }],
             },
-            Command::Show { canvas: 1 },
-            Command::Destroy { canvas: 70000 },
+            Command::DestroyImage { image: 70000 },
+        ],
+        vec![
+            Command::Scene {
+                kind: SceneKind::Flat,
+                area: SceneRectangle {
+                    x: 0.5,
+                    y: 10.25,
+                    width: 256,
+                    height: 128,
+                },
+                scale: 2.5,
+                background: 0x1020_30ff,
+            },
+            Command::SceneArea {
+                area: SceneRectangle {
+                    x: -3.0,
+                    y: 0.0,
+                    width: 1024,
+                    height: 1,
+                },
+                scale: 0.5,
+            },
+            Command::Camera {
+                x: -65536.0,
+                y: 65536.0,
+                zoom: 64.0,
+            },
+            Command::Sprite {
+                object: 1,
+                image: 5,
+                source: area(0, 0, 2, 1),
+                has_pivot: false,
+                pivot: Point { x: -0.5, y: 1.5 },
+                placement,
+                order: -7,
+            },
+            Command::Rectangle {
+                object: 2,
+                area: ShapeArea {
+                    x: -1.0,
+                    y: 0.0,
+                    width: 2.0,
+                    height: 3.0,
+                },
+                fill: 0xff00_00ff,
+                outline: 0xffff_ffff,
+                outline_width: 0.25,
+                placement: Placement {
+                    x: 10.0,
+                    y: -20.0,
+                    rotation: -90.0,
+                    scale_x: -1.0,
+                    scale_y: 2.0,
+                },
+                order: 1,
+            },
+            Command::Circle {
+                object: 3,
+                center: Point { x: 0.0, y: 0.0 },
+                radius: 8.0,
+                fill: 0x00ff_00ff,
+                outline: 0,
+                outline_width: 0.0,
+                placement,
+                order: 2,
+            },
+            Command::Polygon {
+                object: 4,
+                points: vec![
+                    Point { x: 0.0, y: 0.0 },
+                    Point { x: 2.0, y: 0.0 },
+                    Point { x: 1.0, y: 2.0 },
+                ],
+                fill: 0x0000_ffff,
+                outline: 0xff,
+                outline_width: 0.5,
+                placement,
+                order: 3,
+            },
+            Command::Segment {
+                object: 5,
+                x0: 0.0,
+                y0: 0.0,
+                x1: 10.0,
+                y1: -10.0,
+                color: 0xffff_ffff,
+                width: 1.0,
+                placement,
+                order: 4,
+            },
+            Command::Text {
+                object: 6,
+                text: "HP 100 | \u{1b}]gb;".to_owned(),
+                size: 8,
+                color: 0xffff_ffff,
+                placement,
+                order: 5,
+            },
+            Command::Tilemap {
+                object: 7,
+                image: 5,
+                tile_width: 8,
+                tile_height: 8,
+                columns: 2,
+                rows: 2,
+                tiles: vec![1, 0, 2, 16384],
+                placement,
+                order: 0,
+            },
+            Command::Place {
+                object: 1,
+                x: -2.0,
+                y: 4.0,
+            },
+            Command::Rotate {
+                object: 1,
+                rotation: -11_796_480.0,
+            },
+            Command::Scale {
+                object: 1,
+                scale_x: 2.0,
+                scale_y: -1.0,
+            },
+            Command::Order {
+                object: 1,
+                order: 9,
+            },
+            Command::Tint {
+                object: 1,
+                color: 0x8080_8080,
+            },
+            Command::Visibility {
+                object: 1,
+                is_visible: false,
+            },
+            Command::SetSprite {
+                object: 1,
+                image: 5,
+                source: area(1, 0, 1, 1),
+            },
+            Command::SetText {
+                object: 6,
+                text: "HP 99".to_owned(),
+            },
+            Command::SetTiles {
+                object: 7,
+                area: area(0, 1, 2, 1),
+                tiles: vec![4, 5],
+            },
+            Command::DestroyObject { object: 5 },
+            Command::Show,
+            Command::DestroyScene,
         ],
         vec![
             Command::Palette { colors: Vec::new() },
             Command::ColumnBatch {
-                canvas: 1,
-                image: 5,
+                image: 1,
+                source: 5,
                 columns: Vec::new(),
             },
             Command::SpanBatch {
-                canvas: 1,
-                image: 5,
+                image: 1,
+                source: 5,
                 spans: Vec::new(),
             },
             Command::LineBatch {
-                canvas: 1,
+                image: 1,
                 lines: Vec::new(),
+            },
+            Command::Polygon {
+                object: 4,
+                points: Vec::new(),
+                fill: 0,
+                outline: 0,
+                outline_width: 0.0,
+                placement,
+                order: 0,
             },
             Command::Begin { transaction: 7 },
             Command::Commit {
                 transaction: 4_000_000_000,
                 command_count: 412,
-            },
-            Command::LightTable {
-                table: 3,
-                levels: 2,
-                entries: vec![0, 1, 1, 0],
-            },
-            Command::Shading {
-                canvas: 1,
-                table: 3,
             },
         ],
     ]
@@ -246,6 +414,8 @@ fn create_batches() -> Vec<Vec<Command>> {
 #[expect(clippy::too_many_lines, reason = "one call per command kind")]
 fn create_call(command: &Command) -> String {
     let area = |area: &Area| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
+    let rectangle =
+        |area: &SceneRectangle| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
     let numbers = |values: &[u16]| {
         let values: Vec<String> = values.iter().map(ToString::to_string).collect();
 
@@ -283,63 +453,52 @@ fn create_call(command: &Command) -> String {
 
             format!("codec.encode_palette([{}])", colors.join(", "))
         }
-        Command::Canvas {
-            canvas,
-            area: canvas_area,
-            scale,
-        } => format!(
-            "codec.encode_canvas({canvas}, {}, {scale})",
-            area(canvas_area)
-        ),
-        Command::Frame { canvas, pixels } => {
-            format!("codec.encode_frame({canvas}, {})", numbers(pixels))
+        Command::Frame { image, pixels } => {
+            format!("codec.encode_frame({image}, {})", numbers(pixels))
         }
         Command::Patch {
-            canvas,
+            image,
             area: patch_area,
             pixels,
         } => format!(
-            "codec.encode_patch({canvas}, {}, {})",
+            "codec.encode_patch({image}, {}, {})",
             area(patch_area),
             numbers(pixels)
         ),
         Command::Fill {
-            canvas,
+            image,
             area: fill_area,
             color,
-        } => format!("codec.encode_fill({canvas}, {}, {color})", area(fill_area)),
+        } => format!("codec.encode_fill({image}, {}, {color})", area(fill_area)),
         Command::Image {
             image,
             width,
             height,
+            has_pivot,
+            pivot,
             pixels,
         } => format!(
-            "codec.encode_image({image}, {width}, {height}, {})",
+            "codec.encode_image({image}, {width}, {height}, {}, {}, {}, {})",
+            u8::from(*has_pivot),
+            pivot.x,
+            pivot.y,
             numbers(pixels)
         ),
-        Command::LightTable {
-            table,
-            levels,
-            entries,
-        } => format!(
-            "codec.encode_light_table({table}, {levels}, {})",
-            numbers(entries)
-        ),
-        Command::Shading { canvas, table } => format!("codec.encode_shading({canvas}, {table})"),
+        Command::Pivot { image, x, y } => format!("codec.encode_pivot({image}, {}, {})", *x, *y),
         Command::Blit {
-            canvas,
             image,
-            target,
             source,
+            area: blit_area,
+            source_area,
             shade,
         } => format!(
-            "codec.encode_blit({canvas}, {image}, {}, {}, {shade})",
-            area(target),
-            area(source)
+            "codec.encode_blit({image}, {source}, {}, {}, {shade})",
+            area(blit_area),
+            area(source_area)
         ),
         Command::ColumnBatch {
-            canvas,
             image,
+            source,
             columns,
         } => {
             let columns: Vec<String> = columns
@@ -359,13 +518,13 @@ fn create_call(command: &Command) -> String {
                 .collect();
 
             format!(
-                "codec.encode_column_batch({canvas}, {image}, [{}])",
+                "codec.encode_column_batch({image}, {source}, [{}])",
                 columns.join(", ")
             )
         }
         Command::SpanBatch {
-            canvas,
             image,
+            source,
             spans,
         } => {
             let spans: Vec<String> = spans
@@ -379,11 +538,11 @@ fn create_call(command: &Command) -> String {
                 .collect();
 
             format!(
-                "codec.encode_span_batch({canvas}, {image}, [{}])",
+                "codec.encode_span_batch({image}, {source}, [{}])",
                 spans.join(", ")
             )
         }
-        Command::LineBatch { canvas, lines } => {
+        Command::LineBatch { image, lines } => {
             let lines: Vec<String> = lines
                 .iter()
                 .map(|line| {
@@ -394,15 +553,209 @@ fn create_call(command: &Command) -> String {
                 })
                 .collect();
 
-            format!("codec.encode_line_batch({canvas}, [{}])", lines.join(", "))
+            format!("codec.encode_line_batch({image}, [{}])", lines.join(", "))
         }
-        Command::Show { canvas } => format!("codec.encode_show({canvas})"),
-        Command::Destroy { canvas } => format!("codec.encode_destroy({canvas})"),
+        Command::DestroyImage { image } => format!("codec.encode_destroy_image({image})"),
+        Command::Scene {
+            area: scene_area,
+            scale,
+            background,
+            ..
+        } => format!(
+            "codec.encode_scene(codec.SceneKind.Flat, {}, {}, {background})",
+            rectangle(scene_area),
+            *scale
+        ),
+        Command::SceneArea {
+            area: scene_area,
+            scale,
+        } => format!(
+            "codec.encode_scene_area({}, {})",
+            rectangle(scene_area),
+            *scale
+        ),
+        Command::Camera { x, y, zoom } => format!("codec.encode_camera({}, {}, {})", *x, *y, *zoom),
+        Command::Show => "codec.encode_show".to_owned(),
+        Command::DestroyScene => "codec.encode_destroy_scene".to_owned(),
         Command::Begin { transaction } => format!("codec.encode_begin({transaction})"),
         Command::Commit {
             transaction,
             command_count,
         } => format!("codec.encode_commit({transaction}, {command_count})"),
+        command => create_object_call(command),
+    }
+}
+
+/// The codec call of an object command.
+#[expect(clippy::too_many_lines, reason = "one call per command kind")]
+fn create_object_call(command: &Command) -> String {
+    let area = |area: &Area| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
+    let numbers = |values: &[u16]| {
+        let values: Vec<String> = values.iter().map(ToString::to_string).collect();
+
+        format!("[{}]", values.join(", "))
+    };
+    let format_placement = |placement: &Placement| {
+        format!(
+            "{}, {}, {}, {}, {}",
+            placement.x, placement.y, placement.rotation, placement.scale_x, placement.scale_y
+        )
+    };
+    let shape_area =
+        |area: &ShapeArea| format!("{}, {}, {}, {}", area.x, area.y, area.width, area.height);
+
+    match command {
+        Command::Sprite {
+            object,
+            image,
+            source,
+            has_pivot,
+            pivot,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_sprite({object}, {image}, {}, {}, {}, {}, {}, {order})",
+            area(source),
+            u8::from(*has_pivot),
+            pivot.x,
+            pivot.y,
+            format_placement(object_placement)
+        ),
+        Command::Rectangle {
+            object,
+            area: rectangle,
+            fill,
+            outline,
+            outline_width,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_rectangle({object}, {}, {fill}, {outline}, {}, {}, {order})",
+            shape_area(rectangle),
+            *outline_width,
+            format_placement(object_placement)
+        ),
+        Command::Circle {
+            object,
+            center,
+            radius,
+            fill,
+            outline,
+            outline_width,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_circle({object}, {}, {}, {}, {fill}, {outline}, {}, {}, {order})",
+            center.x,
+            center.y,
+            *radius,
+            *outline_width,
+            format_placement(object_placement)
+        ),
+        Command::Polygon {
+            object,
+            points,
+            fill,
+            outline,
+            outline_width,
+            placement: object_placement,
+            order,
+        } => {
+            let points: Vec<String> = points
+                .iter()
+                .map(|point| format!("[{}, {}]", point.x, point.y))
+                .collect();
+
+            format!(
+                "codec.encode_polygon({object}, [{}], {fill}, {outline}, {}, {}, {order})",
+                points.join(", "),
+                *outline_width,
+                format_placement(object_placement)
+            )
+        }
+        Command::Segment {
+            object,
+            x0,
+            y0,
+            x1,
+            y1,
+            color,
+            width,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_segment({object}, {}, {}, {}, {}, {color}, {}, {}, {order})",
+            *x0,
+            *y0,
+            *x1,
+            *y1,
+            *width,
+            format_placement(object_placement)
+        ),
+        Command::Text {
+            object,
+            text,
+            size,
+            color,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_text({object}, \"{}\", {size}, {color}, {}, {order})",
+            escape(text),
+            format_placement(object_placement)
+        ),
+        Command::Tilemap {
+            object,
+            image,
+            tile_width,
+            tile_height,
+            columns,
+            rows,
+            tiles,
+            placement: object_placement,
+            order,
+        } => format!(
+            "codec.encode_tilemap({object}, {image}, {tile_width}, {tile_height}, {columns}, {rows}, {}, {}, {order})",
+            numbers(tiles),
+            format_placement(object_placement)
+        ),
+        Command::Place { object, x, y } => format!("codec.encode_place({object}, {}, {})", *x, *y),
+        Command::Rotate { object, rotation } => {
+            format!("codec.encode_rotate({object}, {})", *rotation)
+        }
+        Command::Scale {
+            object,
+            scale_x,
+            scale_y,
+        } => format!("codec.encode_scale({object}, {}, {})", *scale_x, *scale_y),
+        Command::Order { object, order } => format!("codec.encode_order({object}, {order})"),
+        Command::Tint { object, color } => format!("codec.encode_tint({object}, {color})"),
+        Command::Visibility { object, is_visible } => format!(
+            "codec.encode_visibility({object}, {})",
+            u8::from(*is_visible)
+        ),
+        Command::SetSprite {
+            object,
+            image,
+            source,
+        } => format!(
+            "codec.encode_set_sprite({object}, {image}, {})",
+            area(source)
+        ),
+        Command::SetText { object, text } => {
+            format!("codec.encode_set_text({object}, \"{}\")", escape(text))
+        }
+        Command::SetTiles {
+            object,
+            area: tiles_area,
+            tiles,
+        } => format!(
+            "codec.encode_set_tiles({object}, {}, {})",
+            area(tiles_area),
+            numbers(tiles)
+        ),
+        Command::DestroyObject { object } => format!("codec.encode_destroy_object({object})"),
+        command => unreachable!("{command:?} isn't an object command"),
     }
 }
 
@@ -606,11 +959,13 @@ fn should_upload_a_pack_and_apply_transactions_in_the_simulator() {
             image: 5,
             width: 2,
             height: 1,
+            has_pivot: false,
+            pivot: Point { x: 0.0, y: 0.0 },
             pixels: vec![0, 1],
         }]);
     let code = format!(
         "#import greybel from \"greybel:util\"
-#import gfx from \"greybel:canvas\"
+#import scene from \"greybel:scene\"
 #import term from \"greybel:terminal\"
 greybel.init
 computer = get_shell.host_computer
@@ -627,18 +982,20 @@ report = function(event)
 end function
 greybel.on(\"upload\", @progress)
 greybel.on(\"transaction\", @report)
-gfx.palette([\"ff0000\", \"00ff00\"])
+scene.palette([\"ff0000\", \"00ff00\"])
 result = greybel.upload({{\"FILES\": [path]}})
 print(\"upload \" + result.is_applied + \" \" + result.reason)
 greybel.off(\"upload\", @progress)
 greybel.off(\"transaction\", @report)
-art = gfx.Image.reserve(5, 2, 1)
-missing = gfx.Image.reserve(9, 2, 1)
+art = scene.Image.reserve(5, 2, 1)
+missing = scene.Image.reserve(9, 2, 1)
+screen = scene.Image.create(2, 1, [0, 0])
+view = scene.Scene.create(0, 0, 2, 1)
+view.add_sprite(screen, 0, 0)
 draw = function(transaction)
 \ttransaction.begin
-\tview = gfx.Canvas.create(0, 0, 2, 1)
-\tview.blit(art, 0, 0)
-\tview.blit(missing, 0, 0)
+\tscreen.blit(art, 0, 0)
+\tscreen.blit(missing, 0, 0)
 \tterm.title(\"drawn\")
 \tview.show
 \treturn transaction.commit
@@ -668,8 +1025,8 @@ print(\"again \" + result.is_applied + \" \" + result.arrived)",
             "upload art.pak 1/1 1",
             "transaction 1 1/1",
             "upload 1 ",
-            "draw 1 4/4 blit",
-            "again 1 4",
+            "draw 1 3/3 blit",
+            "again 1 3",
         ],
         "{output}"
     );
@@ -685,6 +1042,8 @@ fn should_show_upload_progress_before_the_commit_and_images_after_it() {
                     image,
                     width: 2,
                     height: 1,
+                    has_pivot: false,
+                    pivot: Point { x: 0.0, y: 0.0 },
                     pixels: vec![0, 1],
                 }])
         })
@@ -762,9 +1121,9 @@ print(\"applied \" + result.is_applied + \" \" + result.arrived)",
 }
 
 #[test]
-fn should_give_a_new_canvas_the_id_of_a_destroyed_one_and_stop_at_a_destroyed_canvas() {
+fn should_give_a_new_object_the_id_of_a_destroyed_one_and_stop_at_a_destroyed_object() {
     let output = output_with_features(
-        "#import gfx from \"greybel:canvas\"\nfirst = gfx.Canvas.create(0, 0, 8, 8)\nsecond = gfx.Canvas.create(0, 8, 8, 8, 2)\nfirst.destroy\nthird = gfx.Canvas.create(0, 0, 4, 4)\nprint(\"ids \" + first.id + \" \" + second.id + \" \" + third.id + \" \" + second.scale)\nfirst.fill(0, 0, 1, 1, 0)\nprint(\"after\")",
+        "#import scene from \"greybel:scene\"\nview = scene.Scene.create(0, 0, 8, 8)\nfirst = view.add_rectangle(0, 0, 1, 1, \"ff0000\")\nsecond = view.add_circle(4, 4, 2, \"00ff00\")\nfirst.destroy\nthird = view.add_text(\"a\", 0, 0, 8)\nprint(\"ids \" + first.id + \" \" + second.id + \" \" + third.id)\nfirst.move(1, 1)\nprint(\"after\")",
         None,
     );
     let lines: Vec<&str> = output
@@ -774,15 +1133,41 @@ fn should_give_a_new_canvas_the_id_of_a_destroyed_one_and_stop_at_a_destroyed_ca
 
     assert_eq!(
         lines,
-        ["ids 1 2 1 2", "Runtime error: canvas 1 was destroyed"],
+        ["ids 1 2 1", "Runtime error: scene object 1 was destroyed"],
         "{output}"
+    );
+}
+
+#[test]
+fn should_stop_at_a_second_scene_until_the_first_is_destroyed() {
+    let output = output_with_features(
+        "#import scene from \"greybel:scene\"\nfirst = scene.Scene.create(0, 0, 8, 8)\nbox = first.add_rectangle(0, 0, 1, 1, \"ff0000\")\nfirst.destroy\nsecond = scene.Scene.create(0, 0, 4, 4)\nprint(\"second \" + second.width)\nbox.move(1, 1)\nprint(\"after\")",
+        None,
+    );
+    let twice = output_with_features(
+        "#import scene from \"greybel:scene\"\nfirst = scene.Scene.create(0, 0, 8, 8)\nsecond = scene.Scene.create(0, 0, 4, 4)\nprint(\"after\")",
+        None,
+    );
+    let lines: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandLine::is_line(line))
+        .collect();
+
+    assert_eq!(
+        lines,
+        ["second 4", "Runtime error: scene object 1 was destroyed"],
+        "{output}"
+    );
+    assert_eq!(
+        twice.trim(),
+        "Runtime error: the terminal has a scene; destroy it before creating another"
     );
 }
 
 #[test]
 fn should_skip_reserved_image_ids_and_stop_at_a_second_reserve_of_an_id() {
     let output = output_with_features(
-        "#import gfx from \"greybel:canvas\"\nfirst = gfx.Image.create(1, 1, [0])\nwall = gfx.Image.reserve(2, 64, 64)\nsecond = gfx.Image.create(2, 1, [0, 0])\nprint(\"ids \" + first.id + \" \" + wall.id + \" \" + second.id)\nfloor = gfx.Image.reserve(3, 64, 128)\nprint(\"after\")",
+        "#import scene from \"greybel:scene\"\nfirst = scene.Image.create(1, 1, [0])\nwall = scene.Image.reserve(2, 64, 64)\nsecond = scene.Image.create(2, 1, [0, 0])\nprint(\"ids \" + first.id + \" \" + wall.id + \" \" + second.id)\nfloor = scene.Image.reserve(3, 64, 128)\nprint(\"after\")",
         None,
     );
     let lines: Vec<&str> = output
@@ -825,7 +1210,7 @@ fn should_stop_at_a_commit_without_begin_and_at_a_second_open_transaction() {
 #[test]
 fn should_answer_a_commit_at_once_after_a_poll() {
     let output = output_with_features(
-        "#import greybel from \"greybel:util\"\n#import gfx from \"greybel:canvas\"\ngreybel.init\ntransaction = greybel.Transaction.create\nfor is_polled in [0, 1]\n\tif is_polled then poll_input\n\ttransaction.begin\n\tgfx.palette([\"ff0000\"])\n\tstart = time\n\tresult = transaction.commit\n\tprint(\"applied \" + result.is_applied + \" fast \" + (time - start < 0.01))\nend for",
+        "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\ntransaction = greybel.Transaction.create\nfor is_polled in [0, 1]\n\tif is_polled then poll_input\n\ttransaction.begin\n\tscene.palette([\"ff0000\"])\n\tstart = time\n\tresult = transaction.commit\n\tprint(\"applied \" + result.is_applied + \" fast \" + (time - start < 0.01))\nend for",
         None,
     );
     let lines: Vec<&str> = output
@@ -871,30 +1256,9 @@ print(\"result \" + available + \" \" + key + \" [\" + next + \"] \" + size.widt
 }
 
 #[test]
-fn should_skip_reserved_light_table_ids_and_stop_at_a_second_reserve_of_an_id() {
+fn should_show_a_scene_and_report_a_failing_object_change_in_the_simulator() {
     let output = output_with_features(
-        "#import gfx from \"greybel:canvas\"\ngfx.palette([\"000000\", \"ffffff\"])\nfirst = gfx.LightTable.create(1, [0, 1])\nsky = gfx.LightTable.reserve(2, 34)\nsecond = gfx.LightTable.create(2, [0, 0, 0, 1])\nprint(\"ids \" + first.id + \" \" + sky.id + \" \" + second.id + \" \" + second.levels)\nfloor = gfx.LightTable.reserve(3, 16)\nprint(\"after\")",
-        None,
-    );
-    let lines: Vec<&str> = output
-        .lines()
-        .filter(|line| !CommandLine::is_line(line))
-        .collect();
-
-    assert_eq!(
-        lines,
-        [
-            "ids 1 2 3 2",
-            "Runtime error: light table 3 (16 levels) can't be reserved: light table 3 (2 levels) has the id"
-        ],
-        "{output}"
-    );
-}
-
-#[test]
-fn should_shade_through_a_light_table_and_fail_with_one_of_the_wrong_length_in_the_simulator() {
-    let output = output_with_features(
-        "#import greybel from \"greybel:util\"\n#import gfx from \"greybel:canvas\"\n#import term from \"greybel:terminal\"\ngreybel.init\ngfx.palette([\"000000\", \"802020\", \"ff4040\"])\nlight = gfx.LightTable.create(2, [0, 0, 0, 0, 1, 2])\nshort = gfx.LightTable.create(2, [0, 0, 0])\nwall = gfx.Image.create(1, 2, [2, 1])\nview = gfx.Canvas.create(0, 0, 4, 4)\nview.shading(light)\nview.columns(wall, [[0, 0, 4, 0, 0, 32768, 100]])\nview.spans(wall, [[1, 0, 4, 0, 0, 0, 0, 255]])\nview.blit(wall, 2, 2)\nview.show\nprint(\"drawn\")\nview.shading(short)\nview.blit(wall, 0, 0)\nview.shading(null)\nview.blit(wall, 0, 0, 1, 1, 0, 0, 1, 1, 128)\nview.show\nwait(0.3)\nstate = term.state\nprint(\"failures \" + state.failure_count + \" \" + state.failures[-1].kind)",
+        "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import term from \"greybel:terminal\"\ngreybel.init\nscene.palette([\"000000\", \"802020\", \"ff4040\"])\nwall = scene.Image.create(1, 2, [2, 1])\nview = scene.Scene.create(0, 0, 4, 4)\nbrick = view.add_sprite(wall, 1, 1)\nlabel = view.add_text(\"hi\", 0, 0, 4)\nbrick.rotate(90)\nview.show\nprint(\"drawn\")\nbrick.set_image(wall, 0, 1, 1, 2)\nlabel.set_text(\"ho\")\nview.show\nwait(0.3)\nstate = term.state\nprint(\"failures \" + state.failure_count + \" \" + state.failures[-1].kind + \" \" + state.memory)",
         None,
     );
     let lines: Vec<&str> = output
@@ -902,7 +1266,7 @@ fn should_shade_through_a_light_table_and_fail_with_one_of_the_wrong_length_in_t
         .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
         .collect();
 
-    assert_eq!(lines, ["drawn", "failures 1 blit"], "{output}");
+    assert_eq!(lines, ["drawn", "failures 1 set_sprite 78"], "{output}");
 }
 
 #[test]
@@ -953,4 +1317,95 @@ end for";
         ["keys w 1", "keys w+LeftArrow 1", "keys w 1", "keys  0"],
         "{output}"
     );
+}
+
+#[test]
+fn should_stop_at_a_scene_size_that_is_not_whole_scene_pixels() {
+    let output = output_with_features(
+        "#import scene from \"greybel:scene\"\nlevel = scene.Level.create(0.5, 1.25, 16, 8, 1.5)\nprint(\"level \" + level.x + \" \" + level.y + \" \" + level.scale)\nlevel.move(2.5, 0, 16, 8.5)\nprint(\"after\")",
+        None,
+    );
+    let created = output_with_features(
+        "#import scene from \"greybel:scene\"\nview = scene.Scene.create(0, 0, 320, 278.4)\nprint(\"after\")",
+        None,
+    );
+    let lines: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandLine::is_line(line))
+        .collect();
+
+    assert_eq!(
+        lines,
+        [
+            "level 0.5 1.25 1.5",
+            "Runtime error: scene height 8.5 isn't a whole number of scene pixels"
+        ],
+        "{output}"
+    );
+    assert_eq!(
+        created.trim(),
+        "Runtime error: scene height 278.4 isn't a whole number of scene pixels"
+    );
+}
+
+#[test]
+fn should_place_screen_objects_and_follow_image_pivots_in_the_simulator() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import term from \"greybel:terminal\"\ngreybel.init\nscene.palette([\"000000\", \"802020\", \"ff4040\"])\nimp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1], 1, 4)\nlevel = scene.Space.create(0.5, 0, 32, 16, 1.5)\nmonster = level.add_billboard(imp, 64, 0, 0)\nweapon = level.screen.add_sprite(imp, 10, 12)\nlabel = level.screen.add_text(\"A\", 0, 0, 8)\nmonster.x = 60\nweapon.x = 12\nweapon.rotation = 90\nlevel.place([monster, weapon])\nimp.set_pivot(0.5, 3)\nlevel.show\nwait(0.3)\nprint(\"failures \" + term.state.failure_count + \" \" + imp.pivot_x + \" \" + level.screen.is_destroyed)\nlevel.destroy\nprint(\"destroyed \" + level.screen.is_destroyed)\nlabel.set_text(\"B\")",
+        None,
+    );
+    let mut layer = SceneLayer::default();
+
+    for line in output.lines().filter(|line| CommandLine::is_line(line)) {
+        for command in CommandLine::read_commands(line)
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            if matches!(command, Command::DestroyScene) {
+                break;
+            }
+
+            layer.apply(&command).expect("a valid command");
+        }
+    }
+
+    let text: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
+        .collect();
+    let objects: Vec<(u32, &str, f64, f64)> = layer
+        .objects()
+        .map(|(id, object)| {
+            (
+                id,
+                object.content.kind(),
+                object.placement.x,
+                object.placement.rotation,
+            )
+        })
+        .collect();
+
+    assert_eq!(
+        text,
+        [
+            "failures 0 0.5 0",
+            "destroyed 1",
+            "Runtime error: scene object 3 was destroyed"
+        ],
+        "{output}"
+    );
+    assert_eq!(
+        objects,
+        [
+            (1, "billboard", 60.0, 0.0),
+            (2, "sprite", 12.0, 90.0),
+            (3, "text", 0.0, 0.0)
+        ]
+    );
+    assert_eq!(
+        layer.image(1).and_then(SceneImage::pivot),
+        Some(Point { x: 0.5, y: 3.0 })
+    );
+    assert_eq!(layer.scene().map(|scene| scene.area.x), Some(0.5));
 }

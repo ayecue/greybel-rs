@@ -28,6 +28,7 @@ impl<'a> BuildRun<'a> {
         let message = self.message;
         let entries = message.entry_uris()?;
         let root = message.root_uri()?;
+        let title = Self::find_title(root.as_ref(), &entries);
         let options = BuildOptions {
             transpile: TranspileOptions::from(&message.transpile),
             ingame_directory: message.ingame_directory.to_string(),
@@ -88,6 +89,7 @@ impl<'a> BuildRun<'a> {
             Some(port) => Some(
                 GameDeployment {
                     port,
+                    title,
                     observer: self.observer,
                 }
                 .deploy(&output, assets.as_ref())
@@ -129,6 +131,13 @@ impl<'a> BuildRun<'a> {
 }
 
 impl BuildRun<'_> {
+    /// The installer window's title: the project folder's name, or the entry's file name without a project.
+    fn find_title(root: Option<&Uri>, entries: &[Uri]) -> Option<String> {
+        root.or_else(|| entries.first())
+            .map(|uri| uri.basename().to_owned())
+            .filter(|title| !title.is_empty())
+    }
+
     /// The modules of `build.pack` and `build.assets.bundle`, which the caller writes into the project.
     fn list_modules(
         pack: Option<PackBundle>,
@@ -167,8 +176,6 @@ impl BuildRun<'_> {
                     output: entry.output.clone(),
                     module: entry.module.clone(),
                     first_image: entry.first_image,
-                    light_tables: entry.light_tables.clone(),
-                    first_light_table: entry.first_light_table,
                     level: entry.level,
                 })
                 .collect(),

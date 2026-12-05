@@ -456,11 +456,7 @@ namespace GreyHackMessageHook
                     }
                     case DisposeContextRpc request:
                     {
-                        if (ContextRegistry.DisposeContext(request.ContextId))
-                        {
-                            SendData(new DisposedContextRpc(request.ContextId), server);
-                        }
-
+                        ContextRegistry.Stop(request.ContextId);
                         break;
                     }
                 }

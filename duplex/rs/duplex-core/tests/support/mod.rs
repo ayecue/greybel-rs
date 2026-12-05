@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Health, Message as _, NextNotification, Protocol, Responder, Role};
 use duplex_test_support::binary::encode_bytes;
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Add, Calculation, Calculator, CalculatorRouter, Log, LogRef, Progress,
 };
 use duplex_test_support::frames::{self, Frame, Slice};

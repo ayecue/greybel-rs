@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use greybel_terminal_extension::CanvasLayer;
+use greybel_terminal_extension::SceneLayer;
 
 use super::command_log::CommandLog;
 
@@ -25,11 +25,11 @@ impl ExtensionUse {
             reason = "Byte counts up to 16 MiB are exact in f64"
         )]
         let mut text = format!(
-            "\nCanvas and image buffers: {:.1} MB of {:.1} MB at the end (images and light tables use 2 bytes per \
-             palette index, a canvas 7 per pixel for its hidden indices and shades and shown colors, plus 8 per pixel \
-             of a translucent color; Grey Hack's message hook has the same limit).",
+            "\nImages and scene: {:.1} MB of {:.1} MB at the end (an image uses 7 bytes per pixel for its palette \
+             indices, shades and texture, plus 8 per pixel of a translucent color; the scene 4 per pixel and a tile map 2 \
+             per tile; Grey Hack's message hook has the same limit).",
             self.memory_bytes as f64 / Self::BYTES_PER_MEGABYTE,
-            CanvasLayer::MEMORY_LIMIT as f64 / Self::BYTES_PER_MEGABYTE
+            SceneLayer::MEMORY_LIMIT as f64 / Self::BYTES_PER_MEGABYTE
         );
 
         if self.overfull_update_count > 0 {

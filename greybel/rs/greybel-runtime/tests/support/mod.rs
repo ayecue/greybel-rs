@@ -4,9 +4,13 @@ pub mod asset_deploy;
 pub mod deploy_fixture;
 pub mod editor;
 pub mod game;
+#[cfg(feature = "game-tests")]
+pub mod hook_desktop;
 pub mod host;
+pub mod level_program;
 pub mod library;
 pub mod runtime;
+pub mod scene_parity;
 pub mod window_image;
 
 use std::cell::RefCell;

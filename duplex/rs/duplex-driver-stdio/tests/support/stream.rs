@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, Transport};
 use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::conformance::calculator::CalculatorRouter;
-use duplex_test_support::conformance::{Adder, calculator, user};
+use duplex_test_support::fixtures::calculator::CalculatorRouter;
+use duplex_test_support::fixtures::{Adder, calculator, user};
 
 pub const STREAM_BYTES: usize = 1024;
 

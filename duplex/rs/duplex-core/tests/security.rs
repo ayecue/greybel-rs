@@ -2,9 +2,8 @@ use duplex_core::{
     Channel, ChannelOptions, EntropyUnavailable, ErrorCode, Role, Security, SecurityRole,
 };
 use duplex_test_support::Memory;
-use duplex_test_support::binary::format_hex;
-use duplex_test_support::conformance::calculator::{Calculator, User};
-use duplex_test_support::fixtures::Fixtures;
+use duplex_test_support::binary::{FixtureFile, format_hex};
+use duplex_test_support::fixtures::calculator::{Calculator, User};
 
 use crate::support::security::{
     CLIENT_IDENTITY, PROVIDER_IDENTITY, SECURE_FIXTURES, create_authenticated_transports,
@@ -52,7 +51,7 @@ fn should_secure_a_transport_as_the_shared_fixtures_say() {
 
     assert!(delivered_batches.len() >= SECURE_FIXTURES.len());
     for (name, batch) in SECURE_FIXTURES.iter().zip(&delivered_batches) {
-        Fixtures::check(name, &format_hex(batch));
+        FixtureFile::check(name, &format_hex(batch));
     }
 }
 

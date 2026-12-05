@@ -17,7 +17,7 @@ const TAB_METADATA: Readonly<Record<ReferenceTab, { readonly title: string; read
   [ReferenceTab.Libraries]: {
     title: 'Greybel Libraries – Grey Hack Scripting Documentation',
     description:
-      "The GreyScript modules Greybel ships: greybel:util, greybel:terminal, greybel:canvas and greybel:admin, with every function and type read from the modules' code."
+      "The GreyScript modules Greybel ships: greybel:util, greybel:terminal, greybel:scene and greybel:admin, with every function and type read from the modules' code."
   }
 };
 

@@ -1,5 +1,5 @@
 use greybel_io::{LineChange, Output, OutputLineTable, PrintOptions, TextScreen};
-use greybel_terminal_extension::{Area, Command, CommandLine, TerminalSize};
+use greybel_terminal_extension::{Command, CommandLine, SceneKind, SceneRectangle, TerminalSize};
 
 use crate::support::text_screen::print;
 
@@ -166,7 +166,7 @@ fn should_display_command_failure_as_a_line() {
 
     print(
         &mut screen,
-        &CommandLine::write_commands(&[Command::Show { canvas: 3 }]),
+        &CommandLine::write_commands(&[Command::Show]),
         false,
     );
     print(&mut screen, "\u{1b}]gb;0,0,1|99|\u{7}", false);
@@ -174,7 +174,7 @@ fn should_display_command_failure_as_a_line() {
     assert_eq!(
         screen.lines(),
         [
-            "terminal extension: command 0 (show): there is no canvas 3",
+            "terminal extension: command 0 (show): there is no scene",
             "terminal extension: command 0: the line isn't valid termbase text: no variant 99 of `Command`",
             ""
         ]
@@ -182,7 +182,7 @@ fn should_display_command_failure_as_a_line() {
 }
 
 #[test]
-fn should_retain_canvas_layer_and_size_request_after_clear() {
+fn should_retain_scene_layer_and_size_request_after_clear() {
     let mut screen = TextScreen::default();
 
     print(
@@ -191,21 +191,18 @@ fn should_retain_canvas_layer_and_size_request_after_clear() {
             Command::Palette {
                 colors: vec![0xffff_ffff],
             },
-            Command::Canvas {
-                canvas: 1,
-                area: Area {
-                    x: 0,
-                    y: 0,
+            Command::Scene {
+                kind: SceneKind::Flat,
+                area: SceneRectangle {
+                    x: 0.0,
+                    y: 0.0,
                     width: 1,
                     height: 1,
                 },
-                scale: 256,
+                scale: 1.0,
+                background: 0xff,
             },
-            Command::Frame {
-                canvas: 1,
-                pixels: vec![0],
-            },
-            Command::Show { canvas: 1 },
+            Command::Show,
             Command::Resize {
                 width: 800,
                 height: 500,
@@ -215,7 +212,7 @@ fn should_retain_canvas_layer_and_size_request_after_clear() {
     );
     screen.clear();
 
-    assert_eq!(screen.canvas_layer().scene().placements.len(), 1);
+    assert!(screen.scene_layer().region_frame().scene.is_some());
     assert_eq!(screen.size(), Some(TerminalSize::new(800, 500)));
 }
 

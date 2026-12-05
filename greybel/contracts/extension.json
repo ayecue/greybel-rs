@@ -102,6 +102,12 @@
           "name": "script",
           "fieldType": "System.Byte[]",
           "doc": "The deploy script's code, gzip-compressed UTF-8."
+        },
+        {
+          "name": "title",
+          "fieldType": "System.String",
+          "optional": true,
+          "doc": "The name of the deployed project, which the installer window shows."
         }
       ]
     },

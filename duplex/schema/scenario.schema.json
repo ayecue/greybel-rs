@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ayecue/greybel-rs/duplex/schema/scenario.schema.json",
   "title": "Duplex scenario",
-  "description": "A run of one channel of the calculator protocol (duplex/conformance/calculator) against a scripted remote peer, which every duplex core must pass. The channel's driver gives it random bytes that are all 0, so the client opens with the id 0 and the provider's connection is 1.",
+  "description": "A run of one channel of the calculator protocol (duplex/fixtures/calculator) against a scripted remote peer, which every duplex core must pass. The channel's driver gives it random bytes that are all 0, so the client opens with the id 0 and the provider's connection is 1.",
   "type": "object",
   "required": ["description", "peer", "requires", "steps"],
   "additionalProperties": false,
@@ -22,7 +22,7 @@
       "uniqueItems": true
     },
     "protocol": {
-      "description": "The protocol of the channel run: the calculator's (`duplex/conformance/calculator`), by default; the login protocol's (`duplex/conformance/login`), whose handshake declares what a client opens with, what a provider acknowledges it with, and what it denies it with; or the vault's (`duplex/conformance/vault`), which needs a transport whose ends prove who they are, and whose keeper reveals a secret named `key` as `the key`.",
+      "description": "The protocol of the channel run: the calculator's (`duplex/fixtures/calculator`), by default; the login protocol's (`duplex/fixtures/login`), whose handshake declares what a client opens with, what a provider acknowledges it with, and what it denies it with; or the vault's (`duplex/fixtures/vault`), which needs a transport whose ends prove who they are, and whose keeper reveals a secret named `key` as `the key`.",
       "enum": ["calculator", "login", "vault"]
     },
     "major": {

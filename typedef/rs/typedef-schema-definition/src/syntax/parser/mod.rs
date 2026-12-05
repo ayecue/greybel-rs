@@ -8,9 +8,9 @@ use crate::check::NameCase;
 use crate::error::DefinitionError;
 use crate::imports::ImportResolver;
 use crate::model::{
-    Constant, DocumentationRef, ExtensionPlace, FieldId, Import, ImportRequirement, MemberId,
-    Schema, SchemaBuilder, Span, TYPEDEF_SCHEMA, TYPEDEF_VERSION, Tag, TagDeclaration, TagList,
-    TagPlace, TypeDeclaration, TypeKind, VariantId,
+    Constant, DocumentationRef, ExtensionPlace, FieldId, Import, ImportRequirement, Literal,
+    MemberId, Schema, SchemaBuilder, Span, TYPEDEF_SCHEMA, TYPEDEF_VERSION, Tag, TagDeclaration,
+    TagList, TagPlace, TypeDeclaration, TypeKind, VariantId,
 };
 use crate::version::Version;
 
@@ -395,9 +395,15 @@ impl SchemaParser {
 
             let name = self.parse_name()?;
             let value = if self.consume('(') {
-                let value = self.parse_literal()?;
+                let value = if self.has_named_argument() {
+                    self.parse_named_arguments()?
+                } else {
+                    let value = self.parse_literal()?;
 
-                self.expect(')')?;
+                    self.expect(')')?;
+
+                    value
+                };
 
                 Some(value)
             } else {
@@ -408,6 +414,34 @@ impl SchemaParser {
         }
 
         Ok(tags)
+    }
+
+    /// Whether the next tokens are `name =`, the first argument of a struct-typed tag's value.
+    fn has_named_argument(&self) -> bool {
+        matches!(self.peek().kind, TokenKind::Ident(_))
+            && matches!(self.peek_next().kind, TokenKind::Punct('='))
+    }
+
+    /// `name = value, ...)`: a struct value given field by field, as the map of its field names.
+    fn parse_named_arguments(&mut self) -> Result<Literal, DefinitionError> {
+        let mut entries = Vec::new();
+
+        loop {
+            let field = self.parse_name()?;
+
+            self.expect('=')?;
+            entries.push((Literal::Name(field), self.parse_literal()?));
+
+            if !self.consume(',') {
+                self.expect(')')?;
+
+                return Ok(Literal::Map(entries));
+            }
+
+            if self.consume(')') {
+                return Ok(Literal::Map(entries));
+            }
+        }
     }
 
     pub fn parse_docs(&mut self) -> DocumentationRef {

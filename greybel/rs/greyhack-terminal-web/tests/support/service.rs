@@ -7,7 +7,9 @@ use duplex_core::{Channel, ChannelOptions, NextNotification};
 use duplex_test_support::{Memory, MemoryQueue};
 use greybel_io::{Output, PrintOptions};
 use greybel_io_web::protocol::{OutputBatch, Program};
-use greybel_terminal_extension::{Area, Command, CommandLine};
+use greybel_terminal_extension::{
+    Area, Command, CommandLine, Placement, Point, SceneKind, SceneRectangle,
+};
 use greyhack_terminal_web::TerminalService;
 use greyhack_terminal_web::protocol::{io, terminal};
 use page::{
@@ -16,26 +18,51 @@ use page::{
 };
 
 /// A red and green pixel at 1.5 × 1.5 UI pixels each, drawn at 3, 4.
-pub fn create_canvas_commands() -> String {
+pub fn create_scene_commands() -> String {
     CommandLine::write_commands(&[
         Command::Palette {
             colors: vec![0xff00_00ff, 0x00ff_00ff],
         },
-        Command::Canvas {
-            canvas: 7,
-            area: Area {
-                x: 3,
-                y: 4,
+        Command::Image {
+            image: 1,
+            width: 2,
+            height: 1,
+            has_pivot: false,
+            pivot: Point { x: 0.0, y: 0.0 },
+            pixels: vec![0, 1],
+        },
+        Command::Scene {
+            kind: SceneKind::Flat,
+            area: SceneRectangle {
+                x: 3.0,
+                y: 4.0,
                 width: 2,
                 height: 1,
             },
-            scale: 384,
+            scale: 1.5,
+            background: 0xff,
         },
-        Command::Frame {
-            canvas: 7,
-            pixels: vec![0, 1],
+        Command::Sprite {
+            object: 1,
+            image: 1,
+            source: Area {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+            },
+            has_pivot: true,
+            pivot: Point { x: 0.0, y: 0.0 },
+            placement: Placement {
+                x: 0.0,
+                y: 0.0,
+                rotation: 0.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+            },
+            order: 0,
         },
-        Command::Show { canvas: 7 },
+        Command::Show,
     ])
 }
 

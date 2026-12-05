@@ -49,6 +49,8 @@ enum DeployFailure {
 
 pub(crate) struct GameDeployment<'a> {
     pub(crate) port: u16,
+    /// The project folder's name, or the entry's file name without a project; the hook's installer window shows it.
+    pub(crate) title: Option<String>,
     pub(crate) observer: &'a dyn DeployObserver,
 }
 
@@ -102,25 +104,28 @@ impl GameDeployment<'_> {
 
             let script = session.borrow().script();
             let deployment = client
-                .start_deployment(&script)
+                .start_deployment(&script, self.title.as_deref())
                 .await
                 .map_err(|source| DeployFailure::Hook { source })?;
             let mut write_count = 0;
+            let mut write_total = 0;
             let end = deployment
                 .run(
                     Self::EVENT_TIMEOUT,
                     |prompt| session.borrow_mut().respond(prompt),
                     |line| {
                         for step in DeployLine::read::<Progress>(line).unwrap_or_default() {
-                            if matches!(step, Progress::Written { .. }) {
-                                write_count += 1;
+                            match step {
+                                Progress::Planned { writes } => write_total = writes,
+                                Progress::Written { .. } => write_count += 1,
+                                _ => {}
                             }
 
-                            observer.handle_progress(&DeployProgress::from_step(
-                                step,
-                                write_count,
-                                session.borrow().write_total(),
-                            ));
+                            if let Some(progress) =
+                                DeployProgress::from_step(step, write_count, write_total)
+                            {
+                                observer.handle_progress(&progress);
+                            }
                         }
                     },
                 )
@@ -162,7 +167,7 @@ impl GameDeployment<'_> {
     ) -> Result<DeployReport, BuildFailure> {
         Self::check_sizes(output)?;
 
-        let _ = (self.port, self.observer);
+        let _ = (self.port, &self.title, self.observer);
 
         Err(BuildFailure::Unavailable)
     }
@@ -243,7 +248,8 @@ impl GameProbe {
 
 #[cfg(feature = "game")]
 impl DeployProgress<'static> {
-    fn from_step(step: Progress, write_count: u32, total: u32) -> Self {
+    /// None for `Planned`, whose total goes into the progress of the writes.
+    fn from_step(step: Progress, write_count: u32, total: u32) -> Option<Self> {
         let progress = |stage, path: Option<String>| Self {
             stage,
             count: 0,
@@ -253,7 +259,8 @@ impl DeployProgress<'static> {
             report: None,
         };
 
-        match step {
+        Some(match step {
+            Progress::Planned { .. } => return None,
             Progress::Checked { unchanged, changed } => Self {
                 count: unchanged,
                 total: unchanged + changed,
@@ -285,7 +292,7 @@ impl DeployProgress<'static> {
                 }),
                 ..progress(DeployStage::Finished, None)
             },
-        }
+        })
     }
 }
 

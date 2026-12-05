@@ -1,6 +1,9 @@
+use greybel_terminal_extension::Area;
+
 use super::parity::{decode_png, measure_rows, pixel};
 use crate::support::editor::{CaptureGameTerminal, Exit, GameCapture};
 use crate::support::game::run_game_image_test;
+use crate::support::scene_parity::SceneParity;
 use crate::support::{Harness, MAIN};
 
 const WIDTH: u32 = 640;
@@ -11,17 +14,18 @@ const REGION_HEIGHT: u32 = 128;
 fn should_execute_terminal_extension_commands_in_the_game() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 print("available " + greybel.init)
 size = term.size
 print("size " + (size.width > 0 and size.height > 0))
-gfx.palette(["ff0000", "00ff00", "0000ff"])
-view = gfx.Canvas.create(320, 120, 4, 4, 2)
-view.frame(gfx.encode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
-sprite = gfx.Image.create(2, 1, gfx.encode([1, 2]))
-view.blit(sprite, 0, 0)
-view.columns(sprite, [[2, 1, 3, 0, 0, 21845, 255], [3, 0, 4, 1, 0, 16384, 255]])
+scene.palette(["ff0000", "00ff00", "0000ff"])
+screen = scene.Image.create(4, 4, scene.encode([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+sprite = scene.Image.create(2, 1, scene.encode([1, 2]))
+screen.blit(sprite, 0, 0)
+screen.columns(sprite, [[2, 1, 3, 0, 0, 21845, 255], [3, 0, 4, 1, 0, 16384, 255]])
+view = scene.Scene.create(320, 120, 4, 4, 2)
+view.add_sprite(screen, 0, 0)
 view.show
 text = term.text_size
 wait(0.1)
@@ -105,22 +109,133 @@ term.scroll_lock(0)
 }
 
 #[test]
-fn should_shade_through_a_light_table_and_recolor_at_a_palette_switch_in_the_game() {
+fn should_draw_every_object_kind_as_the_simulator_and_report_a_limit_failure_in_the_game() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, OBJECT_PROGRAM)]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(Exit::Completion), "{output}");
+        assert!(output.contains("failure polygon"), "{output}");
+
+        let screenshot = harness
+            .request_on_io(&CaptureGameTerminal {
+                width: WIDTH,
+                height: HEIGHT,
+            })
+            .await
+            .expect("a game screenshot");
+        let image = decode_png(&screenshot.png.0);
+        let parity = SceneParity::replay(&harness.terminal.print_log.borrow());
+        // The text "HI 42" at 40, 40, 12 pixels high.
+        let text = Area {
+            x: 39,
+            y: 39,
+            width: 34,
+            height: 15,
+        };
+        let difference = parity.compare(&image.rgba, image.width, text);
+        let folder = parity.save("objects", &image.rgba, image.width);
+
+        std::fs::write(folder.join("screenshot.png"), &screenshot.png.0)
+            .expect("the screenshot writes");
+        println!(
+            "SCENE_PARITY differing {} of {}, {} outside the text, largest {}; images in {}",
+            difference.count,
+            difference.total,
+            difference.outside_count,
+            difference.largest,
+            folder.display()
+        );
+        assert!(
+            difference.outside_count * 100 <= difference.total,
+            "{} of {} scene pixels differ outside the text; images in {}",
+            difference.outside_count,
+            difference.total,
+            folder.display()
+        );
+        assert!(
+            difference.count * 100 <= difference.total * 3,
+            "{} of {} scene pixels differ; images in {}",
+            difference.count,
+            difference.total,
+            folder.display()
+        );
+    });
+}
+
+/// A 96 × 64 scene at 200, 40, two UI pixels per scene pixel, with every object kind: sprites (turned, scaled and
+/// tinted), a rectangle with an outline, a circle, a polygon, a line, a text, a tile map, a hidden object and an
+/// order that differs from the creation order; then a polygon past the point limit, which fails.
+const OBJECT_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+greybel.init
+scene.palette(["00000000", "d03030", "30a0d0", "f0f0f0", "f0d030", "30d030"])
+ball = scene.Image.create(4, 4, scene.encode([0, 1, 1, 0, 1, 3, 2, 1, 1, 2, 2, 1, 0, 1, 1, 0]))
+atlas = scene.Image.create(4, 2, scene.encode([4, 4, 5, 5, 4, 2, 5, 3]))
+view = scene.Scene.create(200, 40, 96, 64, 2, "102030")
+view.add_sprite(ball, 4, 4)
+wheel = view.add_sprite(ball, 30, 12, null, 2, 2)
+wheel.rotate(45)
+wheel.scale(2)
+ghost = view.add_sprite(ball, 4, 20)
+ghost.tint("ff000080")
+ghost.scale(3, 2)
+panel = view.add_rectangle(50, 4, 16, 10, "d03030", "f0f0f0", 1)
+view.add_circle(78, 14, 8, "30a0d0")
+ship = view.add_polygon([[0, -6], [5, 6], [-5, 6]], "f0d030", "30d030", 1)
+ship.move(12, 48)
+view.add_line(30, 30, 90, 36, "30d030", 2)
+view.add_text("HI 42", 40, 40, 12, "ffffff")
+view.add_tilemap(atlas, 2, 2, 3, 2, [1, 2, 0, 2, 1, 2], 74, 44)
+hidden = view.add_rectangle(0, 0, 96, 64, "ffffff")
+hidden.hide
+cover = view.add_rectangle(60, 10, 8, 8, "30d030")
+cover.set_order(-1)
+view.show
+points = []
+for i in range(0, 64)
+	points.push([cos(i * pi / 32.5) * 10, sin(i * pi / 32.5) * 10])
+end for
+view.add_polygon(points, "ffffff")
+view.show
+start = time
+state = term.state
+while (state == null or state.failure_count == 0) and time - start < 10
+	wait(0.05)
+	state = term.state
+end while
+if state != null and state.failure_count > 0 then print("failure " + state.failures[-1].kind)
+wait(0.3)
+"#;
+
+#[test]
+fn should_shade_tint_and_recolor_at_a_palette_switch_in_the_game() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 print("available " + greybel.init)
-gfx.palette(["ff0000", "800000", "804000", "000000"])
-light = gfx.LightTable.create(4, [3, 3, 3, 3, 2, 2, 2, 3, 1, 1, 1, 3, 0, 1, 2, 3])
-wall = gfx.Image.create(1, 1, gfx.encode([0]))
-view = gfx.Canvas.create(100, 80, 4, 2, 4)
-view.shading(light)
-view.columns(wall, [[0, 0, 1, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0, 64], [2, 0, 1, 0, 0, 0, 128], [3, 0, 1, 0, 0, 0, 255]])
-view.shading(null)
-view.blit(wall, 0, 1, 4, 1, 0, 0, 1, 1, 128)
+scene.palette(["ff0000", "000000"])
+wall = scene.Image.create(1, 1, scene.encode([0]))
+screen = scene.Image.create(4, 2, scene.encode([1, 1, 1, 1, 1, 1, 1, 1]))
+screen.columns(wall, [[0, 0, 1, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0, 64], [2, 0, 1, 0, 0, 0, 128], [3, 0, 1, 0, 0, 0, 255]])
+screen.blit(wall, 0, 1, 4, 1, 0, 0, 1, 1, 128)
+view = scene.Scene.create(100, 80, 4, 3, 4)
+view.add_sprite(screen, 0, 0)
+view.add_rectangle(0, 2, 4, 1, "ffffff").tint("00ff0080")
 view.show
 wait(0.3)
-gfx.palette(["0000ff", "800000", "804000", "000000"])
+scene.palette(["0000ff", "000000"])
 view.show
 wait(0.3)
 "#;
@@ -146,12 +261,14 @@ wait(0.3)
             .await
             .expect("a game screenshot");
         let image = decode_png(&screenshot.png.0);
+        // Shades 0, 64, 128 and 255 of blue, then half blue; then green at half alpha over the black background.
         let samples = [
             ([0, 0, 0, 255], 102, 82),
-            ([128, 64, 0, 255], 106, 82),
-            ([128, 0, 0, 255], 110, 82),
+            ([0, 0, 64, 255], 106, 82),
+            ([0, 0, 128, 255], 110, 82),
             ([0, 0, 255, 255], 114, 82),
             ([0, 0, 128, 255], 102, 86),
+            ([0, 128, 0, 255], 102, 90),
         ];
 
         for (color, x, y) in samples {
@@ -164,15 +281,17 @@ wait(0.3)
 fn should_draw_spans_and_lines_in_the_game() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 print("available " + greybel.init)
-gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00", "ff00ff", "ffffff"])
-texture = gfx.Image.create(3, 2, gfx.encode([0, 1, 2, 3, 4, 5]))
-view = gfx.Canvas.create(100, 80, 5, 8, 4)
-view.spans(texture, [[0, 0, 3, -16384, 114688, 65536, 0, 255], [2, 2, 2, 0, 0, 65536, 0, 255]])
-view.spans(texture, [[1, 0, 5, 180224, -16384, 65536, -65536, 255], [3, 3, 9, 0, 0, 65536, 0, 255]])
-view.lines([[4, 4, 3, 7, 1]])
-view.lines([[0, 7, 4, 6, 2], [2, 5, 2, 5, 0]])
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00", "ff00ff", "ffffff", "00000000"])
+texture = scene.Image.create(3, 2, scene.encode([0, 1, 2, 3, 4, 5]))
+screen = scene.Image.create(5, 8, scene.encode([6] * 40))
+screen.spans(texture, [[0, 0, 3, -16384, 114688, 65536, 0, 255], [2, 2, 2, 0, 0, 65536, 0, 255]])
+screen.spans(texture, [[1, 0, 5, 180224, -16384, 65536, -65536, 255], [3, 3, 9, 0, 0, 65536, 0, 255]])
+screen.lines([[4, 4, 3, 7, 1]])
+screen.lines([[0, 7, 4, 6, 2], [2, 5, 2, 5, 0]])
+view = scene.Scene.create(100, 80, 5, 8, 4)
+view.add_sprite(screen, 0, 0)
 view.show
 "#;
         let mut harness = Harness::new(&[(MAIN, source)]);
@@ -233,7 +352,7 @@ view.show
 fn should_keep_the_program_window_size_and_count_command_prints_in_the_game() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 print("available " + greybel.init)
 term.maximize
@@ -243,10 +362,10 @@ term.restore
 term.resize(800, 400)
 size = term.size
 print("resized " + size.width + "x" + size.height)
-gfx.palette(["ff0000", "00ff00"])
-view = gfx.Canvas.create(0, 0, 8, 8, 4)
+view = scene.Scene.create(0, 0, 8, 8, 4)
+box = view.add_rectangle(0, 0, 8, 8, "ff0000")
 for frame in range(1, 10)
-	view.fill(0, 0, 8, 8, frame % 2)
+	box.tint(["ffffff", "00ff00"][frame % 2])
 	view.show
 	wait(0.2)
 end for
@@ -298,15 +417,14 @@ end for
 fn should_measure_terminal_extension_work_and_show_commands_per_update() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 greybel.init
-gfx.palette(["ff0000", "00ff00"])
-view = gfx.Canvas.create(0, 0, 8, 8, 1)
-view.fill(0, 0, 8, 8, 0)
+view = scene.Scene.create(0, 0, 8, 8, 1)
+box = view.add_rectangle(0, 0, 8, 8, "ff0000")
 view.show
 view.show
 wait(0.3)
-view.fill(0, 0, 8, 8, 1)
+box.move(1, 0)
 view.show
 view.show
 view.show
@@ -367,16 +485,18 @@ wait(0.3)
 fn measure_canvas_and_rich_text_costs() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 greybel.init
-gfx.palette(["ff0000", "00ff00", "0000ff"])
+scene.palette(["ff0000", "00ff00", "0000ff"])
 pixels = []
 for i in range(0, 32767)
     pixels.push(i % 3)
 end for
-view = gfx.Canvas.create(0, 0, 256, 128, 1)
+screen = scene.Image.create(256, 128, pixels)
+view = scene.Scene.create(0, 0, 256, 128, 1)
+view.add_sprite(screen, 0, 0)
 for n in range(1, 10)
-    view.frame(pixels)
+    screen.frame(pixels)
     view.show
     wait(0.05)
 end for
@@ -385,14 +505,15 @@ texture = []
 for i in range(0, 4095)
     texture.push(i % 3)
 end for
-wall = gfx.Image.create(64, 64, texture)
+wall = scene.Image.create(64, 64, texture)
 columns = []
 for x in range(0, 255)
     columns.push([x, 16, 96, x % 64, 0, 43690, 255])
 end for
-view = gfx.Canvas.create(0, 0, 256, 128, 1)
+view = scene.Scene.create(0, 0, 256, 128, 1)
+view.add_sprite(screen, 0, 0)
 for n in range(1, 10)
-    view.columns(wall, columns)
+    screen.columns(wall, columns)
     view.show
     wait(0.05)
 end for
@@ -438,9 +559,9 @@ end for
 
 #[test]
 #[ignore = "real-game performance measurement"]
-fn measure_light_table_costs() {
+fn measure_scene_costs() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
-        let mut harness = Harness::new(&[(MAIN, LIGHT_TABLE_PROGRAM)]);
+        let mut harness = Harness::new(&[(MAIN, SCENE_PROGRAM)]);
         let launch = harness.launch_in_game_with_capture(
             port,
             false,
@@ -451,91 +572,144 @@ fn measure_light_table_costs() {
             }),
         );
         let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
 
-        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(exit, Ok(Exit::Completion), "{output}");
 
-        let times: Vec<u64> = harness
+        let updates: Vec<(u32, u64)> = harness
             .game_layouts
             .borrow()
             .iter()
-            .filter(|layout| {
-                layout
-                    .command_character_count
-                    .is_some_and(|count| count > 10_000)
+            .filter(|layout| layout.show_count == Some(1))
+            .filter_map(|layout| {
+                Some((
+                    layout.command_character_count?,
+                    layout.extension_microseconds?,
+                ))
             })
-            .filter_map(|layout| layout.extension_microseconds)
+            .collect();
+        // After the update that creates the 500 sprites come 50 show-only frames, then 50 that move every sprite.
+        let start = updates
+            .iter()
+            .position(|(characters, _)| *characters > 2_000)
+            .expect("the update creating the sprites")
+            + 1;
+        let still = &updates[start..start + 50];
+        let moving: Vec<&(u32, u64)> = updates[start + 50..]
+            .iter()
+            .filter(|(characters, _)| *characters > 2_000)
+            .take(50)
             .collect();
 
-        assert_eq!(times.len(), 120, "frame updates: {times:?}");
+        assert!(
+            still.iter().all(|(characters, _)| *characters < 100),
+            "show-only frames: {still:?}"
+        );
+        assert_eq!(moving.len(), 50, "frames: {updates:?}");
 
-        // The first 10 frames of each phase warm up.
-        for (name, phase) in [("OFF", &times[10..60]), ("ON", &times[70..])] {
-            let mut sorted = phase.to_vec();
+        for (name, phase) in [
+            ("SHOW_ONLY", still.iter().collect::<Vec<_>>()),
+            ("MOVE_500", moving),
+        ] {
+            let mut times: Vec<u64> = phase.iter().map(|(_, time)| *time).collect();
 
-            sorted.sort_unstable();
-            println!("LIGHT_TABLE_{name}_US={phase:?}");
-            println!("LIGHT_TABLE_{name}_MEDIAN_US={}", sorted[sorted.len() / 2]);
+            times.sort_unstable();
+            println!("SCENE_500_SPRITES_{name}_US={times:?}");
+            println!(
+                "SCENE_500_SPRITES_{name}_MEDIAN_US={}",
+                times[times.len() / 2]
+            );
+        }
+
+        for line in output.lines().filter(|line| line.starts_with("SCENE_")) {
+            println!("{line}");
         }
     });
 }
 
-/// A 320 × 168 canvas drawn each frame with 168 floor spans and 320 wall columns, 60 frames with shading off, then 60
-/// with a 32-level light table.
-const LIGHT_TABLE_PROGRAM: &str = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+/// 500 sprites of an 8 × 8 image in a 320 × 200 scene: 50 frames that only show, then 50 that move every sprite; then
+/// the GreyScript time per frame of moving 50 sprites against clearing an image and blitting 50 sprites into it, as
+/// the median of 50 frames.
+const SCENE_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
 greybel.init
-digits = "0123456789abcdef"
-colors = []
-for i in range(0, 255)
-    colors.push(digits[floor(i / 16)] + digits[i % 16] + digits[i % 16] + digits[floor(i / 16)] + "80")
+scene.palette(["000000", "ff0000", "00ff00", "0000ff"])
+ball = scene.Image.create(8, 8, scene.encode([1, 2, 3, 1, 2, 3, 1, 2] * 8))
+view = scene.Scene.create(0, 0, 320, 200, 1)
+sprites = []
+for i in range(0, 499)
+	sprites.push(view.add_sprite(ball, (i * 13) % 312, (i * 7) % 192))
 end for
-gfx.palette(colors)
-texture = []
-for i in range(0, 8191)
-    texture.push(i % 256)
+view.show
+wait(0.5)
+for n in range(1, 50)
+	view.show
+	wait(0.05)
 end for
-wall = gfx.Image.create(64, 128, texture)
-floor_image = gfx.Image.create(64, 64, texture[:4096])
-entries = []
-for level in range(0, 31)
-    for i in range(0, 255)
-        entries.push(floor(i * (level + 1) / 32))
-    end for
+wait(0.5)
+for n in range(1, 50)
+	for i in range(0, 499)
+		sprites[i].move((i * 13 + n) % 312, (i * 7 + n) % 192)
+	end for
+	view.show
+	wait(0.05)
 end for
-light = gfx.LightTable.create(32, entries)
-spans = []
-for y in range(0, 167)
-    spans.push([y, 0, 320, 0, y * 65536, 65536, 0, 60 + y])
+wait(0.5)
+view.destroy
+median = function(samples)
+	sorted = samples[:]
+	sorted.sort
+	return sorted[floor(sorted.len / 2)]
+end function
+view = scene.Scene.create(0, 0, 320, 200, 1)
+sprites = []
+for i in range(0, 49)
+	sprites.push(view.add_sprite(ball, (i * 13) % 312, (i * 7) % 192))
 end for
-columns = []
-for x in range(0, 319)
-    height = 40 + (x * 7) % 120
-    columns.push([x, 84 - floor(height / 2), height, x % 64, 0, floor(128 * 65536 / height), 100 + x % 156])
+view.show
+moves = []
+for n in range(1, 50)
+	start = time
+	for i in range(0, 49)
+		sprites[i].move((i * 13 + n) % 312, (i * 7 + n) % 192)
+	end for
+	view.show
+	moves.push((time - start) * 1000000)
+	wait(0.05)
 end for
-view = gfx.Canvas.create(0, 0, 320, 168, 1)
-for phase in [null, light]
-    view.shading(phase)
-    for n in range(1, 60)
-        view.spans(floor_image, spans)
-        view.columns(wall, columns)
-        view.show
-        wait(0.05)
-    end for
-    wait(0.5)
+view.destroy
+screen = scene.Image.create(320, 200, scene.encode([0] * 64000))
+view = scene.Scene.create(0, 0, 320, 200, 1)
+view.add_sprite(screen, 0, 0)
+view.show
+blits = []
+for n in range(1, 50)
+	start = time
+	screen.fill(0, 0, 320, 200, 0)
+	for i in range(0, 49)
+		screen.blit(ball, (i * 13 + n) % 312, (i * 7 + n) % 192)
+	end for
+	view.show
+	blits.push((time - start) * 1000000)
+	wait(0.05)
 end for
+print("SCENE_MOVE_50_SPRITES_US " + median(moves) + " " + moves.join(","))
+print("SCENE_BLIT_50_SPRITES_US " + median(blits) + " " + blits.join(","))
 "#;
 
 const SPAN_AND_LINE_PROGRAM: &str = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import codec from "greybel:termbase/terminal-extension"
 greybel.init
-gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-view = gfx.Canvas.create(0, 0, 320, 200, 1)
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+screen = scene.Image.create(320, 200, scene.encode([0] * 64000))
+view = scene.Scene.create(0, 0, 320, 200, 1)
+view.add_sprite(screen, 0, 0)
 flat = []
 for i in range(0, 31999)
     flat.push(i % 4)
 end for
-texture = gfx.Image.create(320, 100, flat)
+texture = scene.Image.create(320, 100, flat)
 spans = []
 for y in range(0, 158)
     spans.push([y % 100, 0, 319, 1310720 + y * 4096, -655360 - y * 2048, 65536 - y * 37, -2048 + y, 255])
@@ -548,11 +722,11 @@ pixels = []
 for i in range(0, 63999)
     pixels.push(0)
 end for
-pixel_text = gfx.encode(pixels)
+pixel_text = scene.encode(pixels)
 
 draw_spans = function()
     for n in range(1, 10)
-        view.spans(texture, spans)
+        screen.spans(texture, spans)
         view.show
         wait(0.05)
     end for
@@ -561,7 +735,7 @@ end function
 draw_blits = function()
     for n in range(1, 10)
         for y in range(0, 99)
-            view.blit(texture, 0, y, 320, 1, 0, y, 320, 1)
+            screen.blit(texture, 0, y, 320, 1, 0, y, 320, 1)
         end for
         view.show
         wait(0.05)
@@ -570,7 +744,7 @@ end function
 
 draw_lines = function()
     for n in range(1, 10)
-        view.lines(lines)
+        screen.lines(lines)
         view.show
         wait(0.05)
     end for
@@ -578,7 +752,7 @@ end function
 
 draw_frame = function()
     for n in range(1, 10)
-        view.frame(pixels)
+        screen.frame(pixels)
         view.show
         wait(0.05)
     end for
@@ -598,7 +772,7 @@ end function
 
 draw_frame_text = function()
     for n in range(1, 10)
-        view.frame(pixel_text)
+        screen.frame(pixel_text)
         view.show
         wait(0.05)
     end for
@@ -677,12 +851,12 @@ fn measure_span_and_line_costs() {
 /// blit, a frame of 159 spans, and `print` and `poll_input` after `greybel.init`; the samples are noisy, so it takes
 /// 15.
 const HOT_PATH_PROGRAM: &str = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import { extension } from "greybel:extension"
 greybel.init
-gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-view = gfx.Canvas.create(0, 0, 320, 200, 1)
-texture = gfx.Image.create(64, 64, gfx.encode([1] * 4096))
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+view = scene.Image.create(320, 200, scene.encode([0] * 64000))
+texture = scene.Image.create(64, 64, scene.encode([1] * 4096))
 greybel.flush
 spans = []
 for y in range(0, 158)

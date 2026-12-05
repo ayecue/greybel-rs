@@ -52,8 +52,22 @@ pub enum LiteralError {
         "`{{}}` is the defaults of `{name}`, but its field `{field}` has no default and isn't optional"
     )]
     StructDefaults { name: String, field: String },
-    #[error("only `{{}}`, the defaults of `{name}`, is a value of a struct")]
+    #[error(
+        "a default of `{name}` is `{{}}`, the defaults of its fields; field values are written in tags only"
+    )]
     StructEntries { name: String },
+    #[error("`{name}` has no field `{field}`")]
+    StructField { name: String, field: String },
+    #[error("expected a field name of `{name}`")]
+    StructKey { name: String },
+    #[error("the field `{field}` of `{name}` has no default, so it needs a value")]
+    StructMissing { name: String, field: String },
+    #[error("{source} (field `{field}`)")]
+    FieldValue {
+        field: String,
+        #[source]
+        source: Box<LiteralError>,
+    },
     #[error("{source} (item {index})")]
     Item {
         index: usize,
@@ -91,6 +105,9 @@ pub enum Value {
     Record(Vec<(Value, Value)>),
     /// `{}` for a struct: the struct with the default of each field.
     StructDefaults,
+    /// A struct with a value for each of its fields in declaration order, as a tag such as
+    /// `@decimal(units = 256, per = 360)` gives it.
+    Struct(Vec<(String, Value)>),
 }
 
 impl Value {
@@ -138,6 +155,18 @@ impl Value {
                 text
             }
             Self::StructDefaults => "s{}".to_owned(),
+            Self::Struct(fields) => {
+                let mut text = String::from("s{");
+
+                for (name, value) in fields {
+                    text.push_str(&Self::to_framed_canonical(&Self::Text(name.clone())));
+                    text.push_str(&Self::to_framed_canonical(value));
+                }
+
+                text.push('}');
+
+                text
+            }
         }
     }
 
@@ -196,7 +225,7 @@ impl Schema {
             (TypeRef::Declaration(name), Literal::Map(entries))
                 if self.resolve_struct(ty).is_some() =>
             {
-                self.resolve_struct_defaults(name, entries)
+                self.resolve_struct_value(name, entries)
             }
             (TypeRef::List(item, _), Literal::List(items)) => items
                 .iter()
@@ -247,32 +276,79 @@ impl Schema {
         Ok((min, max))
     }
 
-    fn resolve_struct_defaults(
+    /// `{}`, the defaults of struct `name`, or the struct with `entries` (field names and values) and the defaults
+    /// of the fields they don't name.
+    fn resolve_struct_value(
         &self,
         name: &str,
         entries: &[(Literal, Literal)],
     ) -> Result<Value, LiteralError> {
-        if !entries.is_empty() {
-            return Err(LiteralError::StructEntries {
-                name: name.to_owned(),
-            });
-        }
-
         let declaration = self
             .find_declaration(name)
             .expect("`resolve_struct` found the struct");
+        let fields = self.resolve_struct_properties(declaration);
 
-        match self
-            .resolve_struct_properties(declaration)
-            .into_iter()
-            .find(|field| !field.optional && field.default.is_none())
-        {
-            Some(field) => Err(LiteralError::StructDefaults {
-                name: name.to_owned(),
-                field: field.name.clone(),
-            }),
-            None => Ok(Value::StructDefaults),
+        if entries.is_empty() {
+            return match fields
+                .into_iter()
+                .find(|field| !field.optional && field.default.is_none())
+            {
+                Some(field) => Err(LiteralError::StructDefaults {
+                    name: name.to_owned(),
+                    field: field.name.clone(),
+                }),
+                None => Ok(Value::StructDefaults),
+            };
         }
+
+        let mut named: Vec<(&str, &Literal)> = Vec::new();
+
+        for (key, value) in entries {
+            let Literal::Name(field) = key else {
+                return Err(LiteralError::StructKey {
+                    name: name.to_owned(),
+                });
+            };
+
+            if !fields.iter().any(|candidate| candidate.name == *field) {
+                return Err(LiteralError::StructField {
+                    name: name.to_owned(),
+                    field: field.clone(),
+                });
+            }
+
+            if named.iter().any(|(other, _)| other == field) {
+                return Err(LiteralError::DuplicateKey { key: field.clone() });
+            }
+
+            named.push((field, value));
+        }
+
+        fields
+            .into_iter()
+            .map(|field| {
+                let literal = match named.iter().find(|(other, _)| *other == field.name) {
+                    Some((_, literal)) => *literal,
+                    None if field.optional => &Literal::Null,
+                    None => field
+                        .default
+                        .as_ref()
+                        .ok_or_else(|| LiteralError::StructMissing {
+                            name: name.to_owned(),
+                            field: field.name.clone(),
+                        })?,
+                };
+                let value = self.resolve_value(literal, &field.ty).map_err(|source| {
+                    LiteralError::FieldValue {
+                        field: field.name.clone(),
+                        source: Box::new(source),
+                    }
+                })?;
+
+                Ok((field.name.clone(), value))
+            })
+            .collect::<Result<_, _>>()
+            .map(Value::Struct)
     }
 
     fn resolve_entries(

@@ -11,7 +11,7 @@ pub struct CommandFixture {
 }
 
 impl CommandFixture {
-    const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/commands.json");
+    const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/commands.json");
 
     pub fn read() -> Self {
         Self {
@@ -23,6 +23,24 @@ impl CommandFixture {
 
     pub fn decode_json<T: Decode<Json>>(value: &Value) -> T {
         Json::from_bytes(value.to_string().as_bytes()).expect("a value of the schema")
+    }
+
+    /// Sets every number of `value`, at any depth, to `number`, so each `f64` field writes a fraction.
+    pub fn replace_numbers(value: &mut Value, number: u64) {
+        match value {
+            Value::Number(_) => *value = Value::from(number),
+            Value::Array(items) => {
+                for item in items {
+                    Self::replace_numbers(item, number);
+                }
+            }
+            Value::Object(entries) => {
+                for entry in entries.values_mut() {
+                    Self::replace_numbers(entry, number);
+                }
+            }
+            _ => {}
+        }
     }
 
     pub fn batches(&self) -> &[Value] {
@@ -112,6 +130,6 @@ impl CommandFixture {
             return;
         }
 
-        panic!("fixtures/commands.json has stale lines; run with UPDATE_FIXTURES=1");
+        panic!("tests/fixtures/commands.json has stale lines; run with UPDATE_FIXTURES=1");
     }
 }

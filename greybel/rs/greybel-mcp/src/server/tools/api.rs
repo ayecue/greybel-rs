@@ -149,7 +149,7 @@ impl<'a> ApiNameIndex<'a> {
             })
     }
 
-    /// A class of a library module through the module's binding, such as `gfx.Canvas`.
+    /// A class of a library module through the module's binding, such as `scene.Sprite`.
     fn find_module_class(&self, owner: &str) -> Option<&Section> {
         let (binding, class) = owner.rsplit_once('.')?;
         let module = self
@@ -229,14 +229,14 @@ impl<'a> ApiNameIndex<'a> {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiSearchRequest {
     /// Case-insensitive text filter for type names or member `type.member` names; library modules match by their
-    /// name, such as `greybel:canvas.blit`, and by the name their code gives them, such as `gfx.blit`.
+    /// name, such as `greybel:scene.palette`, and by the name their code gives them, such as `scene.palette`.
     pub query: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiReferenceRequest {
     /// Type name such as `shell`, or member name such as `shell.host_computer`; a Greybel library module such as
-    /// `greybel:canvas`, its function such as `gfx.blit`, or its type such as `CanvasColumn`.
+    /// `greybel:scene`, its function such as `scene.palette`, or its type such as `ImageColumn`.
     pub name: String,
 }
 
@@ -273,7 +273,7 @@ impl NameRank {
 #[tool_router(router = api_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Finds types and members of the GreyScript API and of Greybel's library modules (`greybel:util`, `greybel:canvas`, `greybel:terminal`, `greybel:admin`) whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
+        description = "Finds types and members of the GreyScript API and of Greybel's library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
     )]
     async fn api_search(&self, Parameters(params): Parameters<ApiSearchRequest>) -> String {
         let result = ApiReference::instance().search(&Search {
@@ -326,7 +326,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns Markdown reference for a GreyScript API type (such as `shell`) or member (such as `shell.host_computer`), or for a Greybel library module (such as `greybel:canvas`, with the types it declares), its function (such as `gfx.blit`) or type (such as `CanvasColumn`), including signatures, descriptions, and examples."
+        description = "Returns Markdown reference for a GreyScript API type (such as `shell`) or member (such as `shell.host_computer`), or for a Greybel library module (such as `greybel:scene`, with the types it declares), its function (such as `scene.palette`) or type (such as `ImageColumn`), including signatures, descriptions, and examples."
     )]
     async fn api_reference(
         &self,

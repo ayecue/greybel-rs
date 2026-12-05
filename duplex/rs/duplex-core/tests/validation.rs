@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use duplex_core::{ChannelOptions, IncomingStream, Requirement};
-use duplex_test_support::conformance::calculator::{Count, Log, Progress, Quotient, Sum, User};
+use duplex_test_support::fixtures::calculator::{Count, Log, Progress, Quotient, Sum, User};
 use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::{Memory, create_recorder};
 

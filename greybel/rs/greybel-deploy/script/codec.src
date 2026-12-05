@@ -17,10 +17,11 @@ enum Response
 	Finished = 4
 	Failed = 5
 	Skipped = 6
+	Planned = 7
 end enum
 // @ignore self-assignment
 export Response = Response
-export RESPONSE_NAMES = {0: "checked", 1: "written", 2: "compiled", 3: "cleaned", 4: "finished", 5: "failed", 6: "skipped"}
+export RESPONSE_NAMES = {0: "checked", 1: "written", 2: "compiled", 3: "cleaned", 4: "finished", 5: "failed", 6: "skipped", 7: "planned"}
 
 // The indexes in `files` of the assets that are missing or differ from their MD5, and the paths, relative to the
 // folder, of the deleted files.
@@ -61,6 +62,10 @@ export encode_skipped = function(): Encoded
 	return [[6].join(","), ""]
 end function
 
+export encode_response_planned = function(): Encoded
+	return [[7].join(","), ""]
+end function
+
 // A step of the deploy script, which it prints as a line framed like its responses, a batch of one `Progress`,
 // followed by a sentence for the player watching its terminal. Greybel's message hook relays the line and removes it
 // from the terminal's output.
@@ -72,10 +77,11 @@ enum Progress
 	Compiled = 4
 	Failed = 5
 	Finished = 6
+	Planned = 7
 end enum
 // @ignore self-assignment
 export Progress = Progress
-export PROGRESS_NAMES = {0: "checked", 1: "deleted", 2: "written", 3: "compiling", 4: "compiled", 5: "failed", 6: "finished"}
+export PROGRESS_NAMES = {0: "checked", 1: "deleted", 2: "written", 3: "compiling", 4: "compiled", 5: "failed", 6: "finished", 7: "planned"}
 
 // A `Check` found `changed` assets missing or different and `unchanged` as recorded.
 export encode_progress_checked = function(unchanged: number, changed: number): Encoded
@@ -109,6 +115,11 @@ end function
 // The session's counts, at its end.
 export encode_progress_finished = function(written: number, unchanged: number, deleted: number, compiled: number): Encoded
 	return [[6, written, unchanged, deleted, compiled].join(","), ""]
+end function
+
+// The session writes `writes` files, assets included; printed before the first `Written`.
+export encode_progress_planned = function(writes: number): Encoded
+	return [[7, writes].join(","), ""]
 end function
 
 // An asset of a `Check`: its path relative to the checked folder and the MD5 of its content as Grey Hack's `md5`
@@ -254,6 +265,26 @@ decode_finish = function(_values: list<string>, _texts: string, _cursor: list<nu
 	return _value
 end function
 
+// Prints `Planned` with `writes`, the count of `Write` commands of the session, assets included. Greybel sends it
+// once the count is known: first in the batch after `Check`, or first in the session without assets. The response
+// is `Planned`.
+type PlanCommand
+	kind: "plan"
+	writes: number
+end type
+
+decode_plan = function(_values: list<string>, _texts: string, _cursor: list<number>): PlanCommand|null
+	_value = {"kind": "plan"}
+	_i = _cursor[0]
+	_position = _cursor[1]
+	if _i + 1 > _values.len then return null
+	_value.writes = val(_values[_i])
+	_i = _i + 1
+	_cursor[0] = _i
+	_cursor[1] = _position
+	return _value
+end function
+
 // A command of Greybel's deploy script, the program that writes builds, imports and assets into Grey Hack. Greybel
 // sends a batch of them as the input of the script's `user_input` prompt, in one line framed like a terminal
 // extension batch: `ESC ] gb ;`, the header, `|`, the numbers, `|`, the strings, then BEL. The header is the minor of
@@ -264,8 +295,8 @@ end function
 //
 // The script executes the commands in order and stops at the first failure. Its next prompt carries a line of the
 // same framing with one `Response` per command of the batch, inside `<size=0>` and `</size>`.
-type Command = CheckCommand|WriteCommand|CompileCommand|CleanupCommand|FinishCommand
-COMMAND_DECODERS = {0: @decode_check, 1: @decode_write, 2: @decode_compile, 3: @decode_cleanup, 4: @decode_finish}
+type Command = CheckCommand|WriteCommand|CompileCommand|CleanupCommand|FinishCommand|PlanCommand
+COMMAND_DECODERS = {0: @decode_check, 1: @decode_write, 2: @decode_compile, 3: @decode_cleanup, 4: @decode_finish, 5: @decode_plan}
 
 // The `Command` at `_cursor`: its variant index, then the variant's fields.
 read_command = function(_values: list<string>, _texts: string, _cursor: list<number>): Command|null

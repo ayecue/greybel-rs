@@ -185,14 +185,14 @@ fn should_type_the_admin_object_of_greybel_admin() {
 }
 
 #[test]
-fn should_complete_and_hover_the_methods_of_a_canvas() {
+fn should_complete_and_hover_the_methods_of_a_scene() {
     let program =
-        "#import gfx from \"greybel:canvas\"\nview = gfx.Canvas.create(0, 0, 8, 8)\nview.show";
+        "#import scene from \"greybel:scene\"\nview = scene.Scene.create(0, 0, 8, 8)\nview.show";
     let mut client = Client::start(&[("main.src", program)]);
 
     client.open("main.src", program);
 
-    let blit = client.completion("main.src", 2, 5, "blit");
+    let add = client.completion("main.src", 2, 5, "add_sprite");
     let hover =
         client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 2, 7));
     let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
@@ -204,12 +204,12 @@ fn should_complete_and_hover_the_methods_of_a_canvas() {
         "{:?}",
         client.collect_codes("main.src")
     );
-    assert_eq!(blit.label, "blit");
+    assert_eq!(add.label, "add_sprite");
     assert!(content.value.contains("show"), "{}", content.value);
     assert!(
         content
             .value
-            .contains("Shows what was drawn since the last show"),
+            .contains("Shows the scene as its objects are now"),
         "{}",
         content.value
     );
@@ -240,13 +240,13 @@ fn should_hover_the_members_of_a_decoded_response() {
 
 #[test]
 fn should_point_a_class_of_a_library_module_to_its_declaration() {
-    let program = "#import gfx from \"greybel:canvas\"\nc = gfx.Canvas\n";
+    let program = "#import scene from \"greybel:scene\"\nc = scene.Scene\n";
     let mut client = Client::start(&[("main.src", program)]);
 
     client.open("main.src", program);
 
     let definition =
-        client.request::<lsp::DefinitionRequest>(Client::create_position_params("main.src", 1, 9));
+        client.request::<lsp::DefinitionRequest>(Client::create_position_params("main.src", 1, 12));
     let Some(lsp::DefinitionResponse::Definition(lsp::Definition::LocationList(locations))) =
         definition.clone()
     else {
@@ -254,7 +254,7 @@ fn should_point_a_class_of_a_library_module_to_its_declaration() {
     };
 
     assert_eq!(locations.len(), 1, "{locations:?}");
-    assert_eq!(locations[0].uri.0, "greybel:canvas", "{locations:?}");
+    assert_eq!(locations[0].uri.0, "greybel:scene", "{locations:?}");
 }
 
 #[test]

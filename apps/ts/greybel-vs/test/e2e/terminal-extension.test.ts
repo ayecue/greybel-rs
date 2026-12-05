@@ -111,7 +111,7 @@ describe('the preview terminal extension', function () {
       },
       {
         id: 1,
-        version: 2n,
+        version: 1n,
         x: 20,
         y: 20,
         width: 2,

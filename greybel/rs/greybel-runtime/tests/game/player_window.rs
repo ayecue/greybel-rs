@@ -16,7 +16,7 @@ const PROGRAM: &str = "/project/window.src";
 const PROGRAM_NAME: &str = "window";
 // Each step shows its sizes in the window's title and waits for the key `n`.
 const SOURCE: &str = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 
 step = function(name)
@@ -30,9 +30,10 @@ end function
 
 greybel.init
 term.resize(640, 360)
-gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-view = gfx.Canvas.create(0, 0, 4, 4, 8)
-view.frame(gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 4, 8)
+view.add_sprite(picture, 0, 0)
 view.show
 print("first")
 print("second")
@@ -70,7 +71,7 @@ term.restore
 step("restore")
 "#;
 const COLLAPSE_SOURCE: &str = r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 
 step = function(name)
@@ -84,15 +85,16 @@ end function
 
 greybel.init
 term.resize(640, 360)
-gfx.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
-view = gfx.Canvas.create(0, 0, 4, 4, 8)
-view.frame(gfx.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+scene.palette(["ff0000", "00ff00", "0000ff", "ffff00"])
+picture = scene.Image.create(4, 4, scene.encode([0, 1, 2, 3, 1, 2, 3, 0, 2, 3, 0, 1, 3, 0, 1, 2]))
+view = scene.Scene.create(0, 0, 4, 4, 8)
+view.add_sprite(picture, 0, 0)
 view.show
 print("first")
 print("second")
 print("third")
 step("expanded")
-view.frame(gfx.encode([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
+picture.frame(scene.encode([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
 view.show
 step("shown")
 term.dock(term.DockSide.Bottom)

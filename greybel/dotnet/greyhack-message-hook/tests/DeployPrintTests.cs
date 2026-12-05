@@ -1,3 +1,5 @@
+using GreyHackMessageHook.Deploy;
+
 namespace GreyHackMessageHook.Tests;
 
 public class DeployPrintTests
@@ -22,5 +24,32 @@ public class DeployPrintTests
 
         Assert.Null(DeployPrint.Split(Progress + "\n" + Progress, progressLines));
         Assert.Equal(2, progressLines.Count);
+    }
+
+    [Fact]
+    public void ShouldReadTheProgressValuesOfALine()
+    {
+        List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|7,25|\u0007");
+
+        var planned = Assert.IsType<Progress.Planned>(Assert.Single(steps));
+        Assert.Equal(25u, planned.Writes);
+    }
+
+    [Fact]
+    public void ShouldReadAWrittenPathWithAVerticalBar()
+    {
+        List<Progress> steps = DeployPrint.ReadProgress("\u001b]gb;0,0,1|2,9,4|/root/a|b\u0007");
+
+        var written = Assert.IsType<Progress.Written>(Assert.Single(steps));
+        Assert.Equal("/root/a|b", written.Path);
+    }
+
+    [Theory]
+    [InlineData("written /root/a.txt")]
+    [InlineData("\u001b]gb;0,1,1|7,25|\u0007")]
+    [InlineData("\u001b]gb;0,0,1|99|\u0007")]
+    public void ShouldReadNothingOfALineThatDoesntDecode(string line)
+    {
+        Assert.Empty(DeployPrint.ReadProgress(line));
     }
 }

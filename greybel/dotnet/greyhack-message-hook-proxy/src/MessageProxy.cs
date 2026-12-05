@@ -15,6 +15,7 @@ public sealed class MessageProxy : IDisposable
     private readonly Hub hub = new Hub();
     private readonly List<MessageHookChannel> channels = new List<MessageHookChannel>();
     private TcpProvider? provider;
+    private int connectionCount;
 
     public MessageProxy(IGame game, IProxyLog log)
     {
@@ -24,6 +25,11 @@ public sealed class MessageProxy : IDisposable
 
     public IPEndPoint Endpoint =>
         (provider ?? throw new InvalidOperationException("the proxy isn't started")).Endpoint;
+
+    public int GetConnectionCount()
+    {
+        return System.Threading.Volatile.Read(ref connectionCount);
+    }
 
     public void Start(IPEndPoint endpoint)
     {
@@ -76,9 +82,11 @@ public sealed class MessageProxy : IDisposable
         var router = new GameRouter(this);
         var channel = new MessageHookChannel(driver.Transport, router);
         channels.Add(channel);
+        System.Threading.Interlocked.Increment(ref connectionCount);
         channel.OnClose += reason =>
         {
             channels.Remove(channel);
+            System.Threading.Interlocked.Decrement(ref connectionCount);
             log.LogInfo("Proxy - a channel closed as " + reason);
             router.DisposeDeploySessions();
         };

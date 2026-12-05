@@ -3,13 +3,13 @@ use std::rc::Rc;
 
 use duplex_core::{Bundle, Channel, ChannelOptions, ErrorCode, Protocol, SendOptions};
 use duplex_test_support::Memory;
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Add, Calculation, Calculator, CalculatorRouter, Count, User,
 };
-use duplex_test_support::conformance::login::{
+use duplex_test_support::fixtures::login::{
     Credentials, Login, Member, Service, ServiceRouter, Session, Whoami,
 };
-use duplex_test_support::conformance::{Adder, Directory, create_credentials};
+use duplex_test_support::fixtures::{Adder, Directory, create_credentials};
 use duplex_test_support::frames::{AliasTable, Key};
 use duplex_test_support::future::poll_ready_output;
 

@@ -9,7 +9,7 @@ pub(crate) struct LibraryFunction {
     pub(crate) returns: Vec<TypeText>,
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
-    /// A class's function called on the class, such as `Canvas.create`, not on its instances.
+    /// A class's function called on the class, such as `Scene.create`, not on its instances.
     pub(crate) is_static: bool,
 }
 

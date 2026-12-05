@@ -92,6 +92,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../assets/greybel.png" LogicalName="GreyHackMessageHook.greybel.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GreyHackManagedPath)/Assembly-CSharp.dll</HintPath>
       <Private>false</Private>

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub const EXTENSION: &str = "protocol";
 
-pub const DUPLEX_DEFINITIONS: [&str; 1] = ["conformance"];
+pub const DUPLEX_DEFINITIONS: [&str; 1] = ["fixtures"];
 
 pub const EXTERNAL_FOLDERS: [&str; 2] = [
     "duplex-driver-worker/test/support/echo",

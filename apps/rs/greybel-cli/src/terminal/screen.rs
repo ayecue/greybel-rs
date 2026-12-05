@@ -106,7 +106,7 @@ impl Screen for RichTextScreen {
                 },
                 work_time: None,
                 image: None,
-                canvas_scene: screen.canvas_layer().scene(),
+                region_frame: screen.scene_layer().region_frame(),
             });
         }
 

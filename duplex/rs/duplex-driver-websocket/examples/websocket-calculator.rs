@@ -1,5 +1,5 @@
 use duplex_driver_websocket::{WebSocketOptions, WebSocketServer};
-use duplex_test_support::conformance::serve_calculator;
+use duplex_test_support::fixtures::serve_calculator;
 use duplex_test_support::local::run_until_input_ends;
 
 async fn serve() {

@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use super::{NameCase, SchemaCheck};
 use crate::error::DefinitionError;
-use crate::model::{Field, Payload, TagList, TagPlace, TypeKind};
+use crate::model::{Field, Payload, TagList, TagPlace, TypeKind, TypeRef};
 
 impl SchemaCheck<'_> {
     pub(super) fn verify_tags(&self) -> Result<(), DefinitionError> {
@@ -26,12 +26,12 @@ impl SchemaCheck<'_> {
             }
 
             if let Some(ty) = &declaration.ty
-                && !Self::accepts_literals(self.schema, ty)
+                && !self.accepts_tag_value(ty)
             {
                 return Err(DefinitionError::new(
                     declaration.span,
                     format!(
-                        "the tag `{name}` has type {}, but tag values must be booleans, characters, strings, numbers or enumeration members",
+                        "the tag `{name}` has type {}, but tag values must be booleans, characters, strings, numbers, enumeration members or structs of them",
                         ty.keyword()
                     ),
                 ));
@@ -63,6 +63,20 @@ impl SchemaCheck<'_> {
         }
 
         Ok(())
+    }
+
+    /// A literal type, or a struct whose fields have literal types.
+    fn accepts_tag_value(&self, ty: &TypeRef) -> bool {
+        match self.schema.resolve_struct(ty) {
+            Some(declaration) => self
+                .schema
+                .resolve_struct_properties(declaration)
+                .iter()
+                .all(|field| {
+                    !field.flatten && Self::accepts_literals(self.schema, field.ty.non_null())
+                }),
+            None => Self::accepts_literals(self.schema, ty),
+        }
     }
 
     pub fn verify_field_tags(&self, fields: &[Field]) -> Result<(), DefinitionError> {

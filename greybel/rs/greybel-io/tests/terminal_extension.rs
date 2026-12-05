@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
 use greybel_io::{Io, Key, NullIo, PrintOptions, TerminalExtension};
-use greybel_terminal_extension::{Area, Command, CommandLine, Response, TerminalSize};
+use greybel_terminal_extension::{
+    Command, CommandLine, Response, SceneKind, SceneRectangle, TerminalSize,
+};
 
 use crate::support::extension_io::ExtensionIo;
 use crate::support::snapshot_view::SnapshotView;
@@ -29,27 +31,18 @@ fn should_subtract_region_from_text_size() {
             Command::Palette {
                 colors: vec![0xffff_ffff],
             },
-            Command::Canvas {
-                canvas: 1,
-                area: Area {
-                    x: 0,
-                    y: 0,
+            Command::Scene {
+                kind: SceneKind::Flat,
+                area: SceneRectangle {
+                    x: 0.0,
+                    y: 0.0,
                     width: 256,
                     height: 128,
                 },
-                scale: 2 * Command::SCALE_UNIT,
+                scale: 2.0,
+                background: 0xff,
             },
-            Command::Fill {
-                canvas: 1,
-                area: Area {
-                    x: 0,
-                    y: 0,
-                    width: 256,
-                    height: 128,
-                },
-                color: 0,
-            },
-            Command::Show { canvas: 1 },
+            Command::Show,
         ]),
         PrintOptions::default(),
     );
@@ -111,7 +104,7 @@ fn should_show_a_prompt_without_a_request_and_end_the_snapshots() {
 #[test]
 fn should_answer_a_line_without_a_request_with_an_error() {
     let io = ExtensionIo::create();
-    let line = ExtensionIo::send_request(&io, &[Command::Show { canvas: 1 }]).expect("a response");
+    let line = ExtensionIo::send_request(&io, &[Command::Show]).expect("a response");
 
     assert_eq!(
         ExtensionIo::read_response(&line),
@@ -126,11 +119,11 @@ fn should_report_failures_in_snapshots() {
     let terminal = TransactionTerminal::new();
 
     ExtensionIo::send_request(&terminal.io, &[HELLO]);
-    terminal.print(&CommandLine::write_commands(&[Command::Show { canvas: 9 }]));
+    terminal.print(&CommandLine::write_commands(&[Command::Show]));
 
     let line = ExtensionIo::read_input(&terminal.io).expect("a snapshot");
 
-    assert_eq!(SnapshotView::read(&line).failures, [22]);
+    assert_eq!(SnapshotView::read(&line).failures, [27]);
 }
 
 #[test]

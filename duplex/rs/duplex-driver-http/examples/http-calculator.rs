@@ -1,7 +1,7 @@
 use duplex_driver_http::{
     ByteStream, DownstreamMode, EventStream, HttpOptions, HttpServer, LongPoll,
 };
-use duplex_test_support::conformance::serve_calculator;
+use duplex_test_support::fixtures::serve_calculator;
 use duplex_test_support::local::run_until_input_ends;
 
 async fn serve<M: DownstreamMode>() {

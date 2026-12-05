@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use greybel_terminal_extension::{Area, CanvasLayer, Command, DockSide};
+use greybel_terminal_extension::{Command, DockSide, SceneKind, SceneLayer, SceneRectangle};
 use greyhack_terminal_text::{TerminalImage, TerminalView};
 use greyhack_text_mesh_assets::TERMINAL_THEME;
 
@@ -30,39 +30,33 @@ fn should_draw_the_terminal_the_way_text_mesh_pro_does() {
 #[test]
 fn should_draw_text_outside_the_docked_region() {
     for side in [DockSide::Top, DockSide::Bottom] {
-        let mut layer = CanvasLayer::default();
+        let mut layer = SceneLayer::default();
+        let background = TERMINAL_THEME.background;
 
         for command in [
-            Command::Palette {
-                colors: vec![0x0000_0000],
-            },
-            Command::Canvas {
-                canvas: 1,
-                area: Area {
-                    x: 0,
-                    y: 0,
+            Command::Scene {
+                kind: SceneKind::Flat,
+                area: SceneRectangle {
+                    x: 0.0,
+                    y: 0.0,
                     width: 1,
                     height: 10,
                 },
-                scale: 4 * Command::SCALE_UNIT,
+                scale: 4.0,
+                background: u32::from_be_bytes([background.r, background.g, background.b, 0xff]),
             },
-            Command::Frame {
-                canvas: 1,
-                pixels: vec![0; 10],
-            },
-            Command::Show { canvas: 1 },
+            Command::Show,
             Command::Dock { side },
         ] {
-            layer.apply(&command).expect("a drawing command");
+            layer.apply(&command).expect("a scene command");
         }
 
         let mut view = TerminalView::new(200.0, 100.0);
 
         view.set_text("first\nsecond");
 
-        let image = TerminalImage::draw_with_scene(&view, 1.0, &layer.scene());
-        let region = layer.scene().region_for(200.0, 100.0);
-        let background = TERMINAL_THEME.background;
+        let image = TerminalImage::draw_with_scene(&view, 1.0, &layer.region_frame());
+        let region = layer.region_frame().region_for(200.0, 100.0);
 
         assert_eq!(region.height, 40.0);
 
@@ -94,4 +88,30 @@ fn should_draw_text_outside_the_docked_region() {
 
         assert!(text_pixels > 0);
     }
+}
+
+#[test]
+fn should_hide_text_under_an_opaque_mark_as_text_mesh_pro_does() {
+    let brightest = |text: &str| {
+        let mut view = TerminalView::new(200.0, 80.0);
+
+        view.set_text(text);
+
+        let image = TerminalImage::draw(&view, 1.0);
+
+        image
+            .rgba
+            .chunks(4)
+            .map(|pixel| pixel[..3].iter().copied().min().unwrap_or(0))
+            .max()
+            .unwrap_or(0)
+    };
+
+    // Text Mesh Pro draws a mark over its text: an opaque one leaves only its own grey, 0x55, and a half transparent
+    // one shows the white digit at about 0xaa.
+    assert_eq!(
+        brightest("<size=40><color=#ffffff><mark=#555555ff>1</mark>"),
+        0x55
+    );
+    assert!(brightest("<size=40><color=#ffffff><mark=#55555580>1</mark>") > 0x90);
 }

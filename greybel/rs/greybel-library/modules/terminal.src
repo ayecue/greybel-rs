@@ -42,7 +42,7 @@ type TerminalState
 	text_height: number
 	// The side the canvas region docks to.
 	dock: DockSide
-	// Bytes of the canvas buffers and images.
+	// Bytes of the images and the scene.
 	memory: number
 	// Terminal updates whose output Grey Hack truncated since greybel.init: they passed 160,000 characters.
 	truncation_count: number
@@ -60,9 +60,11 @@ type TerminalState
 	time: number
 end type
 
-// The terminal's state after greybel.init, without a request: its size, dock side, canvas memory, failed commands
-// and truncated output, as of the newest snapshot, which the terminal writes when anything changes and Grey Hack's
-// poll_input reads at most every 0.25 s. Null without the extension.
+// The terminal's state after greybel.init, without a request: its size, dock side, scene memory, failed commands
+// and truncated output, as of the newest snapshot. The terminal writes one when anything changes, in Grey Hack 20 ms
+// after the last change and at the latest 100 ms after the first, and Grey Hack's poll_input reads it at most every
+// 0.25 s, so the state is up to 0.35 s old: a failed command of this frame shows a few frames later. Null without the
+// extension.
 // @example
 // state = term.state
 // if state != null and state.failure_count > 0 then print("Last failed command: " + state.failures[-1].kind)
@@ -123,7 +125,7 @@ export size = function(): TerminalSize|null
 end function
 
 // The size of the text area beside the canvas region, for printed lines, in pixels; null without the extension.
-// Without a canvas it equals term.size. Right after a window command, term.dock or a canvas that appears, moves or
+// Without a scene it equals term.size. Right after a window command, term.dock or a scene that appears, moves or
 // goes it sends a request, as term.size does.
 // @example
 // size = term.text_size

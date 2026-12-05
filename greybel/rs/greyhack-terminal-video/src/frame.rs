@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
-use greybel_terminal_extension::CanvasScene;
+use greybel_terminal_extension::RegionFrame;
 use greyhack_terminal_text::RgbaImage;
 use text_mesh_core::TerminalOutput;
 
@@ -16,13 +16,13 @@ pub struct Frame {
     pub has_replace: bool,
     /// Prints of the batch that replace the terminal's text, each a frame of a rich-text program.
     pub replace_count: usize,
-    /// Canvas `show` commands of the batch, each a frame of a canvas program.
+    /// Scene `Show` commands of the batch, each a frame of a scene program.
     pub show_count: usize,
     /// Interpreter time since the previous frame without awaited calls; absent when the runtime doesn't report it.
     pub work_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
     pub image: Option<RgbaImage>,
-    pub canvas_scene: CanvasScene,
+    pub region_frame: RegionFrame,
 }
 
 impl Frame {
@@ -37,7 +37,7 @@ impl Frame {
             show_count: 0,
             work_time: None,
             image: Some(RgbaImage::decode_png(png)?),
-            canvas_scene: CanvasScene::default(),
+            region_frame: RegionFrame::default(),
         })
     }
 }
@@ -257,7 +257,7 @@ impl FrameLog {
         let show_count: usize = self.frames.iter().map(|frame| frame.show_count).sum();
         let replace_count: usize = self.frames.iter().map(|frame| frame.replace_count).sum();
         let (count, kind) = if show_count > 0 {
-            (show_count, "canvas frames (`show` commands)")
+            (show_count, "scene frames (`Show` commands)")
         } else {
             (replace_count, "replacing prints")
         };

@@ -1,7 +1,7 @@
 import { Uri } from 'vscode';
 
 /**
- * A Greybel library module is `greybel:canvas` for the language server and the runtime, and `greybel:canvas.src` in
+ * A Greybel library module is `greybel:scene` for the language server and the runtime, and `greybel:scene.src` in
  * VS Code: the extension makes VS Code open it as GreyScript, as it does a project file, so no extension code has to
  * change a document's language after it opens.
  */

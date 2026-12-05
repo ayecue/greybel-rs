@@ -26,7 +26,7 @@ typedef-core.workspace = true
 typedef-schema.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

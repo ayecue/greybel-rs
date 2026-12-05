@@ -3,13 +3,13 @@ use std::fmt::Write as _;
 use std::io::Cursor;
 
 use greybel_documents::{AsyncResourceProvider, FilePattern, PathResolution, Uri};
-use greybel_terminal_extension::{CanvasLayer, Command, CommandLine, Compression};
+use greybel_terminal_extension::{Command, CommandLine, Compression, Point, SceneLayer};
 
 use crate::assets::AssetFile;
 use crate::output::BuildOutput;
 
-/// One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands in
-/// upload files.
+/// One `build.pack` entry: PNG images as terminal-extension `Image` commands in upload files, each with the pivot of
+/// its `grAb` chunk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackEntry {
     /// Glob patterns relative to the project folder.
@@ -21,10 +21,6 @@ pub struct PackEntry {
     /// Project-relative GreyScript file listing the upload files and the images.
     pub module: String,
     pub first_image: u32,
-    /// Glob patterns relative to the project folder: text files of palette index rows or PNG images as wide as the
-    /// palette, one row per light level.
-    pub light_tables: Vec<String>,
-    pub first_light_table: u32,
     /// DEFLATE level, 0 to 9.
     pub level: u8,
 }
@@ -51,7 +47,6 @@ pub struct PackModule {
     pub content: String,
     pub output: String,
     pub image_count: usize,
-    pub light_table_count: usize,
     pub part_count: usize,
     /// Characters of the upload files, line breaks included.
     pub character_count: usize,
@@ -69,12 +64,14 @@ pub enum PackError {
     Unreadable(String, String),
     #[error("{path} isn't a PNG image Greybel can read: {reason}")]
     Image { path: String, reason: String },
-    #[error("{path} is {width} × {height} pixels; images are 1 to 4096 pixels per side.")]
+    #[error("{path} is {width} × {height} pixels; images are 1 to 1024 pixels per side.")]
     Size {
         path: String,
         width: u32,
         height: u32,
     },
+    #[error("{path}: the grAb offset {x},{y} is outside -65536 to 65536 pixels.")]
+    Pivot { path: String, x: i32, y: i32 },
     #[error("The palette {path} has {reason}.")]
     Palette { path: String, reason: String },
     #[error("{path}: pixel {x},{y} is #{color:08x}, which isn't in the palette {palette}.")]
@@ -113,46 +110,73 @@ pub enum PackError {
         second: String,
         id: u32,
     },
-    #[error(
-        "The build.pack entries \"{first}\" and \"{second}\" both use light table id {id}; change `firstLightTable` so their ids don't overlap."
-    )]
-    LightTableIdOverlap {
-        first: String,
-        second: String,
-        id: u32,
-    },
-    #[error("The light table {path} {reason}.")]
-    LightTable { path: String, reason: String },
 }
 
-/// An image or light table of an entry in sorted path order.
+/// An image of an entry in sorted path order.
 struct PackImage {
     path: String,
     command: Command,
 }
 
 impl PackImage {
+    /// ZDoom's sprite offset chunk, as SLADE writes it: two big-endian `i32`, x then y.
+    const PIVOT_CHUNK: &[u8; 4] = b"grAb";
+    const SIGNATURE_LENGTH: usize = 8;
+
     const fn id(&self) -> Option<u32> {
         match self.command {
             Command::Image { image, .. } => Some(image),
-            Command::LightTable { table, .. } => Some(table),
             _ => None,
         }
+    }
+
+    /// The pivot of the PNG `bytes`' `grAb` chunk, in pixels from the image's top left.
+    fn read_pivot(path: &str, bytes: &[u8]) -> Result<Option<Point>, PackError> {
+        let mut offset = Self::SIGNATURE_LENGTH;
+
+        while let Some(header) = bytes.get(offset..offset + 8) {
+            let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
+            let data = offset + 8;
+
+            if &header[4..8] == Self::PIVOT_CHUNK
+                && let Some(data) = bytes.get(data..data + 8)
+            {
+                let x = i32::from_be_bytes([data[0], data[1], data[2], data[3]]);
+                let y = i32::from_be_bytes([data[4], data[5], data[6], data[7]]);
+
+                if [x, y]
+                    .iter()
+                    .any(|&value| f64::from(value).abs() > SceneLayer::POSITION_LIMIT)
+                {
+                    return Err(PackError::Pivot {
+                        path: path.to_owned(),
+                        x,
+                        y,
+                    });
+                }
+
+                return Ok(Some(Point {
+                    x: f64::from(x),
+                    y: f64::from(y),
+                }));
+            }
+
+            if &header[4..8] == b"IDAT" {
+                break;
+            }
+
+            offset = data.saturating_add(length).saturating_add(4);
+        }
+
+        Ok(None)
     }
 }
 
 impl PackModule {
-    /// What the upload files carry, such as `12 images and 2 light tables`.
+    /// What the upload files carry, such as `12 images`.
     #[must_use]
     pub fn describe_contents(&self) -> String {
-        if self.light_table_count == 0 {
-            return format!("{} images", self.image_count);
-        }
-
-        format!(
-            "{} images and {} light tables",
-            self.image_count, self.light_table_count
-        )
+        format!("{} images", self.image_count)
     }
 }
 
@@ -181,12 +205,10 @@ impl PackSelection {
     ) -> Result<PackBundle, PackError> {
         let mut bundle = PackBundle::default();
         let mut image_ranges: Vec<(&str, u32, u32)> = Vec::new();
-        let mut table_ranges: Vec<(&str, u32, u32)> = Vec::new();
 
         for entry in &self.entries {
             let palette = PackPalette::read(root, &entry.palette, provider).await?;
             let images = entry.read_images(root, provider, &palette).await?;
-            let tables = entry.read_light_tables(root, provider, &palette).await?;
 
             if let Some(last) = images.last().and_then(PackImage::id) {
                 if let Some(id) = Self::find_overlap(&image_ranges, entry.first_image, last) {
@@ -200,25 +222,11 @@ impl PackSelection {
                 image_ranges.push((&entry.output, entry.first_image, last));
             }
 
-            if let Some(last) = tables.last().and_then(PackImage::id) {
-                if let Some(id) = Self::find_overlap(&table_ranges, entry.first_light_table, last) {
-                    return Err(PackError::LightTableIdOverlap {
-                        first: id.0.to_owned(),
-                        second: entry.output.clone(),
-                        id: id.1,
-                    });
-                }
-
-                table_ranges.push((&entry.output, entry.first_light_table, last));
-            }
-
-            let items: Vec<&PackImage> = images.iter().chain(&tables).collect();
+            let items: Vec<&PackImage> = images.iter().collect();
             let lines = entry.write_lines(&items)?;
             let parts = PackEntry::split_parts(&lines);
             let names = entry.name_parts(parts.len());
-            let mut module = entry
-                .write_module(root, provider, &images, &tables, &names)
-                .await?;
+            let mut module = entry.write_module(root, provider, &images, &names).await?;
 
             module.character_count = parts.iter().map(|part| part.encode_utf16().count()).sum();
 
@@ -315,12 +323,15 @@ impl PackEntry {
         for (offset, (path, source)) in (0_u32..).zip(sources) {
             let bytes = Self::read_bytes(provider, &path, &source).await?;
             let (width, height, pixels) = palette.convert(&path, &bytes)?;
+            let pivot = PackImage::read_pivot(&path, &bytes)?;
 
             images.push(PackImage {
                 command: Command::Image {
                     image: self.first_image.saturating_add(offset),
                     width,
                     height,
+                    has_pivot: pivot.is_some(),
+                    pivot: pivot.unwrap_or(Point { x: 0.0, y: 0.0 }),
                     pixels,
                 },
                 path,
@@ -330,59 +341,7 @@ impl PackEntry {
         Ok(images)
     }
 
-    async fn read_light_tables(
-        &self,
-        root: &Uri,
-        provider: &impl AsyncResourceProvider,
-        palette: &PackPalette,
-    ) -> Result<Vec<PackImage>, PackError> {
-        let sources = Self::find_sources(root, provider, &self.light_tables).await?;
-        let mut tables = Vec::with_capacity(sources.len());
-
-        for (offset, (path, source)) in (0_u32..).zip(sources) {
-            let bytes = Self::read_bytes(provider, &path, &source).await?;
-            let (levels, entries) = if bytes.starts_with(PackPalette::PNG_SIGNATURE) {
-                let (width, height, pixels) = palette.convert(&path, &bytes)?;
-
-                if width as usize != palette.length {
-                    return Err(PackError::LightTable {
-                        path,
-                        reason: format!(
-                            "is {width} pixels wide; its rows need one pixel per color of the palette {} ({})",
-                            palette.path, palette.length
-                        ),
-                    });
-                }
-
-                (height, pixels)
-            } else {
-                palette.read_rows(&path, &bytes)?
-            };
-
-            if levels == 0 || levels > CanvasLayer::LEVEL_LIMIT {
-                return Err(PackError::LightTable {
-                    path,
-                    reason: format!(
-                        "has {levels} rows; a light table has 1 to {} levels",
-                        CanvasLayer::LEVEL_LIMIT
-                    ),
-                });
-            }
-
-            tables.push(PackImage {
-                command: Command::LightTable {
-                    table: self.first_light_table.saturating_add(offset),
-                    levels,
-                    entries,
-                },
-                path,
-            });
-        }
-
-        Ok(tables)
-    }
-
-    /// Command lines of at most `LINE_LIMIT` characters, as many images and light tables in each as fit.
+    /// Command lines of at most `LINE_LIMIT` characters, as many images in each as fit.
     fn write_lines(&self, images: &[&PackImage]) -> Result<Vec<String>, PackError> {
         let commands: Vec<Command> = images.iter().map(|image| image.command.clone()).collect();
         let line = CommandLine::new().with_compression(Compression::Deflate {
@@ -493,7 +452,6 @@ impl PackEntry {
         root: &Uri,
         provider: &impl AsyncResourceProvider,
         images: &[PackImage],
-        tables: &[PackImage],
         names: &[String],
     ) -> Result<PackModule, PackError> {
         let source = root
@@ -512,7 +470,7 @@ impl PackEntry {
         }
 
         let mut content = format!(
-            "{} from build.pack \"{}\"; edit greybel.json instead.\n#import gfx from \"greybel:canvas\"\n\nexport const FILES = [\n",
+            "{} from build.pack \"{}\"; edit greybel.json instead.\n#import scene from \"greybel:scene\"\n\nexport const FILES = [\n",
             PackSelection::MARK,
             self.output
         );
@@ -528,37 +486,25 @@ impl PackEntry {
                 image: id,
                 width,
                 height,
+                has_pivot,
+                pivot,
                 ..
             } = image.command
             {
+                let pivot = if has_pivot {
+                    format!(", {}, {}", pivot.x, pivot.y)
+                } else {
+                    String::new()
+                };
                 let _ = writeln!(
                     content,
-                    "\t\"{}\": gfx.Image.reserve({id}, {width}, {height}),",
+                    "\t\"{}\": scene.Image.reserve({id}, {width}, {height}{pivot}),",
                     image.path
                 );
             }
         }
 
         content.push_str("}\n");
-
-        if !self.light_tables.is_empty() {
-            content.push_str("export const LIGHT_TABLES = {\n");
-
-            for table in tables {
-                if let Command::LightTable {
-                    table: id, levels, ..
-                } = table.command
-                {
-                    let _ = writeln!(
-                        content,
-                        "\t\"{}\": gfx.LightTable.reserve({id}, {levels}),",
-                        table.path
-                    );
-                }
-            }
-
-            content.push_str("}\n");
-        }
 
         let is_current = current.as_deref() == Some(content.as_str());
 
@@ -568,7 +514,6 @@ impl PackEntry {
             content,
             output: self.output.clone(),
             image_count: images.len(),
-            light_table_count: tables.len(),
             part_count: names.len(),
             character_count: 0,
             is_current,
@@ -577,8 +522,6 @@ impl PackEntry {
 }
 
 impl PackPalette {
-    const PNG_SIGNATURE: &[u8] = b"\x89PNG";
-
     async fn read(
         root: &Uri,
         path: &str,
@@ -622,10 +565,10 @@ impl PackPalette {
             }
             .map_err(|_| create_error(format!("`{word}`, which isn't hexadecimal")))?;
 
-            if index >= CanvasLayer::PALETTE_LIMIT {
+            if index >= SceneLayer::PALETTE_LIMIT {
                 return Err(create_error(format!(
                     "more than {} colors",
-                    CanvasLayer::PALETTE_LIMIT
+                    SceneLayer::PALETTE_LIMIT
                 )));
             }
 
@@ -683,8 +626,8 @@ impl PackPalette {
 
         if info.width == 0
             || info.height == 0
-            || info.width > CanvasLayer::SIZE_LIMIT
-            || info.height > CanvasLayer::SIZE_LIMIT
+            || info.width > SceneLayer::SIZE_LIMIT
+            || info.height > SceneLayer::SIZE_LIMIT
         {
             return Err(PackError::Size {
                 path: path.to_owned(),
@@ -713,55 +656,6 @@ impl PackPalette {
         }
 
         Ok((info.width, info.height, pixels))
-    }
-
-    /// The levels and entries of a light table text: one line of palette indices per level, empty lines skipped.
-    fn read_rows(&self, path: &str, bytes: &[u8]) -> Result<(u32, Vec<u16>), PackError> {
-        let create_error = |reason: String| PackError::LightTable {
-            path: path.to_owned(),
-            reason,
-        };
-        let text = std::str::from_utf8(bytes)
-            .map_err(|_| create_error("isn't UTF-8 text or a PNG image".to_owned()))?;
-        let mut levels = 0_u32;
-        let mut entries = Vec::new();
-
-        for (number, line) in (1..).zip(text.lines()) {
-            let words: Vec<&str> = line.split_whitespace().collect();
-
-            if words.is_empty() {
-                continue;
-            }
-
-            if words.len() != self.length {
-                return Err(create_error(format!(
-                    "has {} indices on line {number}; each row needs one per color of the palette {} ({})",
-                    words.len(),
-                    self.path,
-                    self.length
-                )));
-            }
-
-            for word in words {
-                let index = word
-                    .parse::<u16>()
-                    .ok()
-                    .filter(|&index| usize::from(index) < self.length)
-                    .ok_or_else(|| {
-                        create_error(format!(
-                            "has `{word}` on line {number}, which isn't an index of the palette {} (0 to {})",
-                            self.path,
-                            self.length - 1
-                        ))
-                    })?;
-
-                entries.push(index);
-            }
-
-            levels += 1;
-        }
-
-        Ok((levels, entries))
     }
 
     /// `color` is `0xRRGGBBAA`.

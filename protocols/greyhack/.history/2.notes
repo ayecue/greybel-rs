@@ -262,6 +262,9 @@
 + tag value provider.DeploySessionRpc.session_id
 + field provider.DeploySessionRpc.script
 + tag value provider.DeploySessionRpc.script
++ field provider.DeploySessionRpc.title
++ tag value provider.DeploySessionRpc.title
++ tag value provider.DeploySessionRpc.title
 + message provider.DeployInputRpc
 + message settings provider.DeployInputRpc
 + tag value provider.DeployInputRpc

@@ -1,5 +1,4 @@
 pub mod binary;
-pub mod conformance;
 pub mod fixtures;
 mod folder;
 pub mod frames;

@@ -32,6 +32,10 @@ union Command {
     /// `folder` isn't empty, and prints the session's summary. The response is `Finished`; after that prompt the
     /// script ends, whatever its input.
     Finish { folder: string },
+    /// Prints `Planned` with `writes`, the count of `Write` commands of the session, assets included. Greybel sends it
+    /// once the count is known: first in the batch after `Check`, or first in the session without assets. The response
+    /// is `Planned`.
+    Plan { writes: u32 },
 }
 
 /// The outcome of a command, in the order of the batch.
@@ -48,6 +52,7 @@ union Response {
     Failed { message: string },
     /// A command after a failed one in the same batch.
     Skipped,
+    Planned,
 }
 
 /// A step of the deploy script, which it prints as a line framed like its responses, a batch of one `Progress`,
@@ -67,4 +72,6 @@ union Progress {
     Failed { command: string, reason: string },
     /// The session's counts, at its end.
     Finished { written: u32, unchanged: u32, deleted: u32, compiled: u32 },
+    /// The session writes `writes` files, assets included; printed before the first `Written`.
+    Planned { writes: u32 },
 }

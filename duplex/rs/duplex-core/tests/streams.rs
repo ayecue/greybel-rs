@@ -5,9 +5,7 @@ use std::task::Poll;
 
 use duplex_core::{Capabilities, Error, ErrorCode, Message as _, Role};
 use duplex_test_support::binary::encode_bytes;
-use duplex_test_support::conformance::calculator::{
-    Calculation, Count, Phase, Progress, Sum, User,
-};
+use duplex_test_support::fixtures::calculator::{Calculation, Count, Phase, Progress, Sum, User};
 use duplex_test_support::frames::Frame;
 use duplex_test_support::future::{poll, poll_ready_output};
 use duplex_test_support::{Memory, TaskQueue, create_recorder};

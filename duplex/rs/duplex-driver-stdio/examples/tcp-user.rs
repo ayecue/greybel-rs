@@ -1,6 +1,6 @@
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::conformance::user::{Log, Progress, User};
+use duplex_test_support::fixtures::user::{Log, Progress, User};
 use duplex_test_support::local::run_local;
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;

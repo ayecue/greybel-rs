@@ -1,7 +1,7 @@
 use duplex_core::{Channel, ChannelOptions, NextMessage, Responder};
 use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::conformance::migration::{CalculationMigration1 as _, Upgrade};
-use duplex_test_support::conformance::{CalculatorService, calculator_v2 as v2};
+use duplex_test_support::fixtures::migration::{CalculationMigration1 as _, Upgrade};
+use duplex_test_support::fixtures::{CalculatorService, calculator_v2 as v2};
 use duplex_test_support::local::run_local;
 use tokio::task;
 use v2::{Calculator, CalculatorRouter, Confirm, Divide, DivisionFailure, Quotient};

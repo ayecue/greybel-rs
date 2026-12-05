@@ -3,13 +3,13 @@ use std::path::Path;
 use typedef_schema::{
     AdditionTable, CommitAction, EntryKind, HISTORY_FOLDER, HistoryDefinition, HistoryFolder,
     MajorFooter, MigrationResponseTable, Schema, SchemaEntryReader, SchemaLibrary, TypeFingerprint,
-    TypeKind, Version, VersionHistory,
+    TypeKind, Value, Version, VersionHistory,
 };
 
 use crate::support::folders::find_schema_folders;
 use crate::support::history::{
     ANIMAL_1_0, ANIMAL_1_1, ANIMAL_1_1_HEIGHT, ANIMAL_2_0, CONST_TAG_1_0, CONST_TAG_HINT,
-    CONST_TAG_ID, ModelFolder,
+    CONST_TAG_ID, DECIMAL_TAG_1_0, DECIMAL_TAG_PER, ModelFolder,
 };
 
 #[test]
@@ -305,6 +305,53 @@ fn should_require_a_major_for_a_changed_versioned_tag() {
         draft.reason.as_deref(),
         Some("changes the versioned tag `@id` of `A`")
     );
+}
+
+#[test]
+fn should_read_a_struct_tag_value_from_the_history_and_require_a_major_when_it_changes() {
+    let folder = ModelFolder::new("decimal", DECIMAL_TAG_1_0);
+    let mut history = folder.load();
+
+    history
+        .commit(&MigrationResponseTable::default())
+        .expect("1.0 to be written");
+    history.lock().expect("1.0 to lock");
+
+    let versions = VersionHistory::<Schema>::load(&folder.path).expect("data-only loading");
+    let schema = &versions.latest().expect("1.0").definition;
+    let declaration = schema.find_declaration("A").expect("A");
+    let values: Vec<Option<Value>> = schema
+        .resolve_struct_fields(declaration)
+        .iter()
+        .map(|field| schema.resolve_tag_value(&field.tags.tags()[0]))
+        .collect();
+
+    assert_eq!(
+        values,
+        [
+            Some(Value::Struct(vec![
+                ("units".to_owned(), Value::Integer(256)),
+                ("per".to_owned(), Value::Integer(360)),
+            ])),
+            Some(Value::Struct(vec![
+                ("units".to_owned(), Value::Integer(256)),
+                ("per".to_owned(), Value::Integer(1)),
+            ])),
+        ]
+    );
+    assert_eq!(
+        schema.to_entries(),
+        Schema::parse(DECIMAL_TAG_1_0)
+            .expect("the model")
+            .to_entries()
+    );
+
+    folder.write_model(DECIMAL_TAG_PER);
+
+    let history = folder.load();
+    let draft = history.draft().expect("a draft major");
+
+    assert_eq!(draft.version, Version::new(2, 0));
 }
 
 #[test]

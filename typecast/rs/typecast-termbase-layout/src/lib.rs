@@ -152,12 +152,11 @@ impl<'s> TermbaseLayout<'s> {
         }
 
         match ty {
-            TypeRef::Number(
-                NumberKind::F32 | NumberKind::F64 | NumberKind::Fixed32 | NumberKind::Fixed64,
-                _,
-            ) => Err(LayoutError::new(format!(
-                "the number type of {path}; use integers"
-            ))),
+            TypeRef::Number(NumberKind::F32 | NumberKind::Fixed32 | NumberKind::Fixed64, _) => {
+                Err(LayoutError::new(format!(
+                    "the number type of {path}; use integers or f64"
+                )))
+            }
             TypeRef::Bool | TypeRef::String(_) | TypeRef::Declaration(_) | TypeRef::Number(..) => {
                 Ok(())
             }

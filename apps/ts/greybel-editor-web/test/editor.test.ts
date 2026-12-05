@@ -295,13 +295,13 @@ describe('the editor', () => {
       await page.locator('.reference-panel .tab-choice', { hasText: 'Greybel libraries' }).click();
     }
 
-    const canvas = page.locator('.reference-panel section.section', {
-      has: page.locator('h2', { hasText: /^greybel:canvas$/ })
+    const scene = page.locator('.reference-panel section.section', {
+      has: page.locator('h2', { hasText: /^greybel:scene$/ })
     });
 
-    await canvas.waitFor();
-    await canvas.locator('.example-box button', { hasText: 'Open in editor' }).first().click();
+    await scene.waitFor();
+    await scene.locator('.example-box button', { hasText: 'Open in editor' }).first().click();
 
-    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('#import gfx from "greybel:canvas"');
+    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('#import scene from "greybel:scene"');
   });
 });

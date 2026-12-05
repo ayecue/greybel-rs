@@ -25,7 +25,7 @@ Packages import each other's sources through the `source` export condition, so t
 
 ## Generated modules
 
-Define a protocol once in a [definition folder](../../protocols/README.md). The `duplex-ts` crate generates a protocol/types module and a client- or provider-role module from a selected major. Rust's `include_protocol!` and the TypeScript generator consume the same resolved plan; both implementations also verify the shared [conformance fixtures](../conformance/fixtures.json).
+Define a protocol once in a [definition folder](../../protocols/README.md). The `duplex-ts` crate generates a protocol/types module and a client- or provider-role module from a selected major. Rust's `include_protocol!` and the TypeScript generator consume the same resolved plan; both implementations also verify the shared [conformance fixtures](../fixtures/binary.json).
 
 A generated module contains:
 

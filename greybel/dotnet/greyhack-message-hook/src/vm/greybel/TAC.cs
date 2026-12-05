@@ -60,7 +60,7 @@ namespace GreyHackMessageHook.Greybel
             if (__instance.op == TAC.Line.Op.CallIntrinsicA)
             {
                 int id = __instance.rhsA.Val(context).IntValue();
-                AwaitClock.Start(id);
+                AwaitClock.Start(id, context);
                 if (CallProfilerRegistry.Active)
                 {
                     __state = CallProfilerRegistry.Get(context.vm);
@@ -204,6 +204,7 @@ namespace GreyHackMessageHook.Greybel
         )
         {
             context.vm.pause = true;
+            contextProcess.PauseLine = location.lineNum;
 
             Message contextBreakpointRpc = ResponseFactory.CreateContextBreakpoint(
                 metadata.ContextId,
@@ -242,7 +243,10 @@ namespace GreyHackMessageHook.Greybel
         [ThreadStatic]
         private static long start;
 
-        public static void Start(int id)
+        [ThreadStatic]
+        private static bool isInput;
+
+        public static void Start(int id, TAC.Context context)
         {
             if (waitId < 0)
             {
@@ -250,6 +254,11 @@ namespace GreyHackMessageHook.Greybel
                 inputId = Intrinsic.GetByName("user_input").id;
             }
             start = id == waitId || id == inputId ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            isInput = id == inputId;
+            if (isInput)
+            {
+                (context.interpreter as Interpreter)?.SetInputWait(true);
+            }
         }
 
         public static void Finish(TAC.Context context)
@@ -260,7 +269,13 @@ namespace GreyHackMessageHook.Greybel
             }
             long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
             start = 0;
-            (context.interpreter as Interpreter)?.AddAwaitTicks(ticks);
+            var interpreter = context.interpreter as Interpreter;
+            interpreter?.AddAwaitTicks(ticks);
+            if (isInput)
+            {
+                isInput = false;
+                interpreter?.SetInputWait(false);
+            }
         }
     }
 

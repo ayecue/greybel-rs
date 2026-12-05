@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    CanvasLayer, Command, CommandLine, Failure, Response, SnapshotRecorder, TerminalKey,
+    Command, CommandLine, Failure, Response, SceneLayer, SnapshotRecorder, TerminalKey,
     TerminalSize, TerminalState, TransactionBuffer, TransactionResult, TransactionStep,
 };
 use scheduler::Clock;
@@ -16,7 +16,7 @@ use crate::{BatchSummary, Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Std
 /// until its `Commit`; the screen gets them together, followed by the `Commit`.
 pub struct TerminalExtension {
     size: Cell<TerminalSize>,
-    canvas: RefCell<CanvasLayer>,
+    scene: RefCell<SceneLayer>,
     transactions: RefCell<TransactionBuffer>,
     /// Results of transactions that ended while no output passed, for `Stdout::report_transaction`.
     ended_transactions: RefCell<Vec<TransactionResult>>,
@@ -58,7 +58,7 @@ impl TerminalExtension {
     pub fn new(size: TerminalSize, clock: Rc<dyn Clock>) -> Rc<Self> {
         Rc::new(Self {
             size: Cell::new(size),
-            canvas: RefCell::default(),
+            scene: RefCell::default(),
             transactions: RefCell::default(),
             ended_transactions: RefCell::default(),
             recorder: RefCell::default(),
@@ -166,7 +166,7 @@ impl TerminalExtension {
     ) -> Option<TransactionResult> {
         self.expire_transaction();
 
-        let memory = self.canvas.borrow().memory();
+        let memory = self.scene.borrow().memory();
         let step =
             self.transactions
                 .borrow_mut()
@@ -244,7 +244,7 @@ impl TerminalExtension {
             return true;
         }
 
-        let is_applied = self.canvas.borrow_mut().apply(command).is_ok();
+        let is_applied = self.scene.borrow_mut().apply(command).is_ok();
 
         if !is_applied {
             self.recorder
@@ -292,7 +292,7 @@ impl TerminalExtension {
                     });
                 }
                 Command::TextSize { request } => {
-                    let size = self.canvas.borrow().text_size(self.size.get());
+                    let size = self.scene.borrow().text_size(self.size.get());
 
                     response = Some(Response::Size {
                         request,
@@ -376,14 +376,14 @@ impl TerminalExtension {
     }
 
     fn read_state(&self) -> TerminalState {
-        let canvas = self.canvas.borrow();
+        let scene = self.scene.borrow();
         let size = self.size.get();
 
         TerminalState {
             size,
-            text_size: canvas.text_size(size),
-            dock: canvas.dock(),
-            memory: u32::try_from(canvas.memory()).unwrap_or(u32::MAX),
+            text_size: scene.text_size(size),
+            dock: scene.dock(),
+            memory: u32::try_from(scene.memory()).unwrap_or(u32::MAX),
         }
     }
 

@@ -99,18 +99,16 @@ end while
 }
 
 #[test]
-fn should_read_a_typed_line_after_canvas_drawing() {
+fn should_read_a_typed_line_after_scene_drawing() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = connect(port).await;
         let pid = run(
             &client,
             r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 greybel.init
-gfx.palette(["ffffff"])
-view = gfx.Canvas.create(0, 0, 8, 8, 2)
-view.fill(0, 0, 8, 8, 0)
+view = scene.Scene.create(0, 0, 8, 8, 2, "ffffff")
 view.show
 term.title("ready")
 line = user_input("Name? ")
@@ -147,8 +145,14 @@ fn should_report_the_final_maximized_size() {
 greybel.init
 term.resize(640, 360)
 term.maximize
+size = term.size
+start = time
 state = term.state
-term.title("done;" + state.width + "x" + state.height)
+while state.width != size.width and time - start < 3
+	wait(0.05)
+	state = term.state
+end while
+term.title("done;" + size.width + "x" + size.height + ";" + state.width + "x" + state.height)
 while true
 	wait(1)
 end while
@@ -157,15 +161,14 @@ end while
         .await;
 
         let reply = wait_for_title(&client, pid, "done;").await;
-        let size = reply.title.strip_prefix("done;").expect("the size title");
+        let sizes = reply.title.strip_prefix("done;").expect("the size title");
+        let content = format!("{}x{}", reply.content.width, reply.content.height);
 
-        assert_eq!(
-            size,
-            format!("{}x{}", reply.content.width, reply.content.height)
-        );
+        // term.size waits for the animation; term.state reports the final size with the next snapshot after it.
+        assert_eq!(sizes, format!("{content};{content}"));
         assert!(
             reply.content.width > 640 && reply.content.height > 360,
-            "{size}"
+            "{sizes}"
         );
         close(&client, pid).await;
         client.shutdown();
@@ -179,11 +182,11 @@ fn should_record_a_command_failure() {
         let pid = run(
             &client,
             r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 greybel.init
-view = gfx.Canvas.create(0, 0, 1, 1)
-view.blit(gfx.Image.reserve(999, 1, 1), 0, 0)
+view = scene.Scene.create(0, 0, 1, 1)
+view.add_sprite(scene.Image.reserve(999, 1, 1), 0, 0)
 view.show
 start = time
 state = term.state
@@ -203,7 +206,7 @@ end while
 
         let reply = wait_for_title(&client, pid, "done;").await;
 
-        assert_eq!(reply.title, "done;blit");
+        assert_eq!(reply.title, "done;sprite");
         close(&client, pid).await;
         client.shutdown();
     });

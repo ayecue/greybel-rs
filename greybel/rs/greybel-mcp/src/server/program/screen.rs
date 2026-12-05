@@ -11,7 +11,7 @@ use greybel_io::{
 use greybel_runtime::protocol::GameFrame;
 use greybel_terminal_extension::{CommandLine, TransactionResult};
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
-use greyhack_terminal_video::{CanvasScene, Frame, FrameFeed, FrameLog};
+use greyhack_terminal_video::{Frame, FrameFeed, FrameLog, RegionFrame};
 use tokio::sync::Notify;
 
 use super::KeyPress;
@@ -147,7 +147,7 @@ impl ScreenCapture {
                 show_count: 0,
                 work_time: None,
                 image: Some(image.clone()),
-                canvas_scene: CanvasScene::default(),
+                region_frame: RegionFrame::default(),
             });
         }
 
@@ -203,7 +203,7 @@ impl ScreenCapture {
             show_count,
             work_time,
             image: None,
-            canvas_scene: self.rich.canvas_layer().scene(),
+            region_frame: self.rich.scene_layer().region_frame(),
         };
 
         if let Some(feed) = &self.feed {

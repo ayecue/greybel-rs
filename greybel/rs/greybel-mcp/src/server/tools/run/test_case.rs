@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::server::program::{ImageComparisonRequest, Outcome, TerminalInspection};
 use crate::server::request::{
-    ComparisonDetail, ImageDetail, KeyClock, KeyInput, OptionalText, TerminalDetail,
+    ComparisonDetail, Feature, ImageDetail, KeyClock, KeyInput, OptionalText, TerminalDetail,
 };
 
 /// One run of `run_tests` and what its terminal and exit must be.
@@ -37,6 +37,9 @@ pub struct TestCase {
     pub keys_from: KeyClock,
     /// Execution timeout for this case in seconds, overriding the global `timeout_seconds`: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
+    /// Greybel features this case enables, overriding the request's `features`: `[]` runs this case in a vanilla
+    /// terminal, so one suite tests both a program's extension and its fallback.
+    pub features: Option<Vec<Feature>>,
     /// The complete terminal text at exit. Trailing spaces of each line and empty lines at the end are ignored.
     pub expected_output: Option<String>,
     /// Texts the terminal must contain at exit.

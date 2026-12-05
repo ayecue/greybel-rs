@@ -347,7 +347,7 @@ impl CsValueFormat for Value {
             (Value::StructDefaults, TypeShape::Struct(name)) => {
                 format!("new {}()", name.to_pascal_name())
             }
-            (Value::List(_) | Value::Record(_) | Value::StructDefaults, _) => {
+            (Value::List(_) | Value::Record(_) | Value::StructDefaults | Value::Struct(_), _) => {
                 unreachable!("SchemaCheck verifies that values match their types")
             }
         }

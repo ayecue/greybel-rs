@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions, Error, Requirement, Violation};
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Calculator, Divide, Phase, Progress, Quotient, Step, Sum, User,
 };
 use duplex_test_support::{Memory, MemoryQueue};

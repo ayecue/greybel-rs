@@ -462,6 +462,39 @@ protocol TestSupport = "greyhack_test_support" {
             request: u32,
             pid: i32,
         }
+        /// Replies `Reply.HookState` with what Greybel's tray icon and windows show.
+        message QueryHookRpc {
+            request: u32,
+        }
+        /// Opens the menu of Greybel's tray icon as a click on the icon does; replies `Reply.HookState`.
+        message OpenHookMenuRpc {
+            request: u32,
+        }
+        /// Presses the entry of the open tray menu whose label starts with `label`; replies `Reply.HookState`.
+        message PressHookMenuEntryRpc {
+            request: u32,
+            label: string,
+        }
+        /// Presses the button labelled `label` of the Greybel window `window`, such as `about`,
+        /// `installer:<session id>` or `run:<context id>`; `Close` is also the title bar's close button. Replies
+        /// `Reply.HookState`.
+        message PressHookButtonRpc {
+            request: u32,
+            window: string,
+            label: string,
+        }
+        /// Renders the game's UI and replies `Reply.WindowImage` with the screen when `area` is empty, the tray icon
+        /// and its open menu for `tray`, or else the Greybel window of that id.
+        message CaptureDesktopRpc {
+            request: u32,
+            area: string,
+        }
+        /// Applies the game's built-in color scheme `name` (a theme of the Appearance settings, such as `Workbench`) to
+        /// the desktop and every window as the settings' Apply does, without saving it; replies `Reply.Applied`.
+        message ApplyThemeRpc {
+            request: u32,
+            name: string,
+        }
     }
 
     client TestClient {
@@ -510,10 +543,32 @@ union Reply {
     ZeroDayState(ZeroDayStateReply),
     PlayerTerminal(PlayerTerminalReply),
     WindowImage(WindowImageReply),
+    HookState(HookStateReply),
 }
 
 struct PlayerTerminalReply {
     pid: i32,
+}
+
+/// Greybel's tray icon, its menu and its windows as the player sees them.
+struct HookStateReply {
+    has_tray: bool,
+    /// The count on the tray icon's badge; empty while the badge is hidden.
+    badge: string,
+    /// The entries of the open tray menu; empty while it is closed.
+    menu: list<string>,
+    windows: list<HookWindowState>,
+    /// The titles of the game's taskbar buttons.
+    taskbar: list<string>,
+}
+
+struct HookWindowState {
+    id: string,
+    title: string,
+    /// The window's text lines in layout order.
+    lines: list<string>,
+    buttons: list<string>,
+    is_collapsed: bool,
 }
 
 /// A window as the game's UI renders it, cropped to the window, one image pixel per UI pixel.

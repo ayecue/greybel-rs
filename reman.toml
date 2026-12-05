@@ -23,7 +23,7 @@ run = "cargo reman dependencies check"
 
 [tasks.histories]
 suite = "lint"
-run = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- check schemas/*/ protocols/*/ duplex/core duplex/conformance/*/ typedef/fixtures/*/ duplex/ts/duplex-driver-worker/test/support/*/"
+run = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- check schemas/*/ protocols/*/ duplex/core duplex/fixtures/*/ typedef/fixtures/*/ duplex/ts/duplex-driver-worker/test/support/*/"
 
 [tasks.csharpier]
 suite = "lint"

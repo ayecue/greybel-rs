@@ -1,7 +1,7 @@
 use std::convert::Infallible;
 
 use duplex_core::{Channel, ChannelOptions};
-use duplex_test_support::conformance::calculator::{Add, Calculator, Log, LogRef, User};
+use duplex_test_support::fixtures::calculator::{Add, Calculator, Log, LogRef, User};
 use duplex_test_support::{Memory, MemoryQueue};
 use typecast_binary::{Binary, BinaryReader, BinaryWriter, DecodeFailure, Error};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};

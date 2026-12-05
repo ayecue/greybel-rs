@@ -312,6 +312,32 @@ fn should_print_numbers_as_in_csharp() {
     }
 }
 
+/// The texts Grey Hack printed for numbers a scene program puts into command lines, which the terminal extension
+/// reads back as decimals (greybel-runtime's game test `number_text` compares them with the game).
+#[test]
+fn should_print_the_numbers_of_command_lines_as_grey_hack_does() {
+    let cases = [
+        (1.0 / 256.0, "0.003906"),
+        (359.994_506_835_937_5, "359.994507"),
+        (45.123_456_789, "45.123457"),
+        (0.000_001_5, "0.000002"),
+        (0.000_002_5, "0.000003"),
+        (1.000_000_5, "1.000001"),
+        (100.000_000_4, "100.0"),
+        (0.123_456_5, "0.123457"),
+        (8_388_607.996_093_75, "8388607.996094"),
+        (0.000_000_1, "1.000000E-07"),
+        (-0.000_000_4, "-4.000000E-07"),
+        (0.000_000_953_674_316_406_25, "9.536743E-07"),
+        (-98_765_432_109.25, "-9.876543E+010"),
+        (1e15 + 0.5, "1.000000E+015"),
+    ];
+
+    for (number, text) in cases {
+        assert_eq!(Number::new(number).to_string(), text, "{number}");
+    }
+}
+
 /// The expected hashes are what `Value.Hash()` returns on Grey Hack's own runtime.
 #[test]
 fn should_compute_the_hash_codes_the_game_computes() {

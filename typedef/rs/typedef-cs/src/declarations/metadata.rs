@@ -40,14 +40,39 @@ impl<'s> CsMetadata<'s> {
         match (self.schema.resolve_tag_value(tag), ty) {
             (Some(value), Some(ty)) => format!(
                 "new global::Typedef.Core.Tags.Tag({name}, {})",
-                Self::format_tag_value(&value, ty)
+                self.format_tag_value(&value, ty)
             ),
             _ => format!("new global::Typedef.Core.Tags.Tag({name})"),
         }
     }
 
-    fn format_tag_value(value: &Value, ty: &TypeRef) -> String {
+    /// A struct value is a dictionary of its field names and values, in declaration order.
+    fn format_tag_value(&self, value: &Value, ty: &TypeRef) -> String {
         match (value, ty) {
+            (Value::Struct(fields), _) => {
+                let types = self
+                    .schema
+                    .resolve_struct(ty)
+                    .map(|declaration| self.schema.resolve_struct_properties(declaration))
+                    .unwrap_or_default();
+                let entries: Vec<String> = fields
+                    .iter()
+                    .map(|(name, value)| {
+                        let value = match types.iter().find(|field| field.name == *name) {
+                            Some(field) => self.format_tag_value(value, field.ty.non_null()),
+                            None => "null".to_owned(),
+                        };
+
+                        format!("[{}] = {value}", name.to_string_literal())
+                    })
+                    .collect();
+
+                format!(
+                    "new global::System.Collections.Generic.Dictionary<string, object?> {{ {} }}",
+                    entries.join(", ")
+                )
+            }
+            (Value::Null, _) => "null".to_owned(),
             (Value::Integer(value), TypeRef::Number(kind, _)) => kind.format_integer(*value),
             (Value::Float(value), TypeRef::Number(NumberKind::F32, _)) => {
                 format!("{}f", value.to_cs_literal())

@@ -233,11 +233,31 @@ impl Schema {
             .collect()
     }
 
+    /// The value of `tag`; a struct value has every field, `{}` included.
     #[must_use]
     pub fn resolve_tag_value(&self, tag: &Tag) -> Option<Value> {
         let ty = self.find_tag_declaration(&tag.name)?.ty.as_ref()?;
 
-        self.resolve_value(tag.value.as_ref()?, ty).ok()
+        match self.resolve_value(tag.value.as_ref()?, ty).ok()? {
+            Value::StructDefaults => {
+                let declaration = self.resolve_struct(ty)?;
+                let fields = self
+                    .resolve_struct_properties(declaration)
+                    .into_iter()
+                    .map(|field| {
+                        let value = match &field.default {
+                            Some(default) => self.resolve_value(default, &field.ty).ok()?,
+                            None => Value::Null,
+                        };
+
+                        Some((field.name.clone(), value))
+                    })
+                    .collect::<Option<_>>()?;
+
+                Some(Value::Struct(fields))
+            }
+            value => Some(value),
+        }
     }
 
     pub(crate) fn push_type(&mut self, declaration: TypeDeclaration) {

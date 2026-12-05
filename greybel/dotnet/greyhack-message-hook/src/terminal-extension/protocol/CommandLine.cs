@@ -30,10 +30,10 @@ namespace GreyHackMessageHook.TerminalExtension
         private const char Separator = '|';
 
         /// <summary>
-        /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than canvases and images
+        /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than images and the scene
         /// may use.
         /// </summary>
-        private const int InflatedLimit = CanvasLayer.MemoryLimit;
+        private const int InflatedLimit = SceneLayer.MemoryLimit;
 
         /// <summary>Command names by variant index, as failures and logs show them.</summary>
         private static readonly string[] Names =
@@ -50,22 +50,52 @@ namespace GreyHackMessageHook.TerminalExtension
             "remove_lines",
             "replace_line",
             "scroll_lock",
+            "begin",
+            "commit",
             "palette",
-            "canvas",
+            "image",
             "frame",
             "patch",
             "fill",
-            "image",
             "blit",
             "columns",
             "spans",
             "lines",
+            "destroy_image",
+            "scene",
+            "scene_area",
+            "camera",
             "show",
-            "destroy",
-            "begin",
-            "commit",
-            "light_table",
-            "shading",
+            "destroy_scene",
+            "sprite",
+            "rectangle",
+            "circle",
+            "polygon",
+            "segment",
+            "text",
+            "tilemap",
+            "place",
+            "rotate",
+            "scale",
+            "order",
+            "tint",
+            "visibility",
+            "set_sprite",
+            "set_text",
+            "set_tiles",
+            "destroy_object",
+            "fade",
+            "flash",
+            "level_camera",
+            "wall",
+            "plane",
+            "billboard",
+            "background",
+            "light",
+            "place_batch",
+            "level_place_batch",
+            "mesh",
+            "space_place_batch",
         };
 
         public readonly struct Result
@@ -258,38 +288,98 @@ namespace GreyHackMessageHook.TerminalExtension
                     return 10;
                 case Command.ScrollLock _:
                     return 11;
-                case Command.Palette _:
-                    return 12;
-                case Command.Canvas _:
-                    return 13;
-                case Command.Frame _:
-                    return 14;
-                case Command.Patch _:
-                    return 15;
-                case Command.Fill _:
-                    return 16;
-                case Command.Image _:
-                    return 17;
-                case Command.Blit _:
-                    return 18;
-                case Command.ColumnBatch _:
-                    return 19;
-                case Command.SpanBatch _:
-                    return 20;
-                case Command.LineBatch _:
-                    return 21;
-                case Command.Show _:
-                    return 22;
-                case Command.Destroy _:
-                    return 23;
                 case Command.Begin _:
-                    return 24;
+                    return 12;
                 case Command.Commit _:
+                    return 13;
+                case Command.Palette _:
+                    return 14;
+                case Command.Image _:
+                    return 15;
+                case Command.Frame _:
+                    return 16;
+                case Command.Patch _:
+                    return 17;
+                case Command.Fill _:
+                    return 18;
+                case Command.Blit _:
+                    return 19;
+                case Command.ColumnBatch _:
+                    return 20;
+                case Command.SpanBatch _:
+                    return 21;
+                case Command.LineBatch _:
+                    return 22;
+                case Command.DestroyImage _:
+                    return 23;
+                case Command.Scene _:
+                    return 24;
+                case Command.SceneArea _:
                     return 25;
-                case Command.LightTable _:
+                case Command.Camera _:
                     return 26;
-                case Command.Shading _:
+                case Command.Show _:
                     return 27;
+                case Command.DestroyScene _:
+                    return 28;
+                case Command.Sprite _:
+                    return 29;
+                case Command.Rectangle _:
+                    return 30;
+                case Command.Circle _:
+                    return 31;
+                case Command.Polygon _:
+                    return 32;
+                case Command.Segment _:
+                    return 33;
+                case Command.Text _:
+                    return 34;
+                case Command.Tilemap _:
+                    return 35;
+                case Command.Place _:
+                    return 36;
+                case Command.Rotate _:
+                    return 37;
+                case Command.Scale _:
+                    return 38;
+                case Command.Order _:
+                    return 39;
+                case Command.Tint _:
+                    return 40;
+                case Command.Visibility _:
+                    return 41;
+                case Command.SetSprite _:
+                    return 42;
+                case Command.SetText _:
+                    return 43;
+                case Command.SetTiles _:
+                    return 44;
+                case Command.DestroyObject _:
+                    return 45;
+                case Command.Fade _:
+                    return 46;
+                case Command.Flash _:
+                    return 47;
+                case Command.LevelCamera _:
+                    return 48;
+                case Command.Wall _:
+                    return 49;
+                case Command.Plane _:
+                    return 50;
+                case Command.Billboard _:
+                    return 51;
+                case Command.Background _:
+                    return 52;
+                case Command.Light _:
+                    return 53;
+                case Command.PlaceBatch _:
+                    return 54;
+                case Command.LevelPlaceBatch _:
+                    return 55;
+                case Command.Mesh _:
+                    return 56;
+                case Command.SpacePlaceBatch _:
+                    return 57;
                 default:
                     throw new ArgumentException("unknown command", nameof(command));
             }

@@ -1,5 +1,6 @@
 use greybel_terminal_extension::{
-    BatchLine, CanvasLayer, Command, CommandError, CommandLine, Compression, Response, TerminalKey,
+    BatchLine, Command, CommandError, CommandLine, Compression, Point, Response, SceneLayer,
+    TerminalKey,
 };
 use serde_json::Value;
 
@@ -45,6 +46,28 @@ fn should_write_and_read_the_shared_command_lines() {
 
     fixture.set_values("responses", "line", lines);
     fixture.verify();
+}
+
+#[test]
+fn should_read_back_every_number_field_written_as_any_small_value() {
+    let fixture = CommandFixture::read();
+
+    for value in [1, 77, 255] {
+        for batch in fixture.batches() {
+            let mut commands = batch["commands"].clone();
+
+            CommandFixture::replace_numbers(&mut commands, value);
+
+            let commands: Vec<Command> = CommandFixture::decode_json(&commands);
+            let read = CommandLine::read_commands(&CommandLine::write_commands(&commands))
+                .expect("a command line")
+                .into_iter()
+                .collect::<Result<Vec<_>, _>>()
+                .expect("valid commands");
+
+            assert_eq!(read, commands, "{} with {value}", batch["name"]);
+        }
+    }
 }
 
 #[test]
@@ -96,6 +119,8 @@ fn should_compress_a_batch_of_images_to_fewer_characters() {
         image: 1,
         width: 64,
         height: 64,
+        has_pivot: false,
+        pivot: Point { x: 0.0, y: 0.0 },
         pixels: (0..4096).map(|index| u16::from(index % 64 < 32)).collect(),
     }];
     let plain = CommandLine::write_commands(&commands);
@@ -127,7 +152,7 @@ fn should_ignore_non_command_lines() {
 fn should_write_a_header_the_numbers_and_the_strings() {
     let line = CommandLine::write_commands(&[
         Command::Fill {
-            canvas: 1,
+            image: 1,
             area: greybel_terminal_extension::Area {
                 x: -3,
                 y: 4,
@@ -141,20 +166,20 @@ fn should_write_a_header_the_numbers_and_the_strings() {
         },
     ]);
 
-    assert_eq!(line, "\u{1b}]gb;0,0,2|16,1,-3,4,100,16383,7,7,3|a|b\u{7}");
+    assert_eq!(line, "\u{1b}]gb;0,0,2|18,1,-3,4,100,16383,7,7,3|a|b\u{7}");
 }
 
 #[test]
 fn should_name_the_failing_command() {
-    let error = greybel_terminal_extension::CommandError::MissingCanvas(3);
+    let error = greybel_terminal_extension::CommandError::MissingImage(3);
 
     assert_eq!(
-        CommandLine::describe_failure(12, Some(&Command::Show { canvas: 3 }), &error),
-        "terminal extension: command 12 (show): there is no canvas 3"
+        CommandLine::describe_failure(12, Some(&Command::DestroyImage { image: 3 }), &error),
+        "terminal extension: command 12 (destroy_image): there is no image 3"
     );
     assert_eq!(
         CommandLine::describe_failure(0, None, &error),
-        "terminal extension: command 0: there is no canvas 3"
+        "terminal extension: command 0: there is no image 3"
     );
 }
 
@@ -191,13 +216,13 @@ fn should_tell_the_requests_that_a_prompt_sends() {
         }
         .is_request()
     );
-    assert!(!Command::Show { canvas: 1 }.is_request());
+    assert!(!Command::Show.is_request());
 }
 
 #[test]
-fn should_refuse_a_batch_that_inflates_past_the_canvas_memory_limit() {
+fn should_refuse_a_batch_that_inflates_past_the_scene_memory_limit() {
     let compressed =
-        miniz_oxide::deflate::compress_to_vec(&vec![0; CanvasLayer::MEMORY_LIMIT + 1], 9);
+        miniz_oxide::deflate::compress_to_vec(&vec![0; SceneLayer::MEMORY_LIMIT + 1], 9);
     let mut writer = typecast_termbase::TermbaseWriter::new();
 
     writer.write_packed_bytes(&compressed);
@@ -211,7 +236,7 @@ fn should_refuse_a_batch_that_inflates_past_the_canvas_memory_limit() {
             BatchLine::SUFFIX
         )),
         Some(vec![Err(CommandError::InflatedLimit(
-            CanvasLayer::MEMORY_LIMIT
+            SceneLayer::MEMORY_LIMIT
         ))])
     );
 }

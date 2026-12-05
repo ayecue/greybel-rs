@@ -143,7 +143,7 @@ public class FixtureTests
     }
 
     [Fact]
-    public void Should_cover_every_conformance_fixture()
+    public void Should_cover_every_binary_fixture()
     {
         var caseNames = LayoutCases
             .Keys.Concat(Bodies.Keys)

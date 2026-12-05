@@ -129,7 +129,7 @@ impl FrameSheet {
 
         if cells.iter().any(|(label, _)| label.ends_with(" (empty)")) {
             text.push_str(
-                "\nFrames marked empty show no text and no canvas: the program had printed nothing visible yet or had \
+                "\nFrames marked empty show no text and no scene: the program had printed nothing visible yet or had \
                  cleared the terminal.",
             );
         }

@@ -12,6 +12,8 @@ pub enum Error {
     Invalid(ValidationError),
     #[error("{0}")]
     Field(FieldFailure),
+    #[error("a value couldn't be encoded: a number isn't finite")]
+    NonFinite,
 }
 
 /// A number or string that isn't its field's value, such as `spans[12].u is 0.5, not an integer`.
@@ -51,6 +53,7 @@ impl CodecError for Error {
             Self::Decode(failure) => CodecFailure::Decode(failure.to_string()),
             Self::Field(failure) => CodecFailure::Decode(failure.to_string()),
             Self::Invalid(error) => CodecFailure::Invalid(error),
+            Self::NonFinite => CodecFailure::Encode(self.to_string()),
         }
     }
 }

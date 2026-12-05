@@ -1,21 +1,20 @@
 using System;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>One point-filtered image per canvas, in canvas id order.</summary>
+    /// <summary>The canvas region of a player's terminal: the scene's render texture at its place and size.</summary>
     public sealed class CanvasOverlay : MonoBehaviour
     {
-        private static readonly Rect RowFlip = new Rect(0f, 1f, 1f, -1f);
-
-        private readonly Dictionary<uint, CanvasImage> images = new Dictionary<uint, CanvasImage>();
-        private readonly List<uint> removals = new List<uint>();
+        private SceneView view;
+        private RectTransform sceneRoot;
+        private RawImage image;
         private Action close;
 
-        public static CanvasOverlay Create(Transform parent, Action close)
+        public static CanvasOverlay Create(Transform parent, TMP_FontAsset font, Action close)
         {
             var owner = new GameObject(
                 "GreybelCanvasRegion",
@@ -27,153 +26,76 @@ namespace GreyHackMessageHook.TerminalExtension
             root.localScale = Vector3.one;
             CanvasOverlay overlay = owner.AddComponent<CanvasOverlay>();
             overlay.close = close;
+            overlay.view = new SceneView(font);
+            var sceneOwner = new GameObject(
+                "GreybelScene",
+                typeof(RectTransform),
+                typeof(RawImage)
+            );
+            overlay.sceneRoot = (RectTransform)sceneOwner.transform;
+            overlay.sceneRoot.SetParent(root, false);
+            overlay.sceneRoot.anchorMin = new Vector2(0f, 1f);
+            overlay.sceneRoot.anchorMax = new Vector2(0f, 1f);
+            overlay.sceneRoot.pivot = new Vector2(0f, 1f);
+            overlay.sceneRoot.localScale = Vector3.one;
+            overlay.image = sceneOwner.GetComponent<RawImage>();
+            overlay.image.raycastTarget = false;
             return overlay;
         }
 
-        public void Show(CanvasScene scene, float height)
+        /// <summary>Microseconds of the scene's last render, for profiling.</summary>
+        public long GetRenderMicroseconds()
+        {
+            return view?.RenderMicroseconds ?? 0;
+        }
+
+        public void Show(RegionFrame frame, float height)
         {
             var root = (RectTransform)transform;
-            float edge = scene.Dock == DockSide.Top ? 1f : 0f;
+            float edge = frame.Dock == DockSide.Top ? 1f : 0f;
             root.anchorMin = new Vector2(0f, edge);
             root.anchorMax = new Vector2(1f, edge);
             root.pivot = new Vector2(0f, edge);
             root.anchoredPosition = Vector2.zero;
             root.sizeDelta = new Vector2(0f, height);
-
-            foreach (CanvasPlacement placement in scene.Placements)
+            SceneFrame scene = frame.Scene;
+            image.enabled = scene != null;
+            if (scene == null)
             {
-                if (!images.TryGetValue(placement.Id, out CanvasImage image))
-                {
-                    image = new CanvasImage(transform, placement.Id);
-                    images.Add(placement.Id, image);
-                }
-                image.Show(placement);
+                return;
             }
-
-            removals.Clear();
-            foreach (uint id in images.Keys)
-            {
-                if (!Contains(scene, id))
-                {
-                    removals.Add(id);
-                }
-            }
-            foreach (uint id in removals)
-            {
-                images[id].Dispose();
-                images.Remove(id);
-            }
+            sceneRoot.anchoredPosition = new Vector2((float)scene.Area.X, (float)-scene.Area.Y);
+            sceneRoot.sizeDelta = new Vector2(
+                scene.Area.Width * scene.Scale,
+                scene.Area.Height * scene.Scale
+            );
+            view.Show(scene);
+            image.texture = view.GetTexture();
         }
 
         public void Dispose()
         {
-            foreach (CanvasImage image in images.Values)
-            {
-                image.Dispose();
-            }
-            images.Clear();
+            view?.Dispose();
+            view = null;
             close = null;
             Object.Destroy(gameObject);
         }
 
+        /// <summary>Draws a frame that arrived after this Unity frame's render.</summary>
+        private void LateUpdate()
+        {
+            view?.RenderPending();
+            if (view != null)
+            {
+                image.texture = view.GetTexture();
+            }
+        }
+
         private void OnDestroy()
         {
-            foreach (CanvasImage image in images.Values)
-            {
-                image.Dispose();
-            }
-            images.Clear();
+            view?.Dispose();
+            view = null;
             close?.Invoke();
-        }
-
-        private static bool Contains(CanvasScene scene, uint id)
-        {
-            foreach (CanvasPlacement placement in scene.Placements)
-            {
-                if (placement.Id == id)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /// <summary>Canvas rows are top-first and textures bottom-first, so presentation flips the rows.</summary>
-        private sealed class CanvasImage
-        {
-            private readonly GameObject owner;
-            private readonly RectTransform root;
-            private readonly RawImage image;
-            private Texture2D texture;
-
-            /// <summary>The <see cref="CanvasPlacement.Version"/> of the uploaded pixels.</summary>
-            private long version = -1;
-
-            public CanvasImage(Transform parent, uint id)
-            {
-                owner = new GameObject(
-                    "GreybelCanvas" + id,
-                    typeof(RectTransform),
-                    typeof(RawImage)
-                );
-                root = (RectTransform)owner.transform;
-                root.SetParent(parent, false);
-                root.anchorMin = new Vector2(0f, 1f);
-                root.anchorMax = new Vector2(0f, 1f);
-                root.pivot = new Vector2(0f, 1f);
-                root.localScale = Vector3.one;
-                image = owner.GetComponent<RawImage>();
-                image.raycastTarget = false;
-                image.uvRect = RowFlip;
-            }
-
-            public void Show(CanvasPlacement placement)
-            {
-                Area area = placement.Area;
-                int width = (int)area.Width;
-                int height = (int)area.Height;
-                root.SetAsLastSibling();
-                root.anchoredPosition = new Vector2(area.X, -area.Y);
-                root.sizeDelta = new Vector2(
-                    area.Width * placement.Scale,
-                    area.Height * placement.Scale
-                );
-                if (version == placement.Version)
-                {
-                    return;
-                }
-                version = placement.Version;
-                if (texture == null || texture.width != width || texture.height != height)
-                {
-                    DestroyTexture();
-                    texture = new Texture2D(width, height, TextureFormat.RGBA32, false, false)
-                    {
-                        filterMode = FilterMode.Point,
-                        wrapMode = TextureWrapMode.Clamp,
-                    };
-                    image.texture = texture;
-                }
-                texture.SetPixelData(placement.Pixels, 0);
-                texture.Apply(false, false);
-            }
-
-            public void Dispose()
-            {
-                DestroyTexture();
-                if (owner != null)
-                {
-                    Object.Destroy(owner);
-                }
-            }
-
-            private void DestroyTexture()
-            {
-                if (texture != null)
-                {
-                    Object.Destroy(texture);
-                    texture = null;
-                }
-            }
         }
     }
 }

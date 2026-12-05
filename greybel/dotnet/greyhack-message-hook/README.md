@@ -3,7 +3,9 @@
 BepInEx plugin that connects Greybel to Grey Hack. It listens on
 `127.0.0.1:7777` by default and provides in-game file deployments, builds,
 script contexts and debugging through the generated `protocols/greyhack`
-duplex protocol.
+duplex protocol. In the game it adds a tray icon with a menu, an installer
+window for each deploy and a run monitor for in-game runs
+([Greybel's windows in the game](../../../docs/greyhack-integration.md#greybels-windows-in-the-game)).
 
 Start with the [integration guide](../../../docs/greyhack-integration.md).
 

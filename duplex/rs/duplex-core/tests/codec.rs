@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use duplex_core::{Error, ErrorCode};
-use duplex_test_support::conformance::calculator::{Add, Log, LogRef};
 use duplex_test_support::create_recorder;
+use duplex_test_support::fixtures::calculator::{Add, Log, LogRef};
 use duplex_test_support::frames::Frame;
 use duplex_test_support::future::poll_ready_output;
 

@@ -29,6 +29,11 @@ internal static class GameField
         BindingFlags.Instance | BindingFlags.NonPublic
     );
 
+    public static readonly FieldInfo ComputerTheme = typeof(PlayerComputer).GetField(
+        "theme",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
+
     public static readonly FieldInfo CoinNextCycle = typeof(BlockchainSystem.Coin).GetField(
         "nextCycle",
         BindingFlags.Instance | BindingFlags.NonPublic

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use duplex_test_support::conformance::calculator::{Add, Log, LogRef, User, attach_dispatch};
+use duplex_test_support::fixtures::calculator::{Add, Log, LogRef, User, attach_dispatch};
 use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::{Memory, create_recorder};
 

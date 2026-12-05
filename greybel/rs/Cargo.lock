@@ -191,6 +191,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "arrayref"
+version = "0.3.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
+
+[[package]]
+name = "arrayvec"
+version = "0.7.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
+
+[[package]]
 name = "asset-bundle"
 version = "0.1.0"
 dependencies = [
@@ -1382,6 +1394,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "glam"
+version = "0.30.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+
+[[package]]
 name = "glob"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1917,6 +1935,7 @@ dependencies = [
  "greybel-io",
  "greybel-io-web",
  "greybel-library",
+ "greybel-scene-render",
  "greybel-source-map",
  "greybel-terminal-extension",
  "greybel-test-support",
@@ -1979,6 +1998,21 @@ dependencies = [
  "greyscript-intrinsics",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "greybel-scene-render"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "greybel-terminal-extension",
+ "greyhack-text-mesh-assets",
+ "png",
+ "text-mesh-core",
+ "text-mesh-layout",
+ "text-mesh-raster",
+ "text-mesh-webgl",
+ "tiny-skia",
 ]
 
 [[package]]
@@ -2223,6 +2257,7 @@ dependencies = [
  "duplex-test-support",
  "duplex-ts",
  "greybel-io",
+ "greybel-scene-render",
  "greybel-terminal-extension",
  "greybel-test-support",
  "greyhack-text-mesh-assets",
@@ -2265,6 +2300,7 @@ dependencies = [
  "duplex-ts",
  "greybel-io",
  "greybel-io-web",
+ "greybel-scene-render",
  "greybel-terminal-extension",
  "greybel-test-support",
  "greyhack-terminal-text",
@@ -4929,6 +4965,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d08889ec5408683408db66ad89e0e1f93dff55c73a4ccc71c427d5b277ee47e6"
 
 [[package]]
+name = "strict-num"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6637bab7722d379c8b41ba849228d680cc12d0a45ba1fa2b48f2a30577a06731"
+
+[[package]]
 name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5240,6 +5282,31 @@ checksum = "71e552d1249bf61ac2a52db88179fd0673def1e1ad8243a00d9ec9ed71fee3dd"
 dependencies = [
  "num-conv",
  "time-core",
+]
+
+[[package]]
+name = "tiny-skia"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83d13394d44dae3207b52a326c0c85a8bf87f1541f23b0d143811088497b09ab"
+dependencies = [
+ "arrayref",
+ "arrayvec",
+ "bytemuck",
+ "cfg-if",
+ "log",
+ "tiny-skia-path",
+]
+
+[[package]]
+name = "tiny-skia-path"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c9e7fc0c2e86a30b117d0462aa261b72b7a99b7ebd7deb3a14ceda95c5bdc93"
+dependencies = [
+ "arrayref",
+ "bytemuck",
+ "strict-num",
 ]
 
 [[package]]

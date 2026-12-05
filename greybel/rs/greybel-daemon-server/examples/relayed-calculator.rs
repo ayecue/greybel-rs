@@ -1,7 +1,7 @@
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::conformance::Adder;
-use duplex_test_support::conformance::calculator::{Calculator, CalculatorRouter as _};
+use duplex_test_support::fixtures::Adder;
+use duplex_test_support::fixtures::calculator::{Calculator, CalculatorRouter as _};
 use tokio::task::LocalSet;
 
 fn main() {

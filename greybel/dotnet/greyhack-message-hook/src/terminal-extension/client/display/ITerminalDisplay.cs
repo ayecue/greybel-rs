@@ -14,7 +14,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         void SetScrollLock(bool lockScroll);
 
-        void ShowScene(CanvasScene scene, bool hasNewFrame);
+        void ShowRegion(RegionFrame frame, bool hasNewFrame);
 
         /// <summary>The size of the text area and the canvas region together in UI pixels; zero when unknown.</summary>
         Vector2Int GetSize();

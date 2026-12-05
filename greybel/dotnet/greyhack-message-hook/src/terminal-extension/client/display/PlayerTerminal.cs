@@ -25,7 +25,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly Action close;
         private CanvasOverlay overlay;
         private CanvasRegionBar regionBar;
-        private CanvasScene scene = CanvasScene.Empty;
+        private RegionFrame region = RegionFrame.Empty;
         private bool hasScrollLock;
         private bool isRegionCollapsed;
         private bool hasHiddenFrame;
@@ -91,23 +91,20 @@ namespace GreyHackMessageHook.TerminalExtension
             hasScrollLock = lockScroll;
         }
 
-        public void ShowScene(CanvasScene scene, bool hasNewFrame)
+        public void ShowRegion(RegionFrame frame, bool hasNewFrame)
         {
-            this.scene = scene;
-            if (adapter != null && overlay == null && !scene.IsEmpty())
+            region = frame;
+            if (adapter != null && overlay == null && !frame.IsEmpty())
             {
-                overlay = CanvasOverlay.Create(adapter.transform.parent, close);
-                regionBar = new CanvasRegionBar(
-                    adapter.transform.parent,
-                    adapter.GetComponentInChildren<TMP_Text>(),
-                    ToggleRegion
-                );
+                TMP_Text text = adapter.GetComponentInChildren<TMP_Text>();
+                overlay = CanvasOverlay.Create(adapter.transform.parent, text.font, close);
+                regionBar = new CanvasRegionBar(adapter.transform.parent, text, ToggleRegion);
             }
-            if (hasNewFrame && isRegionCollapsed && !scene.IsEmpty())
+            if (hasNewFrame && isRegionCollapsed && !frame.IsEmpty())
             {
                 hasHiddenFrame = true;
             }
-            if (scene.IsEmpty())
+            if (frame.IsEmpty())
             {
                 hasHiddenFrame = false;
             }
@@ -130,7 +127,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 return Vector2Int.zero;
             }
             var content = (RectTransform)adapter.transform.parent;
-            float height = scene.GetRegionHeight(content.rect.height);
+            float height = region.GetRegionHeight(content.rect.height);
             return Vector2Int.RoundToInt(
                 new Vector2(content.rect.width, Math.Max(0f, content.rect.height - height))
             );
@@ -216,7 +213,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public void Release()
         {
             lines?.Clear();
-            scene = CanvasScene.Empty;
+            region = RegionFrame.Empty;
             PlaceRegion();
             CanvasOverlay removal = overlay;
             overlay = null;
@@ -237,20 +234,21 @@ namespace GreyHackMessageHook.TerminalExtension
                 return;
             }
             var text = (RectTransform)adapter.transform;
-            float height = scene.GetRegionHeight(((RectTransform)text.parent).rect.height);
+            float height = region.GetRegionHeight(((RectTransform)text.parent).rect.height);
             float inset =
-                scene.IsEmpty() ? 0f
+                region.IsEmpty() ? 0f
                 : isRegionCollapsed ? CanvasRegionBar.Height
                 : height + CanvasRegionBar.Height;
             Vector2 offsetMin =
-                scene.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
-            Vector2 offsetMax = scene.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
-            overlay?.Show(scene, height);
+                region.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
+            Vector2 offsetMax =
+                region.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
+            overlay?.Show(region, height);
             if (overlay != null)
             {
                 overlay.gameObject.SetActive(!isRegionCollapsed);
             }
-            regionBar?.Show(scene, height, isRegionCollapsed, hasHiddenFrame);
+            regionBar?.Show(region, height, isRegionCollapsed, hasHiddenFrame);
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;

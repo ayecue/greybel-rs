@@ -190,6 +190,18 @@ namespace GreyHackMessageHook
             }
         }
 
+        /// <summary>The listener's address, or "nothing" before the game's menu starts it.</summary>
+        public static string GetEndpoint()
+        {
+            MessageProxy current = proxy;
+            return current == null ? "nothing" : current.Endpoint.ToString();
+        }
+
+        public static int GetConnectionCount()
+        {
+            return proxy?.GetConnectionCount() ?? 0;
+        }
+
         private sealed class ProxyLog : IProxyLog
         {
             public void LogInfo(string message)

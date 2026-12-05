@@ -11,5 +11,5 @@ pub use as_value_ref::AsValueRef;
 pub use field_metadata::FieldMetadata;
 pub use metadata::{FieldAccess, Metadata};
 pub use record_key::RecordKey;
-pub use tag::{Tag, TagValue};
+pub use tag::{Tag, TagField, TagValue};
 pub use value_ref::ValueRef;

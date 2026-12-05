@@ -65,9 +65,12 @@ async fn should_fail_to_connect_after_retries() {
 }
 
 #[tokio::test]
-async fn should_send_the_deploy_script_with_a_generated_session_id() {
+async fn should_send_the_deploy_script_and_title_with_a_generated_session_id() {
     let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
-    let deployment = client.start_deployment("print 1").await.unwrap();
+    let deployment = client
+        .start_deployment("print 1", Some("doom"))
+        .await
+        .unwrap();
     let requests = receive_messages(&mut rx, 1).await;
 
     client.shutdown().await;
@@ -77,8 +80,12 @@ async fn should_send_the_deploy_script_with_a_generated_session_id() {
     };
 
     assert_eq!(
-        (request.session_id.len(), request.script.decode_text()),
-        (16, "print 1".to_owned())
+        (
+            request.session_id.len(),
+            request.script.decode_text(),
+            request.title.as_deref()
+        ),
+        (16, "print 1".to_owned(), Some("doom"))
     );
     assert_eq!(deployment.id(), request.session_id);
 }
@@ -86,7 +93,7 @@ async fn should_send_the_deploy_script_with_a_generated_session_id() {
 #[tokio::test]
 async fn should_answer_each_prompt_and_relay_progress_until_the_script_ends() {
     let (client, _rx) = connect(Arc::new(handle_deploy), None).await;
-    let deployment = client.start_deployment("script").await.unwrap();
+    let deployment = client.start_deployment("script", None).await.unwrap();
     let mut prompts = Vec::new();
     let mut progress = Vec::new();
     let end = deployment
@@ -129,7 +136,7 @@ async fn should_answer_each_prompt_and_relay_progress_until_the_script_ends() {
 #[tokio::test]
 async fn should_stop_the_script_when_a_prompt_fails() {
     let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
-    let deployment = client.start_deployment("script").await.unwrap();
+    let deployment = client.start_deployment("script", None).await.unwrap();
     let outcome = deployment
         .run(Duration::from_secs(1), |_| Err("refused"), |_| {})
         .await

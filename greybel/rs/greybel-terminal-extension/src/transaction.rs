@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-use crate::{CanvasLayer, Command, TransactionResult, TransactionStatus};
+use crate::{Command, SceneLayer, TransactionResult, TransactionStatus};
 
 /// The transaction a program's terminal collects commands for, between `Begin` and `Commit`. The message hook has
-/// the same state machine; both are tested against `fixtures/transactions.json`.
+/// the same state machine; both are tested against `tests/fixtures/transactions.json`.
 #[derive(Debug, Default)]
 pub struct TransactionBuffer {
     open: Option<OpenTransaction>,
@@ -49,7 +49,7 @@ impl TransactionBuffer {
             .map(|open| open.end(TransactionStatus::Abandoned))
     }
 
-    /// `memory` is the bytes the canvas and image buffers use, which the collected commands count toward.
+    /// `memory` is the bytes the images and the scene use, which the collected commands count toward.
     pub fn receive(&mut self, command: Command, now: Duration, memory: usize) -> TransactionStep {
         match command {
             Command::Begin { transaction }
@@ -129,7 +129,7 @@ impl OpenTransaction {
 
         self.memory += command.memory();
 
-        if memory + self.memory > CanvasLayer::MEMORY_LIMIT {
+        if memory + self.memory > SceneLayer::MEMORY_LIMIT {
             self.is_over_limit = true;
             self.commands = Vec::new();
             self.memory = 0;

@@ -293,8 +293,18 @@ impl<'r, H: Host> GameProgram<'r, H> {
             ))
         };
         let script = session.borrow().script();
+        let title = self
+            .launch
+            .root
+            .as_deref()
+            .unwrap_or(&self.launch.entry)
+            .to_canonical();
+        let title = Uri::parse(&title)
+            .ok()
+            .map(|uri| uri.basename().to_owned())
+            .filter(|title| !title.is_empty());
         let deployment = client
-            .start_deployment(&script)
+            .start_deployment(&script, title.as_deref())
             .await
             .map_err(unreachable)?;
         let end = deployment

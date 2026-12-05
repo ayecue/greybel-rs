@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
-use typedef_core::{AsValueRef, Bytes, FieldMetadata, Fixed64, Tag, ValueRef};
+use typedef_core::{AsValueRef, Bytes, FieldMetadata, Fixed64, Metadata, Tag, TagValue, ValueRef};
 
+use crate::support::declarations::LineLimits;
 use crate::support::{HIDDEN, RANGE};
 
 #[test]
@@ -62,4 +63,16 @@ fn should_read_typed_values_of_a_dynamic_value() {
 
     assert_eq!(values.each_ref().map(ValueRef::text), [Some("north"), None]);
     assert_eq!(values.each_ref().map(ValueRef::integer), [None, Some(3)]);
+}
+
+#[test]
+fn should_read_the_fields_of_a_struct_tag_value() {
+    let field = FieldMetadata::find_by_tag(LineLimits::FIELDS, "scale").expect("a scaled field");
+    let tag = Tag::find(field.tags, "scale").expect("the scale tag");
+
+    assert_eq!(field.name, "text_per_line");
+    assert_eq!(tag.field("units"), Some(TagValue::Integer(256)));
+    assert_eq!(tag.field("per"), Some(TagValue::Integer(360)));
+    assert_eq!(tag.field("step"), None);
+    assert_eq!(RANGE.field("units"), None);
 }

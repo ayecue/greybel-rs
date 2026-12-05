@@ -48,8 +48,6 @@ pub struct DeploySession {
     /// The commands of the last batch, which the next prompt has the responses of.
     batch: Vec<Command>,
     report: DeployReport,
-    /// The files the session writes, known once the assets are checked.
-    write_total: u32,
     failure: Option<DeployError>,
 }
 
@@ -63,7 +61,6 @@ impl DeploySession {
             parts: VecDeque::new(),
             batch: Vec::new(),
             report: DeployReport::default(),
-            write_total: 0,
             failure: None,
         }
     }
@@ -72,12 +69,6 @@ impl DeploySession {
     #[must_use]
     pub fn script(&self) -> String {
         DeployScript::render(self.plan.temporary_folder.as_deref().unwrap_or(""))
-    }
-
-    /// The files the session writes, assets included; 0 until the assets are checked.
-    #[must_use]
-    pub fn write_total(&self) -> u32 {
-        self.write_total
     }
 
     /// Whether the script ends after the input of the last [`Self::respond`].
@@ -188,7 +179,7 @@ impl DeploySession {
                 }
                 Response::Written => self.report.write_count += 1,
                 Response::Compiled { path } => self.report.programs.push(path),
-                Response::Cleaned | Response::Skipped => {}
+                Response::Cleaned | Response::Skipped | Response::Planned => {}
                 Response::Finished => is_finished = true,
                 Response::Failed { message } => {
                     failure = Some(DeployError::Command {
@@ -219,8 +210,8 @@ impl DeploySession {
         self.send_batch()
     }
 
-    /// The writes of the assets at `indexes` in the plan's assets, and of the files, then the compilation,
-    /// the deletion of the temporary folder and the end.
+    /// The count of the writes, the writes of the assets at `indexes` in the plan's assets and of the files, then the
+    /// compilation, the deletion of the temporary folder and the end.
     fn queue_writes(&mut self, indexes: &[u32]) {
         let mut commands = Vec::new();
         let folder = match &self.plan.assets {
@@ -266,12 +257,15 @@ impl DeploySession {
         }
 
         commands.push(Command::Finish { folder });
-        self.write_total = Self::count(
+
+        let writes = Self::count(
             commands
                 .iter()
                 .filter(|command| matches!(command, Command::Write { .. }))
                 .count(),
         );
+
+        commands.insert(0, Command::Plan { writes });
         self.batches = Self::pack(commands);
     }
 
@@ -358,6 +352,7 @@ impl DeploySession {
             Command::Compile { entry, .. } => format!("Compiling {entry}"),
             Command::Cleanup => "Deleting the temporary folder".to_owned(),
             Command::Finish { .. } => "Writing the asset record".to_owned(),
+            Command::Plan { .. } => "Reporting the count of writes".to_owned(),
         }
     }
 }

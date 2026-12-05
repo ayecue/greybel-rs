@@ -75,7 +75,7 @@ impl ApiReference {
         })
     }
 
-    /// The library sections that `module`'s page shows after its own, such as `CanvasColumn` for `greybel:canvas`.
+    /// The library sections that `module`'s page shows after its own, such as `ImageColumn` for `greybel:scene`.
     pub fn module_sections<'a>(
         &'a self,
         module: &'a str,

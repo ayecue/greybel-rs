@@ -7,6 +7,7 @@
 
 const { decode_command, encode_response_checked, encode_response_written, encode_response_compiled } = codec
 const { encode_cleaned, encode_response_finished, encode_response_failed, encode_skipped, MINOR } = codec
+const { encode_response_planned, encode_progress_planned } = codec
 const { encode_progress_checked, encode_deleted, encode_progress_written, encode_compiling } = codec
 const { encode_progress_compiled, encode_progress_failed, encode_progress_finished } = codec
 
@@ -185,7 +186,12 @@ finish = function(command)
 	return encode_response_finished
 end function
 
-EXECUTORS = {"check": @check, "write": @write, "compile": @compile, "cleanup": @cleanup, "finish": @finish}
+plan = function(command)
+	report(encode_progress_planned(command.writes), "writing " + command.writes + " files")
+	return encode_response_planned
+end function
+
+EXECUTORS = {"check": @check, "write": @write, "compile": @compile, "cleanup": @cleanup, "finish": @finish, "plan": @plan}
 
 // The prompt that carries `responses`.
 create_prompt = function(responses: list): string

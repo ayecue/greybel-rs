@@ -12,7 +12,18 @@ pub enum TagValue {
     Float(f64),
     Text(&'static str),
     Char(char),
-    Member { name: &'static str, value: u32 },
+    Member {
+        name: &'static str,
+        value: u32,
+    },
+    /// A struct-typed tag's value: each field of the struct in declaration order.
+    Fields(&'static [TagField]),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TagField {
+    pub name: &'static str,
+    pub value: TagValue,
 }
 
 impl Tag {
@@ -38,6 +49,18 @@ impl Tag {
     pub fn integer(&self) -> Option<i128> {
         match self.value {
             TagValue::Integer(integer) => Some(integer),
+            _ => None,
+        }
+    }
+
+    /// The value of field `name` of a struct-typed tag.
+    #[must_use]
+    pub fn field(&self, name: &str) -> Option<TagValue> {
+        match self.value {
+            TagValue::Fields(fields) => fields
+                .iter()
+                .find(|field| field.name == name)
+                .map(|field| field.value),
             _ => None,
         }
     }

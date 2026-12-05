@@ -163,31 +163,25 @@ struct AssetBundleSettings {
     module: string = "assets-bundle.src",
 }
 
-/// One `build.pack` entry: PNG images and light tables as terminal-extension `Image` and `LightTable` commands,
-/// compressed, in upload files of at most 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
+/// One `build.pack` entry: PNG images as terminal-extension `Image` commands, compressed, in upload files of at most
+/// 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
 /// rewrite `module`.
 struct PackSettings {
     /// Project-relative glob patterns of PNG files; image ids follow their sorted paths.
     files: list<string>,
-    /// Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as `gfx.palette`
-    /// takes them; the first is palette index 0. A fully transparent pixel is the first color with alpha `00`.
+    /// Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as
+    /// `scene.palette` takes them; the first is palette index 0. A fully transparent pixel is the first color with
+    /// alpha `00`.
     palette: string,
     /// The upload file's name in the in-game asset folder; further parts are numbered before the extension, such as
     /// `walls.2.pak`.
     output: string,
-    /// Project-relative GreyScript file listing the upload files (`FILES`), the images by path as
-    /// `gfx.Image.reserve(id, width, height)` (`IMAGES`) and the light tables by path as
-    /// `gfx.LightTable.reserve(id, levels)` (`LIGHT_TABLES`). Its first line marks it as generated; a file without the
+    /// Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as
+    /// `scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the
     /// mark is never replaced.
     module: string,
     /// The id of the first image; the ids of two entries may not overlap.
     first_image: u32 = 0,
-    /// Project-relative glob patterns of light tables for `Canvas.shading`, each one row per light level, the darkest
-    /// first: a text file of rows of palette indices separated by spaces, or a PNG image as wide as the palette whose
-    /// colors are looked up in `palette`. Light table ids follow their sorted paths.
-    light_tables: list<string> = [],
-    /// The id of the first light table; the ids of two entries may not overlap. Id 0 is the multiply of `Shading`.
-    first_light_table: u32(1..) = 1,
     /// DEFLATE level, 0 (stored) to 9 (smallest).
     level: u8(0..=9) = 6,
 }

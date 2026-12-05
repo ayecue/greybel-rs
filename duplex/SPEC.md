@@ -9,7 +9,7 @@ Every core implementation provides:
 - [`core/`](core/): binary layouts and error codes.
 - This specification: transport and message behavior.
 - [`scenarios/`](scenarios/): required executable behavior.
-- [`conformance/fixtures.json`](conformance/fixtures.json): binary conformance fixtures.
+- [`fixtures/binary.json`](fixtures/binary.json): the binary encodings of the fixture definitions' values and of batches.
 
 The newest core version is normative. Every core version must remain able to read batch and frame headers, routes, and the opening handshake.
 

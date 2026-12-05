@@ -1,5 +1,8 @@
+using System;
+using System.IO;
 using Typecast.Binary.Errors;
 using Typecast.Termbase.Read;
+using Typecast.Termbase.Write;
 using static Typecast.Termbase.Tests.Support.TermbaseCodecFixture;
 
 namespace Typecast.Termbase.Tests;
@@ -107,5 +110,123 @@ public class TermbaseTest
                 .Throws<FieldException>(() => Decode(reader => reader.ReadString(), "1|\U0001F600"))
                 .Message
         );
+    }
+
+    [Fact]
+    public void ShouldWriteTheShortestTextThatReadsBackAsTheSameDouble()
+    {
+        var values = new[]
+        {
+            12.5,
+            -0.00390625,
+            1e-7,
+            0.1 + 0.2,
+            1e21,
+            -0.0,
+            65535.99,
+            359.994507,
+            5e-324,
+        };
+        var writer = new TermbaseWriter();
+
+        foreach (var value in values)
+        {
+            writer.WriteF64(value);
+        }
+
+        Assert.Equal(
+            "12.5,-0.00390625,0.0000001,0.30000000000000004,1000000000000000000000,-0,65535.99,359.994507,0."
+                + new string('0', 323)
+                + "5",
+            writer.Values
+        );
+
+        var reader = new TermbaseReader(writer.Values, "");
+
+        foreach (var value in values)
+        {
+            Assert.Equal(
+                BitConverter.DoubleToInt64Bits(value),
+                BitConverter.DoubleToInt64Bits(reader.ReadF64())
+            );
+        }
+    }
+
+    [Fact]
+    public void ShouldWriteEveryDoubleOfARangeAsTheRustTextReadsItBack()
+    {
+        var random = new Random(7);
+
+        for (var index = 0; index < 100_000; index++)
+        {
+            var value = (random.NextDouble() - 0.5) * Math.Pow(10, random.Next(-12, 12));
+            var text = FloatText.Write(value);
+
+            Assert.True(FloatText.TryParse(text, out var read), text);
+            Assert.Equal(
+                BitConverter.DoubleToInt64Bits(value),
+                BitConverter.DoubleToInt64Bits(read)
+            );
+        }
+    }
+
+    [Fact]
+    public void ShouldRefuseToWriteANumberThatIsntFinite()
+    {
+        foreach (
+            var value in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity }
+        )
+        {
+            Assert.Throws<ArgumentException>(() => new TermbaseWriter().WriteF64(value));
+        }
+    }
+
+    [Fact]
+    public void ShouldNameTheTextOfAFailingFloat()
+    {
+        var reader = new TermbaseReader("12.5,1e5,1E+400", "");
+
+        Assert.Equal(12.5, reader.ReadF64());
+        Assert.Equal(
+            "the next value is \"1e5\", not a number",
+            Assert.Throws<FieldException>(() => reader.ReadF64()).Message
+        );
+        Assert.Equal(
+            "the next value is 1E+400, outside the finite numbers",
+            Assert.Throws<FieldException>(() => reader.ReadF64()).Message
+        );
+    }
+
+    [Fact]
+    public void ShouldReadTheSharedFloatCases()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Floats.tsv");
+        var count = 0;
+
+        foreach (var line in File.ReadAllLines(path))
+        {
+            if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            var columns = line.Split('\t');
+            var reader = new TermbaseReader(columns[0] + ",0", "");
+            string result;
+            try
+            {
+                result = BitConverter.DoubleToInt64Bits(reader.ReadF64()).ToString("x16");
+            }
+            catch (FieldException error)
+            {
+                result = error.Message.EndsWith("not a number", StringComparison.Ordinal)
+                    ? "number"
+                    : "range";
+            }
+
+            Assert.True(result == columns[1], $"{columns[0]}: {result}, not {columns[1]}");
+            count++;
+        }
+
+        Assert.True(count > 50);
     }
 }

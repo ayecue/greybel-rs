@@ -7,7 +7,7 @@ use calculator::{
 };
 use criterion::{Criterion, criterion_group, criterion_main};
 use duplex_core::{Bundle, SendOptions};
-use duplex_test_support::conformance::{Adder, calculator, count_to, sum_terms};
+use duplex_test_support::fixtures::{Adder, calculator, count_to, sum_terms};
 use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::{Memory, TaskQueue};
 

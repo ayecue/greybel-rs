@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use duplex_core::{Bundle, Channel, ChannelOptions};
-use duplex_test_support::conformance::calculator::{Add, Calculator, Log};
+use duplex_test_support::fixtures::calculator::{Add, Calculator, Log};
 use duplex_test_support::{Memory, create_recorder};
 
 pub fn create_keyed_options(key: u32) -> ChannelOptions {

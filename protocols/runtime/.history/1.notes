@@ -109,8 +109,6 @@
 + field PackEntry.output
 + field PackEntry.module
 + field PackEntry.first_image
-+ field PackEntry.light_tables
-+ field PackEntry.first_light_table
 + field PackEntry.level
 + struct LineProfile
 + field LineProfile.uri

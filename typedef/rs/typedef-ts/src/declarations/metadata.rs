@@ -95,10 +95,36 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
     }
 
     fn generate_tag_value(&self, tag: &Tag) -> Option<Expression<'a>> {
-        let ts = self.ts;
         let ty = self.schema.find_tag_declaration(&tag.name)?.ty.as_ref()?;
 
-        Some(match (self.schema.resolve_tag_value(tag)?, ty) {
+        self.generate_value(self.schema.resolve_tag_value(tag)?, ty)
+    }
+
+    /// A struct value is an object of its field names and values.
+    fn generate_value(&self, value: Value, ty: &TypeRef) -> Option<Expression<'a>> {
+        let ts = self.ts;
+
+        Some(match (value, ty) {
+            (Value::Struct(fields), _) => {
+                let types = self
+                    .schema
+                    .resolve_struct(ty)
+                    .map(|declaration| self.schema.resolve_struct_properties(declaration))
+                    .unwrap_or_default();
+                let names: Vec<String> = fields.iter().map(|(name, _)| name.clone()).collect();
+                let values: Vec<Expression<'a>> = fields
+                    .into_iter()
+                    .map(|(name, value)| {
+                        types
+                            .iter()
+                            .find(|field| field.name == name)
+                            .and_then(|field| self.generate_value(value, field.ty.non_null()))
+                            .unwrap_or_else(|| ts.create_null_literal())
+                    })
+                    .collect();
+
+                ts.create_text_keyed_object(names.iter().map(String::as_str).zip(values).collect())
+            }
             (
                 Value::Integer(value),
                 TypeRef::Number(NumberKind::U64 | NumberKind::I64 | NumberKind::Fixed64, _),
@@ -113,7 +139,7 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
             (Value::Member { value, .. }, _) => ts.create_number_literal(value),
             (Value::Null, _) => return None,
             (Value::List(_) | Value::Record(_) | Value::StructDefaults, _) => {
-                unreachable!("SchemaCheck verifies that tag values are literals")
+                unreachable!("SchemaCheck verifies that tag values are literals or structs of them")
             }
         })
     }

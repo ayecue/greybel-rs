@@ -179,6 +179,7 @@ namespace GreyHackMessageHook
                     DeployRegistry.Start(
                         request.SessionId,
                         StringCompressor.Unzip(request.Script),
+                        request.Title ?? "",
                         Current
                     );
                     break;

@@ -39,7 +39,8 @@ namespace GreyHackMessageHook
         private bool hasFrameRequest;
         private int printCount;
         private bool hasScrollLock;
-        private CanvasScene canvasScene = CanvasScene.Empty;
+        private RegionFrame region = RegionFrame.Empty;
+        private readonly List<ITerminalView> views = new List<ITerminalView>();
 
         public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
         {
@@ -300,9 +301,14 @@ namespace GreyHackMessageHook
 
         public void ClearLines() { }
 
-        public void ShowScene(CanvasScene scene, bool hasNewFrame)
+        public void ShowRegion(RegionFrame frame, bool hasNewFrame)
         {
-            canvasScene = scene;
+            region = frame;
+            mirror?.ShowRegion(frame);
+            foreach (ITerminalView view in views)
+            {
+                view.ShowRegion(frame);
+            }
             RequestFrame();
         }
 
@@ -310,6 +316,29 @@ namespace GreyHackMessageHook
         {
             hasScrollLock = lockScroll;
             mirror?.SetScrollLock(lockScroll);
+            foreach (ITerminalView view in views)
+            {
+                view.SetScrollLock(lockScroll);
+            }
+        }
+
+        /// <summary>
+        /// Replays the output so far into <paramref name="view"/>, which then receives the output that follows.
+        /// </summary>
+        public void AddView(ITerminalView view)
+        {
+            view.SetScrollLock(hasScrollLock);
+            foreach (OutputEvent item in output)
+            {
+                Replay(view, item);
+            }
+            view.ShowRegion(region);
+            views.Add(view);
+        }
+
+        public void RemoveView(ITerminalView view)
+        {
+            views.Remove(view);
         }
 
         public Vector2Int GetSize()
@@ -324,7 +353,7 @@ namespace GreyHackMessageHook
         public Vector2Int GetTextSize()
         {
             Vector2Int size = GetSize();
-            int regionHeight = Mathf.RoundToInt(canvasScene.GetRegionHeight(size.y));
+            int regionHeight = Mathf.RoundToInt(region.GetRegionHeight(size.y));
             return new Vector2Int(size.x, Math.Max(0, size.y - regionHeight));
         }
 
@@ -371,7 +400,7 @@ namespace GreyHackMessageHook
 
         public void Release()
         {
-            ShowScene(CanvasScene.Empty, false);
+            ShowRegion(RegionFrame.Empty, false);
         }
 
         public void AddOutput(string text, bool replace)
@@ -383,6 +412,10 @@ namespace GreyHackMessageHook
         private void AppendOutput(string text, bool replace)
         {
             output.Add(new OutputEvent { Text = text, Replace = replace });
+            foreach (ITerminalView view in views)
+            {
+                view.AddText(text, replace);
+            }
             if (mirror != null)
             {
                 long start = Stopwatch.GetTimestamp();
@@ -408,6 +441,10 @@ namespace GreyHackMessageHook
             output.Clear();
             output.Add(new OutputEvent { Clear = true });
             mirror?.ClearScreen();
+            foreach (ITerminalView view in views)
+            {
+                view.ClearScreen();
+            }
             RequestFrame();
         }
 
@@ -428,7 +465,7 @@ namespace GreyHackMessageHook
             {
                 EnsureMirror(programSize.x, programSize.y);
             }
-            return mirror.Capture(canvasScene);
+            return mirror.Capture(region);
         }
 
         public long GetTimeMicroseconds()
@@ -474,7 +511,7 @@ namespace GreyHackMessageHook
             try
             {
                 int printSnapshot = System.Threading.Volatile.Read(ref printCount);
-                byte[] png = mirror.Capture(canvasScene);
+                byte[] png = mirror.Capture(region);
 
                 if (frames && hasFrameRequest)
                 {
@@ -493,6 +530,11 @@ namespace GreyHackMessageHook
 
         public void Dispose()
         {
+            foreach (ITerminalView view in views)
+            {
+                view.Detach();
+            }
+            views.Clear();
             frames = false;
             mirror?.Dispose();
             mirror = null;
@@ -503,6 +545,10 @@ namespace GreyHackMessageHook
         {
             output.Add(new OutputEvent { Command = command });
             ExecuteLineCommand(command);
+            foreach (ITerminalView view in views)
+            {
+                Replay(view, new OutputEvent { Command = command });
+            }
             RequestFrame();
         }
 
@@ -520,6 +566,27 @@ namespace GreyHackMessageHook
                 case Command.ReplaceLine replace:
                     mirror.ReplaceLine((int)Math.Min(replace.Index, int.MaxValue), replace.Text);
                     break;
+            }
+        }
+
+        private static void Replay(ITerminalView view, OutputEvent item)
+        {
+            switch (item.Command)
+            {
+                case Command.RemoveLines remove:
+                    view.RemoveLines((int)Math.Min(remove.Count, int.MaxValue));
+                    return;
+                case Command.ReplaceLine replace:
+                    view.ReplaceLine((int)Math.Min(replace.Index, int.MaxValue), replace.Text);
+                    return;
+            }
+            if (item.Clear)
+            {
+                view.ClearScreen();
+            }
+            else if (item.Command == null)
+            {
+                view.AddText(item.Text, item.Replace);
             }
         }
 
@@ -598,7 +665,7 @@ namespace GreyHackMessageHook
                     new TerminalFrameRpc(
                         contextId,
                         GetTimeMicroseconds(),
-                        mirror.Capture(canvasScene),
+                        mirror.Capture(region),
                         printSnapshot
                     )
                 );

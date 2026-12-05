@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use duplex_core::{ChannelOptions, Error, ErrorCode, Health, HealthCheck, Role};
 use duplex_test_support::binary::encode_bytes;
-use duplex_test_support::conformance::Adder;
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::Adder;
+use duplex_test_support::fixtures::calculator::{
     Add, CalculatorRouter, Divide, DivisionFailure, Phase, Progress, Quotient, Step, User,
     UserChannel,
 };

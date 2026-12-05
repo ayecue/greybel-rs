@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use greybel_terminal_extension::{Command, CommandLine, TransactionResult, TransactionStatus};
+use greybel_terminal_extension::{
+    Command, CommandLine, Point, TransactionResult, TransactionStatus,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct CommandLog {
@@ -16,7 +18,7 @@ pub struct CommandLog {
 impl CommandLog {
     const LIST_LIMIT: usize = 8;
     const SAMPLE_LIMIT: usize = 12;
-    /// The name of the command that shows a canvas frame.
+    /// The name of the command that shows a scene frame.
     pub const SHOW: &str = "show";
     const TRANSACTION_LIMIT: usize = 20;
 
@@ -145,6 +147,15 @@ impl CommandLog {
         text
     }
 
+    /// ` pivot=[x, y]` for an image with a pivot, else nothing.
+    fn describe_pivot(has_pivot: bool, pivot: Point) -> String {
+        if has_pivot {
+            format!(" pivot=[{}, {}]", pivot.x, pivot.y)
+        } else {
+            String::new()
+        }
+    }
+
     fn describe(command: &Command) -> String {
         let list = |items: &[String]| {
             if items.len() > Self::LIST_LIMIT {
@@ -165,29 +176,32 @@ impl CommandLog {
                         .collect::<Vec<_>>()
                 )
             ),
-            Command::Frame { canvas, pixels } => {
-                format!("canvas={canvas} pixels={}", numbers(pixels))
+            Command::Frame { image, pixels } => {
+                format!("image={image} pixels={}", numbers(pixels))
             }
             Command::Patch {
-                canvas,
+                image,
                 area,
                 pixels,
-            } => format!("canvas={canvas} area={area:?} pixels={}", numbers(pixels)),
+            } => format!("image={image} area={area:?} pixels={}", numbers(pixels)),
             Command::Image {
                 image,
                 width,
                 height,
+                has_pivot,
+                pivot,
                 pixels,
             } => format!(
-                "image={image} width={width} height={height} pixels={}",
+                "image={image} width={width} height={height}{} pixels={}",
+                Self::describe_pivot(*has_pivot, *pivot),
                 numbers(pixels)
             ),
             Command::ColumnBatch {
-                canvas,
                 image,
+                source,
                 columns,
             } => format!(
-                "canvas={canvas} image={image} columns={}",
+                "image={image} source={source} columns={}",
                 list(
                     &columns
                         .iter()
@@ -196,11 +210,11 @@ impl CommandLog {
                 )
             ),
             Command::SpanBatch {
-                canvas,
                 image,
+                source,
                 spans,
             } => format!(
-                "canvas={canvas} image={image} spans={}",
+                "image={image} source={source} spans={}",
                 list(
                     &spans
                         .iter()
@@ -208,8 +222,26 @@ impl CommandLog {
                         .collect::<Vec<_>>()
                 )
             ),
-            Command::LineBatch { canvas, lines } => format!(
-                "canvas={canvas} lines={}",
+            Command::Tilemap {
+                object,
+                image,
+                tile_width,
+                tile_height,
+                columns,
+                rows,
+                tiles,
+                ..
+            } => format!(
+                "object={object} image={image} tile_width={tile_width} tile_height={tile_height} columns={columns} rows={rows} tiles={}",
+                numbers(tiles)
+            ),
+            Command::SetTiles {
+                object,
+                area,
+                tiles,
+            } => format!("object={object} area={area:?} tiles={}", numbers(tiles)),
+            Command::LineBatch { image, lines } => format!(
+                "image={image} lines={}",
                 list(
                     &lines
                         .iter()

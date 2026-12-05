@@ -136,7 +136,7 @@ pub struct RunRequest {
     pub frames: Option<FramesRequest>,
     /// Adds performance figures: frames in simulated runs or terminal updates in-game, their intervals and output
     /// size, and in simulated and in-game runs the calls, self time, total time and waiting time of each function.
-    /// In-game runs also report canvas `show` commands in total and per update, text layout time, and terminal-extension
+    /// In-game runs also report scene `Show` commands in total and per update, text layout time, and terminal-extension
     /// command decoding and execution time. Profiling makes an in-game run about 30–40% slower (45–50% with
     /// `line_profile`), so measure frame times without it.
     #[serde(default)]
@@ -163,7 +163,7 @@ pub struct RunRequest {
     pub frame_work: bool,
     /// Adds the commands of Greybel's terminal extension the program printed, which the terminal text omits:
     /// the number of command lines and their characters, the commands by kind, and the first 12 decoded, such as
-    /// `blit canvas: 1, image: 5, ...`.
+    /// `blit image: 1, source: 5, ...`.
     #[serde(default)]
     pub commands: bool,
     /// Runs the program this many times, 2 to 10, and reports each work figure (per frame in the simulator, per
@@ -191,10 +191,10 @@ pub struct TestRunRequest {
     /// project uses `test`; `code` uses the current folder's project or `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
-    /// Greybel features every case enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
-    /// Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines print as text, and
-    /// nothing executes them. Use this to
-    /// test a program's fallback when the terminal extension is unavailable.
+    /// Greybel features every case enables unless the case sets its own `features`; omit for all. Without
+    /// `terminal-extension` the terminal is vanilla Grey Hack: `greybel.init` shows its "Press any key to continue"
+    /// prompt and returns 0, command lines print as text, and nothing executes them. Use this to test a program's
+    /// fallback when the terminal extension is unavailable.
     pub features: Option<Vec<Feature>>,
     /// Named `#envar` values that override project values.
     #[serde(default)]
@@ -308,7 +308,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. With `code` and `project`, the snippet is a virtual `code.src` in the first entry's folder, or the folder of the entry chosen by `entry`; relative and absolute imports, project settings, assets and `build.pack` apply. A project's `build.assets` files and `build.pack` upload files are written into the world or game first; `code` alone writes them only with `assets: true` and otherwise never changes the world's asset folder. A run imports the `build.pack` modules its entries generate from the current PNG files and notes a project module that differs. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures, or terminal updates and their canvas `show` commands in-game, where profiling makes the run about 30–40% slower (45–50% with `line_profile`); `commands` lists the terminal-extension commands the program printed. `features` selects the Greybel features the run enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. With `code` and `project`, the snippet is a virtual `code.src` in the first entry's folder, or the folder of the entry chosen by `entry`; relative and absolute imports, project settings, assets and `build.pack` apply. A project's `build.assets` files and `build.pack` upload files are written into the world or game first; `code` alone writes them only with `assets: true` and otherwise never changes the world's asset folder. A run imports the `build.pack` modules its entries generate from the current PNG files and notes a project module that differs. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` omits the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures, or terminal updates and their scene `Show` commands in-game, where profiling makes the run about 30–40% slower (45–50% with `line_profile`); `commands` lists the terminal-extension commands the program printed. `features` selects the Greybel features the run enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
@@ -419,7 +419,7 @@ impl Server {
 
         let (sections, image) = inspection.create_contents(
             &outcome.rich_lines,
-            &outcome.canvas_scene,
+            &outcome.region_frame,
             split_rule,
             outcome.excess_units,
             outcome.game_image.as_deref(),
@@ -612,7 +612,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all); without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback."
+        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all), and a case's own `features` overrides it; without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback."
     )]
     async fn run_tests(
         &self,
@@ -659,7 +659,7 @@ impl Server {
             let mut case_project = RequestProject::open(&source.0, params.profile.as_deref())?;
 
             case_project.set_run(params.seed.clone(), None);
-            case_project.set_features(params.features.clone());
+            case_project.set_features(case.features.clone().or_else(|| params.features.clone()));
 
             case_project.set_run(None, case.params.clone());
             case_project.select_assets(&source, include_assets);
@@ -701,7 +701,7 @@ impl Server {
                     inspection
                         .create_contents(
                             &outcome.rich_lines,
-                            &outcome.canvas_scene,
+                            &outcome.region_frame,
                             split_rule,
                             outcome.excess_units,
                             outcome.game_image.as_deref(),

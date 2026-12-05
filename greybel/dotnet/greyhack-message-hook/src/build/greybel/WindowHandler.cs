@@ -58,7 +58,14 @@ namespace GreyHackMessageHook
             return Proxy.Converter.GetWindowPids(message).Contains(pid);
         }
 
-        private static Task<Ventana> WaitForWindow(int pid, int timeoutMs = DefaultWaitMs)
+        /// <param name="isHidden">
+        /// Hides the window as it opens, before the game shows it or adds it to the taskbar.
+        /// </param>
+        private static Task<Ventana> WaitForWindow(
+            int pid,
+            int timeoutMs = DefaultWaitMs,
+            bool isHidden = false
+        )
         {
             TaskCompletionSource<Ventana> tcs = new TaskCompletionSource<Ventana>();
             NewWindowEventHandler handler = null;
@@ -69,6 +76,10 @@ namespace GreyHackMessageHook
             {
                 if (window.GetPID() != pid)
                     return;
+                if (isHidden)
+                {
+                    HiddenWindowTable.Hide(window);
+                }
                 cts.Cancel();
                 tcs.SetResult(window);
                 RemoveNewWindowListener(handler);
@@ -109,7 +120,8 @@ namespace GreyHackMessageHook
         public static Task<WindowHandler> OpenWindow(
             PlayerClient client,
             string command,
-            string user = ContextRegistry.RootUser
+            string user = ContextRegistry.RootUser,
+            bool isHidden = false
         )
         {
             TaskCompletionSource<WindowHandler> tcs = new TaskCompletionSource<WindowHandler>();
@@ -171,7 +183,8 @@ namespace GreyHackMessageHook
 
                     Ventana window = await WaitForWindow(
                         sendCommandClientRpc.Pid,
-                        RequestTimeoutMs
+                        RequestTimeoutMs,
+                        isHidden
                     );
 
                     if (window == null)
@@ -239,7 +252,7 @@ namespace GreyHackMessageHook
 
                     if (!isDisposeComplete)
                     {
-                        Dispose();
+                        _ = Dispose();
                     }
 
                     break;

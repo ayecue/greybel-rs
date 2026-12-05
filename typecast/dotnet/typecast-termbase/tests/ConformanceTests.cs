@@ -20,6 +20,14 @@ public class ConformanceTest
         );
         Assert.Equal("hi", Assert.IsType<Shape.Label>(value.Shapes[2]).Text);
         Assert.Equal(new ushort[] { 3, 255, 4095, 16383 }, value.Pixels);
+        Assert.Equal(
+            (12.5, 90.0, 1.0),
+            (value.Turns[0].X, value.Turns[0].Angle, value.Turns[0].Scale)
+        );
+        Assert.Equal(
+            (-0.00390625, 1e-7, 0.1 + 0.2),
+            (value.Turns[1].X, value.Turns[1].Angle, value.Turns[1].Scale)
+        );
         Assert.Equal(text, Encode(value.Write));
     }
 

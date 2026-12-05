@@ -21,7 +21,7 @@ public class CommandLineTest
             {
                 Assert.Null(results[index].Error);
                 Assert.True(
-                    JToken.DeepEquals(
+                    CommandJson.AreEqual(
                         fixtureCommands[index],
                         CommandJson.Write(results[index].Command!)
                     ),
@@ -51,7 +51,7 @@ public class CommandLineTest
             {
                 Assert.Null(results[index].Error);
                 Assert.True(
-                    JToken.DeepEquals(
+                    CommandJson.AreEqual(
                         fixtureCommands[index],
                         CommandJson.Write(results[index].Command!)
                     ),
@@ -151,7 +151,7 @@ public class CommandLineTest
     [Fact]
     public void ShouldSplitUpdatesAtEveryCommandAndShowFailures()
     {
-        string show = CommandLine.WriteCommands(new Command[] { new Command.Show(1) });
+        string show = CommandLine.WriteCommands(new Command[] { new Command.Show() });
         string unknown = CommandLine.Prefix + "0,0,1|99|" + CommandLine.Suffix;
 
         TerminalOutput output = TerminalOutput.Split(
@@ -177,7 +177,7 @@ public class CommandLineTest
     [Fact]
     public void ShouldRetainEmptyLinesAroundCommandLines()
     {
-        string show = CommandLine.WriteCommands(new Command[] { new Command.Show(1) });
+        string show = CommandLine.WriteCommands(new Command[] { new Command.Show() });
         TerminalOutput output = TerminalOutput.Split("\n" + show + "\n", false);
 
         Assert.Equal(3, output.Segments.Count);
@@ -198,11 +198,11 @@ public class CommandLineTest
             CommandLine.DescribeFailure(0, null, results[0].Error!)
         );
         Assert.Equal(
-            "terminal extension: command 12 (blit): there is no canvas 3",
+            "terminal extension: command 12 (blit): there is no image 3",
             CommandLine.DescribeFailure(
                 12,
                 new Command.Blit(3, 1, new Area(0, 0, 1, 1), new Area(0, 0, 1, 1), 255),
-                new TerminalCommandException("there is no canvas 3")
+                new TerminalCommandException("there is no image 3")
             )
         );
     }

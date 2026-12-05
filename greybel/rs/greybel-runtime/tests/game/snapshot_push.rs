@@ -26,10 +26,10 @@ fn should_respond_to_requests_without_showing_their_prompt_and_return_keys_typed
             &client,
             &format!(
                 r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 available = greybel.init
-gfx.palette(["ff0000"])
+scene.palette(["ff0000"])
 transaction = greybel.Transaction.create
 term.title("ready;" + available)
 wait(1)
@@ -39,7 +39,7 @@ applied = 0
 start = time
 while time - start < {REQUEST_SECONDS}
 	transaction.begin
-	gfx.palette(["ff0000"])
+	scene.palette(["ff0000"])
 	if transaction.commit.is_applied then applied += 1
 	count += 1
 end while
@@ -240,7 +240,7 @@ fn should_end_the_program_at_ctrl_c_during_requests() {
             &client,
             &format!(
                 r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 {}
 greybel.init
@@ -248,7 +248,7 @@ transaction = greybel.Transaction.create
 term.title("requests;" + home_dir + ";" + build)
 while true
 	transaction.begin
-	gfx.palette(["ff0000"])
+	scene.palette(["ff0000"])
 	transaction.commit
 	term.resize(640, 360)
 	term.size
@@ -287,7 +287,7 @@ fn measure_snapshot_push_costs() {
             &client,
             &format!(
                 r#"#import greybel from "greybel:util"
-#import gfx from "greybel:canvas"
+#import scene from "greybel:scene"
 #import term from "greybel:terminal"
 {MEDIAN_SOURCE}
 start = time
@@ -312,7 +312,7 @@ commits = []
 for i in range(1, 8)
 	wait(0.3)
 	transaction.begin
-	gfx.palette(["ff0000"])
+	scene.palette(["ff0000"])
 	start = time
 	transaction.commit
 	commits.push((time - start) * 1000)
@@ -323,10 +323,11 @@ start = time
 term.maximize
 size = term.size
 maximize = (time - start) * 1000
-view = gfx.Canvas.create(0, 0, 8, 8)
+view = scene.Scene.create(0, 0, 8, 8)
+box = view.add_rectangle(0, 0, 4, 4, "ff0000")
 updates = []
 for i in range(1, 60)
-	view.fill(0, 0, 8, 8, 0)
+	box.move(i % 4, 0)
 	view.show
 	before = time
 	greybel.update

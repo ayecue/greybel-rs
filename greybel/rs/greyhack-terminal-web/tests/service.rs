@@ -4,7 +4,7 @@ use text_mesh_webgl::Vertex;
 
 use crate::support::create_output;
 use crate::support::service::page::{LineLimits, Material, Scene, Scroll, Textures};
-use crate::support::service::{TerminalHarness, create_canvas_commands};
+use crate::support::service::{TerminalHarness, create_scene_commands};
 
 #[test]
 fn should_give_the_page_every_atlas_of_the_fonts_and_the_sprite_sheet() {
@@ -50,14 +50,14 @@ fn should_send_the_shown_text_without_command_lines_after_each_output_batch() {
     harness.print("one");
     harness.print(&format!(
         "{}\ntwo",
-        CommandLine::write_commands(&[Command::Show { canvas: 3 }])
+        CommandLine::write_commands(&[Command::Show])
     ));
 
     assert_eq!(
         *harness.screen_texts.borrow(),
         [
             "one\n",
-            "one\nterminal extension: command 0 (show): there is no canvas 3\ntwo\n"
+            "one\nterminal extension: command 0 (show): there is no scene\ntwo\n"
         ]
     );
 }
@@ -110,26 +110,26 @@ fn should_draw_the_output_in_device_pixels_with_the_games_sampling() {
 fn should_carry_and_compose_the_shown_placements() {
     let harness = TerminalHarness::new();
 
-    harness.print(&create_canvas_commands());
+    harness.print(&create_scene_commands());
 
     let scene = harness.draw();
-    let canvas = &scene.placements[0];
+    let placement = &scene.placements[0];
 
     assert_eq!(scene.placements.len(), 1);
     assert_eq!(
         (
-            canvas.id,
-            canvas.version,
-            canvas.x,
-            canvas.y,
-            canvas.width,
-            canvas.height,
-            canvas.scale,
-            canvas.rgba.as_ref(),
+            placement.id,
+            placement.version,
+            placement.x,
+            placement.y,
+            placement.width,
+            placement.height,
+            placement.scale,
+            placement.rgba.as_ref(),
         ),
         (
-            7,
-            2,
+            1,
+            1,
             3,
             4,
             2,
@@ -173,7 +173,7 @@ fn should_offset_the_region_to_the_bottom() {
         CommandLine::write_commands(&[Command::Dock {
             side: DockSide::Bottom
         }]),
-        create_canvas_commands()
+        create_scene_commands()
     ));
 
     let scene = harness.draw();

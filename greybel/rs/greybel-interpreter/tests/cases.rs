@@ -1398,6 +1398,19 @@ fn should_word_errors_as_mini_script_does() {
             "Key Not Found: 'b' not found in map",
         ),
         ("print \"abc\".foo", "Key Not Found: 'foo' not found in map"),
+        // Grey Hack looks a list's or number's member up in the `list` or `number` type map, so it names a map.
+        (
+            "a = [1, 2]\na.removeVal(1)",
+            "Key Not Found: 'removeVal' not found in map",
+        ),
+        (
+            "n = 5\nn.removeVal(1)",
+            "Key Not Found: 'removeVal' not found in map",
+        ),
+        (
+            "f = @print\nf.removeVal(1)",
+            "Type Error (while attempting to look up removeVal)",
+        ),
         (
             "x = null\nprint x.n",
             "Type Error (while attempting to look up n)",

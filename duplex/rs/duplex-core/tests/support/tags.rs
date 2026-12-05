@@ -1,4 +1,4 @@
-use duplex_test_support::conformance::sensor::{Position, Reading, Shape, Unit};
+use duplex_test_support::fixtures::sensor::{Position, Reading, Shape, Unit};
 use typedef_core::{Tag, TagValue};
 
 pub fn create_reading() -> Reading<'static> {

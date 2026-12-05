@@ -312,8 +312,6 @@ export class Project {
       output: string;
       module: string;
       firstImage: number;
-      lightTables: string[];
-      firstLightTable: number;
       level: number;
     }) => E
   ): S | undefined {
@@ -331,8 +329,6 @@ export class Project {
           output: entry.output,
           module: entry.module,
           firstImage: entry.firstImage,
-          lightTables: [...entry.lightTables],
-          firstLightTable: entry.firstLightTable,
           level: entry.level
         })
       )

@@ -52,8 +52,8 @@ fn should_reject_items_without_a_termbase_form() {
         "termbase doesn't support the nullable type of `U.A.a`"
     );
     assert_eq!(
-        find_error("struct S { a: list<f64> }"),
-        "termbase doesn't support the number type of `S.a`; use integers"
+        find_error("struct S { a: list<f32> }"),
+        "termbase doesn't support the number type of `S.a`; use integers or f64"
     );
     assert_eq!(
         find_error("struct S { a: u32(1..) }"),

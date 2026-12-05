@@ -91,7 +91,7 @@ dotnet test --solution DuplexCore.slnx
 | Suite | Coverage |
 |---|---|
 | `ScenarioTests` | Runs calculator major 1 provider scenarios from `duplex/scenarios` whose `requires` entries are supported by `Scenario.Supported`: `health-check` and `fragments`. The suite requires at least 18 applicable scenarios and uses the same expectations as the Rust and TypeScript runners. |
-| `FixtureTests` | Reads and writes `duplex/conformance/fixtures.json`, lists fixtures for omitted features such as declared failures, handshakes, and security, and checks that every fixture is accounted for. |
-| `TagTests` | Checks tags, fields, and construction using `duplex/conformance/tags` and `Generated/Sensor.g.cs`. |
+| `FixtureTests` | Reads and writes `duplex/fixtures/binary.json`, lists fixtures for omitted features such as declared failures, handshakes, and security, and checks that every fixture is accounted for. |
+| `TagTests` | Checks tags, fields, and construction using `duplex/fixtures/tags` and `Generated/Sensor.g.cs`. |
 | `TcpTests` | Serves a raw TCP client. |
 | `RustClientTests` | Builds and serves duplex-driver-stdio's `tcp-user` example, a Rust core client, over TCP. |

@@ -69,16 +69,16 @@ namespace GreyHackMessageHook.TerminalExtension
             dot.raycastTarget = false;
         }
 
-        public void Show(CanvasScene scene, float regionHeight, bool collapsed, bool hasHiddenFrame)
+        public void Show(RegionFrame frame, float regionHeight, bool collapsed, bool hasHiddenFrame)
         {
-            if (scene.IsEmpty())
+            if (frame.IsEmpty())
             {
                 owner.SetActive(false);
                 return;
             }
             owner.SetActive(true);
             root.SetAsLastSibling();
-            bool isTop = scene.Dock == DockSide.Top;
+            bool isTop = frame.Dock == DockSide.Top;
             float edge = isTop ? 1f : 0f;
             root.anchorMin = new Vector2(0f, edge);
             root.anchorMax = new Vector2(1f, edge);

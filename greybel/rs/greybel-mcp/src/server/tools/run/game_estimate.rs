@@ -10,6 +10,8 @@ pub struct GameEstimate {
     max: Duration,
     max_frame: (usize, Duration),
     frame_count: usize,
+    /// The program drew with `greybel:scene`: a frame had a `Show` command.
+    is_scene: bool,
 }
 
 struct Workload {
@@ -19,11 +21,19 @@ struct Workload {
 }
 
 impl GameEstimate {
-    /// Measured in Grey Hack with program-timed frames: a Doom-style canvas game took 115 ms unprofiled, 150 ms with
-    /// function profiling and 166 ms with line profiling too; a canvas column loop took 40, 57 and 60 ms.
+    /// Measured in Grey Hack with program-timed frames: a Doom-style column-drawing game took 115 ms unprofiled, 150 ms with
+    /// function profiling and 166 ms with line profiling too; a column loop took 40, 57 and 60 ms.
     pub const PROFILE_COST_NOTE: &str = "\nProfiling makes this run about 30–40% slower than without `performance` (45–50% \
-                                      with `line_profile`), as measured in Grey Hack on canvas programs; measure frame \
+                                      with `line_profile`), as measured in Grey Hack on drawing programs; measure frame \
                                       times without it.";
+    /// Grey Hack's work per update over a release simulator's work per frame, both with `performance`, in 24 runs on an
+    /// 18-core machine with a load average of 7 to 14: 200 sprites placed in one batch per frame 18–25×, 60 turning
+    /// meshes 13–26×, and Doom 33 walking through its level (a `Level` of walls, planes and billboards) 12–24×.
+    const SCENE_WORKLOAD: Workload = Workload {
+        name: "Drawing frames with greybel:scene",
+        min_factor: 12.0,
+        max_factor: 26.0,
+    };
     const WORKLOADS: [Workload; 6] = [
         Workload {
             name: "String building",
@@ -41,7 +51,7 @@ impl GameEstimate {
             max_factor: 45.0,
         },
         Workload {
-            name: "Drawing one frame of a raycast 3D game on a terminal extension canvas",
+            name: "Drawing one frame of a raycast 3D game with terminal-extension image columns",
             min_factor: 13.0,
             max_factor: 20.0,
         },
@@ -82,6 +92,7 @@ impl GameEstimate {
             max,
             max_frame: (max_number, max_time),
             frame_count: work_times.len(),
+            is_scene: frames.frames().iter().any(|frame| frame.show_count > 0),
         })
     }
 
@@ -107,13 +118,18 @@ impl GameEstimate {
     pub fn format_brief(&self) -> String {
         let (max_number, max_time) = self.max_frame;
         let median = Self::to_milliseconds(self.median);
-        let (min_factor, max_factor) = Self::factor_range();
+        let (min_factor, max_factor) = self.select_factor_range();
+        let basis = if self.is_scene {
+            "measured on programs that draw with greybel:scene"
+        } else {
+            "by workload"
+        };
 
         format!(
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
              first: median {median:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_number}, shown at \
              {:.2} s).\nGrey Hack estimate per frame: median {:.1}–{:.1} ms (simulated work × {min_factor}–{max_factor} \
-             by workload{}); the game is available, so `in_game: true` measures it.",
+             {basis}{}); the game is available, so `in_game: true` measures it.",
             self.frame_count,
             Self::to_milliseconds(self.percentile_90),
             Self::to_milliseconds(self.max),
@@ -145,6 +161,18 @@ impl GameEstimate {
             microseconds * max_factor,
             Self::format_brief_build_note()
         )
+    }
+
+    /// The slowdown of scene programs for one, else the lowest and highest of any workload.
+    fn select_factor_range(&self) -> (f64, f64) {
+        if self.is_scene {
+            (
+                Self::SCENE_WORKLOAD.min_factor,
+                Self::SCENE_WORKLOAD.max_factor,
+            )
+        } else {
+            Self::factor_range()
+        }
     }
 
     /// The lowest and highest slowdown of any workload.
@@ -183,6 +211,10 @@ impl GameEstimate {
     }
 
     pub fn format(&self) -> String {
+        if self.is_scene {
+            return self.format_scene();
+        }
+
         let (max_number, max_time) = self.max_frame;
         let mut text = format!(
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
@@ -216,6 +248,34 @@ impl GameEstimate {
         }
 
         text
+    }
+
+    /// A scene program's estimate, from the slowdown measured on scene programs alone: their work is mostly building
+    /// command lines, which other workloads' ranges don't describe.
+    fn format_scene(&self) -> String {
+        let (max_number, max_time) = self.max_frame;
+        let workload = &Self::SCENE_WORKLOAD;
+        let [median, percentile_90, max] =
+            [self.median, self.percentile_90, self.max].map(Self::to_milliseconds);
+
+        format!(
+            "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
+             first: median {median:.2} ms, 90th percentile {percentile_90:.2} ms, max {max:.2} ms (frame #{max_number}, \
+             shown at {:.2} s; a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, \
+             simulated work × the slowdown measured on programs that draw with greybel:scene ({}–{}×; not a game \
+             measurement): median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.{}",
+            self.frame_count,
+            max_time.as_secs_f64(),
+            workload.min_factor,
+            workload.max_factor,
+            median * workload.min_factor,
+            median * workload.max_factor,
+            percentile_90 * workload.min_factor,
+            percentile_90 * workload.max_factor,
+            max * workload.min_factor,
+            max * workload.max_factor,
+            Self::format_build_note(),
+        )
     }
 
     pub fn format_time_estimates(time: Duration) -> String {

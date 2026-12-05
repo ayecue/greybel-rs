@@ -1,4 +1,4 @@
-use greybel_terminal_extension::CanvasScene;
+use greybel_terminal_extension::RegionFrame;
 use greyhack_terminal_text::{
     LineSplitRule, RgbaImage, TerminalImage, TerminalReport, render_plain_text,
 };
@@ -27,13 +27,13 @@ impl FrameRenderer {
         frame
             .image
             .clone()
-            .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.canvas_scene))
+            .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.region_frame))
     }
 
-    /// Whether the frame shows no character and no canvas, such as before a program's first visible print.
+    /// Whether the frame shows no character and no scene, such as before a program's first visible print.
     #[must_use]
     pub fn is_blank(&self, frame: &Frame) -> bool {
-        frame.canvas_scene.is_empty()
+        frame.region_frame.is_empty()
             && frame
                 .rich_lines
                 .iter()
@@ -41,9 +41,9 @@ impl FrameRenderer {
     }
 
     #[must_use]
-    pub fn render(&self, rich_lines: &[String], canvas_scene: &CanvasScene) -> RgbaImage {
+    pub fn render(&self, rich_lines: &[String], region_frame: &RegionFrame) -> RgbaImage {
         let report = TerminalReport::new(rich_lines, self.split_rule, self.width, self.height);
 
-        TerminalImage::draw_with_scene(report.view(), 1.0, canvas_scene)
+        TerminalImage::draw_with_scene(report.view(), 1.0, region_frame)
     }
 }

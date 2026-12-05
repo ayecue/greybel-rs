@@ -56,12 +56,34 @@ public static class FeatureCodec
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("NumberLiterals", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MapShorthand", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("StrictMode", 2u, new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "Strict") }) });
 }
 
+/// <summary>
+/// A decimal number's units, as a struct-typed tag carries them.
+/// </summary>
+public sealed class Scale
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "Scale",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("units", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Units), new global::Typedef.Core.Tags.FieldType("per", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Per) },
+        values => new Scale((uint)values[0]!, (uint)values[1]!));
+
+    public Scale(uint units, uint per = 1u)
+    {
+        Units = units;
+        Per = per;
+    }
+
+    public uint Units { get; }
+
+    public uint Per { get; }
+}
+
 public sealed class LineLimits
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LineLimits",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimits)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimits)instance).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("scale", new global::System.Collections.Generic.Dictionary<string, object?> { ["units"] = 256u, ["per"] = 360u }) }, instance => ((LineLimits)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimits)instance).TagsPerLine) },
         values => new LineLimits((uint)values[0]!, (uint?)values[1]));
 
     public LineLimits(uint textPerLine = 256u, uint? tagsPerLine = null)
@@ -323,7 +345,7 @@ public sealed class LineLimitsOverlay
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LineLimitsOverlay",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimitsOverlay)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(global::Typedef.Core.Values.Optional<uint?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimitsOverlay)instance).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("scale", new global::System.Collections.Generic.Dictionary<string, object?> { ["units"] = 256u, ["per"] = 360u }) }, instance => ((LineLimitsOverlay)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(global::Typedef.Core.Values.Optional<uint?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimitsOverlay)instance).TagsPerLine) },
         values => new LineLimitsOverlay((uint?)values[0], (global::Typedef.Core.Values.Optional<uint?>)values[1]!));
 
     public LineLimitsOverlay(uint? textPerLine = default, global::Typedef.Core.Values.Optional<uint?> tagsPerLine = default)

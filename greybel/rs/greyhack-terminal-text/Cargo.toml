@@ -12,11 +12,12 @@ autotests = false
 doctest = false
 
 [features]
-image = ["dep:text-mesh-raster"]
+image = ["dep:greybel-scene-render", "dep:text-mesh-raster"]
 
 [dependencies]
 duplex-core.workspace = true
 greybel-io.workspace = true
+greybel-scene-render = { workspace = true, optional = true }
 greybel-terminal-extension.workspace = true
 greyhack-text-mesh-assets.workspace = true
 text-mesh-ansi.workspace = true

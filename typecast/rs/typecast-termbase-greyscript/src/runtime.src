@@ -26,7 +26,7 @@ termbase.uint = function(value)
 	return text + termbase.U[value]
 end function
 
-// The units of a unit list: a list of unsigned integers, or a string of their units such as gfx.encode makes.
+// The units of a unit list: a list of unsigned integers, or a string of their units such as scene.encode makes.
 termbase.units = function(values)
 	if typeof(values) == "string" then return values
 	units = termbase.U

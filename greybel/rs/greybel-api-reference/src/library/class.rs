@@ -5,7 +5,7 @@ use greybel_type_analyzer::{DocComment, Query, TypeId};
 use super::LibraryFunction;
 use crate::protocol::TypeText;
 
-/// A class a library module exports, such as `Canvas` of `greybel:canvas`, with the types the analyzer infers and the
+/// A class a library module exports, such as `Scene` of `greybel:scene`, with the types the analyzer infers and the
 /// doc comments of its members.
 pub(crate) struct LibraryClass {
     pub(crate) name: String,

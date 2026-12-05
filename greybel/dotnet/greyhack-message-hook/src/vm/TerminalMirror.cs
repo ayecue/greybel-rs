@@ -19,6 +19,9 @@ namespace GreyHackMessageHook
         private readonly TerminalListAdapter adapter;
         private readonly TerminalLineTable lines;
         private readonly bool defaultTheme;
+        private readonly RectTransform region;
+        private readonly RawImage regionImage;
+        private SceneView sceneView;
         private bool hasScrollLock;
 
         public TerminalMirror(int width, int height, bool defaultTheme)
@@ -42,6 +45,8 @@ namespace GreyHackMessageHook
             canvas.worldCamera = camera;
             adapter = CreateAdapter(canvas, defaultTheme);
             lines = new TerminalLineTable(adapter);
+            region = CreateRegion(canvas);
+            regionImage = region.GetComponent<RawImage>();
             Canvas.ForceUpdateCanvases();
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
@@ -99,14 +104,46 @@ namespace GreyHackMessageHook
             hasScrollLock = lockScroll;
         }
 
-        public byte[] Capture()
+        /// <summary>Draws the scene when it arrives, as the player's window does, so captures and profiles see its cost.</summary>
+        public void ShowRegion(RegionFrame frame)
         {
-            return Capture(CanvasScene.Empty);
+            if (frame.Scene == null)
+            {
+                return;
+            }
+            sceneView ??= new SceneView(adapter.GetComponentInChildren<TMP_Text>(true).font);
+            sceneView.Show(frame.Scene);
         }
 
-        public byte[] Capture(CanvasScene scene)
+        public byte[] Capture()
         {
-            PlaceRegion(scene);
+            return Capture(RegionFrame.Empty);
+        }
+
+        public byte[] Capture(RegionFrame frame)
+        {
+            return Draw(frame).EncodeToPNG();
+        }
+
+        /// <summary>Colors the background as the current theme does; the text takes it at each draw.</summary>
+        public void ApplyTheme()
+        {
+            UI_Theme theme = GetTheme(defaultTheme);
+            camera.backgroundColor = theme.terminalBackground;
+            Image background = adapter.GetComponent<Image>();
+            if (background != null)
+            {
+                background.color = theme.terminalBackground;
+            }
+            adapter.ApplyTheme(theme);
+        }
+
+        /// <summary>
+        /// The terminal's pixels with the canvas region; the texture is the mirror's and changes with each call.
+        /// </summary>
+        public Texture2D Draw(RegionFrame frame)
+        {
+            PlaceRegion(frame);
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
             camera.Render();
@@ -121,19 +158,13 @@ namespace GreyHackMessageHook
             {
                 RenderTexture.active = previous;
             }
-
-            if (!scene.IsEmpty())
-            {
-                byte[] rgba = pixels.GetRawTextureData();
-                scene.Compose(rgba, target.width, target.height, 1f, true);
-                pixels.LoadRawTextureData(rgba);
-                pixels.Apply(false, false);
-            }
-            return pixels.EncodeToPNG();
+            return pixels;
         }
 
         public void Dispose()
         {
+            sceneView?.Dispose();
+            sceneView = null;
             if (pixels != null)
             {
                 Object.Destroy(pixels);
@@ -251,14 +282,45 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>Shrinks the text list by the canvas region, as the hook does in the player's window.</summary>
-        private void PlaceRegion(CanvasScene scene)
+        /// <summary>
+        /// Shrinks the text list by the canvas region and shows the scene there, as the hook does in the player's
+        /// window.
+        /// </summary>
+        private void PlaceRegion(RegionFrame frame)
         {
             var text = (RectTransform)adapter.transform;
-            float height = scene.GetRegionHeight(target.height);
+            float height = frame.GetRegionHeight(target.height);
+            SceneFrame scene = frame.Scene;
+            regionImage.enabled = scene != null;
+            if (scene != null)
+            {
+                sceneView ??= new SceneView(adapter.GetComponentInChildren<TMP_Text>(true).font);
+                sceneView.Show(scene);
+                sceneView.RenderPending();
+                regionImage.texture = sceneView.GetTexture();
+                float top = frame.Dock == DockSide.Top ? 0f : target.height - height;
+                region.anchoredPosition = new Vector2(
+                    (float)scene.Area.X,
+                    -(top + (float)scene.Area.Y)
+                );
+                region.sizeDelta = new Vector2(
+                    scene.Area.Width * scene.Scale,
+                    Math.Max(
+                        0f,
+                        Math.Min(scene.Area.Height * scene.Scale, height - (float)scene.Area.Y)
+                    )
+                );
+                regionImage.uvRect = new Rect(
+                    0f,
+                    1f - region.sizeDelta.y / (scene.Area.Height * scene.Scale),
+                    1f,
+                    region.sizeDelta.y / (scene.Area.Height * scene.Scale)
+                );
+            }
             Vector2 offsetMin =
-                scene.Dock == DockSide.Bottom ? new Vector2(0f, height) : Vector2.zero;
+                frame.Dock == DockSide.Bottom ? new Vector2(0f, height) : Vector2.zero;
             Vector2 offsetMax =
-                scene.Dock == DockSide.Top ? new Vector2(0f, -height) : Vector2.zero;
+                frame.Dock == DockSide.Top ? new Vector2(0f, -height) : Vector2.zero;
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;
@@ -266,6 +328,24 @@ namespace GreyHackMessageHook
             text.offsetMin = offsetMin;
             text.offsetMax = offsetMax;
             UpdateAfterEdit(adapter.GetNormalizedPosition());
+        }
+
+        /// <summary>The canvas region's image, over the text list, its top left anchored at the window's.</summary>
+        private static RectTransform CreateRegion(Canvas canvas)
+        {
+            var owner = new GameObject("GreybelScene", typeof(RectTransform), typeof(RawImage));
+            owner.layer = LayerMask.NameToLayer("UI");
+            var rect = (RectTransform)owner.transform;
+            rect.SetParent(canvas.transform, false);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.localScale = Vector3.one;
+            rect.SetAsLastSibling();
+            RawImage image = owner.GetComponent<RawImage>();
+            image.raycastTarget = false;
+            image.enabled = false;
+            return rect;
         }
 
         private void UpdateAfterEdit(double position)

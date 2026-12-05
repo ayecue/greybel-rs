@@ -239,13 +239,13 @@ fn should_reject_a_value_of_another_type_than_the_tag_s() {
 
 #[test]
 fn should_reject_a_tag_of_a_type_without_literals() {
-    let source = "tag point: S on field;\nstruct S { a: u8 }";
+    let source = "tag point: S on field;\nstruct S { a: list<u8> }";
 
     let message = expect_error_message(Definition::parse(source));
 
     assert_eq!(
         message,
-        "1:1: the tag `point` has type S, but tag values must be booleans, characters, strings, numbers or enumeration members"
+        "1:1: the tag `point` has type S, but tag values must be booleans, characters, strings, numbers, enumeration members or structs of them"
     );
 }
 

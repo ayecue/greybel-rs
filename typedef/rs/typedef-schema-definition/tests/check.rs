@@ -313,7 +313,7 @@ fn should_reject_struct_defaults_of_a_struct_with_a_required_field() {
         expect_error(Schema::parse(
             "struct A { a: u8 = 1 }\nstruct B { a: A = { a: 2 } }"
         )),
-        "2:12: invalid default for `a`: only `{}`, the defaults of `A`, is a value of a struct"
+        "2:12: invalid default for `a`: a default of `A` is `{}`, the defaults of its fields; field values are written in tags only"
     );
 }
 

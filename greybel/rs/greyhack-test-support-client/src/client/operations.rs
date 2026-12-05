@@ -3,11 +3,12 @@ use crate::TestClientError;
 use crate::protocol::test_support::{
     BlockchainReadyReply, CtfRatedReply, DebugReadyReply, ExecutionResultReply, ExploitBoughtReply,
     ExploitsReply, FileStateReply, FileWrittenReply, FixtureLibraryReply, FixtureNetworkReply,
-    FixtureTarget, FixtureWeakness, GameEndedReply, GuildsReply, KernelReplacedReply,
-    LibraryReleasedReply, LibraryReportedReply, MissionReply, NetworkConnectionReply,
-    NetworkCreatedReply, NetworkSnapshot, NetworkStateReply, PairExecutionResultReply,
-    PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply, TracesReply, TrafficReadyReply,
-    WindowImageReply, WordListsReply, ZeroDayRumorReply, ZeroDayStateReply,
+    FixtureTarget, FixtureWeakness, GameEndedReply, GuildsReply, HookStateReply,
+    KernelReplacedReply, LibraryReleasedReply, LibraryReportedReply, MissionReply,
+    NetworkConnectionReply, NetworkCreatedReply, NetworkSnapshot, NetworkStateReply,
+    PairExecutionResultReply, PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply,
+    TracesReply, TrafficReadyReply, WindowImageReply, WordListsReply, ZeroDayRumorReply,
+    ZeroDayStateReply,
 };
 
 impl TestClient {
@@ -264,6 +265,72 @@ impl TestClient {
         {
             Reply::Applied => Ok(()),
             _ => Err(TestClientError::UnexpectedResponse("Applied")),
+        }
+    }
+
+    /// What Greybel's tray icon, its menu and its windows show.
+    pub async fn query_hook(&self) -> Result<HookStateReply, TestClientError> {
+        self.request_hook_state(RequestKind::QueryHook).await
+    }
+
+    /// Opens the tray icon's menu as a click on the icon does.
+    pub async fn open_hook_menu(&self) -> Result<HookStateReply, TestClientError> {
+        self.request_hook_state(RequestKind::OpenHookMenu).await
+    }
+
+    /// Presses the entry of the open tray menu whose label starts with `label`.
+    pub async fn press_hook_menu_entry(
+        &self,
+        label: &str,
+    ) -> Result<HookStateReply, TestClientError> {
+        self.request_hook_state(RequestKind::PressHookMenuEntry {
+            label: label.to_owned(),
+        })
+        .await
+    }
+
+    /// Presses the button labelled `label` of the Greybel window `window`, once the window shows it.
+    pub async fn press_hook_button(
+        &self,
+        window: &str,
+        label: &str,
+    ) -> Result<HookStateReply, TestClientError> {
+        self.request_hook_state(RequestKind::PressHookButton {
+            window: window.to_owned(),
+            label: label.to_owned(),
+        })
+        .await
+    }
+
+    /// The screen for an empty `area`, the tray icon and its menu for `tray`, else the Greybel window `area`.
+    pub async fn capture_desktop(&self, area: &str) -> Result<WindowImageReply, TestClientError> {
+        match self
+            .request(RequestKind::CaptureDesktop {
+                area: area.to_owned(),
+            })
+            .await?
+        {
+            Reply::WindowImage(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("WindowImage")),
+        }
+    }
+
+    /// Applies the game's built-in theme `name`, such as `Workbench`, to the desktop and every window without
+    /// saving it; the next player setup restores the previous theme.
+    pub async fn apply_theme(&self, name: &str) -> Result<(), TestClientError> {
+        self.apply_fixture(RequestKind::ApplyTheme {
+            name: name.to_owned(),
+        })
+        .await
+    }
+
+    async fn request_hook_state(
+        &self,
+        kind: RequestKind,
+    ) -> Result<HookStateReply, TestClientError> {
+        match self.request(kind).await? {
+            Reply::HookState(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("HookState")),
         }
     }
 

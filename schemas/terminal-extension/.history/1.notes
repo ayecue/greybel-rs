@@ -3,6 +3,10 @@
 + tag unit_list
 + tag drawing
 + struct Area
++ struct SceneRectangle
++ struct Point
++ struct ShapeArea
++ struct Placement
 + struct Column
 + struct Span
 + struct Line
@@ -14,6 +18,12 @@
 + struct TransactionHistory
 + enum Key
 + enum DockSide
++ enum SceneKind
++ struct SpacePlace
++ struct MeshVertex
++ struct MeshTriangle
++ struct FlatPlace
++ struct LevelPlace
 + struct TransactionResult
 + enum TransactionStatus
 + union Command

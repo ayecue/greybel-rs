@@ -11,7 +11,7 @@ const tag plugin_message_id: u32 on message;
 const tag pid on field;
 const tag game_field_name: string on field;
 
-@game_version("0.9.7398")
+@game_version("0.9.7403")
 protocol GreyHack = "greyhack" {
     limit 16MiB;
 
@@ -1254,6 +1254,8 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") session_id: string,
             /// The deploy script's code, gzip-compressed UTF-8.
             @game_param_type("System.Byte[]") script: bytes,
+            /// The name of the deployed project, which the installer window shows.
+            @game_param_type("System.String") @game_param_optional title: string?,
         }
         /// The input of the deploy script's current prompt: a command line or a part of one.
         @plugin_message_id(1101)

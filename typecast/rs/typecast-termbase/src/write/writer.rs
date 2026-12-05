@@ -1,3 +1,5 @@
+use std::fmt::Write as _;
+
 use typecast_core::NEWEST_MINOR;
 
 use crate::{EncodeFailure, Error, Unit};
@@ -53,6 +55,21 @@ impl TermbaseWriter {
         }
 
         self.values.push_str(itoa::Buffer::new().format(value));
+    }
+
+    /// A finite number as the shortest decimal that reads back as the same double, without an exponent.
+    pub fn write_float(&mut self, value: f64) -> Result<(), Error> {
+        if !value.is_finite() {
+            return Err(Error::NonFinite);
+        }
+
+        if !self.values.is_empty() {
+            self.values.push(',');
+        }
+
+        let _ = write!(self.values, "{value}");
+
+        Ok(())
     }
 
     pub fn write_length(&mut self, length: usize) -> Result<(), Error> {

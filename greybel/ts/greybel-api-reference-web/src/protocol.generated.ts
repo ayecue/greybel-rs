@@ -140,7 +140,7 @@ export class Entry {
       name: "module",
       property: "module",
       type: { kind: "string" },
-      docs: "The library module that declares this type, such as `greybel:canvas` for `CanvasColumn`.",
+      docs: "The library module that declares this type, such as `greybel:scene` for `ImageColumn`.",
       tags: []
     }
   ];
@@ -154,7 +154,7 @@ export class Entry {
   get members(): string[] {
     return this[BODY].members;
   }
-  /** The library module that declares this type, such as `greybel:canvas` for `CanvasColumn`. */
+  /** The library module that declares this type, such as `greybel:scene` for `ImageColumn`. */
   get module(): string | undefined {
     return this[BODY].module;
   }
@@ -200,11 +200,11 @@ export namespace Entry {
   }
 }
 /**
-* Members sorted by name. A library module's section, named like `greybel:canvas`, has its exported functions as
+* Members sorted by name. A library module's section, named like `greybel:scene`, has its exported functions as
 * members.
 */
 export class Section {
-  static readonly docs: string = "Members sorted by name. A library module's section, named like `greybel:canvas`, has its exported functions as\nmembers.";
+  static readonly docs: string = "Members sorted by name. A library module's section, named like `greybel:scene`, has its exported functions as\nmembers.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {

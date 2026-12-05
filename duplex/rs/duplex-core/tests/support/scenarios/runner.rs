@@ -11,11 +11,11 @@ use duplex_core::{
     HealthCheckSetting, Limits, PendingResponse, ResponseStream, Role, Security, SecurityRole,
     StreamWriter, Transport,
 };
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Calculator, DivisionFailure, Phase, Quotient, User,
 };
-use duplex_test_support::conformance::migration::{CalculationMigration1, Upgrade};
-use duplex_test_support::conformance::{
+use duplex_test_support::fixtures::migration::{CalculationMigration1, Upgrade};
+use duplex_test_support::fixtures::{
     calculator_v2 as v2, count_to, login, sign_in, sum_terms, vault,
 };
 use duplex_test_support::frames::{AliasTable, Slice};
@@ -242,9 +242,7 @@ impl ScenarioBuilder<'_> {
 
                 if !unhandled_messages.contains(&"Confirm") {
                     channel.handle(
-                        |confirm: duplex_test_support::conformance::calculator::Confirm<
-                            'static,
-                        >,
+                        |confirm: duplex_test_support::fixtures::calculator::Confirm<'static>,
                          response,
                          _next| {
                             response.respond(confirm.question.ends_with('?'));
@@ -255,7 +253,7 @@ impl ScenarioBuilder<'_> {
                 if !unhandled_messages.contains(&"Progress") {
                     let received_messages = Rc::clone(received_messages);
 
-                    channel.subscribe::<duplex_test_support::conformance::calculator::Progress>(
+                    channel.subscribe::<duplex_test_support::fixtures::calculator::Progress>(
                         move |progress, _next| {
                             received_messages
                                 .borrow_mut()
@@ -466,7 +464,7 @@ impl Scenario {
         unhandled_messages: &[&str],
         received_messages: &Rc<RefCell<Vec<Value>>>,
     ) {
-        use duplex_test_support::conformance::calculator::{Add, Count, Divide, Log, Sum};
+        use duplex_test_support::fixtures::calculator::{Add, Count, Divide, Log, Sum};
 
         if !unhandled_messages.contains(&"Count") {
             let driver = driver.clone();
@@ -803,12 +801,12 @@ impl Scenario {
     }
 
     fn to_v2_progress(
-        progress: &duplex_test_support::conformance::calculator::Progress<'static>,
+        progress: &duplex_test_support::fixtures::calculator::Progress<'static>,
     ) -> v2::Progress<'static> {
         let phase = match progress.phase {
-            duplex_test_support::conformance::calculator::Phase::Pending => v2::Phase::Pending,
-            duplex_test_support::conformance::calculator::Phase::Active => v2::Phase::Active,
-            duplex_test_support::conformance::calculator::Phase::Final => v2::Phase::Final,
+            duplex_test_support::fixtures::calculator::Phase::Pending => v2::Phase::Pending,
+            duplex_test_support::fixtures::calculator::Phase::Active => v2::Phase::Active,
+            duplex_test_support::fixtures::calculator::Phase::Final => v2::Phase::Final,
         };
 
         v2::Progress {

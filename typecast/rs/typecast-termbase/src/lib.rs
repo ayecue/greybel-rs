@@ -3,6 +3,8 @@
 //! order:
 //!
 //! - an integer, a `bool` (0 or 1) or an enumeration member's value is one number;
+//! - an `f64` is one number: written as the shortest decimal that reads back as the same double, read in the forms
+//!   Grey Hack's `str` prints, including its exponent form, and never `NaN` or infinite;
 //! - a struct is its fields;
 //! - a list is its count, then its items;
 //! - a union value is its variant index, then the variant's fields;

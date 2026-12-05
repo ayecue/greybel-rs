@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GameProgram,
   Level,
+  LineLimits,
   LineLimitsOverlay,
   Program,
   ScheduledProgram,
@@ -28,6 +29,10 @@ describe('generated declarations', () => {
     expect(levelsType?.kind === 'record' && levelsType.key.kind === 'enumeration' && levelsType.key.resolve()).toBe(
       Level
     );
+  });
+
+  it('should give a struct tag value as an object of its fields', () => {
+    expect(LineLimits.fields[0]?.tags).toEqual([{ name: 'scale', value: { units: 256, per: 360 } }]);
   });
 
   it('should default lists and records to their literals', () => {

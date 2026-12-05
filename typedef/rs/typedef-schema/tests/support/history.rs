@@ -16,6 +16,10 @@ pub const CONST_TAG_HINT: &str =
 pub const CONST_TAG_ID: &str =
     "const tag id: u32 on struct;\ntag hint: string on struct;\n@id(2) struct A {}\n";
 
+/// A struct-typed const tag on a field, given by field names, and the same tag with another `per`.
+pub const DECIMAL_TAG_1_0: &str = "struct Decimal { units: u32, per: u32 = 1 }\nconst tag decimal: Decimal on field;\nstruct A { @decimal(units = 256, per = 360) angle: i32, @decimal(units = 256) x: i32 }\n";
+pub const DECIMAL_TAG_PER: &str = "struct Decimal { units: u32, per: u32 = 1 }\nconst tag decimal: Decimal on field;\nstruct A { @decimal(units = 256, per = 90) angle: i32, @decimal(units = 256) x: i32 }\n";
+
 pub struct ModelFolder {
     pub path: PathBuf,
 }

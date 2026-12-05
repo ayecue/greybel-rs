@@ -1,5 +1,5 @@
 // Detects Greybel's terminal extension. Greybel's simulator and Grey Hack with Greybel's message hook have the
-// extension: their terminal draws canvases (greybel:canvas) and controls its window (greybel:terminal). A vanilla
+// extension: their terminal draws a scene (greybel:scene) and controls its window (greybel:terminal). A vanilla
 // Grey Hack terminal has neither, so call greybel.init once and give the program a plain-text fallback when it returns
 // 0. With the extension, greybel.init replaces print, poll_input, user_input, clear_screen and wait: the terminal
 // writes its key presses, keys down and state into the program's input as snapshots, so text stays in order with
@@ -68,6 +68,12 @@ end function
 // The keys down now, as the texts poll_input returns, oldest press first, such as ["w", "LeftArrow"] while the
 // player walks and turns: from the newest snapshot after greybel.init, else []. Grey Hack's poll_input reports only
 // the latest key; with the extension the terminal tracks every key from its press to its release.
+// Snapshots reach the program through Grey Hack's poll_input, which refreshes the program's input at most every
+// 0.25 s, and in Grey Hack the terminal sends one 20 ms after the last change, at the latest 100 ms after the first.
+// So a change reaches the program up to 100 ms after it happened plus up to 250 ms until the next poll_input read: a
+// key that stays down shows in steps of up to 0.25 s, a release up to 0.35 s late, and a key down for less than that
+// may never show here, only as a press in greybel.key_history. A game reads presses (a jump, a shot) from key_history
+// and keys down (walking, turning) from pressed_keys.
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -79,8 +85,9 @@ export pressed_keys = function(): list<string>
 	return snapshots.read_key_down
 end function
 
-// 1 when `key`, a text as poll_input returns it, such as "w" or "LeftArrow", is down now; see
-// greybel.pressed_keys.
+// 1 when `key`, a text as poll_input returns it, such as "w" or "LeftArrow", is down now, as of the newest snapshot;
+// see greybel.pressed_keys for when a press and a release show: up to 0.35 s late, so a short tap may never show
+// here.
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -94,7 +101,9 @@ end function
 // The key presses poll_input didn't return yet, oldest first, each with its `key` as poll_input returns it and its
 // `age`: the milliseconds between the press and the snapshot that carried it. They count as read afterwards. A
 // snapshot carries the presses of its last second, so a program that reads less than once a second misses some;
-// term.state counts them.
+// term.state counts them. Every press is here, also a tap too short for greybel.pressed_keys to show, but as late as
+// snapshots arrive: in Grey Hack up to 100 ms after the press plus up to 250 ms until poll_input refreshes the
+// program's input (see greybel.pressed_keys).
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -135,12 +144,12 @@ export user_input = function(message: string = "", is_password: number = 0, any_
 end function
 
 // Prints the queued commands as one line, or as several lines with a short wait between them when they pass
-// Grey Hack's terminal update limit. Canvas.show, Canvas.destroy and every greybel:terminal function call it.
+// Grey Hack's terminal update limit. Scene.show, Scene.destroy and every greybel:terminal function call it.
 export flush = function(): null
 	extension.flush
 end function
 
-// Reads the terminal's newest snapshot after greybel.init. poll_input, Canvas.show and term.state call it; Grey Hack's
+// Reads the terminal's newest snapshot after greybel.init. poll_input, Scene.show and term.state call it; Grey Hack's
 // poll_input reads a new one at most every 0.25 s.
 export update = function(): null
 	snapshots.update
@@ -176,22 +185,22 @@ create_result = function(id: number|null, status: number|null, arrived: number, 
 	return {"transaction": id, "is_applied": status == TransactionStatus.Applied, "reason": reason, "arrived": arrived, "expected": expected, "failures": names}
 end function
 
-// Canvas and image commands that reach the terminal first and run together once all of them arrived, in one frame;
-// if any is missing, none runs. The commands queued between begin and commit count: gfx.palette, the commands of
-// gfx.Canvas and gfx.Image, and greybel.upload. Other commands, such as greybel:terminal's, and requests run at once
+// Scene and image commands that reach the terminal first and run together once all of them arrived, in one frame;
+// if any is missing, none runs. The commands queued between begin and commit count: scene.palette, the commands of
+// scene.Scene, its objects and scene.Image, and greybel.upload. Other commands, such as greybel:terminal's, and requests run at once
 // and don't count. Only one transaction can be open. commit sends its Commit as a request, to which the terminal responds
 // in the frame it arrives. Keys the player presses meanwhile reach poll_input afterwards. It never retries; begin and
 // commit again to retry.
 // @example
 // #import greybel from "greybel:util"
-// #import gfx from "greybel:canvas"
+// #import scene from "greybel:scene"
 //
 // if not greybel.init then exit("This program needs Greybel's terminal extension.")
-// gfx.palette(["000000", "ffffff"])
+// scene.palette(["000000", "ffffff"])
 // transaction = greybel.Transaction.create
 // for attempt in range(1, 3)
 // 	transaction.begin
-// 	texture = gfx.Image.create(2, 2, [0, 1, 1, 0])
+// 	texture = scene.Image.create(2, 2, [0, 1, 1, 0])
 // 	result = transaction.commit
 // 	if result.is_applied then break
 // end for

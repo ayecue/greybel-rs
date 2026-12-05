@@ -32,12 +32,12 @@ it('should retain the selected tab in the address', async () => {
 });
 
 it('should open the Greybel libraries filtered as the address says, and copy the link of a library function', async () => {
-  const page = await openSite('?tab=libraries&filter=gfx.Canvas.blit');
+  const page = await openSite('?tab=libraries&filter=scene.Image.blit');
   const blit = page.locator('article.member', { has: page.locator('h3 .name', { hasText: /^blit$/ }) });
 
   expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Greybel libraries');
   expect(await page.title()).toBe('Greybel Libraries – Grey Hack Scripting Documentation');
-  expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('gfx.Canvas.blit');
+  expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('scene.Image.blit');
   await expect.poll(() => page.locator('#panel-libraries article.member:visible').count()).toBe(1);
 
   await blit.locator('button.action', { hasText: 'Copy link' }).click();
@@ -46,7 +46,7 @@ it('should open the Greybel libraries filtered as the address says, and copy the
 
   expect([copiedUrl.searchParams.get('tab'), copiedUrl.searchParams.get('filter')]).toEqual([
     'libraries',
-    'Canvas.blit'
+    'Image.blit'
   ]);
 });
 

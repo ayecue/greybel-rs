@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GreyHackMessageHook.Protocol;
@@ -21,9 +23,17 @@ namespace GreyHackMessageHook
         private static readonly ConcurrentDictionary<int, DeploySession> SessionsByPid =
             new ConcurrentDictionary<int, DeploySession>();
 
-        public static void Start(string id, string script, PlayerClient client)
+        private static long sequence;
+
+        public static void Start(string id, string script, string title, PlayerClient client)
         {
-            var session = new DeploySession(id, script, client);
+            var session = new DeploySession(
+                id,
+                script,
+                title,
+                Interlocked.Increment(ref sequence),
+                client
+            );
 
             if (!Sessions.TryAdd(id, session))
             {
@@ -46,6 +56,23 @@ namespace GreyHackMessageHook
                     Sessions.TryRemove(id, out _);
                 }
             });
+        }
+
+        /// <summary>The sessions in the order they started, queued ones included.</summary>
+        public static List<DeploySession> GetSessions()
+        {
+            return Sessions.Values.OrderBy(session => session.GetSequence()).ToList();
+        }
+
+        public static int GetCount()
+        {
+            return Sessions.Count;
+        }
+
+        public static DeploySession Find(string id)
+        {
+            Sessions.TryGetValue(id, out DeploySession session);
+            return session;
         }
 
         public static void ReceiveInput(string id, string input)

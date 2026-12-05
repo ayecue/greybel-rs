@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { Key, Output, OutputBatch } from 'greybel-io-web';
 import { Exit } from 'greybel-runtime';
 
-import commands from '../../../../../greybel/rs/greybel-terminal-extension/fixtures/commands.json';
+import commands from '../../../../../greybel/rs/greybel-terminal-extension/tests/fixtures/commands.json';
 import { RecordedTerminal } from './support/terminal';
 import { TIMEOUT, fixture } from './support/workspace';
 
@@ -14,7 +14,7 @@ function getBatchLine(name: string): string {
   return batch.line;
 }
 
-const MISSING_CANVAS_ERROR = 'terminal extension: command 0 (show): there is no canvas 3';
+const MISSING_SCENE_ERROR = 'terminal extension: command 0 (show): there is no scene';
 
 describe("the program's terminal", function () {
   this.timeout(TIMEOUT);
@@ -55,7 +55,7 @@ describe("the program's terminal", function () {
       new OutputBatch({
         entries: [
           new Output.Print({
-            text: `${getBatchLine('an empty canvas')}\n${getBatchLine('replace the last line with done')}`,
+            text: `${getBatchLine('an empty scene')}\n${getBatchLine('replace the last line with done')}`,
             newLine: true,
             replace: false
           })
@@ -76,7 +76,7 @@ describe("the program's terminal", function () {
       new OutputBatch({
         entries: [
           new Output.Print({
-            text: `before\n${getBatchLine('show the missing canvas 3')}\nafter`,
+            text: `before\n${getBatchLine('a show')}\nafter`,
             newLine: true,
             replace: false
           })
@@ -89,8 +89,8 @@ describe("the program's terminal", function () {
     const output = terminal.output.join('');
 
     assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
-    assert.strictEqual(output.split(MISSING_CANVAS_ERROR).length, 2, JSON.stringify(output));
-    assert.ok(output.endsWith(`before\r\n${MISSING_CANVAS_ERROR}\r\nafter\r\n`), JSON.stringify(output));
+    assert.strictEqual(output.split(MISSING_SCENE_ERROR).length, 2, JSON.stringify(output));
+    assert.ok(output.endsWith(`before\r\n${MISSING_SCENE_ERROR}\r\nafter\r\n`), JSON.stringify(output));
   });
 
   it('should poll the latest key typed into the terminal since the previous poll, without a queue', async () => {

@@ -483,6 +483,195 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Feature {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
+/// A decimal number's units, as a struct-typed tag carries them.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::marker::Copy,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+pub struct Scale {
+    pub units: u32,
+    pub per: u32,
+}
+impl ::typedef_core::Validatable for Scale {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Scale {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[];
+        TAGS
+    };
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
+                name: "units",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldMetadata {
+                name: "per",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+        ];
+        FIELDS
+    };
+}
+impl ::typedef_core::FieldAccess for Scale {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
+        <Self as ::typedef_core::Metadata>::FIELDS
+    }
+    fn find_field(
+        &self,
+        name: &str,
+    ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
+        match name {
+            "units" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.units),
+                )
+            }
+            "per" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.per),
+                )
+            }
+            _ => ::std::option::Option::None,
+        }
+    }
+}
+impl ::typedef_core::AsValueRef for Scale {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        ::typedef_core::ValueRef::Struct(self)
+    }
+}
+#[doc(hidden)]
+#[derive(::std::default::Default)]
+pub struct ScaleJsonFieldTable {
+    units: ::std::option::Option<u32>,
+    per: ::std::option::Option<u32>,
+}
+impl ScaleJsonFieldTable {
+    fn decode_field(
+        &mut self,
+        key: &str,
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<bool, ::typecast_json::Error> {
+        match key {
+            "units" => {
+                reader.read_field(&mut self.units, &::typedef_core::Validation::Any)?;
+            }
+            "per" => {
+                reader.read_field(&mut self.per, &::typedef_core::Validation::Any)?;
+            }
+            _ => {
+                return ::std::result::Result::Ok(false);
+            }
+        }
+        ::std::result::Result::Ok(true)
+    }
+}
+impl ::typecast_json::JsonStruct for Scale {
+    type FieldTable = ScaleJsonFieldTable;
+    fn encode_fields(
+        &self,
+        writer: &mut ::typecast_json::JsonWriter,
+    ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer.write_key("units");
+        ::typecast_core::Encode::<::typecast_json::Json>::encode(&self.units, writer)?;
+        writer.write_key("per");
+        ::typecast_core::Encode::<::typecast_json::Json>::encode(&self.per, writer)?;
+        ::std::result::Result::Ok(())
+    }
+    fn decode_field(
+        fields: &mut ScaleJsonFieldTable,
+        key: &str,
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<bool, ::typecast_json::Error> {
+        fields.decode_field(key, reader)
+    }
+    fn finish_fields(
+        fields: ScaleJsonFieldTable,
+        reader: &::typecast_json::JsonReader<'_>,
+        object: ::typecast_json::JsonOffset,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        ::std::result::Result::Ok(Self {
+            units: match fields.units {
+                ::std::option::Option::Some(value) => value,
+                ::std::option::Option::None => {
+                    return ::std::result::Result::Err(
+                        reader
+                            .fail_at(
+                                object,
+                                ::typecast_json::DecodeFailure::MissingField("units"),
+                            ),
+                    );
+                }
+            },
+            per: fields.per.unwrap_or_else(|| 1u32),
+        })
+    }
+}
+impl ::typecast_core::Encode<::typecast_json::Json> for Scale {
+    fn encode(
+        &self,
+        writer: &mut ::typecast_json::JsonWriter,
+    ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer.begin_object();
+        ::typecast_json::JsonStruct::encode_fields(self, writer)?;
+        writer.end_object();
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typecast_core::Decode<::typecast_json::Json> for Scale {
+    fn decode(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        let object = reader.begin_value()?;
+        let mut fields = ScaleJsonFieldTable::default();
+        reader
+            .read_object(|reader, key| {
+                if <Self as ::typecast_json::JsonStruct>::decode_field(
+                    &mut fields,
+                    key,
+                    reader,
+                )? {
+                    return ::std::result::Result::Ok(true);
+                }
+                if reader.rejects_unknown_fields() {
+                    return ::std::result::Result::Err(
+                        reader
+                            .fail_key(::typecast_json::DecodeFailure::UnknownField {
+                                field: ::std::borrow::ToOwned::to_owned(key),
+                                name: "Scale",
+                            }),
+                    );
+                }
+                ::std::result::Result::Ok(false)
+            })?;
+        <Self as ::typecast_json::JsonStruct>::finish_fields(fields, reader, object)
+    }
+}
+impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Scale {
+    fn decode_with_validation(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
+    }
+}
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -529,7 +718,23 @@ impl ::typedef_core::Metadata for LineLimits {
             ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
-                    const TAGS: &[::typedef_core::Tag] = &[];
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "scale",
+                            value: ::typedef_core::TagValue::Fields(
+                                &[
+                                    ::typedef_core::TagField {
+                                        name: "units",
+                                        value: ::typedef_core::TagValue::Integer(256),
+                                    },
+                                    ::typedef_core::TagField {
+                                        name: "per",
+                                        value: ::typedef_core::TagValue::Integer(360),
+                                    },
+                                ],
+                            ),
+                        },
+                    ];
                     TAGS
                 },
             },
@@ -3082,7 +3287,23 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
             ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
-                    const TAGS: &[::typedef_core::Tag] = &[];
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "scale",
+                            value: ::typedef_core::TagValue::Fields(
+                                &[
+                                    ::typedef_core::TagField {
+                                        name: "units",
+                                        value: ::typedef_core::TagValue::Integer(256),
+                                    },
+                                    ::typedef_core::TagField {
+                                        name: "per",
+                                        value: ::typedef_core::TagValue::Integer(360),
+                                    },
+                                ],
+                            ),
+                        },
+                    ];
                     TAGS
                 },
             },

@@ -1133,12 +1133,9 @@ export namespace PackSettings {
     entries: PackEntry[];
   }
 }
-/**
-* PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
-* at most 160,000 characters.
-*/
+/** PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters. */
 export class PackEntry {
-  static readonly docs: string = "PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of\nat most 160,000 characters.";
+  static readonly docs: string = "PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -1179,22 +1176,6 @@ export class PackEntry {
       tags: []
     },
     {
-      name: "light_tables",
-      property: "lightTables",
-      type: {
-        kind: "list",
-        item: { kind: "string" }
-      },
-      docs: "Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows\nor PNG images as wide as the palette; light table ids follow the sorted paths.",
-      tags: []
-    },
-    {
-      name: "first_light_table",
-      property: "firstLightTable",
-      type: { kind: "number" },
-      tags: []
-    },
-    {
       name: "level",
       property: "level",
       type: { kind: "number" },
@@ -1225,16 +1206,6 @@ export class PackEntry {
   get firstImage(): number {
     return this[BODY].firstImage;
   }
-  /**
-  * Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
-  * or PNG images as wide as the palette; light table ids follow the sorted paths.
-  */
-  get lightTables(): string[] {
-    return this[BODY].lightTables;
-  }
-  get firstLightTable(): number {
-    return this[BODY].firstLightTable;
-  }
   /** DEFLATE level, 0 (stored) to 9. */
   get level(): number {
     return this[BODY].level;
@@ -1250,12 +1221,6 @@ export class PackEntry {
     writer.writeString(body.output);
     writer.writeString(body.module);
     writer.writeU32(body.firstImage);
-    const items2 = body.lightTables;
-    writer.writeLength(items2.length);
-    for (const item3 of items2) {
-      writer.writeString(item3);
-    }
-    writer.writeU32(body.firstLightTable);
     writer.writeU8(body.level);
   }
   static read(reader: BinaryReader): PackEntry {
@@ -1267,11 +1232,6 @@ export class PackEntry {
     const fieldOutput = reader.readString();
     const fieldModule = reader.readString();
     const fieldFirstImage = reader.readU32();
-    const fieldLightTables: string[] = [];
-    for (let count1 = reader.readLength(); count1 > 0; count1--) {
-      fieldLightTables.push(reader.readString());
-    }
-    const fieldFirstLightTable = reader.readU32();
     const fieldLevel = reader.readU8();
     return new PackEntry({
       files: fieldFiles,
@@ -1279,8 +1239,6 @@ export class PackEntry {
       output: fieldOutput,
       module: fieldModule,
       firstImage: fieldFirstImage,
-      lightTables: fieldLightTables,
-      firstLightTable: fieldFirstLightTable,
       level: fieldLevel
     });
   }
@@ -1292,8 +1250,6 @@ export namespace PackEntry {
     output: string;
     module: string;
     firstImage: number;
-    lightTables: string[];
-    firstLightTable: number;
     level: number;
   }
 }
@@ -3368,7 +3324,7 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
       name: "show_count",
       property: "showCount",
       type: { kind: "number" },
-      docs: "Canvas `show` commands in this terminal update, absent from older hooks.",
+      docs: "Scene `Show` commands in this terminal update, absent from older hooks.",
       tags: []
     }
   ];
@@ -3392,7 +3348,7 @@ export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
   get commandCharacterCount(): number | undefined {
     return this[BODY].commandCharacterCount;
   }
-  /** Canvas `show` commands in this terminal update, absent from older hooks. */
+  /** Scene `Show` commands in this terminal update, absent from older hooks. */
   get showCount(): number | undefined {
     return this[BODY].showCount;
   }
@@ -3512,7 +3468,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 2497009124 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 560328741 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,

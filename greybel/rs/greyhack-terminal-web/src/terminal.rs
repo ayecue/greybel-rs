@@ -1,4 +1,5 @@
 use greybel_io::{Output, TextScreen};
+use greybel_scene_render::SceneRender;
 use greyhack_terminal_text::{TerminalImage, TerminalView};
 use greyhack_text_mesh_assets::{AtlasFile, TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_core::LineSplitRule;
@@ -72,8 +73,11 @@ impl Terminal {
     )]
     pub fn draw(&mut self, viewport: &Viewport) -> Scene {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
-        let canvas_scene = self.screen.canvas_layer().scene();
-        let region = canvas_scene.region_for(width, height);
+        let region = self
+            .screen
+            .scene_layer()
+            .region_frame()
+            .region_for(width, height);
 
         self.view.resize_region(width, height, &region);
 
@@ -128,43 +132,46 @@ impl Terminal {
         }
     }
 
+    /// The scene's frame as the canvas region's one placement, at the nearest UI pixel: the terminal protocol's
+    /// placements have integer positions.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a scene's position is within ±65,536 UI pixels"
+    )]
     fn convert_placements(&self) -> Vec<CanvasPlacement> {
-        self.screen
-            .canvas_layer()
-            .scene()
-            .placements
-            .into_iter()
-            .map(|canvas| {
-                let mut rgba = Vec::with_capacity(canvas.pixels.len() * 4);
+        let Some(frame) = self.screen.scene_layer().region_frame().scene else {
+            return Vec::new();
+        };
+        let pixels = SceneRender::pixels(&frame);
+        let mut rgba = Vec::with_capacity(pixels.len() * 4);
 
-                for color in canvas.pixels.iter() {
-                    rgba.extend_from_slice(&[color.r, color.g, color.b, color.a]);
-                }
+        for color in pixels.iter() {
+            rgba.extend_from_slice(&[color.r, color.g, color.b, color.a]);
+        }
 
-                CanvasPlacement {
-                    id: canvas.id,
-                    version: canvas.version,
-                    x: canvas.area.x,
-                    y: canvas.area.y,
-                    width: canvas.area.width,
-                    height: canvas.area.height,
-                    scale: canvas.scale,
-                    rgba: Bytes(rgba),
-                }
-            })
-            .collect()
+        vec![CanvasPlacement {
+            id: 1,
+            version: frame.version,
+            x: frame.area.x.round() as i32,
+            y: frame.area.y.round() as i32,
+            width: frame.area.width,
+            height: frame.area.height,
+            scale: frame.scale,
+            rgba: Bytes(rgba),
+        }]
     }
 
     pub fn paint(&mut self, viewport: &Viewport) -> Image {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
-        let canvas_scene = self.screen.canvas_layer().scene();
-        let region = canvas_scene.region_for(width, height);
+        let region_frame = self.screen.scene_layer().region_frame();
+        let region = region_frame.region_for(width, height);
 
         self.view.resize_region(width, height, &region);
 
         let mut image = TerminalImage::draw(&self.view, viewport.pixel_ratio);
 
-        canvas_scene.compose(
+        SceneRender::compose(
+            &region_frame,
             &mut image.rgba,
             image.width,
             image.height,

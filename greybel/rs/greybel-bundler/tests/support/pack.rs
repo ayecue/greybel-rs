@@ -1,7 +1,7 @@
 use greybel_bundler::{PackBundle, PackEntry, PackError, PackSelection};
 use greybel_documents::Uri;
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_terminal_extension::{Command, CommandLine};
+use greybel_terminal_extension::{Command, CommandLine, Point};
 use greybel_test_support::future::poll_ready_output;
 
 /// A project at `/project` with PNG images and a palette for `build.pack`.
@@ -10,6 +10,7 @@ pub struct PackProject {
 }
 
 impl PackProject {
+    pub const NO_PIVOT: Point = Point { x: 0.0, y: 0.0 };
     pub const PALETTE: &str = "ff0000 00ff00\n0000ff 00000000 ffffff80";
 
     pub fn new() -> Self {
@@ -22,6 +23,18 @@ impl PackProject {
 
     /// RGBA pixels, row by row.
     pub fn add_image(&mut self, path: &str, width: u32, height: u32, pixels: &[[u8; 4]]) {
+        self.add_offset_image(path, width, height, pixels, None);
+    }
+
+    /// RGBA pixels, row by row, with a `grAb` chunk of `offset` (x, y) before them.
+    pub fn add_offset_image(
+        &mut self,
+        path: &str,
+        width: u32,
+        height: u32,
+        pixels: &[[u8; 4]],
+        offset: Option<[i32; 2]>,
+    ) {
         let mut bytes = Vec::new();
         let mut encoder = png::Encoder::new(&mut bytes, width, height);
 
@@ -29,6 +42,15 @@ impl PackProject {
         encoder.set_depth(png::BitDepth::Eight);
 
         let mut writer = encoder.write_header().expect("a PNG header");
+
+        if let Some([x, y]) = offset {
+            writer
+                .write_chunk(
+                    png::chunk::ChunkType(*b"grAb"),
+                    &[x.to_be_bytes(), y.to_be_bytes()].concat(),
+                )
+                .expect("the grAb chunk");
+        }
 
         writer
             .write_image_data(&pixels.concat())
@@ -45,8 +67,6 @@ impl PackProject {
             output: "art.pak".to_owned(),
             module: "src/art.src".to_owned(),
             first_image: 100,
-            light_tables: Vec::new(),
-            first_light_table: 1,
             level,
         }
     }

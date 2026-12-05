@@ -12,12 +12,12 @@ pub fn read_complete_png(path: &std::path::Path) -> Vec<u8> {
 /// printing the keys it read.
 pub fn create_transaction_key_code() -> String {
     "#import greybel from \"greybel:util\"
-#import gfx from \"greybel:canvas\"
+#import scene from \"greybel:scene\"
 greybel.init
 print(\"ready\")
 transaction = greybel.Transaction.create
 transaction.begin
-gfx.palette([\"ff0000\"])
+scene.palette([\"ff0000\"])
 greybel.flush
 wait(0.5)
 result = transaction.commit

@@ -19,8 +19,6 @@ impl Project {
                     output: entry.output.clone(),
                     module: entry.module.clone(),
                     first_image: entry.first_image,
-                    light_tables: entry.light_tables.clone(),
-                    first_light_table: entry.first_light_table,
                     level: level.unwrap_or(entry.level),
                 })
                 .collect(),

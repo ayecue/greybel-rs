@@ -38,7 +38,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
     /// <summary>
     /// The transaction a program's terminal collects commands for, between <c>Begin</c> and <c>Commit</c>, as
-    /// greybel-terminal-extension's <c>TransactionBuffer</c>; both run <c>fixtures/transactions.json</c>.
+    /// greybel-terminal-extension's <c>TransactionBuffer</c>; both run <c>tests/fixtures/transactions.json</c>.
     /// </summary>
     public sealed class TransactionBuffer
     {
@@ -160,14 +160,32 @@ namespace GreyHackMessageHook.TerminalExtension
                     return patch.Pixels.Count * Pixel;
                 case Command.Image image:
                     return image.Pixels.Count * Pixel;
-                case Command.LightTable table:
-                    return table.Entries.Count * Pixel;
+                case Command.Tilemap map:
+                    return map.Tiles.Count * Pixel;
+                case Command.SetTiles tiles:
+                    return tiles.Tiles.Count * Pixel;
                 case Command.ColumnBatch columns:
                     return columns.Columns.Count * 7 * Number;
                 case Command.SpanBatch spans:
                     return spans.Spans.Count * 8 * Number;
                 case Command.LineBatch lines:
                     return lines.Lines.Count * 5 * Number;
+                case Command.Polygon polygon:
+                    return polygon.Points.Count * 2 * Number;
+                case Command.Plane plane:
+                    return plane.Points.Count * 2 * Number;
+                case Command.PlaceBatch batch:
+                    return batch.Places.Count * 4 * Number;
+                case Command.LevelPlaceBatch batch:
+                    return batch.Places.Count * 4 * Number;
+                case Command.SpacePlaceBatch batch:
+                    return batch.Places.Count * 7 * Number;
+                case Command.Mesh mesh:
+                    return (mesh.Vertices.Count * 5 + mesh.Triangles.Count * 3) * Number;
+                case Command.Text text:
+                    return text.TextField.Length * Pixel;
+                case Command.SetText text:
+                    return text.Text.Length * Pixel;
                 default:
                     return 0;
             }
@@ -202,7 +220,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
 
                 memory += GetMemory(command);
-                if (layerMemory + memory > CanvasLayer.MemoryLimit)
+                if (layerMemory + memory > SceneLayer.MemoryLimit)
                 {
                     IsOverLimit = true;
                     Commands = new List<Command>();

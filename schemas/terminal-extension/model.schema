@@ -2,11 +2,11 @@
 /// numbers, so a pixel stays one character.
 const tag unit_list on field;
 
-/// A canvas or image command: a transaction collects it until its `Commit`. Other commands run at once, also inside a
+/// A scene or image command: a transaction collects it until its `Commit`. Other commands run at once, also inside a
 /// transaction, and its `Commit` doesn't count them.
 const tag drawing on variant;
 
-/// A rectangle in pixels of a canvas, an image or the terminal's text area.
+/// A rectangle: pixels of an image or tiles of a tile map.
 struct Area {
     x: i32,
     y: i32,
@@ -14,11 +14,44 @@ struct Area {
     height: u32,
 }
 
-/// One vertical strip of a column batch: `height` canvas pixels from `top` drawn from image column `source_x`, as
-/// Doom's `R_DrawColumn` does. `v` is the image row at `top` and `dv` its step per canvas pixel, both 16.16 fixed point
-/// (65536 is one image pixel); rows wrap at the image's height, as Doom's walls repeat. Pixels outside the canvas are
-/// skipped without changing the rows of the others. `v = 0` and `dv = image_height * 65536 / height` stretch the
-/// image column over the strip.
+/// Where a scene is drawn: `x`, `y` in UI pixels from the canvas region's top left, fractions allowed, and its size
+/// `width` × `height` in scene pixels, integers.
+struct SceneRectangle {
+    x: f64,
+    y: f64,
+    width: u32,
+    height: u32,
+}
+
+/// A point in scene pixels or world units.
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+/// A rectangle shape's area in pixels of its own coordinates.
+struct ShapeArea {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// Where a scene object is drawn. Its own coordinates are scaled by `scale_x` and `scale_y` (a negative scale
+/// mirrors), rotated by `rotation` (degrees, clockwise on screen) and moved to `x`, `y` (scene pixels).
+struct Placement {
+    x: f64,
+    y: f64,
+    rotation: f64,
+    scale_x: f64,
+    scale_y: f64,
+}
+
+/// One vertical strip of a column batch: `height` image pixels from `top` drawn from source image column `source_x`,
+/// as Doom's `R_DrawColumn` does. `v` is the source row at `top` and `dv` its step per pixel, both 16.16 fixed point
+/// (65536 is one source pixel); rows wrap at the source's height, as Doom's walls repeat. Pixels outside the image are
+/// skipped without changing the rows of the others. `v = 0` and `dv = source_height * 65536 / height` stretch the
+/// source column over the strip.
 struct Column {
     x: i32,
     top: i32,
@@ -29,8 +62,8 @@ struct Column {
     shade: u8,
 }
 
-/// One affine horizontal image span: `y`, `x1` inclusive, `x2` exclusive, then the texture position at `x1` and its
-/// step per pixel. `u`, `v`, `du` and `dv` are 16.16 fixed point: 65536 is one image pixel.
+/// One affine horizontal span: `y`, `x1` inclusive, `x2` exclusive, then the source position at `x1` and its step per
+/// pixel. `u`, `v`, `du` and `dv` are 16.16 fixed point: 65536 is one source pixel.
 struct Span {
     y: i32,
     x1: i32,
@@ -42,7 +75,7 @@ struct Span {
     shade: u8,
 }
 
-/// One canvas line, including both endpoints.
+/// One line of image pixels, including both endpoints.
 struct Line {
     x0: i32,
     y0: i32,
@@ -131,6 +164,61 @@ enum DockSide {
     Bottom,
 }
 
+/// The objects a scene takes, chosen when it is created; objects and commands of another kind fail while it exists.
+enum SceneKind {
+    /// 2D: sprites, shapes, texts and tile maps seen through an orthographic camera, drawn in `order`.
+    Flat,
+    /// 2.5D, as Doom: walls, planes, billboards and backgrounds seen through a perspective camera, lit by their light
+    /// level and the scene's fade, under a screen layer of 2D objects.
+    Level,
+    /// 3D: the `Level` objects and meshes, each with a position, a yaw, a pitch, a roll and a scale.
+    Space,
+}
+
+/// An entry of `SpacePlaceBatch`: a mesh moved to `x`, `y`, `z` (world units) and turned to `yaw`, `pitch` and `roll`
+/// (degrees), as `Mesh` places it.
+struct SpacePlace {
+    object: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f64,
+    pitch: f64,
+    roll: f64,
+}
+
+/// A corner of a mesh: `x`, `y`, `z` in the mesh's own coordinates (world units) and its texel `u`, `v` (texels).
+struct MeshVertex {
+    x: f64,
+    y: f64,
+    z: f64,
+    u: f64,
+    v: f64,
+}
+
+/// A triangle of a mesh: the indices of its three vertices.
+struct MeshTriangle {
+    a: u32,
+    b: u32,
+    c: u32,
+}
+
+/// An entry of `PlaceBatch`: a 2D object moved to `x`, `y` (scene pixels) and turned to `rotation` (degrees).
+struct FlatPlace {
+    object: u32,
+    x: f64,
+    y: f64,
+    rotation: f64,
+}
+
+/// An entry of `LevelPlaceBatch`: a billboard moved to `x`, `y`, `z` (world units).
+struct LevelPlace {
+    object: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+}
+
 /// A transaction that ended: applied, or discarded with the reason in `status`.
 struct TransactionResult {
     transaction: u32,
@@ -146,14 +234,15 @@ enum TransactionStatus {
     Applied,
     /// `Commit` named more or fewer commands than arrived, or a transaction that isn't open.
     Incomplete,
-    /// The collected commands would have used more than 16,777,216 bytes with the canvas and image buffers.
+    /// The collected commands would have used more than 16,777,216 bytes with the images and the scene.
     OverLimit,
     /// A new `Begin` arrived, or no `Commit` within 30 seconds of `Begin`.
     Abandoned,
 }
 
 /// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
-/// `|`, the numbers, `|`, the strings, then BEL. The header is the minor of this schema the batch is written with, the
+/// `|`, the numbers, `|`, the strings, then BEL. An `f64` is the number as Grey Hack's `str` prints it (`12.5`, `-90`,
+/// `1.234568E+010`), read as the nearest double. The header is the minor of this schema the batch is written with, the
 /// compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
 /// are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
 /// empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
@@ -163,6 +252,49 @@ enum TransactionStatus {
 /// last command: the terminal runs the batch without showing the prompt and sends the response as that
 /// `user_input`'s text. The prompt may wrap the line in markup, such as `<size=0>` before it, and show text after it,
 /// which a terminal without the extension shows instead.
+///
+/// The scene: a terminal has at most one, created with `Scene` and drawn in the canvas region, a part of the terminal
+/// docked to its top or bottom edge beside the text area. It has its own pixels (`area.width` × `area.height`), each
+/// shown as `scale` UI pixels square, an opaque background color and a camera. Its objects, the 2D objects (`Sprite`,
+/// `Rectangle`, `Circle`, `Polygon`, `Segment`, `Text`, `Tilemap`) in a `Flat` scene, stay in the terminal until
+/// destroyed, so a frame sends only what changed; `Show` makes their current state the visible frame. Objects use
+/// images: palette-indexed pixels uploaded with `Image` and changed with `Frame`, `Patch`, `Fill`, `Blit`,
+/// `ColumnBatch`, `SpanBatch` and `LineBatch`, which can also draw a picture into an image that a sprite shows. An
+/// image may have a pivot, a pixel that the sprites and billboards created without one place at their position. 2D
+/// objects are drawn unlit and
+/// point-filtered with anti-aliasing off: each scene pixel whose center is inside an object's triangles takes the
+/// object's color, and a texture pixel is the one under that center. A pixel's color is multiplied by the object's
+/// tint, then blended over the pixels drawn before it by its alpha. Objects are drawn by `order`, then by id.
+///
+/// A `Level` scene (`LevelCamera`, `Fade`, `Flash`, `Wall`, `Plane`, `Billboard`, `Background`) and a `Space` scene,
+/// which also takes meshes (`Mesh`, `SpacePlaceBatch`), are a world seen in perspective: x and y on a map seen from above, y growing downward as in a `Flat` scene, and z up, in world
+/// units; angles are degrees clockwise on that map, 0 facing +x. Walls are vertical quads between two map points, planes
+/// convex floor or ceiling polygons at a height, billboards pictures standing at a point and facing the camera, and
+/// backgrounds pictures behind everything that pan with the camera's angle, as Doom's sky. A texel spans one world
+/// unit on walls and planes, whose images repeat. The scene is drawn point-filtered without anti-aliasing:
+/// backgrounds by id; walls and planes opaque with a depth test, the alpha of their images ignored, darkened by their
+/// light; billboards from the farthest to the nearest, depth-tested and blended by their alpha; then the flash color
+/// over every pixel; then the screen layer: the scene's 2D objects, drawn as a `Flat` scene draws them in scene pixels
+/// without its camera, by `order`, then by id. The camera sees from 1 to 131,072 world units ahead. Meshes are drawn
+/// as walls and planes are, seen from both sides.
+///
+/// Light: walls, planes, meshes and billboards have a light level from 0 (black) to 255 (their image's colors). With
+/// a `Fade`, it falls linearly with the depth (the distance along the camera's direction) to `level` / 255 of itself at
+/// `distance` and beyond. The game computes light per vertex, so walls are split into segments and each triangle of a
+/// plane's fan into smaller triangles, no longer than `distance` / 8, which count as triangles; a mesh's light is
+/// computed at its own vertices. The game draws walls, planes and meshes twice: textured, writing depth, then the same
+/// triangles in black with alpha 1 - light, passing the depth test on their equal depth; a billboard's colors are
+/// multiplied by its light. The simulator's renderer does the same arithmetic.
+///
+/// Limits, checked before anything is drawn: 4,096 objects and 20,000 triangles (a rectangle 2, a circle 30, a
+/// polygon of n points n - 2, a segment 2, an outline 2 per side, a circle's 64, a wall 2 per segment, a plane the
+/// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 16,777,216 bytes
+/// of images, scene pixels and object data (7 bytes per image pixel, 8 per pixel blended translucently into an image,
+/// 2 per tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
+/// side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
+/// pixels high; positions, sizes and texel offsets finite and within ±65,536 pixels or world units; scales 1/256 to 64
+/// (a negative scale -1/256 to -64); fields of view 30 to 120 degrees; camera pitches within ±85 degrees; angles
+/// finite.
 union Command {
     /// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
     /// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
@@ -187,26 +319,6 @@ union Command {
     ReplaceLine { index: u32, text: string },
     /// While locked the terminal doesn't scroll to the newest line.
     ScrollLock { is_locked: bool },
-    /// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images and back buffers store indices,
-    /// so the next `Show` of each canvas shows its pixels in the new colors.
-    @drawing Palette { colors: list<u32> },
-    /// Creates or replaces canvas `canvas` at `area`, each canvas pixel drawn as `scale` / 256 UI pixels square.
-    @drawing Canvas { canvas: u32, area: Area, scale: u32 },
-    /// Replaces every pixel of the canvas's back buffer, row by row, as palette indices.
-    @drawing Frame { canvas: u32, @unit_list pixels: list<u16> },
-    /// Replaces the pixels of `area` of the canvas's back buffer, row by row, as palette indices.
-    @drawing Patch { canvas: u32, area: Area, @unit_list pixels: list<u16> },
-    @drawing Fill { canvas: u32, area: Area, color: u16 },
-    /// Stores an image of `width` × `height` palette indices for blits, column batches and span batches.
-    @drawing Image { image: u32, width: u32, height: u32, @unit_list pixels: list<u16> },
-    /// Draws image area `source` stretched over canvas area `target`, shaded by `shade` as `Shading` describes.
-    @drawing Blit { canvas: u32, image: u32, target: Area, source: Area, shade: u8 },
-    @drawing ColumnBatch { canvas: u32, image: u32, columns: list<Column> },
-    @drawing SpanBatch { canvas: u32, image: u32, spans: list<Span> },
-    @drawing LineBatch { canvas: u32, lines: list<Line> },
-    /// Shows the canvas's back buffer.
-    @drawing Show { canvas: u32 },
-    @drawing Destroy { canvas: u32 },
     /// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
     /// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
     /// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
@@ -217,16 +329,239 @@ union Command {
     /// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
     /// `Transaction`; every result is also in the snapshots' `transactions` for a second.
     Commit { transaction: u32, command_count: u32 },
-    /// Stores light table `table`: `levels` rows of palette indices, each as long as the palette, the darkest first,
-    /// such as Doom's `COLORMAP` with its rows reversed. Row `l` maps palette index `i` to `entries[l * palette + i]`.
-    /// Its length is checked against the palette when a drawing uses it, so `Palette` and `LightTable` arrive in any
-    /// order.
-    @drawing LightTable { table: u32, levels: u32, @unit_list entries: list<u16> },
-    /// How the canvas's later `Blit`, `ColumnBatch` and `SpanBatch` apply their `shade` (0 to 255). With `table` 0, the
-    /// default, a pixel's color is multiplied by `shade` / 255. With a light table, `shade` picks row
-    /// `shade * levels / 256` (255 is the last row, full light) and the pixel takes the row's palette index for its
-    /// own. `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
-    @drawing Shading { canvas: u32, table: u32 },
+    /// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
+    /// `Show` draws them in the new colors.
+    @drawing Palette { colors: list<u32> },
+    /// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
+    /// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
+    /// of the same size.
+    @drawing Image {
+        image: u32,
+        width: u32,
+        height: u32,
+        has_pivot: bool,
+        pivot: Point,
+        @unit_list pixels: list<u16>,
+    },
+    /// Replaces every pixel of the image, row by row, as palette indices.
+    @drawing Frame { image: u32, @unit_list pixels: list<u16> },
+    /// Replaces the pixels of `area` of the image, row by row, as palette indices.
+    @drawing Patch { image: u32, area: Area, @unit_list pixels: list<u16> },
+    @drawing Fill { image: u32, area: Area, color: u16 },
+    /// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
+    /// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
+    /// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+    @drawing Blit { image: u32, source: u32, area: Area, source_area: Area, shade: u8 },
+    @drawing ColumnBatch { image: u32, source: u32, columns: list<Column> },
+    @drawing SpanBatch { image: u32, source: u32, spans: list<Span> },
+    @drawing LineBatch { image: u32, lines: list<Line> },
+    /// Removes an image that no object uses.
+    @drawing DestroyImage { image: u32 },
+    /// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
+    /// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
+    /// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
+    @drawing Scene { kind: SceneKind, area: SceneRectangle, scale: f64, background: u32 },
+    /// Moves or resizes the scene, as `Scene` places it; its objects stay.
+    @drawing SceneArea { area: SceneRectangle, scale: f64 },
+    /// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
+    /// new scene's camera is centered at zoom 1.
+    @drawing Camera { x: f64, y: f64, zoom: f64 },
+    /// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
+    /// previous one keeps the visible frame, which the terminal doesn't draw again.
+    @drawing Show,
+    /// Removes the scene and its objects; the canvas region disappears and another scene may be created.
+    @drawing DestroyScene,
+    /// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
+    /// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
+    /// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
+    /// position, and `pivot` while the image has none.
+    @drawing Sprite {
+        object: u32,
+        image: u32,
+        source: Area,
+        has_pivot: bool,
+        pivot: Point,
+        placement: Placement,
+        order: i32,
+    },
+    /// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
+    /// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
+    @drawing Rectangle {
+        object: u32,
+        area: ShapeArea,
+        fill: u32,
+        outline: u32,
+        outline_width: f64,
+        placement: Placement,
+        order: i32,
+    },
+    /// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
+    /// of the center.
+    @drawing Circle {
+        object: u32,
+        center: Point,
+        radius: f64,
+        fill: u32,
+        outline: u32,
+        outline_width: f64,
+        placement: Placement,
+        order: i32,
+    },
+    /// Creates or replaces a convex polygon shape of 3 to 64 points in order around it.
+    @drawing Polygon {
+        object: u32,
+        points: list<Point>,
+        fill: u32,
+        outline: u32,
+        outline_width: f64,
+        placement: Placement,
+        order: i32,
+    },
+    /// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
+    /// coordinates), whose ends reach `width` / 2 past both points.
+    @drawing Segment {
+        object: u32,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        color: u32,
+        width: f64,
+        placement: Placement,
+        order: i32,
+    },
+    /// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
+    /// object's position. Markup is shown as typed.
+    @drawing Text { object: u32, text: string, size: u32, color: u32, placement: Placement, order: i32 },
+    /// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
+    /// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
+    /// tiles past the image draw nothing.
+    @drawing Tilemap {
+        object: u32,
+        image: u32,
+        tile_width: u32,
+        tile_height: u32,
+        columns: u32,
+        rows: u32,
+        @unit_list tiles: list<u16>,
+        placement: Placement,
+        order: i32,
+    },
+    /// Moves a 2D object to `x`, `y` (scene pixels).
+    @drawing Place { object: u32, x: f64, y: f64 },
+    /// Turns a 2D object to `rotation` degrees, clockwise.
+    @drawing Rotate { object: u32, rotation: f64 },
+    /// Scales a 2D object or a billboard; a negative scale mirrors.
+    @drawing Scale { object: u32, scale_x: f64, scale_y: f64 },
+    /// The drawing order of a 2D object.
+    @drawing Order { object: u32, order: i32 },
+    /// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
+    /// `0xffffffff`.
+    @drawing Tint { object: u32, color: u32 },
+    @drawing Visibility { object: u32, is_visible: bool },
+    /// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
+    /// stays the same pixel of the source; an object following its image's pivot takes the new image's.
+    @drawing SetSprite { object: u32, image: u32, source: Area },
+    @drawing SetText { object: u32, text: string },
+    /// Replaces the tiles of `area` (in tiles) of a tile map, row by row.
+    @drawing SetTiles { object: u32, area: Area, @unit_list tiles: list<u16> },
+    @drawing DestroyObject { object: u32 },
+    /// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
+    /// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
+    @drawing Fade { distance: f64, level: u8 },
+    /// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
+    /// new scene has, shows none.
+    @drawing Flash { color: u32 },
+    /// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
+    /// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
+    /// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
+    /// / 2) scene pixels. A new scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view.
+    @drawing LevelCamera {
+        x: f64,
+        y: f64,
+        z: f64,
+        angle: f64,
+        pitch: f64,
+        field_of_view: f64,
+    },
+    /// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
+    /// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
+    /// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
+    @drawing Wall {
+        object: u32,
+        image: u32,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        bottom: f64,
+        top: f64,
+        u: f64,
+        v: f64,
+        light: u8,
+    },
+    /// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
+    /// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
+    @drawing Plane {
+        object: u32,
+        image: u32,
+        points: list<Point>,
+        z: f64,
+        u: f64,
+        v: f64,
+        light: u8,
+    },
+    /// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
+    /// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
+    /// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
+    @drawing Billboard {
+        object: u32,
+        image: u32,
+        source: Area,
+        has_pivot: bool,
+        pivot: Point,
+        x: f64,
+        y: f64,
+        z: f64,
+        scale_x: f64,
+        scale_y: f64,
+        light: u8,
+    },
+    /// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
+    /// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
+    /// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
+    /// spread linearly across the field of view. Drawn unlit, behind everything.
+    @drawing Background { object: u32, image: u32, turn_width: u32, top: f64 },
+    /// The light level of a wall, plane, mesh or billboard.
+    @drawing Light { object: u32, level: u8 },
+    /// Moves and turns the 2D objects of `places` at once, as `Place` and `Rotate` do for each.
+    @drawing PlaceBatch { places: list<FlatPlace> },
+    /// Moves the billboards of `places` at once.
+    @drawing LevelPlaceBatch { places: list<LevelPlace> },
+    /// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
+    /// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
+    /// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
+    /// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
+    /// units).
+    @drawing Mesh {
+        object: u32,
+        image: u32,
+        vertices: list<MeshVertex>,
+        triangles: list<MeshTriangle>,
+        x: f64,
+        y: f64,
+        z: f64,
+        yaw: f64,
+        pitch: f64,
+        roll: f64,
+        scale: f64,
+        light: u8,
+    },
+    /// Moves and turns the meshes of `places` at once.
+    @drawing SpacePlaceBatch { places: list<SpacePlace> },
+    /// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
+    /// following it take.
+    @drawing Pivot { image: u32, x: f64, y: f64 },
 }
 
 /// The response to a request, the text of the request's `user_input`, or a snapshot the terminal writes to the
@@ -261,7 +596,7 @@ union Response {
         /// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
         /// oldest ones, which may include commands, were dropped.
         truncation_count: u32,
-        /// Bytes of the canvas buffers and images.
+        /// Bytes of the images and the scene, as the limit counts them.
         memory: u32,
     },
     Transaction { result: TransactionResult },

@@ -50,7 +50,7 @@ into_tool_contents!(CodeError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DocumentSymbolsRequest {
-    /// GreyScript file, or a Greybel library module such as `greybel:canvas`.
+    /// GreyScript file, or a Greybel library module such as `greybel:scene`.
     pub path: String,
 }
 
@@ -58,7 +58,7 @@ pub struct DocumentSymbolsRequest {
 pub struct FindSymbolRequest {
     /// Part of a symbol's name, ignoring case: `form` finds `App.utils.format`. With a dot it matches the name path: `utils.form`.
     pub query: String,
-    /// File and its imports to search in, a Greybel library module such as `greybel:canvas`, or a folder of the
+    /// File and its imports to search in, a Greybel library module such as `greybel:scene`, or a folder of the
     /// project to search; the current folder when absent.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
@@ -119,7 +119,7 @@ const REFERENCE_LIMIT: usize = 200;
 #[tool_router(router = code_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Lists the symbols of a GreyScript file or of a Greybel library module (`greybel:util`, `greybel:canvas`, `greybel:terminal`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes and types, with their types and lines."
+        description = "Lists the symbols of a GreyScript file or of a Greybel library module (`greybel:util`, `greybel:scene`, `greybel:terminal`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes and types, with their types and lines."
     )]
     async fn document_symbols(
         &self,
@@ -143,7 +143,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Finds GreyScript symbols of a project and of Greybel's library modules (`greybel:util`, `greybel:canvas`, `greybel:terminal`) by name: each with its kind, full name such as `App.utils.format` or `gfx.blit`, type, location and description, and its code with `include_code`, which shows how a library function formats and queues its command."
+        description = "Finds GreyScript symbols of a project and of Greybel's library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`) by name: each with its kind, full name such as `App.utils.format` or `scene.palette`, type, location and description, and its code with `include_code`, which shows how a library function formats and queues its command."
     )]
     async fn find_symbol(
         &self,

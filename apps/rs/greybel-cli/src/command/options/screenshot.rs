@@ -48,8 +48,12 @@ impl ScreenshotOptions {
                     f32::from(self.window_height),
                 );
 
-                TerminalImage::draw_with_scene(report.view(), 1.0, &screen.canvas_layer().scene())
-                    .encode_png()
+                TerminalImage::draw_with_scene(
+                    report.view(),
+                    1.0,
+                    &screen.scene_layer().region_frame(),
+                )
+                .encode_png()
             }
         };
 

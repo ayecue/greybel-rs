@@ -95,7 +95,7 @@ describe('binary layouts', () => {
   });
 
   it('should describe its fixtures as their schema says', () => {
-    const schema = JSON.parse(readFileSync(join(inject('duplex'), 'schema/fixtures.schema.json'), 'utf8'));
+    const schema = JSON.parse(readFileSync(join(inject('duplex'), 'schema/binary.schema.json'), 'utf8'));
     const validate = new Ajv2020().compile(schema);
     const valid = validate(fixtures);
 
@@ -117,7 +117,7 @@ describe('binary layouts', () => {
     expect(readLog).toThrow();
   });
 
-  it('should cover every conformance fixture', () => {
+  it('should cover every binary fixture', () => {
     const coveredFixtures = [
       ...layouts.map(([name]) => name),
       DEFAULTS_OF_MINOR_0,

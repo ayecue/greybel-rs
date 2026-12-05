@@ -2,7 +2,7 @@ use std::any::Any;
 use std::rc::Rc;
 
 use duplex_core::{Dispatch, NextMessage, NextNotification, Responder};
-use duplex_test_support::conformance::calculator::Add;
+use duplex_test_support::fixtures::calculator::Add;
 
 pub(crate) struct Sum;
 

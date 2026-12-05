@@ -4,8 +4,8 @@ use greybel_terminal_extension::{
 };
 use serde_json::{Value, json};
 
-/// A case of `fixtures/snapshots.json`, which the message hook's tests run too: each step's `result` is the snapshot
-/// a `push` step took, projected as `describe` does, or null.
+/// A case of `tests/fixtures/snapshots.json`, which the message hook's tests run too: each step's `result` is the
+/// snapshot a `push` step took, projected as `describe` does, or null.
 pub struct SnapshotFixture {
     pub name: String,
     steps: Vec<Value>,
@@ -13,7 +13,7 @@ pub struct SnapshotFixture {
 
 impl SnapshotFixture {
     pub fn read_all() -> Vec<Self> {
-        let cases: Vec<Value> = serde_json::from_str(include_str!("../../fixtures/snapshots.json"))
+        let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/snapshots.json"))
             .expect("valid fixtures");
 
         cases

@@ -52,14 +52,14 @@ impl LayoutTimeList {
         counts.sort_unstable();
 
         let mut text = format!(
-            "Terminal updates carried {total} canvas frames (`show` commands): median {} per update, max {}.",
+            "Terminal updates carried {total} scene frames (`Show` commands): median {} per update, max {}.",
             counts[(counts.len() - 1) / 2],
             counts[counts.len() - 1]
         );
 
         if let Some(note) = FrameLog::describe_unseen_frames(
             usize::try_from(total).unwrap_or(usize::MAX),
-            "canvas frames (`show` commands)",
+            "scene frames (`Show` commands)",
             update_count,
             duration,
         ) {
@@ -174,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn should_count_canvas_frames_across_terminal_updates() {
+    fn should_count_scene_frames_across_terminal_updates() {
         let mut layouts = LayoutTimeList::new();
 
         layouts.add(layout(1_000, 10, None, None, Some(0)));
@@ -184,7 +184,7 @@ mod tests {
         assert_eq!(
             layouts.format_shows(4, Duration::from_secs(1)).as_deref(),
             Some(
-                "Terminal updates carried 5 canvas frames (`show` commands): median 0 per update, max 3."
+                "Terminal updates carried 5 scene frames (`Show` commands): median 0 per update, max 3."
             )
         );
     }
@@ -200,13 +200,13 @@ mod tests {
         assert_eq!(
             layouts.format_shows(1, Duration::from_secs(1)).as_deref(),
             Some(
-                "Terminal updates carried 2 canvas frames (`show` commands): median 2 per update, max 2."
+                "Terminal updates carried 2 scene frames (`Show` commands): median 2 per update, max 2."
             )
         );
     }
 
     #[test]
-    fn should_note_canvas_frames_the_terminal_never_shows() {
+    fn should_note_scene_frames_the_terminal_never_shows() {
         let mut layouts = LayoutTimeList::new();
 
         layouts.add(layout(0, 0, Some(2_000), Some(30), Some(40)));
@@ -217,15 +217,15 @@ mod tests {
                 .format_shows(2, Duration::from_millis(400))
                 .as_deref(),
             Some(
-                "Terminal updates carried 100 canvas frames (`show` commands): median 40 per update, max 60.\nThe \
-                 program drew 100 canvas frames (`show` commands) in 0.40 s, but the terminal updated 2 times (5.0 a \
+                "Terminal updates carried 100 scene frames (`Show` commands): median 40 per update, max 60.\nThe \
+                 program drew 100 scene frames (`Show` commands) in 0.40 s, but the terminal updated 2 times (5.0 a \
                  second), so most frames are never seen; wait for the next tic before drawing the next frame."
             )
         );
     }
 
     #[test]
-    fn should_omit_canvas_frames_for_an_older_hook() {
+    fn should_omit_scene_frames_for_an_older_hook() {
         let mut layouts = LayoutTimeList::new();
 
         layouts.add(layout(1_000, 10, None, None, None));

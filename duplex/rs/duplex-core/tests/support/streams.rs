@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions, Error, IncomingStream, Responder};
-use duplex_test_support::conformance::calculator::{Calculator, Count, Phase, Sum, User};
-use duplex_test_support::conformance::sum_terms;
+use duplex_test_support::fixtures::calculator::{Calculator, Count, Phase, Sum, User};
+use duplex_test_support::fixtures::sum_terms;
 use duplex_test_support::{Memory, MemoryQueue, TaskQueue, create_recorder};
 
 pub const WINDOW: u32 = 32;

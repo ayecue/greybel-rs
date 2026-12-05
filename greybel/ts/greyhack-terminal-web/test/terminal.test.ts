@@ -8,7 +8,8 @@ import {
   DOCK_AT_BOTTOM,
   LARGE_CANVAS_COMMANDS,
   MEAN,
-  OVER_LIMIT
+  OVER_LIMIT,
+  TINT_AND_SHOW
 } from './support/terminal.js';
 
 async function takeTerminalScreenshot(page: Page): Promise<string> {
@@ -78,8 +79,8 @@ describe('the terminal', () => {
     await expect
       .poll(() => page.evaluate(() => terminalPage.getCanvasDescription()))
       .toEqual({
-        id: 7,
-        version: 2,
+        id: 1,
+        version: 1,
         x: 3,
         y: 4,
         width: 2,
@@ -217,15 +218,15 @@ describe('the terminal', () => {
     expect(await dot.isVisible()).toBe(false);
     await page.evaluate(() => terminalPage.redraw());
     expect(await dot.isVisible()).toBe(false);
-    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+    await page.evaluate((source) => terminalPage.drawOutput(source), TINT_AND_SHOW);
     expect(await dot.isVisible()).toBe(true);
     expect(await dot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 0, 0)');
-    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 4 });
+    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 2 });
     await page.evaluate(() => terminalPage.expectDraw());
     await bar.getByRole('button', { name: 'Expand canvas' }).click();
     await page.evaluate(() => terminalPage.awaitDraw());
     expect(await dot.isVisible()).toBe(false);
-    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 4 });
+    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 2 });
     expect(await takeTerminalScreenshot(page)).toBe(initialShot);
   });
 

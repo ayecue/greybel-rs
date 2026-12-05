@@ -1,15 +1,15 @@
 use vscode_uri::Uri;
 
-/// GreyScript modules embedded in Greybel; `#import gfx from "greybel:canvas"` reads them like project files.
+/// GreyScript modules embedded in Greybel; `#import scene from "greybel:scene"` reads them like project files.
 pub struct Library;
 
 struct Module {
     name: &'static str,
-    /// The name programs import the module as, such as `gfx` for `greybel:canvas`.
+    /// The name programs import the module as, such as `term` for `greybel:terminal`.
     binding: &'static str,
     source: &'static str,
     availability: Availability,
-    /// Only the other modules use it, such as the termbase codecs behind `greybel:canvas`; references and symbol
+    /// Only the other modules use it, such as the termbase codecs behind `greybel:scene`; references and symbol
     /// searches omit it.
     is_internal: bool,
 }
@@ -52,9 +52,9 @@ impl Library {
             is_internal: false,
         },
         Module {
-            name: "canvas",
-            binding: "gfx",
-            source: include_str!("../modules/canvas.src"),
+            name: "scene",
+            binding: "scene",
+            source: include_str!("../modules/scene.src"),
             availability: Availability::Everywhere,
             is_internal: false,
         },

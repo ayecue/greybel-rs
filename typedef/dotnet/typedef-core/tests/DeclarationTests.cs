@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Typedef.Core.Tests.Declarations;
 using Typedef.Core.Values;
 
@@ -5,6 +6,17 @@ namespace Typedef.Core.Tests;
 
 public class DeclarationTests
 {
+    [Fact]
+    public void ShouldGiveAStructTagValueAsADictionaryOfItsFields()
+    {
+        var tag = Typedef.Core.Tags.Tag.Find(LineLimits.StructType.Fields[0].Tags, "scale");
+
+        Assert.Equal(
+            new Dictionary<string, object?> { ["units"] = 256u, ["per"] = 360u },
+            tag?.Value
+        );
+    }
+
     [Fact]
     public void ShouldDefaultListsAndRecordsToTheirLiterals()
     {

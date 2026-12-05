@@ -1,6 +1,6 @@
 use duplex_core::{Peer, Port, Protocol, Role, Transport};
 use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::conformance::calculator;
+use duplex_test_support::fixtures::calculator;
 use tokio::task::JoinHandle;
 
 pub const CALCULATOR_CHANNEL_ID: u32 =

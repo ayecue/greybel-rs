@@ -103,26 +103,7 @@ impl<'a> TermbaseReader<'a> {
 
     /// An integer from `min` to `max`.
     pub fn read_integer(&mut self, min: i128, max: i128) -> Result<i128, Error> {
-        self.verify_text()?;
-
-        if !self.has_values {
-            return Err(self.create_error("is missing"));
-        }
-
-        let remainder = &self.values[self.value_position..];
-        let token = match remainder.find(',') {
-            Some(end) => {
-                self.value_position += end + 1;
-
-                &remainder[..end]
-            }
-            None => {
-                self.value_position = self.values.len();
-                self.has_values = false;
-
-                remainder
-            }
-        };
+        let token = self.take_number()?;
         let digits = token.strip_prefix('-').unwrap_or(token);
 
         if Self::is_digits(digits) {
@@ -140,6 +121,21 @@ impl<'a> TermbaseReader<'a> {
             Err(self.create_error(format_args!("is {token}, not an integer")))
         } else {
             Err(self.create_error(format_args!("is \"{token}\", not a number")))
+        }
+    }
+
+    /// A finite number in the forms Grey Hack's `str` prints: an integer (`-12`), a decimal (`12.5`) or the exponent
+    /// form (`1.234568E+010`, `5.000000E-07`), rounded to the nearest double.
+    pub fn read_float(&mut self) -> Result<f64, Error> {
+        let token = self.take_number()?;
+
+        if !Self::is_number(token) {
+            return Err(self.create_error(format_args!("is \"{token}\", not a number")));
+        }
+
+        match token.parse::<f64>() {
+            Ok(value) if value.is_finite() => Ok(value),
+            _ => Err(self.create_error(format_args!("is {token}, outside the finite numbers"))),
         }
     }
 
@@ -240,6 +236,31 @@ impl<'a> TermbaseReader<'a> {
         Self::create_failure(message)
     }
 
+    /// The text of the next number.
+    fn take_number(&mut self) -> Result<&'a str, Error> {
+        self.verify_text()?;
+
+        if !self.has_values {
+            return Err(self.create_error("is missing"));
+        }
+
+        let remainder = &self.values[self.value_position..];
+
+        Ok(match remainder.find(',') {
+            Some(end) => {
+                self.value_position += end + 1;
+
+                &remainder[..end]
+            }
+            None => {
+                self.value_position = self.values.len();
+                self.has_values = false;
+
+                remainder
+            }
+        })
+    }
+
     /// The next `length` UTF-16 units of the strings.
     fn take_text(&mut self, length: usize) -> Result<&'a str, Error> {
         let start = self.buffer_position;
@@ -269,6 +290,26 @@ impl<'a> TermbaseReader<'a> {
         self.failure
             .clone()
             .map_or(Ok(()), |failure| Err(Error::Decode(failure)))
+    }
+
+    /// `-?digits(.digits)?(E[+-]digits)?`.
+    fn is_number(text: &str) -> bool {
+        let magnitude = text.strip_prefix('-').unwrap_or(text);
+        let (mantissa, exponent) = match magnitude.split_once('E') {
+            Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+            None => (magnitude, None),
+        };
+        let is_mantissa = match mantissa.split_once('.') {
+            Some((integer, fraction)) => Self::is_digits(integer) && Self::is_digits(fraction),
+            None => Self::is_digits(mantissa),
+        };
+        let is_exponent = exponent.is_none_or(|exponent| {
+            exponent
+                .strip_prefix(['+', '-'])
+                .is_some_and(Self::is_digits)
+        });
+
+        is_mantissa && is_exponent
     }
 
     fn is_digits(text: &str) -> bool {

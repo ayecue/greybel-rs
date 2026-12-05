@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-/// greybel-deploy's `fixtures/deploy.json`, which its tests write the lines of.
+/// greybel-deploy's `tests/fixtures/deploy.json`, which its tests write the lines of.
 pub struct DeployFixture(Value);
 
 pub const CODEC: &str = include_str!("../../../greybel-deploy/script/codec.src");
@@ -31,7 +31,7 @@ end function
 ";
 
     pub fn read() -> Self {
-        let text = include_str!("../../../greybel-deploy/fixtures/deploy.json");
+        let text = include_str!("../../../greybel-deploy/tests/fixtures/deploy.json");
 
         Self(serde_json::from_str(text).expect("valid JSON"))
     }

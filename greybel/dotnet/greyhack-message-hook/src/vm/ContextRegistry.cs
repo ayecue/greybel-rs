@@ -84,6 +84,37 @@ namespace GreyHackMessageHook
             /// <summary>Terminal images drawn from the program's first output; width and height 0 draw none.</summary>
             public (int Width, int Height, bool Frames) Capture;
 
+            /// <summary>The source line of the last pause, for the run monitor.</summary>
+            public volatile int PauseLine;
+
+            private readonly System.Diagnostics.Stopwatch clock =
+                new System.Diagnostics.Stopwatch();
+            private volatile bool hasEnded;
+            private volatile bool hasFailure;
+
+            public TimeSpan GetDuration()
+            {
+                return clock.Elapsed;
+            }
+
+            public RunPhase GetPhase()
+            {
+                if (hasEnded)
+                {
+                    return hasFailure ? RunPhase.Failure : RunPhase.End;
+                }
+                Greybel.Interpreter interpreter = AppController?.AppInstance?.Interpreter;
+                if (interpreter?.vm != null && interpreter.vm.pause)
+                {
+                    return RunPhase.Pause;
+                }
+                if (interpreter != null && interpreter.HasInputWait())
+                {
+                    return RunPhase.InputWait;
+                }
+                return RunPhase.Run;
+            }
+
             private void StartCapture()
             {
                 if (Capture.Width <= 0 || Capture.Height <= 0)
@@ -161,6 +192,7 @@ namespace GreyHackMessageHook
                 }
 
                 string home = Home;
+                clock.Start();
                 Pid = Computer.AddProcess(
                     ProgramName,
                     ActiveUser,
@@ -319,6 +351,7 @@ namespace GreyHackMessageHook
                 {
                     return;
                 }
+                hasFailure = isFailure;
 
                 string contextId = ContextId;
                 PlayerServer player = Player;
@@ -367,6 +400,8 @@ namespace GreyHackMessageHook
                 {
                     return;
                 }
+                clock.Stop();
+                hasEnded = true;
 
                 ContextTerminal terminal = Terminal;
 
@@ -561,6 +596,40 @@ namespace GreyHackMessageHook
             );
 
             return process;
+        }
+
+        /// <summary>
+        /// Ends the context as Greybel's <c>DisposeContextRpc</c> does and tells Greybel that it ended; false for an
+        /// unknown context.
+        /// </summary>
+        public static bool Stop(string id)
+        {
+            ContextProcess process = GetContext(id);
+            if (process == null || !DisposeContext(id))
+            {
+                return false;
+            }
+            PlayerServerEx.SendData(new DisposedContextRpc(id), process.Player);
+            return true;
+        }
+
+        public static int GetCount()
+        {
+            int count = 0;
+            foreach (KeyValuePair<string, ContextProcess> item in contextRegistry)
+            {
+                if (item.Value.Pid != -1)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>The contexts whose programs run, in no order.</summary>
+        public static List<ContextProcess> GetContexts()
+        {
+            return contextRegistry.Values.Where(process => process.Pid != -1).ToList();
         }
 
         public static bool DisposeContext(string id)

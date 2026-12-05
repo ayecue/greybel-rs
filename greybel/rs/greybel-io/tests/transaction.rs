@@ -24,7 +24,7 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
     let terminal = TransactionTerminal::new();
     let first = CommandLine::write_commands(&[Command::Begin { transaction: 1 }, PALETTE]);
     let second = CommandLine::write_commands(&[
-        Command::Show { canvas: 4 },
+        Command::Show,
         Command::Commit {
             transaction: 1,
             command_count: 2,
@@ -40,7 +40,7 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
             CommandLine::write_commands(&[Command::Begin { transaction: 1 }]),
             CommandLine::write_commands(&[
                 PALETTE,
-                Command::Show { canvas: 4 },
+                Command::Show,
                 Command::Commit {
                     transaction: 1,
                     command_count: 2
@@ -53,7 +53,7 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
     let mut applied = result(1, TransactionStatus::Applied, 2);
 
     applied.failures.push(greybel_terminal_extension::Failure {
-        kind: Command::Show { canvas: 4 }.index(),
+        kind: Command::Show.index(),
     });
 
     assert_eq!(*terminal.recorder.transactions.borrow(), [applied]);
@@ -91,10 +91,7 @@ fn should_pass_nothing_of_an_incomplete_transaction_on() {
 #[test]
 fn should_print_lines_without_transactions_as_they_are() {
     let terminal = TransactionTerminal::new();
-    let line = format!(
-        "text\n{}",
-        CommandLine::write_commands(&[Command::Show { canvas: 1 }])
-    );
+    let line = format!("text\n{}", CommandLine::write_commands(&[Command::Show]));
 
     terminal.print(&line);
 
@@ -174,7 +171,7 @@ fn should_abandon_a_transaction_without_commit_after_30_seconds() {
     ]));
     terminal.clock.advance(Duration::from_secs(30));
 
-    terminal.print(&CommandLine::write_commands(&[Command::Show { canvas: 1 }]));
+    terminal.print(&CommandLine::write_commands(&[Command::Show]));
 
     assert_eq!(
         *terminal.recorder.transactions.borrow(),
@@ -182,6 +179,6 @@ fn should_abandon_a_transaction_without_commit_after_30_seconds() {
     );
     assert_eq!(
         terminal.recorder.texts.borrow().last(),
-        Some(&CommandLine::write_commands(&[Command::Show { canvas: 1 }]))
+        Some(&CommandLine::write_commands(&[Command::Show]))
     );
 }

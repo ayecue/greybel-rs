@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use duplex_test_support::conformance::resolve_definition_path;
+use duplex_test_support::fixtures::resolve_definition_path;
 use duplex_test_support::generated::GeneratedFolder;
 use typecast_binary_cs::Binary;
 use typecast_binary_layout::BinaryLayout;
@@ -18,7 +18,7 @@ pub fn create_csharp_folder() -> GeneratedFolder {
 pub fn generate_units(namespace: &str) -> String {
     generate_schema(
         &resolve_definition_path("units"),
-        "duplex/conformance/units",
+        "duplex/fixtures/units",
         namespace,
     )
 }

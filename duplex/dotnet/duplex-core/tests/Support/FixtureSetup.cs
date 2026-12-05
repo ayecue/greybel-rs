@@ -29,7 +29,7 @@ internal static class FixtureSetup
     ];
 
     internal static readonly Dictionary<string, string> Fixtures = JsonNode
-        .Parse(File.ReadAllText(Path.Combine(Scenario.Duplex, "conformance", "fixtures.json")))!
+        .Parse(File.ReadAllText(Path.Combine(Scenario.Duplex, "fixtures", "binary.json")))!
         .AsObject()
         .ToDictionary(entry => entry.Key, entry => (string)entry.Value!);
 

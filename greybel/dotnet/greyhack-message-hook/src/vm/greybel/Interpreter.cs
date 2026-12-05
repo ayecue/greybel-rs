@@ -536,6 +536,7 @@ namespace GreyHackMessageHook.Greybel
         private CallProfiler profiler;
         private long workTicks;
         private long awaitTicks;
+        private volatile bool hasInputWait;
         private long sliceStart;
         private bool isSliceActive;
 
@@ -571,6 +572,17 @@ namespace GreyHackMessageHook.Greybel
         public void AddAwaitTicks(long ticks)
         {
             awaitTicks += ticks;
+        }
+
+        /// <summary>Whether the program waits in <c>user_input</c>, for the run monitor.</summary>
+        public bool HasInputWait()
+        {
+            return hasInputWait;
+        }
+
+        public void SetInputWait(bool value)
+        {
+            hasInputWait = value;
         }
 
         /// <summary>

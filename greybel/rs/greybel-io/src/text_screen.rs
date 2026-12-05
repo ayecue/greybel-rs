@@ -1,4 +1,4 @@
-use greybel_terminal_extension::{CanvasLayer, Command, CommandError, CommandLine, TerminalSize};
+use greybel_terminal_extension::{Command, CommandError, CommandLine, SceneLayer, TerminalSize};
 
 use crate::output_line_table::{LineChange, OutputLineTable};
 use crate::types::{Output, PrintOptions};
@@ -9,7 +9,7 @@ const NEW_LINE: char = '\n';
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextScreen {
     line_table: OutputLineTable,
-    canvas_layer: CanvasLayer,
+    scene_layer: SceneLayer,
     size: Option<TerminalSize>,
     is_scroll_lock_active: bool,
     is_extension_active: bool,
@@ -19,7 +19,7 @@ impl Default for TextScreen {
     fn default() -> Self {
         Self {
             line_table: OutputLineTable::default(),
-            canvas_layer: CanvasLayer::default(),
+            scene_layer: SceneLayer::default(),
             size: None,
             is_scroll_lock_active: false,
             is_extension_active: true,
@@ -39,8 +39,8 @@ impl TextScreen {
     }
 
     #[must_use]
-    pub const fn canvas_layer(&self) -> &CanvasLayer {
-        &self.canvas_layer
+    pub const fn scene_layer(&self) -> &SceneLayer {
+        &self.scene_layer
     }
 
     #[must_use]
@@ -81,7 +81,7 @@ impl TextScreen {
         )
     }
 
-    /// Canvas `show` commands in the batch's command lines.
+    /// Scene `Show` commands in the batch's command lines.
     #[must_use]
     pub fn count_shows(batch: &[Output]) -> usize {
         batch
@@ -93,7 +93,7 @@ impl TextScreen {
             .flat_map(|text| text.split(NEW_LINE))
             .filter_map(CommandLine::read_commands)
             .flatten()
-            .filter(|command| matches!(command, Ok(Command::Show { .. })))
+            .filter(|command| matches!(command, Ok(Command::Show)))
             .count()
     }
 
@@ -205,7 +205,7 @@ impl TextScreen {
             Command::Resize { width, height } => {
                 self.size = Some(TerminalSize::new(*width, *height));
             }
-            command => return self.canvas_layer.apply(command),
+            command => return self.scene_layer.apply(command),
         }
 
         Ok(())

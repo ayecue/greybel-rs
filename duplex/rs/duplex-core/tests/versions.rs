@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use duplex_core::{ErrorCode, Role, VersionConflict};
 use duplex_test_support::Memory;
-use duplex_test_support::conformance::legacy::Caller;
+use duplex_test_support::fixtures::legacy::Caller;
 use duplex_test_support::frames::{Frame, Version};
 
 use crate::support::versions::{open, refuse};

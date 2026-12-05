@@ -4,9 +4,9 @@ namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
     /// The records of a terminal from the program's <c>Hello</c> on, as Greybel's simulator records them too (Rust's
-    /// <c>SnapshotRecorder</c>; both run <c>fixtures/snapshots.json</c>): key presses, keys down, failed commands,
-    /// transaction results and truncated updates, and when a snapshot of them goes to the program's input. Times are
-    /// milliseconds on the terminal's clock. Used on Unity's main thread.
+    /// <c>SnapshotRecorder</c>; both run <c>tests/fixtures/snapshots.json</c>): key presses, keys down, failed
+    /// commands, transaction results and truncated updates, and when a snapshot of them goes to the program's input.
+    /// Times are milliseconds on the terminal's clock. Used on Unity's main thread.
     /// </summary>
     public sealed class SnapshotRecorder
     {
@@ -29,6 +29,9 @@ namespace GreyHackMessageHook.TerminalExtension
         private bool isPromptShown;
         private TerminalState? pushedState;
 
+        /// <summary>Counts the records and prompt responses so far, so a reader can tell that something happened.</summary>
+        public uint ChangeCount { get; private set; }
+
         /// <summary>A key went down: a press, and a key down until <see cref="RecordRelease"/>.</summary>
         public void RecordPress(ushort key, uint time)
         {
@@ -38,14 +41,14 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 keyDown.Add(key);
             }
-            isChanged = true;
+            MarkChange();
         }
 
         public void RecordRelease(ushort key)
         {
             if (keyDown.Remove(key))
             {
-                isChanged = true;
+                MarkChange();
             }
         }
 
@@ -55,7 +58,7 @@ namespace GreyHackMessageHook.TerminalExtension
             if (keyDown.Count > 0)
             {
                 keyDown.Clear();
-                isChanged = true;
+                MarkChange();
             }
         }
 
@@ -69,19 +72,19 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             failureCount = unchecked(failureCount + 1);
             failures.Push(new FailureEntry(failureCount, kind), time);
-            isChanged = true;
+            MarkChange();
         }
 
         public void RecordTransaction(TransactionResult result, uint time)
         {
             transactions.Push(result, time);
-            isChanged = true;
+            MarkChange();
         }
 
         public void RecordTruncation()
         {
             truncationCount = unchecked(truncationCount + 1);
-            isChanged = true;
+            MarkChange();
         }
 
         /// <summary>A <c>user_input</c> prompt waits for its text: input written now would become that text.</summary>
@@ -97,7 +100,16 @@ namespace GreyHackMessageHook.TerminalExtension
         public void FinishPrompt()
         {
             isPromptShown = false;
-            isChanged = true;
+            MarkChange();
+        }
+
+        /// <summary>
+        /// Whether <see cref="TakePush"/> would return a snapshot: a record or <paramref name="state"/> changed since the
+        /// last snapshot and no prompt is shown.
+        /// </summary>
+        public bool HasPush(TerminalState state)
+        {
+            return !isPromptShown && (isChanged || !pushedState.Equals(state));
         }
 
         /// <summary>
@@ -106,7 +118,7 @@ namespace GreyHackMessageHook.TerminalExtension
         /// </summary>
         public Response.Snapshot TakePush(TerminalState state, uint time)
         {
-            if (isPromptShown || (!isChanged && pushedState.Equals(state)))
+            if (!HasPush(state))
             {
                 return null;
             }
@@ -142,6 +154,12 @@ namespace GreyHackMessageHook.TerminalExtension
                 truncationCount,
                 state.Memory
             );
+        }
+
+        private void MarkChange()
+        {
+            isChanged = true;
+            ChangeCount = unchecked(ChangeCount + 1);
         }
 
         /// <summary>The entries of the last <see cref="Window"/> milliseconds, at most a limit, with their times.</summary>

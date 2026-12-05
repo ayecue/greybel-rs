@@ -1,18 +1,17 @@
 use duplex_core::{ChannelOptions, Error, ErrorCode, Role};
 use duplex_test_support::Memory;
 use duplex_test_support::binary::{
-    decode, encode_bytes, encode_bytes_at_minor, format_hex, parse_hex,
+    FixtureFile, decode, encode_bytes, encode_bytes_at_minor, format_hex, parse_hex,
 };
-use duplex_test_support::conformance::calculator::{
+use duplex_test_support::fixtures::calculator::{
     Add, Divide, DivisionFailure, Log, Phase, ProgressRef, Step, StepRef, User,
 };
-use duplex_test_support::conformance::create_credentials;
-use duplex_test_support::conformance::layouts::{
+use duplex_test_support::fixtures::create_credentials;
+use duplex_test_support::fixtures::layouts::{
     CharacterLayout, DefaultLayout, EntryLayout, Example, Flags, GREETING, NumberLayout, PRECISION,
     Shape, Signal,
 };
-use duplex_test_support::conformance::login::Member;
-use duplex_test_support::fixtures::Fixtures;
+use duplex_test_support::fixtures::login::Member;
 use duplex_test_support::frames::{Frame, Slice};
 use duplex_test_support::future::poll_ready_output;
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
@@ -258,13 +257,13 @@ fn should_match_the_shared_layout_fixtures() {
     let values = create_layout_values();
 
     for (name, value) in values {
-        Fixtures::check(name, &format_hex(&value));
+        FixtureFile::check(name, &format_hex(&value));
     }
 }
 
 #[test]
 fn should_refuse_a_text_that_is_not_utf8() {
-    let bytes = parse_hex(&Fixtures::get(MALFORMED_TEXT_BODY));
+    let bytes = parse_hex(&FixtureFile::get(MALFORMED_TEXT_BODY));
     let decode_result = decode::<Log<'static>>(&bytes);
 
     assert!(decode_result.is_err());
@@ -289,7 +288,7 @@ fn should_cover_every_shared_fixture() {
     covered_fixtures.sort_unstable();
     assert_eq!(
         covered_fixtures,
-        Fixtures::load_all()
+        FixtureFile::load_all()
             .keys()
             .map(String::as_str)
             .collect::<Vec<_>>()
@@ -301,7 +300,7 @@ fn should_match_the_shared_body_fixtures() {
     let bodies = create_body_values();
 
     for (name, body) in bodies {
-        Fixtures::check(name, &format_hex(&body));
+        FixtureFile::check(name, &format_hex(&body));
     }
 }
 
@@ -315,7 +314,7 @@ fn should_match_the_shared_batch_fixture() {
     let posted_batches = queue.take();
 
     assert_eq!(posted_batches.len(), 1);
-    Fixtures::check(BATCH, &format_hex(&posted_batches[0]));
+    FixtureFile::check(BATCH, &format_hex(&posted_batches[0]));
 }
 
 #[test]
@@ -333,14 +332,14 @@ fn should_match_the_shared_aliased_batch_fixture() {
     let posted_batches = queue.take();
 
     assert_eq!(posted_batches.len(), 1);
-    Fixtures::check(ALIASED_BATCH, &format_hex(&posted_batches[0]));
+    FixtureFile::check(ALIASED_BATCH, &format_hex(&posted_batches[0]));
 }
 
 #[test]
 fn should_read_the_alias_a_batch_announced() {
     let (_user, calculator, queue) = Memory::create_connected_pair::<User>();
     let log_records = create_log_recorder(&calculator);
-    let batches = [BATCH, ALIASED_BATCH].map(|name| parse_hex(&Fixtures::get(name)));
+    let batches = [BATCH, ALIASED_BATCH].map(|name| parse_hex(&FixtureFile::get(name)));
 
     for batch in batches {
         queue.post(Role::Provider, batch);
@@ -356,7 +355,7 @@ fn should_match_the_shared_open_batch_fixture() {
         Memory::open_pair::<Member>(ChannelOptions::default(), &create_credentials());
     let posted_batches = queue.take();
 
-    Fixtures::check(OPEN_BATCH, &format_hex(&posted_batches[0]));
+    FixtureFile::check(OPEN_BATCH, &format_hex(&posted_batches[0]));
 }
 
 #[test]
@@ -380,7 +379,7 @@ fn should_match_the_shared_failure_batch_fixture() {
     let posted_batches = queue.take_batches();
 
     assert_eq!(posted_batches.len(), 1);
-    Fixtures::check(FAILURE_BATCH, &format_hex(&posted_batches[0]));
+    FixtureFile::check(FAILURE_BATCH, &format_hex(&posted_batches[0]));
 }
 
 #[test]
@@ -395,7 +394,7 @@ fn should_read_the_failures_of_the_shared_failure_batch_fixture() {
         .expect("the request is sent");
     let unhandled_response = user.send(&Add { a: 1, b: 2 }).expect("the request is sent");
     let _ = queue.take();
-    let fixture = parse_hex(&Fixtures::get(FAILURE_BATCH));
+    let fixture = parse_hex(&FixtureFile::get(FAILURE_BATCH));
 
     queue.post(Role::Client, fixture);
     queue.deliver();

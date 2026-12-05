@@ -48,8 +48,17 @@ impl<'s> RustMetadata<'s> {
             Some(Value::Member { name, value }) => {
                 quote!(::typedef_core::TagValue::Member { name: #name, value: #value })
             }
+            Some(Value::Struct(fields)) => {
+                let fields = fields.into_iter().map(|(name, value)| {
+                    let value = Self::generate_tag_value(Some(value));
+
+                    quote!(::typedef_core::TagField { name: #name, value: #value })
+                });
+
+                quote!(::typedef_core::TagValue::Fields(&[#(#fields),*]))
+            }
             Some(Value::List(_) | Value::Record(_) | Value::StructDefaults) => {
-                unreachable!("SchemaCheck verifies that tag values are literals")
+                unreachable!("SchemaCheck verifies that tag values are literals or structs of them")
             }
         }
     }

@@ -451,8 +451,6 @@ fn should_pack_images_next_to_the_assets_and_build_with_the_new_module() {
                     output: "art.pak".to_owned(),
                     module: "art.src".to_owned(),
                     first_image: 40,
-                    light_tables: Vec::new(),
-                    first_light_table: 1,
                     level: 9,
                 }],
             }),
@@ -473,7 +471,7 @@ fn should_pack_images_next_to_the_assets_and_build_with_the_new_module() {
     assert!(
         generated[0]
             .code
-            .contains("\"art/a.png\": gfx.Image.reserve(40, 2, 1),")
+            .contains("\"art/a.png\": scene.Image.reserve(40, 2, 1),")
     );
     assert!(
         result.files.iter().any(|file| file.code.contains("40")),

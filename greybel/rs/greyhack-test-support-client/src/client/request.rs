@@ -281,6 +281,21 @@ pub(super) enum RequestKind {
     ClosePlayerTerminal {
         pid: i32,
     },
+    QueryHook,
+    OpenHookMenu,
+    PressHookMenuEntry {
+        label: String,
+    },
+    PressHookButton {
+        window: String,
+        label: String,
+    },
+    CaptureDesktop {
+        area: String,
+    },
+    ApplyTheme {
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, Default)]

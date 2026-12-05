@@ -104,7 +104,7 @@ public class SnapshotRecorderTests
         Assert.Equal("", RejectedResponseFilter.Remove(size + ": command not found"));
         Assert.Null(
             RejectedResponseFilter.Remove(
-                CommandLine.WriteCommands(new List<Command> { new Command.Show(1) })
+                CommandLine.WriteCommands(new List<Command> { new Command.Show() })
                     + ": command not found"
             )
         );

@@ -42,6 +42,7 @@ greybel-lsp-web = { path = "greybel-lsp-web" }
 greybel-ms-intrinsics = { path = "greybel-ms-intrinsics" }
 greybel-runtime = { path = "greybel-runtime", default-features = false }
 greybel-runtime-web = { path = "greybel-runtime-web" }
+greybel-scene-render = { path = "greybel-scene-render" }
 greybel-symbols = { path = "greybel-symbols" }
 greybel-source-map = { path = "greybel-source-map" }
 greybel-terminal-extension = { path = "greybel-terminal-extension" }
@@ -146,6 +147,7 @@ futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false }
 getrandom = "0.3"
 gen-lsp-types = "0.11"
+glam = "0.30"
 globset = "0.4"
 indexmap = { version = "2", features = ["serde"] }
 insta = { version = "1.48", features = ["glob", "yaml"] }
@@ -185,6 +187,7 @@ sysinfo = { version = "0.37.2", default-features = false, features = ["system"] 
 rustix = "1"
 tar = { version = "0.4", default-features = false }
 thiserror = "2"
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 tokio = "1"
 turso = { version = "0.8.3", default-features = false }

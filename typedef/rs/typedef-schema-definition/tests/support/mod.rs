@@ -1,4 +1,4 @@
-use typedef_schema_definition::DefinitionError;
+use typedef_schema_definition::{DefinitionError, Schema, Value};
 
 pub const SETTINGS: &str = r#"
 /// Message severity.
@@ -37,4 +37,28 @@ union Owner { Person(Person), Nobody }
 
 pub fn expect_error<T: std::fmt::Debug>(result: Result<T, DefinitionError>) -> String {
     result.expect_err("the schema is invalid").to_string()
+}
+
+/// A struct-typed const tag with a defaulted field, on the fields of `Place`.
+pub const DECIMAL: &str = r"
+struct Decimal { units: u32, per: u32 = 1 }
+
+const tag decimal: Decimal on field;
+
+struct Place {
+    @decimal(units = 256, per = 360)
+    angle: i32,
+    @decimal(units = 256)
+    x: i32,
+}
+";
+
+pub fn find_field_tag(schema: &Schema, owner: &str, field: &str) -> Option<Value> {
+    let declaration = schema.find_declaration(owner)?;
+    let field = schema
+        .resolve_struct_fields(declaration)
+        .into_iter()
+        .find(|candidate| candidate.name == field)?;
+
+    schema.resolve_tag_value(field.tags.tags().first()?)
 }

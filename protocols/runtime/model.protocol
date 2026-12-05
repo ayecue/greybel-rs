@@ -125,7 +125,7 @@ protocol Runtime = "greybel-runtime" {
             /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
             /// updates.
             command_character_count?: u32,
-            /// Canvas `show` commands in this terminal update, absent from older hooks.
+            /// Scene `Show` commands in this terminal update, absent from older hooks.
             show_count?: u32,
         }
         /// How often the breakpoints of one file were reached, sent before the launch response of a debug run.
@@ -277,8 +277,7 @@ struct PackSettings {
     entries: list<PackEntry>,
 }
 
-/// PNG images and light tables as terminal-extension `Image` and `LightTable` commands, compressed, in upload files of
-/// at most 160,000 characters.
+/// PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters.
 struct PackEntry {
     /// Glob patterns relative to the launch's root folder; image ids follow the sorted paths.
     files: list<string>,
@@ -289,10 +288,6 @@ struct PackEntry {
     /// GreyScript file relative to the root folder that lists the upload files and the image ids.
     module: string,
     first_image: u32,
-    /// Glob patterns relative to the root folder of light tables, one row per level: text files of palette index rows
-    /// or PNG images as wide as the palette; light table ids follow the sorted paths.
-    light_tables: list<string>,
-    first_light_table: u32,
     /// DEFLATE level, 0 (stored) to 9.
     level: u8,
 }

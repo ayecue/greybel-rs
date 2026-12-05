@@ -120,10 +120,46 @@
 + message settings provider.ClosePlayerTerminalRpc
 + field provider.ClosePlayerTerminalRpc.request
 + field provider.ClosePlayerTerminalRpc.pid
++ message provider.QueryHookRpc
++ message settings provider.QueryHookRpc
++ field provider.QueryHookRpc.request
++ message provider.OpenHookMenuRpc
++ message settings provider.OpenHookMenuRpc
++ field provider.OpenHookMenuRpc.request
++ message provider.PressHookMenuEntryRpc
++ message settings provider.PressHookMenuEntryRpc
++ field provider.PressHookMenuEntryRpc.request
++ field provider.PressHookMenuEntryRpc.label
++ message provider.PressHookButtonRpc
++ message settings provider.PressHookButtonRpc
++ field provider.PressHookButtonRpc.request
++ field provider.PressHookButtonRpc.window
++ field provider.PressHookButtonRpc.label
++ message provider.CaptureDesktopRpc
++ message settings provider.CaptureDesktopRpc
++ field provider.CaptureDesktopRpc.request
++ field provider.CaptureDesktopRpc.area
++ message provider.ApplyThemeRpc
++ message settings provider.ApplyThemeRpc
++ field provider.ApplyThemeRpc.request
++ field provider.ApplyThemeRpc.name
 + variant Reply.PlayerTerminal
 + variant Reply.WindowImage
++ variant Reply.HookState
 + struct PlayerTerminalReply
 + field PlayerTerminalReply.pid
++ struct HookStateReply
++ field HookStateReply.has_tray
++ field HookStateReply.badge
++ field HookStateReply.menu
++ field HookStateReply.windows
++ field HookStateReply.taskbar
++ struct HookWindowState
++ field HookWindowState.id
++ field HookWindowState.title
++ field HookWindowState.lines
++ field HookWindowState.buttons
++ field HookWindowState.is_collapsed
 + struct WindowImageReply
 + field WindowImageReply.png
 + field WindowImageReply.title

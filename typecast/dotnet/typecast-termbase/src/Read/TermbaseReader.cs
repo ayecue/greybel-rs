@@ -147,8 +147,26 @@ public sealed class TermbaseReader
         return new FieldException(null, message.ToString());
     }
 
-    /// <summary>An integer from <paramref name="min"/> to <paramref name="max"/>.</summary>
-    private decimal ReadInteger(decimal min, decimal max)
+    /// <summary>
+    /// A finite number in the forms Grey Hack's <c>str</c> prints: an integer (<c>-12</c>), a decimal (<c>12.5</c>) or
+    /// the exponent form (<c>1.234568E+010</c>, <c>5.000000E-07</c>), rounded to the nearest double.
+    /// </summary>
+    public double ReadF64()
+    {
+        var token = TakeNumber();
+        if (!FloatText.TryParse(token, out var value))
+        {
+            throw CreateException($"is \"{token}\", not a number");
+        }
+        if (double.IsInfinity(value))
+        {
+            throw CreateException($"is {token}, outside the finite numbers");
+        }
+        return value;
+    }
+
+    /// <summary>The text of the next number.</summary>
+    private string TakeNumber()
     {
         if (!hasValues)
         {
@@ -167,6 +185,13 @@ public sealed class TermbaseReader
             token = values.Substring(valuePosition, end - valuePosition);
             valuePosition = end + 1;
         }
+        return token;
+    }
+
+    /// <summary>An integer from <paramref name="min"/> to <paramref name="max"/>.</summary>
+    private decimal ReadInteger(decimal min, decimal max)
+    {
+        var token = TakeNumber();
         var digits = token.StartsWith("-", StringComparison.Ordinal) ? token.Substring(1) : token;
         if (IsDigits(digits))
         {

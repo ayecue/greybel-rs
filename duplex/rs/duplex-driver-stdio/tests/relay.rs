@@ -1,6 +1,6 @@
 use duplex_core::{Channel, ChannelOptions, ErrorCode, Role};
-use duplex_test_support::conformance::calculator::CalculatorRouter;
-use duplex_test_support::conformance::{Adder, calculator, user};
+use duplex_test_support::fixtures::calculator::CalculatorRouter;
+use duplex_test_support::fixtures::{Adder, calculator, user};
 use duplex_test_support::local::run_local;
 
 use crate::support::relay::{CALCULATOR_CHANNEL_ID, spawn_relay};

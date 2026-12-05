@@ -1,4 +1,4 @@
-use duplex_test_support::conformance::sensor::{
+use duplex_test_support::fixtures::sensor::{
     Calibrate, Kind, Position, Probe, Reading, Sensor, Shape, Silence, StationNotification, Unit,
 };
 use duplex_test_support::{Memory, create_recorder};

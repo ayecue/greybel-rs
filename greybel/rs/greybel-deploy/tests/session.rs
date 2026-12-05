@@ -16,6 +16,7 @@ fn should_write_the_files_of_a_build_without_auto_compile() {
     assert_eq!(
         describe(&script.batches),
         [vec![
+            "plan 2",
             "write /root/main.src",
             "write /root/lib/tool.src",
             "finish "
@@ -42,6 +43,7 @@ fn should_compile_temporary_sources_and_delete_them_with_auto_compile() {
     assert_eq!(
         describe(&script.batches),
         [vec![
+            "plan 2".to_owned(),
             "write main.src (temporary)".to_owned(),
             "write lib/tool.src (temporary)".to_owned(),
             format!("compile {resources}/main.src /root true"),
@@ -74,7 +76,7 @@ fn should_write_only_the_assets_a_check_finds_changed() {
         describe(&script.batches),
         [
             vec!["check /root/assets 3"],
-            vec!["write /root/assets/b.txt", "finish /root/assets"]
+            vec!["plan 1", "write /root/assets/b.txt", "finish /root/assets"]
         ]
     );
     assert_eq!(
@@ -138,7 +140,7 @@ fn should_send_a_line_over_the_part_limit_in_parts() {
             .iter()
             .all(|input| input.len() <= DeployLine::PART_LIMIT)
     );
-    assert_eq!(sizes, [4, 3]);
+    assert_eq!(sizes, [5, 3]);
     assert_eq!(
         session.into_report().map(|report| report.write_count),
         Ok(6)

@@ -24,10 +24,11 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private readonly int pid;
         private readonly DisplayGroup displays;
-        private readonly CanvasLayer layer = new CanvasLayer();
+        private readonly SceneLayer layer = new SceneLayer();
         private readonly Queue<IEnumerator> queue = new Queue<IEnumerator>();
         private readonly TransactionBuffer transactions = new TransactionBuffer();
         private readonly SnapshotRecorder recorder = new SnapshotRecorder();
+        private readonly SnapshotDebounce debounce = new SnapshotDebounce();
         private bool isQueueRunning;
 
         /// <summary>Grows with every <c>Hello</c>, so the pushes of an earlier registration end.</summary>
@@ -274,23 +275,30 @@ namespace GreyHackMessageHook.TerminalExtension
         }
 
         /// <summary>
-        /// Each frame of a registration, writes the snapshot to the program's input when something changed and no
-        /// prompt waits; after a window animation, so the snapshot has the window's final layout.
+        /// Each frame of a registration, writes the snapshot to the program's input when something changed, no prompt
+        /// waits and <see cref="SnapshotDebounce"/> lets it go; after a window animation, so the snapshot has the
+        /// window's final layout.
         /// </summary>
         private IEnumerator PushSnapshots(int pushRegistration)
         {
             while (isRegistered && registration == pushRegistration)
             {
-                if (!displays.IsMaximizationPending() && Volatile.Read(ref requestCount) == 0)
+                TerminalState state = ReadState();
+                uint time = TerminalClock.Milliseconds;
+                bool isPushAllowed =
+                    !displays.IsMaximizationPending() && Volatile.Read(ref requestCount) == 0;
+                if (
+                    debounce.IsDue(
+                        recorder.ChangeCount,
+                        state,
+                        isPushAllowed && recorder.HasPush(state),
+                        time
+                    )
+                )
                 {
-                    Response.Snapshot snapshot = recorder.TakePush(
-                        ReadState(),
-                        TerminalClock.Milliseconds
-                    );
-                    if (snapshot != null)
-                    {
-                        HiddenPromptTable.SendInput(pid, CommandLine.WriteResponse(snapshot));
-                    }
+                    Response.Snapshot snapshot = recorder.TakePush(state, time);
+                    HiddenPromptTable.SendInput(pid, CommandLine.WriteResponse(snapshot));
+                    debounce.Reset();
                 }
                 yield return null;
             }
@@ -413,9 +421,9 @@ namespace GreyHackMessageHook.TerminalExtension
                 default:
                     if (layer.Apply(command))
                     {
-                        CanvasScene scene = layer.GetScene();
+                        RegionFrame frame = layer.GetRegionFrame();
                         bool hasNewFrame = command is Command.Show;
-                        displays.Apply(display => display.ShowScene(scene, hasNewFrame));
+                        displays.Apply(display => display.ShowRegion(frame, hasNewFrame));
                     }
                     break;
             }
@@ -453,7 +461,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 ToUint(textSize.x),
                 ToUint(textSize.y),
                 layer.GetDock(),
-                layer.GetMemory()
+                (uint)Math.Min(layer.GetMemory(), uint.MaxValue)
             );
         }
 

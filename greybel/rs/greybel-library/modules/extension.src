@@ -1,4 +1,4 @@
-// The command channel of Greybel's terminal extension that greybel:util, greybel:canvas and greybel:terminal share:
+// The command channel of Greybel's terminal extension that greybel:util, greybel:scene and greybel:terminal share:
 // the one Extension of the program, whose parts queue commands, print them within Grey Hack's terminal update limit,
 // send requests, read the terminal's snapshots and call event listeners.
 #import codec from "greybel:termbase/terminal-extension"
@@ -342,7 +342,7 @@ class Snapshots
 	end function
 end class
 
-// The terminal extension of the program: the parts above and the ids of canvases and images.
+// The terminal extension of the program: the parts above and the ids of objects and images.
 class Extension
 	// The terminal's extension version: null before init, 0 without the extension.
 	version = null as number|null
@@ -358,15 +358,13 @@ class Extension
 	budget = null as UpdateBudget
 	requests = null as Requests
 	snapshots = null as Snapshots
-	canvas_count = 0
-	// Ids of destroyed canvases, which new canvases take first.
-	free_canvases = [] as list<number>
+	has_scene = 0
+	object_count = 0
+	// Ids of destroyed objects, which new objects take first.
+	free_objects = [] as list<number>
 	image_count = 0
 	// The size of each image by id, such as "64 × 32".
 	image_sizes = {} as map<number, string>
-	light_table_count = 0
-	// The levels of each light table by id.
-	light_table_levels = {} as map<number, number>
 
 	constructor()
 		self.events = EventEmitter.create
@@ -429,14 +427,27 @@ class Extension
 		self.budget.wait(seconds)
 	end function
 
-	create_canvas_id(): number
-		if self.free_canvases.len > 0 then return self.free_canvases.pop
-		self.canvas_count += 1
-		return self.canvas_count
+	// The terminal has one scene: a second stops the program with an error.
+	create_scene(): null
+		if self.has_scene then exit("Runtime error: the terminal has a scene; destroy it before creating another")
+		self.has_scene = 1
 	end function
 
-	release_canvas_id(id: number): null
-		self.free_canvases.push(id)
+	// The scene's objects go with it.
+	release_scene(): null
+		self.has_scene = 0
+		self.object_count = 0
+		self.free_objects = []
+	end function
+
+	create_object_id(): number
+		if self.free_objects.len > 0 then return self.free_objects.pop
+		self.object_count += 1
+		return self.object_count
+	end function
+
+	release_object_id(id: number): null
+		self.free_objects.push(id)
 	end function
 
 	// The next id that no image has.
@@ -454,19 +465,8 @@ class Extension
 		self.image_sizes[id] = size
 	end function
 
-	// The next id that no light table has.
-	create_light_table_id(levels: number): number
-		self.light_table_count += 1
-		while self.light_table_levels.hasIndex(self.light_table_count)
-			self.light_table_count += 1
-		end while
-		self.light_table_levels[self.light_table_count] = levels
-		return self.light_table_count
-	end function
-
-	reserve_light_table_id(id: number, levels: number): null
-		if self.light_table_levels.hasIndex(id) then exit("Runtime error: light table " + id + " (" + levels + " levels) can't be reserved: light table " + id + " (" + self.light_table_levels[id] + " levels) has the id")
-		self.light_table_levels[id] = levels
+	release_image_id(id: number): null
+		self.image_sizes.remove(id)
 	end function
 
 	// The texts of the upload files `pack.FILES`, or the path of the first missing one.

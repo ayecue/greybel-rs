@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// In UI pixels, the unit of canvas positions.
+/// In UI pixels, the unit of the scene's position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct TerminalSize {
     pub width: u32,

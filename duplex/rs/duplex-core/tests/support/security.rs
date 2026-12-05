@@ -1,6 +1,6 @@
 use duplex_core::{Channel, ChannelOptions, EntropyUnavailable, Security, SecurityRole, Transport};
-use duplex_test_support::conformance::Adder;
-use duplex_test_support::conformance::calculator::{Calculator, CalculatorRouter, User};
+use duplex_test_support::fixtures::Adder;
+use duplex_test_support::fixtures::calculator::{Calculator, CalculatorRouter, User};
 use duplex_test_support::{Memory, MemoryQueue};
 
 pub const CLIENT_IDENTITY: [u8; 32] = [1; 32];

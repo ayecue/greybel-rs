@@ -14,7 +14,7 @@ public class TransactionTests
         foreach (JObject fixture in JArray.Parse(File.ReadAllText(path)).Cast<JObject>())
         {
             var buffer = new TransactionBuffer();
-            var layer = new CanvasLayer();
+            var layer = new SceneLayer();
             var now = TimeSpan.Zero;
             var results = new JArray();
             var executionNames = new List<string>();
@@ -81,7 +81,7 @@ public class TransactionTests
         }
     }
 
-    private static bool Execute(CanvasLayer layer, Command command, List<string> executionNames)
+    private static bool Execute(SceneLayer layer, Command command, List<string> executionNames)
     {
         executionNames.Add(CommandLine.GetName(command));
         try

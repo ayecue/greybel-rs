@@ -49,7 +49,7 @@ fn should_discard_the_open_transaction_without_a_result() {
 
     assert!(!buffer.is_open());
     assert_eq!(
-        buffer.receive(Command::Show { canvas: 1 }, now, 0),
-        TransactionStep::Execute(Command::Show { canvas: 1 })
+        buffer.receive(Command::Show, now, 0),
+        TransactionStep::Execute(Command::Show)
     );
 }

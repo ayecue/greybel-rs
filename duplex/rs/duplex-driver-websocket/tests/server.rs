@@ -1,6 +1,6 @@
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
 use duplex_driver_websocket::{WebSocketOptions, WebSocketServer};
-use duplex_test_support::conformance::calculator;
+use duplex_test_support::fixtures::calculator;
 use duplex_test_support::local::run_local;
 use tokio_tungstenite::tungstenite::http::StatusCode;
 

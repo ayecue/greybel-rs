@@ -2239,6 +2239,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "glam"
+version = "0.30.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+
+[[package]]
 name = "glifo"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2860,6 +2866,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "greybel-scene-render"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "greybel-terminal-extension",
+ "greyhack-text-mesh-assets",
+ "text-mesh-core",
+ "text-mesh-layout",
+ "text-mesh-raster",
+ "text-mesh-webgl",
+ "tiny-skia",
+]
+
+[[package]]
 name = "greybel-source-map"
 version = "0.1.0"
 dependencies = [
@@ -3045,6 +3065,7 @@ version = "0.1.0"
 dependencies = [
  "duplex-core",
  "greybel-io",
+ "greybel-scene-render",
  "greybel-terminal-extension",
  "greyhack-text-mesh-assets",
  "text-mesh-ansi",

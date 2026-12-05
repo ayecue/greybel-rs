@@ -147,7 +147,11 @@ impl<'t, 'a> TsTypeMapper<'t, 'a> {
                 vec![ts.create_object(Vec::new())],
             ),
             (
-                Value::Member { .. } | Value::List(_) | Value::Record(_) | Value::StructDefaults,
+                Value::Member { .. }
+                | Value::List(_)
+                | Value::Record(_)
+                | Value::StructDefaults
+                | Value::Struct(_),
                 _,
             ) => {
                 unreachable!("SchemaCheck verifies that values match their types")

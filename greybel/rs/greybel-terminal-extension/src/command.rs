@@ -4,7 +4,7 @@ include!(concat!(env!("OUT_DIR"), "/drawing.rs"));
 
 impl Command {
     /// Command names by variant index, as failures and logs show them.
-    const NAMES: [&'static str; 28] = [
+    const NAMES: [&'static str; 59] = [
         "hello",
         "size",
         "text_size",
@@ -17,27 +17,54 @@ impl Command {
         "remove_lines",
         "replace_line",
         "scroll_lock",
+        "begin",
+        "commit",
         "palette",
-        "canvas",
+        "image",
         "frame",
         "patch",
         "fill",
-        "image",
         "blit",
         "columns",
         "spans",
         "lines",
+        "destroy_image",
+        "scene",
+        "scene_area",
+        "camera",
         "show",
-        "destroy",
-        "begin",
-        "commit",
-        "light_table",
-        "shading",
+        "destroy_scene",
+        "sprite",
+        "rectangle",
+        "circle",
+        "polygon",
+        "segment",
+        "text",
+        "tilemap",
+        "place",
+        "rotate",
+        "scale",
+        "order",
+        "tint",
+        "visibility",
+        "set_sprite",
+        "set_text",
+        "set_tiles",
+        "destroy_object",
+        "fade",
+        "flash",
+        "level_camera",
+        "wall",
+        "plane",
+        "billboard",
+        "background",
+        "light",
+        "place_batch",
+        "level_place_batch",
+        "mesh",
+        "space_place_batch",
+        "pivot",
     ];
-    /// `scale` of `Canvas` in UI pixels per canvas pixel times this.
-    pub const SCALE_UNIT: u32 = 256;
-    /// `u`, `v`, `du` and `dv` of a span in image pixels times this.
-    pub const TEXTURE_UNIT: f64 = 65536.0;
 
     /// The variant index the command's line carries.
     #[must_use]
@@ -55,22 +82,53 @@ impl Command {
             Self::RemoveLines { .. } => 9,
             Self::ReplaceLine { .. } => 10,
             Self::ScrollLock { .. } => 11,
-            Self::Palette { .. } => 12,
-            Self::Canvas { .. } => 13,
-            Self::Frame { .. } => 14,
-            Self::Patch { .. } => 15,
-            Self::Fill { .. } => 16,
-            Self::Image { .. } => 17,
-            Self::Blit { .. } => 18,
-            Self::ColumnBatch { .. } => 19,
-            Self::SpanBatch { .. } => 20,
-            Self::LineBatch { .. } => 21,
-            Self::Show { .. } => 22,
-            Self::Destroy { .. } => 23,
-            Self::Begin { .. } => 24,
-            Self::Commit { .. } => 25,
-            Self::LightTable { .. } => 26,
-            Self::Shading { .. } => 27,
+            Self::Begin { .. } => 12,
+            Self::Commit { .. } => 13,
+            Self::Palette { .. } => 14,
+            Self::Image { .. } => 15,
+            Self::Frame { .. } => 16,
+            Self::Patch { .. } => 17,
+            Self::Fill { .. } => 18,
+            Self::Blit { .. } => 19,
+            Self::ColumnBatch { .. } => 20,
+            Self::SpanBatch { .. } => 21,
+            Self::LineBatch { .. } => 22,
+            Self::DestroyImage { .. } => 23,
+            Self::Scene { .. } => 24,
+            Self::SceneArea { .. } => 25,
+            Self::Camera { .. } => 26,
+            Self::Show => 27,
+            Self::DestroyScene => 28,
+            Self::Sprite { .. } => 29,
+            Self::Rectangle { .. } => 30,
+            Self::Circle { .. } => 31,
+            Self::Polygon { .. } => 32,
+            Self::Segment { .. } => 33,
+            Self::Text { .. } => 34,
+            Self::Tilemap { .. } => 35,
+            Self::Place { .. } => 36,
+            Self::Rotate { .. } => 37,
+            Self::Scale { .. } => 38,
+            Self::Order { .. } => 39,
+            Self::Tint { .. } => 40,
+            Self::Visibility { .. } => 41,
+            Self::SetSprite { .. } => 42,
+            Self::SetText { .. } => 43,
+            Self::SetTiles { .. } => 44,
+            Self::DestroyObject { .. } => 45,
+            Self::Fade { .. } => 46,
+            Self::Flash { .. } => 47,
+            Self::LevelCamera { .. } => 48,
+            Self::Wall { .. } => 49,
+            Self::Plane { .. } => 50,
+            Self::Billboard { .. } => 51,
+            Self::Background { .. } => 52,
+            Self::Light { .. } => 53,
+            Self::PlaceBatch { .. } => 54,
+            Self::LevelPlaceBatch { .. } => 55,
+            Self::Mesh { .. } => 56,
+            Self::SpacePlaceBatch { .. } => 57,
+            Self::Pivot { .. } => 58,
         }
     }
 
@@ -93,8 +151,8 @@ impl Command {
         matches!(self, Self::RemoveLines { .. } | Self::ReplaceLine { .. })
     }
 
-    /// Bytes of the command's lists while a transaction collects it: 2 per pixel, 4 per number of the other lists'
-    /// items.
+    /// Bytes of the command's lists while a transaction collects it: 2 per pixel or tile, 4 per number of the other
+    /// lists' items, 2 per UTF-16 unit of a text.
     #[must_use]
     pub fn memory(&self) -> usize {
         const PIXEL: usize = 2;
@@ -105,10 +163,22 @@ impl Command {
             Self::Frame { pixels, .. }
             | Self::Patch { pixels, .. }
             | Self::Image { pixels, .. } => pixels.len() * PIXEL,
-            Self::LightTable { entries, .. } => entries.len() * PIXEL,
+            Self::Tilemap { tiles, .. } | Self::SetTiles { tiles, .. } => tiles.len() * PIXEL,
             Self::ColumnBatch { columns, .. } => columns.len() * 7 * NUMBER,
             Self::SpanBatch { spans, .. } => spans.len() * 8 * NUMBER,
             Self::LineBatch { lines, .. } => lines.len() * 5 * NUMBER,
+            Self::Polygon { points, .. } | Self::Plane { points, .. } => points.len() * 2 * NUMBER,
+            Self::PlaceBatch { places } => places.len() * 4 * NUMBER,
+            Self::LevelPlaceBatch { places } => places.len() * 4 * NUMBER,
+            Self::SpacePlaceBatch { places } => places.len() * 7 * NUMBER,
+            Self::Mesh {
+                vertices,
+                triangles,
+                ..
+            } => (vertices.len() * 5 + triangles.len() * 3) * NUMBER,
+            Self::Text { text, .. } | Self::SetText { text, .. } => {
+                text.encode_utf16().count() * PIXEL
+            }
             _ => 0,
         }
     }
