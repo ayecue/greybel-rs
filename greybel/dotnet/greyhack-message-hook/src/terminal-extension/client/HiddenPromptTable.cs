@@ -35,7 +35,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return false;
             }
-            string line = CommandLine.FindPromptLine(StringCompressor.Unzip(input.ZipOutput));
+            string line = CommandBatch.FindPromptLine(StringCompressor.Unzip(input.ZipOutput));
             if (line == null)
             {
                 return false;

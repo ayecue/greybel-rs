@@ -1,7 +1,7 @@
 const PIXEL_LIMIT = 8;
 
 import { MessageTargetDriver } from 'duplex-driver-worker';
-import { Output, OutputBatch, ProgramChannel } from 'greybel-io-web/program';
+import { Output, OutputBatch, ProgramChannel, ShowScreen } from 'greybel-io-web/program';
 
 import type { Image, LineLimits, Scene, TerminalPage } from '../../src/index.js';
 
@@ -52,20 +52,20 @@ export function getVertexBytes(): number {
   return lastScene?.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) ?? 0;
 }
 
-export function getCanvasDescription(): Record<string, number | number[]> | undefined {
-  const canvas = lastFrame?.placements[0];
+export function getPlacementDescription(): Record<string, number | number[]> | undefined {
+  const placement = lastFrame?.placements[0];
 
-  if (canvas === undefined) return undefined;
+  if (placement === undefined) return undefined;
 
   return {
-    id: canvas.id,
-    version: Number(canvas.version),
-    x: canvas.x,
-    y: canvas.y,
-    width: canvas.width,
-    height: canvas.height,
-    scale: canvas.scale,
-    rgba: Array.from(canvas.rgba)
+    id: placement.id,
+    version: Number(placement.version),
+    x: placement.x,
+    y: placement.y,
+    width: placement.width,
+    height: placement.height,
+    scale: placement.scale,
+    rgba: Array.from(placement.rgba)
   };
 }
 
@@ -200,6 +200,34 @@ export async function readTextRows(image: string): Promise<number[]> {
   }
 
   return [...rows].sort((a, b) => a - b);
+}
+
+export async function showScreen(texts: string[]): Promise<void> {
+  const draw = getConnection().terminal.awaitDraw();
+
+  await getConnection().program.send(
+    new ShowScreen({ entries: texts.map((text) => new Output.Print({ text, newLine: true, replace: false })) })
+  );
+  await draw;
+  await awaitFrame();
+}
+
+const regionCollapses: boolean[] = [];
+
+export function setTerminalSize(size: { width: number; height: number } | undefined): void {
+  getConnection().terminal.setTerminalSize(size);
+}
+
+export function setRegionCollapse(isCollapsed: boolean): void {
+  getConnection().terminal.setRegionCollapse(isCollapsed);
+}
+
+export function listenToRegionCollapse(): void {
+  getConnection().terminal.addRegionCollapseListener((isCollapsed) => regionCollapses.push(isCollapsed));
+}
+
+export function getRegionCollapses(): boolean[] {
+  return regionCollapses;
 }
 
 export function setLineLimits(limits: LineLimits.Fields | undefined): void {

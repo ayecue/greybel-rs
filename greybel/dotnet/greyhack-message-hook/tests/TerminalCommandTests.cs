@@ -12,10 +12,10 @@ public class CommandLineTest
         foreach (JObject fixture in ReadFixture()["batches"]!.Cast<JObject>())
         {
             string line = fixture.Value<string>("line")!;
-            List<CommandLine.Result> results = CommandLine.ReadCommands(line)!;
+            List<CommandBatch.Result> results = CommandBatch.ReadCommands(line)!;
             JArray fixtureCommands = (JArray)fixture["commands"]!;
 
-            Assert.True(CommandLine.IsLine(line));
+            Assert.True(CommandBatch.IsLine(line));
             Assert.Equal(fixtureCommands.Count, results.Count);
             for (int index = 0; index < results.Count; index++)
             {
@@ -32,7 +32,7 @@ public class CommandLineTest
             {
                 Assert.Equal(
                     line,
-                    CommandLine.WriteCommands(results.Select(result => result.Command!).ToArray())
+                    CommandBatch.WriteCommands(results.Select(result => result.Command!).ToArray())
                 );
             }
         }
@@ -43,7 +43,7 @@ public class CommandLineTest
     {
         foreach (JObject fixture in ReadFixture()["valid_lines"]!.Cast<JObject>())
         {
-            List<CommandLine.Result> results = CommandLine.ReadCommands(CreateLine(fixture))!;
+            List<CommandBatch.Result> results = CommandBatch.ReadCommands(CreateLine(fixture))!;
             JArray fixtureCommands = (JArray)fixture["commands"]!;
 
             Assert.Equal(fixtureCommands.Count, results.Count);
@@ -68,12 +68,12 @@ public class CommandLineTest
         {
             Response response = CommandJson.ReadResponse(fixture["response"]!);
 
-            Assert.Equal(fixture.Value<string>("line"), CommandLine.WriteResponse(response));
+            Assert.Equal(fixture.Value<string>("line"), CommandBatch.WriteResponse(response));
             Assert.True(
                 JToken.DeepEquals(
                     fixture["response"],
                     CommandJson.WriteResponse(
-                        CommandLine.ReadResponse(fixture.Value<string>("line")!)!
+                        CommandBatch.ReadResponse(fixture.Value<string>("line")!)!
                     )
                 )
             );
@@ -85,7 +85,7 @@ public class CommandLineTest
     {
         foreach (JObject fixture in ReadFixture()["invalid_lines"]!.Cast<JObject>())
         {
-            List<CommandLine.Result> results = CommandLine.ReadCommands(CreateLine(fixture))!;
+            List<CommandBatch.Result> results = CommandBatch.ReadCommands(CreateLine(fixture))!;
             int count = fixture.Value<int>("commands");
 
             Assert.Equal(count + 1, results.Count);
@@ -94,7 +94,7 @@ public class CommandLineTest
             Assert.NotNull(results[^1].Error);
             Assert.Equal(
                 fixture.Value<string>("error"),
-                CommandLine.DescribeFailure(count, null, results[^1].Error!)
+                CommandBatch.DescribeFailure(count, null, results[^1].Error!)
             );
         }
     }
@@ -123,16 +123,16 @@ public class CommandLineTest
     {
         JObject batch = ReadFixture()["batches"]!.Cast<JObject>().First();
         foreach (
-            CommandLine.Result result in CommandLine.ReadCommands(batch.Value<string>("line")!)!
+            CommandBatch.Result result in CommandBatch.ReadCommands(batch.Value<string>("line")!)!
         )
         {
-            string line = CommandLine.WriteCommands(new[] { result.Command! });
+            string line = CommandBatch.WriteCommands(new[] { result.Command! });
             string index = line.Split('|', ',')[3];
 
-            Assert.Equal(index, CommandLine.GetIndex(result.Command!).ToString());
+            Assert.Equal(index, CommandBatch.GetIndex(result.Command!).ToString());
             Assert.Equal(
-                CommandLine.GetName(result.Command!),
-                CommandLine.FindName(uint.Parse(index))
+                CommandBatch.GetName(result.Command!),
+                CommandBatch.FindName(uint.Parse(index))
             );
         }
     }
@@ -142,17 +142,17 @@ public class CommandLineTest
     {
         foreach (string line in ReadFixture()["not_lines"]!.Values<string>()!)
         {
-            Assert.False(CommandLine.IsLine(line));
-            Assert.Null(CommandLine.ReadCommands(line));
-            Assert.Null(CommandLine.ReadResponse(line));
+            Assert.False(CommandBatch.IsLine(line));
+            Assert.Null(CommandBatch.ReadCommands(line));
+            Assert.Null(CommandBatch.ReadResponse(line));
         }
     }
 
     [Fact]
     public void ShouldSplitUpdatesAtEveryCommandAndShowFailures()
     {
-        string show = CommandLine.WriteCommands(new Command[] { new Command.Show() });
-        string unknown = CommandLine.Prefix + "0,0,1|99|" + CommandLine.Suffix;
+        string show = CommandBatch.WriteCommands(new Command[] { new Command.Show() });
+        string unknown = CommandBatch.Prefix + "0,0,1|99|" + CommandBatch.Suffix;
 
         TerminalOutput output = TerminalOutput.Split(
             "a\nb\n" + show + "\n" + unknown + "\nc",
@@ -177,7 +177,7 @@ public class CommandLineTest
     [Fact]
     public void ShouldRetainEmptyLinesAroundCommandLines()
     {
-        string show = CommandLine.WriteCommands(new Command[] { new Command.Show() });
+        string show = CommandBatch.WriteCommands(new Command[] { new Command.Show() });
         TerminalOutput output = TerminalOutput.Split("\n" + show + "\n", false);
 
         Assert.Equal(3, output.Segments.Count);
@@ -190,16 +190,16 @@ public class CommandLineTest
     [Fact]
     public void ShouldDescribeMinorAndCommandFailures()
     {
-        string future = CommandLine.Prefix + "1,0,0||" + CommandLine.Suffix;
-        List<CommandLine.Result> results = CommandLine.ReadCommands(future)!;
+        string future = CommandBatch.Prefix + "1,0,0||" + CommandBatch.Suffix;
+        List<CommandBatch.Result> results = CommandBatch.ReadCommands(future)!;
 
         Assert.Equal(
             "terminal extension: command 0: the line is written with terminal-extension 1.1; this terminal reads up to 1.0",
-            CommandLine.DescribeFailure(0, null, results[0].Error!)
+            CommandBatch.DescribeFailure(0, null, results[0].Error!)
         );
         Assert.Equal(
             "terminal extension: command 12 (blit): there is no image 3",
-            CommandLine.DescribeFailure(
+            CommandBatch.DescribeFailure(
                 12,
                 new Command.Blit(3, 1, new Area(0, 0, 1, 1), new Area(0, 0, 1, 1), 255),
                 new TerminalCommandException("there is no image 3")
@@ -228,7 +228,7 @@ public class CommandLineTest
         {
             buffer.Append((char)(0x4000 + bits));
         }
-        return CommandLine.Prefix + fixture.Value<string>("body") + buffer + CommandLine.Suffix;
+        return CommandBatch.Prefix + fixture.Value<string>("body") + buffer + CommandBatch.Suffix;
     }
 
     private static JObject ReadFixture()

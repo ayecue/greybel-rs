@@ -1,6 +1,6 @@
 use greybel_terminal_extension::{
-    BatchLine, Command, CommandError, CommandLine, Compression, Point, Response, SceneLayer,
-    TerminalKey,
+    Batch, BatchError, Command, CommandBatch, CommandError, Compression, Point, Response,
+    SceneModel, TerminalKey,
 };
 use serde_json::Value;
 
@@ -14,14 +14,14 @@ fn should_write_and_read_the_shared_command_lines() {
     for batch in fixture.batches() {
         let commands: Vec<Command> = CommandFixture::decode_json(&batch["commands"]);
         let line = match batch["compression"]["level"].as_u64() {
-            Some(level) => CommandLine::new()
+            Some(level) => CommandBatch::new()
                 .with_compression(Compression::Deflate {
                     level: u8::try_from(level).expect("a level"),
                 })
                 .write(&commands),
-            None => CommandLine::write_commands(&commands),
+            None => CommandBatch::write_commands(&commands),
         };
-        let read = CommandLine::read_commands(&line)
+        let read = CommandBatch::read_commands(&line)
             .expect("a command line")
             .into_iter()
             .collect::<Result<Vec<_>, _>>()
@@ -37,10 +37,10 @@ fn should_write_and_read_the_shared_command_lines() {
 
     for case in fixture.responses() {
         let response: Response = CommandFixture::decode_json(&case["response"]);
-        let line = CommandLine::write_response(&response);
+        let line = CommandBatch::write_response(&response);
 
-        assert_eq!(CommandLine::read_response(&line), Some(Ok(response)));
-        assert_eq!(CommandLine::read_commands(&format!("{line}x")), None);
+        assert_eq!(CommandBatch::read_response(&line), Some(Ok(response)));
+        assert_eq!(CommandBatch::read_commands(&format!("{line}x")), None);
         lines.push(Value::from(line));
     }
 
@@ -59,7 +59,7 @@ fn should_read_back_every_number_field_written_as_any_small_value() {
             CommandFixture::replace_numbers(&mut commands, value);
 
             let commands: Vec<Command> = CommandFixture::decode_json(&commands);
-            let read = CommandLine::read_commands(&CommandLine::write_commands(&commands))
+            let read = CommandBatch::read_commands(&CommandBatch::write_commands(&commands))
                 .expect("a command line")
                 .into_iter()
                 .collect::<Result<Vec<_>, _>>()
@@ -77,7 +77,7 @@ fn should_read_the_commands_before_an_invalid_encoding() {
 
     for case in fixture.invalid_lines() {
         let line = CommandFixture::create_line(case);
-        let read = CommandLine::read_commands(&line).expect("a command line");
+        let read = CommandBatch::read_commands(&line).expect("a command line");
         let target = usize::try_from(case["commands"].as_u64().expect("a count")).expect("small");
 
         assert_eq!(read.len(), target + 1, "{}", case["name"]);
@@ -87,9 +87,8 @@ fn should_read_the_commands_before_an_invalid_encoding() {
             case["name"]
         );
         assert!(read[target].is_err(), "{}: {read:?}", case["name"]);
-        messages.push(Value::from(CommandLine::describe_failure(
+        messages.push(Value::from(CommandBatch::describe_read_failure(
             target,
-            None,
             read[target].as_ref().expect_err("an error"),
         )));
     }
@@ -104,7 +103,7 @@ fn should_read_valid_lines() {
 
     for case in fixture.valid_lines() {
         let commands: Vec<Command> = CommandFixture::decode_json(&case["commands"]);
-        let read = CommandLine::read_commands(&CommandFixture::create_line(case))
+        let read = CommandBatch::read_commands(&CommandFixture::create_line(case))
             .expect("a command line")
             .into_iter()
             .collect::<Result<Vec<_>, _>>();
@@ -123,8 +122,8 @@ fn should_compress_a_batch_of_images_to_fewer_characters() {
         pivot: Point { x: 0.0, y: 0.0 },
         pixels: (0..4096).map(|index| u16::from(index % 64 < 32)).collect(),
     }];
-    let plain = CommandLine::write_commands(&commands);
-    let deflate_line = CommandLine::new()
+    let plain = CommandBatch::write_commands(&commands);
+    let deflate_line = CommandBatch::new()
         .with_compression(Compression::Deflate { level: 9 })
         .write(&commands);
 
@@ -135,7 +134,7 @@ fn should_compress_a_batch_of_images_to_fewer_characters() {
         plain.chars().count()
     );
     assert_eq!(
-        CommandLine::read_commands(&deflate_line),
+        CommandBatch::read_commands(&deflate_line),
         Some(commands.into_iter().map(Ok).collect())
     );
 }
@@ -143,14 +142,14 @@ fn should_compress_a_batch_of_images_to_fewer_characters() {
 #[test]
 fn should_ignore_non_command_lines() {
     for line in CommandFixture::read().non_command_lines() {
-        assert_eq!(CommandLine::read_commands(line), None, "{line:?}");
-        assert!(!CommandLine::is_line(line));
+        assert_eq!(CommandBatch::read_commands(line), None, "{line:?}");
+        assert!(!CommandBatch::is_line(line));
     }
 }
 
 #[test]
 fn should_write_a_header_the_numbers_and_the_strings() {
-    let line = CommandLine::write_commands(&[
+    let line = CommandBatch::write_commands(&[
         Command::Fill {
             image: 1,
             area: greybel_terminal_extension::Area {
@@ -171,14 +170,14 @@ fn should_write_a_header_the_numbers_and_the_strings() {
 
 #[test]
 fn should_name_the_failing_command() {
-    let error = greybel_terminal_extension::CommandError::MissingImage(3);
+    let error = CommandError::MissingImage(3);
 
     assert_eq!(
-        CommandLine::describe_failure(12, Some(&Command::DestroyImage { image: 3 }), &error),
+        CommandBatch::describe_failure(12, Some(&Command::DestroyImage { image: 3 }), &error),
         "terminal extension: command 12 (destroy_image): there is no image 3"
     );
     assert_eq!(
-        CommandLine::describe_failure(0, None, &error),
+        CommandBatch::describe_failure(0, None, &error),
         "terminal extension: command 0: there is no image 3"
     );
 }
@@ -197,7 +196,7 @@ fn should_record_the_newest_minor_of_the_schema() {
         .and_then(|minor| minor.parse().ok())
         .expect("a minor");
 
-    assert_eq!(CommandLine::MINOR, minor);
+    assert_eq!(CommandBatch::MINOR, minor);
 }
 
 #[test]
@@ -222,21 +221,21 @@ fn should_tell_the_requests_that_a_prompt_sends() {
 #[test]
 fn should_refuse_a_batch_that_inflates_past_the_scene_memory_limit() {
     let deflate_data =
-        miniz_oxide::deflate::compress_to_vec(&vec![0; SceneLayer::MEMORY_LIMIT + 1], 9);
+        miniz_oxide::deflate::compress_to_vec(&vec![0; SceneModel::MEMORY_LIMIT + 1], 9);
     let mut writer = typecast_termbase::TermbaseWriter::new();
 
     writer.write_packed_bytes(&deflate_data);
 
     assert_eq!(
-        CommandLine::read_commands(&format!(
+        CommandBatch::read_commands(&format!(
             "{}0,1,1,{}||{}{}",
-            BatchLine::PREFIX,
+            Batch::PREFIX,
             deflate_data.len(),
             writer.buffer(),
-            BatchLine::SUFFIX
+            Batch::SUFFIX
         )),
-        Some(vec![Err(CommandError::InflationLimit(
-            SceneLayer::MEMORY_LIMIT
+        Some(vec![Err(BatchError::InflationLimit(
+            SceneModel::MEMORY_LIMIT
         ))])
     );
 }
@@ -268,7 +267,7 @@ fn should_give_every_command_the_variant_index_its_line_carries() {
     let commands: Vec<Command> = CommandFixture::decode_json(&fixture.batches()[0]["commands"]);
 
     for command in commands {
-        let line = CommandLine::write_commands(std::slice::from_ref(&command));
+        let line = CommandBatch::write_commands(std::slice::from_ref(&command));
         let index = line
             .split(['|', ','])
             .nth(3)

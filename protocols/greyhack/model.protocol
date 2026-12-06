@@ -2227,7 +2227,7 @@ protocol GreyHack = "greyhack" {
             /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
             /// updates.
             @game_param_type("System.Int32") @game_param_optional command_character_count: i32?,
-            /// Canvas `show` commands in this terminal update, absent from older hooks.
+            /// Scene `show` commands in this terminal update, absent from older hooks.
             @game_param_type("System.Int32") @game_param_optional show_count: i32?,
         }
         @plugin_message_id(1021)

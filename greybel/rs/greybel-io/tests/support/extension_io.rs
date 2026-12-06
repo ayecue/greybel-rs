@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 use greybel_io::{InputFuture, Io, NullIo, TerminalExtension};
-use greybel_terminal_extension::{Command, CommandLine, Response, TerminalSize};
+use greybel_terminal_extension::{Command, CommandBatch, Response, TerminalSize};
 
 use super::stdout_buffer::ManualClock;
 
@@ -21,14 +21,14 @@ impl ExtensionIo {
     }
 
     pub fn send_request(io: &Io, commands: &[Command]) -> Option<String> {
-        io.stdin.respond_to_prompt(&CommandLine::write_prompt(
-            &CommandLine::write_commands(commands),
+        io.stdin.respond_to_prompt(&CommandBatch::write_prompt(
+            &CommandBatch::write_commands(commands),
             "Press any key",
         ))
     }
 
     pub fn read_response(line: &str) -> Response {
-        CommandLine::read_response(line)
+        CommandBatch::read_response(line)
             .expect("a response line")
             .expect("a valid response")
     }

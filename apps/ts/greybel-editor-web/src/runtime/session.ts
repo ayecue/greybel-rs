@@ -40,7 +40,7 @@ import { URI } from 'vscode-uri';
 import type { PageDaemon } from '../daemon.js';
 import type { TerminalLineLimits } from '../project/manifest.js';
 import type { PathResolver } from '../project/paths.js';
-import type { Terminal } from './terminal.js';
+import { Terminal } from './terminal.js';
 import type { WorldService } from './world.js';
 
 const ANSI_COLOR = /\x1b\[[\d;]*m/g;
@@ -140,9 +140,16 @@ export class RuntimeSession {
     for (const [uri, code] of options.documents) this.#documents.files.set(uri, code);
 
     const { project } = options;
-    const removeResizeListener = this.#terminal.onResize(
-      (size) => void runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
-    );
+    const canvasSize = this.#terminal.getSize();
+    // A program lays out for the terminal size it starts with, so one that starts without a measured canvas retains
+    // the default size, which the canvas centers once it shows.
+    const terminalSize = canvasSize ?? Terminal.DEFAULT_SIZE;
+    const removeResizeListener =
+      canvasSize === undefined
+        ? () => {}
+        : this.#terminal.onResize((size) => void runtime.send(new ResizeTerminal({ size: new TerminalArea(size) })));
+
+    this.#terminal.setTerminalSize(canvasSize === undefined ? terminalSize : undefined);
 
     try {
       return await runtime.send(
@@ -152,7 +159,7 @@ export class RuntimeSession {
           {
             debug: options.isDebug,
             profileFlags: options.isProfileEnabled ? PROFILE_FUNCTIONS : undefined,
-            terminalSize: this.#terminal.getSize(),
+            terminalSize,
             features: options.isTerminalExtensionActive ? undefined : []
           }
         )

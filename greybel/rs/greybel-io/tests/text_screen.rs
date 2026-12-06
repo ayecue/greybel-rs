@@ -1,5 +1,5 @@
 use greybel_io::{LineChange, Output, OutputLineTable, PrintOptions, TextScreen};
-use greybel_terminal_extension::{Command, CommandLine, SceneKind, SceneRectangle, TerminalSize};
+use greybel_terminal_extension::{Command, CommandBatch, SceneKind, SceneRectangle, TerminalSize};
 
 use crate::support::text_screen::print;
 
@@ -87,7 +87,7 @@ fn should_hide_terminal_extension_command_lines() {
 
     screen.print("a", PrintOptions::default());
     screen.print(
-        &CommandLine::write_commands(&[Command::Hello {
+        &CommandBatch::write_commands(&[Command::Hello {
             request: 1,
             version: 1,
         }]),
@@ -96,7 +96,7 @@ fn should_hide_terminal_extension_command_lines() {
     screen.print(
         &format!(
             "b\n{}\nc",
-            CommandLine::write_commands(&[Command::ScrollLock { is_locked: false }])
+            CommandBatch::write_commands(&[Command::ScrollLock { is_locked: false }])
         ),
         PrintOptions::default(),
     );
@@ -113,8 +113,8 @@ fn should_execute_extension_commands_in_order_with_the_text() {
         &mut screen,
         &format!(
             "{}\nfour\n{}",
-            CommandLine::write_commands(&[Command::RemoveLines { count: 2 }]),
-            CommandLine::write_commands(&[Command::ReplaceLine {
+            CommandBatch::write_commands(&[Command::RemoveLines { count: 2 }]),
+            CommandBatch::write_commands(&[Command::ReplaceLine {
                 index: 1,
                 text: "ONE".to_owned()
             }])
@@ -133,8 +133,8 @@ fn should_change_prior_lines_from_the_same_print() {
         &mut screen,
         &format!(
             "one\ntwo\nthree\n{}\n{}\nfour",
-            CommandLine::write_commands(&[Command::RemoveLines { count: 1 }]),
-            CommandLine::write_commands(&[Command::ReplaceLine {
+            CommandBatch::write_commands(&[Command::RemoveLines { count: 1 }]),
+            CommandBatch::write_commands(&[Command::ReplaceLine {
                 index: 0,
                 text: "TWO".to_owned()
             }])
@@ -152,7 +152,7 @@ fn should_print_nothing_for_a_print_of_only_commands() {
     print(&mut screen, "a", false);
     print(
         &mut screen,
-        &CommandLine::write_commands(&[Command::ScrollLock { is_locked: true }]),
+        &CommandBatch::write_commands(&[Command::ScrollLock { is_locked: true }]),
         false,
     );
 
@@ -166,7 +166,7 @@ fn should_display_command_failure_as_a_line() {
 
     print(
         &mut screen,
-        &CommandLine::write_commands(&[Command::Show]),
+        &CommandBatch::write_commands(&[Command::Show]),
         false,
     );
     print(&mut screen, "\u{1b}]gb;0,0,1|99|\u{7}", false);
@@ -182,12 +182,12 @@ fn should_display_command_failure_as_a_line() {
 }
 
 #[test]
-fn should_retain_scene_layer_and_size_request_after_clear() {
+fn should_retain_scene_model_and_size_request_after_clear() {
     let mut screen = TextScreen::default();
 
     print(
         &mut screen,
-        &CommandLine::write_commands(&[
+        &CommandBatch::write_commands(&[
             Command::Palette {
                 colors: vec![0xffff_ffff],
             },
@@ -212,7 +212,7 @@ fn should_retain_scene_layer_and_size_request_after_clear() {
     );
     screen.clear();
 
-    assert!(screen.scene_layer().region_frame().scene.is_some());
+    assert!(screen.scene_model().region_layout().scene.is_some());
     assert_eq!(screen.size(), Some(TerminalSize::new(800, 500)));
 }
 
@@ -225,8 +225,8 @@ fn should_report_line_changes_of_a_print_in_order() {
     let changes = screen.print(
         &format!(
             "{}\nfour\n{}\n\u{1b}]gb;0,0,1|99|\u{7}",
-            CommandLine::write_commands(&[Command::RemoveLines { count: 2 }]),
-            CommandLine::write_commands(&[Command::ReplaceLine {
+            CommandBatch::write_commands(&[Command::RemoveLines { count: 2 }]),
+            CommandBatch::write_commands(&[Command::ReplaceLine {
                 index: 1,
                 text: "ONE".to_owned()
             }])
@@ -274,11 +274,11 @@ fn should_preserve_output_line_conversion_through_line_replacement_or_removal() 
     };
 
     show("a|b\nc\nd");
-    show(&CommandLine::write_commands(&[Command::ReplaceLine {
+    show(&CommandBatch::write_commands(&[Command::ReplaceLine {
         index: 2,
         text: "x|y".to_owned(),
     }]));
-    show(&CommandLine::write_commands(&[Command::RemoveLines {
+    show(&CommandBatch::write_commands(&[Command::RemoveLines {
         count: 1,
     }]));
 
@@ -291,7 +291,7 @@ fn should_print_command_lines_as_text_without_the_extension() {
 
     screen.set_extension_active(false);
 
-    let command_line = CommandLine::write_commands(&[Command::ScrollLock { is_locked: true }]);
+    let command_line = CommandBatch::write_commands(&[Command::ScrollLock { is_locked: true }]);
 
     print(&mut screen, &format!("a\n{command_line}\nb"), false);
 

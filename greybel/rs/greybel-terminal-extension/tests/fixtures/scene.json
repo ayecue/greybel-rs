@@ -1132,5 +1132,56 @@
       {"id": 4, "kind": "shape", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": -1, "tint": "ffffffff", "isVisible": true, "points": [[0.0, 0.0], [64.0, 0.0], [64.0, 8.0], [0.0, 8.0]], "fill": "ff0000ff", "outline": "00000000", "outlineWidth": 0.0}
     ],
     "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [4, 1, 3, 2], "images": [1], "level": {"camera": [0.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0], "fade": [0.0, 0], "flash": "00000000"}}
+  },
+  {
+    "name": "a shaded image uploads its shades and blends",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711935, 65535, 4294967295]}},
+      {"ShadedImage": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1, 2, 3], "shades": [255, 128, 0, 255], "blends": [{"pixel": 3, "color": 2155905152}]}}
+    ],
+    "images": {
+      "1": {"width": 2, "height": 2, "pixels": ["ff0000ff", "008000ff", "000000ff", "80808080"]}
+    },
+    "memory": 32
+  },
+  {
+    "name": "drawing over a blend of a shaded image replaces the blend and the shade",
+    "commands": [
+      {"Palette": {"colors": [4278190335, 16711935, 65535, 4294967295]}},
+      {"ShadedImage": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1, 2, 3], "shades": [255, 128, 0, 255], "blends": [{"pixel": 3, "color": 2155905152}]}},
+      {"Patch": {"image": 1, "area": {"x": 1, "y": 0, "width": 1, "height": 2}, "pixels": [0, 0]}}
+    ],
+    "images": {
+      "1": {"width": 2, "height": 2, "pixels": ["ff0000ff", "ff0000ff", "000000ff", "ff0000ff"]}
+    },
+    "memory": 24
+  },
+  {
+    "name": "a shaded image's indices take 2 bytes with its wide flag, and its shades and blends are checked",
+    "commands": [
+      {"Palette": {"colors": [4294967295, 4278190335]}},
+      {"ShadedImage": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": true, "pixels": [0, 1], "shades": [], "blends": []}},
+      {"ShadedImage": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [255], "blends": []}},
+      {"ShadedImage": {"image": 3, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [], "blends": [{"pixel": 1, "color": 4278190335}, {"pixel": 0, "color": 4278190335}]}},
+      {"ShadedImage": {"image": 4, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [], "blends": [{"pixel": 2, "color": 4278190335}]}},
+      {"ShadedImage": {"image": 5, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [], "blends": [{"pixel": 0, "color": 305419776}]}},
+      {"ShadedImage": {"image": 6, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [5, 0], "shades": [], "blends": []}}
+    ],
+    "errors": [
+      {"index": 2, "message": "the command has 1 shades; 2 or none are needed"},
+      {"index": 3, "message": "blend pixel 0 isn't past the previous one and inside the image's 2 pixels"},
+      {"index": 4, "message": "blend pixel 2 isn't past the previous one and inside the image's 2 pixels"},
+      {"index": 5, "message": "the blend of pixel 0 has alpha 0"},
+      {"index": 6, "message": "color 5 isn't in the palette of 2 colors"}
+    ],
+    "images": {
+      "1": {"width": 2, "height": 1, "pixels": ["ffffffff", "ff0000ff"]},
+      "2": null,
+      "3": null,
+      "4": null,
+      "5": null,
+      "6": null
+    },
+    "memory": 12
   }
 ]

@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
+import type { DaemonSession } from 'greybel-daemon-client/web';
 import { Project } from 'greybel-project';
 import { EditorRouter, type Exit } from 'greybel-runtime';
 import { URI } from 'vscode-uri';
 
-import type { Peer, ProgramSuite } from '../../../src/launcher';
-import { NodeWorkerFactory } from '../../../src/launcher/web-assembly/node-worker';
-import { GreybelProgram } from '../../../src/launcher/greybel-program';
-import { NativeProgramSuite } from '../../../src/launcher/native/program-suite';
-import { WebAssemblyProgramSuite } from '../../../src/launcher/web-assembly/program-suite';
-import { BrowserWorkerFactory } from '../../../src/launcher/web-assembly/worker';
+import { GreybelProgram } from '../../../src/daemon/greybel-program';
+import { NativeDaemon } from '../../../src/daemon/native';
+import { WebAssemblyDaemon } from '../../../src/daemon/web-assembly/host';
+import { NodeWorkerFactory } from '../../../src/daemon/web-assembly/node-worker';
+import { BrowserWorkerFactory } from '../../../src/daemon/web-assembly/worker';
 import { RuntimeConnection } from '../../../src/runtime/connection';
 import type { TerminalPage } from '../../../src/runtime/terminal-page';
 import { RUNS_WEB_ASSEMBLY } from './programs';
@@ -20,39 +20,35 @@ export class RecordedTerminal {
   readonly page: TerminalPage;
   readonly output: string[] = [];
   readonly #connection: RuntimeConnection;
-  readonly #programs: ProgramSuite;
+  readonly #daemon: WebAssemblyDaemon | undefined;
 
-  private constructor(peer: Peer, programs: ProgramSuite) {
-    this.#programs = programs;
-    this.#connection = new RuntimeConnection(peer, new (class extends EditorRouter {})(), { show: () => undefined });
+  private constructor(session: DaemonSession, daemon: WebAssemblyDaemon | undefined) {
+    this.#daemon = daemon;
+    this.#connection = new RuntimeConnection(session, new (class extends EditorRouter {})(), { show: () => undefined });
     this.page = this.#connection.page;
     this.page.terminal.outputEmitter.event((data) => this.output.push(data));
   }
 
   static async start(): Promise<RecordedTerminal> {
-    const programs = RecordedTerminal.#createProgramSuite();
-
-    return new RecordedTerminal(await programs.runtime.launch(SEED, 'Terminal test'), programs);
-  }
-
-  static #createProgramSuite(): ProgramSuite {
     const { extensionUri } = extensionUnderTest();
-    const languageServer = {
-      start: () => Promise.reject(new Error('the terminal tests start no language server')),
-      dispose: () => undefined
-    };
 
     if (vscode.env.uiKind === vscode.UIKind.Web) {
-      return new WebAssemblyProgramSuite(extensionUri, new BrowserWorkerFactory(), languageServer);
+      return RecordedTerminal.#startInWorkers(new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory()));
     }
 
     if (RUNS_WEB_ASSEMBLY) {
       const scope = vscode.Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js');
 
-      return new WebAssemblyProgramSuite(extensionUri, new NodeWorkerFactory(scope), languageServer);
+      return RecordedTerminal.#startInWorkers(new WebAssemblyDaemon(extensionUri, new NodeWorkerFactory(scope)));
     }
 
-    return new NativeProgramSuite(extensionUri, GreybelProgram.createForExtension(extensionUri));
+    const { dispatcher } = new NativeDaemon(GreybelProgram.createForExtension(extensionUri));
+
+    return new RecordedTerminal(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined);
+  }
+
+  static async #startInWorkers(daemon: WebAssemblyDaemon): Promise<RecordedTerminal> {
+    return new RecordedTerminal(await daemon.dispatcher.startRuntime(SEED, 'Terminal test'), daemon);
   }
 
   async awaitOutput(data: string): Promise<void> {
@@ -86,6 +82,6 @@ export class RecordedTerminal {
   dispose(): void {
     this.page.terminal.dispose();
     this.#connection.close();
-    this.#programs.dispose();
+    this.#daemon?.dispose();
   }
 }

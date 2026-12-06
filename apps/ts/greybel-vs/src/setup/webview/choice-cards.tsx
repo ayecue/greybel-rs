@@ -1,7 +1,7 @@
 import { SetupPlan, type BepInExChoice, type HookChoice, type SetupForm } from '../plan';
 import { BepInExMajor, type StatusReport } from '../setup.generated';
 import { Note, Option, Pane, PathLabel } from './controls';
-import type { SetupChannel } from './setup-channel';
+import type { SetupChannel } from './channel';
 
 interface ChoiceCardInput {
   report: StatusReport;
@@ -155,7 +155,7 @@ export function HookCard({
         />
         Terminal extension
       </label>
-      <Note>Greybel terminal commands, canvas drawing and key capture in the player's terminal window.</Note>
+      <Note>Greybel terminal commands, scene drawing and key capture in the player's terminal window.</Note>
     </Pane>
   );
 }

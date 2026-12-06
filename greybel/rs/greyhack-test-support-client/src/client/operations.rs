@@ -251,9 +251,9 @@ impl TestClient {
         }
     }
 
-    pub async fn toggle_player_terminal_canvas(&self, pid: i32) -> Result<(), TestClientError> {
+    pub async fn toggle_player_terminal_region(&self, pid: i32) -> Result<(), TestClientError> {
         match self
-            .request(RequestKind::TogglePlayerTerminalCanvas { pid })
+            .request(RequestKind::TogglePlayerTerminalRegion { pid })
             .await?
         {
             Reply::Application => Ok(()),

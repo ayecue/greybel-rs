@@ -82,9 +82,9 @@ internal sealed class PluginRouter(
     public override void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) =>
         terminals.SendKey(CreateRequester(message.Request, message), message);
 
-    public override void HandleTogglePlayerTerminalCanvasRpc(
-        TogglePlayerTerminalCanvasRpc message
-    ) => terminals.ToggleCanvas(CreateRequester(message.Request, message), message);
+    public override void HandleTogglePlayerTerminalRegionRpc(
+        TogglePlayerTerminalRegionRpc message
+    ) => terminals.ToggleRegion(CreateRequester(message.Request, message), message);
 
     public override void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) =>
         terminals.Close(CreateRequester(message.Request, message), message);

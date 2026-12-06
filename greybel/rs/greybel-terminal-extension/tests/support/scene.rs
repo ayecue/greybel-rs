@@ -1,6 +1,6 @@
 use greybel_terminal_extension::{
-    Area, Command, LevelSettings, ObjectContent, Placement, Point, Rgba, SceneCamera, SceneKind,
-    SceneLayer, SceneObject, SceneRectangle,
+    Area, Command, LevelSettings, ObjectContent, Placement, Point, RegionLayout, Rgba, SceneCamera,
+    SceneKind, SceneModel, SceneObject, SceneRectangle,
 };
 use serde_json::{Map, Value, json};
 
@@ -55,8 +55,8 @@ impl SceneFixture {
             .collect()
     }
 
-    pub fn describe(&self, layer: &SceneLayer) -> Map<String, Value> {
-        let mut layer = layer.clone();
+    pub fn describe(&self, model: &SceneModel) -> Map<String, Value> {
+        let mut model = model.clone();
 
         self.expectation
             .iter()
@@ -71,23 +71,23 @@ impl SceneFixture {
                                 (
                                     id.clone(),
                                     Self::describe_image(
-                                        &mut layer,
+                                        &mut model,
                                         id.parse().expect("an image id"),
                                     ),
                                 )
                             })
                             .collect(),
                     ),
-                    "memory" => json!(layer.memory()),
-                    "triangles" => json!(layer.triangle_count()),
-                    "scene" => Self::describe_scene(&layer),
+                    "memory" => json!(model.memory()),
+                    "triangles" => json!(model.triangle_count()),
+                    "scene" => Self::describe_scene(&model),
                     "objects" => Value::Array(
-                        layer
+                        model
                             .objects()
                             .map(|(id, object)| Self::describe_object(id, object))
                             .collect(),
                     ),
-                    _ => Self::describe_frame(&layer),
+                    _ => Self::describe_frame(&model),
                 };
 
                 (key.clone(), value)
@@ -102,14 +102,14 @@ impl SceneFixture {
         ))
     }
 
-    fn describe_image(layer: &mut SceneLayer, id: u32) -> Value {
-        let Some((width, height, pivot)) = layer
+    fn describe_image(model: &mut SceneModel, id: u32) -> Value {
+        let Some((width, height, pivot)) = model
             .image(id)
             .map(|image| (image.width(), image.height(), image.pivot()))
         else {
             return Value::Null;
         };
-        let colors = layer.resolve_image(id).expect("an image");
+        let colors = model.resolve_image(id).expect("an image");
         let mut value = json!({
             "width": width,
             "height": height,
@@ -123,8 +123,8 @@ impl SceneFixture {
         value
     }
 
-    fn describe_scene(layer: &SceneLayer) -> Value {
-        layer.scene().map_or(Value::Null, |scene| {
+    fn describe_scene(model: &SceneModel) -> Value {
+        model.scene().map_or(Value::Null, |scene| {
             let mut value = json!({
                 "kind": format!("{:?}", scene.kind),
                 "area": Self::describe_rectangle(scene.area),
@@ -134,7 +134,7 @@ impl SceneFixture {
             });
 
             if scene.kind != SceneKind::Flat
-                && let Some(level) = layer.level()
+                && let Some(level) = model.level()
             {
                 value["level"] = Self::describe_level(level);
             }
@@ -153,8 +153,8 @@ impl SceneFixture {
         })
     }
 
-    fn describe_frame(layer: &SceneLayer) -> Value {
-        layer.region_frame().scene.map_or(Value::Null, |frame| {
+    fn describe_frame(model: &SceneModel) -> Value {
+        model.region_layout().scene.map_or(Value::Null, |frame| {
             let mut value = json!({
                 "version": frame.version,
                 "area": Self::describe_rectangle(frame.area),
@@ -356,10 +356,10 @@ impl SceneCommand {
         scale_y: 1.0,
     };
 
-    pub fn create_layer() -> SceneLayer {
-        let mut layer = SceneLayer::default();
+    pub fn create_model() -> SceneModel {
+        let mut model = SceneModel::default();
 
-        layer
+        model
             .apply(&Command::Scene {
                 kind: SceneKind::Flat,
                 area: SceneRectangle {
@@ -373,7 +373,7 @@ impl SceneCommand {
             })
             .expect("a scene");
 
-        layer
+        model
     }
 
     pub const fn create_segment(object: u32, order: i32) -> Command {
@@ -400,4 +400,18 @@ impl SceneCommand {
             order: 0,
         }
     }
+}
+
+pub fn create_region_layout(dock: &str, x: f64, y: f64) -> RegionLayout {
+    let mut model = SceneModel::default();
+
+    for command in create_commands(&json!([
+        {"Scene": {"kind": "Flat", "area": {"x": x, "y": y, "width": 100, "height": 50}, "scale": 2.0, "background": 255}},
+        {"Show": {}},
+        {"Dock": {"side": dock}},
+    ])) {
+        model.apply(&command).expect("a scene command");
+    }
+
+    model.region_layout()
 }

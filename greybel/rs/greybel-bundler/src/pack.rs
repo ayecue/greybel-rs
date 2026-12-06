@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use std::io::Cursor;
 
 use greybel_documents::{AsyncResourceProvider, FilePattern, PathResolution, Uri};
-use greybel_terminal_extension::{Command, CommandLine, Compression, Point, SceneLayer};
+use greybel_terminal_extension::{Command, CommandBatch, Compression, Point, SceneModel};
 
 use crate::assets::AssetFile;
 use crate::output::BuildOutput;
@@ -131,7 +131,7 @@ impl PackImage {
 
                 if [x, y]
                     .iter()
-                    .any(|&value| f64::from(value).abs() > SceneLayer::POSITION_LIMIT)
+                    .any(|&value| f64::from(value).abs() > SceneModel::POSITION_LIMIT)
                 {
                     return Err(PackError::Pivot {
                         path: path.to_owned(),
@@ -339,7 +339,7 @@ impl PackEntry {
 
     fn write_lines(&self, images: &[&PackImage]) -> Result<Vec<String>, PackError> {
         let commands: Vec<Command> = images.iter().map(|image| image.command.clone()).collect();
-        let line = CommandLine::new().with_compression(Compression::Deflate {
+        let line = CommandBatch::new().with_compression(Compression::Deflate {
             level: self.level.min(9),
         });
         let fit = |start: usize, end: usize| {
@@ -558,10 +558,10 @@ impl PackPalette {
             }
             .map_err(|_| create_error(format!("`{word}`, which isn't hexadecimal")))?;
 
-            if index >= SceneLayer::PALETTE_LIMIT {
+            if index >= SceneModel::PALETTE_LIMIT {
                 return Err(create_error(format!(
                     "more than {} colors",
-                    SceneLayer::PALETTE_LIMIT
+                    SceneModel::PALETTE_LIMIT
                 )));
             }
 
@@ -618,8 +618,8 @@ impl PackPalette {
 
         if info.width == 0
             || info.height == 0
-            || info.width > SceneLayer::SIZE_LIMIT
-            || info.height > SceneLayer::SIZE_LIMIT
+            || info.width > SceneModel::SIZE_LIMIT
+            || info.height > SceneModel::SIZE_LIMIT
         {
             return Err(PackError::Size {
                 path: path.to_owned(),

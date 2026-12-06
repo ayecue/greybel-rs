@@ -166,8 +166,7 @@ public static class AreaCodec
 }
 
 /// <summary>
-/// Where a scene is drawn: `x`, `y` in UI pixels from the canvas region's top left, fractions allowed, and its size
-/// `width` × `height` in scene pixels, integers.
+/// Scene position relative to the region's top left in UI pixels (fractions allowed) and size in integer scene pixels.
 /// </summary>
 public sealed class SceneRectangle
 {
@@ -602,8 +601,7 @@ public static class ShapeAreaCodec
 }
 
 /// <summary>
-/// Where a scene object is drawn. Its own coordinates are scaled by `scale_x` and `scale_y` (a negative scale
-/// mirrors), rotated by `rotation` (degrees, clockwise on screen) and moved to `x`, `y` (scene pixels).
+/// Object transform: scale, clockwise rotation in degrees, then translation in scene pixels. Negative scales mirror.
 /// </summary>
 public sealed class Placement
 {
@@ -788,11 +786,9 @@ public static class PlacementCodec
 }
 
 /// <summary>
-/// One vertical strip of a column batch: `height` image pixels from `top` drawn from source image column `source_x`,
-/// as Doom's `R_DrawColumn` does. `v` is the source row at `top` and `dv` its step per pixel, both 16.16 fixed point
-/// (65536 is one source pixel); rows wrap at the source's height, as Doom's walls repeat. Pixels outside the image are
-/// skipped without changing the rows of the others. `v = 0` and `dv = source_height * 65536 / height` stretch the
-/// source column over the strip.
+/// A vertical source column drawn as `height` pixels from `top`. `v` and `dv` are the initial source row and row step
+/// in 16.16 fixed point; source rows wrap. Clipping skips pixels without changing texture sampling. Use `v = 0` and
+/// `dv = source_height * 65536 / height` to stretch the full column.
 /// </summary>
 public sealed class Column
 {
@@ -1025,8 +1021,7 @@ public static class ColumnCodec
 }
 
 /// <summary>
-/// One affine horizontal span: `y`, `x1` inclusive, `x2` exclusive, then the source position at `x1` and its step per
-/// pixel. `u`, `v`, `du` and `dv` are 16.16 fixed point: 65536 is one source pixel.
+/// An affine horizontal span from `x1` inclusive to `x2` exclusive. Source coordinates and steps use 16.16 fixed point.
 /// </summary>
 public sealed class Span
 {
@@ -1468,6 +1463,120 @@ public static class LineCodec
 }
 
 /// <summary>
+/// A pixel of a `ShadedImage` that translucent drawing blended a color into: `pixel` counts row by row from the
+/// image's top left, `color` is the blend, `0xRRGGBBAA` with an alpha above 0.
+/// </summary>
+public sealed class BlendPixel
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "BlendPixel",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pixel", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlendPixel)instance).Pixel), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlendPixel)instance).Color) },
+        values => new BlendPixel((uint)values[0]!, (uint)values[1]!));
+
+    public BlendPixel(uint pixel, uint color)
+    {
+        Pixel = pixel;
+        Color = color;
+    }
+
+    public uint Pixel { get; }
+
+    public uint Color { get; }
+}
+
+public static class BlendPixelCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, BlendPixel value)
+    {
+        writer.WriteU32(value.Pixel);
+        writer.WriteU32(value.Color);
+    }
+
+    public static BlendPixel Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldPixel = reader.ReadU32();
+        uint fieldColor = reader.ReadU32();
+        return new BlendPixel(fieldPixel, fieldColor);
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, BlendPixel value)
+    {
+        writer.WriteU32(value.Pixel);
+        writer.WriteU32(value.Color);
+    }
+
+    public static BlendPixel Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        reader.EnterField("pixel");
+        uint fieldPixel = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("color");
+        uint fieldColor = reader.ReadU32();
+        reader.Exit();
+        return new BlendPixel(fieldPixel, fieldColor);
+    }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonPixelCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, BlendPixel value)
+    {
+        writer.BeginObject();
+        writer.WriteKey("pixel");
+        JsonPixelCodec.Write(writer, value.Pixel);
+        writer.WriteKey("color");
+        JsonColorCodec.Write(writer, value.Color);
+        writer.EndObject();
+    }
+
+    public static BlendPixel Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        uint fieldPixel = default!;
+        var hasfieldPixel = false;
+        uint fieldColor = default!;
+        var hasfieldColor = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "pixel":
+                {
+                    fieldPixel = JsonPixelCodec.Read(reader);
+                    hasfieldPixel = true;
+                    break;
+                }
+                case "color":
+                {
+                    fieldColor = JsonColorCodec.Read(reader);
+                    hasfieldColor = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "BlendPixel");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldPixel)
+        {
+            throw reader.FailMissingField(scope.Offset, "pixel");
+        }
+        if (!hasfieldColor)
+        {
+            throw reader.FailMissingField(scope.Offset, "color");
+        }
+        return new BlendPixel(fieldPixel, fieldColor);
+    }
+}
+
+/// <summary>
 /// A command that failed; the terminal prints its failure line.
 /// </summary>
 public sealed class Failure
@@ -1560,8 +1669,7 @@ public static class FailureCodec
 }
 
 /// <summary>
-/// A key press of the player: `key` is a key code as `Snapshot.active_keys` has them, `time` the milliseconds on the
-/// terminal's clock when it was pressed.
+/// A key press: `key` uses snapshot key codes and `time` is the terminal clock in milliseconds.
 /// </summary>
 public sealed class KeyPress
 {
@@ -1579,7 +1687,7 @@ public sealed class KeyPress
     }
 
     /// <summary>
-    /// Grows with every press in the terminal since `Hello`, from 1.
+    /// Sequential terminal key-press id since `Hello`, starting at 1.
     /// </summary>
     public uint Id { get; }
 
@@ -1701,7 +1809,7 @@ public static class KeyPressCodec
 }
 
 /// <summary>
-/// A command that failed, also inside a transaction.
+/// A failed command, including transaction commands.
 /// </summary>
 public sealed class FailureEntry
 {
@@ -1718,12 +1826,12 @@ public sealed class FailureEntry
     }
 
     /// <summary>
-    /// Grows with every failure in the terminal since `Hello`, from 1.
+    /// Sequential terminal failure id since `Hello`, starting at 1.
     /// </summary>
     public uint Id { get; }
 
     /// <summary>
-    /// The command's variant index in `Command`, as its line carries it.
+    /// The command's variant index in `Command`.
     /// </summary>
     public uint Kind { get; }
 }
@@ -3548,78 +3656,57 @@ public static class TransactionStatusCodec
 }
 
 /// <summary>
-/// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
-/// `|`, the numbers, `|`, the strings, then BEL. An `f64` is the number as Grey Hack's `str` prints it (`12.5`, `-90`,
-/// `1.234568E+010`), read as the nearest double. The header is the minor of this schema the batch is written with, the
-/// compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
-/// are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
-/// empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
-/// termbase unit.
+/// A terminal extension command. A batch is one line: `ESC ] gb ;`, header, `|`, numbers, `|`, strings, BEL.
+/// The decimal header contains schema minor, compression and command count; compression 1 adds a byte count. `f64`
+/// uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands. Compression 1
+/// uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit.
 /// 
-/// A request (`Hello`, `Size`, `TextSize`, `Commit`) is a batch line in a `user_input` prompt, the request batch's
-/// last command: the terminal runs the batch without showing the prompt and sends the response as that
-/// `user_input`'s text. The prompt may wrap the line in markup, such as `&lt;size=0&gt;` before it, and show text after it,
-/// which a terminal without the extension shows instead.
+/// A request (`Hello`, `Size`, `TextSize`, `Commit`) is the last command of a batch in a `user_input` prompt.
+/// The terminal executes it without showing the prompt and returns the response as the input text. Prompt markup
+/// and fallback text remain visible on terminals without the extension.
 /// 
-/// The scene: a terminal has at most one, created with `Scene` and drawn in the canvas region, a part of the terminal
-/// docked to its top or bottom edge beside the text area. It has its own pixels (`area.width` × `area.height`), each
-/// shown as `scale` UI pixels square, an opaque background color and a camera. Its objects, the 2D objects (`Sprite`,
-/// `Rectangle`, `Circle`, `Polygon`, `Segment`, `Text`, `Tilemap`) in a `Flat` scene, stay in the terminal until
-/// destroyed, so a frame sends only what changed; `Show` makes their current state the visible frame. Objects use
-/// images: palette-indexed pixels uploaded with `Image` and changed with `Frame`, `Patch`, `Fill`, `Blit`,
-/// `ColumnBatch`, `SpanBatch` and `LineBatch`, which can also draw a picture into an image that a sprite shows. An
-/// image may have a pivot, a pixel that the sprites and billboards created without one place at their position. 2D
-/// objects are drawn unlit and
-/// point-filtered with anti-aliasing off: each scene pixel whose center is inside an object's triangles takes the
-/// object's color, and a texture pixel is the one under that center. A pixel's color is multiplied by the object's
-/// tint, then blended over the pixels drawn before it by its alpha. Objects are drawn by `order`, then by id.
+/// A terminal has at most one scene, created by `Scene` in a region docked above or below the text area.
+/// Scene pixels use `area.width` × `area.height`, `scale` UI pixels per pixel, an opaque background and a camera.
+/// `Flat` objects persist until destroyed; frames send changes and `Show` renders current state. Images contain
+/// palette indices and support pixel updates and drawing commands. An image pivot positions dependent sprites and
+/// billboards. Unlit 2D rendering uses pixel centers for coverage and point sampling, no anti-aliasing, tint
+/// multiplication, alpha blending, then `order` and id ordering.
 /// 
-/// A `Level` scene (`LevelCamera`, `Fade`, `Flash`, `Wall`, `Plane`, `Billboard`, `Background`) and a `Space` scene,
-/// which also takes meshes (`Mesh`, `SpacePlaceBatch`), are a world seen in perspective: x and y on a map seen from above, y growing downward as in a `Flat` scene, and z up, in world
-/// units; angles are degrees clockwise on that map, 0 facing +x. Walls are vertical quads between two map points, planes
-/// convex floor or ceiling polygons at a height, billboards pictures standing at a point and facing the camera, and
-/// backgrounds pictures behind everything that pan with the camera's angle, as Doom's sky. A texel spans one world
-/// unit on walls and planes, whose images repeat. The scene is drawn point-filtered without anti-aliasing:
-/// backgrounds by id; walls and planes opaque with a depth test, the alpha of their images ignored, darkened by their
-/// light; billboards from the farthest to the nearest, depth-tested and blended by their alpha; then the flash color
-/// over every pixel; then the screen layer: the scene's 2D objects, drawn as a `Flat` scene draws them in scene pixels
-/// without its camera, by `order`, then by id. The camera sees from 1 to 131,072 world units ahead. Meshes are drawn
-/// as walls and planes are, seen from both sides.
+/// `Level` and `Space` use perspective world coordinates: +x/+y on the map, +y down, +z up, clockwise angles from
+/// +x. `Space` adds meshes. Walls, planes, billboards and backgrounds use repeated textures; one texel spans one
+/// world unit on walls and planes. Rendering order is backgrounds by id, opaque depth-tested walls and planes with
+/// texture alpha ignored, alpha-blended billboards far-to-near, flash, then the unlit 2D screen layer without the
+/// world camera by `order` and id. Camera depth is 1 to 131,072 world units. Meshes use wall/plane rendering and
+/// are visible from both sides.
 /// 
-/// Light: walls, planes, meshes and billboards have a light level from 0 (black) to 255 (their image's colors). With
-/// a `Fade`, it falls linearly with the depth (the distance along the camera's direction) to `level` / 255 of itself at
-/// `distance` and beyond. The game computes light per vertex, so walls are split into segments and each triangle of a
-/// plane's fan into smaller triangles, no longer than `distance` / 8, which count as triangles; a mesh's light is
-/// computed at its own vertices. The game draws walls, planes and meshes twice: textured, writing depth, then the same
-/// triangles in black with alpha 1 - light, passing the depth test on their equal depth; a billboard's colors are
-/// multiplied by its light. The simulator's renderer does the same arithmetic.
+/// Light ranges from 0 (black) to 255 (unmodified texture). `Fade` interpolates light with camera depth to
+/// `level` / 255 at `distance` and beyond. Per-vertex lighting splits wall segments and plane-fan triangles to a
+/// maximum length of `distance` / 8; these count toward the triangle limit. Walls, planes and meshes use a textured
+/// depth pass followed by an equal-depth black pass with alpha 1 - light; billboards multiply texture color by light.
 /// 
-/// Limits, checked before anything is drawn: 4,096 objects and 20,000 triangles (a rectangle 2, a circle 30, a
-/// polygon of n points n - 2, a segment 2, an outline 2 per side, a circle's 64, a wall 2 per segment, a plane the
-/// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 67,108,864 bytes
-/// of images, scene pixels and object data (5 bytes per image pixel: an index byte and 4 of color; 1 more per pixel
-/// once the image has an index of 256 or more, from an `Image`, `Frame`, `Patch`, `Fill` or `LineBatch` or a drawing
-/// from such an image, and 1 more once a `Blit`, `ColumnBatch` or `SpanBatch` with a shade below 255 or from a shaded
-/// image drew into it, both until an `Image` replaces it; 8 per pixel blended translucently into an image, 2 per
-/// tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
-/// side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
-/// pixels high; positions and texel offsets finite and within ±65,536; sizes, radii, widths and fade distances finite
-/// and within 0 to 65,536 pixels or world units; scales 1/256 to 64 (a negative scale -1/256 to -64); fields of view
-/// 30 to 120 degrees; camera pitches within ±85 degrees; camera shifts within ± the scene's height; angles finite.
+/// Per-terminal limits, checked before drawing: 4,096 objects; 20,000 triangles; 67,108,864 bytes. Triangle counts:
+/// rectangle 2, circle fill 30, n-point polygon n - 2, segment 2, outline 2 per side (circle outline 64), wall 2
+/// per segment, split plane fan, mesh triangle count, billboard 2, background 2. Image memory starts at 5 bytes per
+/// pixel. Indices of 256+ from `Image`/`Frame`/`Patch`/`Fill`/`LineBatch` or their drawing add 1 byte; shading below
+/// 255 from `Blit`/`ColumnBatch`/`SpanBatch` or shaded sources adds 1; `Image` replacement resets both additions.
+/// Translucent destination pixels use 8 bytes, tiles 2, mesh vertices 20, mesh triangles 12 and scene pixels 4.
+/// Images/scenes: 1 to 1,024 pixels per side; polygons/planes: 3 to 64 convex points; meshes: 3 to 65,536 vertices;
+/// texts: 256 UTF-16 units and 4 to 128 pixels high. Positions/texel offsets: finite, ±65,536. Sizes/radii/widths/
+/// fade distances: finite, 0 to 65,536. Scale magnitude: 1/256 to 64; negative scales mirror. Fields of view: 30 to
+/// 120 degrees; pitch: ±85 degrees; shift: ±scene height; angles: finite.
 /// </summary>
 public abstract class Command
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Command",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Hello", typeof(Hello), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Request), new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Version) }), new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request) }), new global::Typedef.Core.Tags.VariantType("TextSize", typeof(TextSize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TextSize)instance).Request) }), new global::Typedef.Core.Tags.VariantType("Resize", typeof(Resize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Maximize", typeof(Maximize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Restore", typeof(Restore), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Move", typeof(Move), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Title", typeof(Title), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Title)instance).Text) }), new global::Typedef.Core.Tags.VariantType("Dock", typeof(Dock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("side", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Dock)instance).Side) }), new global::Typedef.Core.Tags.VariantType("RemoveLines", typeof(RemoveLines), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RemoveLines)instance).Count) }), new global::Typedef.Core.Tags.VariantType("ReplaceLine", typeof(ReplaceLine), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Index), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Text) }), new global::Typedef.Core.Tags.VariantType("ScrollLock", typeof(ScrollLock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_locked", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScrollLock)instance).IsLocked) }), new global::Typedef.Core.Tags.VariantType("Begin", typeof(Begin), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Begin)instance).Transaction) }), new global::Typedef.Core.Tags.VariantType("Commit", typeof(Commit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).Transaction), new global::Typedef.Core.Tags.FieldType("command_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).CommandCount) }), new global::Typedef.Core.Tags.VariantType("Palette", typeof(Palette), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("colors", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Palette)instance).Colors) }), new global::Typedef.Core.Tags.VariantType("Image", typeof(Image), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).ImageField), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Pivot), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Image)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Frame", typeof(Frame), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Frame)instance).Image), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Frame)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Patch", typeof(Patch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Area), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Patch)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Fill", typeof(Fill), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Area), new global::Typedef.Core.Tags.FieldType("color", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Blit", typeof(Blit), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Source), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Area), new global::Typedef.Core.Tags.FieldType("source_area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).SourceArea), new global::Typedef.Core.Tags.FieldType("shade", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Shade) }), new global::Typedef.Core.Tags.VariantType("ColumnBatch", typeof(ColumnBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("columns", typeof(global::System.Collections.Generic.IReadOnlyList<Column>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Columns) }), new global::Typedef.Core.Tags.VariantType("SpanBatch", typeof(SpanBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("spans", typeof(global::System.Collections.Generic.IReadOnlyList<Span>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Spans) }), new global::Typedef.Core.Tags.VariantType("LineBatch", typeof(LineBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<Line>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Lines) }), new global::Typedef.Core.Tags.VariantType("DestroyImage", typeof(DestroyImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyImage)instance).Image) }), new global::Typedef.Core.Tags.VariantType("Scene", typeof(Scene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(SceneKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Kind), new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Scale), new global::Typedef.Core.Tags.FieldType("background", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Background) }), new global::Typedef.Core.Tags.VariantType("SceneArea", typeof(SceneArea), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Scale) }), new global::Typedef.Core.Tags.VariantType("Camera", typeof(Camera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Y), new global::Typedef.Core.Tags.FieldType("zoom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Zoom) }), new global::Typedef.Core.Tags.VariantType("Show", typeof(Show), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("DestroyScene", typeof(DestroyScene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Sprite", typeof(Sprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Pivot), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(ShapeArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Area), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Object), new global::Typedef.Core.Tags.FieldType("center", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Center), new global::Typedef.Core.Tags.FieldType("radius", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Radius), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Polygon", typeof(Polygon), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Object), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Points), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Segment", typeof(Segment), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Object), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y1), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Color), new global::Typedef.Core.Tags.FieldType("width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Width), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).TextField), new global::Typedef.Core.Tags.FieldType("size", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Size), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Color), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Tilemap", typeof(Tilemap), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Image), new global::Typedef.Core.Tags.FieldType("tile_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileWidth), new global::Typedef.Core.Tags.FieldType("tile_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileHeight), new global::Typedef.Core.Tags.FieldType("columns", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Columns), new global::Typedef.Core.Tags.FieldType("rows", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Rows), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Tilemap)instance).Tiles), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Place", typeof(Place), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Object), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Rotate", typeof(Rotate), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Object), new global::Typedef.Core.Tags.FieldType("rotation", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Rotation) }), new global::Typedef.Core.Tags.VariantType("Scale", typeof(Scale), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Object), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleY) }), new global::Typedef.Core.Tags.VariantType("Order", typeof(Order), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).Object), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).OrderField) }), new global::Typedef.Core.Tags.VariantType("Tint", typeof(Tint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Object), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Visibility", typeof(Visibility), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).Object), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).IsVisible) }), new global::Typedef.Core.Tags.VariantType("SetSprite", typeof(SetSprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Source) }), new global::Typedef.Core.Tags.VariantType("SetText", typeof(SetText), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Text) }), new global::Typedef.Core.Tags.VariantType("SetTiles", typeof(SetTiles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Area), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((SetTiles)instance).Tiles) }), new global::Typedef.Core.Tags.VariantType("DestroyObject", typeof(DestroyObject), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyObject)instance).Object) }), new global::Typedef.Core.Tags.VariantType("Fade", typeof(Fade), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("distance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Distance), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Level) }), new global::Typedef.Core.Tags.VariantType("Flash", typeof(Flash), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flash)instance).Color) }), new global::Typedef.Core.Tags.VariantType("LevelCamera", typeof(LevelCamera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Z), new global::Typedef.Core.Tags.FieldType("angle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Angle), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Pitch), new global::Typedef.Core.Tags.FieldType("field_of_view", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).FieldOfView), new global::Typedef.Core.Tags.FieldType("shift", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Shift) }), new global::Typedef.Core.Tags.VariantType("Wall", typeof(Wall), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Image), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y1), new global::Typedef.Core.Tags.FieldType("bottom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Bottom), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Top), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Plane", typeof(Plane), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Image), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Points), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Z), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Billboard", typeof(Billboard), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Pivot), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Z), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleY), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Background", typeof(Background), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Image), new global::Typedef.Core.Tags.FieldType("turn_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).TurnWidth), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Top) }), new global::Typedef.Core.Tags.VariantType("Light", typeof(Light), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Object), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Level) }), new global::Typedef.Core.Tags.VariantType("PlaceBatch", typeof(PlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<FlatPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("LevelPlaceBatch", typeof(LevelPlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<LevelPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelPlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Mesh", typeof(Mesh), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Image), new global::Typedef.Core.Tags.FieldType("vertices", typeof(global::System.Collections.Generic.IReadOnlyList<MeshVertex>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Vertices), new global::Typedef.Core.Tags.FieldType("triangles", typeof(global::System.Collections.Generic.IReadOnlyList<MeshTriangle>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Triangles), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Z), new global::Typedef.Core.Tags.FieldType("yaw", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Yaw), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Pitch), new global::Typedef.Core.Tags.FieldType("roll", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Roll), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Scale), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Light) }), new global::Typedef.Core.Tags.VariantType("SpacePlaceBatch", typeof(SpacePlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<SpacePlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpacePlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Pivot", typeof(Pivot), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Image), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Y) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Hello", typeof(Hello), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Request), new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Version) }), new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request) }), new global::Typedef.Core.Tags.VariantType("TextSize", typeof(TextSize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TextSize)instance).Request) }), new global::Typedef.Core.Tags.VariantType("Resize", typeof(Resize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Maximize", typeof(Maximize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Restore", typeof(Restore), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Move", typeof(Move), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Title", typeof(Title), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Title)instance).Text) }), new global::Typedef.Core.Tags.VariantType("Dock", typeof(Dock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("side", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Dock)instance).Side) }), new global::Typedef.Core.Tags.VariantType("RemoveLines", typeof(RemoveLines), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RemoveLines)instance).Count) }), new global::Typedef.Core.Tags.VariantType("ReplaceLine", typeof(ReplaceLine), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Index), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Text) }), new global::Typedef.Core.Tags.VariantType("ScrollLock", typeof(ScrollLock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_locked", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScrollLock)instance).IsLocked) }), new global::Typedef.Core.Tags.VariantType("Begin", typeof(Begin), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Begin)instance).Transaction) }), new global::Typedef.Core.Tags.VariantType("Commit", typeof(Commit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).Transaction), new global::Typedef.Core.Tags.FieldType("command_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).CommandCount) }), new global::Typedef.Core.Tags.VariantType("Palette", typeof(Palette), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("colors", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Palette)instance).Colors) }), new global::Typedef.Core.Tags.VariantType("Image", typeof(Image), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).ImageField), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Pivot), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Image)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Frame", typeof(Frame), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Frame)instance).Image), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Frame)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Patch", typeof(Patch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Area), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Patch)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Fill", typeof(Fill), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Area), new global::Typedef.Core.Tags.FieldType("color", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Blit", typeof(Blit), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Source), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Area), new global::Typedef.Core.Tags.FieldType("source_area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).SourceArea), new global::Typedef.Core.Tags.FieldType("shade", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Shade) }), new global::Typedef.Core.Tags.VariantType("ColumnBatch", typeof(ColumnBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("columns", typeof(global::System.Collections.Generic.IReadOnlyList<Column>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Columns) }), new global::Typedef.Core.Tags.VariantType("SpanBatch", typeof(SpanBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("spans", typeof(global::System.Collections.Generic.IReadOnlyList<Span>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Spans) }), new global::Typedef.Core.Tags.VariantType("LineBatch", typeof(LineBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<Line>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Lines) }), new global::Typedef.Core.Tags.VariantType("DestroyImage", typeof(DestroyImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyImage)instance).Image) }), new global::Typedef.Core.Tags.VariantType("Scene", typeof(Scene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(SceneKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Kind), new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Scale), new global::Typedef.Core.Tags.FieldType("background", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Background) }), new global::Typedef.Core.Tags.VariantType("SceneArea", typeof(SceneArea), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Scale) }), new global::Typedef.Core.Tags.VariantType("Camera", typeof(Camera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Y), new global::Typedef.Core.Tags.FieldType("zoom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Zoom) }), new global::Typedef.Core.Tags.VariantType("Show", typeof(Show), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("DestroyScene", typeof(DestroyScene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Sprite", typeof(Sprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Pivot), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(ShapeArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Area), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Object), new global::Typedef.Core.Tags.FieldType("center", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Center), new global::Typedef.Core.Tags.FieldType("radius", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Radius), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Polygon", typeof(Polygon), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Object), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Points), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Segment", typeof(Segment), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Object), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y1), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Color), new global::Typedef.Core.Tags.FieldType("width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Width), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).TextField), new global::Typedef.Core.Tags.FieldType("size", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Size), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Color), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Tilemap", typeof(Tilemap), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Image), new global::Typedef.Core.Tags.FieldType("tile_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileWidth), new global::Typedef.Core.Tags.FieldType("tile_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileHeight), new global::Typedef.Core.Tags.FieldType("columns", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Columns), new global::Typedef.Core.Tags.FieldType("rows", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Rows), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Tilemap)instance).Tiles), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Place", typeof(Place), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Object), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Rotate", typeof(Rotate), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Object), new global::Typedef.Core.Tags.FieldType("rotation", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Rotation) }), new global::Typedef.Core.Tags.VariantType("Scale", typeof(Scale), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Object), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleY) }), new global::Typedef.Core.Tags.VariantType("Order", typeof(Order), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).Object), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).OrderField) }), new global::Typedef.Core.Tags.VariantType("Tint", typeof(Tint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Object), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Visibility", typeof(Visibility), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).Object), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).IsVisible) }), new global::Typedef.Core.Tags.VariantType("SetSprite", typeof(SetSprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Source) }), new global::Typedef.Core.Tags.VariantType("SetText", typeof(SetText), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Text) }), new global::Typedef.Core.Tags.VariantType("SetTiles", typeof(SetTiles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Area), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((SetTiles)instance).Tiles) }), new global::Typedef.Core.Tags.VariantType("DestroyObject", typeof(DestroyObject), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyObject)instance).Object) }), new global::Typedef.Core.Tags.VariantType("Fade", typeof(Fade), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("distance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Distance), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Level) }), new global::Typedef.Core.Tags.VariantType("Flash", typeof(Flash), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flash)instance).Color) }), new global::Typedef.Core.Tags.VariantType("LevelCamera", typeof(LevelCamera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Z), new global::Typedef.Core.Tags.FieldType("angle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Angle), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Pitch), new global::Typedef.Core.Tags.FieldType("field_of_view", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).FieldOfView), new global::Typedef.Core.Tags.FieldType("shift", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Shift) }), new global::Typedef.Core.Tags.VariantType("Wall", typeof(Wall), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Image), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y1), new global::Typedef.Core.Tags.FieldType("bottom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Bottom), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Top), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Plane", typeof(Plane), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Image), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Points), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Z), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Billboard", typeof(Billboard), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Pivot), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Z), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleY), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Background", typeof(Background), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Image), new global::Typedef.Core.Tags.FieldType("turn_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).TurnWidth), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Top) }), new global::Typedef.Core.Tags.VariantType("Light", typeof(Light), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Object), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Level) }), new global::Typedef.Core.Tags.VariantType("PlaceBatch", typeof(PlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<FlatPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("LevelPlaceBatch", typeof(LevelPlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<LevelPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelPlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Mesh", typeof(Mesh), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Image), new global::Typedef.Core.Tags.FieldType("vertices", typeof(global::System.Collections.Generic.IReadOnlyList<MeshVertex>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Vertices), new global::Typedef.Core.Tags.FieldType("triangles", typeof(global::System.Collections.Generic.IReadOnlyList<MeshTriangle>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Triangles), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Z), new global::Typedef.Core.Tags.FieldType("yaw", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Yaw), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Pitch), new global::Typedef.Core.Tags.FieldType("roll", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Roll), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Scale), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Light) }), new global::Typedef.Core.Tags.VariantType("SpacePlaceBatch", typeof(SpacePlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<SpacePlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpacePlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Pivot", typeof(Pivot), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Image), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Y) }), new global::Typedef.Core.Tags.VariantType("ShadedImage", typeof(ShadedImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Image), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Pivot), new global::Typedef.Core.Tags.FieldType("is_wide", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).IsWide), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Pixels), new global::Typedef.Core.Tags.FieldType("shades", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Shades), new global::Typedef.Core.Tags.FieldType("blends", typeof(global::System.Collections.Generic.IReadOnlyList<BlendPixel>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Blends) }) });
 
     private protected Command() { }
 
     /// <summary>
-    /// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
-    /// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
-    /// program was written for.
+    /// Starts snapshots and returns the first `Snapshot`. Snapshots stop at program exit or a non-request
+    /// `user_input` prompt. `version` is the program's expected extension version.
     /// </summary>
     public sealed class Hello : Command
     {
@@ -3648,7 +3735,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The size of the text area below or above the canvas region; the response is `Size`.
+    /// The size of the text area below or above the region; the response is `Size`.
     /// </summary>
     public sealed class TextSize : Command
     {
@@ -3713,7 +3800,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The terminal edge the canvas region is docked to.
+    /// The terminal edge the region is docked to.
     /// </summary>
     public sealed class Dock : Command
     {
@@ -3768,11 +3855,9 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
-    /// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
-    /// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
-    /// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
-    /// end.
+    /// Collects subsequent `@drawing` commands until `Commit`; other commands execute immediately. Each transaction
+    /// line starts with `Begin` to recover from lost lines. Repeating its id continues the transaction; another id,
+    /// 30 seconds without `Commit`, or program exit discards it.
     /// </summary>
     public sealed class Begin : Command
     {
@@ -3785,9 +3870,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
-    /// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
-    /// `Transaction`; every result is also in the snapshots' `transactions` for a second.
+    /// Executes collected commands in order only when `command_count` arrived; otherwise discards them. Compressed
+    /// transaction lines contain only `@drawing` commands. Returns `Transaction` and snapshots results for one second.
     /// </summary>
     public sealed class Commit : Command
     {
@@ -3803,8 +3887,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
-    /// `Show` draws them in the new colors.
+    /// Sets up to 4096 `0xRRGGBBAA` palette colors. The next `Show` applies them to existing image indices.
     /// </summary>
     public sealed class Palette : Command
     {
@@ -3817,9 +3900,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
-    /// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
-    /// of the same size.
+    /// Creates or replaces an image from row-major palette indices. `pivot` uses fractional pixels from the top left
+    /// when `has_pivot` is set. Replacement of an image in use requires the same dimensions.
     /// </summary>
     public sealed class Image : Command
     {
@@ -3898,9 +3980,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
-    /// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
-    /// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+    /// Stretches `source_area` over `area`, skipping transparent pixels. `shade` multiplies colors by `shade` / 255.
+    /// `Fill`, `Frame`, `Patch` and `LineBatch` are unshaded.
     /// </summary>
     public sealed class Blit : Command
     {
@@ -3983,9 +4064,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
-    /// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
-    /// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
+    /// Creates the sole scene at `area`, with `scale` UI pixels per scene pixel (1/256 to 16) and an opaque
+    /// `0xRRGGBBAA` background. Fails if a scene exists.
     /// </summary>
     public sealed class Scene : Command
     {
@@ -4007,7 +4087,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Moves or resizes the scene, as `Scene` places it; its objects stay.
+    /// Moves or resizes the scene without changing its objects.
     /// </summary>
     public sealed class SceneArea : Command
     {
@@ -4023,8 +4103,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
-    /// new scene's camera is centered at zoom 1.
+    /// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1.
     /// </summary>
     public sealed class Camera : Command
     {
@@ -4043,8 +4122,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
-    /// previous one reuses the visible frame, which the terminal doesn't draw again.
+    /// Renders current scene state. Unchanged frames reuse the previous render.
     /// </summary>
     public sealed class Show : Command
     {
@@ -4052,7 +4130,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Removes the scene and its objects; the canvas region disappears and another scene may be created.
+    /// Removes the scene and its objects; the region disappears and another scene may be created.
     /// </summary>
     public sealed class DestroyScene : Command
     {
@@ -4060,10 +4138,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
-    /// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
-    /// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
-    /// position, and `pivot` while the image has none.
+    /// Creates or replaces a sprite from `source`. `pivot` is its position and transform origin. Without `has_pivot`,
+    /// the sprite follows the image pivot across `SetSprite` and `Pivot`; `pivot` is the fallback position.
     /// </summary>
     public sealed class Sprite : Command
     {
@@ -4094,8 +4170,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
-    /// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
+    /// Creates or replaces a rectangle in local coordinates. `fill` and `outline` are `0xRRGGBBAA`; a positive
+    /// `outline_width` draws the outline inside the edge.
     /// </summary>
     public sealed class Rectangle : Command
     {
@@ -4126,8 +4202,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
-    /// of the center.
+    /// Creates or replaces a 32-point circle, with the first point right of `center`.
     /// </summary>
     public sealed class Circle : Command
     {
@@ -4192,8 +4267,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
-    /// coordinates), whose ends reach `width` / 2 past both points.
+    /// Creates or replaces a local-coordinate line extending `width` / 2 beyond both endpoints.
     /// </summary>
     public sealed class Segment : Command
     {
@@ -4230,8 +4304,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
-    /// object's position. Markup is shown as typed.
+    /// Creates or replaces text in the terminal font. The object position is the first line's top left; markup is literal.
     /// </summary>
     public sealed class Text : Command
     {
@@ -4259,9 +4332,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
-    /// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
-    /// tiles past the image draw nothing.
+    /// Creates or replaces a `columns` × `rows` tile map (1 to 256 each) of `tile_width` × `tile_height` tiles.
+    /// Tile 0 is empty; positive indices select atlas tiles in row-major order from 1; out-of-range indices are empty.
     /// </summary>
     public sealed class Tilemap : Command
     {
@@ -4368,8 +4440,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
-    /// `0xffffffff`.
+    /// Multiplies 2D object or billboard colors by `0xRRGGBBAA`; the default is `0xffffffff`.
     /// </summary>
     public sealed class Tint : Command
     {
@@ -4398,8 +4469,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
-    /// stays the same pixel of the source; an object following its image's pivot takes the new image's.
+    /// Changes a sprite or billboard to `source` of `image`. Explicit pivots retain their source pixel; inherited
+    /// pivots switch to the new image's pivot.
     /// </summary>
     public sealed class SetSprite : Command
     {
@@ -4460,8 +4531,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
-    /// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
+    /// Fades `Level`/`Space` light linearly with camera depth to `level` / 255 at `distance` and beyond. Distance 0 disables fade.
     /// </summary>
     public sealed class Fade : Command
     {
@@ -4477,8 +4547,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
-    /// new scene has, shows none.
+    /// Blends `0xRRGGBBAA` over a `Level`/`Space` scene; alpha 0 disables the flash.
     /// </summary>
     public sealed class Flash : Command
     {
@@ -4491,13 +4560,12 @@ public abstract class Command
     }
 
     /// <summary>
-    /// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
-    /// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
-    /// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
-    /// / 2) scene pixels. `shift` moves the picture of the world, the horizon and backgrounds with it, `shift` scene
-    /// pixels down (negative up) without turning the camera, so vertical walls stay vertical, as Doom looks up and
-    /// down; the depth, the light and the screen layer don't change. At most the scene's height either way. A new
-    /// scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view and no shift.
+    /// Sets the perspective camera at world `x`, `y`, `z`, clockwise `angle`, `pitch` (-85 to 85 degrees up), and
+    /// horizontal `field_of_view` (30 to 120 degrees). Camera right remains horizontal. Positive `shift` moves the
+    /// horizon and backgrounds down without changing orientation, depth, light or screen layer; vertical walls remain
+    /// vertical and shift magnitude is at most scene height. Pitch moves backgrounds down by
+    /// tan(`pitch`) × (width / 2) / tan(`field_of_view` / 2) scene pixels. Defaults: position 0, 0, 0; facing +x;
+    /// pitch 0; field of view 90 degrees; shift 0.
     /// </summary>
     public sealed class LevelCamera : Command
     {
@@ -4528,9 +4596,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
-    /// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
-    /// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
+    /// Creates or replaces a double-sided wall between two map points and heights. Repeating texture coordinates
+    /// start at column `u` at `x0`, `y0` and row `v` at `top`, advancing toward `x1`, `y1` and downward.
     /// </summary>
     public sealed class Wall : Command
     {
@@ -4573,8 +4640,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
-    /// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
+    /// Creates or replaces a double-sided convex floor/ceiling of 3 to 64 map points at height `z`. The texture
+    /// repeats along map axes with texel `u`, `v` at map origin.
     /// </summary>
     public sealed class Plane : Command
     {
@@ -4605,9 +4672,9 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
-    /// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
-    /// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
+    /// Creates or replaces an upright camera-facing billboard from `source`, positioned at its `pivot`. Without
+    /// `has_pivot`, it follows the image pivot like `Sprite`. Texel size is `scale_x` × `scale_y` world units;
+    /// negative scales mirror.
     /// </summary>
     public sealed class Billboard : Command
     {
@@ -4650,10 +4717,9 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
-    /// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
-    /// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
-    /// spread linearly across the field of view. Drawn unlit, behind everything.
+    /// Creates or replaces an unlit background behind all objects. The image repeats at one texel per scene pixel,
+    /// `turn_width` texels per camera revolution, and top row `top`. Texture column `u` is centered at camera angle
+    /// `u` / `turn_width` revolutions; columns interpolate linearly across the field of view.
     /// </summary>
     public sealed class Background : Command
     {
@@ -4717,11 +4783,9 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
-    /// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
-    /// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
-    /// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
-    /// units).
+    /// Creates or replaces a double-sided textured `Space` mesh. Local coordinates are scaled (negative mirrors),
+    /// rotated in degrees by roll around +x (+z toward +y), pitch around +y (+x toward +z), then yaw around +z
+    /// (+x toward +y), and translated to world `x`, `y`, `z`.
     /// </summary>
     public sealed class Mesh : Command
     {
@@ -4780,8 +4844,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
-    /// following it take.
+    /// Sets an image pivot in pixels from its top left; dependent sprites and billboards follow it.
     /// </summary>
     public sealed class Pivot : Command
     {
@@ -4797,6 +4860,47 @@ public abstract class Command
         public double X { get; }
 
         public double Y { get; }
+    }
+
+    /// <summary>
+    /// Creates or replaces an image as `Image` does, with what drawing into an image adds: `shades`, empty or each
+    /// pixel's shade row by row as shaded drawing stores it (255 unshaded), and `blends`, the pixels translucent
+    /// drawing blended a color into, by ascending pixel, drawn in that color instead of their index's until a drawing
+    /// replaces them. With `is_wide` the indices take 2 bytes each, as after an index of 256 or more. It counts
+    /// toward the memory limit as such an image does. A terminal's screen writes it to recreate its images.
+    /// </summary>
+    public sealed class ShadedImage : Command
+    {
+        public ShadedImage(uint image, uint width, uint height, bool hasPivot, Point pivot, bool isWide, global::System.Collections.Generic.IReadOnlyList<ushort> pixels, global::System.Collections.Generic.IReadOnlyList<byte> shades, global::System.Collections.Generic.IReadOnlyList<BlendPixel> blends)
+        {
+            Image = image;
+            Width = width;
+            Height = height;
+            HasPivot = hasPivot;
+            Pivot = pivot;
+            IsWide = isWide;
+            Pixels = pixels;
+            Shades = shades;
+            Blends = blends;
+        }
+
+        public uint Image { get; }
+
+        public uint Width { get; }
+
+        public uint Height { get; }
+
+        public bool HasPivot { get; }
+
+        public Point Pivot { get; }
+
+        public bool IsWide { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<ushort> Pixels { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<byte> Shades { get; }
+
+        public global::System.Collections.Generic.IReadOnlyList<BlendPixel> Blends { get; }
     }
 }
 
@@ -4865,6 +4969,7 @@ public static class CommandCodec
             case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -4933,6 +5038,7 @@ public static class CommandCodec
             case 56: return MeshCodec.Read(reader);
             case 57: return SpacePlaceBatchCodec.Read(reader);
             case 58: return PivotCodec.Read(reader);
+            case 59: return ShadedImageCodec.Read(reader);
             default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
         }
     }
@@ -5000,6 +5106,7 @@ public static class CommandCodec
             case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -5070,6 +5177,7 @@ public static class CommandCodec
                 case 56: return MeshCodec.Read(reader);
                 case 57: return SpacePlaceBatchCodec.Read(reader);
                 case 58: return PivotCodec.Read(reader);
+                case 59: return ShadedImageCodec.Read(reader);
                 default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
             }
         }
@@ -5142,6 +5250,7 @@ public static class CommandCodec
             case Command.Mesh variant: MeshCodec.Write(writer, variant); return;
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
+            case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -5218,6 +5327,7 @@ public static class CommandCodec
                 case "Mesh": value = MeshCodec.Read(reader); break;
                 case "SpacePlaceBatch": value = SpacePlaceBatchCodec.Read(reader); break;
                 case "Pivot": value = PivotCodec.Read(reader); break;
+                case "ShadedImage": value = ShadedImageCodec.Read(reader); break;
                 default: throw reader.FailUnknownVariant(key, "Command");
             }
         }
@@ -12803,12 +12913,300 @@ public static class CommandCodec
             return new Command.Pivot(fieldImage, fieldX, fieldY);
         }
     }
+
+    private static class ShadedImageCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.ShadedImage value)
+        {
+            writer.WriteU32(59);
+            writer.WriteByte((byte)((value.HasPivot ? 1 : 0) | (value.IsWide ? 2 : 0)));
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            PointCodec.Write(writer, value.Pivot);
+            var items0 = value.Pixels;
+            writer.WriteLength(items0.Count);
+            foreach (var item1 in items0)
+            {
+                writer.WriteU16(item1);
+            }
+            var items2 = value.Shades;
+            writer.WriteLength(items2.Count);
+            foreach (var item3 in items2)
+            {
+                writer.WriteU8(item3);
+            }
+            var items4 = value.Blends;
+            writer.WriteLength(items4.Count);
+            foreach (var item5 in items4)
+            {
+                BlendPixelCodec.Write(writer, item5);
+            }
+        }
+
+        public static Command.ShadedImage Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var flags0 = reader.ReadFlags(3);
+            uint fieldImage = reader.ReadU32();
+            uint fieldWidth = reader.ReadU32();
+            uint fieldHeight = reader.ReadU32();
+            bool fieldHasPivot = (flags0 & 1) != 0;
+            Point fieldPivot = PointCodec.Read(reader);
+            bool fieldIsWide = (flags0 & 2) != 0;
+            var value1 = new global::System.Collections.Generic.List<ushort>();
+            var count2 = reader.ReadLength();
+            for (var index3 = 0; index3 < count2; index3++)
+            {
+                value1.Add(reader.ReadU16());
+            }
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = value1;
+            var value4 = new global::System.Collections.Generic.List<byte>();
+            var count5 = reader.ReadLength();
+            for (var index6 = 0; index6 < count5; index6++)
+            {
+                value4.Add(reader.ReadU8());
+            }
+            global::System.Collections.Generic.IReadOnlyList<byte> fieldShades = value4;
+            var value7 = new global::System.Collections.Generic.List<BlendPixel>();
+            var count8 = reader.ReadLength();
+            for (var index9 = 0; index9 < count8; index9++)
+            {
+                value7.Add(BlendPixelCodec.Read(reader));
+            }
+            global::System.Collections.Generic.IReadOnlyList<BlendPixel> fieldBlends = value7;
+            return new Command.ShadedImage(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldIsWide, fieldPixels, fieldShades, fieldBlends);
+        }
+
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.ShadedImage value)
+        {
+            writer.WriteU32(59);
+            writer.WriteU32(value.Image);
+            writer.WriteU32(value.Width);
+            writer.WriteU32(value.Height);
+            writer.WriteBool(value.HasPivot);
+            PointCodec.Write(writer, value.Pivot);
+            writer.WriteBool(value.IsWide);
+            writer.WriteUnits(value.Pixels);
+            writer.WriteUnits(value.Shades);
+            var items0 = value.Blends;
+            writer.WriteLength(items0.Count);
+            foreach (var item1 in items0)
+            {
+                BlendPixelCodec.Write(writer, item1);
+            }
+        }
+
+        public static Command.ShadedImage Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("image");
+            uint fieldImage = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("width");
+            uint fieldWidth = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("height");
+            uint fieldHeight = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("has_pivot");
+            bool fieldHasPivot = reader.ReadBool();
+            reader.Exit();
+            reader.EnterField("pivot");
+            Point fieldPivot = PointCodec.Read(reader);
+            reader.Exit();
+            reader.EnterField("is_wide");
+            bool fieldIsWide = reader.ReadBool();
+            reader.Exit();
+            reader.EnterField("pixels");
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = reader.ReadUnitsU16();
+            reader.Exit();
+            reader.EnterField("shades");
+            global::System.Collections.Generic.IReadOnlyList<byte> fieldShades = reader.ReadUnitsU8();
+            reader.Exit();
+            reader.EnterField("blends");
+            var count1 = reader.ReadLength();
+            var items0 = new global::System.Collections.Generic.List<BlendPixel>(global::System.Math.Min(count1, reader.UnreadValues));
+            for (var index2 = 0; index2 < count1; index2++)
+            {
+                reader.EnterItem(index2);
+                items0.Add(BlendPixelCodec.Read(reader));
+                reader.Exit();
+            }
+            global::System.Collections.Generic.IReadOnlyList<BlendPixel> fieldBlends = items0;
+            reader.Exit();
+            return new Command.ShadedImage(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldIsWide, fieldPixels, fieldShades, fieldBlends);
+        }
+
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonImageCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonHasPivotCodec = global::Typecast.Json.Values.JsonValue.Bool;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<Point> JsonPivotCodec = new global::Typecast.Json.Values.JsonCodec<Point>(PointCodec.Write, PointCodec.Read);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsWideCodec = global::Typecast.Json.Values.JsonValue.Bool;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonPixelsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<byte>> JsonShadesCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U8);
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<BlendPixel>> JsonBlendsCodec = global::Typecast.Json.Values.JsonValue.CreateList(new global::Typecast.Json.Values.JsonCodec<BlendPixel>(BlendPixelCodec.Write, BlendPixelCodec.Read));
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.ShadedImage value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("ShadedImage");
+            writer.BeginObject();
+            writer.WriteKey("image");
+            JsonImageCodec.Write(writer, value.Image);
+            writer.WriteKey("width");
+            JsonWidthCodec.Write(writer, value.Width);
+            writer.WriteKey("height");
+            JsonHeightCodec.Write(writer, value.Height);
+            writer.WriteKey("hasPivot");
+            JsonHasPivotCodec.Write(writer, value.HasPivot);
+            writer.WriteKey("pivot");
+            JsonPivotCodec.Write(writer, value.Pivot);
+            writer.WriteKey("isWide");
+            JsonIsWideCodec.Write(writer, value.IsWide);
+            writer.WriteKey("pixels");
+            JsonPixelsCodec.Write(writer, value.Pixels);
+            writer.WriteKey("shades");
+            JsonShadesCodec.Write(writer, value.Shades);
+            writer.WriteKey("blends");
+            JsonBlendsCodec.Write(writer, value.Blends);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Command.ShadedImage Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            uint fieldImage = default!;
+            var hasfieldImage = false;
+            uint fieldWidth = default!;
+            var hasfieldWidth = false;
+            uint fieldHeight = default!;
+            var hasfieldHeight = false;
+            bool fieldHasPivot = default!;
+            var hasfieldHasPivot = false;
+            Point fieldPivot = default!;
+            var hasfieldPivot = false;
+            bool fieldIsWide = default!;
+            var hasfieldIsWide = false;
+            global::System.Collections.Generic.IReadOnlyList<ushort> fieldPixels = default!;
+            var hasfieldPixels = false;
+            global::System.Collections.Generic.IReadOnlyList<byte> fieldShades = default!;
+            var hasfieldShades = false;
+            global::System.Collections.Generic.IReadOnlyList<BlendPixel> fieldBlends = default!;
+            var hasfieldBlends = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "image":
+                    {
+                        fieldImage = JsonImageCodec.Read(reader);
+                        hasfieldImage = true;
+                        break;
+                    }
+                    case "width":
+                    {
+                        fieldWidth = JsonWidthCodec.Read(reader);
+                        hasfieldWidth = true;
+                        break;
+                    }
+                    case "height":
+                    {
+                        fieldHeight = JsonHeightCodec.Read(reader);
+                        hasfieldHeight = true;
+                        break;
+                    }
+                    case "hasPivot":
+                    {
+                        fieldHasPivot = JsonHasPivotCodec.Read(reader);
+                        hasfieldHasPivot = true;
+                        break;
+                    }
+                    case "pivot":
+                    {
+                        fieldPivot = JsonPivotCodec.Read(reader);
+                        hasfieldPivot = true;
+                        break;
+                    }
+                    case "isWide":
+                    {
+                        fieldIsWide = JsonIsWideCodec.Read(reader);
+                        hasfieldIsWide = true;
+                        break;
+                    }
+                    case "pixels":
+                    {
+                        fieldPixels = JsonPixelsCodec.Read(reader);
+                        hasfieldPixels = true;
+                        break;
+                    }
+                    case "shades":
+                    {
+                        fieldShades = JsonShadesCodec.Read(reader);
+                        hasfieldShades = true;
+                        break;
+                    }
+                    case "blends":
+                    {
+                        fieldBlends = JsonBlendsCodec.Read(reader);
+                        hasfieldBlends = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Command.ShadedImage");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldImage)
+            {
+                throw reader.FailMissingField(scope.Offset, "image");
+            }
+            if (!hasfieldWidth)
+            {
+                throw reader.FailMissingField(scope.Offset, "width");
+            }
+            if (!hasfieldHeight)
+            {
+                throw reader.FailMissingField(scope.Offset, "height");
+            }
+            if (!hasfieldHasPivot)
+            {
+                throw reader.FailMissingField(scope.Offset, "hasPivot");
+            }
+            if (!hasfieldPivot)
+            {
+                throw reader.FailMissingField(scope.Offset, "pivot");
+            }
+            if (!hasfieldIsWide)
+            {
+                throw reader.FailMissingField(scope.Offset, "isWide");
+            }
+            if (!hasfieldPixels)
+            {
+                throw reader.FailMissingField(scope.Offset, "pixels");
+            }
+            if (!hasfieldShades)
+            {
+                throw reader.FailMissingField(scope.Offset, "shades");
+            }
+            if (!hasfieldBlends)
+            {
+                throw reader.FailMissingField(scope.Offset, "blends");
+            }
+            return new Command.ShadedImage(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldIsWide, fieldPixels, fieldShades, fieldBlends);
+        }
+    }
 }
 
 /// <summary>
-/// The response to a request, the text of the request's `user_input`, or a snapshot the terminal writes to the
-/// program's input: framed like a command batch with compression 0, with the response in place of the count and the
-/// commands.
+/// A request response returned through `user_input`, or a snapshot written to program input. Uses uncompressed
+/// command-batch framing with the response replacing command count and commands.
 /// </summary>
 public abstract class Response
 {
@@ -12839,9 +13237,8 @@ public abstract class Response
     }
 
     /// <summary>
-    /// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
-    /// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
-    /// second are omitted; the program takes those whose `id` is past the last one it read.
+    /// Terminal state returned by `Hello` and updated through program input between prompts. The next `poll_input`
+    /// returns the newest snapshot. Entries expire after one second; consumers process ids above their last read id.
     /// </summary>
     public sealed class Snapshot : Response
     {
@@ -12880,9 +13277,7 @@ public abstract class Response
         public DockSide Dock { get; }
 
         /// <summary>
-        /// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
-        /// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
-        /// `" "` is 32).
+        /// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
         /// </summary>
         public global::System.Collections.Generic.IReadOnlyList<ushort> ActiveKeys { get; }
 
@@ -12893,13 +13288,12 @@ public abstract class Response
         public TransactionHistory Transactions { get; }
 
         /// <summary>
-        /// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
-        /// oldest ones, which may include commands, were dropped.
+        /// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
         /// </summary>
         public uint TruncationCount { get; }
 
         /// <summary>
-        /// Bytes of the images and the scene, as the limit counts them.
+        /// Image and scene memory usage in bytes.
         /// </summary>
         public uint Memory { get; }
     }
@@ -13689,6 +14083,7 @@ public static class DrawingCommandList
             || command is Command.LevelPlaceBatch
             || command is Command.Mesh
             || command is Command.SpacePlaceBatch
-            || command is Command.Pivot;
+            || command is Command.Pivot
+            || command is Command.ShadedImage;
     }
 }

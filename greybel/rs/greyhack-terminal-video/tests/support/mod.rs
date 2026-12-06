@@ -2,7 +2,7 @@ pub mod comparison;
 
 use std::time::Duration;
 
-use greybel_terminal_extension::RegionFrame;
+use greybel_terminal_extension::RegionLayout;
 use greyhack_terminal_video::{Frame, FrameLog};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -18,7 +18,7 @@ pub fn create_frame(milliseconds: u64, text: &str) -> Frame {
         show_count: 0,
         work_time: None,
         image: None,
-        region_frame: RegionFrame::default(),
+        region_layout: RegionLayout::default(),
     }
 }
 

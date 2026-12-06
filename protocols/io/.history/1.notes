@@ -27,6 +27,9 @@
 + message provider.TextRevision
 + message settings provider.TextRevision
 + field provider.TextRevision.original
++ message provider.ShowScreen
++ message settings provider.ShowScreen
++ field provider.ShowScreen.entries
 + message provider.TransactionEnd
 + message settings provider.TransactionEnd
 + field provider.TransactionEnd.transaction

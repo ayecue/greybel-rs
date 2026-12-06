@@ -29,7 +29,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public static bool HasCommandLine(string text)
         {
-            return text.IndexOf(CommandLine.Prefix, StringComparison.Ordinal) >= 0;
+            return text.IndexOf(CommandBatch.Prefix, StringComparison.Ordinal) >= 0;
         }
 
         public static TerminalOutput Split(string text, bool measure)
@@ -48,7 +48,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 int separator = text.IndexOf('\n', lineStart);
                 int lineEnd = separator < 0 ? text.Length : separator;
-                List<CommandLine.Result> results = CommandLine.ReadCommands(
+                List<CommandBatch.Result> results = CommandBatch.ReadCommands(
                     text,
                     lineStart,
                     lineEnd
@@ -71,7 +71,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     }
                     for (int index = 0; index < results.Count; index++)
                     {
-                        CommandLine.Result result = results[index];
+                        CommandBatch.Result result = results[index];
                         if (measure && result.Command is Command.Show)
                         {
                             output.ShowCount++;
@@ -79,7 +79,7 @@ namespace GreyHackMessageHook.TerminalExtension
                         output.Segments.Add(
                             result.Command == null
                                 ? new TerminalSegment(
-                                    CommandLine.DescribeFailure(index, null, result.Error),
+                                    CommandBatch.DescribeFailure(index, null, result.Error),
                                     null
                                 )
                                 : new TerminalSegment(null, result.Command, index)

@@ -88,13 +88,13 @@ public class SnapshotRecorderTests
     [Fact]
     public void ShouldRemoveTheLinesInWhichBashRejectedAResponse()
     {
-        string snapshot = CommandLine.WriteResponse(
+        string snapshot = CommandBatch.WriteResponse(
             new SnapshotRecorder().CreateSnapshot(
                 new TerminalState(640, 360, 640, 360, DockSide.Top, 0),
                 0
             )
         );
-        string size = CommandLine.WriteResponse(new Response.Size(1, 2, 3));
+        string size = CommandBatch.WriteResponse(new Response.Size(1, 2, 3));
 
         Assert.Equal(
             "before\nafter",
@@ -104,7 +104,7 @@ public class SnapshotRecorderTests
         Assert.Equal("", ResponseRejectionFilter.Remove(size + ": command not found"));
         Assert.Null(
             ResponseRejectionFilter.Remove(
-                CommandLine.WriteCommands(new List<Command> { new Command.Show() })
+                CommandBatch.WriteCommands(new List<Command> { new Command.Show() })
                     + ": command not found"
             )
         );

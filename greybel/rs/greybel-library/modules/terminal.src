@@ -1,7 +1,6 @@
-// Controls the program's terminal window and edits its printed lines: the window's size, position and title, the
-// side the canvas region docks to, and lines replaced or removed without clearing the screen. Use it only after
-// greybel.init returns 1: a vanilla terminal doesn't execute these commands, and term.size, term.text_size and
-// term.state return null there.
+// Controls terminal window size, position and title, region docking, and printed-line replacement or removal without
+// clearing the screen. Requires greybel.init to return 1; vanilla terminals ignore these commands, and term.size,
+// term.text_size and term.state return null.
 // @example
 // #import greybel from "greybel:util"
 // #import term from "greybel:terminal"
@@ -22,7 +21,7 @@
 const { encode_size, encode_text_size, encode_resize, encode_maximize, encode_restore, encode_move, encode_title } = codec
 const { encode_dock, encode_remove_lines, encode_replace_line, encode_scroll_lock } = codec
 
-// The side the canvas region docks to, for term.dock: DockSide.Top or DockSide.Bottom.
+// The side the region docks to, for term.dock: DockSide.Top or DockSide.Bottom.
 export DockSide = codec.DockSide
 
 type TerminalSize
@@ -34,13 +33,13 @@ end type
 
 // The terminal after greybel.init, from its newest snapshot.
 type TerminalState
-	// Pixels of the window's text area, including the canvas region.
+	// Pixels of the window's text area, including the region.
 	width: number
 	height: number
 	// Pixels left for printed lines.
 	text_width: number
 	text_height: number
-	// The side the canvas region docks to.
+	// The side the region docks to.
 	dock: DockSide
 	// Bytes of the images and the scene.
 	memory: number
@@ -60,11 +59,9 @@ type TerminalState
 	time: number
 end type
 
-// The terminal's state after greybel.init, without a request: its size, dock side, scene memory, failed commands
-// and truncated output, as of the newest snapshot. The terminal writes one when anything changes, in Grey Hack 20 ms
-// after the last change and at the latest 100 ms after the first, and Grey Hack's poll_input reads it at most every
-// 0.25 s, so the state is up to 0.35 s old: a failed command of this frame shows a few frames later. Null without the
-// extension.
+// Latest terminal state after greybel.init, read from the newest snapshot without a request. In Grey Hack, the terminal
+// writes on changes 20 ms after the last change and at most 100 ms after the first; poll_input reads at most every
+// 0.25 s. State can therefore be 0.35 s old, and a failed command appears a few frames later. Null without the extension.
 // @example
 // state = term.state
 // if state != null and state.failure_count > 0 then print("Last failed command: " + state.failures[-1].kind)
@@ -90,9 +87,8 @@ export state = function(): TerminalState|null
 	}
 end function
 
-// The window's size, or with `is_text` the text area's: from the newest snapshot, or after a change the snapshots
-// may not report yet, a request that the terminal responds to once the window's animation ends; null without the
-// extension.
+// Window size, or text-area size with `is_text`, from the newest snapshot. After a change not yet reflected there,
+// requests the size after window animation ends. Null without the extension.
 read_size = function(is_text: number): TerminalSize|null
 	if not extension.is_active then return null
 	snapshots = extension.snapshots
@@ -114,9 +110,9 @@ read_size = function(is_text: number): TerminalSize|null
 	return {"width": snapshot.width, "height": snapshot.height}
 end function
 
-// The size of the window's text area, including the canvas region, in pixels; null without the extension. A new
-// Grey Hack terminal window is about 640 × 358, a maximized one about 1793 × 993. Right after term.resize,
-// term.maximize or term.restore it sends a request, to which the terminal responds once the window's animation ends.
+// Text-area size including the region, in pixels; null without the extension. A new Grey Hack terminal is
+// about 640 × 358 pixels; a maximized one is about 1793 × 993. After term.resize, term.maximize or term.restore,
+// requests the final size once window animation ends.
 // @example
 // size = term.size
 // if size != null then print("Terminal: " + size.width + " × " + size.height + " px")
@@ -124,10 +120,9 @@ export size = function(): TerminalSize|null
 	return read_size(0)
 end function
 
-// The size of the text area beside the canvas region and its 16-pixel bar, for printed lines, in pixels; with a
-// scene at least 34, a whole 24-pixel line above the terminal's 10-pixel padding; null without the extension.
-// Without a scene it equals term.size. Right after a window command, term.dock or a scene that appears, moves or
-// goes it sends a request, as term.size does.
+// Pixel area for printed lines beside the region and its 16-pixel bar; null without the extension. With a
+// scene, height is at least 34 pixels: one 24-pixel line above 10-pixel padding. Without a scene it equals term.size.
+// After a window command, term.dock, or a scene appearing, moving or disappearing, requests the size as term.size does.
 // @example
 // size = term.text_size
 // if size != null then print("Room for about " + floor(size.height / 24) + " printed lines")
@@ -135,7 +130,7 @@ export text_size = function(): TerminalSize|null
 	return read_size(1)
 end function
 
-// Resizes the window so its text area is width × height pixels, limited to the screen.
+// Resizes the window's text area to width × height pixels, limited to the screen.
 // @example
 // term.resize(1200, 700)
 export resize = function(width: number, height: number): null
@@ -143,8 +138,8 @@ export resize = function(width: number, height: number): null
 	extension.flush
 end function
 
-// Maximizes the window as its maximize button does. Grey Hack animates the change for about 0.3 seconds;
-// term.size and term.text_size called afterwards return the size it ends at.
+// Maximizes the window like its maximize button. Grey Hack animates for about 0.3 seconds; subsequent term.size and
+// term.text_size calls return the final size.
 // @example
 // term.maximize
 // wait(3)
@@ -154,14 +149,13 @@ export maximize = function(): null
 	extension.flush
 end function
 
-// Restores a maximized window to its previous size, which term.size reports once the animation ends, as
-// for term.maximize.
+// Restores a maximized window to its previous size; term.size reports it after animation ends, as for term.maximize.
 export restore = function(): null
 	extension.queue_layout(encode_restore)
 	extension.flush
 end function
 
-// Moves the window to x, y pixels from the desktop's top left.
+// Moves the window to x, y pixels from the desktop's top-left corner.
 // @example
 // term.move(40, 40)
 export move = function(x: number, y: number): null
@@ -175,8 +169,7 @@ export title = function(text: string): null
 	extension.send(encode_title(text))
 end function
 
-// Docks the canvas region at the top (the default) or bottom of the terminal; printed lines use the space the
-// region doesn't use.
+// Docks the region at the top (default) or bottom; printed lines use the remaining space.
 // @example
 // term.dock(term.DockSide.Bottom)
 export dock = function(side: DockSide): null
@@ -194,8 +187,7 @@ export remove_lines = function(count: number): null
 	extension.send(encode_remove_lines(count))
 end function
 
-// Replaces a printed line counted from the end: 0 is the last line. Grey Hack's own wrapping of a long line
-// doesn't change the count.
+// Replaces a printed line by index from the end; 0 is last. Grey Hack's wrapping does not affect the index.
 // @example
 // print("Progress: 0%")
 // for percent in range(25, 100, 25)
@@ -206,8 +198,7 @@ export replace_line = function(index: number, text: string): null
 	extension.send(encode_replace_line(index, text))
 end function
 
-// 1 locks the scroll position so the player can read earlier lines while output continues; 0 follows new output
-// again.
+// 1 locks scroll position for reading earlier lines during output; 0 resumes following new output.
 // @example
 // term.scroll_lock(1)
 // for i in range(1, 50)

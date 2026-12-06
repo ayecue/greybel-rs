@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::{Exit, LaunchFailure};
-use greyhack_terminal_video::{FrameLog, RegionFrame};
+use greyhack_terminal_video::{FrameLog, RegionLayout};
 
 use super::command_log::CommandLog;
 use super::{ExtensionUse, FunctionProfileTable, LayoutTimeList, LineProfileTable};
@@ -11,7 +11,7 @@ use crate::server::request::{HookVersionWarning, Location};
 pub struct Outcome {
     pub screen: String,
     pub rich_lines: Vec<String>,
-    pub region_frame: RegionFrame,
+    pub region_layout: RegionLayout,
     pub excess_units: usize,
     pub extension_use: ExtensionUse,
     pub exit: Result<Exit, LaunchFailure>,
@@ -33,7 +33,7 @@ impl Outcome {
         Self {
             screen: String::new(),
             rich_lines: Vec::new(),
-            region_frame: RegionFrame::new(),
+            region_layout: RegionLayout::new(),
             excess_units: 0,
             extension_use: ExtensionUse {
                 has_command_lines: false,

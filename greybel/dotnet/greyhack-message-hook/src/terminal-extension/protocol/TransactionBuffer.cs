@@ -64,7 +64,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return result;
         }
 
-        /// <param name="memory">Bytes of the canvas and image buffers, which the collected commands count toward.</param>
+        /// <param name="memory">Bytes of the scene and image buffers, which the collected commands count toward.</param>
         public TransactionStep Receive(Command command, TimeSpan now, long memory)
         {
             switch (command)
@@ -159,6 +159,9 @@ namespace GreyHackMessageHook.TerminalExtension
                     return patch.Pixels.Count * Pixel;
                 case Command.Image image:
                     return image.Pixels.Count * Pixel;
+                case Command.ShadedImage image:
+                    return (image.Pixels.Count + image.Shades.Count) * Pixel
+                        + image.Blends.Count * 2 * Number;
                 case Command.Tilemap map:
                     return map.Tiles.Count * Pixel;
                 case Command.SetTiles tiles:
@@ -210,7 +213,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 Start = start;
             }
 
-            public void Add(Command command, long layerMemory)
+            public void Add(Command command, long modelMemory)
             {
                 ArrivalCount = unchecked(ArrivalCount + 1);
                 if (IsOverLimit)
@@ -219,7 +222,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
 
                 memory += GetMemory(command);
-                if (layerMemory + memory > SceneLayer.MemoryLimit)
+                if (modelMemory + memory > SceneModel.MemoryLimit)
                 {
                     IsOverLimit = true;
                     Commands = new List<Command>();

@@ -16,7 +16,8 @@ impl Inference<'_> {
         let ast = self.ast();
         let line = ast.lines().line(ast.span(node).start);
 
-        self.documents[self.current_document as usize]
+        self.program
+            .document(self.position.document)
             .comments
             .doc_at(line)
     }
@@ -27,7 +28,7 @@ impl Inference<'_> {
 
         if expr.is_none() {
             self.report_span(
-                self.current_document,
+                self.position.document,
                 DiagnosticKind::InvalidAnnotation,
                 span,
                 format!("Cannot parse the type \"{text}\"."),
@@ -104,7 +105,7 @@ impl Inference<'_> {
     }
 
     pub(crate) fn validate_written_types(&mut self, function: NodeId) {
-        if self.context.current.is_some() {
+        if self.position.context.current.is_some() {
             return;
         }
 
@@ -138,7 +139,7 @@ impl Inference<'_> {
 
             if has_doc_type {
                 self.report_span(
-                    self.current_document,
+                    self.position.document,
                     DiagnosticKind::InvalidAnnotation,
                     span,
                     format!(
@@ -154,7 +155,7 @@ impl Inference<'_> {
 
             if comment.as_ref().is_some_and(|doc| doc.returns.is_some()) {
                 self.report_span(
-                    self.current_document,
+                    self.position.document,
                     DiagnosticKind::InvalidAnnotation,
                     span,
                     format!(
@@ -266,7 +267,8 @@ impl Inference<'_> {
 
     fn resolve_type_name(&mut self, name: &str, arguments: Vec<TypeId>) -> TypeId {
         if let Some(&(_, parameter)) = self
-            .type_parameters_in_scope
+            .position
+            .type_parameters
             .iter()
             .rev()
             .find(|(generic, _)| generic == name)
@@ -282,15 +284,15 @@ impl Inference<'_> {
             return ty;
         }
 
-        if let Some(&ty) = self.enum_types.get(name) {
+        if let Some(&ty) = self.declarations.enum_types.get(name) {
             return ty;
         }
 
-        if let Some(class) = self.api.class_name(name) {
+        if let Some(class) = self.program.api.class_name(name) {
             return self.types.insert(Type::Class(class));
         }
 
-        if let Some(slot) = self.model.resolve_variable(self.current_scope, name) {
+        if let Some(slot) = self.model.resolve_variable(self.position.scope, name) {
             let ty = self.model.slot_type(slot);
 
             if ty == TypeId::UNKNOWN {
@@ -310,7 +312,7 @@ impl Inference<'_> {
             };
         }
 
-        if self.implicit_generics {
+        if self.position.implicit_generics {
             return self.types.insert(Type::TypeParameter {
                 name: name.into(),
                 bound: TypeId::ANY,

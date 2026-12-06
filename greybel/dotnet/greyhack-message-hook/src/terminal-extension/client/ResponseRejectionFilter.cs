@@ -12,7 +12,7 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         public static string Remove(string text)
         {
-            if (text.IndexOf(CommandLine.Prefix, StringComparison.Ordinal) < 0)
+            if (text.IndexOf(CommandBatch.Prefix, StringComparison.Ordinal) < 0)
             {
                 return null;
             }
@@ -30,14 +30,14 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private static bool IsRejection(string line)
         {
-            string responseLine = CommandLine.FindPromptLine(line);
+            string responseLine = CommandBatch.FindPromptLine(line);
             if (responseLine == null || responseLine.Length == line.Length)
             {
                 return false;
             }
             try
             {
-                return CommandLine.ReadResponse(responseLine) != null;
+                return CommandBatch.ReadResponse(responseLine) != null;
             }
             catch (TerminalCommandException)
             {

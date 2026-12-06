@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
 
-import { GreybelProgram } from '../../../src/launcher/greybel-program';
+import { GreybelProgram } from '../../../src/daemon/greybel-program';
 import type { PanelEvent, SetupState } from '../../../src/setup/messages';
 import { StatusReportText } from '../../../src/setup/report-text';
 import type { StatusReport } from '../../../src/setup/setup.generated';

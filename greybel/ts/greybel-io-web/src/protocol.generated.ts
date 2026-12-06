@@ -1003,9 +1003,59 @@ export namespace TextRevision {
     original: string;
   }
 }
+/**
+* Replaces the shown screen with a new one that shows `entries`: a screen's text and terminal-extension state
+* as greybel-terminal-text's `ReadScreen` writes them, not output of the program.
+*/
+export class ShowScreen extends Message<IoPeer.Program, ShowScreen.Fields> {
+  static readonly id = 7;
+  static readonly since = 1;
+  static readonly sender = IoPeer.Program;
+  constructor(body: ShowScreen.Fields) {
+    super(body);
+  }
+  static override readonly limit = 67108864;
+  static override readonly docs: string = "Replaces the shown screen with a new one that shows `entries`: a screen's text and terminal-extension state\nas greybel-terminal-text's `ReadScreen` writes them, not output of the program.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "entries",
+    property: "entries",
+    type: {
+      kind: "list",
+      item: {
+        kind: "union",
+        resolve: () => Output
+      }
+    },
+    tags: []
+  }];
+  get entries(): Output[] {
+    return this[BODY].entries;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.entries;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): ShowScreen {
+    const fieldEntries: Output[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldEntries.push(Output.read(reader));
+    }
+    return new ShowScreen({ entries: fieldEntries });
+  }
+}
+export namespace ShowScreen {
+  export interface Fields {
+    entries: Output[];
+  }
+}
 /** A terminal-extension transaction ended. */
 export class TransactionEnd extends Message<IoPeer.Program, TransactionEnd.Fields> {
-  static readonly id = 7;
+  static readonly id = 8;
   static readonly since = 1;
   static readonly sender = IoPeer.Program;
   constructor(body: TransactionEnd.Fields) {
@@ -1104,7 +1154,7 @@ export const Io = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4241247061 }, { fingerprint: 915247935 }],
+  versions: [{ fingerprint: 4241247061 }, { fingerprint: 3483279138 }],
   peers: [IoPeer.Program, IoPeer.Page],
   messages: [[], [
     OutputBatch,
@@ -1114,6 +1164,7 @@ export const Io = {
     OutputLimit,
     ProgramStart,
     TextRevision,
+    ShowScreen,
     TransactionEnd
   ]],
   tags: []

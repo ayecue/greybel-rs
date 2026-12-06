@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use greybel_terminal_extension::{Command, DockSide, SceneKind, SceneLayer, SceneRectangle};
+use greybel_terminal_extension::{Command, DockSide, SceneKind, SceneModel, SceneRectangle};
 use greyhack_terminal_text::{TerminalImage, TerminalView};
 use greyhack_text_mesh_assets::TERMINAL_THEME;
 
@@ -30,7 +30,7 @@ fn should_draw_the_terminal_the_way_text_mesh_pro_does() {
 #[test]
 fn should_draw_text_outside_the_docked_region() {
     for side in [DockSide::Top, DockSide::Bottom] {
-        let mut layer = SceneLayer::default();
+        let mut model = SceneModel::default();
         let background = TERMINAL_THEME.background;
 
         for command in [
@@ -48,15 +48,15 @@ fn should_draw_text_outside_the_docked_region() {
             Command::Show,
             Command::Dock { side },
         ] {
-            layer.apply(&command).expect("a scene command");
+            model.apply(&command).expect("a scene command");
         }
 
         let mut view = TerminalView::new(200.0, 100.0);
 
         view.set_text("first\nsecond");
 
-        let image = TerminalImage::draw_with_scene(&view, 1.0, &layer.region_frame());
-        let region = layer.region_frame().region_for(200.0, 100.0);
+        let image = TerminalImage::draw_with_scene(&view, 1.0, &model.region_layout());
+        let region = model.region_layout().region_for(200.0, 100.0);
 
         assert_eq!(region.height, 40.0);
 

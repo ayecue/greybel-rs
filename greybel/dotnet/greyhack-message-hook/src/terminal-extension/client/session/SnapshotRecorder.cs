@@ -115,7 +115,7 @@ namespace GreyHackMessageHook.TerminalExtension
             hasChange = false;
             lastSnapshotState = state;
             return new Response.Snapshot(
-                CommandLine.Version,
+                CommandBatch.Version,
                 time,
                 state.Width,
                 state.Height,

@@ -15,7 +15,7 @@ namespace GreyHackMessageHook
             var visibleLines = new List<string>();
             foreach (string line in text.Split('\n'))
             {
-                if (line.StartsWith(CommandLine.Prefix, System.StringComparison.Ordinal))
+                if (line.StartsWith(CommandBatch.Prefix, System.StringComparison.Ordinal))
                 {
                     progressLines.Add(line);
                 }
@@ -32,16 +32,16 @@ namespace GreyHackMessageHook
         {
             var steps = new List<Progress>();
             if (
-                !line.StartsWith(CommandLine.Prefix, System.StringComparison.Ordinal)
-                || line.Length <= CommandLine.Prefix.Length
-                || line[line.Length - 1] != CommandLine.Suffix
+                !line.StartsWith(CommandBatch.Prefix, System.StringComparison.Ordinal)
+                || line.Length <= CommandBatch.Prefix.Length
+                || line[line.Length - 1] != CommandBatch.Suffix
             )
             {
                 return steps;
             }
             string body = line.Substring(
-                CommandLine.Prefix.Length,
-                line.Length - CommandLine.Prefix.Length - 1
+                CommandBatch.Prefix.Length,
+                line.Length - CommandBatch.Prefix.Length - 1
             );
             string[] parts = body.Split(new[] { '|' }, 3);
             if (parts.Length != 3)

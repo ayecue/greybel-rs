@@ -193,7 +193,7 @@ impl Inference<'_> {
     }
 
     fn current_binding(&mut self, slot: SlotId) -> Option<(FunctionId, Binding)> {
-        let ScopeId::Function(function) = self.current_scope else {
+        let ScopeId::Function(function) = self.position.scope else {
             return None;
         };
         let data = self.model.function(function);
@@ -210,24 +210,19 @@ impl Inference<'_> {
             }
         };
 
-        (!self.binding_use(function).assignments.contains(binding)).then_some((function, binding))
+        (!self
+            .flow
+            .binding_use(&self.program, &self.model, function)
+            .assignments
+            .contains(binding))
+        .then_some((function, binding))
     }
 
     fn add_binding_change(&mut self, slot: SlotId, container_type: TypeId) {
         let Some((function, binding)) = self.current_binding(slot) else {
             return;
         };
-        let changes = self.binding_changes.entry(function).or_default();
-        let change = match changes.iter().find(|&&(candidate, _)| candidate == binding) {
-            Some(&(_, slot)) => slot,
-            None => {
-                let slot = self.model.add_slot();
-
-                changes.push((binding, slot));
-
-                slot
-            }
-        };
+        let change = self.flow.binding_change(&mut self.model, function, binding);
 
         self.widen(change, container_type);
     }
@@ -238,8 +233,8 @@ impl Inference<'_> {
         body: FunctionId,
         site: &CallSite<'_>,
     ) {
-        let uses = self.binding_use(callee);
-        let additions = self.additions(callee, uses);
+        let uses = self.flow.binding_use(&self.program, &self.model, callee);
+        let additions = self.flow.additions(&self.model, callee, uses);
         let parameters = self.model.function(callee).parameters.len();
         let arguments: Vec<NodeId> = (0..=parameters)
             .map(|position| match position.checked_sub(1) {
@@ -259,12 +254,12 @@ impl Inference<'_> {
                 if let Some((function, binding)) = self.current_binding(slot) {
                     let site = self.model.function(function).site;
 
-                    self.add_indirect_addition(site, binding);
+                    self.pass.has_changes |= self.flow.add_indirect_addition(site, binding);
                 }
             }
         }
 
-        let Some(changes) = self.binding_changes.get(&body) else {
+        let Some(changes) = self.flow.binding_changes(body) else {
             return;
         };
         let changes: Vec<(Binding, TypeId)> = changes
@@ -315,9 +310,9 @@ impl Inference<'_> {
         match ast.kind(node) {
             NodeKind::Parenthesis(parenthesis) => self.target_slots(parenthesis.expression),
             NodeKind::Identifier(_) => {
-                let slots = self.references.slots(self.site(node)).to_vec();
+                let slots = self.references.slots(self.position.site(node)).to_vec();
 
-                match self.current_scope {
+                match self.position.scope {
                     ScopeId::Function(function)
                         if slots.is_empty() && self.identifier_name(node) == Some(SELF) =>
                     {
@@ -326,9 +321,10 @@ impl Inference<'_> {
                     _ => slots,
                 }
             }
-            NodeKind::Member(member) => {
-                self.references.slots(self.site(member.identifier)).to_vec()
-            }
+            NodeKind::Member(member) => self
+                .references
+                .slots(self.position.site(member.identifier))
+                .to_vec(),
             NodeKind::Index(index) => {
                 let base_slots = self.target_slots(index.base);
                 let base = self.types.union_all(

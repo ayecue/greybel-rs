@@ -3,17 +3,17 @@ import { describe, expect, it } from 'vitest';
 
 import { WIDTH, openPage, readRecordedCase, takeScreenshot } from './support/browser.js';
 import {
-  CANVAS_COMMANDS,
+  SCENE_COMMANDS,
   CASE_INDICES,
   DOCK_AT_BOTTOM,
-  LARGE_CANVAS_COMMANDS,
+  LARGE_SCENE_COMMANDS,
   MEAN,
   OVER_LIMIT,
   TINT_AND_SHOW
 } from './support/terminal.js';
 
 async function takeTerminalScreenshot(page: Page): Promise<string> {
-  const bar = page.locator('.canvas-collapse');
+  const bar = page.locator('.region-bar');
   const visibility = await bar.evaluate((element) => element.style.visibility);
 
   await bar.evaluate((element) => (element.style.visibility = 'hidden'));
@@ -71,13 +71,13 @@ describe('the terminal', () => {
     expect(difference.overLimit, JSON.stringify(difference)).toBeLessThan(OVER_LIMIT);
   });
 
-  it.each([true, false])('should carry and draw canvas placements beside text (WebGL: %s)', async (webgl) => {
+  it.each([true, false])('should carry and draw scene placements beside text (WebGL: %s)', async (webgl) => {
     const page = await openPage(20, 60, { webgl, pixelRatio: 2 });
 
-    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+    await page.evaluate((source) => terminalPage.drawOutput(source), SCENE_COMMANDS);
 
     await expect
-      .poll(() => page.evaluate(() => terminalPage.getCanvasDescription()))
+      .poll(() => page.evaluate(() => terminalPage.getPlacementDescription()))
       .toEqual({
         id: 1,
         version: 1,
@@ -134,16 +134,16 @@ describe('the terminal', () => {
     }
   });
 
-  it.each([true, false])('should collapse the canvas region and grow the text area (WebGL: %s)', async (webgl) => {
+  it.each([true, false])('should collapse the region and grow the text area (WebGL: %s)', async (webgl) => {
     const page = await openPage(100, 96, { webgl });
     const canvas = page.locator('#terminal');
 
-    expect(await page.locator('.canvas-collapse').count()).toBe(0);
-    await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_CANVAS_COMMANDS);
+    expect(await page.locator('.region-bar').count()).toBe(0);
+    await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_SCENE_COMMANDS);
     await page.evaluate(() => terminalPage.print('<color=#ffffff>first\nsecond</color>'));
 
-    const bar = page.locator('.canvas-collapse');
-    const toggle = bar.getByRole('button', { name: 'Collapse canvas' });
+    const bar = page.locator('.region-bar');
+    const toggle = bar.getByRole('button', { name: 'Collapse region' });
 
     expect(await bar.isVisible()).toBe(true);
     expect(await toggle.getAttribute('aria-expanded')).toBe('true');
@@ -165,7 +165,7 @@ describe('the terminal', () => {
     await toggle.click();
     await page.evaluate(() => terminalPage.awaitDraw());
 
-    const expandToggle = bar.getByRole('button', { name: 'Expand canvas' });
+    const expandToggle = bar.getByRole('button', { name: 'Expand region' });
 
     expect(await expandToggle.getAttribute('aria-expanded')).toBe('false');
     expect(await expandToggle.locator('.codicon-chevron-down').count()).toBe(1);
@@ -177,56 +177,186 @@ describe('the terminal', () => {
 
     const collapseTextRows = await readTerminalTextRows(page);
 
-    expect(collapseTextRows[0]).toBe(textRows[0]! - 20);
+    expect(textRows[0]).toBe(44);
+    expect(collapseTextRows[0]).toBe(32);
     await expect
       .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
       .toMatchObject({
-        textY: 36,
-        textHeight: 60
+        height: 0,
+        textY: 16,
+        textHeight: 80
       });
 
     await page.evaluate(() => terminalPage.expectDraw());
     await expandToggle.click();
     await page.evaluate(() => terminalPage.awaitDraw());
-    expect(await bar.getByRole('button', { name: 'Collapse canvas' }).getAttribute('aria-expanded')).toBe('true');
+    expect(await bar.getByRole('button', { name: 'Collapse region' }).getAttribute('aria-expanded')).toBe('true');
     expect(await readTerminalPixel(page, 6, 8)).toEqual([255, 0, 0, 255]);
+    expect(await readTerminalTextRows(page)).toEqual(textRows);
 
     await page.evaluate((source) => terminalPage.drawOutput(source), DOCK_AT_BOTTOM);
 
-    const bottomBar = page.locator('.canvas-collapse');
+    const bottomBar = page.locator('.region-bar');
 
     expect((await bottomBar.boundingBox())?.y).toBe(60);
     expect(await bottomBar.locator('.codicon-chevron-down').count()).toBe(1);
     await page.evaluate(() => terminalPage.expectDraw());
-    await bottomBar.getByRole('button', { name: 'Collapse canvas' }).click();
+    await bottomBar.getByRole('button', { name: 'Collapse region' }).click();
     await page.evaluate(() => terminalPage.awaitDraw());
     expect((await bottomBar.boundingBox())?.y).toBe(80);
     expect(await bottomBar.locator('.codicon-chevron-up').count()).toBe(1);
     expect(await readTerminalPixel(page, 6, 80)).toEqual([4, 8, 26, 255]);
   });
 
+  it.each([true, false])(
+    'should give the text area the collapsed region and its bar to the edge, and take it back on expand (WebGL: %s)',
+    async (webgl) => {
+      const page = await openPage(100, 120, { webgl });
+      const bar = page.locator('.region-bar');
+
+      await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_SCENE_COMMANDS);
+      await page.evaluate(() =>
+        terminalPage.print(Array.from({ length: 12 }, (_, line) => `<color=#ffffff>${line}</color>`).join('\n'))
+      );
+
+      const textRows = await readTerminalTextRows(page);
+
+      expect(textRows[0]).toBeGreaterThanOrEqual(36);
+      await page.evaluate(() => terminalPage.expectDraw());
+      await bar.getByRole('button', { name: 'Collapse region' }).click();
+      await page.evaluate(() => terminalPage.awaitDraw());
+
+      const collapseTextRows = await readTerminalTextRows(page);
+
+      expect(collapseTextRows.at(-1)).toBe(textRows.at(-1));
+      expect(collapseTextRows[0]).toBeLessThan(36);
+      expect(collapseTextRows[0]).toBeGreaterThanOrEqual(16);
+      await page.evaluate(() => terminalPage.expectDraw());
+      await bar.getByRole('button', { name: 'Expand region' }).click();
+      await page.evaluate(() => terminalPage.awaitDraw());
+      expect(await readTerminalTextRows(page)).toEqual(textRows);
+    }
+  );
+
+  it('should collapse the region for the page and report only the collapses of its bar', async () => {
+    const page = await openPage(100, 96);
+    const bar = page.locator('.region-bar');
+
+    await page.evaluate(() => terminalPage.listenToRegionCollapse());
+    await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_SCENE_COMMANDS);
+    await page.evaluate(() => terminalPage.expectDraw());
+    await page.evaluate(() => terminalPage.setRegionCollapse(true));
+    await page.evaluate(() => terminalPage.awaitDraw());
+    expect(await bar.getByRole('button', { name: 'Expand region' }).getAttribute('aria-expanded')).toBe('false');
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([4, 8, 26, 255]);
+    await bar.getByRole('button', { name: 'Expand region' }).click();
+    await bar.getByRole('button', { name: 'Collapse region' }).click();
+    expect(await page.evaluate(() => terminalPage.getRegionCollapses())).toEqual([false, true]);
+  });
+
+  it.each([true, false])(
+    'should center a terminal smaller than the canvas with equal margins (WebGL: %s)',
+    async (webgl) => {
+      const page = await openPage(200, 100, { webgl });
+      const bar = page.locator('.region-bar');
+
+      await page.evaluate(() => terminalPage.setTerminalSize({ width: 100, height: 80 }));
+      await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_SCENE_COMMANDS);
+      expect(await readTerminalPixel(page, 54, 15)).toEqual([255, 0, 0, 255]);
+      expect(await readTerminalPixel(page, 70, 15)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 45, 15)).toEqual([4, 8, 26, 255]);
+      expect(await bar.boundingBox()).toEqual({ x: 50, y: 30, width: 100, height: 16 });
+    }
+  );
+
+  it.each([true, false])(
+    'should cut a larger terminal equally across and at the top above a region docked at the top (WebGL: %s)',
+    async (webgl) => {
+      const page = await openPage(200, 100, { webgl });
+      const bar = page.locator('.region-bar');
+
+      await page.evaluate(() => terminalPage.setTerminalSize({ width: 300, height: 140 }));
+      await page.evaluate(
+        (source) => terminalPage.drawOutput(source),
+        LARGE_SCENE_COMMANDS.replace('24,0,3,4,', '24,0,134,44,')
+      );
+      expect(await readTerminalPixel(page, 90, 10)).toEqual([255, 0, 0, 255]);
+      expect(await readTerminalPixel(page, 108, 10)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 120, 10)).toEqual([4, 8, 26, 255]);
+      expect(await bar.boundingBox()).toEqual({ x: 0, y: 20, width: 200, height: 16 });
+    }
+  );
+
+  it('should cut a higher terminal at the bottom below a region docked at the bottom', async () => {
+    const page = await openPage(200, 100);
+
+    await page.evaluate(() => terminalPage.setTerminalSize({ width: 300, height: 140 }));
+    await page.evaluate((source) => terminalPage.drawOutput(source), `${DOCK_AT_BOTTOM}\n${LARGE_SCENE_COMMANDS}`);
+    await page.evaluate(() => terminalPage.print('<color=#ffffff>newest</color>'));
+
+    const rows = await readTerminalTextRows(page);
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0]).toBeLessThan(30);
+  });
+
+  it("should place a program's scene at its negative position in a terminal of the canvas's size", async () => {
+    const page = await openPage(200, 100);
+
+    await page.evaluate(
+      (source) => terminalPage.drawOutput(source),
+      LARGE_SCENE_COMMANDS.replace('24,0,3,4,', '24,0,-8,-8,')
+    );
+    expect(await readTerminalPixel(page, 2, 2)).toEqual([255, 0, 0, 255]);
+    expect(await readTerminalPixel(page, 12, 2)).toEqual([0, 255, 0, 255]);
+  });
+
+  it('should replace the screen with a new one that shows the output of a screen', async () => {
+    const page = await openPage(100, 96);
+
+    await page.evaluate(() => terminalPage.print('<color=#ffffff>shown</color>'));
+
+    const shownRows = await readTerminalTextRows(page);
+
+    await page.evaluate(
+      (source) => terminalPage.showScreen([source, '<color=#ffffff>shown</color>']),
+      LARGE_SCENE_COMMANDS
+    );
+    expect(await page.locator('.region-bar').count()).toBe(1);
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([255, 0, 0, 255]);
+
+    const rows = await readTerminalTextRows(page);
+
+    expect(rows).toHaveLength(shownRows.length);
+    expect(rows[0]).toBeGreaterThanOrEqual(36);
+    await page.evaluate(() => terminalPage.showScreen([]));
+    expect(await page.locator('.region-bar').count()).toBe(0);
+    expect(await page.evaluate(() => terminalPage.getPlacementDescription())).toBeUndefined();
+    expect(await readTerminalTextRows(page)).toEqual([]);
+  });
+
   it('should mark new frames during collapse and show the latest frame on expand', async () => {
     const page = await openPage(20, 60);
 
-    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+    await page.evaluate((source) => terminalPage.drawOutput(source), SCENE_COMMANDS);
 
-    const bar = page.locator('.canvas-collapse');
-    const dot = bar.locator('.canvas-update-dot');
+    const bar = page.locator('.region-bar');
+    const dot = bar.locator('.region-update-dot');
     const initialShot = await takeTerminalScreenshot(page);
 
-    await bar.getByRole('button', { name: 'Collapse canvas' }).click();
+    await bar.getByRole('button', { name: 'Collapse region' }).click();
     expect(await dot.isVisible()).toBe(false);
     await page.evaluate(() => terminalPage.redraw());
     expect(await dot.isVisible()).toBe(false);
     await page.evaluate((source) => terminalPage.drawOutput(source), TINT_AND_SHOW);
     expect(await dot.isVisible()).toBe(true);
     expect(await dot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 0, 0)');
-    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 2 });
+    await expect.poll(() => page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ version: 2 });
     await page.evaluate(() => terminalPage.expectDraw());
-    await bar.getByRole('button', { name: 'Expand canvas' }).click();
+    await bar.getByRole('button', { name: 'Expand region' }).click();
     await page.evaluate(() => terminalPage.awaitDraw());
     expect(await dot.isVisible()).toBe(false);
-    await expect.poll(() => page.evaluate(() => terminalPage.getCanvasDescription())).toMatchObject({ version: 2 });
+    await expect.poll(() => page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ version: 2 });
     expect(await takeTerminalScreenshot(page)).toBe(initialShot);
   });
 

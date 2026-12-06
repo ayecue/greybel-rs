@@ -1,14 +1,14 @@
 import * as assert from 'assert';
 import { Output } from 'greybel-io-web';
 
-import { PreviewSourceList } from '../../src/preview/source-list';
+import { PreviewSource, PreviewSourceList } from '../../src/preview/source-list';
 
 function print(text: string): Output {
   return new Output.Print({ text, newLine: true, replace: false });
 }
 
 function createList(): PreviewSourceList {
-  return new PreviewSourceList({ handleEntries: () => {}, handleChange: () => {} });
+  return new PreviewSourceList({ handleEntries: () => {}, handleTerminalSize: () => {}, handleChange: () => {} });
 }
 
 describe('the output preview sources', () => {
@@ -30,24 +30,48 @@ describe('the output preview sources', () => {
     assert.strictEqual(list.create('main.src', undefined).label, 'main.src');
   });
 
-  it('should store the output of a source from its last clear on', () => {
+  it('should retain the output across a clear until it reads the screen, which takes its place', async () => {
     const list = createList();
-
     const source = list.create('main.src', undefined);
+    const describe = (entries: Output[]) =>
+      entries.map((entry) => (entry instanceof Output.Print ? entry.text : 'clear'));
 
     source.show([print('a'), print('b')]);
     source.show([new Output.Clear(), print('c')]);
+    assert.deepStrictEqual(describe(source.entries), ['a', 'b', 'clear', 'c']);
 
-    assert.deepStrictEqual(
-      source.entries.map((entry) => (entry instanceof Output.Print ? entry.text : 'clear')),
-      ['clear', 'c']
-    );
+    source.attachScreen({ readScreen: () => Promise.resolve([print('screen')]) });
+    await source.readScreen();
+    source.show([print('d')]);
+    assert.deepStrictEqual(describe(source.state), ['screen']);
+    assert.deepStrictEqual(describe(source.entries), ['d']);
 
     const readOnlySource = createList().restore(42, source.store());
 
     assert.strictEqual(readOnlySource.isActive, false);
+    assert.deepStrictEqual(describe(readOnlySource.state), ['screen']);
+    assert.deepStrictEqual(describe(readOnlySource.entries), ['d']);
+  });
+
+  it('should read the screen once its printed text outgrows the state and retain the output shown since', async () => {
+    const list = createList();
+    const source = list.create('main.src', undefined);
+    const reads: ((state: Output[]) => void)[] = [];
+
+    source.attachScreen({ readScreen: () => new Promise((resolve) => reads.push(resolve)) });
+    source.show([print('a')]);
+    assert.strictEqual(reads.length, 0);
+    source.show([print('b'.repeat(PreviewSource.READ_UNITS))]);
+    source.show([print('c'.repeat(PreviewSource.READ_UNITS))]);
+    assert.strictEqual(reads.length, 1);
+
+    const read = source.readScreen();
+
+    reads[0]!([print('screen')]);
+    await read;
+    assert.strictEqual(source.state.length, 1);
     assert.deepStrictEqual(
-      readOnlySource.entries.map((entry) => (entry instanceof Output.Print ? entry.text : 'clear')),
+      source.entries.map((entry) => (entry instanceof Output.Print ? entry.text[0] : 'clear')),
       ['c']
     );
   });

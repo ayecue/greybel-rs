@@ -16,6 +16,7 @@ use greybel_symbols::names::SELF;
 use rustc_hash::FxHashSet;
 
 pub(crate) use self::class::ClassTable;
+pub(crate) use self::literal::LiteralTable;
 pub(crate) use self::operation::{Evaluation, Operand};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::infer::Inference;
@@ -61,9 +62,9 @@ impl Inference<'_> {
         node: NodeId,
         message: Vec<MessagePart>,
     ) {
-        if self.context.current.is_none() {
+        if self.position.context.current.is_none() {
             self.pass.deferred_diagnostics.push(DeferredDiagnostic {
-                document: self.current_document,
+                document: self.position.document,
                 kind,
                 node,
                 message,
@@ -89,7 +90,7 @@ impl Inference<'_> {
         }
 
         match (actual, target) {
-            (Type::Class(actual), Type::Class(target)) => self.api.inherits(actual, target),
+            (Type::Class(actual), Type::Class(target)) => self.program.api.inherits(actual, target),
             (Type::Literal(actual), Type::Literal(target)) => actual == target,
             (
                 Type::Literal(LiteralType::Number(_)) | Type::Number,
@@ -386,7 +387,7 @@ impl Inference<'_> {
         let Some(name_id) = self.identifier_name_id(target) else {
             return;
         };
-        let Some(slot) = self.model.variable_by_id(self.current_scope, name_id) else {
+        let Some(slot) = self.model.variable_by_id(self.position.scope, name_id) else {
             return;
         };
 
@@ -402,7 +403,7 @@ impl Inference<'_> {
     }
 
     pub(crate) fn validate_native_override(&mut self, node: NodeId, name: &str) {
-        if self.api.is_general_function(name) {
+        if self.program.api.is_general_function(name) {
             self.report(
                 DiagnosticKind::NativeOverride,
                 node,
@@ -419,7 +420,7 @@ impl Inference<'_> {
         for id in self.model.functions() {
             let function = self.model.function(id);
             let document = function.site.document;
-            let ast = self.documents[document as usize].ast;
+            let ast = self.program.ast(document);
 
             if !matches!(ast.kind(function.site.node), NodeKind::Function(_)) {
                 continue;
@@ -487,7 +488,7 @@ impl Inference<'_> {
                     && let Some(outer) =
                         self.find_outer_binding(function.outer_scope, name, &loop_variables)
                 {
-                    let document = &self.documents[outer.document as usize];
+                    let document = &self.program.document(outer.document);
                     let line = document
                         .ast
                         .lines()
@@ -536,7 +537,7 @@ impl Inference<'_> {
 
     fn collect_loop_variables(&self) -> FxHashSet<Site> {
         (0..)
-            .zip(&self.documents)
+            .zip(&self.program.documents)
             .flat_map(|(document, source)| {
                 source
                     .ast

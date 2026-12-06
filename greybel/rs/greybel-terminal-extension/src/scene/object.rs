@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::{
-    Area, CommandError, LevelGeometry, MeshTriangle, MeshVertex, Placement, Point, Rgba, ShapeArea,
+    Area, Command, LevelGeometry, MeshTriangle, MeshVertex, Placement, Point, Rgba, ShapeArea,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -142,6 +142,193 @@ impl SceneObject {
         }
     }
 
+    /// Commands that create object `id` as it is on a scene of its kind whose images exist.
+    pub(crate) fn to_commands(&self, id: u32) -> Vec<Command> {
+        let mut commands = vec![self.create_command(id)];
+
+        if self.tint != Rgba::from_rgba(u32::MAX) {
+            commands.push(Command::Tint {
+                object: id,
+                color: self.tint.to_rgba(),
+            });
+        }
+
+        if !self.is_visible {
+            commands.push(Command::Visibility {
+                object: id,
+                is_visible: false,
+            });
+        }
+
+        commands
+    }
+
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per kind of object, each naming its command's fields"
+    )]
+    fn create_command(&self, object: u32) -> Command {
+        let (placement, order, light) = (self.placement, self.order, self.light);
+
+        match &self.content {
+            ObjectContent::Sprite {
+                image,
+                source,
+                pivot,
+                has_pivot,
+            } => Command::Sprite {
+                object,
+                image: *image,
+                source: *source,
+                has_pivot: *has_pivot,
+                pivot: *pivot,
+                placement,
+                order,
+            },
+            ObjectContent::Shape {
+                points,
+                fill,
+                outline,
+                outline_width,
+            } => ObjectContent::create_shape_command(
+                object,
+                points,
+                [*fill, *outline],
+                *outline_width,
+                placement,
+                order,
+            ),
+            ObjectContent::Segment {
+                start,
+                end,
+                color,
+                width,
+            } => Command::Segment {
+                object,
+                x0: start.x,
+                y0: start.y,
+                x1: end.x,
+                y1: end.y,
+                color: color.to_rgba(),
+                width: *width,
+                placement,
+                order,
+            },
+            ObjectContent::Text { text, size, color } => Command::Text {
+                object,
+                text: text.clone(),
+                size: *size,
+                color: color.to_rgba(),
+                placement,
+                order,
+            },
+            ObjectContent::Tilemap {
+                image,
+                tile_width,
+                tile_height,
+                columns,
+                rows,
+                tiles,
+            } => Command::Tilemap {
+                object,
+                image: *image,
+                tile_width: *tile_width,
+                tile_height: *tile_height,
+                columns: *columns,
+                rows: *rows,
+                tiles: tiles.clone(),
+                placement,
+                order,
+            },
+            ObjectContent::Wall {
+                image,
+                start,
+                end,
+                bottom,
+                top,
+                u,
+                v,
+            } => Command::Wall {
+                object,
+                image: *image,
+                x0: start.x,
+                y0: start.y,
+                x1: end.x,
+                y1: end.y,
+                bottom: *bottom,
+                top: *top,
+                u: *u,
+                v: *v,
+                light,
+            },
+            ObjectContent::Plane {
+                image,
+                points,
+                z,
+                u,
+                v,
+            } => Command::Plane {
+                object,
+                image: *image,
+                points: points.clone(),
+                z: *z,
+                u: *u,
+                v: *v,
+                light,
+            },
+            ObjectContent::Billboard {
+                image,
+                source,
+                pivot,
+                has_pivot,
+                z,
+            } => Command::Billboard {
+                object,
+                image: *image,
+                source: *source,
+                has_pivot: *has_pivot,
+                pivot: *pivot,
+                x: placement.x,
+                y: placement.y,
+                z: *z,
+                scale_x: placement.scale_x,
+                scale_y: placement.scale_y,
+                light,
+            },
+            ObjectContent::Mesh {
+                image,
+                vertices,
+                triangles,
+                z,
+                pitch,
+                roll,
+            } => Command::Mesh {
+                object,
+                image: *image,
+                vertices: vertices.to_vec(),
+                triangles: triangles.to_vec(),
+                x: placement.x,
+                y: placement.y,
+                z: *z,
+                yaw: placement.rotation,
+                pitch: *pitch,
+                roll: *roll,
+                scale: placement.scale_x,
+                light,
+            },
+            ObjectContent::Background {
+                image,
+                turn_width,
+                top,
+            } => Command::Background {
+                object,
+                image: *image,
+                turn_width: *turn_width,
+                top: *top,
+            },
+        }
+    }
+
     #[must_use]
     pub const fn image(&self) -> Option<u32> {
         match &self.content {
@@ -158,42 +345,6 @@ impl SceneObject {
 }
 
 impl ObjectContent {
-    pub const CIRCLE_POINT_COUNT: usize = 32;
-    const CIRCLE_VECTORS: [(i32, i32); Self::CIRCLE_POINT_COUNT] = [
-        (65536, 0),
-        (64277, 12785),
-        (60547, 25080),
-        (54491, 36410),
-        (46341, 46341),
-        (36410, 54491),
-        (25080, 60547),
-        (12785, 64277),
-        (0, 65536),
-        (-12785, 64277),
-        (-25080, 60547),
-        (-36410, 54491),
-        (-46341, 46341),
-        (-54491, 36410),
-        (-60547, 25080),
-        (-64277, 12785),
-        (-65536, 0),
-        (-64277, -12785),
-        (-60547, -25080),
-        (-54491, -36410),
-        (-46341, -46341),
-        (-36410, -54491),
-        (-25080, -60547),
-        (-12785, -64277),
-        (0, -65536),
-        (12785, -64277),
-        (25080, -60547),
-        (36410, -54491),
-        (46341, -46341),
-        (54491, -36410),
-        (60547, -25080),
-        (64277, -12785),
-    ];
-
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         match self {
@@ -247,89 +398,70 @@ impl ObjectContent {
         }
     }
 
-    pub(crate) fn create_rectangle(area: ShapeArea) -> Vec<Point> {
-        let right = area.x + area.width;
-        let bottom = area.y + area.height;
+    /// A `Rectangle` or `Circle` command for points that one of them creates, since those take any extent;
+    /// otherwise a `Polygon`.
+    fn create_shape_command(
+        object: u32,
+        points: &[Point],
+        [fill, outline]: [Rgba; 2],
+        outline_width: f64,
+        placement: Placement,
+        order: i32,
+    ) -> Command {
+        let (fill, outline) = (fill.to_rgba(), outline.to_rgba());
 
-        vec![
-            Point {
-                x: area.x,
-                y: area.y,
-            },
-            Point {
-                x: right,
-                y: area.y,
-            },
-            Point {
-                x: right,
-                y: bottom,
-            },
-            Point {
-                x: area.x,
-                y: bottom,
-            },
-        ]
-    }
+        if let [first, second, third, _] = points {
+            let area = ShapeArea {
+                x: first.x,
+                y: first.y,
+                width: second.x - first.x,
+                height: third.y - first.y,
+            };
 
-    pub(crate) fn create_circle(center: Point, radius: f64) -> Vec<Point> {
-        Self::CIRCLE_VECTORS
-            .iter()
-            .map(|&(x, y)| Point {
-                x: center.x + radius * (f64::from(x) / 65536.0),
-                y: center.y + radius * (f64::from(y) / 65536.0),
-            })
-            .collect()
-    }
-
-    pub(crate) fn check_convexity(points: &[Point]) -> Result<(), CommandError> {
-        let edges: Vec<(f64, f64)> = points
-            .iter()
-            .zip(points.iter().cycle().skip(1))
-            .map(|(from, to)| (to.x - from.x, to.y - from.y))
-            .filter(|&edge| edge != (0.0, 0.0))
-            .collect();
-        let mut direction = 0.0_f64;
-
-        if edges.len() < 3 {
-            return Err(CommandError::Convexity);
-        }
-
-        for (index, &(x, y)) in edges.iter().enumerate() {
-            let (next_x, next_y) = edges[(index + 1) % edges.len()];
-            let cross = x * next_y - y * next_x;
-
-            if cross == 0.0 && x * next_x + y * next_y < 0.0 {
-                return Err(CommandError::Convexity);
-            }
-
-            if cross != 0.0 {
-                if direction != 0.0 && (direction > 0.0) != (cross > 0.0) {
-                    return Err(CommandError::Convexity);
-                }
-
-                direction = cross;
+            if Self::create_rectangle(area) == points {
+                return Command::Rectangle {
+                    object,
+                    area,
+                    fill,
+                    outline,
+                    outline_width,
+                    placement,
+                    order,
+                };
             }
         }
 
-        let sign_changes = |component: fn(&(f64, f64)) -> f64| {
-            let signs: Vec<bool> = edges
-                .iter()
-                .map(component)
-                .filter(|&value| value != 0.0)
-                .map(|value| value > 0.0)
-                .collect();
+        if let (Some(first), Some(opposite)) = (points.first(), points.get(points.len() / 2)) {
+            let center = Point {
+                x: f64::midpoint(first.x, opposite.x),
+                y: first.y,
+            };
+            let radius = first.x - center.x;
 
-            signs
-                .iter()
-                .zip(signs.iter().cycle().skip(1))
-                .filter(|(sign, next)| sign != next)
-                .count()
-        };
-
-        if direction == 0.0 || sign_changes(|edge| edge.0) > 2 || sign_changes(|edge| edge.1) > 2 {
-            return Err(CommandError::Convexity);
+            if points.len() == Self::CIRCLE_POINT_COUNT
+                && Self::create_circle(center, radius) == points
+            {
+                return Command::Circle {
+                    object,
+                    center,
+                    radius,
+                    fill,
+                    outline,
+                    outline_width,
+                    placement,
+                    order,
+                };
+            }
         }
 
-        Ok(())
+        Command::Polygon {
+            object,
+            points: points.to_vec(),
+            fill,
+            outline,
+            outline_width,
+            placement,
+            order,
+        }
     }
 }

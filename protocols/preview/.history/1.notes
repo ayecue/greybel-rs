@@ -5,8 +5,9 @@
 + protocol settings protocol
 + peer provider
 + peer client
++ struct TerminalSize
 + struct Source
 + struct LineLimits
 + struct FrameDescription
-+ struct CanvasPlacement
-+ struct CanvasRegion
++ struct ScenePlacement
++ struct Region

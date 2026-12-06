@@ -1,13 +1,12 @@
 import { Disposable, Uri } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
 
-import type { LanguageServerHost } from '../launcher';
+import { GreybelProgram } from '../daemon/greybel-program';
+import { type WorkerFactory, WorkerScript } from '../daemon/web-assembly/worker';
 import { LanguageServerConfiguration } from './configuration';
-import { LanguageServerWorker } from './worker';
-import { GreybelProgram } from '../launcher/greybel-program';
-
-import { WorkerLauncher, type WorkerFactory } from '../launcher/web-assembly/worker';
+import type { LanguageServerHost } from './host';
 import { LibraryUri } from './library-uri';
+import { LanguageServerWorker } from './worker';
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
@@ -33,7 +32,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
         ? { command: server.getProgramPath('greybel-lsp'), args: [], transport: TransportKind.stdio }
         : () =>
             Promise.resolve(
-              LanguageServerWorker.connect(new WorkerLauncher(this.#extensionUri, 'lsp-web', server).start())
+              LanguageServerWorker.connect(new WorkerScript(this.#extensionUri, 'lsp-web', server).start())
             );
 
     const clientOptions: LanguageClientOptions = {

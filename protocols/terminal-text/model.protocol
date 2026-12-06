@@ -12,6 +12,9 @@ protocol TerminalText = "greybel-terminal-text" {
         message ShowOutput {
             entries: list<ScreenOutput>,
         } -> ScreenUpdate limit 16MiB
+        /// The shortest output that recreates this connection's terminal screen after the `ShowOutput` messages before
+        /// it: terminal-extension command lines for its state, then its lines.
+        message ReadScreen {} -> ScreenState
     }
 
     client Terminal {}
@@ -44,6 +47,10 @@ union ScreenUpdate {
     Redraw {
         text: string,
     },
+}
+
+struct ScreenState {
+    entries: list<ScreenOutput>,
 }
 
 /// `\n` between lines.

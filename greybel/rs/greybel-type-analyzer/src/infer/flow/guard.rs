@@ -8,7 +8,7 @@ use rustc_hash::FxHashMap;
 
 use super::AccessPath;
 use crate::infer::Inference;
-use crate::model::{MapId, SlotId};
+use crate::model::{DocumentIndex, MapId, Site, SlotId};
 use crate::types::{FunctionRef, LiteralType, Type, TypeId, TypeTable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -249,6 +249,62 @@ impl FactTable {
 }
 
 #[derive(Default)]
+pub(crate) struct GuardTable {
+    restricted_types: FxHashMap<(TypeId, KindSet), TypeId>,
+    calls: FxHashMap<(DocumentIndex, NodeId), (usize, TypeId)>,
+}
+
+impl GuardTable {
+    pub(crate) fn insert_call(&mut self, site: Site, parameter: usize, ty: TypeId) {
+        self.calls
+            .insert((site.document, site.node), (parameter, ty));
+    }
+
+    fn call(&self, site: Site) -> Option<(usize, TypeId)> {
+        self.calls.get(&(site.document, site.node)).copied()
+    }
+
+    pub(crate) fn restrict_to_kinds(
+        &mut self,
+        types: &mut TypeTable,
+        ty: TypeId,
+        kinds: KindSet,
+    ) -> TypeId {
+        if kinds == KindSet::ALL {
+            return ty;
+        }
+
+        if ty == TypeId::ANY || ty == TypeId::UNKNOWN {
+            return match kinds {
+                KindSet::NUMBER => TypeId::NUMBER,
+                KindSet::STRING => TypeId::STRING,
+                KindSet::NULL => TypeId::NULL,
+                KindSet::LIST => types.list(TypeId::ANY),
+                KindSet::FUNCTION => types.function(FunctionRef::Any),
+                _ => ty,
+            };
+        }
+
+        if let Some(&kinds_type) = self.restricted_types.get(&(ty, kinds)) {
+            return kinds_type;
+        }
+
+        let variants: Vec<TypeId> = types
+            .variants(ty)
+            .filter(|&variant| match types.get(variant) {
+                Type::Any => true,
+                other => KindSet::from_type(other) & kinds != KindSet::NONE,
+            })
+            .collect();
+        let kinds_type = types.union_all(variants);
+
+        self.restricted_types.insert((ty, kinds), kinds_type);
+
+        kinds_type
+    }
+}
+
+#[derive(Default)]
 pub(crate) struct Guard {
     pub true_facts: FactTable,
     pub false_facts: FactTable,
@@ -389,8 +445,7 @@ impl Inference<'_> {
                     };
                 }
 
-                let Some(&(index, ty)) = self.guard_calls.get(&(self.current_document, condition))
-                else {
+                let Some((index, ty)) = self.flow.guards.call(self.position.site(condition)) else {
                     return Guard::default();
                 };
                 let Some(path) = ast
@@ -503,7 +558,7 @@ impl Inference<'_> {
     }
 
     fn resolve_named_type(&mut self, name: &str) -> Option<(KindSet, TypeId)> {
-        if let Some(class) = self.api.class_name(name) {
+        if let Some(class) = self.program.api.class_name(name) {
             return Some((KindSet::CLASS, self.types.insert(Type::Class(class))));
         }
 
@@ -547,10 +602,8 @@ impl Inference<'_> {
             _ => node,
         };
 
-        self.node_types[self.current_document as usize]
-            .get(node.index())
-            .copied()
-            .flatten()
+        self.node_types
+            .get(self.position.site(node))
             .unwrap_or(TypeId::ANY)
     }
 
@@ -566,7 +619,7 @@ impl Inference<'_> {
         };
         let path = self.access_path(subject)?;
         let ty = match path.variable_slot() {
-            Some(slot) => match self.flow.fact(slot) {
+            Some(slot) => match self.flow.state.fact(slot) {
                 Some(fact) => self.fact_type(slot, fact),
                 None => self.model.slot_type(slot),
             },
@@ -650,7 +703,7 @@ impl Inference<'_> {
             let Some(slot) = path.variable_slot() else {
                 return false;
             };
-            let fact = self.flow.fact(slot);
+            let fact = self.flow.state.fact(slot);
             let allowed_kinds = fact.map_or(KindSet::ALL, |fact| fact.kinds);
             let ty = fact
                 .and_then(|fact| fact.assignment)
@@ -694,6 +747,7 @@ impl Inference<'_> {
         };
         let ty = self
             .flow
+            .state
             .fact(slot)
             .and_then(|fact| fact.assignment)
             .unwrap_or_else(|| self.model.slot_type(slot));
@@ -762,40 +816,5 @@ impl Inference<'_> {
         }
 
         self.types.union_all(variants)
-    }
-
-    pub(crate) fn restrict_to_kinds(&mut self, ty: TypeId, kinds: KindSet) -> TypeId {
-        if kinds == KindSet::ALL {
-            return ty;
-        }
-
-        if ty == TypeId::ANY || ty == TypeId::UNKNOWN {
-            return match kinds {
-                KindSet::NUMBER => TypeId::NUMBER,
-                KindSet::STRING => TypeId::STRING,
-                KindSet::NULL => TypeId::NULL,
-                KindSet::LIST => self.types.list(TypeId::ANY),
-                KindSet::FUNCTION => self.types.function(FunctionRef::Any),
-                _ => ty,
-            };
-        }
-
-        if let Some(&kinds_type) = self.restricted_types.get(&(ty, kinds)) {
-            return kinds_type;
-        }
-
-        let variants: Vec<TypeId> = self
-            .types
-            .variants(ty)
-            .filter(|&variant| match self.types.get(variant) {
-                Type::Any => true,
-                other => KindSet::from_type(other) & kinds != KindSet::NONE,
-            })
-            .collect();
-        let kinds_type = self.types.union_all(variants);
-
-        self.restricted_types.insert((ty, kinds), kinds_type);
-
-        kinds_type
     }
 }

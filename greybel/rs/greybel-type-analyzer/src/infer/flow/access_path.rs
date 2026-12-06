@@ -4,8 +4,8 @@ use greybel_core::{LiteralValue, NodeId, NodeKind};
 use greybel_symbols::names::SELF;
 use rustc_hash::FxHashMap;
 
-use super::Fact;
 use super::guard::{IsaTest, KindSet, VariantTest};
+use super::{Fact, Tracker};
 use crate::infer::Inference;
 use crate::model::{NameId, ScopeId, SlotId};
 use crate::types::{Type, TypeId};
@@ -166,6 +166,28 @@ impl MemberFactList {
     }
 }
 
+impl Tracker {
+    fn member_fact(&self, path: &AccessPath) -> Option<Fact> {
+        self.state.members.get(self.access_paths.id(path)?)
+    }
+
+    fn set_member_fact(&mut self, path: &AccessPath, ty: TypeId) {
+        let id = self.access_paths.insert(path.clone());
+
+        *self.state.members.get_or_insert(id, path) = Fact {
+            assignment: Some(ty),
+            kinds: KindSet::ALL,
+            isa: IsaTest::Unknown,
+            literal: VariantTest::Unknown,
+            type_name: VariantTest::Unknown,
+        };
+    }
+
+    pub(super) fn clear_member_facts(&mut self, name: NameId) {
+        self.state.members.clear_name(name, &self.access_paths);
+    }
+}
+
 impl Inference<'_> {
     pub(crate) fn member_access_path(
         &mut self,
@@ -220,7 +242,7 @@ impl Inference<'_> {
             return Some(slot);
         }
 
-        match self.current_scope {
+        match self.position.scope {
             ScopeId::Function(function) if name == SELF => {
                 Some(self.model.function(function).receiver_slot)
             }
@@ -233,7 +255,7 @@ impl Inference<'_> {
         node: NodeId,
         base: Option<TypeId>,
     ) -> Option<(AccessPath, Fact)> {
-        if self.flow.members.is_empty() {
+        if self.flow.state.members.is_empty() {
             return None;
         }
 
@@ -250,12 +272,12 @@ impl Inference<'_> {
             _ => None,
         };
 
-        if !self.flow.members.ends_with(name?) {
+        if !self.flow.state.members.ends_with(name?) {
             return None;
         }
 
         let path = self.member_access_path(node, base)?;
-        let fact = self.flow.members.get(self.access_paths.id(&path)?)?;
+        let fact = self.flow.member_fact(&path)?;
 
         Some((path, fact))
     }
@@ -286,34 +308,22 @@ impl Inference<'_> {
         base: TypeId,
     ) {
         let Some(name) = name else {
-            self.flow.members.clear();
-            self.add_member_assignment(None);
+            self.flow.state.members.clear();
+            self.flow.add_member_assignment(None);
 
             return;
         };
 
-        self.flow.members.clear_name(name, &self.access_paths);
-        self.add_member_assignment(Some(name));
+        self.flow.clear_member_facts(name);
+        self.flow.add_member_assignment(Some(name));
 
         if value == TypeId::UNKNOWN {
             return;
         }
 
         if let Some(path) = self.member_access_path(target, Some(base)) {
-            self.set_member_fact(&path, value);
+            self.flow.set_member_fact(&path, value);
         }
-    }
-
-    fn set_member_fact(&mut self, path: &AccessPath, ty: TypeId) {
-        let id = self.access_paths.insert(path.clone());
-
-        *self.flow.members.get_or_insert(id, path) = Fact {
-            assignment: Some(ty),
-            kinds: KindSet::ALL,
-            isa: IsaTest::Unknown,
-            literal: VariantTest::Unknown,
-            type_name: VariantTest::Unknown,
-        };
     }
 
     pub(crate) fn widen_member_fact(&mut self, node: NodeId, ty: TypeId) {
@@ -330,7 +340,7 @@ impl Inference<'_> {
         let union = self.types.union(assignment, ty);
         let wider = self.merge_generic_instances(union);
 
-        self.set_member_fact(&path, wider);
+        self.flow.set_member_fact(&path, wider);
     }
 
     pub(super) fn join_members(

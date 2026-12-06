@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use greybel_terminal_extension::{Command, SceneFrame, SceneKind, SceneLayer};
+use greybel_terminal_extension::{Command, SceneFrame, SceneKind, SceneModel};
 
 use super::ReferenceScene;
 
@@ -18,7 +18,7 @@ impl ReferenceScene {
 
     /// A world `height` scene pixels high, as wide as the others.
     pub fn show_sized_world(kind: SceneKind, height: u32, commands: &[Command]) -> Arc<SceneFrame> {
-        let mut layer = SceneLayer::default();
+        let mut model = SceneModel::default();
         let setup = Self::create_level_images().into_iter().chain([
             Command::Scene {
                 kind,
@@ -30,10 +30,10 @@ impl ReferenceScene {
         ]);
 
         for command in setup.chain(commands.iter().cloned()).chain([Command::Show]) {
-            layer.apply(&command).expect("a valid level command");
+            model.apply(&command).expect("a valid level command");
         }
 
-        layer.region_frame().scene.expect("a shown frame")
+        model.region_layout().scene.expect("a shown frame")
     }
 
     pub fn create_all_levels() -> Vec<Self> {

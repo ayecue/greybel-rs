@@ -1,6 +1,5 @@
-// The command channel of Greybel's terminal extension that greybel:util, greybel:scene and greybel:terminal share:
-// the one Extension of the program, whose parts queue commands, print them within Grey Hack's terminal update limit,
-// send requests, read the terminal's snapshots and call event listeners.
+// Shared terminal-extension channel for greybel:util, greybel:scene and greybel:terminal. The program's one Extension
+// queues commands within Grey Hack's terminal update limit, sends requests, reads snapshots and dispatches events.
 #import codec from "greybel:termbase/terminal-extension"
 
 const { decode_response, encode_hello, encode_begin } = codec
@@ -8,18 +7,16 @@ const { MINOR, COMMAND_NAMES, TRANSACTION_COMMANDS, Key } = codec
 
 const PREFIX = char(27) + "]gb;"
 const SUFFIX = char(7)
-// Around the request line of a user_input prompt: a terminal without the extension shows it at size 0, which takes
-// no space, and the prompt's text after it.
+// Wraps a user_input request in zero-size text: terminals without the extension show only the following prompt.
 const PROMPT_START = "<size=0>"
 const PROMPT_END = "</size>"
 const VERSION = 1
-// Characters of command lines printed per terminal update, below Grey Hack's 160,000 so the program's own text
-// fits beside them.
+// Command-line characters per terminal update; below Grey Hack's 160,000 limit to leave room for program text.
 const UPDATE_LIMIT = 140000
 const FAILURE_LIMIT = 16
 const NEW_LINE = char(10)
 
-// The built-in functions, read before greybel.init replaces them.
+// Built-ins captured before greybel.init replaces them.
 const native_print = @print
 const native_poll_input = @poll_input
 const native_user_input = @user_input
@@ -38,23 +35,22 @@ type OpenTransaction
 	count: number
 end type
 
-// The texts poll_input returns for the keys a snapshot names by key code, such as "UpArrow" for key 5.
+// Maps snapshot key codes to poll_input text, such as "UpArrow" for key 5.
 const KEY_TEXTS = {}
 for entry in Key
 	KEY_TEXTS[entry.value] = entry.key
 end for
 
-// A key code of a snapshot as the text poll_input returns: a named key below 32, else the key's character.
+// Converts a snapshot key code to poll_input text: named keys below 32, otherwise the corresponding character.
 key_text = (code: number) => code < 32 ? KEY_TEXTS[code] : char(code)
 
 // The failed command of variant index `kind`.
 export create_failure = (kind: number) => {"kind": COMMAND_NAMES.hasIndex(kind) ? COMMAND_NAMES[kind] : str(kind)}
 
-// A line of commands without compression: the header (minor, compression 0, count), the numbers of `commands`, as
-// encode functions return them, and the strings of `buffer`.
+// Uncompressed command line: header (minor, compression 0, count), encoded command numbers, then buffer strings.
 export create_line = (commands: list<string>, buffer: list<string>) => PREFIX + MINOR + ",0," + commands.len + "|" + commands.join(",") + "|" + buffer.join("") + SUFFIX
 
-// The response of a response line, a batch of one; null for any other line.
+// Decodes a response line containing exactly one response; returns null for any other line.
 decode_line = function(input: string)
 	responses = decode_response(input[PREFIX.len : -1])
 	if responses == null or responses.len != 1 then return null
@@ -98,8 +94,7 @@ class CommandQueue
 	length = 0
 	transaction = null as OpenTransaction|null
 
-	// `command` is what an encode function returns. While a transaction is open, a drawing command counts toward its
-	// Commit.
+	// Adds an encoded command. While a transaction is open, drawing commands count toward its Commit.
 	add(command: TermbaseValue): null
 		self.commands.push(command[0])
 		self.buffer.push(command[1])
@@ -111,8 +106,8 @@ class CommandQueue
 		if TRANSACTION_COMMANDS.hasIndex(variant) then self.transaction.count += 1
 	end function
 
-	// Empties the queue into lines of at most UPDATE_LIMIT characters; a command is never split, so one larger than
-	// that is a line of its own.
+	// Empties the queue into lines of at most UPDATE_LIMIT characters. Commands are never split; an oversized command
+	// gets its own line.
 	take_lines(): list<string>
 		commands = self.commands
 		if commands.len == 0 then return []
@@ -138,8 +133,8 @@ class CommandQueue
 		return lines
 	end function
 
-	// The line of `commands`; inside a transaction it starts with the transaction's Begin, so a line still opens the
-	// transaction when Grey Hack dropped the lines before it, and its drawing commands never run outside it.
+	// In a transaction, prefixes every line with Begin so dropped earlier lines cannot leave drawing commands outside
+	// the transaction.
 	create_batch_line(commands: list<string>, buffer: list<string>): string
 		if self.transaction == null then return create_line(commands, buffer)
 		begin = encode_begin(self.transaction.id)
@@ -147,12 +142,10 @@ class CommandQueue
 	end function
 end class
 
-// Grey Hack sends a program's prints at most every 0.2 s or at a wait, together, and drops the oldest characters
-// past 160,000; a line that would pass UPDATE_LIMIT with the lines printed before it therefore waits first, so
-// earlier commands such as image uploads aren't lost.
+// Grey Hack sends prints together at a wait or at most every 0.2 s, dropping the oldest characters past 160,000.
+// Waits before a line would exceed UPDATE_LIMIT with earlier output, preventing loss of commands such as image uploads.
 class UpdateBudget
-	// Characters printed since the library last waited, which Grey Hack may still send in one update with the next
-	// line.
+	// Characters printed since the last wait; Grey Hack may combine them with the next line in one update.
 	length = 0
 	print_time = 0
 	events = null as EventEmitter
@@ -161,7 +154,7 @@ class UpdateBudget
 		self.events = events
 	end function
 
-	// Emits "wait" when it waits first.
+	// Emits "wait" when a print requires a wait.
 	print(line: string, replace_text: number = 0): null
 		if time - self.print_time >= 0.2 then self.length = 0
 		if self.length > 0 and self.length + line.len > UPDATE_LIMIT then
@@ -174,7 +167,7 @@ class UpdateBudget
 		self.print_time = time
 	end function
 
-	// Grey Hack sends the pending output while a program waits, so the next update starts empty.
+	// Waiting flushes pending Grey Hack output, so the next update starts empty.
 	wait(seconds: number): null
 		native_wait(seconds)
 		self.length = 0
@@ -189,7 +182,7 @@ type KeyHistoryEntry
 	age: number
 end type
 
-// Requests that the terminal responds to, such as Hello and Size, and the ids of requests and transactions.
+// Handles terminal requests such as Hello and Size, and allocates request and transaction ids.
 class Requests
 	count = 0
 	extension = null as Extension
@@ -203,11 +196,10 @@ class Requests
 		return self.count
 	end function
 
-	// Sends `command` as the request line of a user_input prompt, to which a terminal with the extension responds at once
-	// without showing it; a terminal without it shows `text` and returns what the player enters, and this returns
-	// null. A snapshot the terminal wrote just before the prompt can become its text: the snapshot is read and the
-	// request is sent again, and the terminal responds again without running it twice.
-	// `kind` is the response's kind, such as "size".
+	// Sends `command` in a user_input request line. An extended terminal responds immediately without showing it;
+	// a vanilla terminal shows `text`, returns the player's input, and this returns null. If a just-written snapshot
+	// becomes the prompt input, reads it and resends; the terminal responds without running the request twice.
+	// `kind` is the expected response kind, such as "size".
 	send(command: TermbaseValue, kind: string, text: string = "", any_key: number = 0): Response|null
 		self.extension.flush
 		prompt = PROMPT_START + create_line([command[0]], [command[1]]) + PROMPT_END + text
@@ -221,14 +213,14 @@ class Requests
 	end function
 end class
 
-// The terminal's snapshots after greybel.init returned 1: from Hello on the terminal writes a snapshot into the
-// program's input whenever its keys, layout, failures or transactions change, so poll_input reads the newest one.
-// Entries carry ids that grow per terminal; those past the last id read are new.
+// Snapshots after greybel.init returns 1. From Hello onward, the terminal writes one to program input whenever keys,
+// layout, failures or transactions change; poll_input reads the newest. Per-terminal entry ids increase, so entries
+// past the last id read are new.
 class Snapshots
 	is_active = 0
 	// The newest snapshot.
 	snapshot = null as SnapshotResponse|null
-	// The input line of the newest snapshot, which poll_input returns again until the next one.
+	// Input line of the newest snapshot; poll_input returns it until the next snapshot.
 	line = ""
 	// Grows with every snapshot read.
 	read_count = 0
@@ -237,12 +229,12 @@ class Snapshots
 	transaction_id = 0
 	// Key presses not returned by poll_input or greybel.key_history yet.
 	presses = [] as list<KeyHistoryEntry>
-	// Presses that expired before the program read them: it didn't read for over a second.
+	// Presses that expired unread because the program did not read for over a second.
 	missed_press_count = 0
 	failure_count = 0
 	// The newest failed commands, at most FAILURE_LIMIT.
 	failures = [] as list<CommandFailure>
-	// The transaction results snapshots carried, by transaction id.
+	// Transaction results from snapshots, keyed by transaction id.
 	transaction_results = {} as map<number, map>
 	extension = null as Extension
 
@@ -250,7 +242,7 @@ class Snapshots
 		self.extension = extension
 	end function
 
-	// Starts with the response to the program's first Hello: what it carries happened before the program.
+	// Starts from the first Hello response; its entries predate the program and are marked as read.
 	start(snapshot: SnapshotResponse): null
 		self.is_active = 1
 		self.snapshot = snapshot
@@ -318,7 +310,7 @@ class Snapshots
 		return keys
 	end function
 
-	// The presses not read yet, oldest first; they count as read.
+	// Consumes unread presses, oldest first.
 	take_presses(): list<KeyHistoryEntry>
 		self.update
 		presses = self.presses
@@ -326,8 +318,7 @@ class Snapshots
 		return presses
 	end function
 
-	// user_input for a prompt without a request: the terminal ends its snapshots for it, so Hello starts them again
-	// afterwards.
+	// Runs user_input without a request. The terminal stops snapshots during the prompt; Hello restarts them afterwards.
 	user_input(message: string = "", is_password: number = 0, any_key: number = 0): string
 		input = native_user_input(message, is_password, any_key)
 		while input.indexOf(PREFIX) == 0
@@ -342,18 +333,17 @@ class Snapshots
 	end function
 end class
 
-// The terminal extension of the program: the parts above and the ids of objects and images.
+// Program terminal extension: command handling plus object and image ids.
 class Extension
 	// The terminal's extension version: null before init, 0 without the extension.
 	version = null as number|null
-	// Counts of the window commands and of the changes to the canvas region queued so far: a size after one is a
-	// request that the terminal responds to once the window's animation ends.
+	// Queued window and region change counts. After either changes, size requests wait for window animation.
 	window_change = 0
 	region_change = 0
-	// The sizes requests returned, by "window" and "text": the change counts they reflect, the snapshot count read
-	// before them and the size, which term.size returns until a newer snapshot arrives.
+	// Cached "window" and "text" sizes with their change counts and snapshot read count. term.size uses a cached size
+	// until a newer snapshot arrives.
 	sizes = {} as map<string, map>
-	// When the last command line was printed: Grey Hack may still hold it for up to 0.2 s.
+	// Last command-line print time; Grey Hack may hold it for up to 0.2 s.
 	command_time = -1
 	events = null as EventEmitter
 	queue = null as CommandQueue
@@ -362,10 +352,10 @@ class Extension
 	snapshots = null as Snapshots
 	has_scene = 0
 	object_count = 0
-	// Ids of destroyed objects, which new objects take first.
+	// Destroyed object ids, reused before new ids.
 	free_objects = [] as list<number>
 	image_count = 0
-	// The size of each image by id, such as "64 × 32".
+	// Image sizes by id, such as "64 × 32".
 	image_sizes = {} as map<number, string>
 
 	constructor()
@@ -376,8 +366,8 @@ class Extension
 		self.snapshots = Snapshots.create(self)
 	end function
 
-	// The first call sends Hello as a user_input prompt that a terminal without the extension shows as "Press any key
-	// to continue"; later calls return the first result.
+	// The first call sends Hello as a user_input request; vanilla terminals show "Press any key to continue".
+	// Later calls return the cached result.
 	init(): number
 		if self.version == null then
 			response = self.requests.send(encode_hello(self.requests.next_id, VERSION), "snapshot", "Press any key to continue", 1)
@@ -404,13 +394,13 @@ class Extension
 		self.flush
 	end function
 
-	// Queues a command that changes the window's size, which the next sizes wait for.
+	// Queues a window-size change; subsequent size requests wait for the window animation.
 	queue_layout(command: TermbaseValue): null
 		self.queue.add(command)
 		self.window_change += 1
 	end function
 
-	// Queues a command that can change the canvas region's height, which the next text size waits for.
+	// Queues a potential region height change; the next text-size request waits for the window animation.
 	queue_region(command: TermbaseValue): null
 		self.queue.add(command)
 		self.region_change += 1
@@ -421,8 +411,7 @@ class Extension
 		self.budget.print(str(text), replace_text)
 	end function
 
-	// Grey Hack's clear_screen drops the output it didn't send yet, so command lines printed in the last 0.2 s are
-	// sent first.
+	// clear_screen drops unsent Grey Hack output, so commands printed in the last 0.2 s are flushed before clearing.
 	clear_screen(): null
 		self.flush
 		if time - self.command_time < 0.2 then self.budget.wait(0.01)
@@ -433,13 +422,13 @@ class Extension
 		self.budget.wait(seconds)
 	end function
 
-	// The terminal has one scene: a second stops the program with an error.
+	// Only one scene may exist; creating a second exits with an error.
 	create_scene(): null
 		if self.has_scene then exit("Runtime error: the terminal has a scene; destroy it before creating another")
 		self.has_scene = 1
 	end function
 
-	// The scene's objects go with it.
+	// Releasing a scene also releases its objects.
 	release_scene(): null
 		self.has_scene = 0
 		self.object_count = 0
@@ -456,7 +445,7 @@ class Extension
 		self.free_objects.push(id)
 	end function
 
-	// The next id that no image has.
+	// Returns the next unused image id.
 	create_image_id(size: string): number
 		self.image_count += 1
 		while self.image_sizes.hasIndex(self.image_count)
@@ -475,7 +464,7 @@ class Extension
 		self.image_sizes.remove(id)
 	end function
 
-	// The texts of the upload files `pack.FILES`, or the path of the first missing one.
+	// Returns the contents of pack.FILES upload files, or the first missing path.
 	read_upload(pack: map): list<string>|string
 		computer = get_shell.host_computer
 		texts = []
@@ -487,8 +476,8 @@ class Extension
 		return texts
 	end function
 
-	// Prints the command lines of the upload files' texts into the open transaction, counting their commands toward
-	// it, and emits "upload" after each line.
+	// Prints upload-file command lines in the open transaction, counts their commands toward it, and emits "upload"
+	// after each line.
 	print_upload(name: string, texts: list<string>): null
 		self.flush
 		parts = []

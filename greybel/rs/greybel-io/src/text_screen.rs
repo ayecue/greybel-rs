@@ -1,6 +1,8 @@
-use greybel_terminal_extension::{Command, CommandError, CommandLine, SceneLayer, TerminalSize};
+use greybel_terminal_extension::{
+    Command, CommandBatch, CommandError, Compression, SceneModel, TerminalSize,
+};
 
-use crate::output_line_table::{LineChange, OutputLineTable};
+use crate::output_line_table::{LineChange, LineCursor, OutputLineTable};
 use crate::types::{Output, PrintOptions};
 
 const NEW_LINE: char = '\n';
@@ -8,7 +10,7 @@ const NEW_LINE: char = '\n';
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextScreen {
     line_table: OutputLineTable,
-    scene_layer: SceneLayer,
+    scene_model: SceneModel,
     size: Option<TerminalSize>,
     is_scroll_lock_active: bool,
     is_extension_active: bool,
@@ -18,7 +20,7 @@ impl Default for TextScreen {
     fn default() -> Self {
         Self {
             line_table: OutputLineTable::default(),
-            scene_layer: SceneLayer::default(),
+            scene_model: SceneModel::default(),
             size: None,
             is_scroll_lock_active: false,
             is_extension_active: true,
@@ -27,6 +29,10 @@ impl Default for TextScreen {
 }
 
 impl TextScreen {
+    /// Printed for a line that a `ReplaceLine` command recreates.
+    const PLACEHOLDER: &str = " ";
+    const STATE_COMPRESSION: u8 = 6;
+
     #[must_use]
     pub fn lines(&self) -> &[String] {
         self.line_table.lines()
@@ -38,8 +44,8 @@ impl TextScreen {
     }
 
     #[must_use]
-    pub const fn scene_layer(&self) -> &SceneLayer {
-        &self.scene_layer
+    pub const fn scene_model(&self) -> &SceneModel {
+        &self.scene_model
     }
 
     #[must_use]
@@ -89,7 +95,7 @@ impl TextScreen {
                 Output::Clear => None,
             })
             .flat_map(|text| text.split(NEW_LINE))
-            .filter_map(CommandLine::read_commands)
+            .filter_map(CommandBatch::read_commands)
             .flatten()
             .filter(|command| matches!(command, Ok(Command::Show)))
             .count()
@@ -97,7 +103,7 @@ impl TextScreen {
 
     #[must_use]
     pub fn has_command_lines(text: &str) -> bool {
-        text.split(NEW_LINE).any(CommandLine::is_line)
+        text.split(NEW_LINE).any(CommandBatch::is_line)
     }
 
     pub fn print(&mut self, text: &str, options: PrintOptions) -> Vec<LineChange> {
@@ -119,7 +125,7 @@ impl TextScreen {
         let mut has_visible_text = false;
 
         for part in text.split(NEW_LINE) {
-            let Some(commands) = CommandLine::read_commands(part) else {
+            let Some(commands) = CommandBatch::read_commands(part) else {
                 visible.push(part.to_owned());
                 continue;
             };
@@ -128,7 +134,7 @@ impl TextScreen {
                 let command = match command {
                     Ok(command) => command,
                     Err(error) => {
-                        visible.push(CommandLine::describe_failure(index, None, &error));
+                        visible.push(CommandBatch::describe_read_failure(index, &error));
                         continue;
                     }
                 };
@@ -148,7 +154,11 @@ impl TextScreen {
                 }
 
                 if let Err(error) = self.execute(&command, &mut changes) {
-                    visible.push(CommandLine::describe_failure(index, Some(&command), &error));
+                    visible.push(CommandBatch::describe_failure(
+                        index,
+                        Some(&command),
+                        &error,
+                    ));
                 }
             }
         }
@@ -202,10 +212,87 @@ impl TextScreen {
             Command::Resize { width, height } => {
                 self.size = Some(TerminalSize::new(*width, *height));
             }
-            command => return self.scene_layer.apply(command),
+            command => return self.scene_model.apply(command),
         }
 
         Ok(())
+    }
+
+    /// The shortest output that recreates this screen on a new one: a command line for its terminal-extension state
+    /// and size, its lines, then a command line replacing the lines that print can't recreate. See
+    /// [`SceneModel::to_commands`] for the scene's shown frame and the changes after it.
+    #[must_use]
+    pub fn to_output(&self) -> Vec<Output> {
+        let mut commands = self.scene_model.to_commands();
+
+        if let Some(size) = self.size {
+            commands.push(Command::Resize {
+                width: size.width,
+                height: size.height,
+            });
+        }
+
+        if self.is_scroll_lock_active {
+            commands.push(Command::ScrollLock { is_locked: true });
+        }
+
+        let mut output = Vec::new();
+
+        Self::write_commands(&commands, &mut output);
+
+        let mut lines = self.line_table.lines().to_vec();
+        let cursor = self.line_table.cursor();
+        let count = match cursor {
+            LineCursor::Blank => 0,
+            LineCursor::InLine => lines.len(),
+            LineCursor::BelowLine => lines.len() - 1,
+        };
+        let mut replacements = Vec::new();
+
+        for (index, line) in lines[..count].iter_mut().enumerate() {
+            let is_last = index + 1 == count;
+
+            if line.contains(NEW_LINE)
+                || CommandBatch::is_line(line)
+                || (is_last && line.is_empty() && cursor == LineCursor::InLine)
+            {
+                replacements.push(Command::ReplaceLine {
+                    index: u32::try_from(count - 1 - index).unwrap_or(u32::MAX),
+                    text: std::mem::replace(line, Self::PLACEHOLDER.to_owned()),
+                });
+            }
+        }
+
+        match cursor {
+            LineCursor::Blank => {}
+            LineCursor::InLine => output.push(Output::Print {
+                text: lines.join("\n"),
+                options: PrintOptions::OPEN_LINE,
+            }),
+            LineCursor::BelowLine => output.push(Output::Print {
+                text: lines[..count].join("\n"),
+                options: PrintOptions::default(),
+            }),
+        }
+
+        Self::write_commands(&replacements, &mut output);
+
+        output
+    }
+
+    fn write_commands(commands: &[Command], output: &mut Vec<Output>) {
+        if commands.is_empty() {
+            return;
+        }
+
+        output.push(Output::Print {
+            text: CommandBatch::new()
+                .with_compression(Compression::Deflate {
+                    level: Self::STATE_COMPRESSION,
+                })
+                .write(commands),
+            options: PrintOptions::OPEN_LINE,
+        });
     }
 
     /// Clearing retains terminal-extension state.

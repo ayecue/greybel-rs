@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use greybel_scene_render::{SceneRender, TextRaster};
-use greybel_terminal_extension::{Command, DockSide, RegionFrame, Rgba};
+use greybel_terminal_extension::{Command, DockSide, RegionLayout, Rgba};
 
 use crate::support::ReferenceScene;
 
@@ -96,7 +96,7 @@ fn should_draw_texts_in_the_terminal_font() {
 
 #[test]
 fn should_compose_the_scene_at_its_scale_in_the_docked_region() {
-    let mut layer = greybel_terminal_extension::SceneLayer::default();
+    let mut model = greybel_terminal_extension::SceneModel::default();
 
     for command in [
         Command::Scene {
@@ -115,12 +115,12 @@ fn should_compose_the_scene_at_its_scale_in_the_docked_region() {
             side: DockSide::Top,
         },
     ] {
-        layer.apply(&command).expect("a scene command");
+        model.apply(&command).expect("a scene command");
     }
 
     let mut rgba = [0, 0, 0, 255].repeat(6 * 60);
 
-    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 60, 1.0);
+    SceneRender::compose(&model.region_layout(), &mut rgba, 6, 60, 1.0);
 
     let red: Vec<(usize, usize)> = (0..(6 * 60))
         .filter(|index| rgba[index * 4] == 255)
@@ -140,12 +140,12 @@ fn should_compose_the_scene_at_its_scale_in_the_docked_region() {
             (4, 2)
         ]
     );
-    SceneRender::compose(&RegionFrame::new(), &mut rgba, 6, 60, 1.0);
+    SceneRender::compose(&RegionLayout::new(), &mut rgba, 6, 60, 1.0);
 }
 
 #[test]
 fn should_compose_a_scene_at_a_fractional_position_on_the_pixels_whose_centers_it_covers() {
-    let mut layer = greybel_terminal_extension::SceneLayer::default();
+    let mut model = greybel_terminal_extension::SceneModel::default();
 
     for command in [
         Command::Scene {
@@ -161,12 +161,12 @@ fn should_compose_a_scene_at_a_fractional_position_on_the_pixels_whose_centers_i
         },
         Command::Show,
     ] {
-        layer.apply(&command).expect("a scene command");
+        model.apply(&command).expect("a scene command");
     }
 
     let mut rgba = [0, 0, 0, 255].repeat(6 * 60);
 
-    SceneRender::compose(&layer.region_frame(), &mut rgba, 6, 60, 1.0);
+    SceneRender::compose(&model.region_layout(), &mut rgba, 6, 60, 1.0);
 
     let red: Vec<(usize, usize)> = (0..(6 * 60))
         .filter(|index| rgba[index * 4] == 255)

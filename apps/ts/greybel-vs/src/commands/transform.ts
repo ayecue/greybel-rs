@@ -1,10 +1,11 @@
 import { Transform } from 'greybel-builder';
+import { BuildMode } from 'greybel-project';
 import vscode, { Range, TextEditor } from 'vscode';
 
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
 import { Feature } from '../feature';
-import { BuildMode, type ProjectReader } from '../project';
+import type { ProjectReader } from '../project/reader';
 
 enum TransformOutput {
   Editor,

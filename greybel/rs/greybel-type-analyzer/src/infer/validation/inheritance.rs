@@ -114,7 +114,8 @@ impl Inference<'_> {
     fn isa_span(&self, map: MapId) -> Option<(DocumentIndex, Span)> {
         if let MapOrigin::Custom(_) = self.model.map(map).origin {
             return self
-                .type_declarations
+                .declarations
+                .custom_types
                 .iter()
                 .filter(|declaration| declaration.map == map)
                 .min_by_key(|declaration| declaration.document)
@@ -126,7 +127,7 @@ impl Inference<'_> {
             .definition_sites(self.model.map(map).isa)
             .iter()
             .min_by_key(|site| site.document)?;
-        let ast = self.documents[site.document as usize].ast;
+        let ast = self.program.ast(site.document);
 
         Some((site.document, ast.span(site.node)))
     }

@@ -16,7 +16,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public const long ColorMemory = 4;
         public const long ShadeMemory = 1;
 
-        /// <summary>Bytes per blended pixel, a position and a color, as the Rust layer counts them.</summary>
+        /// <summary>Bytes per blended pixel, a position and a color, as the Rust model counts them.</summary>
         public const long OverlayMemory = 4 + 4;
 
         public readonly int Width;
@@ -99,6 +99,32 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
+        /// <summary>A <c>ShadedImage</c>'s image, its additions checked by <see cref="CheckAdditions"/>.</summary>
+        public SceneImage(
+            int width,
+            int height,
+            ushort[] indices,
+            bool isWide,
+            IReadOnlyList<byte> pixelShades,
+            IReadOnlyList<BlendPixel> blends
+        )
+            : this(width, height, indices)
+        {
+            Prepare(isWide, false);
+            if (pixelShades.Count > 0)
+            {
+                shades = new byte[PixelCount];
+                for (int pixel = 0; pixel < shades.Length; pixel++)
+                {
+                    shades[pixel] = pixelShades[pixel];
+                }
+            }
+            foreach (BlendPixel blend in blends)
+            {
+                SetOverlay((int)blend.Pixel, Rgba.FromRgba(blend.Color));
+            }
+        }
+
         private SceneImage(int width, int height)
         {
             Width = width;
@@ -129,10 +155,57 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
-        /// <summary>The memory of a new image of <paramref name="pixels"/>, which may not match its size.</summary>
-        public static long GetUploadMemory(long pixelCount, IReadOnlyList<ushort> pixels)
+        /// <summary>
+        /// The memory of a new image of <paramref name="pixels"/>, which may not match its size, with shades and
+        /// <paramref name="blendCount"/> blends.
+        /// </summary>
+        public static long GetUploadMemory(
+            long pixelCount,
+            IReadOnlyList<ushort> pixels,
+            bool isWide,
+            bool isShaded,
+            int blendCount
+        )
         {
-            return pixelCount * (GetIndexMemory(NeedsWide(pixels)) + ColorMemory);
+            return pixelCount
+                    * (
+                        GetIndexMemory(isWide || NeedsWide(pixels))
+                        + ColorMemory
+                        + (isShaded ? ShadeMemory : 0)
+                    )
+                + blendCount * OverlayMemory;
+        }
+
+        /// <summary>Checks the shades and blends of a <c>ShadedImage</c> of <paramref name="count"/> pixels.</summary>
+        public static void CheckAdditions(
+            long count,
+            IReadOnlyList<byte> shades,
+            IReadOnlyList<BlendPixel> blends
+        )
+        {
+            if (shades.Count > 0 && shades.Count != count)
+            {
+                throw new TerminalCommandException(
+                    $"the command has {shades.Count} shades; {count} or none are needed"
+                );
+            }
+            long next = 0;
+            foreach (BlendPixel blend in blends)
+            {
+                if (blend.Pixel < next || blend.Pixel >= count)
+                {
+                    throw new TerminalCommandException(
+                        $"blend pixel {blend.Pixel} isn't past the previous one and inside the image's {count} pixels"
+                    );
+                }
+                if (Rgba.FromRgba(blend.Color).A == 0)
+                {
+                    throw new TerminalCommandException(
+                        $"the blend of pixel {blend.Pixel} has alpha 0"
+                    );
+                }
+                next = (long)blend.Pixel + 1;
+            }
         }
 
         public long GetMemory()
@@ -724,27 +797,27 @@ namespace GreyHackMessageHook.TerminalExtension
                 Write(line.X0, line.Y0, line.Color);
                 return;
             }
-            int stepX =
+            int directionX =
                 line.X0 < line.X1 ? 1
                 : line.X0 > line.X1 ? -1
                 : 0;
-            int stepY =
+            int directionY =
                 line.Y0 < line.Y1 ? 1
                 : line.Y0 > line.Y1 ? -1
                 : 0;
-            bool horizontal = dx >= dy;
-            int majorStart = horizontal ? line.X0 : line.Y0;
-            int minorStart = horizontal ? line.Y0 : line.X0;
-            int majorStep = horizontal ? stepX : stepY;
-            int minorStep = horizontal ? stepY : stepX;
-            long majorDelta = horizontal ? dx : dy;
-            long minorDelta = horizontal ? dy : dx;
-            long majorLimit = horizontal ? Width : Height;
-            long minorLimit = horizontal ? Height : Width;
+            bool isHorizontal = dx >= dy;
+            int majorStart = isHorizontal ? line.X0 : line.Y0;
+            int minorStart = isHorizontal ? line.Y0 : line.X0;
+            int majorDirection = isHorizontal ? directionX : directionY;
+            int minorDirection = isHorizontal ? directionY : directionX;
+            long majorDelta = isHorizontal ? dx : dy;
+            long minorDelta = isHorizontal ? dy : dx;
+            long majorLimit = isHorizontal ? Width : Height;
+            long minorLimit = isHorizontal ? Height : Width;
             if (
-                !FindAxisSteps(
+                !ClipMajorRange(
                     majorStart,
-                    majorStep,
+                    majorDirection,
                     majorDelta,
                     majorLimit,
                     out long first,
@@ -755,7 +828,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 return;
             }
             long initialError = majorDelta / 2;
-            if (minorStep == 0)
+            if (minorDirection == 0)
             {
                 if (minorStart < 0 || minorStart >= minorLimit)
                 {
@@ -764,20 +837,25 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             else
             {
-                long GetValueAt(long step)
+                long GetCoordinateAt(long iteration)
                 {
-                    (long count, _) = AdvanceBresenham(step, majorDelta, minorDelta, initialError);
-                    long coordinate = minorStart + (long)minorStep * count;
-                    return minorStep < 0 ? -coordinate : coordinate;
+                    (long count, _) = AdvanceBresenham(
+                        iteration,
+                        majorDelta,
+                        minorDelta,
+                        initialError
+                    );
+                    long coordinate = minorStart + (long)minorDirection * count;
+                    return minorDirection < 0 ? -coordinate : coordinate;
                 }
-                long firstTarget = minorStep < 0 ? 1 - minorLimit : 0;
-                long endTarget = minorStep < 0 ? 1 : minorLimit;
-                first = FindMinorStep(first, last, firstTarget, GetValueAt);
+                long firstTarget = minorDirection < 0 ? 1 - minorLimit : 0;
+                long endTarget = minorDirection < 0 ? 1 : minorLimit;
+                first = FindPartitionPoint(first, last, firstTarget, GetCoordinateAt);
                 if (first > last)
                 {
                     return;
                 }
-                last = FindMinorStep(first, last, endTarget, GetValueAt) - 1;
+                last = FindPartitionPoint(first, last, endTarget, GetCoordinateAt) - 1;
                 if (first > last)
                 {
                     return;
@@ -789,11 +867,11 @@ namespace GreyHackMessageHook.TerminalExtension
                 minorDelta,
                 initialError
             );
-            int major = (int)(majorStart + (long)majorStep * first);
-            int minor = (int)(minorStart + (long)minorStep * minorCount);
-            for (long step = first; step <= last; step++)
+            int major = (int)(majorStart + (long)majorDirection * first);
+            int minor = (int)(minorStart + (long)minorDirection * minorCount);
+            for (long iteration = first; iteration <= last; iteration++)
             {
-                if (horizontal)
+                if (isHorizontal)
                 {
                     Write(major, minor, line.Color);
                 }
@@ -801,20 +879,20 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     Write(minor, major, line.Color);
                 }
-                major += majorStep;
+                major += majorDirection;
                 error -= minorDelta;
                 if (error < 0)
                 {
-                    minor += minorStep;
+                    minor += minorDirection;
                     error += majorDelta;
                 }
             }
         }
 
-        /// <summary>The inclusive major-axis step range whose coordinates are inside 0..limit.</summary>
-        private static bool FindAxisSteps(
+        /// <summary>The inclusive major-axis iteration range whose coordinates are inside 0..limit.</summary>
+        private static bool ClipMajorRange(
             int start,
-            int step,
+            int direction,
             long delta,
             long limit,
             out long first,
@@ -823,12 +901,12 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             first = 0;
             last = 0;
-            if (step > 0)
+            if (direction > 0)
             {
                 first = Math.Max(-(long)start, 0);
                 last = Math.Min(limit - 1 - (long)start, delta);
             }
-            else if (step < 0)
+            else if (direction < 0)
             {
                 first = Math.Max((long)start - limit + 1, 0);
                 last = Math.Min(start, delta);
@@ -840,19 +918,19 @@ namespace GreyHackMessageHook.TerminalExtension
             return first <= last;
         }
 
-        /// <summary>The first step in the inclusive range whose monotonic value is at least target.</summary>
-        private static long FindMinorStep(
+        /// <summary>The first iteration in the inclusive range whose monotonic coordinate is at least target.</summary>
+        private static long FindPartitionPoint(
             long first,
             long last,
             long target,
-            Func<long, long> value
+            Func<long, long> coordinate
         )
         {
             long end = last + 1;
             while (first < end)
             {
                 long middle = first + (end - first) / 2;
-                if (value(middle) >= target)
+                if (coordinate(middle) >= target)
                 {
                     end = middle;
                 }
@@ -864,15 +942,17 @@ namespace GreyHackMessageHook.TerminalExtension
             return first;
         }
 
-        /// <summary>Minor advances and error at a major step, from ceil((step * minorDelta - error) / majorDelta).</summary>
+        /// <summary>
+        /// Minor advances and error at a major iteration, from ceil((iteration * minorDelta - error) / majorDelta).
+        /// </summary>
         private static (long Count, long Error) AdvanceBresenham(
-            long step,
+            long iteration,
             long majorDelta,
             long minorDelta,
             long initialError
         )
         {
-            (long quotient, long remainder) = DivideProduct(step, minorDelta, majorDelta);
+            (long quotient, long remainder) = DivideProduct(iteration, minorDelta, majorDelta);
             long extra = remainder > initialError ? 1 : 0;
             long count = quotient + extra;
             long error = initialError + extra * majorDelta - remainder;

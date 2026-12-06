@@ -2,14 +2,14 @@ use std::fmt::Debug;
 use std::time::Duration;
 
 use greybel_io::Output;
-use greybel_terminal_extension::CommandLine;
+use greybel_terminal_extension::CommandBatch;
 use greybel_test_support::game::headless::RUN_TIME;
 
 use super::editor::{Exit, GameCapture};
 use super::{Harness, MAIN};
 
-pub const UNSENT_PROGRAM: &str = "print(\"one\")\nclear_screen\nprint(\"two\")";
-pub const SENT_PROGRAM: &str = "print(\"one\")\nwait(0.01)\nclear_screen\nprint(\"two\")";
+pub const DISCARD_PROGRAM: &str = "print(\"one\")\nclear_screen\nprint(\"two\")";
+pub const DELIVERY_PROGRAM: &str = "print(\"one\")\nwait(0.01)\nclear_screen\nprint(\"two\")";
 pub const COOLDOWN_PROGRAM: &str = "clear_screen\nclear_screen";
 pub const COOLDOWN_ERROR: &str =
     "You must wait 0.1 seconds before you can launch clear_screen again";
@@ -26,7 +26,7 @@ before = term.size
 command = codec.encode_resize(800, 400)
 native_print(create_line([command[0]], [command[1]]))
 native_clear_screen
-// A raw command line isn't a window change of the library, so the next term.size asks the terminal.
+// A raw command line isn't a window change of the library, so the next term.size requests it from the terminal.
 extension.window_change += 1
 size = term.size
 print("raw " + (size.width == before.width and size.height == before.height))
@@ -96,7 +96,7 @@ impl ClearScreenRecord {
             .flat_map(|entry| match entry {
                 Output::Print { text, .. } => text
                     .split('\n')
-                    .filter(|line| !CommandLine::is_line(line))
+                    .filter(|line| !CommandBatch::is_line(line))
                     .map(str::to_owned)
                     .collect(),
                 Output::Clear => vec!["(clear)".to_owned()],
@@ -104,7 +104,7 @@ impl ClearScreenRecord {
             .collect()
     }
 
-    pub fn assert_unsent(harness: &Harness, exit: &Result<Exit, impl Debug>) {
+    pub fn assert_discard(harness: &Harness, exit: &Result<Exit, impl Debug>) {
         let entries = Self::read_entries(harness);
         let lines: Vec<&str> = entries.iter().map(String::as_str).collect();
 
@@ -115,7 +115,7 @@ impl ClearScreenRecord {
         );
     }
 
-    pub fn assert_sent(harness: &Harness, exit: &Result<Exit, impl Debug>) {
+    pub fn assert_delivery(harness: &Harness, exit: &Result<Exit, impl Debug>) {
         let entries = Self::read_entries(harness);
         let lines: Vec<&str> = entries.iter().map(String::as_str).collect();
 

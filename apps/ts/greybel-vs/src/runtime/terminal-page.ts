@@ -10,8 +10,10 @@ import {
   type ReadKey,
   type ReadLine
 } from 'greybel-io-web';
+import type { TerminalLineLimits } from 'greybel-project';
 import {
   LineLimits,
+  ReadScreen,
   Render,
   RichText,
   ScreenOutput,
@@ -22,11 +24,10 @@ import {
 import { type Disposable, EventEmitter } from 'vscode';
 
 import PseudoTerminal from '../debug/pseudo-terminal';
-import type { PreviewOutput } from '../preview/source-list';
-import type { TerminalLineLimits } from '../project';
+import type { PreviewOutput, ScreenReader } from '../preview/source-list';
 import { KeyDecoder } from './terminal-keys';
 
-export class TerminalPage extends PageRouter {
+export class TerminalPage extends PageRouter implements ScreenReader {
   readonly terminal: PseudoTerminal;
   readonly #channel: TerminalChannel;
   readonly #preview: PreviewOutput;
@@ -51,8 +52,18 @@ export class TerminalPage extends PageRouter {
   }
 
   override handleOutputBatch(message: OutputBatch): void {
+    void this.#show(message.entries);
     this.#preview.show(message.entries);
-    this.#show(message.entries);
+  }
+
+  async readScreen(): Promise<Output[]> {
+    const { entries } = await this.#channel.send(new ReadScreen());
+
+    return entries.map((entry) =>
+      entry instanceof ScreenOutput.Print
+        ? new Output.Print({ text: entry.text, newLine: entry.newLine, replace: entry.replace })
+        : new Output.Clear()
+    );
   }
 
   override async handleReadLine(message: ReadLine): Promise<string> {
@@ -115,13 +126,17 @@ export class TerminalPage extends PageRouter {
 
   #showPrompt(prompt: string): Promise<void> {
     const entry = new Output.Print({ text: prompt, newLine: false, replace: false });
+    const display = this.#show([entry]);
 
     this.#preview.show([entry]);
 
-    return this.#show([entry]);
+    return display;
   }
 
-  /** The runtime's screen executes terminal extension commands; the terminal shows what it returns. */
+  /**
+   * The runtime's screen executes terminal extension commands; the terminal shows what it returns. The entries reach
+   * the runtime before this returns, so a later `readScreen` includes them.
+   */
   #show(entries: Output[]): Promise<void> {
     const columns = this.terminal.dimensions?.columns ?? 0;
     const display = this.#showOutput(entries).then(async (update) => {

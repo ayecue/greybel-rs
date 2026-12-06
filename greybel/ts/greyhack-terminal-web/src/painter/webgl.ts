@@ -1,4 +1,3 @@
-import { placeScene } from '../canvas-collapse.js';
 import { Draw, Textures, type PageChannel, type Scene, type Viewport } from '../page.generated.js';
 import { WebGlRenderer } from '../webgl/renderer.js';
 import type { TerminalPainter } from './terminal.js';
@@ -21,13 +20,13 @@ export class WebGlPainter implements TerminalPainter {
     return gl === null ? undefined : new WebGlPainter(canvas, gl, view);
   }
 
-  async paint(view: PageChannel, viewport: Viewport.Fields, canvasCollapse: boolean): Promise<Scene> {
+  async paint(view: PageChannel, viewport: Viewport.Fields): Promise<Scene> {
     const scene = await view.send(new Draw(viewport));
 
     await this.#textures;
     this.#canvas.width = scene.frame.width;
     this.#canvas.height = scene.frame.height;
-    this.#renderer.draw(placeScene(scene, canvasCollapse));
+    this.#renderer.draw(scene);
 
     return scene;
   }

@@ -19,7 +19,7 @@ namespace GreyHackMessageHook
         private readonly AspectRatioFitter fitter;
         private readonly TerminalMirror mirror;
         private readonly float width;
-        private RegionFrame region = RegionFrame.Empty;
+        private RegionLayout region = RegionLayout.Empty;
         private bool hasChange = true;
 
         public TerminalProjection(Transform parent, Vector2Int size, float width)
@@ -93,10 +93,10 @@ namespace GreyHackMessageHook
             hasChange = true;
         }
 
-        public void ShowRegion(RegionFrame frame)
+        public void ShowRegion(RegionLayout regionLayout)
         {
-            region = frame;
-            mirror?.ShowRegion(frame);
+            region = regionLayout;
+            mirror?.ShowRegion(regionLayout);
             hasChange = true;
         }
 

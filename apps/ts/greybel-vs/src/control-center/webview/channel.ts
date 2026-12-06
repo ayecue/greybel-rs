@@ -1,5 +1,5 @@
 import type { PageRequest, PanelEvent } from '../../setup/messages';
-import type { SetupChannel } from '../../setup/webview/setup-channel';
+import type { SetupChannel } from '../../setup/webview/channel';
 import type { ControlCenterEvent, ControlCenterRequest } from '../messages';
 
 interface VsCodeApi {

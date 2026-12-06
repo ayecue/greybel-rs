@@ -170,7 +170,7 @@ impl<'a> Inference<'a> {
 
         let later_variable = self
             .model
-            .visible_variables(self.current_scope, name_id)
+            .visible_variables(self.position.scope, name_id)
             .next();
 
         if let Some(slot) = later_variable {
@@ -186,7 +186,7 @@ impl<'a> Inference<'a> {
 
         let dynamic_scopes: Vec<(ScopeId, TypeId)> = self
             .model
-            .visible_scopes(self.current_scope)
+            .visible_scopes(self.position.scope)
             .filter_map(|scope| Some((scope, self.dynamic_scope_value(scope)?)))
             .collect();
 
@@ -212,7 +212,7 @@ impl<'a> Inference<'a> {
             return TypeId::UNKNOWN;
         }
 
-        let message = if self.api.class_name(name).is_some() {
+        let message = if self.program.api.class_name(name).is_some() {
             format!(
                 "\"{name}\" is a type, not a value: it can't be extended or created with \"new\"."
             )
@@ -230,7 +230,7 @@ impl<'a> Inference<'a> {
     fn describe_unreachable_local(&self, name_id: NameId, name: &str) -> Option<String> {
         let function = self
             .model
-            .unreachable_scopes(self.current_scope)
+            .unreachable_scopes(self.position.scope)
             .find(|&function| {
                 self.model
                     .variable_by_id(ScopeId::Function(function), name_id)
@@ -266,8 +266,8 @@ impl<'a> Inference<'a> {
     /// The names of the function that defined the current one and of the function directly below the module's top
     /// level, for a module top-level name read two or more levels below it.
     fn describe_module_read(&self, name_id: NameId) -> Option<(String, String)> {
-        let (module_function, module) = self.model.module_function(self.current_scope)?;
-        let parent_scope = self.model.outer_scope(self.current_scope);
+        let (module_function, module) = self.model.module_function(self.position.scope)?;
+        let parent_scope = self.model.outer_scope(self.position.scope);
         let ScopeId::Function(parent_function) = parent_scope else {
             return None;
         };
@@ -285,7 +285,7 @@ impl<'a> Inference<'a> {
     fn describe_function(&self, function: FunctionId) -> String {
         let site = self.model.function(function).site;
 
-        if site.document == self.current_document {
+        if site.document == self.position.document {
             self.function_name(site.node)
         } else {
             Keyword::Function.as_str().to_owned()
@@ -308,7 +308,7 @@ impl<'a> Inference<'a> {
             return Some(self.object_type(map));
         }
 
-        let dialect = self.api.dialect();
+        let dialect = self.program.api.dialect();
 
         Some(match name {
             SELF => self.receiver_type(),
@@ -318,9 +318,9 @@ impl<'a> Inference<'a> {
                 self.parents(receiver)
             }
             GLOBALS => self.scope_map_type(ScopeId::Global),
-            LOCALS => self.scope_map_type(self.current_scope),
+            LOCALS => self.scope_map_type(self.position.scope),
             OUTER => {
-                let outer = self.model.outer_scope(self.current_scope);
+                let outer = self.model.outer_scope(self.position.scope);
 
                 self.scope_map_type(outer)
             }
@@ -328,7 +328,7 @@ impl<'a> Inference<'a> {
             MODULE if dialect != Dialect::MiniScript => {
                 let map = self
                     .model
-                    .insert_map(MapOrigin::Module(self.current_document));
+                    .insert_map(MapOrigin::Module(self.position.document));
 
                 self.object_type(map)
             }
@@ -337,7 +337,7 @@ impl<'a> Inference<'a> {
     }
 
     pub(super) fn receiver_type(&self) -> TypeId {
-        match self.current_scope {
+        match self.position.scope {
             ScopeId::Function(function) => self
                 .model
                 .slot_type(self.model.function(function).receiver_slot),
@@ -368,7 +368,7 @@ impl<'a> Inference<'a> {
         else {
             return;
         };
-        let document = &self.documents[site.document as usize];
+        let document = &self.program.document(site.document);
         let line = document
             .ast
             .lines()

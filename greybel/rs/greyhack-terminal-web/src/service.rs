@@ -3,12 +3,15 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Driver, NextMessage, NextNotification, Responder};
 use greybel_io::OutputRef;
+use greybel_terminal_extension::TerminalSize;
 use text_mesh_core::LineSplitRule;
 
-use crate::protocol::io::{self, OutputBatch, OutputBatchRef, PageRouter};
+use crate::protocol::io::{
+    self, OutputBatch, OutputBatchRef, PageRouter, ShowScreen, ShowScreenRef,
+};
 use crate::protocol::terminal::{
-    Draw, Image, Paint, Redraw, Scene, ScreenText, Scroll, SetLineLimits, TextureFailure,
-    TextureSet, Textures, View, ViewRouter,
+    Draw, Image, Paint, Redraw, Scene, ScreenText, Scroll, SetLineLimits, SetRegionCollapse,
+    SetTerminalSize, TextureFailure, TextureSet, Textures, View, ViewRouter,
 };
 use crate::terminal::Terminal;
 
@@ -26,6 +29,11 @@ impl<D: Driver> TerminalService<D> {
 
         ViewHandler(Rc::clone(&service)).attach(view);
         PageHandler(service).attach(page);
+    }
+
+    fn report(&self, text: String) {
+        let _ = self.view.send(&Redraw {});
+        let _ = self.view.send(&ScreenText { text: text.into() });
     }
 }
 
@@ -69,6 +77,33 @@ impl<D: Driver> ViewRouter for ViewHandler<D> {
 
         let _ = self.0.view.send(&Redraw {});
     }
+
+    fn handle_set_region_collapse(
+        &self,
+        message: SetRegionCollapse,
+        _next: NextNotification<SetRegionCollapse>,
+    ) {
+        self.0
+            .terminal
+            .borrow_mut()
+            .set_region_collapse(message.is_collapsed);
+
+        let _ = self.0.view.send(&Redraw {});
+    }
+
+    fn handle_set_terminal_size(
+        &self,
+        message: SetTerminalSize,
+        _next: NextNotification<SetTerminalSize>,
+    ) {
+        self.0.terminal.borrow_mut().set_size(
+            message
+                .size
+                .map(|size| TerminalSize::new(size.width, size.height)),
+        );
+
+        let _ = self.0.view.send(&Redraw {});
+    }
 }
 
 struct PageHandler<D: Driver>(Rc<TerminalService<D>>);
@@ -87,7 +122,17 @@ impl<D: Driver> PageRouter for PageHandler<D> {
 
         let text = self.0.terminal.borrow_mut().show(&output);
 
-        let _ = self.0.view.send(&Redraw {});
-        let _ = self.0.view.send(&ScreenText { text: text.into() });
+        self.0.report(text);
+    }
+
+    fn handle_show_screen(&self, message: ShowScreenRef<'_>, _next: NextNotification<ShowScreen>) {
+        let output: Vec<_> = message
+            .entries
+            .into_iter()
+            .map(OutputRef::into_owned)
+            .collect();
+        let text = self.0.terminal.borrow_mut().show_screen(&output);
+
+        self.0.report(text);
     }
 }

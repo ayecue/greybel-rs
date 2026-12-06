@@ -17,10 +17,11 @@ impl Inference<'_> {
         let NodeKind::Function(declaration) = ast.kind(node) else {
             unreachable!("functions are function nodes")
         };
-        let previous = mem::replace(&mut self.current_scope, ScopeId::Function(function));
-        let outer_body = self.enter_body();
+        let previous = mem::replace(&mut self.position.scope, ScopeId::Function(function));
+        let outer_body = self.flow.enter_body();
 
-        self.begin_side_effect(Some(ScopeId::Function(function)));
+        self.flow
+            .begin_side_effect(Some(ScopeId::Function(function)));
 
         let data = self.model.function(function);
         let (receiver, returns) = (data.receiver_slot, data.return_slot);
@@ -44,15 +45,16 @@ impl Inference<'_> {
             })
             .collect();
         let arguments = self.model.bound_arguments(function).map(<[_]>::to_vec);
-        let depth = self.type_parameters_in_scope.len();
+        let depth = self.position.type_parameters.len();
         let parameter_slots: Vec<SlotId> = parameters.iter().map(|&(_, slot, ..)| slot).collect();
 
-        self.unassign_variables(ScopeId::Function(function), &parameter_slots);
+        self.flow
+            .unassign_variables(&self.model, ScopeId::Function(function), &parameter_slots);
 
         if let Some(doc) = &doc {
             let templates = self.template_parameters(&doc.templates);
 
-            self.type_parameters_in_scope.extend(templates);
+            self.position.type_parameters.extend(templates);
         }
 
         for (position, (parameter, slot, is_self, annotation)) in parameters.into_iter().enumerate()
@@ -113,10 +115,10 @@ impl Inference<'_> {
             returns,
             doc.as_ref().and_then(|doc| doc.returns.as_ref()),
         );
-        self.type_parameters_in_scope.truncate(depth);
+        self.position.type_parameters.truncate(depth);
         self.end_function_side_effect(self.model.function(function).site);
-        self.exit_body(outer_body);
-        self.current_scope = previous;
+        self.flow.exit_body(outer_body);
+        self.position.scope = previous;
 
         function
     }
@@ -144,7 +146,7 @@ impl Inference<'_> {
             let annotation_type = self.resolve_signature_type(annotation);
 
             self.widen(returns, annotation_type);
-        } else if self.flow.is_reachable() {
+        } else if self.flow.state.is_reachable() {
             self.widen(returns, TypeId::NULL);
         } else if has_no_returns {
             self.widen(returns, TypeId::NEVER);
@@ -152,11 +154,11 @@ impl Inference<'_> {
     }
 
     pub(super) fn resolve_signature_type(&mut self, expr: &TypeExpr) -> TypeId {
-        self.implicit_generics = true;
+        self.position.implicit_generics = true;
 
         let ty = self.resolve_type(expr);
 
-        self.implicit_generics = false;
+        self.position.implicit_generics = false;
 
         ty
     }

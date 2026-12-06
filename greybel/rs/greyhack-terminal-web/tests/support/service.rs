@@ -6,19 +6,24 @@ use std::rc::Rc;
 use duplex_core::{Channel, ChannelOptions, NextNotification};
 use duplex_test_support::{Memory, MemoryQueue};
 use greybel_io::{Output, PrintOptions};
-use greybel_io_web::protocol::{OutputBatch, Program};
+use greybel_io_web::protocol::{OutputBatch, Program, ShowScreen};
 use greybel_terminal_extension::{
-    Area, Command, CommandLine, Placement, Point, SceneKind, SceneRectangle,
+    Area, Command, CommandBatch, Placement, Point, SceneKind, SceneRectangle,
 };
 use greyhack_terminal_web::TerminalService;
 use greyhack_terminal_web::protocol::{io, terminal};
 use page::{
     Draw, Image, LineLimits, Page, PageRouter, Paint, Redraw, Scene, ScreenText, ScreenTextRef,
-    SetLineLimits, Viewport,
+    SetLineLimits, SetRegionCollapse, SetTerminalSize, TerminalSize, Viewport,
 };
 
 pub fn create_scene_commands() -> String {
-    CommandLine::write_commands(&[
+    create_scene_commands_at(3.0, 4.0)
+}
+
+/// A red and a green pixel at 1.5 UI pixels each, for a scene at `x`, `y`.
+pub fn create_scene_commands_at(x: f64, y: f64) -> String {
+    CommandBatch::write_commands(&[
         Command::Palette {
             colors: vec![0xff00_00ff, 0x00ff_00ff],
         },
@@ -33,8 +38,8 @@ pub fn create_scene_commands() -> String {
         Command::Scene {
             kind: SceneKind::Flat,
             area: SceneRectangle {
-                x: 3.0,
-                y: 4.0,
+                x,
+                y,
                 width: 2,
                 height: 1,
             },
@@ -63,6 +68,14 @@ pub fn create_scene_commands() -> String {
         },
         Command::Show,
     ])
+}
+
+pub fn read_pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
+    let index = (y * image.width + x) as usize * 4;
+
+    image.rgba.0[index..index + 4]
+        .try_into()
+        .expect("four bytes")
 }
 
 pub mod page {
@@ -134,8 +147,33 @@ impl TerminalHarness {
         self.queue.deliver();
     }
 
+    pub fn show_screen(&self, entries: &[Output]) {
+        self.program
+            .send(&ShowScreen {
+                entries: Cow::Borrowed(entries),
+            })
+            .expect("sent");
+        self.queue.deliver();
+    }
+
+    pub fn set_region_collapse(&self, is_collapsed: bool) {
+        self.page
+            .send(&SetRegionCollapse { is_collapsed })
+            .expect("sent");
+        self.queue.deliver();
+    }
+
     pub fn set_line_limits(&self, limits: Option<LineLimits>) {
         self.page.send(&SetLineLimits { limits }).expect("sent");
+        self.queue.deliver();
+    }
+
+    pub fn set_terminal_size(&self, size: Option<[u32; 2]>) {
+        self.page
+            .send(&SetTerminalSize {
+                size: size.map(|[width, height]| TerminalSize { width, height }),
+            })
+            .expect("sent");
         self.queue.deliver();
     }
 

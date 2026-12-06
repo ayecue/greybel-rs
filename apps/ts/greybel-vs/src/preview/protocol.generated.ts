@@ -2,6 +2,51 @@
 import { Message, type ValueResponse, Capabilities } from "duplex-core";
 import { BinaryReader, BinaryWriter } from "typecast-binary";
 import { type Tag, BODY, type FieldMetadata } from "typedef-core";
+/** UI pixels. */
+export class TerminalSize {
+  static readonly docs: string = "UI pixels.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "width",
+    property: "width",
+    type: { kind: "number" },
+    tags: []
+  }, {
+    name: "height",
+    property: "height",
+    type: { kind: "number" },
+    tags: []
+  }];
+  protected readonly [BODY]: TerminalSize.Fields;
+  constructor(body: TerminalSize.Fields) {
+    this[BODY] = body;
+  }
+  get width(): number {
+    return this[BODY].width;
+  }
+  get height(): number {
+    return this[BODY].height;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.width);
+    writer.writeU32(body.height);
+  }
+  static read(reader: BinaryReader): TerminalSize {
+    const fieldWidth = reader.readU32();
+    const fieldHeight = reader.readU32();
+    return new TerminalSize({
+      width: fieldWidth,
+      height: fieldHeight
+    });
+  }
+}
+export namespace TerminalSize {
+  export interface Fields {
+    width: number;
+    height: number;
+  }
+}
 /** A run whose output the preview can show. */
 export class Source {
   static readonly docs: string = "A run whose output the preview can show.";
@@ -125,7 +170,7 @@ export class FrameDescription {
         kind: "list",
         item: {
           kind: "struct",
-          resolve: () => CanvasPlacement
+          resolve: () => ScenePlacement
         }
       },
       tags: []
@@ -135,7 +180,7 @@ export class FrameDescription {
       property: "region",
       type: {
         kind: "struct",
-        resolve: () => CanvasRegion
+        resolve: () => Region
       },
       tags: []
     },
@@ -158,10 +203,10 @@ export class FrameDescription {
   constructor(body: FrameDescription.Fields) {
     this[BODY] = body;
   }
-  get placements(): CanvasPlacement[] {
+  get placements(): ScenePlacement[] {
     return this[BODY].placements;
   }
-  get region(): CanvasRegion | undefined {
+  get region(): Region | undefined {
     return this[BODY].region;
   }
   /** 0 when the page draws without WebGL. */
@@ -188,11 +233,11 @@ export class FrameDescription {
   }
   static read(reader: BinaryReader): FrameDescription {
     const flags0 = reader.readFlags(1);
-    const fieldPlacements: CanvasPlacement[] = [];
+    const fieldPlacements: ScenePlacement[] = [];
     for (let count1 = reader.readLength(); count1 > 0; count1--) {
-      fieldPlacements.push(CanvasPlacement.read(reader));
+      fieldPlacements.push(ScenePlacement.read(reader));
     }
-    const fieldRegion = (flags0 & 1) !== 0 ? CanvasRegion.read(reader) : undefined;
+    const fieldRegion = (flags0 & 1) !== 0 ? Region.read(reader) : undefined;
     const fieldMeshCount = reader.readU32();
     const fieldText = reader.readString();
     return new FrameDescription({
@@ -205,18 +250,18 @@ export class FrameDescription {
 }
 export namespace FrameDescription {
   export interface Fields {
-    placements: CanvasPlacement[];
-    region?: CanvasRegion;
+    placements: ScenePlacement[];
+    region?: Region;
     meshCount: number;
     text: string;
   }
 }
 /**
-* A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×
-* `scale` UI pixels. `version` changes when its pixels or placement change.
+* A shown scene, positioned in UI pixels from the region's top left. Each scene pixel covers `scale` × `scale` UI
+* pixels. `version` changes when its pixels or placement change.
 */
-export class CanvasPlacement {
-  static readonly docs: string = "A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×\n`scale` UI pixels. `version` changes when its pixels or placement change.";
+export class ScenePlacement {
+  static readonly docs: string = "A shown scene, positioned in UI pixels from the region's top left. Each scene pixel covers `scale` × `scale` UI\npixels. `version` changes when its pixels or placement change.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -268,8 +313,8 @@ export class CanvasPlacement {
       tags: []
     }
   ];
-  protected readonly [BODY]: CanvasPlacement.Fields;
-  constructor(body: CanvasPlacement.Fields) {
+  protected readonly [BODY]: ScenePlacement.Fields;
+  constructor(body: ScenePlacement.Fields) {
     this[BODY] = body;
   }
   get id(): number {
@@ -307,7 +352,7 @@ export class CanvasPlacement {
     writer.writeF32(body.scale);
     writer.writeBytes(body.rgba);
   }
-  static read(reader: BinaryReader): CanvasPlacement {
+  static read(reader: BinaryReader): ScenePlacement {
     const fieldId = reader.readU32();
     const fieldVersion = reader.readU64();
     const fieldX = reader.readI32();
@@ -316,7 +361,7 @@ export class CanvasPlacement {
     const fieldHeight = reader.readU32();
     const fieldScale = reader.readF32();
     const fieldRgba = reader.readBytes();
-    return new CanvasPlacement({
+    return new ScenePlacement({
       id: fieldId,
       version: fieldVersion,
       x: fieldX,
@@ -328,7 +373,7 @@ export class CanvasPlacement {
     });
   }
 }
-export namespace CanvasPlacement {
+export namespace ScenePlacement {
   export interface Fields {
     id: number;
     version: bigint;
@@ -340,11 +385,18 @@ export namespace CanvasPlacement {
     rgba: Uint8Array;
   }
 }
-/** The docked full-width region and reduced text rectangle in UI pixels. */
-export class CanvasRegion {
-  static readonly docs: string = "The docked full-width region and reduced text rectangle in UI pixels.";
+/** The docked full-width region and reduced text rectangle in UI pixels on the page's terminal. */
+export class Region {
+  static readonly docs: string = "The docked full-width region and reduced text rectangle in UI pixels on the page's terminal.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "x",
+      property: "x",
+      type: { kind: "number" },
+      docs: "The terminal's left edge.",
+      tags: []
+    },
     {
       name: "y",
       property: "y",
@@ -376,9 +428,13 @@ export class CanvasRegion {
       tags: []
     }
   ];
-  protected readonly [BODY]: CanvasRegion.Fields;
-  constructor(body: CanvasRegion.Fields) {
+  protected readonly [BODY]: Region.Fields;
+  constructor(body: Region.Fields) {
     this[BODY] = body;
+  }
+  /** The terminal's left edge. */
+  get x(): number {
+    return this[BODY].x;
   }
   get y(): number {
     return this[BODY].y;
@@ -397,19 +453,22 @@ export class CanvasRegion {
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeF32(body.x);
     writer.writeF32(body.y);
     writer.writeF32(body.width);
     writer.writeF32(body.height);
     writer.writeF32(body.textY);
     writer.writeF32(body.textHeight);
   }
-  static read(reader: BinaryReader): CanvasRegion {
+  static read(reader: BinaryReader): Region {
+    const fieldX = reader.readF32();
     const fieldY = reader.readF32();
     const fieldWidth = reader.readF32();
     const fieldHeight = reader.readF32();
     const fieldTextY = reader.readF32();
     const fieldTextHeight = reader.readF32();
-    return new CanvasRegion({
+    return new Region({
+      x: fieldX,
       y: fieldY,
       width: fieldWidth,
       height: fieldHeight,
@@ -418,8 +477,9 @@ export class CanvasRegion {
     });
   }
 }
-export namespace CanvasRegion {
+export namespace Region {
   export interface Fields {
+    x: number;
     y: number;
     width: number;
     height: number;
@@ -509,6 +569,40 @@ export class SelectSource extends Message<PreviewPeer.Page, SelectSource.Fields>
 export namespace SelectSource {
   export interface Fields {
     id: number;
+  }
+}
+/** The user collapsed or expanded the terminal's region with its bar. */
+export class CollapseRegion extends Message<PreviewPeer.Page, CollapseRegion.Fields> {
+  static readonly id = 2;
+  static readonly since = 0;
+  static readonly sender = PreviewPeer.Page;
+  constructor(body: CollapseRegion.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The user collapsed or expanded the terminal's region with its bar.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "is_collapsed",
+    property: "isCollapsed",
+    type: { kind: "bool" },
+    tags: []
+  }];
+  get isCollapsed(): boolean {
+    return this[BODY].isCollapsed;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.isCollapsed ? 1 : 0);
+  }
+  static read(reader: BinaryReader): CollapseRegion {
+    const flags0 = reader.readFlags(1);
+    const fieldIsCollapsed = (flags0 & 1) !== 0;
+    return new CollapseRegion({ isCollapsed: fieldIsCollapsed });
+  }
+}
+export namespace CollapseRegion {
+  export interface Fields {
+    isCollapsed: boolean;
   }
 }
 /** The runs whose output the preview can show, and the one it shows. */
@@ -615,9 +709,83 @@ export namespace SetLineLimits {
     limits?: LineLimits;
   }
 }
+/** Collapses or expands the terminal's region, as the user last did in a preview. */
+export class SetRegionCollapse extends Message<PreviewPeer.Editor, SetRegionCollapse.Fields> {
+  static readonly id = 2;
+  static readonly since = 0;
+  static readonly sender = PreviewPeer.Editor;
+  constructor(body: SetRegionCollapse.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "Collapses or expands the terminal's region, as the user last did in a preview.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "is_collapsed",
+    property: "isCollapsed",
+    type: { kind: "bool" },
+    tags: []
+  }];
+  get isCollapsed(): boolean {
+    return this[BODY].isCollapsed;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.isCollapsed ? 1 : 0);
+  }
+  static read(reader: BinaryReader): SetRegionCollapse {
+    const flags0 = reader.readFlags(1);
+    const fieldIsCollapsed = (flags0 & 1) !== 0;
+    return new SetRegionCollapse({ isCollapsed: fieldIsCollapsed });
+  }
+}
+export namespace SetRegionCollapse {
+  export interface Fields {
+    isCollapsed: boolean;
+  }
+}
+/** The size of the shown run's terminal, which the page centers; absent when it follows the page's terminal. */
+export class SetTerminalSize extends Message<PreviewPeer.Editor, SetTerminalSize.Fields> {
+  static readonly id = 3;
+  static readonly since = 0;
+  static readonly sender = PreviewPeer.Editor;
+  constructor(body: SetTerminalSize.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The size of the shown run's terminal, which the page centers; absent when it follows the page's terminal.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "size",
+    property: "size",
+    type: {
+      kind: "struct",
+      resolve: () => TerminalSize
+    },
+    tags: []
+  }];
+  get size(): TerminalSize | undefined {
+    return this[BODY].size;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.size !== undefined ? 1 : 0);
+    if (body.size !== undefined) {
+      body.size.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): SetTerminalSize {
+    const flags0 = reader.readFlags(1);
+    const fieldSize = (flags0 & 1) !== 0 ? TerminalSize.read(reader) : undefined;
+    return new SetTerminalSize({ size: fieldSize });
+  }
+}
+export namespace SetTerminalSize {
+  export interface Fields {
+    size?: TerminalSize;
+  }
+}
 /** Draws the current screen and describes that drawing. */
 export class ReadFrame extends Message<PreviewPeer.Editor, object, ValueResponse<FrameDescription>> {
-  static readonly id = 2;
+  static readonly id = 4;
   static readonly since = 0;
   static readonly sender = PreviewPeer.Editor;
   constructor() {
@@ -654,13 +822,19 @@ export const Preview = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 183692856 }],
+  versions: [{ fingerprint: 1362513467 }],
   peers: [PreviewPeer.Page, PreviewPeer.Editor],
   messages: [[
     ShowSources,
     SetLineLimits,
+    SetRegionCollapse,
+    SetTerminalSize,
     ReadFrame
-  ], [ResizeTerminal, SelectSource]],
+  ], [
+    ResizeTerminal,
+    SelectSource,
+    CollapseRegion
+  ]],
   tags: [],
   requiredCapabilities: Capabilities.PERSISTENT
 } as const;

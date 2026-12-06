@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { createServer } from 'http';
 import * as vscode from 'vscode';
 
-import { SharePath } from '../../src/commands/share/paths';
+import { SharePath } from '../../src/commands/share';
 import { SERVICE_PORT, SERVICE_URL } from './support/share';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 

@@ -252,6 +252,48 @@ export namespace ScreenUpdate {
     }
   }
 }
+export class ScreenState {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "entries",
+    property: "entries",
+    type: {
+      kind: "list",
+      item: {
+        kind: "union",
+        resolve: () => ScreenOutput
+      }
+    },
+    tags: []
+  }];
+  protected readonly [BODY]: ScreenState.Fields;
+  constructor(body: ScreenState.Fields) {
+    this[BODY] = body;
+  }
+  get entries(): ScreenOutput[] {
+    return this[BODY].entries;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.entries;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): ScreenState {
+    const fieldEntries: ScreenOutput[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldEntries.push(ScreenOutput.read(reader));
+    }
+    return new ScreenState({ entries: fieldEntries });
+  }
+}
+export namespace ScreenState {
+  export interface Fields {
+    entries: ScreenOutput[];
+  }
+}
 /** `\n` between lines. */
 export class AnsiOutput {
   static readonly docs: string = "`\\n` between lines.";
@@ -462,6 +504,33 @@ export namespace ShowOutput {
     entries: ScreenOutput[];
   }
 }
+/**
+* The shortest output that recreates this connection's terminal screen after the `ShowOutput` messages before
+* it: terminal-extension command lines for its state, then its lines.
+*/
+export class ReadScreen extends Message<TerminalTextPeer.Terminal, object, ValueResponse<ScreenState>> {
+  static readonly id = 2;
+  static readonly since = 1;
+  static readonly sender = TerminalTextPeer.Terminal;
+  constructor() {
+    super({});
+  }
+  static override readonly docs: string = "The shortest output that recreates this connection's terminal screen after the `ShowOutput` messages before\nit: terminal-extension command lines for its state, then its lines.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [];
+  write(writer: BinaryWriter): void {}
+  static read(reader: BinaryReader): ReadScreen {
+    return new ReadScreen();
+  }
+  static override readonly hasResponse = true;
+  static writeResponseEnd(writer: BinaryWriter, value: ScreenState): void {
+    value.write(writer);
+  }
+  static readResponseEnd(reader: BinaryReader): ScreenState {
+    const value = ScreenState.read(reader);
+    return value;
+  }
+}
 export const TerminalText = {
   channel: "greybel-terminal-text",
   channelId: 830311120,
@@ -473,8 +542,12 @@ export const TerminalText = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1665456945 }, { fingerprint: 1073089587 }],
+  versions: [{ fingerprint: 1665456945 }, { fingerprint: 179043200 }],
   peers: [TerminalTextPeer.Terminal, TerminalTextPeer.Renderer],
-  messages: [[], [Render, ShowOutput]],
+  messages: [[], [
+    Render,
+    ShowOutput,
+    ReadScreen
+  ]],
   tags: []
 } as const;

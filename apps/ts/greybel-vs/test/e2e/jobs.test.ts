@@ -183,4 +183,30 @@ describe('the job list', () => {
     assert.strictEqual(secondJob?.profile?.functions[0]?.selfMicroseconds, 1250);
     assert.strictEqual(secondJob?.profile?.functions[1]?.location, undefined);
   });
+
+  it('should save a running job with output as one VS Code cancelled', async () => {
+    const state = new MemoryState();
+    const jobs = new JobList(state);
+    const output = { label: 'run', data: [0, 0, 0, 0] };
+    const run = createCancellation();
+    const result = jobs.run({ kind: 'run', title: 'running', outputSource: 3 }, run.task).catch((error) => error);
+
+    await run.start;
+    assert.strictEqual(new JobList(state).records.length, 0);
+    jobs.storeOutput(3, output);
+
+    const [record] = new JobList(state).records;
+
+    assert.deepStrictEqual(
+      [record?.title, record?.outcome, record?.message, record?.output],
+      ['running', 'cancellation', JobList.INTERRUPTION, output]
+    );
+    assert.strictEqual(jobs.records[0]?.outcome, undefined);
+    jobs.dispose();
+    await result;
+    assert.deepStrictEqual(
+      new JobList(state).records.map((saved) => [saved.title, saved.outcome, saved.message]),
+      [['running', 'cancellation', undefined]]
+    );
+  });
 });

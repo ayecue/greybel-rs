@@ -1,5 +1,5 @@
 #[cfg(feature = "image")]
-use greybel_terminal_extension::CanvasRegion;
+use greybel_terminal_extension::Region;
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
 use text_mesh_core::LineSplitRule;
 use text_mesh_layout::{Layout, LayoutGeometry, TerminalLayout, TextLayout};
@@ -131,7 +131,7 @@ impl TerminalView {
     }
 
     #[cfg(feature = "image")]
-    pub fn resize_region(&mut self, width: f32, window_height: f32, region: &CanvasRegion) {
+    pub fn resize_region(&mut self, width: f32, window_height: f32, region: &Region) {
         self.resize_at(width, region.text_height, window_height, region.text_y);
     }
 

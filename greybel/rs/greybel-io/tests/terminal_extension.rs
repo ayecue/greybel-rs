@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use greybel_io::{Io, Key, NullIo, PrintOptions, TerminalExtension};
 use greybel_terminal_extension::{
-    Command, CommandLine, Response, SceneKind, SceneRectangle, TerminalSize,
+    Command, CommandBatch, Response, SceneKind, SceneRectangle, TerminalSize,
 };
 
 use crate::support::extension_io::ExtensionIo;
@@ -27,7 +27,7 @@ fn should_subtract_the_region_and_its_bar_from_text_size() {
     );
 
     io.stdout.print(
-        &CommandLine::write_commands(&[
+        &CommandBatch::write_commands(&[
             Command::Palette {
                 colors: vec![0xffff_ffff],
             },
@@ -119,7 +119,7 @@ fn should_report_failures_in_snapshots() {
     let terminal = TransactionTerminal::new();
 
     ExtensionIo::send_request(&terminal.io, &[HELLO]);
-    terminal.print(&CommandLine::write_commands(&[Command::Show]));
+    terminal.print(&CommandBatch::write_commands(&[Command::Show]));
 
     let line = ExtensionIo::read_input(&terminal.io).expect("a snapshot");
 

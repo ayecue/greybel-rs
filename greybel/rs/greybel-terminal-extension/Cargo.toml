@@ -1,6 +1,6 @@
 [package]
 name = "greybel-terminal-extension"
-description = "Greybel's terminal extension: command lines a program prints to draw canvas pixels and control its terminal, with their responses"
+description = "Greybel's terminal extension: command lines a program prints to draw a scene and control its terminal, with their responses"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

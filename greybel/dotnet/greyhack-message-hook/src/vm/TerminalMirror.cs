@@ -122,24 +122,24 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>Draws the scene when it arrives, as the player's window does, so captures and profiles see its cost.</summary>
-        public void ShowRegion(RegionFrame frame)
+        public void ShowRegion(RegionLayout regionLayout)
         {
-            if (frame.Scene == null)
+            if (regionLayout.Scene == null)
             {
                 return;
             }
             sceneView ??= new SceneView(adapter.GetComponentInChildren<TMP_Text>(true).font);
-            sceneView.Show(frame.Scene);
+            sceneView.Show(regionLayout.Scene);
         }
 
         public byte[] Capture()
         {
-            return Capture(RegionFrame.Empty);
+            return Capture(RegionLayout.Empty);
         }
 
-        public byte[] Capture(RegionFrame frame)
+        public byte[] Capture(RegionLayout regionLayout)
         {
-            return Draw(frame).EncodeToPNG();
+            return Draw(regionLayout).EncodeToPNG();
         }
 
         public void ApplyTheme()
@@ -155,11 +155,11 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>
-        /// The terminal's pixels with the canvas region; the texture is the mirror's and changes with each call.
+        /// The terminal's pixels with the region; the texture is the mirror's and changes with each call.
         /// </summary>
-        public Texture2D Draw(RegionFrame frame)
+        public Texture2D Draw(RegionLayout regionLayout)
         {
-            PlaceRegion(frame);
+            PlaceRegion(regionLayout);
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
             camera.Render();
@@ -312,11 +312,11 @@ namespace GreyHackMessageHook
             }
         }
 
-        private void PlaceRegion(RegionFrame frame)
+        private void PlaceRegion(RegionLayout regionLayout)
         {
             var text = (RectTransform)adapter.transform;
-            float height = frame.GetRegionHeightPixels(target.height);
-            SceneFrame scene = frame.Scene;
+            float height = regionLayout.GetRegionHeightPixels(target.height);
+            SceneFrame scene = regionLayout.Scene;
             regionImage.enabled = scene != null;
             if (scene != null)
             {
@@ -324,7 +324,7 @@ namespace GreyHackMessageHook
                 sceneView.Show(scene);
                 sceneView.RenderNextFrame();
                 regionImage.texture = sceneView.GetTexture();
-                float top = frame.Dock == DockSide.Top ? 0f : target.height - height;
+                float top = regionLayout.Dock == DockSide.Top ? 0f : target.height - height;
                 region.anchoredPosition = new Vector2(
                     (float)scene.Area.X,
                     -(top + (float)scene.Area.Y)
@@ -343,10 +343,11 @@ namespace GreyHackMessageHook
                     region.sizeDelta.y / (scene.Area.Height * scene.Scale)
                 );
             }
-            float inset = frame.GetTextInsetPixels(target.height);
+            float inset = regionLayout.GetTextInsetPixels(target.height);
             Vector2 offsetMin =
-                frame.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
-            Vector2 offsetMax = frame.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
+                regionLayout.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;
+            Vector2 offsetMax =
+                regionLayout.Dock == DockSide.Top ? new Vector2(0f, -inset) : Vector2.zero;
             if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
             {
                 return;
@@ -356,7 +357,7 @@ namespace GreyHackMessageHook
             UpdateAfterEdit(adapter.GetNormalizedPosition());
         }
 
-        /// <summary>The canvas region's image, over the text list, its top left anchored at the window's.</summary>
+        /// <summary>The region's image, over the text list, its top left anchored at the window's.</summary>
         private static RectTransform CreateRegion(Canvas canvas)
         {
             var owner = new GameObject("GreybelScene", typeof(RectTransform), typeof(RawImage));

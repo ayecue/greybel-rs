@@ -2,6 +2,51 @@
 import { Message, type ValueResponse, Capabilities } from "duplex-core";
 import { BinaryReader, BinaryWriter } from "typecast-binary";
 import { type Tag, BODY, type FieldMetadata } from "typedef-core";
+/** CSS pixels. */
+export class TerminalSize {
+  static readonly docs: string = "CSS pixels.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "width",
+    property: "width",
+    type: { kind: "number" },
+    tags: []
+  }, {
+    name: "height",
+    property: "height",
+    type: { kind: "number" },
+    tags: []
+  }];
+  protected readonly [BODY]: TerminalSize.Fields;
+  constructor(body: TerminalSize.Fields) {
+    this[BODY] = body;
+  }
+  get width(): number {
+    return this[BODY].width;
+  }
+  get height(): number {
+    return this[BODY].height;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.width);
+    writer.writeU32(body.height);
+  }
+  static read(reader: BinaryReader): TerminalSize {
+    const fieldWidth = reader.readU32();
+    const fieldHeight = reader.readU32();
+    return new TerminalSize({
+      width: fieldWidth,
+      height: fieldHeight
+    });
+  }
+}
+export namespace TerminalSize {
+  export interface Fields {
+    width: number;
+    height: number;
+  }
+}
 /** Sizes are CSS pixels. */
 export class Viewport {
   static readonly docs: string = "Sizes are CSS pixels.";
@@ -297,7 +342,7 @@ export class Image {
         kind: "list",
         item: {
           kind: "struct",
-          resolve: () => CanvasPlacement
+          resolve: () => ScenePlacement
         }
       },
       docs: "Empty for texture assets. Software terminal images are already composed with these placements.",
@@ -308,7 +353,7 @@ export class Image {
       property: "region",
       type: {
         kind: "struct",
-        resolve: () => CanvasRegion
+        resolve: () => Region
       },
       tags: []
     }
@@ -327,10 +372,10 @@ export class Image {
     return this[BODY].rgba;
   }
   /** Empty for texture assets. Software terminal images are already composed with these placements. */
-  get placements(): CanvasPlacement[] {
+  get placements(): ScenePlacement[] {
     return this[BODY].placements;
   }
-  get region(): CanvasRegion | undefined {
+  get region(): Region | undefined {
     return this[BODY].region;
   }
   write(writer: BinaryWriter): void {
@@ -354,16 +399,16 @@ export class Image {
     const fieldWidth = reader.readU32();
     const fieldHeight = reader.readU32();
     const fieldRgba = reader.readBytes();
-    let fieldPlacements: CanvasPlacement[] = [];
-    let fieldRegion: CanvasRegion | undefined = undefined;
+    let fieldPlacements: ScenePlacement[] = [];
+    let fieldRegion: Region | undefined = undefined;
     if (reader.minor >= 1) {
       const flags0 = reader.readFlags(1);
-      const value1: CanvasPlacement[] = [];
+      const value1: ScenePlacement[] = [];
       for (let count2 = reader.readLength(); count2 > 0; count2--) {
-        value1.push(CanvasPlacement.read(reader));
+        value1.push(ScenePlacement.read(reader));
       }
       fieldPlacements = value1;
-      const value3 = (flags0 & 1) !== 0 ? CanvasRegion.read(reader) : undefined;
+      const value3 = (flags0 & 1) !== 0 ? Region.read(reader) : undefined;
       fieldRegion = value3;
     }
     return new Image({
@@ -380,16 +425,16 @@ export namespace Image {
     width: number;
     height: number;
     rgba: Uint8Array;
-    placements: CanvasPlacement[];
-    region?: CanvasRegion;
+    placements: ScenePlacement[];
+    region?: Region;
   }
 }
 /**
-* A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×
-* `scale` UI pixels. `version` changes when its pixels or placement change.
+* A shown scene, positioned in UI pixels from the region's top left. Each scene pixel covers `scale` × `scale` UI
+* pixels. `version` changes when its pixels or placement change.
 */
-export class CanvasPlacement {
-  static readonly docs: string = "A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×\n`scale` UI pixels. `version` changes when its pixels or placement change.";
+export class ScenePlacement {
+  static readonly docs: string = "A shown scene, positioned in UI pixels from the region's top left. Each scene pixel covers `scale` × `scale` UI\npixels. `version` changes when its pixels or placement change.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -441,8 +486,8 @@ export class CanvasPlacement {
       tags: []
     }
   ];
-  protected readonly [BODY]: CanvasPlacement.Fields;
-  constructor(body: CanvasPlacement.Fields) {
+  protected readonly [BODY]: ScenePlacement.Fields;
+  constructor(body: ScenePlacement.Fields) {
     this[BODY] = body;
   }
   get id(): number {
@@ -480,7 +525,7 @@ export class CanvasPlacement {
     writer.writeF32(body.scale);
     writer.writeBytes(body.rgba);
   }
-  static read(reader: BinaryReader): CanvasPlacement {
+  static read(reader: BinaryReader): ScenePlacement {
     const fieldId = reader.readU32();
     const fieldVersion = reader.readU64();
     const fieldX = reader.readI32();
@@ -489,7 +534,7 @@ export class CanvasPlacement {
     const fieldHeight = reader.readU32();
     const fieldScale = reader.readF32();
     const fieldRgba = reader.readBytes();
-    return new CanvasPlacement({
+    return new ScenePlacement({
       id: fieldId,
       version: fieldVersion,
       x: fieldX,
@@ -501,7 +546,7 @@ export class CanvasPlacement {
     });
   }
 }
-export namespace CanvasPlacement {
+export namespace ScenePlacement {
   export interface Fields {
     id: number;
     version: bigint;
@@ -513,11 +558,18 @@ export namespace CanvasPlacement {
     rgba: Uint8Array;
   }
 }
-/** The docked full-width region and reduced text rectangle in UI pixels. */
-export class CanvasRegion {
-  static readonly docs: string = "The docked full-width region and reduced text rectangle in UI pixels.";
+/** The docked full-width region and reduced text rectangle in UI pixels on the canvas. */
+export class Region {
+  static readonly docs: string = "The docked full-width region and reduced text rectangle in UI pixels on the canvas.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "x",
+      property: "x",
+      type: { kind: "number" },
+      docs: "The terminal's left edge.",
+      tags: []
+    },
     {
       name: "y",
       property: "y",
@@ -549,9 +601,13 @@ export class CanvasRegion {
       tags: []
     }
   ];
-  protected readonly [BODY]: CanvasRegion.Fields;
-  constructor(body: CanvasRegion.Fields) {
+  protected readonly [BODY]: Region.Fields;
+  constructor(body: Region.Fields) {
     this[BODY] = body;
+  }
+  /** The terminal's left edge. */
+  get x(): number {
+    return this[BODY].x;
   }
   get y(): number {
     return this[BODY].y;
@@ -570,19 +626,22 @@ export class CanvasRegion {
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeF32(body.x);
     writer.writeF32(body.y);
     writer.writeF32(body.width);
     writer.writeF32(body.height);
     writer.writeF32(body.textY);
     writer.writeF32(body.textHeight);
   }
-  static read(reader: BinaryReader): CanvasRegion {
+  static read(reader: BinaryReader): Region {
+    const fieldX = reader.readF32();
     const fieldY = reader.readF32();
     const fieldWidth = reader.readF32();
     const fieldHeight = reader.readF32();
     const fieldTextY = reader.readF32();
     const fieldTextHeight = reader.readF32();
-    return new CanvasRegion({
+    return new Region({
+      x: fieldX,
       y: fieldY,
       width: fieldWidth,
       height: fieldHeight,
@@ -591,8 +650,9 @@ export class CanvasRegion {
     });
   }
 }
-export namespace CanvasRegion {
+export namespace Region {
   export interface Fields {
+    x: number;
     y: number;
     width: number;
     height: number;
@@ -633,7 +693,7 @@ export class Scene {
         kind: "list",
         item: {
           kind: "struct",
-          resolve: () => CanvasPlacement
+          resolve: () => ScenePlacement
         }
       },
       tags: []
@@ -643,7 +703,7 @@ export class Scene {
       property: "region",
       type: {
         kind: "struct",
-        resolve: () => CanvasRegion
+        resolve: () => Region
       },
       tags: []
     }
@@ -658,10 +718,10 @@ export class Scene {
   get meshes(): Mesh[] {
     return this[BODY].meshes;
   }
-  get placements(): CanvasPlacement[] {
+  get placements(): ScenePlacement[] {
     return this[BODY].placements;
   }
-  get region(): CanvasRegion | undefined {
+  get region(): Region | undefined {
     return this[BODY].region;
   }
   write(writer: BinaryWriter): void {
@@ -694,16 +754,16 @@ export class Scene {
     for (let count0 = reader.readLength(); count0 > 0; count0--) {
       fieldMeshes.push(Mesh.read(reader));
     }
-    let fieldPlacements: CanvasPlacement[] = [];
-    let fieldRegion: CanvasRegion | undefined = undefined;
+    let fieldPlacements: ScenePlacement[] = [];
+    let fieldRegion: Region | undefined = undefined;
     if (reader.minor >= 1) {
       const flags1 = reader.readFlags(1);
-      const value2: CanvasPlacement[] = [];
+      const value2: ScenePlacement[] = [];
       for (let count3 = reader.readLength(); count3 > 0; count3--) {
-        value2.push(CanvasPlacement.read(reader));
+        value2.push(ScenePlacement.read(reader));
       }
       fieldPlacements = value2;
-      const value4 = (flags1 & 1) !== 0 ? CanvasRegion.read(reader) : undefined;
+      const value4 = (flags1 & 1) !== 0 ? Region.read(reader) : undefined;
       fieldRegion = value4;
     }
     return new Scene({
@@ -718,8 +778,8 @@ export namespace Scene {
   export interface Fields {
     frame: Frame;
     meshes: Mesh[];
-    placements: CanvasPlacement[];
-    region?: CanvasRegion;
+    placements: ScenePlacement[];
+    region?: Region;
   }
 }
 export class Frame {
@@ -1618,9 +1678,89 @@ export namespace SetLineLimits {
     limits?: LineLimits;
   }
 }
+/** The region's bar collapsed or expanded the region; a collapsed region gives its height to the text area. */
+export class SetRegionCollapse extends Message<TerminalPeer.Page, SetRegionCollapse.Fields> {
+  static readonly id = 4;
+  static readonly since = 1;
+  static readonly sender = TerminalPeer.Page;
+  constructor(body: SetRegionCollapse.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The region's bar collapsed or expanded the region; a collapsed region gives its height to the text area.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "is_collapsed",
+    property: "isCollapsed",
+    type: { kind: "bool" },
+    tags: []
+  }];
+  get isCollapsed(): boolean {
+    return this[BODY].isCollapsed;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.isCollapsed ? 1 : 0);
+  }
+  static read(reader: BinaryReader): SetRegionCollapse {
+    const flags0 = reader.readFlags(1);
+    const fieldIsCollapsed = (flags0 & 1) !== 0;
+    return new SetRegionCollapse({ isCollapsed: fieldIsCollapsed });
+  }
+}
+export namespace SetRegionCollapse {
+  export interface Fields {
+    isCollapsed: boolean;
+  }
+}
+/**
+* The size of the program's terminal, the canvas's when absent. The canvas shows a terminal of another size
+* centered, with equal margins around a smaller one and cut equally on both sides of a wider one; a terminal
+* higher than the canvas is cut on the side away from its text area, at the top with the region docked
+* at the top or without one, so its newest lines show. With a size, the screen's last
+* terminal-extension `Resize` command sets it instead, as it sets the program's.
+*/
+export class SetTerminalSize extends Message<TerminalPeer.Page, SetTerminalSize.Fields> {
+  static readonly id = 5;
+  static readonly since = 1;
+  static readonly sender = TerminalPeer.Page;
+  constructor(body: SetTerminalSize.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The size of the program's terminal, the canvas's when absent. The canvas shows a terminal of another size\ncentered, with equal margins around a smaller one and cut equally on both sides of a wider one; a terminal\nhigher than the canvas is cut on the side away from its text area, at the top with the region docked\nat the top or without one, so its newest lines show. With a size, the screen's last\nterminal-extension `Resize` command sets it instead, as it sets the program's.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "size",
+    property: "size",
+    type: {
+      kind: "struct",
+      resolve: () => TerminalSize
+    },
+    tags: []
+  }];
+  get size(): TerminalSize | undefined {
+    return this[BODY].size;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.size !== undefined ? 1 : 0);
+    if (body.size !== undefined) {
+      body.size.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): SetTerminalSize {
+    const flags0 = reader.readFlags(1);
+    const fieldSize = (flags0 & 1) !== 0 ? TerminalSize.read(reader) : undefined;
+    return new SetTerminalSize({ size: fieldSize });
+  }
+}
+export namespace SetTerminalSize {
+  export interface Fields {
+    size?: TerminalSize;
+  }
+}
 /** Software drawing for pages without WebGL2. */
 export class Paint extends Message<TerminalPeer.Page, Paint.Fields, ValueResponse<Image>> {
-  static readonly id = 4;
+  static readonly id = 6;
   static readonly since = 1;
   static readonly sender = TerminalPeer.Page;
   constructor(body: Paint.Fields) {
@@ -1758,13 +1898,15 @@ export const Terminal = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1777722814 }, { fingerprint: 1754733090 }],
+  versions: [{ fingerprint: 1777722814 }, { fingerprint: 186621456 }],
   peers: [TerminalPeer.Page, TerminalPeer.View],
   messages: [[Redraw, ScreenText], [
     Textures,
     Draw,
     Scroll,
     SetLineLimits,
+    SetRegionCollapse,
+    SetTerminalSize,
     Paint
   ]],
   tags: [],

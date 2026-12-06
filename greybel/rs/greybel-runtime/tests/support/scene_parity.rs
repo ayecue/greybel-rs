@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use greybel_scene_render::SceneRender;
-use greybel_terminal_extension::{Area, CommandLine, Rgba, SceneLayer, SceneRectangle};
+use greybel_terminal_extension::{Area, CommandBatch, Rgba, SceneModel, SceneRectangle};
 
 pub struct SceneParity {
     pub width: u32,
@@ -22,21 +22,21 @@ impl SceneParity {
     pub const TOLERANCE: u8 = 24;
 
     pub fn replay(lines: &[String]) -> Self {
-        let mut layer = SceneLayer::default();
+        let mut model = SceneModel::default();
 
         for line in lines.iter().flat_map(|text| text.lines()) {
-            for command in CommandLine::read_commands(line)
+            for command in CommandBatch::read_commands(line)
                 .into_iter()
                 .flatten()
                 .flatten()
             {
                 // Terminal command failures do not stop later commands.
-                let _ = layer.apply(&command);
+                let _ = model.apply(&command);
             }
         }
 
-        let frame = layer
-            .region_frame()
+        let frame = model
+            .region_layout()
             .scene
             .expect("the program showed a scene");
 

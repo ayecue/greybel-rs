@@ -175,8 +175,8 @@ progress. A click outside the panel or on the icon closes it.
   deploy script are hidden and have no taskbar buttons.
 - **A run** (single-player) opens its run monitor: the state (running, waiting
   for input, paused at a line, ended), the time since the start and a read-only
-  view of the program's terminal with its canvas. Stop ends the run as Greybel's
-  stop does; closing the monitor doesn't.
+  view of the program's terminal with its scene region. Stop ends the run as
+  Greybel's stop does; closing the monitor doesn't.
 
 The windows and the panel are built from the game's own parts: the window
 frame, glow, title bar and buttons of the game's windows, the progress bar of

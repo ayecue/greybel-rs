@@ -1,7 +1,7 @@
 [project]
 kind = "app"
 # rs/greyhack-setup and rs/greybel-toolchain generate src/setup/setup.generated.ts and
-# src/launcher/toolchain/release.generated.ts.
+# src/daemon/toolchain/release.generated.ts.
 uses = ["rs/greybel-cli", "rs/greyhack-setup", "rs/greybel-toolchain"]
 
 [tasks.desktop]

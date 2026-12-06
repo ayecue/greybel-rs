@@ -4,7 +4,7 @@ import vscode, { Disposable, Uri } from 'vscode';
 import type { BaseLanguageClient, Middleware } from 'vscode-languageclient/lib/common/api';
 import { DidChangeConfigurationNotification } from 'vscode-languageclient/lib/common/api';
 
-import { SECTION } from '../settings';
+import { SECTION } from '../settings/configuration';
 import { BindingTable } from '../settings/binding';
 
 /** Maps the extension settings named by the `vscode_*` tags of `schemas/language-server` to greybel-lsp's settings. */

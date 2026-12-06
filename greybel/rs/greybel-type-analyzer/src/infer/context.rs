@@ -7,7 +7,7 @@ use super::Inference;
 use super::call::CallSite;
 use crate::analysis::ReferenceTable;
 use crate::api::Api;
-use crate::model::{CallContext, CallContextId, FunctionId, Parameter, ScopeId, Site};
+use crate::model::{CallContext, CallContextId, FunctionId, Parameter, ScopeId};
 use crate::types::{FunctionRef, Type, TypeId};
 
 const MAX_CONTEXTS_PER_FUNCTION: usize = 8;
@@ -56,12 +56,17 @@ impl BindingSet {
         }
     }
 
-    fn insert(&mut self, binding: Binding) {
+    pub(crate) fn insert(&mut self, binding: Binding) {
         match binding {
             Binding::Receiver => self.receiver = true,
             Binding::Parameter(position) if position < 64 => self.parameters |= 1 << position,
             Binding::Parameter(_) => {}
         }
+    }
+
+    pub(crate) fn extend(&mut self, other: Self) {
+        self.parameters |= other.parameters;
+        self.receiver |= other.receiver;
     }
 }
 
@@ -71,6 +76,23 @@ pub(crate) struct BindingUse {
     pub assignments: BindingSet,
     pub additions: BindingSet,
     pub has_scope_access: bool,
+}
+
+impl BindingUse {
+    pub(crate) fn search(ast: &Ast, api: Api, parameters: &[Parameter], body: &[NodeId]) -> Self {
+        let mut search = BindingSearch {
+            ast,
+            api,
+            parameters,
+            uses: Self::default(),
+        };
+
+        for &statement in body {
+            ast.walk(statement, &mut search);
+        }
+
+        search.uses
+    }
 }
 
 struct BindingSearch<'a> {
@@ -169,12 +191,9 @@ impl Inference<'_> {
         }
 
         let site = self.model.function(function).site;
-        let height = self.documents[site.document as usize]
-            .ast
-            .nodes()
-            .depth(site.node);
-        let inferrable = self.context.depth < MAX_CONTEXT_DEPTH
-            && self.context.height + height <= MAX_CONTEXT_HEIGHT;
+        let height = self.program.ast(site.document).nodes().depth(site.node);
+        let inferrable = self.position.context.depth < MAX_CONTEXT_DEPTH
+            && self.position.context.height + height <= MAX_CONTEXT_HEIGHT;
         let key = self.context_key(&call);
         let id = match self.model.call_context_id(&key) {
             Some(id) => id,
@@ -187,10 +206,10 @@ impl Inference<'_> {
         };
 
         self.bind_arguments(id, &call);
-        if inferrable && self.pass.inferred_contexts.insert(id) {
-            self.context.height += height;
+        if inferrable && self.pass.visits.contexts.insert(id) {
+            self.position.context.height += height;
             self.infer_call_context(id);
-            self.context.height -= height;
+            self.position.context.height -= height;
         }
 
         let context_function = self.context_function(id);
@@ -210,7 +229,7 @@ impl Inference<'_> {
         let returns = self.model.slot_type(data.return_slot);
         let has_fixed_returns =
             returns == TypeId::NULL || data.doc.as_ref().is_some_and(|doc| doc.returns.is_some());
-        let uses = self.binding_use(function);
+        let uses = self.flow.binding_use(&self.program, &self.model, function);
         let has_site_dependent_changes = self.has_site_dependent_changes(function, uses, site);
 
         if has_fixed_returns && !has_site_dependent_changes {
@@ -273,7 +292,7 @@ impl Inference<'_> {
         uses: BindingUse,
         site: &CallSite<'_>,
     ) -> bool {
-        let additions = self.additions(function, uses);
+        let additions = self.flow.additions(&self.model, function, uses);
         let data = self.model.function(function);
         let is_container = |shape: &Type| matches!(shape, Type::List(_) | Type::Map { .. });
         let is_parameter_container =
@@ -308,27 +327,6 @@ impl Inference<'_> {
         })
     }
 
-    pub(super) fn additions(&self, function: FunctionId, uses: BindingUse) -> BindingSet {
-        let site = self.model.function(function).site;
-        let mut additions = uses.additions;
-
-        if let Some(&indirect) = self.indirect_additions.get(&site) {
-            additions.parameters |= indirect.parameters;
-            additions.receiver |= indirect.receiver;
-        }
-
-        additions
-    }
-
-    pub(super) fn add_indirect_addition(&mut self, site: Site, binding: Binding) {
-        let indirect = self.indirect_additions.entry(site).or_default();
-
-        if !indirect.contains(binding) {
-            indirect.insert(binding);
-            self.pass.has_changes = true;
-        }
-    }
-
     pub(super) fn binding_argument(
         &self,
         function: FunctionId,
@@ -358,44 +356,6 @@ impl Inference<'_> {
             Binding::Parameter(position) if self_parameter && site.method => argument(position - 1),
             Binding::Parameter(position) => argument(position),
         }
-    }
-
-    pub(super) fn binding_use(&mut self, function: FunctionId) -> BindingUse {
-        let data = self.model.function(function);
-
-        if let Some(&uses) = self.binding_use.get(&data.site) {
-            return uses;
-        }
-
-        let ast = self.documents[data.site.document as usize].ast;
-        let NodeKind::Function(declaration) = ast.kind(data.site.node) else {
-            // The top level of an imported module, which runs as a function of its own: as at the global scope, a
-            // call may change any of its variables.
-            let uses = BindingUse {
-                has_scope_access: true,
-                ..BindingUse::default()
-            };
-
-            self.binding_use.insert(data.site, uses);
-
-            return uses;
-        };
-        let mut search = BindingSearch {
-            ast,
-            api: self.api,
-            parameters: &data.parameters,
-            uses: BindingUse::default(),
-        };
-
-        for &statement in ast.list(declaration.body) {
-            ast.walk(statement, &mut search);
-        }
-
-        let uses = search.uses;
-
-        self.binding_use.insert(data.site, uses);
-
-        uses
     }
 
     fn context_key(&mut self, call: &CallContext) -> CallContext {
@@ -488,10 +448,10 @@ impl Inference<'_> {
         data.parameters = parameters;
         data.doc = callee.doc;
 
-        let current = mem::replace(&mut self.current_document, callee.site.document);
+        let current = mem::replace(&mut self.position.document, callee.site.document);
 
         self.declare_variables(scope, callee.site.node);
-        self.current_document = current;
+        self.position.document = current;
 
         id
     }
@@ -540,32 +500,29 @@ impl Inference<'_> {
             .model
             .function(self.model.call_context(id).function)
             .site;
-        let references = self.context.spare_references.pop().unwrap_or_else(|| {
-            ReferenceTable::new(
-                self.documents
-                    .iter()
-                    .map(|document| document.ast.nodes().len()),
-            )
-        });
+        let references = self
+            .position
+            .context
+            .spare_references
+            .pop()
+            .unwrap_or_else(|| {
+                ReferenceTable::new(
+                    self.program
+                        .documents
+                        .iter()
+                        .map(|document| document.ast.nodes().len()),
+                )
+            });
         let outside_references = mem::replace(&mut self.references, references);
-        let outside_generics = mem::take(&mut self.type_parameters_in_scope);
-        let outside_named_map = self.custom_map.take();
-        let outside_context = self.context.current.replace(id);
-        let outside_document = mem::replace(&mut self.current_document, site.document);
-
-        self.context.depth += 1;
+        let caller = self.position.enter_call_context(id, site.document);
 
         self.infer_function_body(site.node);
 
-        self.context.depth -= 1;
-        self.current_document = outside_document;
-        self.context.current = outside_context;
-        self.custom_map = outside_named_map;
-        self.type_parameters_in_scope = outside_generics;
+        self.position.exit_call_context(caller);
 
         let mut references = mem::replace(&mut self.references, outside_references);
 
         references.clear();
-        self.context.spare_references.push(references);
+        self.position.context.spare_references.push(references);
     }
 }

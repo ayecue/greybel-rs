@@ -1,10 +1,25 @@
 use greybel_core::NodeId;
 use greybel_symbols::names::SELF;
+use rustc_hash::FxHashMap;
 
 use super::Inference;
 use super::generic::{BindingTable, Evidence};
 use crate::model::{ApiMethod, Key, KeyRef, MapId};
 use crate::types::{ApiFunction, FunctionRef, Type, TypeId, TypeTable};
+
+#[derive(Default)]
+pub(crate) struct ApiMethodTable(FxHashMap<((usize, usize), TypeId), Option<TypeId>>);
+
+impl ApiMethodTable {
+    fn get(&self, function: ApiFunction, receiver: TypeId) -> Option<&Option<TypeId>> {
+        self.0.get(&(TypeTable::api_key(function), receiver))
+    }
+
+    fn insert(&mut self, function: ApiFunction, receiver: TypeId, method: Option<TypeId>) {
+        self.0
+            .insert((TypeTable::api_key(function), receiver), method);
+    }
+}
 
 impl Inference<'_> {
     pub(crate) fn method_type(&mut self, ty: TypeId, receiver: TypeId) -> TypeId {
@@ -17,15 +32,13 @@ impl Inference<'_> {
     }
 
     fn api_method(&mut self, function: ApiFunction, receiver: TypeId) -> Option<TypeId> {
-        let key = (TypeTable::api_key(function), receiver);
-
-        if let Some(&method) = self.api_methods.get(&key) {
+        if let Some(&method) = self.api_methods.get(function, receiver) {
             return method;
         }
 
         let method = self.specialize_api_function(function, receiver);
 
-        self.api_methods.insert(key, method);
+        self.api_methods.insert(function, receiver, method);
 
         method
     }
@@ -111,7 +124,7 @@ impl Inference<'_> {
         value: TypeId,
     ) {
         let maps: Vec<MapId> = self.types.object_maps(base).collect();
-        let site = self.site(node);
+        let site = self.position.site(node);
 
         for map in maps {
             let data = self.model.map(map);

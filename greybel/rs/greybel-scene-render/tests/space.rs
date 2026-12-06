@@ -83,13 +83,13 @@ fn should_move_the_background_down_as_the_camera_looks_up() {
 
 #[test]
 fn should_fail_a_mesh_in_a_level_and_a_level_command_in_a_flat_scene() {
-    let mut layer = greybel_terminal_extension::SceneLayer::default();
+    let mut model = greybel_terminal_extension::SceneModel::default();
 
     for command in ReferenceScene::create_level_images() {
-        layer.apply(&command).expect("an image");
+        model.apply(&command).expect("an image");
     }
 
-    layer
+    model
         .apply(&Command::Scene {
             kind: greybel_terminal_extension::SceneKind::Level,
             area: ReferenceScene::create_scene_rectangle(8, 8),
@@ -99,7 +99,7 @@ fn should_fail_a_mesh_in_a_level_and_a_level_command_in_a_flat_scene() {
         .expect("a level");
 
     assert_eq!(
-        layer
+        model
             .apply(&ReferenceScene::create_cube(
                 1,
                 [0.0, 0.0, 0.0],

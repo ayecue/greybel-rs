@@ -9,9 +9,9 @@ use greybel_io::{
     Stdin, Stdout, TextScreen,
 };
 use greybel_runtime::protocol::GameFrame;
-use greybel_terminal_extension::{CommandLine, TransactionResult};
+use greybel_terminal_extension::{CommandBatch, TransactionResult};
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
-use greyhack_terminal_video::{Frame, FrameFeed, FrameLog, RegionFrame};
+use greyhack_terminal_video::{Frame, FrameFeed, FrameLog, RegionLayout};
 use tokio::sync::Notify;
 
 use super::KeyPress;
@@ -147,7 +147,7 @@ impl ScreenCapture {
                 show_count: 0,
                 work_time: None,
                 image: Some(image.clone()),
-                region_frame: RegionFrame::default(),
+                region_layout: RegionLayout::default(),
             });
         }
 
@@ -203,7 +203,7 @@ impl ScreenCapture {
             show_count,
             work_time,
             image: None,
-            region_frame: self.rich.scene_layer().region_frame(),
+            region_layout: self.rich.scene_model().region_layout(),
         };
 
         if let Some(feed) = &self.feed {
@@ -259,7 +259,7 @@ impl ScreenCapture {
             .plain
             .lines()
             .iter()
-            .filter(|line| !CommandLine::is_line(line))
+            .filter(|line| !CommandBatch::is_line(line))
             .map(String::as_str)
             .collect();
         let has_program_output = lines.iter().any(|line| !line.is_empty());
@@ -317,7 +317,7 @@ impl ScreenCapture {
 
         self.show(text, options, |line| {
             if is_vanilla {
-                render_plain_text(&CommandLine::remove_prompt_line(line), split_rule)
+                render_plain_text(&CommandBatch::remove_prompt_line(line), split_rule)
             } else {
                 render_plain_text(line, split_rule)
             }

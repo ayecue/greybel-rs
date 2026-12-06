@@ -452,8 +452,8 @@ protocol TestSupport = "greyhack_test_support" {
             pid: i32,
             key: string,
         }
-        /// Toggles the player window's canvas region; replies `Reply.Application`.
-        message TogglePlayerTerminalCanvasRpc {
+        /// Toggles the player window's region; replies `Reply.Application`.
+        message TogglePlayerTerminalRegionRpc {
             request: u32,
             pid: i32,
         }
@@ -600,7 +600,7 @@ struct HookWindowState {
 struct WindowImageReply {
     png: bytes,
     title: string,
-    /// The terminal's text area and canvas region together.
+    /// The terminal's text area and region together.
     content: ImageArea,
 }
 

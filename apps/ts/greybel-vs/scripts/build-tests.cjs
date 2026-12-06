@@ -40,7 +40,7 @@ Promise.all([
     entryPoints: ['./test/e2e/support/web.ts'],
     outfile: 'out/test/web/index.js',
     platform: 'browser',
-    // Stub worker_threads in web tests, which import but do not run the Node worker launcher.
+    // Stub worker_threads in web tests, which import but do not run the Node worker factory.
     plugins: [polyfillNode({ globals: { process: true }, polyfills: { worker_threads: 'empty' } })]
   })
 ]).catch((err) => {

@@ -2,7 +2,7 @@ import vscode from 'vscode';
 
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
-import { Configuration } from '../settings';
+import { Configuration } from '../settings/configuration';
 import { StatusReportText } from '../setup/report-text';
 import type { SetupTool } from '../setup/tool';
 import type { GameSession, GameState } from './messages';

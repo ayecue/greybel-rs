@@ -1,7 +1,6 @@
 import { type DeployProgress, DeployStage } from 'greybel-builder';
+import type { TerminalLineLimits } from 'greybel-project';
 import { CancellationError, type CancellationToken, type DebugConfiguration } from 'vscode';
-
-import type { TerminalLineLimits } from '../project';
 
 export type JobKind = 'build' | 'import' | 'run' | 'debug';
 
@@ -103,7 +102,12 @@ export type JobRerun = DebugRerun | BuildRerun;
 export interface JobOutput {
   readonly label: string;
   readonly lineLimits?: TerminalLineLimits;
-  /** Binary-encoded `Output` values after the last clear, capped by the preview. */
+  /** The run's terminal size when it didn't follow the preview's. */
+  readonly terminalSize?: { readonly width: number; readonly height: number };
+  /** Binary-encoded `Output` values that recreate the run's screen before `data`, from greybel-terminal-text's
+   * `ReadScreen`. */
+  readonly state?: number[];
+  /** Binary-encoded `Output` values after `state`, capped by the preview. */
   readonly data: number[];
 }
 

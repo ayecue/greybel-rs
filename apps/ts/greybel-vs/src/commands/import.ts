@@ -6,8 +6,8 @@ import type { BuilderTaskRunner } from '../builder/task-runner';
 import type { JobList } from '../jobs/job-list';
 import { Feature } from '../feature';
 import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
-import type { ProjectReader } from '../project';
-import { Configuration } from '../settings';
+import type { ProjectReader } from '../project/reader';
+import { Configuration } from '../settings/configuration';
 
 export class ImportCommand extends Feature {
   readonly #projects: ProjectReader;

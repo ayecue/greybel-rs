@@ -51,7 +51,7 @@ impl ScreenshotOptions {
                 TerminalImage::draw_with_scene(
                     report.view(),
                     1.0,
-                    &screen.scene_layer().region_frame(),
+                    &screen.scene_model().region_layout(),
                 )
                 .encode_png()
             }

@@ -365,7 +365,7 @@
           "name": "showCount",
           "fieldType": "System.Int32",
           "optional": true,
-          "doc": "Canvas `show` commands in this terminal update, absent from older hooks."
+          "doc": "Scene `show` commands in this terminal update, absent from older hooks."
         }
       ]
     },

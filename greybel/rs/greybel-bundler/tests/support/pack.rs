@@ -1,7 +1,7 @@
 use greybel_bundler::{PackBundle, PackEntry, PackError, PackSelection};
 use greybel_documents::Uri;
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_terminal_extension::{Command, CommandLine, Point};
+use greybel_terminal_extension::{Command, CommandBatch, Point};
 use greybel_test_support::future::poll_ready_output;
 
 pub struct PackProject {
@@ -83,7 +83,7 @@ impl PackProject {
             .parts
             .iter()
             .flat_map(|part| part.content.split('\n'))
-            .flat_map(|line| CommandLine::read_commands(line).expect("a command line"))
+            .flat_map(|line| CommandBatch::read_commands(line).expect("a command line"))
             .map(|command| command.expect("a valid command"))
             .collect()
     }

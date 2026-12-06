@@ -119,7 +119,7 @@ impl<'a> Inference<'a> {
         let (writes, aliases, scope_writes) = self.collect_constant_sources(documents);
 
         self.resolve_constants(&writes, &aliases, &scope_writes);
-        self.current_document = 0;
+        self.position.document = 0;
     }
 
     fn collect_constant_sources(
@@ -132,7 +132,7 @@ impl<'a> Inference<'a> {
         let mut parameters = FxHashSet::default();
 
         for document in documents {
-            self.current_document = document;
+            self.position.document = document;
 
             let ast = self.ast();
             let nodes: Vec<_> = ast.descendants(ast.root()).collect();
@@ -143,14 +143,14 @@ impl<'a> Inference<'a> {
                 };
                 let scope = ScopeId::Function(
                     self.model
-                        .function_at(self.site(node))
+                        .function_at(self.position.site(node))
                         .expect("declared function scope"),
                 );
 
                 for &parameter in ast.list(function.parameters) {
                     let variable = match ast.kind(parameter) {
                         NodeKind::Assignment(assignment) => {
-                            parameters.insert(self.site(parameter));
+                            parameters.insert(self.position.site(parameter));
 
                             assignment.variable
                         }
@@ -165,10 +165,12 @@ impl<'a> Inference<'a> {
             }
 
             for node in nodes {
-                let scope = self.constant_scope(self.site(node));
+                let scope = self.constant_scope(self.position.site(node));
 
                 match ast.kind(node) {
-                    NodeKind::Assignment(assignment) if !parameters.contains(&self.site(node)) => {
+                    NodeKind::Assignment(assignment)
+                        if !parameters.contains(&self.position.site(node)) =>
+                    {
                         let init = (!assignment.shorthand).then_some(assignment.init);
 
                         if let Some(name) = self.identifier_name_id(assignment.variable) {
@@ -177,18 +179,18 @@ impl<'a> Inference<'a> {
                             ConstantTable::add_write(
                                 &mut direct_writes,
                                 variable,
-                                init.map(|node| ConstantSource::Value(self.site(node))),
+                                init.map(|node| ConstantSource::Value(self.position.site(node))),
                             );
                             alias_sources.push(AliasSource {
                                 variable,
-                                init: self.site(assignment.init),
+                                init: self.position.site(assignment.init),
                                 scope,
                             });
                         } else {
                             self.collect_scope_write(
                                 assignment.variable,
                                 scope,
-                                init.map(|node| self.site(node)),
+                                init.map(|node| self.position.site(node)),
                                 &mut scope_writes,
                             );
                         }
@@ -198,7 +200,9 @@ impl<'a> Inference<'a> {
                             ConstantTable::add_write(
                                 &mut direct_writes,
                                 (scope, name),
-                                Some(ConstantSource::Element(self.site(for_loop.sequence))),
+                                Some(ConstantSource::Element(
+                                    self.position.site(for_loop.sequence),
+                                )),
                             );
                         }
                     }
@@ -315,7 +319,7 @@ impl<'a> Inference<'a> {
                 .collect();
         }
 
-        self.constants = ConstantTable {
+        self.declarations.constants = ConstantTable {
             writes,
             dynamic_scopes,
         };
@@ -336,7 +340,10 @@ impl<'a> Inference<'a> {
 
                 (member.base, ScopeKey::Name(name))
             }
-            NodeKind::Index(index) => (index.base, ScopeKey::Expression(self.site(index.index))),
+            NodeKind::Index(index) => (
+                index.base,
+                ScopeKey::Expression(self.position.site(index.index)),
+            ),
             NodeKind::Parenthesis(parenthesis) => {
                 return self.collect_scope_write(parenthesis.expression, scope, init, writes);
             }
@@ -344,7 +351,7 @@ impl<'a> Inference<'a> {
         };
 
         writes.push(ScopeWrite {
-            base: self.site(base),
+            base: self.position.site(base),
             scope,
             key,
             init,
@@ -369,7 +376,7 @@ impl<'a> Inference<'a> {
     }
 
     fn constant_scope(&self, site: Site) -> ScopeId {
-        let ast = self.documents[site.document as usize].ast;
+        let ast = self.program.ast(site.document);
 
         match ast.node(site.node).scope {
             Some(scope) if scope != ast.root() => ScopeId::Function(
@@ -380,7 +387,7 @@ impl<'a> Inference<'a> {
                     })
                     .expect("declared function scope"),
             ),
-            _ => self.top_level_scopes[site.document as usize],
+            _ => self.program.top_level_scope(site.document),
         }
     }
 
@@ -391,7 +398,7 @@ impl<'a> Inference<'a> {
         aliases: &FxHashMap<ConstantVariable, FxHashSet<ScopeId>>,
         stack: &mut FxHashSet<ConstantVariable>,
     ) -> FxHashSet<ScopeId> {
-        let ast = self.documents[site.document as usize].ast;
+        let ast = self.program.ast(site.document);
 
         match ast.kind(site.node) {
             NodeKind::Parenthesis(parenthesis) => self.constant_scopes(
@@ -436,7 +443,7 @@ impl<'a> Inference<'a> {
                     _ => {}
                 }
 
-                let name = self.atom_names[site.document as usize][identifier.name.index()];
+                let name = self.program.atom_name(site.document, identifier.name);
                 let Some(variable) = self
                     .model
                     .visible_scopes(scope)
@@ -471,10 +478,10 @@ impl<'a> Inference<'a> {
 
     pub(crate) fn constant_keys(&self, node: NodeId) -> Option<Vec<ConstantKey<'a>>> {
         self.constant_keys_at(
-            self.site(node),
-            self.declared_scope(self.current_scope),
-            &self.constants.writes,
-            &self.constants.dynamic_scopes,
+            self.position.site(node),
+            self.declared_scope(self.position.scope),
+            &self.declarations.constants.writes,
+            &self.declarations.constants.dynamic_scopes,
             &mut FxHashSet::default(),
         )
     }
@@ -487,7 +494,7 @@ impl<'a> Inference<'a> {
         dynamic_scopes: &FxHashSet<ScopeId>,
         stack: &mut FxHashSet<ConstantVariable>,
     ) -> Option<Vec<ConstantKey<'a>>> {
-        let ast = self.documents[site.document as usize].ast;
+        let ast = self.program.ast(site.document);
         let child = |node| Site {
             document: site.document,
             node,
@@ -515,7 +522,7 @@ impl<'a> Inference<'a> {
                 stack,
             ),
             NodeKind::Identifier(identifier) => {
-                let name = self.atom_names[site.document as usize][identifier.name.index()];
+                let name = self.program.atom_name(site.document, identifier.name);
                 let variable = self
                     .model
                     .visible_scopes(scope)
@@ -595,7 +602,7 @@ impl<'a> Inference<'a> {
         dynamic_scopes: &FxHashSet<ScopeId>,
         stack: &mut FxHashSet<ConstantVariable>,
     ) -> Option<Vec<ConstantKey<'a>>> {
-        let ast = self.documents[sequence.document as usize].ast;
+        let ast = self.program.ast(sequence.document);
         let NodeKind::List(list) = ast.kind(sequence.node) else {
             return None;
         };

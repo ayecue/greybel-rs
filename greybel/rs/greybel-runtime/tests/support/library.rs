@@ -1,5 +1,5 @@
 use greybel_library::Library;
-use greybel_terminal_extension::{Command, CommandLine, Compression, Point};
+use greybel_terminal_extension::{Command, CommandBatch, Compression, Point};
 
 pub struct LibraryExample {
     pub module: &'static str,
@@ -49,7 +49,7 @@ impl LibraryExample {
     }
 
     pub fn create_walls_module() -> String {
-        let line = CommandLine::new()
+        let line = CommandBatch::new()
             .with_compression(Compression::Deflate { level: 9 })
             .write(&[Command::Image {
                 image: 100,

@@ -53,6 +53,11 @@ impl OutputLineTable {
     }
 
     #[must_use]
+    pub const fn cursor(&self) -> LineCursor {
+        self.cursor
+    }
+
+    #[must_use]
     pub fn text(&self) -> String {
         self.lines.join("\n")
     }

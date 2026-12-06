@@ -1,4 +1,4 @@
-// Generated from schemas/terminal-extension by greybel-library's tests (`cargo reman generate`); edit the
+// Generated from schemas/terminal-extension; do not edit.
 #import termbase from "greybel:termbase"
 
 const { units as _units } = termbase
@@ -77,64 +77,44 @@ end enum
 export TransactionStatus = TransactionStatus
 TRANSACTION_STATUS_NAMES = {0: "Success", 1: "Incomplete", 2: "OverLimit", 3: "Abandonment"}
 
-// A command of Greybel's terminal extension. A program prints a batch of them as one line: `ESC ] gb ;`, a header,
-// `|`, the numbers, `|`, the strings, then BEL. An `f64` is the number as Grey Hack's `str` prints it (`12.5`, `-90`,
-// `1.234568E+010`), read as the nearest double. The header is the minor of this schema the batch is written with, the
-// compression and the count of commands, decimal and separated by commas. With compression 0 the numbers and strings
-// are the commands in the termbase codec. With compression 1 a count of bytes follows in the header, the numbers are
-// empty and the strings are the commands in the binary codec, DEFLATE-compressed and packed 15 bits per
-// termbase unit.
+// A terminal extension command. A batch is one line: `ESC ] gb ;`, header, `|`, numbers, `|`, strings, BEL.
+// The decimal header contains schema minor, compression and command count; compression 1 adds a byte count. `f64`
+// uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands. Compression 1
+// uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit.
 //
-// A request (`Hello`, `Size`, `TextSize`, `Commit`) is a batch line in a `user_input` prompt, the request batch's
-// last command: the terminal runs the batch without showing the prompt and sends the response as that
-// `user_input`'s text. The prompt may wrap the line in markup, such as `<size=0>` before it, and show text after it,
-// which a terminal without the extension shows instead.
+// A request (`Hello`, `Size`, `TextSize`, `Commit`) is the last command of a batch in a `user_input` prompt.
+// The terminal executes it without showing the prompt and returns the response as the input text. Prompt markup
+// and fallback text remain visible on terminals without the extension.
 //
-// The scene: a terminal has at most one, created with `Scene` and drawn in the canvas region, a part of the terminal
-// docked to its top or bottom edge beside the text area. It has its own pixels (`area.width` × `area.height`), each
-// shown as `scale` UI pixels square, an opaque background color and a camera. Its objects, the 2D objects (`Sprite`,
-// `Rectangle`, `Circle`, `Polygon`, `Segment`, `Text`, `Tilemap`) in a `Flat` scene, stay in the terminal until
-// destroyed, so a frame sends only what changed; `Show` makes their current state the visible frame. Objects use
-// images: palette-indexed pixels uploaded with `Image` and changed with `Frame`, `Patch`, `Fill`, `Blit`,
-// `ColumnBatch`, `SpanBatch` and `LineBatch`, which can also draw a picture into an image that a sprite shows. An
-// image may have a pivot, a pixel that the sprites and billboards created without one place at their position. 2D
-// objects are drawn unlit and
-// point-filtered with anti-aliasing off: each scene pixel whose center is inside an object's triangles takes the
-// object's color, and a texture pixel is the one under that center. A pixel's color is multiplied by the object's
-// tint, then blended over the pixels drawn before it by its alpha. Objects are drawn by `order`, then by id.
+// A terminal has at most one scene, created by `Scene` in a region docked above or below the text area.
+// Scene pixels use `area.width` × `area.height`, `scale` UI pixels per pixel, an opaque background and a camera.
+// `Flat` objects persist until destroyed; frames send changes and `Show` renders current state. Images contain
+// palette indices and support pixel updates and drawing commands. An image pivot positions dependent sprites and
+// billboards. Unlit 2D rendering uses pixel centers for coverage and point sampling, no anti-aliasing, tint
+// multiplication, alpha blending, then `order` and id ordering.
 //
-// A `Level` scene (`LevelCamera`, `Fade`, `Flash`, `Wall`, `Plane`, `Billboard`, `Background`) and a `Space` scene,
-// which also takes meshes (`Mesh`, `SpacePlaceBatch`), are a world seen in perspective: x and y on a map seen from above, y growing downward as in a `Flat` scene, and z up, in world
-// units; angles are degrees clockwise on that map, 0 facing +x. Walls are vertical quads between two map points, planes
-// convex floor or ceiling polygons at a height, billboards pictures standing at a point and facing the camera, and
-// backgrounds pictures behind everything that pan with the camera's angle, as Doom's sky. A texel spans one world
-// unit on walls and planes, whose images repeat. The scene is drawn point-filtered without anti-aliasing:
-// backgrounds by id; walls and planes opaque with a depth test, the alpha of their images ignored, darkened by their
-// light; billboards from the farthest to the nearest, depth-tested and blended by their alpha; then the flash color
-// over every pixel; then the screen layer: the scene's 2D objects, drawn as a `Flat` scene draws them in scene pixels
-// without its camera, by `order`, then by id. The camera sees from 1 to 131,072 world units ahead. Meshes are drawn
-// as walls and planes are, seen from both sides.
+// `Level` and `Space` use perspective world coordinates: +x/+y on the map, +y down, +z up, clockwise angles from
+// +x. `Space` adds meshes. Walls, planes, billboards and backgrounds use repeated textures; one texel spans one
+// world unit on walls and planes. Rendering order is backgrounds by id, opaque depth-tested walls and planes with
+// texture alpha ignored, alpha-blended billboards far-to-near, flash, then the unlit 2D screen layer without the
+// world camera by `order` and id. Camera depth is 1 to 131,072 world units. Meshes use wall/plane rendering and
+// are visible from both sides.
 //
-// Light: walls, planes, meshes and billboards have a light level from 0 (black) to 255 (their image's colors). With
-// a `Fade`, it falls linearly with the depth (the distance along the camera's direction) to `level` / 255 of itself at
-// `distance` and beyond. The game computes light per vertex, so walls are split into segments and each triangle of a
-// plane's fan into smaller triangles, no longer than `distance` / 8, which count as triangles; a mesh's light is
-// computed at its own vertices. The game draws walls, planes and meshes twice: textured, writing depth, then the same
-// triangles in black with alpha 1 - light, passing the depth test on their equal depth; a billboard's colors are
-// multiplied by its light. The simulator's renderer does the same arithmetic.
+// Light ranges from 0 (black) to 255 (unmodified texture). `Fade` interpolates light with camera depth to
+// `level` / 255 at `distance` and beyond. Per-vertex lighting splits wall segments and plane-fan triangles to a
+// maximum length of `distance` / 8; these count toward the triangle limit. Walls, planes and meshes use a textured
+// depth pass followed by an equal-depth black pass with alpha 1 - light; billboards multiply texture color by light.
 //
-// Limits, checked before anything is drawn: 4,096 objects and 20,000 triangles (a rectangle 2, a circle 30, a
-// polygon of n points n - 2, a segment 2, an outline 2 per side, a circle's 64, a wall 2 per segment, a plane the
-// triangles of its split fan, a mesh its triangles, a billboard and a background 2) per terminal; 67,108,864 bytes
-// of images, scene pixels and object data (5 bytes per image pixel: an index byte and 4 of color; 1 more per pixel
-// once the image has an index of 256 or more, from an `Image`, `Frame`, `Patch`, `Fill` or `LineBatch` or a drawing
-// from such an image, and 1 more once a `Blit`, `ColumnBatch` or `SpanBatch` with a shade below 255 or from a shaded
-// image drew into it, both until an `Image` replaces it; 8 per pixel blended translucently into an image, 2 per
-// tile, 20 per mesh vertex, 12 per mesh triangle, 4 per scene pixel); images and scenes 1 to 1,024 pixels per
-// side; polygons and planes 3 to 64 points, convex; meshes 3 to 65,536 vertices; texts 256 UTF-16 units, 4 to 128
-// pixels high; positions and texel offsets finite and within ±65,536; sizes, radii, widths and fade distances finite
-// and within 0 to 65,536 pixels or world units; scales 1/256 to 64 (a negative scale -1/256 to -64); fields of view
-// 30 to 120 degrees; camera pitches within ±85 degrees; camera shifts within ± the scene's height; angles finite.
+// Per-terminal limits, checked before drawing: 4,096 objects; 20,000 triangles; 67,108,864 bytes. Triangle counts:
+// rectangle 2, circle fill 30, n-point polygon n - 2, segment 2, outline 2 per side (circle outline 64), wall 2
+// per segment, split plane fan, mesh triangle count, billboard 2, background 2. Image memory starts at 5 bytes per
+// pixel. Indices of 256+ from `Image`/`Frame`/`Patch`/`Fill`/`LineBatch` or their drawing add 1 byte; shading below
+// 255 from `Blit`/`ColumnBatch`/`SpanBatch` or shaded sources adds 1; `Image` replacement resets both additions.
+// Translucent destination pixels use 8 bytes, tiles 2, mesh vertices 20, mesh triangles 12 and scene pixels 4.
+// Images/scenes: 1 to 1,024 pixels per side; polygons/planes: 3 to 64 convex points; meshes: 3 to 65,536 vertices;
+// texts: 256 UTF-16 units and 4 to 128 pixels high. Positions/texel offsets: finite, ±65,536. Sizes/radii/widths/
+// fade distances: finite, 0 to 65,536. Scale magnitude: 1/256 to 64; negative scales mirror. Fields of view: 30 to
+// 120 degrees; pitch: ±85 degrees; shift: ±scene height; angles: finite.
 enum Command
 	Hello = 0
 	Size = 1
@@ -195,14 +175,14 @@ enum Command
 	Mesh = 56
 	SpacePlaceBatch = 57
 	Pivot = 58
+	ShadedImage = 59
 end enum
 // @ignore self-assignment
 export Command = Command
-export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "begin", 13: "commit", 14: "palette", 15: "image", 16: "frame", 17: "patch", 18: "fill", 19: "blit", 20: "column_batch", 21: "span_batch", 22: "line_batch", 23: "destroy_image", 24: "scene", 25: "scene_area", 26: "camera", 27: "show", 28: "destroy_scene", 29: "sprite", 30: "rectangle", 31: "circle", 32: "polygon", 33: "segment", 34: "text", 35: "tilemap", 36: "place", 37: "rotate", 38: "scale", 39: "order", 40: "tint", 41: "visibility", 42: "set_sprite", 43: "set_text", 44: "set_tiles", 45: "destroy_object", 46: "fade", 47: "flash", 48: "level_camera", 49: "wall", 50: "plane", 51: "billboard", 52: "background", 53: "light", 54: "place_batch", 55: "level_place_batch", 56: "mesh", 57: "space_place_batch", 58: "pivot"}
+export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "begin", 13: "commit", 14: "palette", 15: "image", 16: "frame", 17: "patch", 18: "fill", 19: "blit", 20: "column_batch", 21: "span_batch", 22: "line_batch", 23: "destroy_image", 24: "scene", 25: "scene_area", 26: "camera", 27: "show", 28: "destroy_scene", 29: "sprite", 30: "rectangle", 31: "circle", 32: "polygon", 33: "segment", 34: "text", 35: "tilemap", 36: "place", 37: "rotate", 38: "scale", 39: "order", 40: "tint", 41: "visibility", 42: "set_sprite", 43: "set_text", 44: "set_tiles", 45: "destroy_object", 46: "fade", 47: "flash", 48: "level_camera", 49: "wall", 50: "plane", 51: "billboard", 52: "background", 53: "light", 54: "place_batch", 55: "level_place_batch", 56: "mesh", 57: "space_place_batch", 58: "pivot", 59: "shaded_image"}
 
-// Starts the terminal's snapshots for the program, which ends with the program or at the next `user_input`
-// prompt without a request; the response is the first `Snapshot`. `version` is the extension version the
-// program was written for.
+// Starts snapshots and returns the first `Snapshot`. Snapshots stop at program exit or a non-request
+// `user_input` prompt. `version` is the program's expected extension version.
 export encode_hello = function(request: number, version: number): TermbaseValue
 	return [[0, request, version].join(","), ""]
 end function
@@ -212,7 +192,7 @@ export encode_size = function(request: number): TermbaseValue
 	return [[1, request].join(","), ""]
 end function
 
-// The size of the text area below or above the canvas region; the response is `Size`.
+// The size of the text area below or above the region; the response is `Size`.
 export encode_text_size = function(request: number): TermbaseValue
 	return [[2, request].join(","), ""]
 end function
@@ -239,7 +219,7 @@ export encode_title = function(text: string): TermbaseValue
 	return [[7, text.len].join(","), text]
 end function
 
-// The terminal edge the canvas region is docked to.
+// The terminal edge the region is docked to.
 export encode_dock = function(side: DockSide): TermbaseValue
 	return [[8, side].join(","), ""]
 end function
@@ -259,31 +239,26 @@ export encode_scroll_lock = function(is_locked: number): TermbaseValue
 	return [[11, is_locked].join(","), ""]
 end function
 
-// Collects the following `@drawing` commands for `transaction` instead of executing them, until its `Commit`;
-// the other commands still run at once. Every line of a transaction starts with its `Begin`, so a line after a
-// lost first line still opens it instead of executing; a `Begin` of the open transaction continues it. A
-// `Begin` of another transaction discards the open one, as do 30 seconds without `Commit` and the program's
-// end.
+// Collects subsequent `@drawing` commands until `Commit`; other commands execute immediately. Each transaction
+// line starts with `Begin` to recover from lost lines. Repeating its id continues the transaction; another id,
+// 30 seconds without `Commit`, or program exit discards it.
 export encode_begin = function(transaction: number): TermbaseValue
 	return [[12, transaction].join(","), ""]
 end function
 
-// Executes the collected commands in order when `command_count` of them arrived, else discards them. A
-// compressed line inside a transaction carries only `@drawing` commands. As a request the response is
-// `Transaction`; every result is also in the snapshots' `transactions` for a second.
+// Executes collected commands in order only when `command_count` arrived; otherwise discards them. Compressed
+// transaction lines contain only `@drawing` commands. Returns `Transaction` and snapshots results for one second.
 export encode_commit = function(transaction: number, command_count: number): TermbaseValue
 	return [[13, transaction, command_count].join(","), ""]
 end function
 
-// The colors image pixels refer to by index, each `0xRRGGBBAA`; at most 4096. Images store indices, so the next
-// `Show` draws them in the new colors.
+// Sets up to 4096 `0xRRGGBBAA` palette colors. The next `Show` applies them to existing image indices.
 export encode_palette = function(colors: list<number>): TermbaseValue
 	return [([14, colors.len] + colors).join(","), ""]
 end function
 
-// Creates or replaces image `image` of `width` × `height` palette indices, row by row. With `has_pivot` its pivot
-// is `pivot` (pixels from its top left, fractions allowed). An image that objects use can only be replaced by one
-// of the same size.
+// Creates or replaces an image from row-major palette indices. `pivot` uses fractional pixels from the top left
+// when `has_pivot` is set. Replacement of an image in use requires the same dimensions.
 export encode_image = function(image: number, width: number, height: number, has_pivot: number, pivot_x: number, pivot_y: number, pixels: list<number>|string): TermbaseValue
 	_pixels = _units(pixels)
 	return [[15, image, width, height, has_pivot, pivot_x, pivot_y, _pixels.len].join(","), _pixels]
@@ -305,9 +280,8 @@ export encode_fill = function(image: number, area_x: number, area_y: number, are
 	return [[18, image, area_x, area_y, area_width, area_height, color].join(","), ""]
 end function
 
-// Draws `source_area` of image `source` stretched over `area` of the image, skipping transparent source pixels.
-// `shade` (0 to 255) multiplies the colors by `shade` / 255, as an object's tint does and a `Level` object's
-// light level without a fade; `Fill`, `Frame`, `Patch` and `LineBatch` draw unshaded.
+// Stretches `source_area` over `area`, skipping transparent pixels. `shade` multiplies colors by `shade` / 255.
+// `Fill`, `Frame`, `Patch` and `LineBatch` are unshaded.
 export encode_blit = function(image: number, source: number, area_x: number, area_y: number, area_width: number, area_height: number, source_area_x: number, source_area_y: number, source_area_width: number, source_area_height: number, shade: number): TermbaseValue
 	return [[19, image, source, area_x, area_y, area_width, area_height, source_area_x, source_area_y, source_area_width, source_area_height, shade].join(","), ""]
 end function
@@ -341,51 +315,45 @@ export encode_destroy_image = function(image: number): TermbaseValue
 	return [[23, image].join(","), ""]
 end function
 
-// Creates the terminal's scene at `area`: `x` and `y` in UI pixels from the canvas region's top left, `width` ×
-// `height` scene pixels (integers), each shown as `scale` UI pixels square (1/256 to 16, fractions allowed).
-// `background` is `0xRRGGBBAA`, drawn opaque. Fails while a scene exists.
+// Creates the sole scene at `area`, with `scale` UI pixels per scene pixel (1/256 to 16) and an opaque
+// `0xRRGGBBAA` background. Fails if a scene exists.
 export encode_scene = function(kind: SceneKind, area_x: number, area_y: number, area_width: number, area_height: number, scale: number, background: number): TermbaseValue
 	return [[24, kind, area_x, area_y, area_width, area_height, scale, background].join(","), ""]
 end function
 
-// Moves or resizes the scene, as `Scene` places it; its objects stay.
+// Moves or resizes the scene without changing its objects.
 export encode_scene_area = function(area_x: number, area_y: number, area_width: number, area_height: number, scale: number): TermbaseValue
 	return [[25, area_x, area_y, area_width, area_height, scale].join(","), ""]
 end function
 
-// The `Flat` scene's camera: scene point `x`, `y` (pixels) shown at the scene's center, magnified `zoom` times. A
-// new scene's camera is centered at zoom 1.
+// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1.
 export encode_camera = function(x: number, y: number, zoom: number): TermbaseValue
 	return [[26, x, y, zoom].join(","), ""]
 end function
 
-// Makes the scene's current state, with its images, the visible frame. A `Show` when nothing changed since the
-// previous one reuses the visible frame, which the terminal doesn't draw again.
+// Renders current scene state. Unchanged frames reuse the previous render.
 export encode_show = function(): TermbaseValue
 	return [[27].join(","), ""]
 end function
 
-// Removes the scene and its objects; the canvas region disappears and another scene may be created.
+// Removes the scene and its objects; the region disappears and another scene may be created.
 export encode_destroy_scene = function(): TermbaseValue
 	return [[28].join(","), ""]
 end function
 
-// Creates or replaces object `object`: `source` of image `image`, its pixel `pivot` (pixels from the
-// source's top left) at the object's position, so `pivot` is the center of its rotation and scale. Without
-// `has_pivot` it follows its image's pivot, also after `SetSprite` and `Pivot`: that image pixel is at its
-// position, and `pivot` while the image has none.
+// Creates or replaces a sprite from `source`. `pivot` is its position and transform origin. Without `has_pivot`,
+// the sprite follows the image pivot across `SetSprite` and `Pivot`; `pivot` is the fallback position.
 export encode_sprite = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number, has_pivot: number, pivot_x: number, pivot_y: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	return [[29, object, image, source_x, source_y, source_width, source_height, has_pivot, pivot_x, pivot_y, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
 end function
 
-// Creates or replaces a rectangle shape at `area` of its own coordinates. Each shape has a `fill` color and,
-// with `outline_width` above 0, an outline of `outline` color inside its edge, both `0xRRGGBBAA`.
+// Creates or replaces a rectangle in local coordinates. `fill` and `outline` are `0xRRGGBBAA`; a positive
+// `outline_width` draws the outline inside the edge.
 export encode_rectangle = function(object: number, area_x: number, area_y: number, area_width: number, area_height: number, fill: number, outline: number, outline_width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	return [[30, object, area_x, area_y, area_width, area_height, fill, outline, outline_width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
 end function
 
-// Creates or replaces a circle shape: a polygon of 32 points at `radius` around `center`, the first point right
-// of the center.
+// Creates or replaces a 32-point circle, with the first point right of `center`.
 export encode_circle = function(object: number, center_x: number, center_y: number, radius: number, fill: number, outline: number, outline_width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	return [[31, object, center_x, center_y, radius, fill, outline, outline_width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
 end function
@@ -400,21 +368,18 @@ export encode_polygon = function(object: number, points: list<[number, number]>,
 	return [_values.join(","), ""]
 end function
 
-// Creates or replaces a line shape `width` wide from `x0`, `y0` to `x1`, `y1` (pixels of its own
-// coordinates), whose ends reach `width` / 2 past both points.
+// Creates or replaces a local-coordinate line extending `width` / 2 beyond both endpoints.
 export encode_segment = function(object: number, x0: number, y0: number, x1: number, y1: number, color: number, width: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	return [[33, object, x0, y0, x1, y1, color, width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
 end function
 
-// Creates or replaces a text in the terminal's font, `size` scene pixels high, its first line's top left at the
-// object's position. Markup is shown as typed.
+// Creates or replaces text in the terminal font. The object position is the first line's top left; markup is literal.
 export encode_text = function(object: number, text: string, size: number, color: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	return [[34, object, text.len, size, color, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), text]
 end function
 
-// Creates or replaces a tile map of `columns` × `rows` tiles (1 to 256 each), `tile_width` × `tile_height` pixels
-// each. Tile `n` (from 1, row by row) is the `n`th tile of `image`, read as tiles of that size row by row; 0 and
-// tiles past the image draw nothing.
+// Creates or replaces a `columns` × `rows` tile map (1 to 256 each) of `tile_width` × `tile_height` tiles.
+// Tile 0 is empty; positive indices select atlas tiles in row-major order from 1; out-of-range indices are empty.
 export encode_tilemap = function(object: number, image: number, tile_width: number, tile_height: number, columns: number, rows: number, tiles: list<number>|string, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
 	_tiles = _units(tiles)
 	return [[35, object, image, tile_width, tile_height, columns, rows, _tiles.len, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), _tiles]
@@ -440,8 +405,7 @@ export encode_order = function(object: number, order: number): TermbaseValue
 	return [[39, object, order].join(","), ""]
 end function
 
-// Multiplies the colors of a 2D object or a billboard by `color` (`0xRRGGBBAA`); objects start white,
-// `0xffffffff`.
+// Multiplies 2D object or billboard colors by `0xRRGGBBAA`; the default is `0xffffffff`.
 export encode_tint = function(object: number, color: number): TermbaseValue
 	return [[40, object, color].join(","), ""]
 end function
@@ -450,8 +414,8 @@ export encode_visibility = function(object: number, is_visible: number): Termbas
 	return [[41, object, is_visible].join(","), ""]
 end function
 
-// Shows `source` of `image` in a sprite or a billboard, such as an animation's next frame. A pivot of its own
-// stays the same pixel of the source; an object following its image's pivot takes the new image's.
+// Changes a sprite or billboard to `source` of `image`. Explicit pivots retain their source pixel; inherited
+// pivots switch to the new image's pivot.
 export encode_set_sprite = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number): TermbaseValue
 	return [[42, object, image, source_x, source_y, source_width, source_height].join(","), ""]
 end function
@@ -470,38 +434,34 @@ export encode_destroy_object = function(object: number): TermbaseValue
 	return [[45, object].join(","), ""]
 end function
 
-// The `Level` or `Space` scene's fade: light falls linearly with the depth to `level` / 255 of an object's light at
-// `distance` (world units) and beyond. `distance` 0, as a new scene has, turns the fade off.
+// Fades `Level`/`Space` light linearly with camera depth to `level` / 255 at `distance` and beyond. Distance 0 disables fade.
 export encode_fade = function(distance: number, level: number): TermbaseValue
 	return [[46, distance, level].join(","), ""]
 end function
 
-// A `0xRRGGBBAA` color blended over the entire `Level` or `Space` scene, as Doom's damage and pickup flashes; alpha 0, as a
-// new scene has, shows none.
+// Blends `0xRRGGBBAA` over a `Level`/`Space` scene; alpha 0 disables the flash.
 export encode_flash = function(color: number): TermbaseValue
 	return [[47, color].join(","), ""]
 end function
 
-// The `Level` or `Space` scene's camera: its eye at `x`, `y`, `z` (world units) facing `angle` (degrees) and
-// looking `pitch` degrees up (-85 to 85, negative down), seeing `field_of_view` degrees (30 to 120) across the
-// scene's width. Its right stays level. With a pitch, backgrounds move with the horizon: down by tan(`pitch`) × (width / 2) / tan(`field_of_view`
-// / 2) scene pixels. `shift` moves the picture of the world, the horizon and backgrounds with it, `shift` scene
-// pixels down (negative up) without turning the camera, so vertical walls stay vertical, as Doom looks up and
-// down; the depth, the light and the screen layer don't change. At most the scene's height either way. A new
-// scene's camera is at 0, 0, 0 facing +x, level, with a 90° field of view and no shift.
+// Sets the perspective camera at world `x`, `y`, `z`, clockwise `angle`, `pitch` (-85 to 85 degrees up), and
+// horizontal `field_of_view` (30 to 120 degrees). Camera right remains horizontal. Positive `shift` moves the
+// horizon and backgrounds down without changing orientation, depth, light or screen layer; vertical walls remain
+// vertical and shift magnitude is at most scene height. Pitch moves backgrounds down by
+// tan(`pitch`) × (width / 2) / tan(`field_of_view` / 2) scene pixels. Defaults: position 0, 0, 0; facing +x;
+// pitch 0; field of view 90 degrees; shift 0.
 export encode_level_camera = function(x: number, y: number, z: number, angle: number, pitch: number, field_of_view: number, shift: number): TermbaseValue
 	return [[48, x, y, z, angle, pitch, field_of_view, shift].join(","), ""]
 end function
 
-// Creates or replaces a wall from map point `x0`, `y0` to `x1`, `y1`, from height `bottom` to `top` (world
-// units). Its image repeats: texel column `u` is at `x0`, `y0`, the columns following toward
-// `x1`, `y1`, and texel row `v` at `top`, the rows following downward. Seen from either side.
+// Creates or replaces a double-sided wall between two map points and heights. Repeating texture coordinates
+// start at column `u` at `x0`, `y0` and row `v` at `top`, advancing toward `x1`, `y1` and downward.
 export encode_wall = function(object: number, image: number, x0: number, y0: number, x1: number, y1: number, bottom: number, top: number, u: number, v: number, light: number): TermbaseValue
 	return [[49, object, image, x0, y0, x1, y1, bottom, top, u, v, light].join(","), ""]
 end function
 
-// Creates or replaces a floor or ceiling: a convex polygon of 3 to 64 map points at height `z`, seen from above
-// and below. Its image repeats along the map's axes: texel `u`, `v` is at map point 0, 0.
+// Creates or replaces a double-sided convex floor/ceiling of 3 to 64 map points at height `z`. The texture
+// repeats along map axes with texel `u`, `v` at map origin.
 export encode_plane = function(object: number, image: number, points: list<[number, number]>, z: number, u: number, v: number, light: number): TermbaseValue
 	_values = [50, object, image, points.len]
 	for _entry in points
@@ -511,17 +471,16 @@ export encode_plane = function(object: number, image: number, points: list<[numb
 	return [_values.join(","), ""]
 end function
 
-// Creates or replaces a billboard: `source` of `image` standing upright, facing the camera, its pixel `pivot`
-// (pixels from the source's top left) at `x`, `y`, `z`. Without `has_pivot` it follows its image's pivot as a
-// `Sprite` does. A texel spans `scale_x` by `scale_y` world units; a negative scale mirrors.
+// Creates or replaces an upright camera-facing billboard from `source`, positioned at its `pivot`. Without
+// `has_pivot`, it follows the image pivot like `Sprite`. Texel size is `scale_x` × `scale_y` world units;
+// negative scales mirror.
 export encode_billboard = function(object: number, image: number, source_x: number, source_y: number, source_width: number, source_height: number, has_pivot: number, pivot_x: number, pivot_y: number, x: number, y: number, z: number, scale_x: number, scale_y: number, light: number): TermbaseValue
 	return [[51, object, image, source_x, source_y, source_width, source_height, has_pivot, pivot_x, pivot_y, x, y, z, scale_x, scale_y, light].join(","), ""]
 end function
 
-// Creates or replaces a background: `image` repeated across the scene's width, `turn_width` texels per turn of
-// the camera, one texel per scene pixel, its top row at scene row `top`. Column `u` of the
-// repeated image is at the scene's center when the camera faces `u` / `turn_width` of a turn, and the columns
-// spread linearly across the field of view. Drawn unlit, behind everything.
+// Creates or replaces an unlit background behind all objects. The image repeats at one texel per scene pixel,
+// `turn_width` texels per camera revolution, and top row `top`. Texture column `u` is centered at camera angle
+// `u` / `turn_width` revolutions; columns interpolate linearly across the field of view.
 export encode_background = function(object: number, image: number, turn_width: number, top: number): TermbaseValue
 	return [[52, object, image, turn_width, top].join(","), ""]
 end function
@@ -549,11 +508,9 @@ export encode_level_place_batch = function(places: list<[number, number, number,
 	return [_values.join(","), ""]
 end function
 
-// Creates or replaces a mesh of the `Space` scene: `triangles` of `vertices`, showing `image` repeated (one texel
-// per texel coordinate), seen from both sides. Its own coordinates are scaled by `scale` (a negative scale
-// mirrors), turned by `roll` around its x axis (+z toward +y), then `pitch` around its y axis (+x toward +z), then
-// `yaw` around the z axis (+x toward +y, clockwise on the map), all in degrees, and moved to `x`, `y`, `z` (world
-// units).
+// Creates or replaces a double-sided textured `Space` mesh. Local coordinates are scaled (negative mirrors),
+// rotated in degrees by roll around +x (+z toward +y), pitch around +y (+x toward +z), then yaw around +z
+// (+x toward +y), and translated to world `x`, `y`, `z`.
 export encode_mesh = function(object: number, image: number, vertices: list<[number, number, number, number, number]>, triangles: list<[number, number, number]>, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number, light: number): TermbaseValue
 	_values = [56, object, image, vertices.len]
 	for _entry in vertices
@@ -576,10 +533,24 @@ export encode_space_place_batch = function(places: list<[number, number, number,
 	return [_values.join(","), ""]
 end function
 
-// Sets the pivot of image `image` to `x`, `y` (pixels from its top left), which the sprites and billboards
-// following it take.
+// Sets an image pivot in pixels from its top left; dependent sprites and billboards follow it.
 export encode_pivot = function(image: number, x: number, y: number): TermbaseValue
 	return [[58, image, x, y].join(","), ""]
+end function
+
+// Creates or replaces an image as `Image` does, with what drawing into an image adds: `shades`, empty or each
+// pixel's shade row by row as shaded drawing stores it (255 unshaded), and `blends`, the pixels translucent
+// drawing blended a color into, by ascending pixel, drawn in that color instead of their index's until a drawing
+// replaces them. With `is_wide` the indices take 2 bytes each, as after an index of 256 or more. It counts
+// toward the memory limit as such an image does. A terminal's screen writes it to recreate its images.
+export encode_shaded_image = function(image: number, width: number, height: number, has_pivot: number, pivot_x: number, pivot_y: number, is_wide: number, pixels: list<number>|string, shades: list<number>|string, blends: list<[number, number]>): TermbaseValue
+	_pixels = _units(pixels)
+	_shades = _units(shades)
+	_values = [59, image, width, height, has_pivot, pivot_x, pivot_y, is_wide, _pixels.len, _shades.len, blends.len]
+	for _entry in blends
+		_values.push(_entry.join(","))
+	end for
+	return [_values.join(","), _pixels + _shades]
 end function
 
 // A command that failed; the terminal prints its failure line.
@@ -588,20 +559,19 @@ type Failure
 	kind: number
 end type
 
-// A key press of the player: `key` is a key code as `Snapshot.active_keys` has them, `time` the milliseconds on the
-// terminal's clock when it was pressed.
+// A key press: `key` uses snapshot key codes and `time` is the terminal clock in milliseconds.
 type KeyPress
-	// Grows with every press in the terminal since `Hello`, from 1.
+	// Sequential terminal key-press id since `Hello`, starting at 1.
 	id: number
 	key: number
 	time: number
 end type
 
-// A command that failed, also inside a transaction.
+// A failed command, including transaction commands.
 type FailureEntry
-	// Grows with every failure in the terminal since `Hello`, from 1.
+	// Sequential terminal failure id since `Hello`, starting at 1.
 	id: number
-	// The command's variant index in `Command`, as its line carries it.
+	// The command's variant index in `Command`.
 	kind: number
 end type
 
@@ -656,9 +626,8 @@ decode_size = function(_values: list<string>, _texts: string, _cursor: list<numb
 	return _value
 end function
 
-// The terminal's state, the response to `Hello` and then written to the program's input whenever it changed
-// while the terminal shows no prompt, so the next `poll_input` returns the newest one. Entries older than a
-// second are omitted; the program takes those whose `id` is past the last one it read.
+// Terminal state returned by `Hello` and updated through program input between prompts. The next `poll_input`
+// returns the newest snapshot. Entries expire after one second; consumers process ids above their last read id.
 type SnapshotResponse
 	kind: "snapshot"
 	version: number
@@ -669,17 +638,14 @@ type SnapshotResponse
 	text_width: number
 	text_height: number
 	dock: DockSide
-	// Keys pressed and not released yet, oldest press first, as key codes: a `Key` value (0 to 28) for a key
-	// `poll_input` names, else the UTF-16 code unit of the one character `poll_input` returns (32 and above,
-	// `" "` is 32).
+	// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
 	active_keys: list<number>
 	key_history: KeyHistory
 	failures: FailureHistory
 	transactions: TransactionHistory
-	// Terminal updates since `Hello` whose output Grey Hack truncated: they passed 160,000 characters, so the
-	// oldest ones, which may include commands, were dropped.
+	// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
 	truncation_count: number
-	// Bytes of the images and the scene, as the limit counts them.
+	// Image and scene memory usage in bytes.
 	memory: number
 end type
 
@@ -842,9 +808,8 @@ decode_error = function(_values: list<string>, _texts: string, _cursor: list<num
 	return _value
 end function
 
-// The response to a request, the text of the request's `user_input`, or a snapshot the terminal writes to the
-// program's input: framed like a command batch with compression 0, with the response in place of the count and the
-// commands.
+// A request response returned through `user_input`, or a snapshot written to program input. Uses uncompressed
+// command-batch framing with the response replacing command count and commands.
 type Response = SizeResponse|SnapshotResponse|TransactionResponse|ErrorResponse
 RESPONSE_DECODERS = {0: @decode_size, 1: @decode_snapshot, 2: @decode_transaction, 3: @decode_error}
 
@@ -887,4 +852,4 @@ export decode_response = function(text: string): list<Response>|null
 end function
 
 // The variant indexes of the `@drawing` commands, which a transaction collects until its `Commit`.
-export TRANSACTION_COMMANDS = {14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 55: 1, 56: 1, 57: 1, 58: 1}
+export TRANSACTION_COMMANDS = {14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 55: 1, 56: 1, 57: 1, 58: 1, 59: 1}

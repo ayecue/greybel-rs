@@ -65,10 +65,14 @@ impl Inference<'_> {
                 let base = self.infer_value(index.base);
                 let scopes = self.scopes_for_type(base);
 
-                if scopes.contains(&self.current_scope) {
-                    self.flow.clear_all();
+                if scopes.contains(&self.position.scope) {
+                    self.flow.state.clear_all();
                 } else if !scopes.is_empty() {
-                    self.add_unknown_assignment();
+                    self.flow.add_unknown_assignment(
+                        &self.program,
+                        &self.model,
+                        self.position.scope,
+                    );
                 }
 
                 let key = match self.constant_keys(index.index) {
@@ -159,17 +163,17 @@ impl Inference<'_> {
 
         let slot = self
             .model
-            .insert_variable_by_id(self.current_scope, self.atom_name(identifier.name));
+            .insert_variable_by_id(self.position.scope, self.atom_name(identifier.name));
 
         self.validate_native_override(target, name);
-        self.add_assignment(self.current_scope, slot);
+        self.flow.add_assignment(self.position.scope, slot);
         self.assign_variable(target, slot, value);
     }
 
     fn assign_scope_variable(&mut self, scope: ScopeId, name: NameId) -> SlotId {
         let slot = self.model.insert_variable_by_id(scope, name);
 
-        self.add_assignment(scope, slot);
+        self.flow.add_assignment(scope, slot);
 
         slot
     }
@@ -190,9 +194,9 @@ impl Inference<'_> {
         self.widen(slot, value);
 
         if value == TypeId::UNKNOWN {
-            self.flow.clear(slot);
+            self.flow.state.clear(slot);
         } else {
-            self.flow.assign(slot, value);
+            self.flow.state.assign(slot, value);
         }
 
         self.add_definition(node, &[slot]);
@@ -249,6 +253,6 @@ impl Inference<'_> {
 
         let named_type = self.custom_type_at(node)?;
 
-        Some((self.site(init), self.types.object_map(named_type)?))
+        Some((self.position.site(init), self.types.object_map(named_type)?))
     }
 }

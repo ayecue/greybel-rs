@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use greybel_terminal_extension::{
-    Area, FrameImage, ObjectContent, RegionFrame, Rgba, SceneCamera, SceneFrame, SceneKind,
+    Area, FrameImage, ObjectContent, RegionLayout, Rgba, SceneCamera, SceneFrame, SceneKind,
     SceneObject,
 };
 use tiny_skia::{
@@ -100,7 +100,7 @@ impl SceneRender {
             .collect()
     }
 
-    /// Draws the canvas region's frame over `rgba`, an image of the terminal window whose UI pixels are
+    /// Draws the region's frame over `rgba`, an image of the terminal window whose UI pixels are
     /// `pixel_ratio` image pixels each; the region shows the scene's pixels as squares of its scale.
     #[expect(
         clippy::cast_possible_truncation,
@@ -109,19 +109,19 @@ impl SceneRender {
         reason = "Image coordinates are clamped to the image before conversion"
     )]
     pub fn compose(
-        region: &RegionFrame,
+        layout: &RegionLayout,
         rgba: &mut [u8],
         width: u32,
         height: u32,
         pixel_ratio: f32,
     ) {
-        let Some(frame) = &region.scene else {
+        let Some(frame) = &layout.scene else {
             return;
         };
         let pixels = Self::pixels(frame);
-        let canvas = region.region_for(width as f32 / pixel_ratio, height as f32 / pixel_ratio);
-        let region_top = canvas.y * pixel_ratio;
-        let region_bottom = region_top + canvas.height * pixel_ratio;
+        let region = layout.region_for(width as f32 / pixel_ratio, height as f32 / pixel_ratio);
+        let region_top = region.y * pixel_ratio;
+        let region_bottom = region_top + region.height * pixel_ratio;
         let pixel_size = frame.scale * pixel_ratio;
         let area = frame.area;
         let left = area.x as f32 * pixel_ratio;

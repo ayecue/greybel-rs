@@ -40,6 +40,7 @@ interface ActiveJob {
 
 export class JobList implements vscode.Disposable {
   static readonly HISTORY_LENGTH = 20;
+  static readonly INTERRUPTION = 'VS Code closed during the run.';
   static readonly #STATE_KEY = 'greybel.jobs';
 
   readonly #state: Memento;
@@ -149,14 +150,12 @@ export class JobList implements vscode.Disposable {
     if (record === undefined) return;
 
     record.output = output;
-    if (!this.#history.includes(record)) return;
-
-    void this.#state.update(JobList.#STATE_KEY, this.#history);
+    this.#save();
   }
 
   clearHistory(): void {
     this.#history.length = 0;
-    void this.#state.update(JobList.#STATE_KEY, []);
+    this.#save();
     this.#changes.fire();
   }
 
@@ -239,10 +238,25 @@ export class JobList implements vscode.Disposable {
 
     this.#history.unshift({ ...record, end: Date.now(), outcome, message: message ?? progress?.text });
     this.#history.length = Math.min(this.#history.length, JobList.HISTORY_LENGTH);
-    void this.#state.update(JobList.#STATE_KEY, this.#history);
+    this.#save();
     job.source.dispose();
     job.end();
     this.#changes.fire();
+  }
+
+  /** Saves active jobs with output as cancelled ones, which they are if VS Code closes before they finish. */
+  #save(): void {
+    const interruptedRecords = [...this.#activeJobs.values()]
+      .reverse()
+      .filter((job) => job.record.output !== undefined)
+      .map(({ record: { progress: _progress, ...record } }): JobRecord => ({
+        ...record,
+        end: Date.now(),
+        outcome: 'cancellation',
+        message: JobList.INTERRUPTION
+      }));
+
+    void this.#state.update(JobList.#STATE_KEY, [...interruptedRecords, ...this.#history]);
   }
 
   static #describeError(error: unknown): string {

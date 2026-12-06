@@ -1,18 +1,11 @@
-// A scene drawn by the terminal in a canvas region docked at the top or bottom of the terminal, beside its printed
-// lines: a 2D Scene, a Level in 2.5D as Doom's, or a Space in 3D. Use it only after greybel.init returns 1 and give the
-// program a rich-text fallback for a vanilla terminal.
-// The terminal stores the scene's objects: sprites of images, shapes, texts and tile maps in a Scene; walls, planes,
-// billboards and backgrounds in a Level, and meshes too in a Space. A program creates them once and afterwards sends only what changes, such as
-// a sprite's move or the camera, then shows the frame with show; place moves many objects in batches. A
-// terminal has one scene; its background is opaque.
-// Images are palette-indexed pixels uploaded once, as scene.Image, and changed with their pixel methods (fill, blit,
-// columns, spans, lines), so a program can also draw a picture into an image that a sprite shows. Colors of images are
-// palette indices; a new palette recolors every image at the next show. Colors of shapes, texts and tints are
-// "rrggbb" or "rrggbbaa" strings. Positions and sizes are scene pixels and may have fractions; angles are degrees,
-// clockwise. A Level or Space also has a screen layer, level.screen: 2D objects drawn over its view, such as a status
-// bar.
-// Commands are queued and printed together by show, destroy or greybel.flush, split so each terminal update stays
-// below Grey Hack's print limit.
+// A terminal scene docked above or below printed lines: Scene (2D), Level (Doom-style 2.5D), or Space (3D).
+// Requires greybel.init == 1; provide a rich-text fallback for vanilla terminals.
+// The terminal owns one opaque-background scene and its objects. Create images and objects once, then send only changes;
+// show renders the current state, and place batches movement. Images are palette-indexed and reusable by sprites and tile
+// maps; pixel edits and palette changes appear at the next show.
+// Image colors are palette indices. Shape, text and tint colors are "rrggbb" or "rrggbbaa". Positions and sizes are scene
+// pixels (fractions allowed); angles are clockwise degrees. Level.screen and Space.screen draw 2D overlays.
+// Commands flush together on show, destroy or greybel.flush, split below Grey Hack's print limit.
 // @example
 // #import greybel from "greybel:util"
 // #import scene from "greybel:scene"
@@ -47,12 +40,11 @@ const queue = extension.queue
 // Entries per place batch command, so one command stays far below Grey Hack's print limit.
 const PLACE_LIMIT = 256
 
-// One strip of Image.columns, [x, top, height, source_x, v, dv, shade], as Doom's R_DrawColumn draws one: height
-// pixels from top, from source column source_x, starting at source row v and advancing dv rows per pixel, colors
-// multiplied by shade / 255. v and dv are in 1/65536 source pixels, and rows wrap at the source's height, so a clipped
-// wall piece starts at its first visible row and a short texture repeats. v = 0 and
-// dv = floor(source.height * 65536 / height) stretch the source column over the strip.
-// A strip of a 64-high texture, stretched; then 30 pixels of it twice as tall, starting at texture row 16:
+// Image.columns entry [x, top, height, source_x, v, dv, shade]: draw height pixels from top using source column source_x,
+// starting at row v and advancing dv per output pixel; multiply colors by shade / 255. v and dv use 1/65536 source-pixel
+// units, and source rows wrap. For clipping, start v at the first visible source row. To stretch the full source column,
+// use v = 0 and dv = floor(source.height * 65536 / height).
+// Stretch a 64-row texture, then clip a 30-pixel strip at twice the height starting at texture row 16:
 // @example
 // column = [40, 10, 60, 7, 0, floor(64 * 65536 / 60), 200]
 // clipped = [41, 0, 30, 7, 16 * 65536, 32768, 200]
@@ -164,12 +156,10 @@ destroy_scene = function(view: map): null
 	extension.release_scene
 end function
 
-// Palette-indexed pixels stored in the terminal, such as a texture, a sprite sheet or a tile atlas, which sprites
-// and tile maps show. Upload images before the first frame and call greybel.flush, so a frame carries only the
-// changes. Its pixel methods change it; sprites show the change at the next show.
-// An image may have a pivot, as a Doom sprite's offset: the image pixel that its sprites and billboards created
-// without a pivot of their own place at their position, also after set_image and set_pivot. The frames of a monster
-// then each stand on its feet.
+// Palette-indexed pixels stored in the terminal for sprites, billboards and tile maps. Upload before the first frame and
+// call greybel.flush so frames contain only changes. Pixel edits appear in objects at the next show.
+// The optional pivot is the image pixel placed at a sprite or billboard's position when it has no explicit pivot,
+// including after set_image and set_pivot.
 // @example
 // sprite = scene.Image.create(2, 2, [1, 2, 2, 1])
 // imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1], 1, 4)
@@ -184,8 +174,8 @@ class Image
 	pivot_y = null as number
 	is_destroyed = 0
 
-	// Uploads a width × height image of palette indices, row by row, as a list or the faster string scene.encode
-	// makes of one; 1 to 1024 pixels per side. pivot_x, pivot_y is its pivot; without them it has none.
+	// Upload a width × height image (1 to 1024 pixels per side) from row-major palette indices in a list or faster
+	// scene.encode string. Optional pivot_x, pivot_y set its pivot; otherwise it has none.
 	constructor(width: number, height: number, pixels: list<number>|string, pivot_x: number|null = null, pivot_y: number|null = null)
 		self.id = extension.create_image_id(width + " × " + height)
 		self.width = width
@@ -198,9 +188,8 @@ class Image
 		queue.add(encode_image(self.id, width, height, pivot[0], pivot[1], pivot[2], pixels))
 	end function
 
-	// An image with id `id` whose pixels greybel.upload sends, as the modules of build.pack declare their images,
-	// with the pivot of its PNG's grAb chunk. A second image with the same id stops the program with an error that
-	// names both.
+	// Reserve image id `id` for pixels sent by greybel.upload, as declared by build.pack modules, with the pivot from
+	// the PNG's grAb chunk. Reusing an id stops the program with an error naming both images.
 	// @example
 	// wall = scene.Image.reserve(100, 64, 64)
 	// imp = scene.Image.reserve(101, 41, 57, 19, 52)
@@ -216,11 +205,7 @@ class Image
 		return image
 	end function
 
-	// Sets the pivot to image pixel x, y from the top left; the sprites and billboards following it move with it at
-	// the next show.
-	// @example
-	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
-	// imp.set_pivot(1, 4)
+	// Set the pivot in image pixels from the top left. Affected sprites and billboards move at the next show.
 	set_pivot(x: number, y: number): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		self.pivot_x = x
@@ -228,42 +213,26 @@ class Image
 		queue.add(encode_pivot(self.id, x, y))
 	end function
 
-	// Replaces every pixel; `pixels` as for create.
-	// @example
-	// pixels = []
-	// for y in range(0, 15)
-	// 	for x in range(0, 15)
-	// 		pixels.push((x + y) % 2)
-	// 	end for
-	// end for
-	// board = scene.Image.create(16, 16, [0] * 256)
-	// board.frame(scene.encode(pixels))
+	// Replace every pixel; `pixels` uses the create format.
 	frame(pixels: list<number>|string): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		queue.add(encode_frame(self.id, pixels))
 	end function
 
-	// Replaces a width × height rectangle at x, y with width × height pixels.
-	// @example
-	// board = scene.Image.create(16, 16, [0] * 256)
-	// board.patch(4, 4, 2, 2, [2, 3, 3, 2])
+	// Replace a width × height rectangle at x, y with width × height pixels.
 	patch(x: number, y: number, width: number, height: number, pixels: list<number>|string): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		queue.add(encode_patch(self.id, x, y, width, height, pixels))
 	end function
 
-	// Fills a width × height rectangle at x, y with palette color `color`.
-	// @example
-	// screen = scene.Image.create(320, 200, [0] * 64000)
-	// screen.fill(0, 0, 320, 100, 2)
+	// Fill a width × height rectangle at x, y with palette color `color`.
 	fill(x: number, y: number, width: number, height: number, color: number): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		queue.add(encode_fill(self.id, x, y, width, height, color))
 	end function
 
-	// Draws the area sx, sy, sw, sh of image `source` scaled into x, y, width, height, its colors multiplied by
-	// shade / 255, skipping transparent pixels. Without a size it draws the entire source at its own size.
-	// A sprite at half brightness, scaled to twice its size:
+	// Draw source rectangle sx, sy, sw, sh scaled into x, y, width, height, multiplying colors by shade / 255 and skipping
+	// transparent pixels. Null sizes default to the full source at its original size.
 	// @example
 	// sprite = scene.Image.create(16, 16, [1] * 256)
 	// screen = scene.Image.create(320, 200, [0] * 64000)
@@ -278,9 +247,8 @@ class Image
 		queue.add(encode_blit(self.id, source.id, x, y, width, height, sx, sy, sw, sh, shade))
 	end function
 
-	// Draws vertical strips of image `source` in one command, such as a raycaster's walls. Each wall strip below
-	// stretches its texture column over the strip (see ImageColumn); where it reaches past the image, only the visible
-	// pixels are drawn, with the texture rows of the unclipped strip.
+	// Draw vertical strips of `source` in one command (see ImageColumn). Strips clipped by the image draw only visible
+	// pixels while retaining the unclipped strip's texture rows.
 	// @example
 	// wall = scene.Image.create(64, 64, [1] * 4096)
 	// screen = scene.Image.create(320, 200, [0] * 64000)
@@ -295,8 +263,7 @@ class Image
 		queue.add(encode_column_batch(self.id, source.id, columns))
 	end function
 
-	// Draws affine horizontal spans of image `source` in one command, such as Doom-style floors and ceilings. A floor
-	// whose texture rows recede towards the horizon:
+	// Draw affine horizontal spans of `source` in one command (see ImageSpan), for floors, ceilings and similar surfaces.
 	// @example
 	// floor_image = scene.Image.create(64, 64, [2] * 4096)
 	// screen = scene.Image.create(320, 200, [0] * 64000)
@@ -311,20 +278,13 @@ class Image
 		queue.add(encode_span_batch(self.id, source.id, spans))
 	end function
 
-	// Draws palette-colored lines in one command, including both endpoints of each. Lines outside the image are
-	// clipped.
-	// @example
-	// minimap = scene.Image.create(160, 100, [0] * 16000)
-	// minimap.lines([[10, 10, 100, 10, 3], [100, 10, 100, 80, 3], [100, 80, 10, 10, 2]])
+	// Draw palette-colored lines in one command, including both endpoints; clip lines to the image.
 	lines(lines: list<ImageLine>): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		queue.add(encode_line_batch(self.id, lines))
 	end function
 
-	// Removes the image from the terminal; an image that objects show can't be destroyed.
-	// @example
-	// spark = scene.Image.create(1, 1, [3])
-	// spark.destroy
+	// Remove the image from the terminal. An image used by an object cannot be destroyed.
 	destroy(): null
 		if self.is_destroyed then report_destruction("image", self.id)
 		queue.add(encode_destroy_image(self.id))
@@ -333,7 +293,7 @@ class Image
 	end function
 end class
 
-// What all objects of a scene share: where they are, their order, tint and visibility. Each change sends only itself.
+// Shared scene-object state: position, rotation, scale, draw order, tint and visibility. Each change queues only its own command.
 class SceneObject
 	id = 0
 	scene = null as map
@@ -358,11 +318,7 @@ class SceneObject
 		self.y = y
 	end function
 
-	// Moves the object's origin to x, y.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// box = view.add_rectangle(0, 0, 8, 8, "d03030")
-	// box.move(30, 12.5)
+	// Move the object's origin to x, y.
 	move(x: number, y: number): null
 		check_object(self)
 		self.x = x
@@ -370,25 +326,14 @@ class SceneObject
 		queue.add(encode_place(self.id, x, y))
 	end function
 
-	// Turns the object around its origin to `degrees`, clockwise.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// box = view.add_rectangle(-4, -4, 8, 8, "d03030")
-	// box.move(40, 20)
-	// box.rotate(45)
+	// Rotate clockwise around the object's origin to `degrees`.
 	rotate(degrees: number): null
 		check_object(self)
 		self.rotation = degrees
 		queue.add(encode_rotate(self.id, degrees))
 	end function
 
-	// Scales the object around its origin, 1/256 to 64; a negative scale mirrors. Without `scale_y` both axes take
-	// `scale_x`.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// ball = view.add_circle(20, 20, 4, "30a0d0")
-	// ball.scale(2)
-	// ball.scale(-1, 1)
+	// Scale around the object's origin from 1/256 to 64; negative values mirror. Null `scale_y` uses `scale_x` for both axes.
 	scale(scale_x: number, scale_y: number|null = null): null
 		check_object(self)
 		if scale_y == null then scale_y = scale_x
@@ -397,47 +342,28 @@ class SceneObject
 		queue.add(encode_scale(self.id, scale_x, scale_y))
 	end function
 
-	// Multiplies the object's colors by `color`, "rrggbb" or "rrggbbaa": "ffffff80" fades it to half, "808080"
-	// darkens it.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// ghost = view.add_rectangle(10, 10, 8, 8, "f0f0f0")
-	// ghost.tint("ffffff80")
+	// Multiply object colors by "rrggbb" or "rrggbbaa" `color`; "ffffff80" gives half alpha and "808080" darkens.
 	tint(color: string): null
 		check_object(self)
 		self.tint_color = color
 		queue.add(encode_tint(self.id, parse_color(color)))
 	end function
 
-	// Draws the object over those of a lower order.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// back = view.add_rectangle(10, 10, 8, 8, "d03030")
-	// front = view.add_rectangle(14, 14, 8, 8, "30a0d0")
-	// back.set_order(1)
+	// Set draw order; higher values draw over lower ones.
 	set_order(order: number): null
 		check_object(self)
 		self.order = order
 		queue.add(encode_order(self.id, order))
 	end function
 
-	// Hides the object, or shows it again with `is_hidden` 0.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// cursor = view.add_rectangle(10, 10, 1, 8, "f0f0f0")
-	// cursor.hide
-	// cursor.hide(0)
+	// Hide the object, or show it when `is_hidden` is 0.
 	hide(is_hidden: number = 1): null
 		check_object(self)
 		self.is_hidden = is_hidden
 		queue.add(encode_visibility(self.id, not is_hidden))
 	end function
 
-	// Removes the object from the scene.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// flash = view.add_rectangle(0, 0, 80, 40, "ffffff")
-	// flash.destroy
+	// Remove the object from the scene.
 	destroy(): null
 		check_object(self)
 		queue.add(encode_destroy_object(self.id))
@@ -446,12 +372,7 @@ class SceneObject
 	end function
 end class
 
-// An area of an image drawn at the sprite's position, one image pixel per scene pixel before scaling. Screen.add_sprite
-// creates it.
-// @example
-// sheet = scene.Image.create(4, 2, [1, 1, 2, 2, 1, 1, 2, 2])
-// view = scene.Scene.create(0, 0, 80, 40)
-// player = view.add_sprite(sheet, 10, 10, [0, 0, 2, 2])
+// An image region drawn at the sprite's position, one image pixel per scene pixel before scaling. Created by Screen.add_sprite.
 class Sprite extends SceneObject
 	image = null as Image
 
@@ -460,8 +381,8 @@ class Sprite extends SceneObject
 		self.image = image
 	end function
 
-	// Shows the area sx, sy, sw, sh of `image`, such as an animation's next frame; without a size the entire image.
-	// A pivot given to add_sprite stays the same pixel of the area; a sprite without one takes the new image's pivot.
+	// Show source rectangle sx, sy, sw, sh of `image`, defaulting to the entire image. An explicit add_sprite pivot remains
+	// the same area pixel; otherwise use the new image's pivot.
 	// @example
 	// sheet = scene.Image.create(4, 2, [1, 1, 2, 2, 1, 1, 2, 2])
 	// view = scene.Scene.create(0, 0, 80, 40)
@@ -476,21 +397,14 @@ class Sprite extends SceneObject
 	end function
 end class
 
-// A filled rectangle, circle, convex polygon or line, with an outline inside its edge. Screen.add_rectangle,
-// add_circle, add_polygon and add_line create it.
-// @example
-// view = scene.Scene.create(0, 0, 80, 40)
-// panel = view.add_rectangle(2, 2, 30, 12, "203040", "f0f0f0", 1)
+// A filled rectangle, circle, convex polygon or line, with an outline inside its edge. Created by the corresponding Screen.add method.
 class Shape extends SceneObject
 	constructor(view: map, x: number, y: number)
 		super.constructor(view, x, y)
 	end function
 end class
 
-// A text in the terminal's font, its markup shown as typed. Screen.add_text creates it.
-// @example
-// view = scene.Scene.create(0, 0, 80, 40)
-// score = view.add_text("SCORE 0", 2, 2, 8)
+// Text in the terminal's font with markup displayed literally. Created by Screen.add_text.
 class Text extends SceneObject
 	text = ""
 
@@ -499,11 +413,7 @@ class Text extends SceneObject
 		self.text = text
 	end function
 
-	// Replaces the text, at most 256 characters.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// score = view.add_text("SCORE 0", 2, 2, 8)
-	// score.set_text("SCORE 10")
+	// Replace the text; maximum 256 characters.
 	set_text(text: string): null
 		check_object(self)
 		self.text = text
@@ -511,11 +421,7 @@ class Text extends SceneObject
 	end function
 end class
 
-// A grid of tiles from an atlas image, such as a level map. Screen.add_tilemap creates it.
-// @example
-// atlas = scene.Image.create(4, 2, [1, 1, 2, 2, 1, 1, 2, 2])
-// view = scene.Scene.create(0, 0, 80, 40)
-// level = view.add_tilemap(atlas, 2, 2, 3, 2, [1, 2, 1, 0, 2, 0])
+// A grid of tiles from an atlas image. Created by Screen.add_tilemap.
 class Tilemap extends SceneObject
 	columns = 0
 	rows = 0
@@ -526,22 +432,14 @@ class Tilemap extends SceneObject
 		self.rows = rows
 	end function
 
-	// Replaces the tiles of a width × height rectangle of tiles at column x, row y, row by row.
-	// @example
-	// atlas = scene.Image.create(4, 2, [1, 1, 2, 2, 1, 1, 2, 2])
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// level = view.add_tilemap(atlas, 2, 2, 3, 2, [1, 2, 1, 0, 2, 0])
-	// level.set_tiles(1, 1, 2, 1, [1, 1])
+	// Replace a width × height tile rectangle at column x, row y with row-major tiles.
 	set_tiles(x: number, y: number, width: number, height: number, tiles: list<number>|string): null
 		check_object(self)
 		queue.add(encode_set_tiles(self.id, x, y, width, height, tiles))
 	end function
 end class
 
-// The point of the scene shown at its center, and the zoom. A scene's camera starts at its center at zoom 1.
-// @example
-// view = scene.Scene.create(0, 0, 80, 40)
-// view.camera.move(120, 20, 2)
+// The scene point centered in the view and its zoom. Starts at the scene center with zoom 1.
 class Camera
 	scene = null as map
 	x = 0
@@ -555,10 +453,7 @@ class Camera
 		self.y = y
 	end function
 
-	// Shows scene point x, y at the scene's center, magnified `zoom` times (1/256 to 64).
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// view.camera.move(40, 20, 0.5)
+	// Center scene point x, y and set magnification `zoom` (1/256 to 64); null zoom retains the current value.
 	move(x: number, y: number, zoom: number|null = null): null
 		if self.scene.is_destroyed then report_destruction("scene", 1)
 		if zoom != null then self.zoom = zoom
@@ -568,10 +463,9 @@ class Camera
 	end function
 end class
 
-// The 2D objects of a scene: sprites, shapes, texts and tile maps in scene pixels, drawn by their order. A Scene is
-// one. A Level's or Space's screen layer, level.screen, is another: drawn over the view after the flash, without the
-// camera, so x 0, y 0 is the scene's top left, as a status bar, a weapon or messages need. Its objects count against
-// the terminal's 4096 objects; the level's show shows them, and level.place moves them too.
+// Scene-pixel 2D objects drawn by order. Scene is a Screen; Level.screen and Space.screen overlay the view after the flash,
+// ignore the camera, and use top-left origin 0, 0. Their objects share the terminal's 4096-object limit; level.show renders
+// them and level.place batches their movement.
 // @example
 // level = scene.Level.create(0, 0, 160, 100)
 // bar = level.screen.add_rectangle(0, 88, 160, 12, "404040")
@@ -580,8 +474,8 @@ end class
 class Screen
 	is_destroyed = 0
 
-	// Moves and turns many objects in batches of at most 256, from their x, y and rotation fields, which cost far less
-	// to send than a move and a rotate per object. Set the fields of the objects that changed, then place them.
+	// Batch-move and rotate objects in groups of at most 256 using their x, y and rotation fields. Update changed fields
+	// before calling; this sends less than individual move and rotate calls.
 	// @example
 	// ball = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// view = scene.Scene.create(0, 0, 80, 40)
@@ -602,9 +496,8 @@ class Screen
 		queue_places(places, @encode_place_batch)
 	end function
 
-	// Shows the area `source` ([sx, sy, sw, sh]) of `image`, without it the entire image, with its pivot at x, y. The
-	// sprite turns and scales around its pivot: pixel pivot_x, pivot_y of the area; without them the pivot of its
-	// image (see Image), also after set_image, or the area's top left while the image has none.
+	// Show image region `source` ([sx, sy, sw, sh], default full image) with its pivot at x, y. Rotation and scaling use
+	// area pixel pivot_x, pivot_y; if omitted, use the image pivot (including after set_image), or the area's top left if none.
 	// @example
 	// ball = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// view = scene.Scene.create(0, 0, 80, 40)
@@ -618,60 +511,43 @@ class Screen
 		return sprite
 	end function
 
-	// A width × height rectangle with its top left at x, y, filled with `fill` and, with outline_width above 0,
-	// outlined inside its edge in `outline`.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// panel = view.add_rectangle(2, 2, 30, 12, "203040", "f0f0f0", 1)
+	// Add a width × height rectangle with top left at x, y and `fill`. If outline_width > 0, draw `outline` inside its edge.
 	add_rectangle(x: number, y: number, width: number, height: number, fill: string, outline: string = "00000000", outline_width: number = 0): Shape
 		shape = Shape.create(self, x, y)
 		queue.add(encode_rectangle(shape.id, 0, 0, width, height, parse_color(fill), parse_color(outline), outline_width, x, y, 0, 1, 1, 0))
 		return shape
 	end function
 
-	// A circle of `radius` around x, y, a polygon of 32 points.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// ball = view.add_circle(40, 20, 6, "30a0d0", "f0f0f0", 1)
+	// Add a 32-point polygonal circle of `radius` centered at x, y.
 	add_circle(x: number, y: number, radius: number, fill: string, outline: string = "00000000", outline_width: number = 0): Shape
 		shape = Shape.create(self, x, y)
 		queue.add(encode_circle(shape.id, 0, 0, radius, parse_color(fill), parse_color(outline), outline_width, x, y, 0, 1, 1, 0))
 		return shape
 	end function
 
-	// A convex polygon of 3 to 64 points ([x, y] each) in order around it; its origin is 0, 0.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// ship = view.add_polygon([[0, -4], [3, 4], [-3, 4]], "f0f0f0")
-	// ship.move(40, 20)
+	// Add a convex polygon of 3 to 64 [x, y] points ordered around it; its origin is 0, 0.
 	add_polygon(points: list<ScenePoint>, fill: string, outline: string = "00000000", outline_width: number = 0): Shape
 		shape = Shape.create(self, 0, 0)
 		queue.add(encode_polygon(shape.id, points, parse_color(fill), parse_color(outline), outline_width, 0, 0, 0, 1, 1, 0))
 		return shape
 	end function
 
-	// A line `width` wide from x0, y0 to x1, y1, reaching width / 2 past both points; its origin is x0, y0.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// laser = view.add_line(0, 20, 79, 20, "d03030")
+	// Add a line `width` wide from x0, y0 to x1, y1, extending width / 2 past both endpoints; origin is x0, y0.
 	add_line(x0: number, y0: number, x1: number, y1: number, color: string, width: number = 1): Shape
 		shape = Shape.create(self, x0, y0)
 		queue.add(encode_segment(shape.id, 0, 0, x1 - x0, y1 - y0, parse_color(color), width, x0, y0, 0, 1, 1, 0))
 		return shape
 	end function
 
-	// `text` in the terminal's font, `size` scene pixels high (4 to 128), its first line's top left at x, y.
-	// @example
-	// view = scene.Scene.create(0, 0, 80, 40)
-	// score = view.add_text("SCORE 0", 2, 2, 8, "f0f0f0")
+	// Add `text` in the terminal font, `size` scene pixels high (4 to 128), with first-line top left at x, y.
 	add_text(text: string, x: number, y: number, size: number, color: string = "ffffff"): Text
 		label = Text.create(self, x, y, text)
 		queue.add(encode_text(label.id, text, size, parse_color(color), x, y, 0, 1, 1, 0))
 		return label
 	end function
 
-	// A grid of columns × rows tiles (1 to 256 each) of tile_width × tile_height pixels with its top left at x, y.
-	// Tile n of `tiles` (row by row, from 1) is the nth tile of `image` read row by row; 0 draws nothing.
+	// Add a columns × rows grid (1 to 256 each) of tile_width × tile_height pixels, top left at x, y. Row-major `tiles`
+	// indices start at 1 and select row-major tiles from `image`; 0 draws nothing.
 	// @example
 	// atlas = scene.Image.create(4, 2, [1, 1, 2, 2, 1, 1, 2, 2])
 	// view = scene.Scene.create(0, 0, 80, 40)
@@ -683,12 +559,11 @@ class Screen
 	end function
 end class
 
-// The terminal's 2D scene: width × height scene pixels (integers) at x, y UI pixels from the canvas region's top
-// left, each drawn as scale × scale UI pixels (1/256 to 16), filled with the opaque `background`. x, y and scale may
-// have fractions; a width or height with one stops the program with an error. The region grows to the scene's
-// bottom, with at least one printed line for text. A terminal has one scene; a second one stops the program with
-// an error until the first is destroyed. Its objects, created by the methods of Screen, stay until destroyed; show
-// makes their current state visible.
+// Terminal 2D scene with integer width × height scene pixels at x, y UI pixels from the region's top left. Each
+// scene pixel is scale × scale UI pixels (1/256 to 16); x, y and scale may be fractional, but noninteger dimensions stop
+// the program with an error. The background is opaque. The region grows to the scene bottom and retains at least one
+// printed line. Only one scene may exist per terminal; creating another before destroy stops with an error. Objects persist
+// until destroyed, and show renders their current state.
 // @example
 // view = scene.Scene.create(0, 0, 320, 200, 2)
 class Scene extends Screen
@@ -700,7 +575,7 @@ class Scene extends Screen
 	background = "000000"
 	camera = null as Camera
 	is_destroyed = 0
-	// 0 until show after create or move, which can change the canvas region's height.
+	// 0 until show after create or move, which can change the region's height.
 	has_frame = 0
 
 	constructor(x: number, y: number, width: number, height: number, scale: number = 1, background: string = "000000")
@@ -708,33 +583,23 @@ class Scene extends Screen
 		self.camera = Camera.create(self, width / 2, height / 2)
 	end function
 
-	// Moves and resizes the scene as create places it; its objects and camera stay.
-	// @example
-	// view = scene.Scene.create(0, 0, 320, 200)
-	// view.move(0, 0, 160, 100, 4)
+	// Move and resize using create's placement rules; preserve objects and camera.
 	move(x: number, y: number, width: number, height: number, scale: number = 1): null
 		move_scene(self, x, y, width, height, scale)
 	end function
 
-	// Shows the scene as its objects are now and prints the queued commands; call it once per frame.
-	// @example
-	// view = scene.Scene.create(0, 0, 320, 200)
-	// view.add_rectangle(100, 60, 32, 32, "d03030")
-	// view.show
+	// Render current object state and flush queued commands; call once per frame.
 	show(): null
 		show_scene(self)
 	end function
 
-	// Removes the scene and its objects; the canvas region disappears and the terminal can create another scene.
-	// @example
-	// view = scene.Scene.create(0, 0, 320, 200)
-	// view.destroy
+	// Destroy the scene and its objects, remove the region, and allow another scene.
 	destroy(): null
 		destroy_scene(self)
 	end function
 end class
 
-// What all objects of a level share: visibility and destruction. Level's add methods create them.
+// Shared level-object visibility and destruction. Created by Level's add methods.
 class LevelObject
 	id = 0
 	scene = null as map
@@ -748,24 +613,14 @@ class LevelObject
 		self.scene = view
 	end function
 
-	// Hides the object, or shows it again with `is_hidden` 0.
-	// @example
-	// sky = scene.Image.create(2, 1, [1, 2])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// backdrop = level.add_background(sky, 256)
-	// backdrop.hide
+	// Hide the object, or show it when `is_hidden` is 0.
 	hide(is_hidden: number = 1): null
 		check_object(self)
 		self.is_hidden = is_hidden
 		queue.add(encode_visibility(self.id, not is_hidden))
 	end function
 
-	// Removes the object from the level.
-	// @example
-	// sky = scene.Image.create(2, 1, [1, 2])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// backdrop = level.add_background(sky, 256)
-	// backdrop.destroy
+	// Remove the object from the level.
 	destroy(): null
 		check_object(self)
 		queue.add(encode_destroy_object(self.id))
@@ -774,7 +629,7 @@ class LevelObject
 	end function
 end class
 
-// A wall, plane, mesh or billboard: an object lit by its light level and the level's fade.
+// A wall, plane, mesh or billboard lit by its light level and the level's fade.
 class LitObject extends LevelObject
 	// 0 (black) to 255 (the image's colors).
 	light_level = 255
@@ -784,12 +639,7 @@ class LitObject extends LevelObject
 		self.light_level = light_level
 	end function
 
-	// Sets the light level, 0 (black) to 255 (the image's colors), as a Doom sector's.
-	// @example
-	// bricks = scene.Image.create(2, 2, [1, 2, 2, 1])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// wall = level.add_wall(64, -32, 64, 32, 0, 64, bricks)
-	// wall.light(96)
+	// Set Doom-sector-style light: 0 (black) to 255 (original image colors).
 	light(level: number): null
 		check_object(self)
 		self.light_level = level
@@ -797,35 +647,21 @@ class LitObject extends LevelObject
 	end function
 end class
 
-// A vertical quad between two map points, its image repeated, seen from both sides. Level.add_wall creates it.
-// @example
-// bricks = scene.Image.create(2, 2, [1, 2, 2, 1])
-// level = scene.Level.create(0, 0, 160, 100)
-// wall = level.add_wall(64, -32, 64, 32, 0, 64, bricks)
+// A two-sided vertical quad between two map points with a repeated image. Created by Level.add_wall.
 class Wall extends LitObject
 	constructor(view: map, light_level: number)
 		super.constructor(view, light_level)
 	end function
 end class
 
-// A floor or ceiling: a convex polygon of map points at a height, its image repeated along the map's axes.
-// Level.add_plane creates it.
-// @example
-// tiles = scene.Image.create(2, 2, [1, 2, 2, 1])
-// level = scene.Level.create(0, 0, 160, 100)
-// floor = level.add_plane([[0, -64], [128, -64], [128, 64], [0, 64]], 0, tiles)
+// A floor or ceiling: a convex map-point polygon at fixed height with an image repeated along map axes. Created by Level.add_plane.
 class Plane extends LitObject
 	constructor(view: map, light_level: number)
 		super.constructor(view, light_level)
 	end function
 end class
 
-// A picture standing at a point of the level and facing the camera, such as a monster or an item. Its x, y and z
-// fields are where Level.place moves it. Level.add_billboard creates it.
-// @example
-// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
-// level = scene.Level.create(0, 0, 160, 100)
-// monster = level.add_billboard(imp, 96, 0, 0)
+// A camera-facing image at a level position. Level.place uses its x, y and z fields. Created by Level.add_billboard.
 class Billboard extends LitObject
 	x = 0
 	y = 0
@@ -843,12 +679,7 @@ class Billboard extends LitObject
 		self.image = image
 	end function
 
-	// Moves the billboard's pivot to map point x, y at height z. Moving many billboards costs less with Level.place.
-	// @example
-	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// monster = level.add_billboard(imp, 96, 0, 0)
-	// monster.move(80, 8, 0)
+	// Move the billboard pivot to map point x, y at height z. Use Level.place to batch multiple billboards.
 	move(x: number, y: number, z: number): null
 		check_object(self)
 		self.x = x
@@ -857,13 +688,7 @@ class Billboard extends LitObject
 		queue.add(encode_level_place_batch([[self.id, x, y, z]]))
 	end function
 
-	// Sets the world units per texel, 1/256 to 64; a negative scale mirrors. Without `scale_y` both axes take
-	// `scale_x`.
-	// @example
-	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// monster = level.add_billboard(imp, 96, 0, 0)
-	// monster.scale(-1, 1)
+	// Set world units per texel from 1/256 to 64; negative values mirror. Null `scale_y` uses `scale_x` for both axes.
 	scale(scale_x: number, scale_y: number|null = null): null
 		check_object(self)
 		if scale_y == null then scale_y = scale_x
@@ -872,27 +697,15 @@ class Billboard extends LitObject
 		queue.add(encode_scale(self.id, scale_x, scale_y))
 	end function
 
-	// Multiplies the billboard's colors by `color`, "rrggbb" or "rrggbbaa", after its light: "ffffff80" makes a
-	// ghost.
-	// @example
-	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// monster = level.add_billboard(imp, 96, 0, 0)
-	// monster.tint("ffffff80")
+	// Multiply colors by "rrggbb" or "rrggbbaa" `color` after lighting; "ffffff80" gives half alpha.
 	tint(color: string): null
 		check_object(self)
 		self.tint_color = color
 		queue.add(encode_tint(self.id, parse_color(color)))
 	end function
 
-	// Shows the area sx, sy, sw, sh of `image`, such as an animation's next frame; without a size the entire image.
-	// A pivot given to add_billboard stays the same pixel of the area; a billboard without one takes the new image's
-	// pivot, or retains its pixel while the image has none.
-	// @example
-	// sheet = scene.Image.create(4, 4, [1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2])
-	// level = scene.Level.create(0, 0, 160, 100)
-	// monster = level.add_billboard(sheet, 96, 0, 0, 1, [0, 0, 2, 4])
-	// monster.set_image(sheet, 2, 0, 2, 4)
+	// Show source rectangle sx, sy, sw, sh of `image`, defaulting to the entire image. An explicit add_billboard pivot stays
+	// on the same area pixel; otherwise use the new image's pivot, or retain the current area pixel if it has none.
 	set_image(image: Image, sx: number = 0, sy: number = 0, sw: number|null = null, sh: number|null = null): null
 		check_object(self)
 		if sw == null then sw = image.width
@@ -902,12 +715,7 @@ class Billboard extends LitObject
 	end function
 end class
 
-// A 3D model of a Space: triangles of vertices showing an image, at a position, turned by a yaw, a pitch and a roll.
-// Its x, y, z, yaw, pitch and roll fields are where Space.place moves and turns it. Space.add_mesh creates it.
-// @example
-// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
-// space = scene.Space.create(0, 0, 160, 100)
-// box = space.add_mesh([[0, 0, 0, 0, 0], [16, 0, 0, 2, 0], [0, 16, 0, 0, 2], [0, 0, 16, 2, 2]], [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], crate, 64, 0, 0)
+// A textured 3D triangle mesh with position, yaw, pitch and roll. Space.place uses these fields. Created by Space.add_mesh.
 class Mesh extends LitObject
 	x = 0
 	y = 0
@@ -925,12 +733,7 @@ class Mesh extends LitObject
 		self.image = image
 	end function
 
-	// Moves the mesh's origin to map point x, y at height z. Moving many meshes costs less with Space.place.
-	// @example
-	// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
-	// space = scene.Space.create(0, 0, 160, 100)
-	// box = space.add_mesh([[0, 0, 0, 0, 0], [16, 0, 0, 2, 0], [0, 16, 0, 0, 2]], [[0, 1, 2]], crate, 64, 0, 0)
-	// box.move(80, 8, 4)
+	// Move the mesh origin to map point x, y at height z. Use Space.place to batch multiple meshes.
 	move(x: number, y: number, z: number): null
 		check_object(self)
 		self.x = x
@@ -939,13 +742,7 @@ class Mesh extends LitObject
 		queue.add(encode_space_place_batch([place_mesh(self)]))
 	end function
 
-	// Turns the mesh by `yaw` degrees clockwise on the map, `pitch` degrees nose up and `roll` degrees around its own
-	// x axis, from its own coordinates.
-	// @example
-	// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
-	// space = scene.Space.create(0, 0, 160, 100)
-	// box = space.add_mesh([[0, 0, 0, 0, 0], [16, 0, 0, 2, 0], [0, 16, 0, 0, 2]], [[0, 1, 2]], crate, 64, 0, 0)
-	// box.turn(45, 10, 0)
+	// Set local rotation: clockwise map `yaw`, nose-up `pitch`, and `roll` around the local x axis, in degrees.
 	turn(yaw: number, pitch: number = 0, roll: number = 0): null
 		check_object(self)
 		self.yaw = yaw
@@ -955,24 +752,16 @@ class Mesh extends LitObject
 	end function
 end class
 
-// A picture behind everything that pans with the camera's angle, as Doom's sky. Level.add_background creates it.
-// @example
-// sky = scene.Image.create(2, 1, [1, 2])
-// level = scene.Level.create(0, 0, 160, 100)
-// backdrop = level.add_background(sky, 256)
+// A camera-angle-panning image behind all other objects, like Doom's sky. Created by Level.add_background.
 class Background extends LevelObject
 	constructor(view: map)
 		super.constructor(view)
 	end function
 end class
 
-// The eye of a level or space: map point x, y at height z, facing `angle` degrees clockwise on the map from +x,
-// looking `pitch` degrees up (negative down, at most 85), seeing `field_of_view` degrees across the scene's width. Its
-// picture is `shift` scene pixels lower (negative higher) without tilting, as Doom looks up and down. It starts at
-// 0, 0, 0 facing +x, level, with a 90° field of view and no shift.
-// @example
-// level = scene.Level.create(0, 0, 160, 100)
-// level.camera.move(32, 16, 41, 90)
+// Level or Space camera at map point x, y and height z. `angle` is clockwise degrees from +x on the map; `pitch` is up
+// (negative down, at most 85 degrees), and `field_of_view` spans the scene width. `shift` moves the picture down in scene
+// pixels (negative up) without tilting. Defaults: position 0, 0, 0; facing +x; level pitch; 90° field of view; shift 0.
 class LevelCamera
 	scene = null as map
 	x = 0
@@ -988,16 +777,13 @@ class LevelCamera
 		self.scene = view
 	end function
 
-	// Moves the eye to map point x, y at height z facing `angle` degrees; `field_of_view` (30 to 120 degrees),
-	// `pitch` (-85 to 85 degrees, up from level) and `shift` (scene pixels the horizon moves down, at most the scene's
-	// height either way) stay without one. Backgrounds move with the horizon as the camera looks up or down or shifts.
+	// Move the eye to map point x, y at height z and facing `angle`. Null optional values retain field_of_view (30 to 120
+	// degrees), pitch (-85 to 85, positive up) and shift (scene pixels down, at most the scene height either way).
+	// Backgrounds follow the horizon when pitch or shift changes.
 	// @example
 	// level = scene.Level.create(0, 0, 160, 100)
 	// level.camera.move(0, 0, 41, 45, 60)
 	// level.camera.move(0, 0, 41, 45, null, null, 20)
-	// level.destroy
-	// space = scene.Space.create(0, 0, 160, 100)
-	// space.camera.move(0, 0, 41, 45, null, -20)
 	move(x: number, y: number, z: number, angle: number, field_of_view: number|null = null, pitch: number|null = null, shift: number|null = null): null
 		if self.scene.is_destroyed then report_destruction("scene", 1)
 		if field_of_view != null then self.field_of_view = field_of_view
@@ -1011,13 +797,10 @@ class LevelCamera
 	end function
 end class
 
-// What a Level and a Space share: a world seen through a perspective camera, of walls, floors and ceilings,
-// billboards and backgrounds. x and y are map coordinates, y growing downward as on a map seen from above, z is up,
-// all in world units; an image's texel spans one world unit on walls and planes. Light: each wall, plane, mesh and
-// billboard has a level from 0 to 255, and fade darkens objects with their distance. Its screen layer, `screen`, draws
-// 2D objects over the view in scene pixels (see Screen). A terminal has one scene, a Scene, a Level or a Space. Placed
-// as Scene: width × height scene pixels (integers) at x, y UI pixels, each scale UI pixels square; x, y and scale may have
-// fractions. Shown as Scene.
+// Shared Level/Space perspective world with walls, planes, billboards and backgrounds; Space also has meshes. Map x and y
+// use world units with +y downward; z is up. One image texel spans one world unit on walls and planes. Lit-object light
+// levels are 0 to 255, and fade darkens with distance. `screen` draws 2D scene-pixel overlays (see Screen).
+// Placement and rendering follow Scene: integer width/height scene pixels, fractional x, y and scale, and one scene per terminal.
 // @example
 // bricks = scene.Image.create(2, 2, [1, 2, 2, 1])
 // level = scene.Level.create(0, 0, 160, 100, 2)
@@ -1035,7 +818,7 @@ class World
 	// The 2D objects drawn over the view after the flash, in scene pixels.
 	screen = null as Screen
 	is_destroyed = 0
-	// 0 until show after create or move, which can change the canvas region's height.
+	// 0 until show after create or move, which can change the region's height.
 	has_frame = 0
 
 	// The terminal's scene of `kind`, Level or Space.
@@ -1046,56 +829,38 @@ class World
 		self.screen.is_destroyed = 0
 	end function
 
-	// Moves and resizes the level's view as create places it: integer scene pixels at x, y UI pixels, x, y and scale with
-	// fractions allowed; its objects and camera stay.
-	// @example
-	// level = scene.Level.create(0, 0, 320, 200)
-	// level.move(0, 0, 160, 100, 4)
+	// Move and resize using Scene's placement rules; preserve objects and camera.
 	move(x: number, y: number, width: number, height: number, scale: number = 1): null
 		move_scene(self, x, y, width, height, scale)
 	end function
 
-	// Shows the level as its objects and camera are now and prints the queued commands; call it once per frame. A
-	// show after which nothing changed costs the terminal no drawing.
-	// @example
-	// level = scene.Level.create(0, 0, 320, 200)
-	// level.camera.move(0, 0, 41, 90)
-	// level.show
+	// Render current objects and camera and flush queued commands; call once per frame. An unchanged show requires no terminal drawing.
 	show(): null
 		show_scene(self)
 	end function
 
-	// Removes the level and its objects; the canvas region disappears and the terminal can create another scene.
-	// @example
-	// level = scene.Level.create(0, 0, 320, 200)
-	// level.destroy
+	// Destroy the level and its objects, remove the region, and allow another scene.
 	destroy(): null
 		destroy_scene(self)
 		self.screen.is_destroyed = 1
 	end function
 
-	// Darkens walls, planes, meshes and billboards with their distance along the camera's direction, linearly to
-	// `level` / 255 of their light at `distance` world units and beyond; distance 0 turns the fade off. Walls and
-	// planes are drawn as triangles no longer than distance / 8, which count against the terminal's 20,000 triangles.
-	// @example
-	// level = scene.Level.create(0, 0, 320, 200)
-	// level.fade(1024, 32)
+	// Darken lit objects linearly with distance along the camera direction to `level` / 255 of their light at `distance`
+	// world units and beyond; distance 0 disables fade. Walls and planes are tessellated into triangles no longer than
+	// distance / 8, counting toward the terminal's 20,000-triangle limit.
 	fade(distance: number, level: number = 0): null
 		if self.is_destroyed then report_destruction("scene", 1)
 		queue.add(encode_fade(distance, level))
 	end function
 
-	// Blends `color` ("rrggbbaa") over the entire scene, as Doom's damage and pickup flashes; "00000000" ends it.
-	// @example
-	// level = scene.Level.create(0, 0, 320, 200)
-	// level.flash("ff000060")
+	// Blend "rrggbbaa" `color` over the entire scene; "00000000" clears the flash.
 	flash(color: string): null
 		if self.is_destroyed then report_destruction("scene", 1)
 		queue.add(encode_flash(parse_color(color)))
 	end function
 
-	// A wall from map point x0, y0 to x1, y1 between heights `bottom` and `top`, showing `image` repeated: texel
-	// column u at x0, y0 and texel row v at the top.
+	// Add a wall from map point x0, y0 to x1, y1 between heights `bottom` and `top`, repeating `image`. Texel column u
+	// aligns with x0, y0 and texel row v with the top.
 	// @example
 	// bricks = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// level = scene.Level.create(0, 0, 160, 100)
@@ -1106,8 +871,8 @@ class World
 		return wall
 	end function
 
-	// A floor or ceiling at height z: a convex polygon of 3 to 64 map points ([x, y] each) in order around it, showing
-	// `image` repeated, its texel u, v at map point 0, 0.
+	// Add a floor or ceiling at height z from a convex polygon of 3 to 64 map points ([x, y]) ordered around it,
+	// repeating `image` with texel u, v aligned to map point 0, 0.
 	// @example
 	// tiles = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// level = scene.Level.create(0, 0, 160, 100)
@@ -1118,9 +883,9 @@ class World
 		return plane
 	end function
 
-	// The area `source` ([sx, sy, sw, sh]) of `image`, without it the entire image, standing at map point x, y with its
-	// pivot at height z, `scale` world units per texel. Its pivot is pixel pivot_x, pivot_y of the area; without them
-	// the pivot of its image (see Image), also after set_image, or the area's bottom center while the image has none.
+	// Add image region `source` ([sx, sy, sw, sh], default full image) at map point x, y with pivot at height z and `scale`
+	// world units per texel. Use area pixel pivot_x, pivot_y when given; otherwise the image pivot (including after
+	// set_image), or the area's bottom center if none.
 	// @example
 	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
 	// level = scene.Level.create(0, 0, 160, 100)
@@ -1136,9 +901,8 @@ class World
 		return billboard
 	end function
 
-	// `image` behind everything, repeated across the level's width, `turn_width` texels per turn of the camera and one
-	// texel per scene pixel, its top row at scene row `top`. 4 copies of a 256 texels wide sky per turn are
-	// add_background(sky, 1024).
+	// Add `image` behind everything, repeated across the level width at one texel per scene pixel with top row at scene row
+	// `top`. `turn_width` is texels per camera turn; four copies of a 256-texel-wide sky per turn use turn_width 1024.
 	// @example
 	// sky = scene.Image.create(2, 1, [1, 2])
 	// level = scene.Level.create(0, 0, 160, 100)
@@ -1149,9 +913,8 @@ class World
 		return backdrop
 	end function
 
-	// Moves many billboards and screen objects in batches of at most 256 per kind, from their fields (x, y and z; for
-	// screen objects x, y and rotation), which costs far less to send than a move per object. Set the fields of the objects
-	// that moved, then place them.
+	// Batch-move billboards and screen objects in groups of at most 256 per kind, using billboard x, y, z and screen x, y,
+	// rotation fields. Update changed fields before calling; this sends less than individual move calls.
 	// @example
 	// imp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1])
 	// level = scene.Level.create(0, 0, 160, 100)
@@ -1180,37 +943,22 @@ class World
 	end function
 end class
 
-// The terminal's 2.5D scene, as Doom's levels: walls, floors and ceilings, billboards and backgrounds seen through a
-// perspective camera, as World describes.
-// @example
-// bricks = scene.Image.create(2, 2, [1, 2, 2, 1])
-// level = scene.Level.create(0, 0, 160, 100, 2)
-// level.add_wall(64, -32, 64, 32, 0, 64, bricks)
-// level.camera.move(0, 0, 32, 0)
-// level.show
+// Doom-style 2.5D scene: walls, floors, ceilings, billboards and backgrounds viewed through a perspective camera (see World).
 class Level extends World
 	constructor(x: number, y: number, width: number, height: number, scale: number = 1, background: string = "000000")
 		super.constructor(SceneKind.Level, x, y, width, height, scale, background)
 	end function
 end class
 
-// The terminal's 3D scene: a Level's objects and meshes, 3D models of triangles that move and turn freely, seen
-// through a camera that can look up and down.
-// @example
-// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
-// space = scene.Space.create(0, 0, 160, 100, 2)
-// box = space.add_mesh([[0, 0, 0, 0, 0], [16, 0, 0, 2, 0], [0, 16, 0, 0, 2], [0, 0, 16, 2, 2]], [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], crate, 64, 0, 0)
-// space.camera.move(0, 0, 8, 0, null, -5)
-// space.show
+// 3D scene with Level objects plus freely positioned and rotated triangle meshes, viewed through a pitching camera.
 class Space extends World
 	constructor(x: number, y: number, width: number, height: number, scale: number = 1, background: string = "000000")
 		super.constructor(SceneKind.Space, x, y, width, height, scale, background)
 	end function
 
-	// A mesh of `triangles` ([a, b, c] indices of vertices, from 0) of 3 to 65,536 `vertices` ([x, y, z, u, v] each:
-	// its own coordinates in world units and its texel), showing `image` repeated. Its own coordinates are scaled by
-	// `scale`, turned by `roll`, `pitch` and `yaw` degrees as Mesh.turn does, and moved to map point x, y at height z.
-	// Each triangle counts against the terminal's 20,000.
+	// Add a mesh from 3 to 65,536 `vertices` ([x, y, z, u, v]: local world coordinates and texel) and `triangles`
+	// ([a, b, c] zero-based vertex indices), repeating `image`. Scale local coordinates by `scale`, rotate by roll, pitch,
+	// then yaw as Mesh.turn, and translate to map x, y at height z. Each triangle counts toward the 20,000-triangle limit.
 	// @example
 	// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// space = scene.Space.create(0, 0, 160, 100)
@@ -1224,9 +972,8 @@ class Space extends World
 		return mesh
 	end function
 
-	// Moves and turns many billboards, meshes and screen objects in batches of at most 256 per kind, from their fields
-	// (x, y and z; for meshes also yaw, pitch and roll; for screen objects x, y and rotation), which costs far less to
-	// send than a move per object.
+	// Batch-update billboard, mesh and screen-object transforms in groups of at most 256 per kind, using x, y, z; mesh
+	// yaw, pitch and roll; and screen rotation fields. Update changed fields before calling; this sends less than individual calls.
 	// @example
 	// crate = scene.Image.create(2, 2, [1, 2, 2, 1])
 	// space = scene.Space.create(0, 0, 160, 100)
@@ -1297,9 +1044,8 @@ export Level = Level
 // @ignore self-assignment
 export Space = Space
 
-// Sets the palette that image pixels index: up to 4096 colors as "rrggbb" or "rrggbbaa"; alpha 00 is transparent.
-// Index 0 is the first color. Images store indices, so the next show draws them in the new colors; a flash of every
-// image is one palette call.
+// Set up to 4096 palette colors as "rrggbb" or "rrggbbaa"; alpha 00 is transparent and index 0 is the first color.
+// Images store indices, so the next show recolors every image with one palette call.
 // @example
 // scene.palette(["000000", "ffffff", "c03020", "00000000"])
 export palette = function(colors: list<string>): null
@@ -1310,9 +1056,8 @@ export palette = function(colors: list<string>): null
 	queue.add(encode_palette(values))
 end function
 
-// The pixel string of color indices, one character per pixel, for Image.create, Image.frame and Image.patch, and of
-// tile numbers for Screen.add_tilemap and Tilemap.set_tiles. A string costs far less to send than a list; encode an
-// image once and reuse the string.
+// Encode color indices (one character per pixel) for Image.create/frame/patch, or tile numbers for Screen.add_tilemap and
+// Tilemap.set_tiles. Strings send much less data than lists; encode once and reuse.
 // @example
 // stripes = scene.Image.create(4, 2, scene.encode([0, 1, 0, 1, 2, 3, 2, 3]))
 export encode = function(colors: list<number>): string

@@ -1,4 +1,4 @@
-use greybel_terminal_extension::RegionFrame;
+use greybel_terminal_extension::RegionLayout;
 use greyhack_terminal_text::{
     LineSplitRule, RgbaImage, TerminalImage, TerminalReport, render_plain_text,
 };
@@ -27,12 +27,12 @@ impl FrameRenderer {
         frame
             .image
             .clone()
-            .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.region_frame))
+            .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.region_layout))
     }
 
     #[must_use]
     pub fn is_blank(&self, frame: &Frame) -> bool {
-        frame.region_frame.is_empty()
+        frame.region_layout.is_empty()
             && frame
                 .rich_lines
                 .iter()
@@ -40,9 +40,9 @@ impl FrameRenderer {
     }
 
     #[must_use]
-    pub fn render(&self, rich_lines: &[String], region_frame: &RegionFrame) -> RgbaImage {
+    pub fn render(&self, rich_lines: &[String], region_layout: &RegionLayout) -> RgbaImage {
         let report = TerminalReport::new(rich_lines, self.split_rule, self.width, self.height);
 
-        TerminalImage::draw_with_scene(report.view(), 1.0, region_frame)
+        TerminalImage::draw_with_scene(report.view(), 1.0, region_layout)
     }
 }

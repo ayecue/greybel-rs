@@ -1,4 +1,4 @@
-use greybel_terminal_extension::{Command, CommandLine};
+use greybel_terminal_extension::{Command, CommandBatch};
 
 pub struct LevelProgram;
 
@@ -189,7 +189,7 @@ end function
         let mut lengths: Vec<(String, usize)> = Vec::new();
 
         for line in log.iter().flat_map(|text| text.lines()) {
-            let Some(commands) = CommandLine::read_commands(line) else {
+            let Some(commands) = CommandBatch::read_commands(line) else {
                 continue;
             };
             let commands: Vec<Command> = commands.into_iter().filter_map(Result::ok).collect();

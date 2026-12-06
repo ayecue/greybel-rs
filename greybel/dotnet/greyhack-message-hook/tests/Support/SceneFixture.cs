@@ -4,7 +4,7 @@ using Newtonsoft.Json.Linq;
 namespace GreyHackMessageHook.Tests.Support;
 
 /// <summary>
-/// The parts of a <see cref="SceneLayer"/>'s state that a case of <c>tests/fixtures/scene.json</c> names, described as
+/// The parts of a <see cref="SceneModel"/>'s state that a case of <c>tests/fixtures/scene.json</c> names, described as
 /// the fixture writes them, as the Rust tests' <c>SceneFixture</c> describes them.
 /// </summary>
 internal static class SceneFixture
@@ -25,17 +25,17 @@ internal static class SceneFixture
         return JArray.Parse(File.ReadAllText(path)).Cast<JObject>();
     }
 
-    public static SceneLayer Apply(params Command[] commands)
+    public static SceneModel Apply(params Command[] commands)
     {
-        var layer = new SceneLayer();
+        var model = new SceneModel();
         foreach (Command command in commands)
         {
-            layer.Apply(command);
+            model.Apply(command);
         }
-        return layer;
+        return model;
     }
 
-    public static JToken Describe(SceneLayer layer, string key, JToken expectation)
+    public static JToken Describe(SceneModel model, string key, JToken expectation)
     {
         switch (key)
         {
@@ -43,30 +43,30 @@ internal static class SceneFixture
                 var images = new JObject();
                 foreach (JProperty property in ((JObject)expectation).Properties())
                 {
-                    images[property.Name] = DescribeImage(layer, uint.Parse(property.Name));
+                    images[property.Name] = DescribeImage(model, uint.Parse(property.Name));
                 }
                 return images;
             case "memory":
-                return layer.GetMemory();
+                return model.GetMemory();
             case "triangles":
-                return layer.GetTriangleCount();
+                return model.GetTriangleCount();
             case "scene":
-                return DescribeScene(layer);
+                return DescribeScene(model);
             case "objects":
                 return new JArray(
-                    layer.GetObjects().Select(pair => DescribeObject(pair.Key, pair.Value))
+                    model.GetObjects().Select(pair => DescribeObject(pair.Key, pair.Value))
                 );
             default:
-                return DescribeFrame(layer.GetRegionFrame().Scene);
+                return DescribeFrame(model.GetRegionLayout().Scene);
         }
     }
 
     public static string DescribeColor(Rgba color) =>
         $"{color.R:x2}{color.G:x2}{color.B:x2}{color.A:x2}";
 
-    private static JToken DescribeImage(SceneLayer layer, uint id)
+    private static JToken DescribeImage(SceneModel model, uint id)
     {
-        SceneImage? image = layer.FindImageOrNull(id);
+        SceneImage? image = model.FindImageOrNull(id);
         if (image == null)
         {
             return JValue.CreateNull();
@@ -75,7 +75,7 @@ internal static class SceneFixture
         {
             ["width"] = image.Width,
             ["height"] = image.Height,
-            ["pixels"] = new JArray(layer.ResolveImage(id).Select(DescribeColor)),
+            ["pixels"] = new JArray(model.ResolveImage(id).Select(DescribeColor)),
         };
         if (image.Pivot != null)
         {
@@ -84,9 +84,9 @@ internal static class SceneFixture
         return value;
     }
 
-    private static JToken DescribeScene(SceneLayer layer)
+    private static JToken DescribeScene(SceneModel model)
     {
-        var scene = layer.GetScene();
+        var scene = model.GetScene();
         if (scene == null)
         {
             return JValue.CreateNull();
@@ -102,7 +102,7 @@ internal static class SceneFixture
         };
         if (kind != SceneKind.Flat)
         {
-            value["level"] = DescribeLevel(layer.GetLevel()!.Value);
+            value["level"] = DescribeLevel(model.GetLevel()!.Value);
         }
         return value;
     }

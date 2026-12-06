@@ -37,7 +37,7 @@ const build = async () => {
       }
     });
     await esbuild.build({
-      entryPoints: ['./out/launcher/web-assembly/node-worker-scope.js'],
+      entryPoints: ['./out/daemon/web-assembly/node-worker-scope.js'],
       bundle: true,
       outfile: 'dist/node-worker-scope.js',
       minify: true,

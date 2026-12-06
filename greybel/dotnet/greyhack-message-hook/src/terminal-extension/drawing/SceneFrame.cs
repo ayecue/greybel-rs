@@ -12,7 +12,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly long Version;
         public readonly SceneKind Kind;
 
-        /// <summary>Position in UI pixels from the canvas region's top left; size in scene pixels.</summary>
+        /// <summary>Position in UI pixels from the region's top left; size in scene pixels.</summary>
         public readonly SceneRectangle Area;
 
         /// <summary>UI pixels per scene pixel.</summary>

@@ -16,7 +16,7 @@ namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
     /// Text goes through the game's own print handling; without a window the game still receives the text and the
-    /// other commands do nothing. The canvas region is a sibling of the text list ("Scroll View", stretched over
+    /// other commands do nothing. The region is a sibling of the text list ("Scroll View", stretched over
     /// its parent with zero offsets), which shrinks by the region's height.
     /// </summary>
     public sealed class PlayerTerminal : ITerminalDisplay
@@ -37,9 +37,9 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly uDialog dialog;
         private readonly TerminalLineTable lines;
         private readonly Action close;
-        private CanvasOverlay overlay;
-        private CanvasRegionBar regionBar;
-        private RegionFrame region = RegionFrame.Empty;
+        private RegionOverlay overlay;
+        private RegionBar regionBar;
+        private RegionLayout region = RegionLayout.Empty;
         private bool hasScrollLock;
         private bool isRegionCollapsed;
         private bool hasFrameUpdate;
@@ -105,21 +105,21 @@ namespace GreyHackMessageHook.TerminalExtension
             hasScrollLock = lockScroll;
         }
 
-        public void ShowRegion(RegionFrame frame, bool hasNewFrame)
+        public void ShowRegion(RegionLayout regionLayout, bool hasNewFrame)
         {
-            region = frame;
-            if (adapter != null && overlay == null && !frame.IsEmpty())
+            region = regionLayout;
+            if (adapter != null && overlay == null && !regionLayout.IsEmpty())
             {
                 TMP_Text text = FindTextSource();
                 TMP_FontAsset font = text != null ? text.font : TMP_Settings.defaultFontAsset;
-                overlay = CanvasOverlay.Create(adapter.transform.parent, font, close, PlaceRegion);
-                regionBar = new CanvasRegionBar(adapter.transform.parent, ToggleRegion);
+                overlay = RegionOverlay.Create(adapter.transform.parent, font, close, PlaceRegion);
+                regionBar = new RegionBar(adapter.transform.parent, ToggleRegion);
             }
-            if (hasNewFrame && isRegionCollapsed && !frame.IsEmpty())
+            if (hasNewFrame && isRegionCollapsed && !regionLayout.IsEmpty())
             {
                 hasFrameUpdate = true;
             }
-            if (frame.IsEmpty())
+            if (regionLayout.IsEmpty())
             {
                 hasFrameUpdate = false;
             }
@@ -241,9 +241,9 @@ namespace GreyHackMessageHook.TerminalExtension
         public void Release()
         {
             lines?.Clear();
-            region = RegionFrame.Empty;
+            region = RegionLayout.Empty;
             PlaceRegion();
-            CanvasOverlay removal = overlay;
+            RegionOverlay removal = overlay;
             overlay = null;
             removal?.Dispose();
             regionBar?.Dispose();
@@ -266,7 +266,7 @@ namespace GreyHackMessageHook.TerminalExtension
             float height = region.GetRegionHeightPixels(windowHeight);
             float inset =
                 region.IsEmpty() ? 0f
-                : isRegionCollapsed ? RegionFrame.BarHeightPixels
+                : isRegionCollapsed ? RegionLayout.BarHeightPixels
                 : region.GetTextInsetPixels(windowHeight);
             Vector2 offsetMin =
                 region.Dock == DockSide.Bottom ? new Vector2(0f, inset) : Vector2.zero;

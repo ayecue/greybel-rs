@@ -1295,7 +1295,7 @@ public sealed class WindowImageReply
     public string Title { get; }
 
     /// <summary>
-    /// The terminal's text area and canvas region together.
+    /// The terminal's text area and region together.
     /// </summary>
     public ImageArea Content { get; }
 }
@@ -10643,25 +10643,25 @@ public static class PressPlayerTerminalKeyRpcCodec
 }
 
 /// <summary>
-/// Toggles the player window's canvas region; replies `Reply.Application`.
+/// Toggles the player window's region; replies `Reply.Application`.
 /// </summary>
-public sealed class TogglePlayerTerminalCanvasRpc : global::Duplex.Message
+public sealed class TogglePlayerTerminalRegionRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
-        "TogglePlayerTerminalCanvasRpc",
+        "TogglePlayerTerminalRegionRpc",
         id: 74,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
         hasResponse: false,
         hasStream: false,
-        write: (message, writer) => TogglePlayerTerminalCanvasRpcCodec.Write(writer, (TogglePlayerTerminalCanvasRpc)message),
-        read: reader => TogglePlayerTerminalCanvasRpcCodec.Read(reader),
+        write: (message, writer) => TogglePlayerTerminalRegionRpcCodec.Write(writer, (TogglePlayerTerminalRegionRpc)message),
+        read: reader => TogglePlayerTerminalRegionRpcCodec.Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalCanvasRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalCanvasRpc)instance).Pid) },
-        create: values => new TogglePlayerTerminalCanvasRpc((uint)values[0]!, (int)values[1]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalRegionRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TogglePlayerTerminalRegionRpc)instance).Pid) },
+        create: values => new TogglePlayerTerminalRegionRpc((uint)values[0]!, (int)values[1]!));
 
-    public TogglePlayerTerminalCanvasRpc(uint request, int pid)
+    public TogglePlayerTerminalRegionRpc(uint request, int pid)
     {
         Request = request;
         Pid = pid;
@@ -10674,19 +10674,19 @@ public sealed class TogglePlayerTerminalCanvasRpc : global::Duplex.Message
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
 
-public static class TogglePlayerTerminalCanvasRpcCodec
+public static class TogglePlayerTerminalRegionRpcCodec
 {
-    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TogglePlayerTerminalCanvasRpc value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TogglePlayerTerminalRegionRpc value)
     {
         writer.WriteU32(value.Request);
         writer.WriteI32(value.Pid);
     }
 
-    public static TogglePlayerTerminalCanvasRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    public static TogglePlayerTerminalRegionRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         int fieldPid = reader.ReadI32();
-        return new TogglePlayerTerminalCanvasRpc(fieldRequest, fieldPid);
+        return new TogglePlayerTerminalRegionRpc(fieldRequest, fieldPid);
     }
 }
 
@@ -11130,7 +11130,7 @@ public static class TestSupport
         version: new global::Duplex.VersionNumber(1, 0),
         core: new global::Duplex.VersionNumber(1, 0),
         versions: new[] { new global::Duplex.VersionInfo(1179139175u, null, false) },
-        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalCanvasRpc.MessageType, ClosePlayerTerminalRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
+        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalRegionRpc.MessageType, ClosePlayerTerminalRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
@@ -11286,7 +11286,7 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
 
     public virtual void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) { }
 
-    public virtual void HandleTogglePlayerTerminalCanvasRpc(TogglePlayerTerminalCanvasRpc message) { }
+    public virtual void HandleTogglePlayerTerminalRegionRpc(TogglePlayerTerminalRegionRpc message) { }
 
     public virtual void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) { }
 
@@ -11382,7 +11382,7 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
             case RunInPlayerTerminalRpc notification: HandleRunInPlayerTerminalRpc(notification); return;
             case CapturePlayerTerminalRpc notification: HandleCapturePlayerTerminalRpc(notification); return;
             case PressPlayerTerminalKeyRpc notification: HandlePressPlayerTerminalKeyRpc(notification); return;
-            case TogglePlayerTerminalCanvasRpc notification: HandleTogglePlayerTerminalCanvasRpc(notification); return;
+            case TogglePlayerTerminalRegionRpc notification: HandleTogglePlayerTerminalRegionRpc(notification); return;
             case ClosePlayerTerminalRpc notification: HandleClosePlayerTerminalRpc(notification); return;
             case QueryHookRpc notification: HandleQueryHookRpc(notification); return;
             case OpenHookPanelRpc notification: HandleOpenHookPanelRpc(notification); return;

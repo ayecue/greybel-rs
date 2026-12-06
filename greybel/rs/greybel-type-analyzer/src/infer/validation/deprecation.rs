@@ -14,7 +14,7 @@ impl Inference<'_> {
             else {
                 continue;
             };
-            let ast = self.documents[site.document as usize].ast;
+            let ast = self.program.ast(site.document);
             let name = ast.name(site.node).unwrap_or("This function");
             let mut message = format!("\"{name}\" is deprecated.");
 

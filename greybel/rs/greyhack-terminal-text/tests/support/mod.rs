@@ -14,7 +14,9 @@ use duplex_core::{Channel, ChannelOptions};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
 use greyhack_terminal_text::Renderer;
-use terminal::{LineLimits, Render, RichText, ScreenOutput, ScreenUpdate, ShowOutput, Terminal};
+use terminal::{
+    LineLimits, ReadScreen, Render, RichText, ScreenOutput, ScreenUpdate, ShowOutput, Terminal,
+};
 
 pub struct Harness {
     queue: MemoryQueue,
@@ -82,6 +84,21 @@ impl Harness {
                 let _ = poll(serve);
             })
             .expect("the renderer responds")
+    }
+
+    pub fn read_screen(&mut self) -> Vec<ScreenOutput> {
+        let response_future = self
+            .terminal
+            .send(&ReadScreen {})
+            .expect("the request is sent");
+        let serve = &mut self.serve;
+
+        self.queue
+            .drive_with(response_future, || {
+                let _ = poll(serve);
+            })
+            .expect("the renderer responds")
+            .entries
     }
 
     pub fn print(&mut self, text: &str) -> ScreenUpdate {

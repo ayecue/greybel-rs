@@ -53,7 +53,7 @@ rs/greyscript-intrinsics: patch
 - Web editor: Clear workspace restores the starter project, clears breakpoints and watches, unlinks folders without changing disk files, and removes share-link parameters.
 - Web editor: codicon actions fit narrow toolbars; optional run profiling shows a sortable function table with native markers and source navigation.
 - Web editor: the execute panel's features toggle selects the Greybel features a run enables (default terminal extension); turning it off runs with a vanilla Grey Hack terminal.
-- Web editor and VS Code output preview: canvas regions have a collapse bar and a red dot for frames shown while collapsed; expanding shows the latest frame without changing program terminal sizes.
+- Web editor and VS Code output preview: scene regions have a collapse bar and a red dot for frames shown while collapsed; expanding shows the latest frame without changing program terminal sizes.
 - The guide explains that each printed line is at least 24 pixels high and that rows joined with `<br>` follow `<line-height>`, including negative-height placement by the last row; `atan` describes its two-argument form.
 - The guide documents terminal rich-text tags, block-glyph metrics and layering, mark layering and whitespace behavior, replacement-batch frame timing, overlay height and the final empty line.
 - Debugger stack frames use the interpreter's compiled function names instead of naming functions by their source location; after a debug launch compiles, the runtime checks each breakpoint against the compiled program, moves it to the next statement and reports the result (runtime 1.1 `BreakpointResolution`, `Breakpoint.request_line`). Breakpoints stop on `else if` conditions and `else` clauses.
@@ -69,3 +69,9 @@ rs/greyscript-intrinsics: patch
 - An error inside a type statement no longer drops the statement, so its other members stay known and the line is not reported again as code.
 - `call-signature-mismatch` is on by default, not only in strict mode: a call passing a value that an annotated parameter (inline `name: Type` or `@param`) doesn't accept is a warning. Set it to `off` in `diagnostics` to restore the old behaviour.
 - The "Unused parameter" warning says to name the parameter with a leading `_` when callers need it, as for functions called through a table with one signature.
+- Collapsing the scene region in the VS Code preview and the web editor's run panel gives its height to the text area, which shows its newest lines beside the bar, and expanding it restores the text area; printed lines no longer show under the region and its bar (terminal 1.1 `SetRegionCollapse`).
+- A VS Code preview opened or reopened after a run started shows its complete screen with scene and images, which the runtime rebuilds as terminal-extension commands and lines (terminal-text 1.1 `ReadScreen`, io 1.1 `ShowScreen`).
+- A VS Code run's job record saves its screen every few seconds during the run and when VS Code closes.
+- A run started without a measured VS Code preview or web editor run panel stays at the default 1000 × 600 terminal, which the preview or panel then centers (terminal 1.1 and preview 1.0 `SetTerminalSize`).
+- A preview opened after a run that changed its scene since the last `show` shows the frame the program last showed, with the changes waiting for the next `show`.
+- A preview or run panel lower than its terminal cuts the terminal on the side away from the text area, so the newest lines show.

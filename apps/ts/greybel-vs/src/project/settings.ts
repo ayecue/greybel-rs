@@ -2,7 +2,7 @@ import { type Manifest, ManifestText, VsCodeSettingTable } from 'greybel-project
 import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
-import { SECTION } from '../settings';
+import { SECTION } from '../settings/configuration';
 import { BindingTable, type Json, type JsonObject, JsonPath, type SettingBinding } from '../settings/binding';
 
 export const FILE_NAME = 'greybel.json';

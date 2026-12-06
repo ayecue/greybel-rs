@@ -17277,7 +17277,7 @@ public sealed class TerminalLayoutRpc : global::Duplex.Message
     public int? CommandCharacterCount { get; }
 
     /// <summary>
-    /// Canvas `show` commands in this terminal update, absent from older hooks.
+    /// Scene `show` commands in this terminal update, absent from older hooks.
     /// </summary>
     public int? ShowCount { get; }
 

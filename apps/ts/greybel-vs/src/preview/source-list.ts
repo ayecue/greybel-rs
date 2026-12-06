@@ -1,30 +1,55 @@
 import { Output } from 'greybel-io-web';
+import type { TerminalLineLimits } from 'greybel-project';
 import { BinaryReader, BinaryWriter } from 'typecast-binary';
 
 import type { JobOutput } from '../jobs/job';
-import type { TerminalLineLimits } from '../project';
 
 export interface PreviewOutput {
   show(entries: Output[]): void;
 }
 
+/** The terminal screen of a run, which includes every output whose `show` came before `readScreen`. */
+export interface ScreenReader {
+  /** Output that recreates the screen, not output of the program. */
+  readScreen(): Promise<Output[]>;
+}
+
+/** UI pixels. */
+export interface TerminalSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface SourceListObserver {
   handleEntries(source: PreviewSource, entries: Output[]): void;
+  handleTerminalSize(source: PreviewSource): void;
   handleChange(): void;
 }
 
 export class PreviewSource implements PreviewOutput {
-  /** The game drops old lines. */
+  /** `TerminalSize::DEFAULT` of greybel-terminal-extension, for a run that starts without a measured preview. */
+  static readonly DEFAULT_TERMINAL_SIZE: TerminalSize = { width: 1000, height: 600 };
+  /** Without a screen reader, as the game drops old lines. */
   static readonly MAX_ENTRIES = 10_000;
+  /** Without a screen reader. */
   static readonly MAX_STORED_ENTRIES = 2_000;
+  /** Printed UTF-16 units after which the source reads the screen; a larger screen takes as many. */
+  static readonly READ_UNITS = 1 << 20;
 
   readonly id: number;
   readonly label: string;
   readonly lineLimits: TerminalLineLimits | undefined;
+  /** Output that recreates the screen before `entries`. */
+  state: Output[] = [];
+  #stateUnits = 0;
   readonly entries: Output[] = [];
   isActive = true;
+  /** The run's terminal size, `undefined` while it follows the preview's terminal. */
+  terminalSize: TerminalSize | undefined;
   readonly #list: PreviewSourceList;
-  readonly #storedEntries: Output[] = [];
+  #reader: ScreenReader | undefined;
+  #read: Promise<void> | undefined;
+  #units = 0;
 
   constructor(
     id: number,
@@ -32,7 +57,8 @@ export class PreviewSource implements PreviewOutput {
     lineLimits: TerminalLineLimits | undefined,
     list: PreviewSourceList,
     entries: Output[] = [],
-    isActive = true
+    isActive = true,
+    state: Output[] = []
   ) {
     this.id = id;
     this.label = label;
@@ -40,46 +66,74 @@ export class PreviewSource implements PreviewOutput {
     this.#list = list;
     this.entries.push(...entries);
     this.isActive = isActive;
+    this.#setState(state);
+  }
+
+  setTerminalSize(size: TerminalSize | undefined): void {
+    this.terminalSize = size;
+    this.#list.observer.handleTerminalSize(this);
+  }
+
+  /** `reader` takes this source's entries from now on. */
+  attachScreen(reader: ScreenReader): void {
+    this.#reader = reader;
   }
 
   show(entries: Output[]): void {
-    for (const entry of entries) {
-      if (entry instanceof Output.Clear) {
-        this.entries.length = 0;
-        this.#storedEntries.length = 0;
-      } else {
-        this.#storedEntries.push(entry);
-      }
+    this.entries.push(...entries);
 
-      this.entries.push(entry);
-    }
+    for (const entry of entries) this.#units += PreviewSource.#count(entry);
 
-    if (this.entries.length > PreviewSource.MAX_ENTRIES) {
+    if (this.#reader === undefined && this.entries.length > PreviewSource.MAX_ENTRIES) {
       this.entries.splice(0, this.entries.length - PreviewSource.MAX_ENTRIES);
     }
 
-    if (this.#storedEntries.length > PreviewSource.MAX_STORED_ENTRIES) {
-      this.#storedEntries.splice(0, this.#storedEntries.length - PreviewSource.MAX_STORED_ENTRIES);
-    }
+    if (this.#units >= Math.max(PreviewSource.READ_UNITS, this.#stateUnits)) void this.readScreen();
 
     this.#list.observer.handleEntries(this, entries);
   }
 
+  /** Replaces the entries shown so far with the reader's screen state; without a reader, retains them. */
+  readScreen(): Promise<void> {
+    const reader = this.#reader;
+
+    if (reader === undefined) return Promise.resolve();
+
+    const count = this.entries.length;
+
+    this.#read ??= reader
+      .readScreen()
+      .then(
+        (state) => {
+          this.#setState(state);
+          this.entries.splice(0, count);
+          this.#units = this.entries.reduce((units, entry) => units + PreviewSource.#count(entry), 0);
+        },
+        () => {
+          this.#reader = undefined;
+        }
+      )
+      .finally(() => {
+        this.#read = undefined;
+      });
+
+    return this.#read;
+  }
+
   store(): JobOutput {
-    const writer = new BinaryWriter();
-
-    writer.writeU32(this.#storedEntries.length);
-    for (const entry of this.#storedEntries) entry.write(writer);
-
     return {
       label: this.label,
       lineLimits: this.lineLimits,
-      data: Array.from(writer.getBytes())
+      terminalSize: this.terminalSize,
+      state: this.state.length === 0 ? undefined : PreviewSource.#write(this.state),
+      data: PreviewSource.#write(
+        this.#reader === undefined ? this.entries.slice(-PreviewSource.MAX_STORED_ENTRIES) : this.entries
+      )
     };
   }
 
-  static readOutput(output: JobOutput): Output[] {
-    const reader = new BinaryReader(Uint8Array.from(output.data));
+  static readOutput(data: readonly number[]): Output[] {
+    const reader = new BinaryReader(Uint8Array.from(data));
     const count = reader.readU32();
     const entries: Output[] = [];
 
@@ -89,9 +143,27 @@ export class PreviewSource implements PreviewOutput {
     return entries;
   }
 
+  #setState(state: Output[]): void {
+    this.state = state;
+    this.#stateUnits = state.reduce((units, entry) => units + PreviewSource.#count(entry), 0);
+  }
+
+  static #write(entries: readonly Output[]): number[] {
+    const writer = new BinaryWriter();
+
+    writer.writeU32(entries.length);
+    for (const entry of entries) entry.write(writer);
+
+    return Array.from(writer.getBytes());
+  }
+
   end(): void {
     this.isActive = false;
     this.#list.removeEndedSources();
+  }
+
+  static #count(entry: Output): number {
+    return entry instanceof Output.Print ? entry.text.length : 0;
   }
 }
 
@@ -136,10 +208,12 @@ export class PreviewSourceList {
       output.label,
       output.lineLimits,
       this,
-      PreviewSource.readOutput(output),
-      false
+      PreviewSource.readOutput(output.data),
+      false,
+      output.state === undefined ? [] : PreviewSource.readOutput(output.state)
     );
 
+    source.terminalSize = output.terminalSize;
     this.#nextId = Math.max(this.#nextId, id + 1);
     this.#sources.push(source);
     this.#currentSource = source;

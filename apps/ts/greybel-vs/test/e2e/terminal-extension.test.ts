@@ -1,11 +1,13 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { Output } from 'greybel-io-web';
 
 import type { FeatureContainer } from '../../src/feature-container';
 import type { FrameDescription } from '../../src/preview/editor.generated';
+import { PreviewSource } from '../../src/preview/source-list';
 import { DebugRecorder } from './support/debug';
 import { extensionUnderTest } from './support/webview';
-import { TIMEOUT, fixture } from './support/workspace';
+import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe('the preview terminal extension', function () {
   this.timeout(TIMEOUT);
@@ -22,7 +24,7 @@ describe('the preview terminal extension', function () {
       .update('interpreter.useDefaultArgs', undefined, vscode.ConfigurationTarget.Workspace);
   });
 
-  it('should report availability and size, carry canvas placements and replace text', async () => {
+  it('should report availability and size, carry scene placements and replace text', async () => {
     const features = (await extensionUnderTest().activate()) as FeatureContainer;
 
     await vscode.commands.executeCommand('greybel.preview');
@@ -120,5 +122,110 @@ describe('the preview terminal extension', function () {
         rgba: Array.from({ length: 4 }, () => [0, 255, 0, 255]).flat()
       }
     );
+  });
+
+  it('should show the scene and image of a run to a preview opened after it, centered and collapsed as the user left it', async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
+    const recorder = new DebugRecorder();
+
+    try {
+      await recorder.start(fixture('late-preview.src'), false);
+      await recorder.awaitEnd();
+    } finally {
+      recorder.dispose();
+    }
+
+    await vscode.commands.executeCommand('greybel.preview', features.jobs.records[0]!.outputSource);
+
+    const readShownFrame = async (isShown: (frame: FrameDescription) => boolean): Promise<FrameDescription> => {
+      let frame: FrameDescription | undefined;
+
+      for (let attempt = 0; attempt < 400; attempt++) {
+        frame = await features.preview.readFrame();
+        if (isShown(frame)) return frame;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+
+      assert.fail(`the preview shows no expected frame: ${frame?.text}`);
+    };
+
+    const frame = await readShownFrame((candidate) => candidate.placements.length > 0);
+
+    assert.ok(frame.text.includes('after the clear'), frame.text);
+    assert.ok(!frame.text.includes('available'), frame.text);
+
+    const placement = frame.placements[0]!;
+
+    assert.deepStrictEqual([placement.width, placement.height, placement.scale], [2, 1, 4]);
+    assert.deepStrictEqual(Array.from(placement.rgba.subarray(0, 4)), [208, 48, 48, 255]);
+    assert.strictEqual(frame.region?.height, 4);
+
+    const canvasSize = features.preview.getTerminalSize();
+
+    assert.ok(canvasSize !== undefined);
+    assert.deepStrictEqual(
+      [frame.region.x, frame.region.y],
+      [
+        Math.floor((canvasSize.width - 1000) / 2),
+        canvasSize.height >= 600 ? Math.floor((canvasSize.height - 600) / 2) : canvasSize.height - 600
+      ]
+    );
+
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    features.preview.collapseRegion(true);
+
+    try {
+      await vscode.commands.executeCommand('greybel.preview');
+
+      const collapsedFrame = await readShownFrame(
+        (candidate) => candidate.placements.length > 0 && candidate.region?.height === 0
+      );
+
+      assert.strictEqual(collapsedFrame.region!.textY - collapsedFrame.region!.y, 16);
+    } finally {
+      features.preview.collapseRegion(false);
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('greybel.preview');
+    }
+  });
+
+  it("should save the screen of a run that hasn't ended to its job record", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const recorder = new DebugRecorder();
+
+    try {
+      await recorder.start(fixture('unfinished-run.src'), false);
+
+      const job = features.jobs.records[0]!;
+
+      await waitFor(
+        'the saved screen',
+        () => Promise.resolve(job.output?.state !== undefined),
+        () => JSON.stringify(job.output?.data.length)
+      );
+
+      assert.strictEqual(job.outcome, undefined);
+
+      const texts = PreviewSource.readOutput(job.output!.state!).map((entry) =>
+        entry instanceof Output.Print ? entry.text : ''
+      );
+
+      assert.ok(
+        texts.some((text) => text.startsWith('\u001b]gb;')),
+        texts.join('\n')
+      );
+      assert.ok(
+        texts.some((text) => text.includes('after the clear')),
+        texts.join('\n')
+      );
+      assert.ok(!texts.some((text) => text.includes('available')), texts.join('\n'));
+    } finally {
+      await vscode.debug.stopDebugging(recorder.session());
+      await recorder.awaitEnd();
+      recorder.dispose();
+    }
   });
 });

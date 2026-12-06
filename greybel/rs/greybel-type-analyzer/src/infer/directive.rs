@@ -9,7 +9,8 @@ use crate::types::TypeId;
 
 impl Inference<'_> {
     pub(crate) fn dependency(&self, node: NodeId) -> Option<(ImportKind, DocumentIndex)> {
-        self.documents[self.current_document as usize]
+        self.program
+            .document(self.position.document)
             .dependencies
             .get(&node)
             .copied()
@@ -22,7 +23,10 @@ impl Inference<'_> {
             return None;
         }
 
-        if kind == ImportKind::NativeImport && self.is_native_import && !self.is_at_head(node) {
+        if kind == ImportKind::NativeImport
+            && self.position.is_native_import
+            && !self.is_at_head(node)
+        {
             self.report(
                 DiagnosticKind::MisplacedImportCode,
                 node,
@@ -30,51 +34,62 @@ impl Inference<'_> {
             );
         }
 
-        let top_level = self.top_level_scopes[target as usize];
+        let top_level = self.program.top_level_scope(target);
         let module = (kind == ImportKind::Import).then(|| {
             let map = self.model.insert_map(MapOrigin::Module(target));
 
             self.object_type(map)
         });
 
-        if self.pass.visited_documents.insert(target) {
-            let previous = (self.current_document, self.current_scope);
+        if self.pass.visits.documents.insert(target) {
+            let previous = (self.position.document, self.position.scope);
             // A module runs in its own scope; the importing code sees only its side effect.
-            let importer = module.map(|_| self.enter_body());
+            let importer = module.map(|_| self.flow.enter_body());
 
-            self.current_document = target;
+            self.position.document = target;
             if kind == ImportKind::Import {
-                self.current_scope = top_level;
+                self.position.scope = top_level;
             }
 
             if let Some(module) = module {
                 let slot = self.model.insert_variable(top_level, MODULE);
 
                 self.widen(slot, module);
-                self.unassign_variables(top_level, &[slot]);
+                self.flow
+                    .unassign_variables(&self.model, top_level, &[slot]);
             }
 
             let body = self.ast().body();
 
-            let previous_native_import = self.is_native_import;
+            let previous_native_import = self.position.is_native_import;
 
-            self.is_native_import |= kind == ImportKind::NativeImport;
-            self.begin_side_effect(module.map(|_| top_level));
+            self.position.is_native_import |= kind == ImportKind::NativeImport;
+            self.flow.begin_side_effect(module.map(|_| top_level));
             self.infer_block(body);
-            self.is_native_import = previous_native_import;
-            (self.current_document, self.current_scope) = previous;
+            self.position.is_native_import = previous_native_import;
+            (self.position.document, self.position.scope) = previous;
 
             let side_effect = self.end_document_side_effect(target);
 
             if let Some(importer) = importer {
-                self.exit_body(importer);
-                self.apply_side_effect(&side_effect);
+                self.flow.exit_body(importer);
+                self.flow.apply_side_effect(
+                    &self.program,
+                    &self.model,
+                    self.position.scope,
+                    &side_effect,
+                );
             }
         } else if matches!(kind, ImportKind::Include | ImportKind::Import)
             && let Some(side_effect) = self.document_side_effect(target)
         {
             // An include runs its code again; a module runs once, and which import runs it first is not known.
-            self.apply_side_effect(&side_effect);
+            self.flow.apply_side_effect(
+                &self.program,
+                &self.model,
+                self.position.scope,
+                &side_effect,
+            );
         }
 
         let module = module?;
@@ -105,11 +120,11 @@ impl Inference<'_> {
                 let exports = self.infer_dependency(node).unwrap_or(TypeId::ANY);
 
                 if let Some(name) = self.identifier_name(import.name) {
-                    let slot = self.model.insert_variable(self.current_scope, name);
+                    let slot = self.model.insert_variable(self.position.scope, name);
 
                     self.widen(slot, exports);
-                    self.add_assignment(self.current_scope, slot);
-                    self.flow.assign(slot, exports);
+                    self.flow.add_assignment(self.position.scope, slot);
+                    self.flow.state.assign(slot, exports);
                     self.add_definition(import.name, &[slot]);
 
                     self.register_node_type(import.name, exports);

@@ -3,7 +3,7 @@ import { createInterface } from 'readline';
 
 import { JsonReader } from 'typecast-json';
 
-import type { GreybelProgram } from '../launcher/greybel-program';
+import type { GreybelProgram } from '../daemon/greybel-program';
 import { SetupEvent, type StatusReport } from './setup.generated';
 
 export class SetupTool {

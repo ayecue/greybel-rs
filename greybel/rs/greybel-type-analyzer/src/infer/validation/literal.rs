@@ -1,10 +1,50 @@
 use greybel_core::syntax::greybel::{Enum, Switch};
-use greybel_core::{LiteralValue, NodeId, NodeKind};
+use greybel_core::{Ast, LiteralValue, NodeId, NodeKind};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::diagnostic::DiagnosticKind;
 use crate::infer::Inference;
 use crate::infer::flow::KindSet;
-use crate::types::{LiteralType, Type, TypeId, TypeNotation};
+use crate::model::{DocumentIndex, Site};
+use crate::types::{LiteralType, Type, TypeId, TypeNotation, TypeTable};
+
+#[derive(Default)]
+pub(crate) struct LiteralTable {
+    types: FxHashMap<(DocumentIndex, NodeId), Option<TypeId>>,
+    constant_enums: FxHashSet<String>,
+}
+
+impl LiteralTable {
+    fn literal_type(&mut self, types: &mut TypeTable, ast: &Ast, site: Site) -> Option<TypeId> {
+        let NodeKind::Literal(literal) = ast.kind(site.node) else {
+            return None;
+        };
+        let key = (site.document, site.node);
+
+        if let Some(&ty) = self.types.get(&key) {
+            return ty;
+        }
+
+        let literal_type = match &literal.value {
+            LiteralValue::String(text) => {
+                LiteralType::String(text.read(ast.source()).into_owned().into_boxed_str())
+            }
+            &LiteralValue::Number(value) => {
+                LiteralType::from_number(if literal.has_negation { -value } else { value })
+            }
+            _ => {
+                self.types.insert(key, None);
+
+                return None;
+            }
+        };
+        let ty = types.insert(Type::Literal(literal_type));
+
+        self.types.insert(key, Some(ty));
+
+        Some(ty)
+    }
+}
 
 impl Inference<'_> {
     pub(crate) fn register_enum_type(&mut self, enumeration: &Enum) {
@@ -28,7 +68,10 @@ impl Inference<'_> {
         let name = name.to_owned();
 
         if enumeration.constant {
-            self.constant_enums.insert(name.clone());
+            self.declarations
+                .literals
+                .constant_enums
+                .insert(name.clone());
         }
 
         let literals: Vec<TypeId> = values
@@ -37,11 +80,11 @@ impl Inference<'_> {
             .collect();
         let ty = self.types.union_all(literals);
 
-        self.enum_types.insert(name, ty);
+        self.declarations.enum_types.insert(name, ty);
     }
 
     pub(crate) fn validate_constant_entry(&mut self, member: NodeId) {
-        if self.constant_enums.is_empty() {
+        if self.declarations.literals.constant_enums.is_empty() {
             return;
         }
 
@@ -54,7 +97,7 @@ impl Inference<'_> {
         };
 
         if matches!(ast.kind(node.base), NodeKind::Identifier(_))
-            && self.constant_enums.contains(name)
+            && self.declarations.literals.constant_enums.contains(name)
         {
             let message = format!("Cannot assign to const enum entry \"{name}.{entry}\".");
 
@@ -64,33 +107,10 @@ impl Inference<'_> {
 
     pub(crate) fn literal_type_of(&mut self, node: NodeId) -> Option<TypeId> {
         let ast = self.ast();
-        let NodeKind::Literal(literal) = ast.kind(node) else {
-            return None;
-        };
-        let key = (self.current_document, node);
 
-        if let Some(&ty) = self.literal_types.get(&key) {
-            return ty;
-        }
-
-        let literal_type = match &literal.value {
-            LiteralValue::String(text) => {
-                LiteralType::String(text.read(ast.source()).into_owned().into_boxed_str())
-            }
-            &LiteralValue::Number(value) => {
-                LiteralType::from_number(if literal.has_negation { -value } else { value })
-            }
-            _ => {
-                self.literal_types.insert(key, None);
-
-                return None;
-            }
-        };
-        let ty = self.types.insert(Type::Literal(literal_type));
-
-        self.literal_types.insert(key, Some(ty));
-
-        Some(ty)
+        self.declarations
+            .literals
+            .literal_type(&mut self.types, ast, self.position.site(node))
     }
 
     fn validate_case_values(&mut self, switch: &Switch, subject: &[TypeId]) {
@@ -130,8 +150,7 @@ impl Inference<'_> {
                     KindSet::from_type(self.types.get(literal)) & subject_kinds == KindSet::NONE
                 }
                 None => {
-                    let Some(ty) = self.node_types[self.current_document as usize][value.index()]
-                    else {
+                    let Some(ty) = self.node_types.get(self.position.site(value)) else {
                         continue;
                     };
                     let variants: Vec<TypeId> = self.types.variants(ty).collect();
@@ -161,12 +180,11 @@ impl Inference<'_> {
     }
 
     pub(crate) fn validate_switch_cases(&mut self, node: NodeId, switch: &Switch) {
-        if self.context.current.is_some() {
+        if self.position.context.current.is_some() {
             return;
         }
 
-        let subject = match self.node_types[self.current_document as usize][switch.subject.index()]
-        {
+        let subject = match self.node_types.get(self.position.site(switch.subject)) {
             Some(subject) => subject,
             None => self.infer_value(switch.subject),
         };

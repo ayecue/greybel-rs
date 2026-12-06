@@ -427,7 +427,7 @@ impl Server {
 
         let (sections, image) = inspection.create_contents(
             &outcome.rich_lines,
-            &outcome.region_frame,
+            &outcome.region_layout,
             split_rule,
             outcome.excess_units,
             outcome.game_image.as_deref(),
@@ -702,7 +702,7 @@ impl Server {
                     inspection
                         .create_contents(
                             &outcome.rich_lines,
-                            &outcome.region_frame,
+                            &outcome.region_layout,
                             split_rule,
                             outcome.excess_units,
                             outcome.game_image.as_deref(),

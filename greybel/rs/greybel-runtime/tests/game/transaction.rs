@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use greybel_terminal_extension::{Command, CommandLine, Point};
+use greybel_terminal_extension::{Command, CommandBatch, Point};
 use greyhack_terminal_text::RgbaImage;
 
 use super::key_capture::{close, connect, run, wait_for_title};
@@ -560,7 +560,7 @@ fn count_image_line_characters(text: &str) -> usize {
             let height = fields.get(2)?.parse().ok()?;
 
             Some(
-                CommandLine::write_commands(&[Command::Image {
+                CommandBatch::write_commands(&[Command::Image {
                     image: 1,
                     width,
                     height,

@@ -106,7 +106,10 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
     assert_eq!(scene.binding.as_deref(), Some("scene"));
     assert!(format_code(&scene.example).contains("#import scene from \"greybel:scene\""));
     assert!(format_code(&scene.example).contains("\tview.show"));
-    assert!(format_text(&scene.description).starts_with("A scene drawn by the terminal"));
+    assert!(
+        format_text(&scene.description)
+            .starts_with("A terminal scene docked above or below printed lines")
+    );
     assert_eq!(arguments[1].name, "columns");
     assert_eq!(column_types, ["list<ImageColumn>"]);
     assert!(has_name_part);
@@ -114,7 +117,7 @@ fn should_write_a_module_page_from_its_code_and_doc_comments() {
         returns.iter().map(format_type_text).collect::<Vec<_>>(),
         ["null"]
     );
-    assert!(format_text(&columns.description).starts_with("Draws vertical strips of image"));
+    assert!(format_text(&columns.description).starts_with("Draw vertical strips of"));
     assert!(format_code(&columns.example).contains("screen.columns(wall, columns)"));
 }
 
@@ -132,7 +135,7 @@ fn should_write_the_declared_types_of_a_module() {
         column.alias.as_ref().map(format_type_text).as_deref(),
         Some("[number, number, number, number, number, number, number]")
     );
-    assert!(format_text(&column.description).starts_with("One strip of Image.columns"));
+    assert!(format_text(&column.description).starts_with("Image.columns entry"));
     assert!(matches!(
         &width.kind,
         MemberKind::Value { r#type } if format_type_text(r#type) == "number"
@@ -306,7 +309,7 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
     ));
     assert!(
         format_text(&scene.description)
-            .starts_with("The terminal's 2D scene: width × height scene pixels (integers)")
+            .starts_with("Terminal 2D scene with integer width × height scene pixels")
     );
     assert!(format_code(&scene.example).contains("scene.Scene.create(0, 0, 320, 200, 2)"));
     assert!(

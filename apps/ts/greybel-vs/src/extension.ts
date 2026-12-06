@@ -4,16 +4,15 @@ import { DaemonFailure } from 'greybel-daemon-client';
 import { FeatureContainer } from './feature-container';
 import { ImportCommand } from './commands/import';
 import { LanguageServer } from './language-server/native-client';
-import type { ProgramSuite } from './launcher';
-import { DaemonUpdate } from './launcher/native/daemon-update';
-import { GreybelProgram } from './launcher/greybel-program';
-import { NativeProgramSuite } from './launcher/native/program-suite';
-import { NodeWorkerFactory } from './launcher/web-assembly/node-worker';
-import { ExtensionToolchain } from './launcher/toolchain/extension-toolchain';
-import { ToolchainVersion } from './launcher/toolchain/version';
-import { ToolchainOffer } from './launcher/toolchain/offer';
-import { WebAssemblyNotice } from './launcher/web-assembly/notice';
-import { WebAssemblyProgramSuite } from './launcher/web-assembly/program-suite';
+import { GreybelProgram } from './daemon/greybel-program';
+import { NativeDaemon } from './daemon/native';
+import { ExtensionToolchain } from './daemon/toolchain/installation';
+import { ToolchainOffer } from './daemon/toolchain/offer';
+import { ToolchainVersion } from './daemon/toolchain/version';
+import { DaemonUpdate } from './daemon/update';
+import { WebAssemblyDaemon } from './daemon/web-assembly/host';
+import { NodeWorkerFactory } from './daemon/web-assembly/node-worker';
+import { WebAssemblyNotice } from './daemon/web-assembly/notice';
 import { SetupSession } from './setup/session';
 import { SetupTool } from './setup/tool';
 import { UnavailableCommand } from './commands/unavailable';
@@ -40,18 +39,25 @@ export async function activate(context: ExtensionContext) {
 
   if (nativeProgram === undefined) {
     const workers = new NodeWorkerFactory(Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js'));
-    const programs = new WebAssemblyProgramSuite(extensionUri, workers, new LanguageServer(extensionUri, workers));
+    const daemon = new WebAssemblyDaemon(extensionUri, workers);
+    const languageServer = new LanguageServer(extensionUri, workers);
     const reason =
       startError === undefined
         ? `greybel ${ToolchainVersion.VERSION}, which isn't installed`
         : `greybel, which can't run on this system (${startError.message})`;
-    const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
-      unavailability: `Grey Hack needs ${reason}.`
-    });
+    const features = FeatureContainer.create(
+      extensionUri,
+      daemon.dispatcher,
+      languageServer,
+      undefined,
+      context.workspaceState,
+      { unavailability: `Grey Hack needs ${reason}.` }
+    );
     const daemonUpdate = new DaemonUpdate(true);
 
     context.subscriptions.push(
-      programs,
+      daemon,
+      languageServer,
       features,
       new UnavailableCommand('greybel.import', `Importing into Grey Hack needs ${reason}.`),
       new UnavailableCommand('greybel.setupGame', `Setting up Grey Hack needs ${reason}.`),
@@ -70,18 +76,21 @@ export async function activate(context: ExtensionContext) {
   }
 
   const daemonUpdate = new DaemonUpdate();
-  const programs: ProgramSuite = new NativeProgramSuite(extensionUri, nativeProgram, (failure) =>
-    daemonUpdate.offer(failure)
-  );
+  const daemon = new NativeDaemon(nativeProgram, (failure) => daemonUpdate.offer(failure));
+  const languageServer = new LanguageServer(extensionUri, nativeProgram);
   const setupTool = new SetupTool(nativeProgram);
-  const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
-    tool: setupTool,
-    createSetup: (post) => new SetupSession(setupTool, post)
-  });
+  const features = FeatureContainer.create(
+    extensionUri,
+    daemon.dispatcher,
+    languageServer,
+    daemon.worldStorage,
+    context.workspaceState,
+    { tool: setupTool, createSetup: (post) => new SetupSession(setupTool, post) }
+  );
 
   context.subscriptions.push(
     daemonUpdate,
-    programs,
+    languageServer,
     features,
     new ImportCommand(features.builderTasks, features.projects, features.jobs)
   );

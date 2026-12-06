@@ -191,7 +191,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
         GameMethod.TerminalOnGui.Invoke(terminal, Array.Empty<object>());
     }
 
-    public void ToggleCanvas(Requester requester, TogglePlayerTerminalCanvasRpc request)
+    public void ToggleRegion(Requester requester, TogglePlayerTerminalRegionRpc request)
     {
         main.Respond(
             requester,
@@ -200,13 +200,13 @@ internal sealed class PlayerTerminalManager(MainThread main)
                 Terminal terminal = FindTerminal(request.Pid);
                 foreach (Button button in terminal.GetComponentsInChildren<Button>(true))
                 {
-                    if (button.name == CanvasRegionBar.ToggleName)
+                    if (button.name == RegionBar.ToggleName)
                     {
                         button.onClick.Invoke();
                         return new Reply.Application();
                     }
                 }
-                throw new InvalidOperationException("The Terminal has no canvas toggle");
+                throw new InvalidOperationException("The Terminal has no region toggle");
             }
         );
     }

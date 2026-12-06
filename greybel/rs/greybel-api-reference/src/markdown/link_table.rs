@@ -37,7 +37,7 @@ impl LinkTable {
         Self { links }
     }
 
-    /// Adds the libraries tab's sections: `#GREYBEL:CANVAS`, `#GREYBEL:CANVAS_BLIT` and `#CANVASCOLUMN`.
+    /// Adds the libraries tab's sections: `#GREYBEL:SCENE`, `#GREYBEL:SCENE_PALETTE` and `#SCENEOBJECT`.
     pub(crate) fn with_entries(mut self, entries: &[Entry]) -> Self {
         for entry in entries {
             self.links.insert(

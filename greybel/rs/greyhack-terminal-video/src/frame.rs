@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
-use greybel_terminal_extension::RegionFrame;
+use greybel_terminal_extension::RegionLayout;
 use greyhack_terminal_text::RgbaImage;
 use text_mesh_core::TerminalOutput;
 
@@ -19,7 +19,7 @@ pub struct Frame {
     pub work_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
     pub image: Option<RgbaImage>,
-    pub region_frame: RegionFrame,
+    pub region_layout: RegionLayout,
 }
 
 impl Frame {
@@ -34,7 +34,7 @@ impl Frame {
             show_count: 0,
             work_time: None,
             image: Some(RgbaImage::decode_png(png)?),
-            region_frame: RegionFrame::default(),
+            region_layout: RegionLayout::default(),
         })
     }
 }

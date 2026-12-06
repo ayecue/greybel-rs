@@ -1,0 +1,365 @@
+use std::borrow::Cow;
+use std::fmt::Display;
+
+use miniz_oxide::deflate::compress_to_vec;
+use miniz_oxide::inflate::{TINFLStatus, decompress_to_vec_with_limit};
+use typecast_binary::{Binary, BinaryReader, BinaryWriter};
+use typecast_core::{Decode, Encode};
+use typecast_termbase::{Termbase, TermbaseReader, TermbaseWriter};
+
+use super::batch::{Batch, BatchError};
+use crate::{Command, CommandError, Response, SceneModel};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CommandBatch {
+    compression: Compression,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Compression {
+    /// 0: the commands' numbers and strings in the termbase codec.
+    #[default]
+    None,
+    /// 1: the header adds a count of bytes, the numbers are empty, and the strings are the count and the
+    /// commands in the binary codec, compressed as raw DEFLATE (RFC 1951) at `level` 0 (stored) to 9 (smallest),
+    /// packed 15 bits per termbase unit.
+    Deflate { level: u8 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Header {
+    compression: u64,
+    count: u64,
+    /// Only, and always, with compression 1.
+    byte_count: Option<u64>,
+}
+
+impl Compression {
+    const DEFLATE: u64 = 1;
+    const MAX_LEVEL: u8 = 9;
+    const NONE: u64 = 0;
+}
+
+impl Header {
+    fn create_error(&self) -> BatchError {
+        match self.compression {
+            Compression::NONE | Compression::DEFLATE => BatchError::HeaderLength {
+                compression: self.compression,
+            },
+            compression => BatchError::Compression(compression),
+        }
+    }
+}
+
+impl CommandBatch {
+    /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than images and the scene
+    /// may use.
+    const INFLATED_LIMIT: usize = SceneModel::MEMORY_LIMIT;
+    pub const MINOR: u16 = 0;
+    pub const PROMPT_END: &str = "</size>";
+    /// Before a request line in a `user_input` prompt, with `PROMPT_END` after it: a terminal without the extension
+    /// shows the line at size 0, which takes no space, and the prompt's text after it.
+    pub const PROMPT_START: &str = "<size=0>";
+    pub const VERSION: u32 = 1;
+
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[must_use]
+    pub fn with_compression(mut self, compression: Compression) -> Self {
+        if let Compression::Deflate { level } = compression {
+            assert!(
+                level <= Compression::MAX_LEVEL,
+                "DEFLATE levels are 0 to 9, not {level}"
+            );
+        }
+
+        self.compression = compression;
+
+        self
+    }
+
+    #[must_use]
+    pub fn write(&self, commands: &[Command]) -> String {
+        let mut writer = TermbaseWriter::new();
+
+        writer.set_minor(Self::MINOR);
+
+        match self.compression {
+            Compression::None => {
+                for command in commands {
+                    Encode::<Termbase>::encode(command, &mut writer)
+                        .expect("every command of this minor encodes");
+                }
+
+                Self::finish(&[Compression::NONE, commands.len() as u64], &writer)
+            }
+            Compression::Deflate { level } => {
+                let mut binary = BinaryWriter::new();
+
+                binary.set_minor(Self::MINOR);
+                Encode::<Binary>::encode(commands, &mut binary)
+                    .expect("every command of this minor encodes");
+
+                let deflate_stream = compress_to_vec(&binary.into_bytes(), level);
+
+                writer.write_packed_bytes(&deflate_stream);
+
+                Self::finish(
+                    &[
+                        Compression::DEFLATE,
+                        commands.len() as u64,
+                        deflate_stream.len() as u64,
+                    ],
+                    &writer,
+                )
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn is_line(line: &str) -> bool {
+        Batch::strip(line).is_some()
+    }
+
+    #[must_use]
+    pub fn find_prompt_line(prompt: &str) -> Option<&str> {
+        let start = prompt.find(Batch::PREFIX)?;
+        let end = start + prompt[start..].find(Batch::SUFFIX)?;
+
+        Some(&prompt[start..=end])
+    }
+
+    #[must_use]
+    pub fn remove_prompt_line(prompt: &str) -> Cow<'_, str> {
+        let Some(line) = Self::find_prompt_line(prompt) else {
+            return Cow::Borrowed(prompt);
+        };
+        let request = format!("{}{line}{}", Self::PROMPT_START, Self::PROMPT_END);
+
+        Cow::Owned(prompt.replacen(&request, "", 1))
+    }
+
+    #[must_use]
+    pub fn write_prompt(line: &str, text: &str) -> String {
+        format!("{}{line}{}{text}", Self::PROMPT_START, Self::PROMPT_END)
+    }
+
+    #[must_use]
+    pub fn write_commands(commands: &[Command]) -> String {
+        Self::new().write(commands)
+    }
+
+    /// The commands of a line, either compression. A failure to decode a command ends the list after it.
+    #[must_use]
+    pub fn read_commands(line: &str) -> Option<Vec<Result<Command, BatchError>>> {
+        let body = Batch::strip(line)?;
+
+        Some(match Self::open(body) {
+            Ok((header, reader)) => match header {
+                Header {
+                    compression: Compression::NONE,
+                    count,
+                    byte_count: None,
+                } => Self::read_termbase_commands(count, reader),
+                Header {
+                    compression: Compression::DEFLATE,
+                    count,
+                    byte_count: Some(byte_count),
+                } => Self::read_deflate_commands(count, byte_count, reader),
+                header => vec![Err(header.create_error())],
+            },
+            Err(error) => vec![Err(error)],
+        })
+    }
+
+    #[must_use]
+    pub fn write_response(response: &Response) -> String {
+        let mut writer = TermbaseWriter::new();
+
+        writer.set_minor(Self::MINOR);
+        Encode::<Termbase>::encode(response, &mut writer)
+            .expect("every response of this minor encodes");
+
+        Self::finish(&[Compression::NONE, 1], &writer)
+    }
+
+    #[must_use]
+    pub fn read_response(line: &str) -> Option<Result<Response, BatchError>> {
+        let body = Batch::strip(line)?;
+
+        Some(Self::open(body).and_then(|(header, mut reader)| {
+            if header.compression != Compression::NONE {
+                return Err(BatchError::Compression(header.compression));
+            }
+
+            if header.byte_count.is_some() {
+                return Err(header.create_error());
+            }
+
+            if header.count != 1 {
+                return Err(BatchError::ResponseCount(header.count));
+            }
+
+            let response = <Response as Decode<Termbase>>::decode(&mut reader)
+                .map_err(Self::create_encoding_error)?;
+
+            reader.verify_end().map_err(Self::create_encoding_error)?;
+
+            Ok(response)
+        }))
+    }
+
+    #[must_use]
+    pub fn describe_failure(
+        index: usize,
+        command: Option<&Command>,
+        error: &CommandError,
+    ) -> String {
+        Self::describe(index, command.map(Command::name), error)
+    }
+
+    #[must_use]
+    pub fn describe_read_failure(index: usize, error: &BatchError) -> String {
+        Self::describe(index, error.command(), error)
+    }
+
+    fn describe(index: usize, name: Option<&str>, error: &dyn Display) -> String {
+        match name {
+            Some(name) => format!("terminal extension: command {index} ({name}): {error}"),
+            None => format!("terminal extension: command {index}: {error}"),
+        }
+    }
+
+    fn read_termbase_commands(
+        count: u64,
+        mut reader: TermbaseReader<'_>,
+    ) -> Vec<Result<Command, BatchError>> {
+        let capacity = usize::try_from(count).map_or(0, |count| count.min(reader.unread_values()));
+        let mut commands = Vec::with_capacity(capacity);
+
+        for _ in 0..count {
+            match <Command as Decode<Termbase>>::decode(&mut reader) {
+                Ok(command) => commands.push(Ok(command)),
+                Err(error) => {
+                    commands.push(Err(Self::create_encoding_error(error)));
+
+                    return commands;
+                }
+            }
+        }
+
+        if let Err(error) = reader.verify_end() {
+            commands.push(Err(Self::create_encoding_error(error)));
+        }
+
+        commands
+    }
+
+    fn read_deflate_commands(
+        count: u64,
+        byte_count: u64,
+        mut reader: TermbaseReader<'_>,
+    ) -> Vec<Result<Command, BatchError>> {
+        if reader.unread_values() > 0 {
+            return vec![Err(BatchError::DeflateValues)];
+        }
+
+        let minor = reader.minor();
+        let deflate_stream = match usize::try_from(byte_count)
+            .map_err(|_| {
+                typecast_termbase::Error::Decode(typecast_termbase::DecodeFailure::IntegerOverflow)
+            })
+            .and_then(|count| reader.read_packed_bytes(count))
+            .and_then(|bytes| reader.verify_end().map(|()| bytes))
+        {
+            Ok(deflate_stream) => deflate_stream,
+            Err(error) => return vec![Err(Self::create_encoding_error(error))],
+        };
+        let bytes = match decompress_to_vec_with_limit(&deflate_stream, Self::INFLATED_LIMIT) {
+            Ok(bytes) => bytes,
+            Err(error) if error.status == TINFLStatus::HasMoreOutput => {
+                return vec![Err(BatchError::InflationLimit(Self::INFLATED_LIMIT))];
+            }
+            Err(_) => return vec![Err(BatchError::Deflate)],
+        };
+        let mut reader = BinaryReader::new(&bytes).with_minor(minor);
+        let batch_count = match reader.read_length() {
+            Ok(batch_count) => batch_count,
+            Err(error) => return vec![Err(Self::create_binary_error(error))],
+        };
+
+        if u64::try_from(batch_count).ok() != Some(count) {
+            return vec![Err(BatchError::CommandCount {
+                header: count,
+                batch: batch_count,
+            })];
+        }
+
+        let count = batch_count;
+        let mut commands = Vec::with_capacity(count.min(reader.unread_len()));
+
+        for _ in 0..count {
+            match <Command as Decode<Binary>>::decode(&mut reader) {
+                Ok(command) => commands.push(Ok(command)),
+                Err(error) => {
+                    commands.push(Err(Self::create_binary_error(error)));
+
+                    return commands;
+                }
+            }
+        }
+
+        if let Err(error) = reader.verify_end() {
+            commands.push(Err(Self::create_binary_error(error)));
+        }
+
+        commands
+    }
+
+    fn finish(header: &[u64], writer: &TermbaseWriter) -> String {
+        Batch::write(Self::MINOR, header, writer.values(), writer.buffer())
+    }
+
+    fn open(body: &str) -> Result<(Header, TermbaseReader<'_>), BatchError> {
+        let (numbers, reader) = Batch::open(body, Self::MINOR).map_err(|error| match error {
+            BatchError::Minor { minor, .. } => BatchError::ExtensionMinor(minor),
+            error => error,
+        })?;
+        let header = match numbers[..] {
+            [compression, count] => Header {
+                compression,
+                count,
+                byte_count: None,
+            },
+            [compression, count, byte_count] => Header {
+                compression,
+                count,
+                byte_count: Some(byte_count),
+            },
+            _ => return Err(BatchError::Header(Batch::header(body).to_owned())),
+        };
+
+        Ok((header, reader))
+    }
+
+    fn create_encoding_error(error: typecast_termbase::Error) -> BatchError {
+        match error {
+            typecast_termbase::Error::Decode(failure) => BatchError::Encoding(failure.to_string()),
+            typecast_termbase::Error::Field(failure) => BatchError::Field {
+                command: failure.variant.and_then(Command::find_name),
+                message: failure.message,
+            },
+            error => BatchError::Encoding(error.to_string()),
+        }
+    }
+
+    fn create_binary_error(error: typecast_binary::Error) -> BatchError {
+        BatchError::Binary(match error {
+            typecast_binary::Error::Decode(failure) => failure.to_string(),
+            error => error.to_string(),
+        })
+    }
+}

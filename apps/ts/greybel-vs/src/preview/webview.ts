@@ -6,14 +6,17 @@ import { openTerminal, type Image, type Scene } from 'greyhack-terminal-web';
 import { ExtensionApi, ExtensionTarget } from '../webview/extension-target';
 import { loadPageWasm } from '../webview/wasm';
 import {
-  CanvasPlacement,
-  CanvasRegion,
+  ScenePlacement,
+  Region,
+  CollapseRegion,
   FrameDescription,
   PageChannel,
   PageRouter,
   ResizeTerminal,
   SelectSource,
+  type SetRegionCollapse,
   type SetLineLimits,
+  type SetTerminalSize,
   type ShowSources,
   type Source
 } from './page.generated';
@@ -39,7 +42,7 @@ function describeFrame(frame: Scene | Image | undefined): FrameDescription {
   return new FrameDescription({
     placements: (frame?.placements ?? []).map(
       (placement) =>
-        new CanvasPlacement({
+        new ScenePlacement({
           id: placement.id,
           version: placement.version,
           x: placement.x,
@@ -53,7 +56,8 @@ function describeFrame(frame: Scene | Image | undefined): FrameDescription {
     region:
       region === undefined
         ? undefined
-        : new CanvasRegion({
+        : new Region({
+            x: region.x,
             y: region.y,
             width: region.width,
             height: region.height,
@@ -89,6 +93,16 @@ class EditorRequestRouter extends PageRouter {
     );
   }
 
+  override handleSetRegionCollapse(message: SetRegionCollapse): void {
+    page?.setRegionCollapse(message.isCollapsed);
+  }
+
+  override handleSetTerminalSize(message: SetTerminalSize): void {
+    const { size } = message;
+
+    page?.setTerminalSize(size === undefined ? undefined : { width: size.width, height: size.height });
+  }
+
   override async handleReadFrame(): Promise<FrameDescription> {
     return describeFrame(await page?.redraw());
   }
@@ -108,6 +122,7 @@ new ResizeObserver(reportTerminalSize).observe(canvas);
 try {
   page = openTerminal(canvas, transport, loadPageWasm());
   page.addTextListener((text) => (shownText = text));
+  page.addRegionCollapseListener((isCollapsed) => void editor.send(new CollapseRegion({ isCollapsed })));
 } catch (error) {
   const failureElement = document.createElement('p');
 

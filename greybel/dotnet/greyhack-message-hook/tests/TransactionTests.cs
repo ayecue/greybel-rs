@@ -14,7 +14,7 @@ public class TransactionTests
         foreach (JObject fixture in JArray.Parse(File.ReadAllText(path)).Cast<JObject>())
         {
             var buffer = new TransactionBuffer();
-            var layer = new SceneLayer();
+            var model = new SceneModel();
             var now = TimeSpan.Zero;
             var results = new JArray();
             var executionNames = new List<string>();
@@ -39,20 +39,20 @@ public class TransactionTests
                             results.Add(Describe(timeoutResult));
                         }
 
-                        TransactionStep result = buffer.Receive(command, now, layer.GetMemory());
+                        TransactionStep result = buffer.Receive(command, now, model.GetMemory());
                         switch (result.Kind)
                         {
                             case TransactionStepKind.Execute:
-                                Execute(layer, command, executionNames);
+                                Execute(model, command, executionNames);
                                 break;
                             case TransactionStepKind.Apply:
                                 var failures = new List<Failure>();
                                 foreach (Command batchCommand in result.Commands)
                                 {
-                                    if (!Execute(layer, batchCommand, executionNames))
+                                    if (!Execute(model, batchCommand, executionNames))
                                     {
                                         failures.Add(
-                                            new Failure(CommandLine.GetIndex(batchCommand))
+                                            new Failure(CommandBatch.GetIndex(batchCommand))
                                         );
                                     }
                                 }
@@ -81,12 +81,12 @@ public class TransactionTests
         }
     }
 
-    private static bool Execute(SceneLayer layer, Command command, List<string> executionNames)
+    private static bool Execute(SceneModel model, Command command, List<string> executionNames)
     {
-        executionNames.Add(CommandLine.GetName(command));
+        executionNames.Add(CommandBatch.GetName(command));
         try
         {
-            layer.Apply(command);
+            model.Apply(command);
             return true;
         }
         catch (TerminalCommandException)

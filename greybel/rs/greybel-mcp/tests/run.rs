@@ -5,7 +5,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
-use greybel_terminal_extension::{Command, CommandLine, Compression, Point};
+use greybel_terminal_extension::{Command, CommandBatch, Compression, Point};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greybel_test_support::port::UnusedPort;
 use greyhack_message_hook_client::Payload;
@@ -99,7 +99,7 @@ fn should_run_without_the_terminal_extension() {
 
 #[test]
 fn should_print_command_lines_as_text_without_the_terminal_extension() {
-    let command_line = CommandLine::write_commands(&[Command::ScrollLock { is_locked: true }]);
+    let command_line = CommandBatch::write_commands(&[Command::ScrollLock { is_locked: true }]);
     let literal = command_line
         .replace('"', "\"\"")
         .replace('\u{1b}', "\" + char(27) + \"")
@@ -775,7 +775,7 @@ fn should_show_each_function_s_time_per_frame_and_share() {
 fn should_list_the_commands_of_a_compressed_batch() {
     run(async {
         let mut client = Client::connect(create_options()).await;
-        let line = CommandLine::new()
+        let line = CommandBatch::new()
             .with_compression(Compression::Deflate { level: 9 })
             .write(&[
                 Command::Image {
@@ -3109,8 +3109,8 @@ fn should_list_transactions_with_the_lines_as_printed() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let first =
-            CommandLine::write_commands(&[Command::Begin { transaction: 1 }, Command::Show]);
-        let second = CommandLine::write_commands(&[Command::Commit {
+            CommandBatch::write_commands(&[Command::Begin { transaction: 1 }, Command::Show]);
+        let second = CommandBatch::write_commands(&[Command::Commit {
             transaction: 1,
             command_count: 5,
         }]);

@@ -7,8 +7,8 @@ import spriteVertex from 'text-mesh-shaders/sprite.vert?raw';
 
 import {
   Material,
-  type CanvasPlacement,
-  type CanvasRegion,
+  type ScenePlacement,
+  type Region,
   type DistanceField,
   type Frame,
   type Mesh,
@@ -24,7 +24,7 @@ const STRIDE = 24;
 const VERTICES_PER_QUAD = 4;
 const INDICES_PER_QUAD = 6;
 
-interface CanvasTexture {
+interface PlacementTexture {
   readonly version: bigint;
   readonly texture: WebGLTexture;
 }
@@ -50,7 +50,7 @@ export class WebGlRenderer {
   readonly #indices: WebGLBuffer;
   readonly #targets: SampleTargetContainer;
   readonly #atlases = new Map<string, WebGLTexture>();
-  readonly #textures = new Map<number, CanvasTexture>();
+  readonly #textures = new Map<number, PlacementTexture>();
   #spriteSheet: WebGLTexture | undefined;
 
   constructor(gl: WebGL2RenderingContext) {
@@ -91,14 +91,17 @@ export class WebGlRenderer {
 
     samples.forEach((offset, layer) => {
       this.#targets.bind(layer);
+      gl.disable(gl.SCISSOR_TEST);
       gl.clearColor(r / 255, g / 255, b / 255, a / 255);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      this.#scissorText(frame, region);
       gl.enable(gl.BLEND);
       gl.bindVertexArray(this.#vertexArray);
       for (const mesh of meshes) this.#drawMesh(frame, [offset.x, offset.y], mesh);
       gl.bindVertexArray(null);
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.BLEND);
     gl.useProgram(this.#resolve.program);
     gl.activeTexture(gl.TEXTURE0);
@@ -122,9 +125,16 @@ export class WebGlRenderer {
     for (const program of [this.#sdf, this.#sprite, this.#resolve]) program.delete();
   }
 
-  #drawPlacements(frame: Frame, placements: readonly CanvasPlacement[], region: CanvasRegion | undefined): void {
+  /** Lines past the text area stay under the region and its bar. */
+  #scissorText(frame: Frame, region: Region | undefined): void {
+    if (region === undefined) return;
+
+    this.#scissor(frame, region.x, region.textY, region.width, region.textHeight);
+  }
+
+  #drawPlacements(frame: Frame, placements: readonly ScenePlacement[], region: Region | undefined): void {
     const gl = this.#gl;
-    const visible = new Set(placements.map((canvas) => canvas.id));
+    const visible = new Set(placements.map((placement) => placement.id));
 
     for (const [id, { texture }] of this.#textures) {
       if (visible.has(id)) continue;
@@ -135,18 +145,16 @@ export class WebGlRenderer {
     gl.disable(gl.SCISSOR_TEST);
     if (placements.length === 0) return;
 
-    if (region !== undefined) {
-      const ratio = frame.width / region.width;
-      const bottom = Math.round((region.y + region.height) * ratio);
-
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, frame.height - bottom, frame.width, Math.round(region.height * ratio));
-    }
+    if (region !== undefined) this.#scissor(frame, region.x, region.y, region.width, region.height);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.#sprite.program);
-    gl.uniformMatrix4fv(this.#sprite.getUniformLocation('u_projection'), false, frame.projection);
+    gl.uniformMatrix4fv(
+      this.#sprite.getUniformLocation('u_projection'),
+      false,
+      WebGlRenderer.#createCanvasProjection(frame)
+    );
     gl.uniform2f(this.#sprite.getUniformLocation('u_screen'), frame.width, frame.height);
     gl.uniform2f(this.#sprite.getUniformLocation('u_sample_offset'), 0, 0);
     gl.uniform4f(this.#sprite.getUniformLocation('u_color'), 1, 1, 1, 1);
@@ -155,27 +163,31 @@ export class WebGlRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.#vertexArray);
 
-    for (const canvas of placements) {
-      let entry = this.#textures.get(canvas.id);
+    for (const placement of placements) {
+      let entry = this.#textures.get(placement.id);
 
-      if (entry?.version !== canvas.version) {
+      if (entry?.version !== placement.version) {
         if (entry !== undefined) gl.deleteTexture(entry.texture);
         entry = {
-          version: canvas.version,
+          version: placement.version,
           texture: createTexture(
             gl,
             TextureFormat.Color,
-            { width: canvas.width, height: canvas.height, data: canvas.rgba },
+            { width: placement.width, height: placement.height, data: placement.rgba },
             gl.NEAREST,
             false
           )
         };
-        this.#textures.set(canvas.id, entry);
+        this.#textures.set(placement.id, entry);
       }
 
       gl.bindTexture(gl.TEXTURE_2D, entry.texture);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.#vertices);
-      gl.bufferData(gl.ARRAY_BUFFER, WebGlRenderer.#createCanvasVertices(canvas, region?.y ?? 0), gl.STREAM_DRAW);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        WebGlRenderer.#createPlacementVertices(placement, region?.x ?? 0, region?.y ?? 0),
+        gl.STREAM_DRAW
+      );
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#indices);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, WebGlRenderer.#createQuadIndices(1), gl.STREAM_DRAW);
       gl.drawElements(gl.TRIANGLES, INDICES_PER_QUAD, gl.UNSIGNED_INT, 0);
@@ -185,13 +197,40 @@ export class WebGlRenderer {
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  static #createCanvasVertices(canvas: CanvasPlacement, regionY: number): Uint8Array {
+  /** The CSS pixels of the canvas to physical pixels; the projection's x scale is 2 over the canvas's CSS width. */
+  static #findPixelRatio(frame: Frame): number {
+    return (frame.width * frame.projection[0]!) / 2;
+  }
+
+  /** The frame's projection places the terminal's text on the canvas; placements are at canvas positions. */
+  static #createCanvasProjection(frame: Frame): Float32Array {
+    const projection = Float32Array.from(frame.projection);
+
+    projection[12] = -1;
+    projection[13] = 1;
+
+    return projection;
+  }
+
+  #scissor(frame: Frame, x: number, y: number, width: number, height: number): void {
+    const gl = this.#gl;
+    const ratio = WebGlRenderer.#findPixelRatio(frame);
+    const left = Math.max(Math.round(x * ratio), 0);
+    const right = Math.min(Math.round((x + width) * ratio), frame.width);
+    const top = Math.max(Math.round(y * ratio), 0);
+    const bottom = Math.min(Math.round((y + height) * ratio), frame.height);
+
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(left, frame.height - bottom, Math.max(right - left, 0), Math.max(bottom - top, 0));
+  }
+
+  static #createPlacementVertices(placement: ScenePlacement, regionX: number, regionY: number): Uint8Array {
     const bytes = new Uint8Array(STRIDE * VERTICES_PER_QUAD);
     const view = new DataView(bytes.buffer);
-    const left = canvas.x;
-    const top = regionY + canvas.y;
-    const right = left + canvas.width * canvas.scale;
-    const bottom = top + canvas.height * canvas.scale;
+    const left = regionX + placement.x;
+    const top = regionY + placement.y;
+    const right = left + placement.width * placement.scale;
+    const bottom = top + placement.height * placement.scale;
     const corners = [
       [left, bottom, 0, 1],
       [left, top, 0, 0],

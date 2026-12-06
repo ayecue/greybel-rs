@@ -2,25 +2,20 @@ use greybel_core::syntax::greybel::{TypeBody, TypeMember};
 use greybel_core::{Ast, NodeKind, Span};
 
 use super::Inference;
+use super::declarations::TypeAlias;
 use crate::annotation::{
     AliasDoc, CommentTable, FunctionDoc, ParamDoc, PropertyDoc, TextPosition, TypeDoc, TypeExpr,
 };
 use crate::model::{DocumentIndex, TypeDefinition, TypeDefinitionBody};
 use crate::types::TypeId;
 
-#[derive(Debug, Clone)]
-pub(super) struct TypeAlias {
-    parameters: Vec<String>,
-    ty: TypeExpr,
-}
-
 impl Inference<'_> {
     pub(super) fn type_statement_docs(&mut self, document: usize) -> Vec<(Span, TypeDoc)> {
-        let ast = self.documents[document].ast;
-        let comments = self.documents[document].comments;
+        let ast = self.program.documents[document].ast;
+        let comments = self.program.documents[document].comments;
         let index = DocumentIndex::try_from(document).expect("value fits the target integer type");
         let mut docs = Vec::new();
-        let comment_aliases: Vec<AliasDoc> = self.documents[document]
+        let comment_aliases: Vec<AliasDoc> = self.program.documents[document]
             .comments
             .blocks
             .iter()
@@ -28,7 +23,7 @@ impl Inference<'_> {
             .collect();
 
         for alias in comment_aliases {
-            self.type_aliases.insert(
+            self.declarations.insert_alias(
                 alias.name,
                 TypeAlias {
                     parameters: alias.type_parameters,
@@ -58,7 +53,8 @@ impl Inference<'_> {
                             description,
                             body: TypeDefinitionBody::Alias(ty.clone()),
                         });
-                        self.type_aliases.insert(name, TypeAlias { parameters, ty });
+                        self.declarations
+                            .insert_alias(name, TypeAlias { parameters, ty });
                     }
                 }
                 TypeBody::Members { base, members } => {
@@ -147,27 +143,28 @@ impl Inference<'_> {
     }
 
     pub(super) fn alias_type(&mut self, name: &str, arguments: &[TypeId]) -> Option<TypeId> {
-        let alias = self.type_aliases.get(name)?.clone();
+        let alias = self.declarations.alias(name)?.clone();
 
-        if self.alias_stack.iter().any(|alias| alias == name) {
+        if self.declarations.is_in_alias(name) {
             return Some(TypeId::UNKNOWN);
         }
 
-        let depth = self.type_parameters_in_scope.len();
+        let depth = self.position.type_parameters.len();
 
         for (index, parameter) in alias.parameters.iter().enumerate() {
             let argument = arguments.get(index).copied().unwrap_or(TypeId::ANY);
 
-            self.type_parameters_in_scope
+            self.position
+                .type_parameters
                 .push((parameter.clone(), argument));
         }
 
-        self.alias_stack.push(name.to_owned());
+        self.declarations.enter_alias(name);
 
         let ty = self.resolve_type(&alias.ty);
 
-        self.alias_stack.pop();
-        self.type_parameters_in_scope.truncate(depth);
+        self.declarations.exit_alias();
+        self.position.type_parameters.truncate(depth);
 
         Some(ty)
     }

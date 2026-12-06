@@ -1,6 +1,14 @@
 import type { JobRecord, ProfileSourceLocation } from '../jobs/job';
-import type { SavedWorldDescription, WorldDescription } from '../launcher';
+import type { WorldListEntry } from 'greybel-runtime-client';
+
+import type { WorldDescription } from '../daemon/world';
 import type { PageRequest, PanelEvent } from '../setup/messages';
+
+/** `size` is a string as `postMessage` can't send a `bigint`. */
+export type WorldStorageEntry = Omit<WorldListEntry.Fields, 'size'> & {
+  readonly size: string;
+  readonly isRunning: boolean;
+};
 
 export interface GameSession {
   readonly hookVersion: string;
@@ -37,7 +45,7 @@ export interface ControlCenterState {
   readonly game: GameState | null;
   readonly gameUnavailability: string | null;
   readonly world: WorldDescription | null;
-  readonly savedWorlds: readonly SavedWorldDescription[] | null;
+  readonly worldEntries: readonly WorldStorageEntry[] | null;
   readonly actions: readonly ActionCommand[];
 }
 

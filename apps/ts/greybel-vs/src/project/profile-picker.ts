@@ -1,7 +1,7 @@
 import vscode, { ConfigurationTarget, StatusBarAlignment, Uri } from 'vscode';
 
-import { ProjectReader } from '.';
 import { Feature } from '../feature';
+import type { ProjectReader } from './reader';
 
 const NO_PROFILE = 'No profile';
 

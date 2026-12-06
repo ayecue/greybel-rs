@@ -1,6 +1,6 @@
 import vscode, { Uri } from 'vscode';
 
-import type { Configuration } from '../settings';
+import type { Configuration } from '../settings/configuration';
 
 export class IngameDirectoryPicker {
   readonly #config: Configuration;

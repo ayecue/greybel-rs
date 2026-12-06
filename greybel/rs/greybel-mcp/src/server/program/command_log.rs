@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use greybel_terminal_extension::{
-    Command, CommandLine, Point, TransactionResult, TransactionStatus,
+    Command, CommandBatch, Point, TransactionResult, TransactionStatus,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -38,7 +38,7 @@ impl CommandLog {
 
     pub fn record_text(&mut self, text: &str) {
         for line in text.split('\n') {
-            let Some(commands) = CommandLine::read_commands(line) else {
+            let Some(commands) = CommandBatch::read_commands(line) else {
                 continue;
             };
 

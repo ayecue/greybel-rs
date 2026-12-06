@@ -14,6 +14,8 @@
 + message provider.ShowOutput
 + message settings provider.ShowOutput
 + field provider.ShowOutput.entries
++ message provider.ReadScreen
++ message settings provider.ReadScreen
 + union ScreenOutput
 + variant ScreenOutput.Print
 + field ScreenOutput.Print.text
@@ -25,3 +27,5 @@
 + field ScreenUpdate.Append.changes
 + variant ScreenUpdate.Redraw
 + field ScreenUpdate.Redraw.text
++ struct ScreenState
++ field ScreenState.entries

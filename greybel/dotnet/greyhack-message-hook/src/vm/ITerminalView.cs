@@ -12,7 +12,7 @@ namespace GreyHackMessageHook
 
         void ReplaceLine(int index, string text);
 
-        void ShowRegion(RegionFrame frame);
+        void ShowRegion(RegionLayout regionLayout);
 
         void SetScrollLock(bool lockScroll);
 

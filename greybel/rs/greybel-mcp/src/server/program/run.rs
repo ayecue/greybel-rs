@@ -227,10 +227,10 @@ impl ProgramRun {
         Outcome {
             screen: screen.text(),
             rich_lines: screen.rich.lines().to_vec(),
-            region_frame: screen.rich.scene_layer().region_frame(),
+            region_layout: screen.rich.scene_model().region_layout(),
             excess_units: screen.excess_units,
             extension_use: ExtensionUse {
-                memory_bytes: screen.rich.scene_layer().memory(),
+                memory_bytes: screen.rich.scene_model().memory(),
                 ..screen.extension_use.clone()
             },
             exit,

@@ -1,20 +1,22 @@
 import type { Memento, Uri } from 'vscode';
 
-import { ControlCenter, type GameAccess } from './control-center';
-
-import { ApiReference } from './api-reference';
+import { ApiReference } from './api-reference/panel';
 import { BuildCommand } from './commands/build';
 import { BuilderTaskRunner } from './builder/task-runner';
+import { ControlCenter, type GameAccess } from './control-center/view';
 import { CreateManifestCommand } from './commands/create-manifest';
-import { DebugController } from './debug';
+import { DebugController } from './debug/controller';
 import { Feature } from './feature';
 import { JobList } from './jobs/job-list';
 import { LibraryDocumentProvider } from './language-server/library-document-provider';
-import type { ProgramSuite } from './launcher';
+import type { ProgramDispatcher } from './daemon/dispatcher';
+import type { WorldStorage } from './daemon/world';
+import type { LanguageServerHost } from './language-server/host';
 import { NextErrorCommand } from './commands/next-error';
-import { Preview } from './preview';
+import { ResetWorldCommand } from './commands/reset-world';
+import { Preview } from './preview/panel';
 import { ProfileLensProvider } from './profiler/code-lens';
-import { ProjectReader } from './project';
+import { ProjectReader } from './project/reader';
 import { ManifestValidation } from './project/manifest-validation';
 import { ProfilePicker } from './project/profile-picker';
 import { SettingsSync } from './project/settings';
@@ -32,7 +34,9 @@ export class FeatureContainer extends Feature {
 
   private constructor(
     extensionUri: Uri,
-    programs: ProgramSuite,
+    dispatcher: ProgramDispatcher,
+    languageServer: LanguageServerHost,
+    worldStorage: WorldStorage | undefined,
     settings: SettingsSync,
     state: Memento,
     game: GameAccess
@@ -40,14 +44,21 @@ export class FeatureContainer extends Feature {
     super();
     this.jobs = new JobList(state);
 
-    const server = programs.languageServer.start();
+    const server = languageServer.start();
 
     this.projects = new ProjectReader(server, settings);
 
     const hookVersionWarning = new HookVersionWarning();
 
-    this.builderTasks = new BuilderTaskRunner(programs.builder, hookVersionWarning);
-    this.controlCenter = new ControlCenter(extensionUri, this.jobs, programs.world, this.builderTasks, game);
+    this.builderTasks = new BuilderTaskRunner(dispatcher, hookVersionWarning);
+    this.controlCenter = new ControlCenter(
+      extensionUri,
+      this.jobs,
+      dispatcher.world,
+      worldStorage,
+      this.builderTasks,
+      game
+    );
     settings.watch();
 
     this.preview = new Preview(extensionUri, this.jobs);
@@ -60,19 +71,35 @@ export class FeatureContainer extends Feature {
       new ManifestValidation(),
       new ProfilePicker(this.projects),
       this.preview,
-      new DebugController(programs.runtime, programs.world, this.projects, this.preview, hookVersionWarning, this.jobs),
+      new DebugController(dispatcher, this.projects, this.preview, hookVersionWarning, this.jobs),
       new BuildCommand(this.builderTasks, this.projects, this.jobs),
       new TransformCommand(this.builderTasks, this.projects),
       new NextErrorCommand(),
+      new ResetWorldCommand(dispatcher.world),
       new ApiReference(extensionUri),
       new SnippetCommand(),
       new ShareCommand(this.projects),
-      new CreateManifestCommand(this.projects),
+      new CreateManifestCommand(),
       new LibraryDocumentProvider(server)
     );
   }
 
-  static create(extensionUri: Uri, programs: ProgramSuite, state: Memento, game: GameAccess): FeatureContainer {
-    return new FeatureContainer(extensionUri, programs, new SettingsSync(), state, game);
+  static create(
+    extensionUri: Uri,
+    dispatcher: ProgramDispatcher,
+    languageServer: LanguageServerHost,
+    worldStorage: WorldStorage | undefined,
+    state: Memento,
+    game: GameAccess
+  ): FeatureContainer {
+    return new FeatureContainer(
+      extensionUri,
+      dispatcher,
+      languageServer,
+      worldStorage,
+      new SettingsSync(),
+      state,
+      game
+    );
   }
 }

@@ -4,8 +4,8 @@ use std::time::Duration;
 use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
 use greybel_terminal_extension::{
-    Area, BatchLine, Column, Command, CommandLine, DockSide, Failure, FailureEntry, FailureHistory,
-    KeyHistory, KeyPress, Line, Placement, Point, Response, SceneImage, SceneKind, SceneLayer,
+    Area, Batch, Column, Command, CommandBatch, DockSide, Failure, FailureEntry, FailureHistory,
+    KeyHistory, KeyPress, Line, Placement, Point, Response, SceneImage, SceneKind, SceneModel,
     SceneRectangle, ShapeArea, Span, TransactionHistory, TransactionResult, TransactionStatus,
 };
 
@@ -43,7 +43,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
     // GreyScript prints an `f64` as its `str` does, with at most 6 decimals, and Rust the shortest text of the double,
     // so the lines are compared by their commands; the test values have at most 6 decimals.
     for (line, batch) in lines.iter().zip(&batches) {
-        let commands: Vec<Command> = CommandLine::read_commands(line)
+        let commands: Vec<Command> = CommandBatch::read_commands(line)
             .expect("a command line")
             .into_iter()
             .collect::<Result<_, _>>()
@@ -57,15 +57,15 @@ fn should_encode_commands_in_greyscript_like_rust() {
 fn should_decode_responses_in_greyscript() {
     let code = format!(
         "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"{}\", \"x\"]\n\tresponses = codec.decode_response(text[5:-1])\n\tresponse = null\n\tif responses != null and responses.len == 1 then response = responses[0]\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"error\" then print(\"error \" + response.message)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\n\tif response != null and response.kind == \"transaction\" then print(\"transaction \" + response.result.transaction + \" \" + response.result.status + \" \" + response.result.arrival_count + \" \" + response.result.failures.len)\nend for",
-        escape(&CommandLine::write_response(&Response::Error {
+        escape(&CommandBatch::write_response(&Response::Error {
             message: "no request".to_owned(),
         })),
-        escape(&CommandLine::write_response(&Response::Size {
+        escape(&CommandBatch::write_response(&Response::Size {
             request: 20000,
             width: 1793,
             height: 993,
         })),
-        escape(&CommandLine::write_response(&Response::Transaction {
+        escape(&CommandBatch::write_response(&Response::Transaction {
             result: TransactionResult {
                 transaction: 7,
                 status: TransactionStatus::Incomplete,
@@ -786,7 +786,7 @@ fn should_report_terminal_size_after_editor_resize() {
             .print_log
             .borrow()
             .iter()
-            .filter(|line| !CommandLine::is_line(line))
+            .filter(|line| !CommandBatch::is_line(line))
             .cloned()
             .collect()
     };
@@ -923,7 +923,7 @@ fn should_print_command_lines_as_text_without_the_feature() {
 #[test]
 fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
     let press = |id, key, time| KeyPress { id, key, time };
-    let snapshot = CommandLine::write_response(&Response::Snapshot {
+    let snapshot = CommandBatch::write_response(&Response::Snapshot {
         version: 1,
         time: 1100,
         width: 1200,
@@ -960,7 +960,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
         truncation_count: 1,
         memory: 1_048_576,
     });
-    let body = &snapshot[BatchLine::PREFIX.len()..snapshot.len() - 1];
+    let body = &snapshot[Batch::PREFIX.len()..snapshot.len() - 1];
     let bodies = [
         body.to_owned(),
         "0,0,1|0,-3,1793,993|".to_owned(),
@@ -1007,7 +1007,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
 
 #[test]
 fn should_upload_a_pack_and_apply_transactions_in_the_simulator() {
-    let line = CommandLine::new()
+    let line = CommandBatch::new()
         .with_compression(greybel_terminal_extension::Compression::Deflate { level: 9 })
         .write(&[Command::Image {
             image: 5,
@@ -1067,7 +1067,7 @@ print(\"again \" + result.is_applied + \" \" + result.arrival_count)",
     let output = harness.terminal.print_log.borrow().join("\n");
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
+        .filter(|line| !CommandBatch::is_line(line) && !line.is_empty())
         .collect();
 
     assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
@@ -1090,7 +1090,7 @@ print(\"again \" + result.is_applied + \" \" + result.arrival_count)",
 fn should_show_upload_progress_before_the_commit_and_images_after_it() {
     let lines: Vec<String> = (0..3)
         .map(|image| {
-            CommandLine::new()
+            CommandBatch::new()
                 .with_compression(greybel_terminal_extension::Compression::Deflate { level: 6 })
                 .write(&[Command::Image {
                     image,
@@ -1129,7 +1129,7 @@ print(\"applied \" + result.is_applied + \" \" + result.arrival_count)",
     let output = harness.terminal.print_log.borrow().join("\n");
     let batches: Vec<Vec<Command>> = output
         .lines()
-        .filter_map(CommandLine::read_commands)
+        .filter_map(CommandBatch::read_commands)
         .map(|commands| {
             commands
                 .into_iter()
@@ -1182,7 +1182,7 @@ fn should_give_a_new_object_the_id_of_a_destroyed_one_and_stop_at_a_destroyed_ob
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line))
+        .filter(|line| !CommandBatch::is_line(line))
         .collect();
 
     assert_eq!(
@@ -1204,7 +1204,7 @@ fn should_stop_at_a_second_scene_until_the_first_is_destroyed() {
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line))
+        .filter(|line| !CommandBatch::is_line(line))
         .collect();
 
     assert_eq!(
@@ -1226,7 +1226,7 @@ fn should_skip_reserved_image_ids_and_stop_at_a_second_reserve_of_an_id() {
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line))
+        .filter(|line| !CommandBatch::is_line(line))
         .collect();
 
     assert_eq!(
@@ -1269,7 +1269,7 @@ fn should_respond_to_a_commit_at_once_after_a_poll() {
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line))
+        .filter(|line| !CommandBatch::is_line(line))
         .collect();
 
     assert_eq!(lines, ["applied 1 fast 1", "applied 1 fast 1"], "{output}");
@@ -1317,7 +1317,7 @@ fn should_show_a_scene_and_report_a_failing_object_change_in_the_simulator() {
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
+        .filter(|line| !CommandBatch::is_line(line) && !line.is_empty())
         .collect();
 
     assert_eq!(lines, ["drawn", "failures 1 set_sprite 74"], "{output}");
@@ -1385,7 +1385,7 @@ fn should_stop_at_a_scene_size_with_fractional_scene_pixels() {
     );
     let lines: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line))
+        .filter(|line| !CommandBatch::is_line(line))
         .collect();
 
     assert_eq!(
@@ -1408,10 +1408,10 @@ fn should_place_screen_objects_and_follow_image_pivots_in_the_simulator() {
         "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import term from \"greybel:terminal\"\ngreybel.init\nscene.palette([\"000000\", \"802020\", \"ff4040\"])\nimp = scene.Image.create(2, 4, [1, 1, 2, 2, 2, 2, 1, 1], 1, 4)\nlevel = scene.Space.create(0.5, 0, 32, 16, 1.5)\nmonster = level.add_billboard(imp, 64, 0, 0)\nweapon = level.screen.add_sprite(imp, 10, 12)\nlabel = level.screen.add_text(\"A\", 0, 0, 8)\nmonster.x = 60\nweapon.x = 12\nweapon.rotation = 90\nlevel.place([monster, weapon])\nimp.set_pivot(0.5, 3)\nlevel.show\nwait(0.3)\nprint(\"failures \" + term.state.failure_count + \" \" + imp.pivot_x + \" \" + level.screen.is_destroyed)\nlevel.destroy\nprint(\"destroyed \" + level.screen.is_destroyed)\nlabel.set_text(\"B\")",
         None,
     );
-    let mut layer = SceneLayer::default();
+    let mut model = SceneModel::default();
 
-    for line in output.lines().filter(|line| CommandLine::is_line(line)) {
-        for command in CommandLine::read_commands(line)
+    for line in output.lines().filter(|line| CommandBatch::is_line(line)) {
+        for command in CommandBatch::read_commands(line)
             .into_iter()
             .flatten()
             .flatten()
@@ -1420,15 +1420,15 @@ fn should_place_screen_objects_and_follow_image_pivots_in_the_simulator() {
                 break;
             }
 
-            layer.apply(&command).expect("a valid command");
+            model.apply(&command).expect("a valid command");
         }
     }
 
     let text: Vec<&str> = output
         .lines()
-        .filter(|line| !CommandLine::is_line(line) && !line.is_empty())
+        .filter(|line| !CommandBatch::is_line(line) && !line.is_empty())
         .collect();
-    let objects: Vec<(u32, &str, f64, f64)> = layer
+    let objects: Vec<(u32, &str, f64, f64)> = model
         .objects()
         .map(|(id, object)| {
             (
@@ -1458,8 +1458,8 @@ fn should_place_screen_objects_and_follow_image_pivots_in_the_simulator() {
         ]
     );
     assert_eq!(
-        layer.image(1).and_then(SceneImage::pivot),
+        model.image(1).and_then(SceneImage::pivot),
         Some(Point { x: 0.5, y: 3.0 })
     );
-    assert_eq!(layer.scene().map(|scene| scene.area.x), Some(0.5));
+    assert_eq!(model.scene().map(|scene| scene.area.x), Some(0.5));
 }

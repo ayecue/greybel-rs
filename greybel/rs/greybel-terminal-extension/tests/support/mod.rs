@@ -8,7 +8,7 @@ mod snapshot;
 mod transaction;
 
 pub use command_fixture::CommandFixture;
-pub use scene::{SceneCommand, SceneFixture};
+pub use scene::{SceneCommand, SceneFixture, create_region_layout};
 pub use snapshot::SnapshotFixture;
 pub use transaction::TransactionFixture;
 

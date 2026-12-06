@@ -1,6 +1,6 @@
 import vscode from 'vscode';
 
-import { Configuration } from '../settings';
+import { Configuration } from '../settings/configuration';
 
 const BUILD_TIMEOUT = 5 * 60 * 1000;
 

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    Command, Failure, SceneLayer, TransactionBuffer, TransactionResult, TransactionStep,
+    Command, Failure, SceneModel, TransactionBuffer, TransactionResult, TransactionStep,
 };
 use serde_json::Value;
 
@@ -53,7 +53,7 @@ impl TransactionFixture {
 
     pub fn run(&self) -> TransactionRun {
         let mut buffer = TransactionBuffer::default();
-        let mut layer = SceneLayer::default();
+        let mut model = SceneModel::default();
         let mut now = Duration::ZERO;
         let mut run = TransactionRun {
             results: Vec::new(),
@@ -72,9 +72,9 @@ impl TransactionFixture {
             for command in commands {
                 run.results.extend(buffer.expire(now));
 
-                match buffer.receive(command.clone(), now, layer.memory()) {
+                match buffer.receive(command.clone(), now, model.memory()) {
                     TransactionStep::Execute(command) => {
-                        let _ = run.execute(&mut layer, &command);
+                        let _ = run.execute(&mut model, &command);
                     }
                     TransactionStep::Collect => {}
                     TransactionStep::Apply {
@@ -82,7 +82,7 @@ impl TransactionFixture {
                         mut result,
                     } => {
                         for command in commands {
-                            if run.execute(&mut layer, &command).is_err() {
+                            if run.execute(&mut model, &command).is_err() {
                                 result.failures.push(Failure {
                                     kind: command.index(),
                                 });
@@ -118,11 +118,11 @@ impl TransactionFixtureStep {
 impl TransactionRun {
     fn execute(
         &mut self,
-        layer: &mut SceneLayer,
+        model: &mut SceneModel,
         command: &Command,
     ) -> Result<(), greybel_terminal_extension::CommandError> {
         self.execution_names.push(command.name().to_owned());
 
-        layer.apply(command)
+        model.apply(command)
     }
 }

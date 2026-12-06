@@ -1,7 +1,7 @@
 import type { SetupState } from '../messages';
 import { Readiness, type StatusReport } from '../setup.generated';
 import { Icon, IconButton, Pane, PathLabel } from './controls';
-import type { SetupChannel } from './setup-channel';
+import type { SetupChannel } from './channel';
 
 export function GameCard({
   state,

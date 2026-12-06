@@ -44,20 +44,20 @@ describe('the mock world the debug sessions share', function () {
 
     await features.controlCenter.refreshWorlds();
 
-    const { world, savedWorlds } = features.controlCenter.state;
+    const { world, worldEntries } = features.controlCenter.state;
 
     assert.ok(world);
     if (world.kind === 'memory' || vscode.env.uiKind === vscode.UIKind.Web) {
       assert.strictEqual(world.kind, 'memory');
-      assert.strictEqual(savedWorlds, null);
+      assert.strictEqual(worldEntries, null);
 
       return;
     }
 
     assert.strictEqual(world.kind, 'shared');
-    assert.ok(savedWorlds);
+    assert.ok(worldEntries);
 
-    const entry = savedWorlds.find((candidate) => candidate.seed === world.seed);
+    const entry = worldEntries.find((candidate) => candidate.seed === world.seed);
 
     assert.ok(entry);
     assert.ok(Number(entry.size) > 0);
@@ -66,7 +66,7 @@ describe('the mock world the debug sessions share', function () {
     await features.controlCenter.deleteWorld(entry.seed, entry.isRunning);
     await features.controlCenter.refreshWorlds();
 
-    assert.ok(!features.controlCenter.state.savedWorlds?.some((candidate) => candidate.seed === entry.seed));
+    assert.ok(!features.controlCenter.state.worldEntries?.some((candidate) => candidate.seed === entry.seed));
   });
 });
 

@@ -80,7 +80,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return false;
             }
-            string line = CommandLine.FindPromptLine(StringCompressor.Unzip(input.ZipOutput));
+            string line = CommandBatch.FindPromptLine(StringCompressor.Unzip(input.ZipOutput));
             if (line == null)
             {
                 EndRegistration(pid);
@@ -121,7 +121,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         /// <summary>
         /// Call on any thread when the terminal returns to bash, after a program's end or Ctrl+C. The next program
-        /// starts with an empty scene layer, as each simulated program does, so its images fit the memory limit.
+        /// starts with an empty scene model, as each simulated program does, so its images fit the memory limit.
         /// </summary>
         public static void EndProgram(int pid)
         {

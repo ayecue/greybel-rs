@@ -1,5 +1,5 @@
 use greybel_scene_render::{SceneRender, TerminalTextureTable};
-use greybel_terminal_extension::RegionFrame;
+use greybel_terminal_extension::RegionLayout;
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_raster::{RasterFrame, Rasterizer, RgbaImage};
 use text_mesh_webgl::Projection;
@@ -30,7 +30,7 @@ impl TerminalImage {
     pub fn draw_with_scene(
         view: &TerminalView,
         pixel_ratio: f32,
-        scene: &RegionFrame,
+        scene: &RegionLayout,
     ) -> RgbaImage {
         let mut view = view.clone();
         let region = scene.region_for(view.width(), view.window_height());

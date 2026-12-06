@@ -1,12 +1,12 @@
 use std::cell::RefCell;
 
 use duplex_core::{Channel, ChannelOptions, Driver, NextMessage, Responder, Transport};
-use greybel_io::{LineChange, PrintOptions, TextScreen};
+use greybel_io::{LineChange, Output, PrintOptions, TextScreen};
 use text_mesh_core::LineSplitRule;
 
 use crate::protocol::{
-    AnsiOutput, LineLimits, Render, Renderer as RendererRole, RendererRouter, RichText,
-    ScreenOutput, ScreenUpdate, ShowOutput,
+    AnsiOutput, LineLimits, ReadScreen, Render, Renderer as RendererRole, RendererRouter, RichText,
+    ScreenOutput, ScreenState, ScreenUpdate, ShowOutput,
 };
 
 pub struct Renderer<D: Driver> {
@@ -116,5 +116,29 @@ impl RendererRouter for RenderHandler {
         _next: NextMessage<ShowOutput<'static>>,
     ) {
         responder.respond(self.show(&message.entries));
+    }
+
+    fn handle_read_screen(
+        &self,
+        _message: ReadScreen,
+        responder: Responder<ScreenState>,
+        _next: NextMessage<ReadScreen>,
+    ) {
+        let entries = self
+            .screen
+            .borrow()
+            .to_output()
+            .into_iter()
+            .map(|output| match output {
+                Output::Print { text, options } => ScreenOutput::Print {
+                    text,
+                    new_line: options.new_line,
+                    replace: options.replace,
+                },
+                Output::Clear => ScreenOutput::Clear,
+            })
+            .collect();
+
+        responder.respond(ScreenState { entries });
     }
 }

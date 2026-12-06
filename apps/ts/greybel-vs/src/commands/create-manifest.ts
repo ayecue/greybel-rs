@@ -1,18 +1,15 @@
+import { BaseManifest } from 'greybel-project';
 import vscode, { FileType, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
-import type { ProjectReader } from '../project';
 import { UriPath } from '../uri-path';
 
 const FILE_NAME = 'greybel.json';
 const REPLACE = 'Replace';
 
 export class CreateManifestCommand extends Feature {
-  readonly #projects: ProjectReader;
-
-  constructor(projects: ProjectReader) {
+  constructor() {
     super();
-    this.#projects = projects;
     this.own(vscode.commands.registerCommand('greybel.createManifest', (uri?: Uri) => this.#create(uri)));
   }
 
@@ -32,9 +29,10 @@ export class CreateManifestCommand extends Feature {
     const files = (await vscode.workspace.fs.readDirectory(folder))
       .filter(([, type]) => type === FileType.File)
       .map(([name]) => name);
-    const manifest = await this.#projects.getNewManifest(files, this.#findActiveEntry(folder));
+    const entry = BaseManifest.detectEntry(files);
+    const manifest = new BaseManifest(this.#findActiveEntry(folder) ?? (entry === undefined ? [] : [entry]));
 
-    await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(manifest.text));
+    await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(manifest.getText()));
     await vscode.window.showTextDocument(file);
 
     if (manifest.entries.length > 0) return;

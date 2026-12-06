@@ -163,7 +163,7 @@ impl Inference<'_> {
         right: TypeId,
         evaluation: impl Fn(Operand, Operand) -> Evaluation,
     ) -> Option<Failure> {
-        if self.context.current.is_some() {
+        if self.position.context.current.is_some() {
             return None;
         }
 
@@ -206,14 +206,14 @@ impl Inference<'_> {
         operands: &[(NodeId, TypeId)],
         operation_failure: Failure,
     ) {
-        let site = self.site(node);
+        let site = self.position.site(node);
         let has_prior_report = operands.iter().any(|&(operand, _)| {
-            let site = self.site(self.without_parentheses(operand));
+            let site = self.position.site(self.without_parentheses(operand));
 
-            self.pass.invalid_operations.contains(&site)
+            self.pass.visits.invalid_operations.contains(&site)
         });
 
-        self.pass.invalid_operations.insert(site);
+        self.pass.visits.invalid_operations.insert(site);
 
         if has_prior_report {
             return;

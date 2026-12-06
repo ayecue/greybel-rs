@@ -4,7 +4,7 @@ mod space;
 use std::path::PathBuf;
 
 use greybel_terminal_extension::{
-    Area, Command, Placement, Point, Rgba, SceneFrame, SceneKind, SceneLayer, SceneRectangle,
+    Area, Command, Placement, Point, Rgba, SceneFrame, SceneKind, SceneModel, SceneRectangle,
     ShapeArea,
 };
 
@@ -20,7 +20,7 @@ impl ReferenceScene {
     pub const WHITE: u32 = 0xffff_ffff;
 
     pub fn show(width: u32, height: u32, commands: &[Command]) -> std::sync::Arc<SceneFrame> {
-        let mut layer = SceneLayer::default();
+        let mut model = SceneModel::default();
         let scene = Command::Scene {
             kind: SceneKind::Flat,
             area: Self::create_scene_rectangle(width, height),
@@ -32,10 +32,10 @@ impl ReferenceScene {
             .chain(commands)
             .chain([&Command::Show])
         {
-            layer.apply(command).expect("a valid scene command");
+            model.apply(command).expect("a valid scene command");
         }
 
-        layer.region_frame().scene.expect("a shown frame")
+        model.region_layout().scene.expect("a shown frame")
     }
 
     /// Compares `pixels` with the reference PNG, or writes it with `UPDATE_REFERENCES=1`.

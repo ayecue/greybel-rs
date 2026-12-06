@@ -21,8 +21,8 @@ export const CASE_INDICES = [0, 24, 25, 29];
 export const MEAN = 0.2;
 export const OVER_LIMIT = 0.002;
 
-export const CANVAS_COMMANDS = getBatchLine('a red and a green pixel at 1.5 UI pixels each');
-export const LARGE_CANVAS_COMMANDS = CANVAS_COMMANDS.replace(',1.5,', ',16,');
+export const SCENE_COMMANDS = getBatchLine('a red and a green pixel at 1.5 UI pixels each');
+export const LARGE_SCENE_COMMANDS = SCENE_COMMANDS.replace(',1.5,', ',16,');
 export const DOCK_AT_BOTTOM = getBatchLine('dock at the bottom');
-// The fixture updates the canvas version without changing its pixels.
+// The fixture updates the placement version without changing its pixels.
 export const TINT_AND_SHOW = getBatchLine('a white tint and a show');

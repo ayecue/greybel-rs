@@ -82,6 +82,9 @@ export class Terminal extends PageRouter {
     return this.#pendingRead !== undefined;
   }
 
+  /** `TerminalSize::DEFAULT` of greybel-terminal-extension, for a run that starts without a measured canvas. */
+  static readonly DEFAULT_SIZE: TerminalArea.Fields = { width: 1000, height: 600 };
+
   getSize(): TerminalArea.Fields | undefined {
     const { clientWidth: width, clientHeight: height } = this.#canvas;
 
@@ -161,6 +164,11 @@ export class Terminal extends PageRouter {
   }
 
   /** `undefined` splits long lines as the game does. */
+  /** `undefined` while the program's terminal follows the canvas's size. */
+  setTerminalSize(size: TerminalArea.Fields | undefined): void {
+    void this.#screen.then(({ page }) => page.setTerminalSize(size));
+  }
+
   setLineLimits(limits: TerminalLineLimits | undefined): void {
     void this.#screen.then(({ page }) => page.setLineLimits(limits));
   }

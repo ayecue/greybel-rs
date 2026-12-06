@@ -22,29 +22,39 @@
 
 # 1.1 (open)
 
++ message provider.SetRegionCollapse
++ message settings provider.SetRegionCollapse
++ field provider.SetRegionCollapse.is_collapsed
++ message provider.SetTerminalSize
++ message settings provider.SetTerminalSize
++ field provider.SetTerminalSize.size
 + message provider.Paint
 + message settings provider.Paint
 + field provider.Paint.viewport
 + message client.ScreenText
 + message settings client.ScreenText
 + field client.ScreenText.text
++ struct TerminalSize
++ field TerminalSize.width
++ field TerminalSize.height
 + field Image.placements
 + field Image.region
-+ struct CanvasPlacement
-+ field CanvasPlacement.id
-+ field CanvasPlacement.version
-+ field CanvasPlacement.x
-+ field CanvasPlacement.y
-+ field CanvasPlacement.width
-+ field CanvasPlacement.height
-+ field CanvasPlacement.scale
-+ field CanvasPlacement.rgba
-+ struct CanvasRegion
-+ field CanvasRegion.y
-+ field CanvasRegion.width
-+ field CanvasRegion.height
-+ field CanvasRegion.text_y
-+ field CanvasRegion.text_height
++ struct ScenePlacement
++ field ScenePlacement.id
++ field ScenePlacement.version
++ field ScenePlacement.x
++ field ScenePlacement.y
++ field ScenePlacement.width
++ field ScenePlacement.height
++ field ScenePlacement.scale
++ field ScenePlacement.rgba
++ struct Region
++ field Region.x
++ field Region.y
++ field Region.width
++ field Region.height
++ field Region.text_y
++ field Region.text_height
 + field Scene.placements
 + field Scene.region
 

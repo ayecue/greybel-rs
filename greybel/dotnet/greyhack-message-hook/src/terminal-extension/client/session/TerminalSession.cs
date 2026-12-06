@@ -19,7 +19,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private readonly int pid;
         private readonly DisplayGroup displays;
-        private readonly SceneLayer layer = new SceneLayer();
+        private readonly SceneModel model = new SceneModel();
         private readonly Queue<IEnumerator> queue = new Queue<IEnumerator>();
         private readonly TransactionBuffer transactions = new TransactionBuffer();
         private readonly SnapshotRecorder recorder = new SnapshotRecorder();
@@ -106,7 +106,7 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             isActive = false;
             transactions.Clear();
-            layer.Clear();
+            model.Clear();
             displays.Release();
         }
 
@@ -198,14 +198,14 @@ namespace GreyHackMessageHook.TerminalExtension
             if (response == null)
             {
                 Response result = null;
-                List<CommandLine.Result> commands = CommandLine.ReadCommands(line);
+                List<CommandBatch.Result> commands = CommandBatch.ReadCommands(line);
                 for (int index = 0; index < commands.Count; index++)
                 {
                     Command command = commands[index].Command;
                     if (command == null)
                     {
                         result = new Response.Error(
-                            CommandLine.DescribeFailure(index, null, commands[index].Error)
+                            CommandBatch.DescribeFailure(index, null, commands[index].Error)
                         );
                         break;
                     }
@@ -248,7 +248,7 @@ namespace GreyHackMessageHook.TerminalExtension
                             break;
                     }
                 }
-                response = CommandLine.WriteResponse(
+                response = CommandBatch.WriteResponse(
                     result ?? new Response.Error(NoRequestMessage)
                 );
             }
@@ -308,7 +308,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private void Push(TerminalState state, uint time)
         {
             Response.Snapshot snapshot = recorder.TakePush(state, time);
-            HiddenPromptTable.SendInput(pid, CommandLine.WriteResponse(snapshot));
+            HiddenPromptTable.SendInput(pid, CommandBatch.WriteResponse(snapshot));
             debounce.Reset();
         }
 
@@ -324,9 +324,9 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             EndRegistration();
             transactions.Clear();
-            layer.Clear();
-            RegionFrame frame = layer.GetRegionFrame();
-            displays.Apply(display => display.ShowRegion(frame, false));
+            model.Clear();
+            RegionLayout regionLayout = model.GetRegionLayout();
+            displays.Apply(display => display.ShowRegion(regionLayout, false));
         }
 
         private TransactionResult RunCommand(Command command, int index)
@@ -338,7 +338,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 recorder.RecordTransaction(timeoutResult, TerminalClock.Milliseconds);
             }
 
-            TransactionStep step = transactions.Receive(command, now, layer.GetMemory());
+            TransactionStep step = transactions.Receive(command, now, model.GetMemory());
             switch (step.Kind)
             {
                 case TransactionStepKind.Apply:
@@ -373,7 +373,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 catch (TerminalCommandException error)
                 {
-                    failures.Add(new Failure(CommandLine.GetIndex(command)));
+                    failures.Add(new Failure(CommandBatch.GetIndex(command)));
                     RecordFailure(index, command, error);
                 }
             }
@@ -391,8 +391,8 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private void RecordFailure(int index, Command command, TerminalCommandException error)
         {
-            recorder.RecordFailure(CommandLine.GetIndex(command), TerminalClock.Milliseconds);
-            AddText(CommandLine.DescribeFailure(index, command, error), false);
+            recorder.RecordFailure(CommandBatch.GetIndex(command), TerminalClock.Milliseconds);
+            AddText(CommandBatch.DescribeFailure(index, command, error), false);
         }
 
         private void Execute(Command command)
@@ -432,11 +432,11 @@ namespace GreyHackMessageHook.TerminalExtension
                     displays.Apply(display => display.SetScrollLock(scroll.IsLocked));
                     break;
                 default:
-                    if (layer.Apply(command))
+                    if (model.Apply(command))
                     {
-                        RegionFrame frame = layer.GetRegionFrame();
+                        RegionLayout regionLayout = model.GetRegionLayout();
                         bool hasNewFrame = command is Command.Show;
-                        displays.Apply(display => display.ShowRegion(frame, hasNewFrame));
+                        displays.Apply(display => display.ShowRegion(regionLayout, hasNewFrame));
                     }
                     break;
             }
@@ -473,8 +473,8 @@ namespace GreyHackMessageHook.TerminalExtension
                 ToUint(size.y),
                 ToUint(textSize.x),
                 ToUint(textSize.y),
-                layer.GetDock(),
-                (uint)Math.Min(layer.GetMemory(), uint.MaxValue)
+                model.GetDock(),
+                (uint)Math.Min(model.GetMemory(), uint.MaxValue)
             );
         }
 

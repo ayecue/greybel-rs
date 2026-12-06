@@ -275,7 +275,7 @@ pub(super) enum RequestKind {
         pid: i32,
         key: String,
     },
-    TogglePlayerTerminalCanvas {
+    TogglePlayerTerminalRegion {
         pid: i32,
     },
     ClosePlayerTerminal {

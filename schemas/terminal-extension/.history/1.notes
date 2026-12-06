@@ -10,6 +10,7 @@
 + struct Column
 + struct Span
 + struct Line
++ struct BlendPixel
 + struct Failure
 + struct KeyPress
 + struct FailureEntry

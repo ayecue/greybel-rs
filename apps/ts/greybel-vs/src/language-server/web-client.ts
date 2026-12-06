@@ -2,11 +2,11 @@ import type { WorkerLike } from 'duplex-driver-worker';
 import { Disposable, Uri } from 'vscode';
 import { BaseLanguageClient, LanguageClientOptions, MessageTransports } from 'vscode-languageclient/lib/browser/main';
 
-import type { LanguageServerHost } from '../launcher';
+import { BrowserWorkerFactory, WorkerScript } from '../daemon/web-assembly/worker';
 import { LanguageServerConfiguration } from './configuration';
-import { LanguageServerWorker } from './worker';
-import { BrowserWorkerFactory, WorkerLauncher } from '../launcher/web-assembly/worker';
+import type { LanguageServerHost } from './host';
 import { LibraryUri } from './library-uri';
+import { LanguageServerWorker } from './worker';
 
 class WorkerLanguageClient extends BaseLanguageClient {
   readonly #startWorker: () => WorkerLike;
@@ -67,7 +67,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
       'greyscript-language-server',
       'GreyScript Language Server',
       clientOptions,
-      () => new WorkerLauncher(this.#extensionUri, 'lsp-web', new BrowserWorkerFactory()).start()
+      () => new WorkerScript(this.#extensionUri, 'lsp-web', new BrowserWorkerFactory()).start()
     );
 
     LanguageServerWorker.serveFiles(client);

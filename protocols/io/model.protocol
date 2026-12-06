@@ -32,6 +32,11 @@ protocol Io = "greybel-io" {
         message TextRevision {
             original: string,
         } limit 16MiB
+        /// Replaces the shown screen with a new one that shows `entries`: a screen's text and terminal-extension state
+        /// as greybel-terminal-text's `ReadScreen` writes them, not output of the program.
+        message ShowScreen {
+            entries: list<Output>,
+        } limit 64MiB
         /// A terminal-extension transaction ended.
         message TransactionEnd {
             transaction: u32,

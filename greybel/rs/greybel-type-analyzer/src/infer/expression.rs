@@ -12,12 +12,28 @@ use crate::diagnostic::DiagnosticKind;
 use crate::model::{Key, MapId, MapOrigin};
 use crate::types::{FunctionRef, Type, TypeId};
 
+#[derive(Debug, Default)]
+pub(crate) struct TypeBufferPool {
+    buffers: Vec<Vec<TypeId>>,
+}
+
+impl TypeBufferPool {
+    fn take(&mut self) -> Vec<TypeId> {
+        self.buffers.pop().unwrap_or_default()
+    }
+
+    fn release(&mut self, mut buffer: Vec<TypeId>) {
+        buffer.clear();
+        self.buffers.push(buffer);
+    }
+}
+
 impl<'a> Inference<'a> {
     pub(crate) fn infer_value(&mut self, node: NodeId) -> TypeId {
         let ty = self.infer_value_type(node);
 
         if ty == TypeId::NEVER {
-            self.flow.set_unreachable();
+            self.flow.state.set_unreachable();
         }
 
         ty
@@ -63,19 +79,19 @@ impl<'a> Inference<'a> {
         self.infer_value(ternary.condition);
 
         let guard = self.condition_guard(ternary.condition);
-        let entry = self.flow.clone();
+        let entry = self.flow.state.clone();
 
-        self.refine_flow(&guard.true_facts);
+        self.flow.refine(&mut self.types, &guard.true_facts);
 
         let true_type = self.infer_value(ternary.then_branch);
-        let true_state = mem::replace(&mut self.flow, entry);
+        let true_state = mem::replace(&mut self.flow.state, entry);
 
-        self.refine_flow(&guard.false_facts);
+        self.flow.refine(&mut self.types, &guard.false_facts);
 
         let false_type = self.infer_value(ternary.else_branch);
-        let false_state = mem::take(&mut self.flow);
+        let false_state = mem::take(&mut self.flow.state);
 
-        self.flow = self.join_flows(true_state, &false_state);
+        self.flow.state = self.join_flows(true_state, &false_state);
 
         self.types.union(true_type, false_type)
     }
@@ -90,11 +106,11 @@ impl<'a> Inference<'a> {
             return left;
         }
 
-        let skip_state = self.flow.clone();
+        let skip_state = self.flow.state.clone();
         let right = self.infer_value(coalesce.right);
-        let right_state = mem::take(&mut self.flow);
+        let right_state = mem::take(&mut self.flow.state);
 
-        self.flow = self.join_flows(skip_state, &right_state);
+        self.flow.state = self.join_flows(skip_state, &right_state);
 
         let present = self.without_null(left);
 
@@ -111,7 +127,9 @@ impl<'a> Inference<'a> {
     }
 
     pub(super) fn without_null(&mut self, ty: TypeId) -> TypeId {
-        self.restrict_to_kinds(ty, !KindSet::NULL)
+        self.flow
+            .guards
+            .restrict_to_kinds(&mut self.types, ty, !KindSet::NULL)
     }
 
     fn register_guard_call(&mut self, node: NodeId, callee: TypeId, method: bool) {
@@ -133,8 +151,9 @@ impl<'a> Inference<'a> {
         };
         let ty = self.resolve_type(&ty);
 
-        self.guard_calls
-            .insert((self.current_document, node), (index, ty));
+        self.flow
+            .guards
+            .insert_call(self.position.site(node), index, ty);
     }
 
     fn infer_call(&mut self, node: NodeId) -> TypeId {
@@ -190,7 +209,8 @@ impl<'a> Inference<'a> {
         }
 
         if unknown_callee {
-            self.add_unknown_assignment();
+            self.flow
+                .add_unknown_assignment(&self.program, &self.model, self.position.scope);
         }
 
         if opaque_callee || unknown_callee {
@@ -241,7 +261,7 @@ impl<'a> Inference<'a> {
         let NodeKind::Map(map) = ast.kind(node) else {
             unreachable!()
         };
-        let id = self.resolve_map(node, MapOrigin::Literal(self.site(node)));
+        let id = self.resolve_map(node, MapOrigin::Literal(self.position.site(node)));
         let object = self.object_type(id);
         let mut keys = Vec::new();
 
@@ -376,7 +396,7 @@ impl<'a> Inference<'a> {
             },
             UnaryOp::New => {
                 let parent = self.infer_value(unary.argument);
-                let map = self.resolve_map(node, MapOrigin::New(self.site(node)));
+                let map = self.resolve_map(node, MapOrigin::New(self.position.site(node)));
                 let slot = self.model.map(map).isa;
 
                 self.widen(slot, parent);
@@ -524,7 +544,7 @@ impl<'a> Inference<'a> {
                     self.binary_type(binary.operator, left.1, right)
                 }
                 NodeKind::Logical(logical) => {
-                    let skip_state = self.flow.clone();
+                    let skip_state = self.flow.state.clone();
                     let guard = match left_logical.take() {
                         Some((left_guard, operator, right)) => {
                             let right_guard = self.condition_guard(right);
@@ -534,15 +554,18 @@ impl<'a> Inference<'a> {
                         None => self.condition_guard(left.0),
                     };
 
-                    self.refine_flow(match logical.operator {
-                        LogicalOp::And => &guard.true_facts,
-                        LogicalOp::Or => &guard.false_facts,
-                    });
+                    self.flow.refine(
+                        &mut self.types,
+                        match logical.operator {
+                            LogicalOp::And => &guard.true_facts,
+                            LogicalOp::Or => &guard.false_facts,
+                        },
+                    );
                     self.infer_value(logical.right);
 
-                    let right_state = mem::take(&mut self.flow);
+                    let right_state = mem::take(&mut self.flow.state);
 
-                    self.flow = self.join_flows(skip_state, &right_state);
+                    self.flow.state = self.join_flows(skip_state, &right_state);
                     left_logical = Some((guard, logical.operator, logical.right));
 
                     TypeId::NUMBER
@@ -554,7 +577,7 @@ impl<'a> Inference<'a> {
                 self.register_node_type(link, ty);
 
                 if ty == TypeId::NEVER {
-                    self.flow.set_unreachable();
+                    self.flow.state.set_unreachable();
                 }
             }
 
@@ -565,9 +588,11 @@ impl<'a> Inference<'a> {
     }
 
     fn resolve_map(&mut self, node: NodeId, origin: MapOrigin) -> MapId {
-        match self.custom_map {
-            Some((site, map_id)) if site == self.site(node) => map_id,
-            _ => self.model.insert_map_in(origin, self.context.current),
+        match self.position.custom_map {
+            Some((site, map_id)) if site == self.position.site(node) => map_id,
+            _ => self
+                .model
+                .insert_map_in(origin, self.position.context.current),
         }
     }
 

@@ -12,6 +12,8 @@ import {
 } from '@vscode/debugadapter';
 import { DebugProtocol } from '@vscode/debugprotocol';
 import { ChannelError } from 'duplex-core';
+import type { DaemonSession } from 'greybel-daemon-client/web';
+import type { Project } from 'greybel-project';
 import {
   Continue,
   EditorRouter,
@@ -45,13 +47,13 @@ import { URI } from 'vscode-uri';
 
 import type { JobDetail } from '../jobs/job';
 import type { JobHandle, JobList } from '../jobs/job-list';
-import type { Peer } from '../launcher';
-import type { Preview } from '../preview';
-import type { PreviewSource } from '../preview/source-list';
-import type { ProjectReader, Project } from '../project';
+import type { Preview } from '../preview/panel';
+import { PreviewSource } from '../preview/source-list';
+import type { ProjectReader } from '../project/reader';
 import { RuntimeConnection } from '../runtime/connection';
 import { ErrorReporter } from '../runtime/error-message';
-import { Configuration, Environment } from '../settings';
+import { Configuration } from '../settings/configuration';
+import { Environment } from '../settings/extension-settings.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { GameSetupOffer } from '../setup/offer';
 import { LibraryUri } from '../language-server/library-uri';
@@ -92,7 +94,13 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   #job: JobHandle | undefined;
   #frameCount = 0;
 
-  constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning, jobs: JobList) {
+  constructor(
+    runtime: DaemonSession,
+    projects: ProjectReader,
+    preview: Preview,
+    warning: HookVersionWarning,
+    jobs: JobList
+  ) {
     super();
     this.#projects = projects;
     this.#preview = preview;
@@ -179,6 +187,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     ];
 
     this.#previewSource = this.#preview.createSource(name, project.lineLimits);
+    this.#previewSource.attachScreen(this.#connection.page);
     this.#connection.page.setLineLimits(project.lineLimits);
     this.sendResponse(response);
 
@@ -206,10 +215,18 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const stopListener = job.cancellation.onCancellationRequested(
       () => void this.#connection.runtime.send(new Terminate())
     );
-    const terminalSize = await this.#preview.awaitTerminalSize();
-    const resizeListener = this.#preview.onDidResizeTerminal(
-      (size) => void this.#connection.runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
-    );
+    const previewSize = await this.#preview.awaitTerminalSize();
+    // A program lays out for the terminal size it starts with, so one that starts without a measured preview retains
+    // the default size, which a preview opened later centers.
+    const terminalSize = previewSize ?? PreviewSource.DEFAULT_TERMINAL_SIZE;
+    const resizeListener =
+      previewSize === undefined
+        ? undefined
+        : this.#preview.onDidResizeTerminal(
+            (size) => void this.#connection.runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
+          );
+
+    this.#previewSource.setTerminalSize(previewSize === undefined ? terminalSize : undefined);
 
     try {
       const exit = await this.#connection.runtime.send(
@@ -218,12 +235,13 @@ export class RuntimeDebugSession extends LoggingDebugSession {
           stopOnEntry: args.stopOnEntry ?? false,
           profileFlags: args.profile ? PROFILE_FUNCTIONS : undefined,
           params,
-          terminalSize
+          terminalSize: { ...terminalSize }
         })
       );
 
       this.#report(exit, config);
       job.addDetail({ label: 'Frames', value: String(this.#frameCount) });
+      await this.#previewSource.readScreen();
       job.setOutput(this.#previewSource.store());
       if (exit instanceof Exit.Crash) {
         job.addDetail({ label: 'Ended', value: `Crashed: ${exit.message}` });
@@ -242,7 +260,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       this.#job = undefined;
       this.#previewSource.end();
       stopListener.dispose();
-      resizeListener.dispose();
+      resizeListener?.dispose();
     }
 
     this.#isOver = true;

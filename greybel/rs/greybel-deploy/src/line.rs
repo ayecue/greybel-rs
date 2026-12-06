@@ -1,4 +1,4 @@
-use greybel_terminal_extension::{BatchLine, CommandLine, FrameError};
+use greybel_terminal_extension::{Batch, BatchError, CommandBatch};
 use typecast_core::{Decode, Encode};
 use typecast_termbase::{Termbase, TermbaseWriter};
 
@@ -18,7 +18,7 @@ pub enum LineError {
     #[error("the deploy script's text has no line")]
     Missing,
     #[error("the deploy script's line: {0}")]
-    Frame(#[from] FrameError),
+    Batch(#[from] BatchError),
 }
 
 impl CommandBuffer {
@@ -52,7 +52,7 @@ impl DeployLine {
 
     #[must_use]
     pub fn frame_size(count: usize) -> usize {
-        BatchLine::write(Self::SCHEMA_MINOR, &[0, count as u64], "", "").len()
+        Batch::write(Self::SCHEMA_MINOR, &[0, count as u64], "", "").len()
     }
 
     #[must_use]
@@ -66,7 +66,7 @@ impl DeployLine {
             .map(|command| command.strings.as_str())
             .collect();
 
-        BatchLine::write(
+        Batch::write(
             Self::SCHEMA_MINOR,
             &[0, commands.len() as u64],
             &numbers.join(","),
@@ -76,17 +76,17 @@ impl DeployLine {
 
     #[must_use]
     pub fn encode<T: Encode<Termbase>>(values: &[T]) -> String {
-        BatchLine::encode(Self::SCHEMA_MINOR, values)
+        Batch::encode(Self::SCHEMA_MINOR, values)
     }
 
     pub fn read<T: Decode<Termbase>>(text: &str) -> Result<Vec<T>, LineError> {
-        let line = if BatchLine::strip(text).is_some() {
+        let line = if Batch::strip(text).is_some() {
             text
         } else {
-            CommandLine::find_prompt_line(text).ok_or(LineError::Missing)?
+            CommandBatch::find_prompt_line(text).ok_or(LineError::Missing)?
         };
 
-        Ok(BatchLine::decode(line, Self::SCHEMA_MINOR)?)
+        Ok(Batch::decode(line, Self::SCHEMA_MINOR)?)
     }
 
     #[must_use]

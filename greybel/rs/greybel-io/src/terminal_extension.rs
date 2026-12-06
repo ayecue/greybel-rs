@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    Command, CommandLine, Failure, Response, SceneLayer, SnapshotRecorder, TerminalKey,
+    Command, CommandBatch, Failure, Response, SceneModel, SnapshotRecorder, TerminalKey,
     TerminalSize, TerminalState, TransactionBuffer, TransactionResult, TransactionStep,
 };
 use scheduler::Clock;
@@ -12,7 +12,7 @@ use crate::{BatchSummary, Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Std
 
 pub struct TerminalExtension {
     size: Cell<TerminalSize>,
-    scene: RefCell<SceneLayer>,
+    scene: RefCell<SceneModel>,
     transactions: RefCell<TransactionBuffer>,
     transaction_results: RefCell<Vec<TransactionResult>>,
     recorder: RefCell<SnapshotRecorder>,
@@ -87,7 +87,7 @@ impl TerminalExtension {
         let mut is_dirty = false;
 
         for line in text.split('\n') {
-            match CommandLine::read_commands(line) {
+            match CommandBatch::read_commands(line) {
                 Some(commands) => match self.regroup_line(commands) {
                     Some(replacement) => {
                         lines.extend(replacement);
@@ -111,7 +111,7 @@ impl TerminalExtension {
 
     fn regroup_line(
         &self,
-        commands: Vec<Result<Command, greybel_terminal_extension::CommandError>>,
+        commands: Vec<Result<Command, greybel_terminal_extension::BatchError>>,
     ) -> Option<Vec<String>> {
         let has_transaction = self.transactions.borrow().is_open()
             || commands
@@ -135,12 +135,12 @@ impl TerminalExtension {
                 Ok(command) => {
                     self.receive(command, &mut output_commands);
                 }
-                Err(error) => failures.push(CommandLine::describe_failure(index, None, &error)),
+                Err(error) => failures.push(CommandBatch::describe_read_failure(index, &error)),
             }
         }
 
         Some(
-            std::iter::once(CommandLine::write_commands(&output_commands))
+            std::iter::once(CommandBatch::write_commands(&output_commands))
                 .chain(failures)
                 .collect(),
         )
@@ -243,7 +243,7 @@ impl TerminalExtension {
     }
 
     fn respond(&self, line: &str) -> String {
-        let commands = CommandLine::read_commands(line).unwrap_or_default();
+        let commands = CommandBatch::read_commands(line).unwrap_or_default();
         let mut response = None;
         let mut output_commands = Vec::new();
 
@@ -252,7 +252,7 @@ impl TerminalExtension {
                 Ok(command) => command,
                 Err(error) => {
                     response = Some(Response::Error {
-                        message: CommandLine::describe_failure(index, None, &error),
+                        message: CommandBatch::describe_read_failure(index, &error),
                     });
 
                     break;
@@ -300,7 +300,7 @@ impl TerminalExtension {
         if let Some(screen) = self.screen.borrow().as_ref() {
             if !output_commands.is_empty() {
                 screen.print(
-                    &CommandLine::write_commands(&output_commands),
+                    &CommandBatch::write_commands(&output_commands),
                     PrintOptions::default(),
                 );
             }
@@ -310,7 +310,7 @@ impl TerminalExtension {
             }
         }
 
-        CommandLine::write_response(&response.unwrap_or_else(|| Response::Error {
+        CommandBatch::write_response(&response.unwrap_or_else(|| Response::Error {
             message: Self::MISSING_REQUEST.to_owned(),
         }))
     }
@@ -319,7 +319,7 @@ impl TerminalExtension {
         // Grey Hack clears program input for every prompt.
         self.snapshot.borrow_mut().clear();
 
-        let Some(line) = CommandLine::find_prompt_line(prompt) else {
+        let Some(line) = CommandBatch::find_prompt_line(prompt) else {
             self.is_active.set(false);
             self.recorder.borrow_mut().clear_active_keys();
 
@@ -353,7 +353,7 @@ impl TerminalExtension {
         );
 
         if let Some(snapshot) = recorder.take_push(self.read_state(), time) {
-            *self.snapshot.borrow_mut() = CommandLine::write_response(&snapshot);
+            *self.snapshot.borrow_mut() = CommandBatch::write_response(&snapshot);
         }
 
         self.snapshot.borrow().clone()

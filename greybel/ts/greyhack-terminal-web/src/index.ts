@@ -1,8 +1,8 @@
 export type { WasmSource } from 'wasm-host/worker';
 export { openTerminal } from './open-terminal.js';
 export {
-  CanvasPlacement,
-  CanvasRegion,
+  ScenePlacement,
+  Region,
   Color,
   DistanceField,
   Frame,
@@ -10,6 +10,7 @@ export {
   Material,
   Mesh,
   Scene,
+  TerminalSize,
   Vector2,
   Vector4,
   type Atlas,

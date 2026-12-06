@@ -9,11 +9,11 @@ import * as vscode from 'vscode';
 import { DaemonAccess, DaemonConnection, DaemonHost, Start, Stdio } from 'greybel-daemon-client';
 import { JsonWriter } from 'typecast-json';
 
-import { GreybelProgram } from '../../src/launcher/greybel-program';
-import { ExtensionToolchain } from '../../src/launcher/toolchain/extension-toolchain';
-import { ReleaseFeed } from '../../src/launcher/toolchain/release-feed';
-import { ReleaseAsset, ReleaseManifest } from '../../src/launcher/toolchain/release.generated';
-import { ToolchainVersion } from '../../src/launcher/toolchain/version';
+import { GreybelProgram } from '../../src/daemon/greybel-program';
+import { ExtensionToolchain } from '../../src/daemon/toolchain/installation';
+import { ReleaseFeed } from '../../src/daemon/toolchain/release-feed';
+import { ReleaseAsset, ReleaseManifest } from '../../src/daemon/toolchain/release.generated';
+import { ToolchainVersion } from '../../src/daemon/toolchain/version';
 import { UnusedPort } from './support/port';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
 import { extensionUnderTest } from './support/webview';

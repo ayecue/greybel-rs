@@ -181,7 +181,7 @@ namespace GreyHackMessageHook
         internal bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
         {
             string text = StringCompressor.Unzip(print.ZipOutput);
-            if (text.IndexOf(CommandLine.Prefix, System.StringComparison.Ordinal) < 0)
+            if (text.IndexOf(CommandBatch.Prefix, System.StringComparison.Ordinal) < 0)
             {
                 return false;
             }

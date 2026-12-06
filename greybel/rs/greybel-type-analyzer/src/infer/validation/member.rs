@@ -122,7 +122,7 @@ impl Inference<'_> {
             self.model
                 .known_slot_type(self.model.map(map).dynamic_value)
                 .is_some()
-                || self.opaque_call_maps.contains(&map)
+                || self.declarations.opaque_call_maps.contains(&map)
         })
     }
 
@@ -219,7 +219,7 @@ impl Inference<'_> {
 
         (is_declared || matches!(data.origin, MapOrigin::Literal(_) | MapOrigin::New(_)))
             && self.model.known_slot_type(data.dynamic_value).is_none()
-            && !self.opaque_call_maps.contains(&map)
+            && !self.declarations.opaque_call_maps.contains(&map)
             && self.model.known_slot_type(data.isa).is_none_or(|isa| {
                 self.types
                     .variants(isa)
@@ -249,7 +249,7 @@ impl Inference<'_> {
 
             match *self.types.get(ty) {
                 Type::Object(map) => {
-                    if self.opaque_call_maps.insert(map) {
+                    if self.declarations.opaque_call_maps.insert(map) {
                         self.pass.has_changes = true;
                     }
                 }

@@ -1,4 +1,4 @@
-use greybel_terminal_extension::{CommandLine, Response, TerminalKey};
+use greybel_terminal_extension::{CommandBatch, Response, TerminalKey};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct SnapshotView {
@@ -12,7 +12,7 @@ impl SnapshotView {
     pub fn read(line: &str) -> Self {
         let to_text = |key: u16| TerminalKey(key).to_text().expect("a key code");
 
-        match CommandLine::read_response(line) {
+        match CommandBatch::read_response(line) {
             Some(Ok(Response::Snapshot {
                 active_keys,
                 key_history,

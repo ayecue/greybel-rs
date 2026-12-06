@@ -33,7 +33,7 @@ fn should_generate_the_release_feed_types_of_greybel_vs() {
             .generate_declarations(),
     );
     create_app_typescript("greybel-vs", "greybel-toolchain").assert_up_to_date(
-        "src/launcher/toolchain/release.generated.ts",
+        "src/daemon/toolchain/release.generated.ts",
         format!("{TS_HEADER}{}", ts.print(statements)),
     );
 }

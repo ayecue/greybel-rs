@@ -1,17 +1,18 @@
 mod access_path;
 mod guard;
 mod side_effect;
+mod tracker;
 
 use std::cmp::Ordering;
-use std::mem;
 
+pub(crate) use self::access_path::AccessPath;
 use self::access_path::MemberFactList;
-pub(crate) use self::access_path::{AccessPath, AccessPathTable};
-pub(crate) use self::guard::{FactTable, Guard, KindSet};
+pub(crate) use self::guard::{FactTable, Guard, GuardTable, KindSet};
 use self::guard::{IsaTest, VariantTest};
-pub(crate) use self::side_effect::{SideEffect, SideEffectFrame, SideEffectTable};
+pub(crate) use self::side_effect::{SideEffect, SideEffectTable};
+pub(crate) use self::tracker::Tracker;
 use crate::infer::Inference;
-use crate::model::{ScopeId, SlotId};
+use crate::model::SlotId;
 use crate::types::TypeId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,99 +184,11 @@ impl FlowState {
     }
 }
 
-pub(crate) struct OuterBody {
-    flow: FlowState,
-    loops: Vec<LoopFrame>,
-}
-
-pub(crate) struct LoopFrame {
-    pub break_states: Vec<FlowState>,
-    pub continue_states: Vec<FlowState>,
-}
-
 impl Inference<'_> {
-    pub(crate) fn enter_body(&mut self) -> OuterBody {
-        OuterBody {
-            flow: mem::take(&mut self.flow),
-            loops: mem::take(&mut self.loop_stack),
-        }
-    }
-
-    pub(crate) fn exit_body(&mut self, outer: OuterBody) {
-        self.flow = outer.flow;
-        self.loop_stack = outer.loops;
-    }
-
-    pub(crate) fn enter_loop(&mut self) {
-        self.loop_stack.push(LoopFrame {
-            break_states: Vec::new(),
-            continue_states: Vec::new(),
-        });
-    }
-
-    pub(crate) fn exit_loop(&mut self) -> LoopFrame {
-        self.loop_stack.pop().expect("entered the loop")
-    }
-
-    pub(crate) fn exit_iteration(&mut self, is_break: bool) {
-        let state = mem::replace(&mut self.flow, FlowState::unreachable());
-
-        if let Some(frame) = self.loop_stack.last_mut() {
-            if is_break {
-                frame.break_states.push(state);
-            } else {
-                frame.continue_states.push(state);
-            }
-        }
-    }
-
     pub(crate) fn narrowed_type(&mut self, slot: SlotId) -> TypeId {
-        match self.flow.fact(slot) {
+        match self.flow.state.fact(slot) {
             Some(fact) => self.fact_type(slot, fact),
             None => self.model.slot_type(slot),
-        }
-    }
-
-    pub(crate) fn unassign_variables(&mut self, scope: ScopeId, bound_slots: &[SlotId]) {
-        for (_, slot) in self.model.variables(scope) {
-            if !bound_slots.contains(&slot) {
-                self.flow.facts.insert(slot, Fact::NO_ASSIGNMENT);
-            }
-        }
-    }
-
-    pub(crate) fn refine_flow(&mut self, facts: &FactTable) {
-        let mut flow = mem::take(&mut self.flow);
-
-        self.refine_state(&mut flow, facts);
-        self.flow = flow;
-    }
-
-    pub(crate) fn with_facts(&mut self, state: &FlowState, facts: &FactTable) -> FlowState {
-        let mut state = state.clone();
-
-        self.refine_state(&mut state, facts);
-
-        state
-    }
-
-    fn refine_state(&mut self, state: &mut FlowState, facts: &FactTable) {
-        let default_fact = state.default_fact();
-
-        for (path, restriction) in facts.iter() {
-            let fact = match path.variable_slot() {
-                Some(slot) => state.facts.get_or_insert(slot, default_fact),
-                None => {
-                    let id = self.access_paths.insert(path.clone());
-
-                    state.members.get_or_insert(id, path)
-                }
-            };
-
-            fact.kinds &= restriction.kinds;
-            fact.isa = fact.isa.and(restriction.isa);
-            fact.literal = fact.literal.and(restriction.literal, &mut self.types);
-            fact.type_name = fact.type_name.and(restriction.type_name, &mut self.types);
         }
     }
 
@@ -356,7 +269,10 @@ impl Inference<'_> {
     }
 
     pub(super) fn restricted_type(&mut self, ty: TypeId, fact: Fact) -> TypeId {
-        let ty = self.restrict_to_kinds(ty, fact.kinds);
+        let ty = self
+            .flow
+            .guards
+            .restrict_to_kinds(&mut self.types, ty, fact.kinds);
         let ty = self.restrict_to_isa(ty, fact.isa);
         let ty = self.restrict_to_type_name(ty, fact.type_name);
 
@@ -408,7 +324,7 @@ impl Inference<'_> {
     }
 
     pub(crate) fn widen_fact(&mut self, slot: SlotId, ty: TypeId) {
-        self.flow.members.clear_base(slot);
+        self.flow.state.members.clear_base(slot);
 
         let Some(Fact {
             assignment: Some(assignment),
@@ -416,14 +332,14 @@ impl Inference<'_> {
             isa,
             literal,
             type_name,
-        }) = self.flow.fact(slot)
+        }) = self.flow.state.fact(slot)
         else {
             return;
         };
         let union = self.types.union(assignment, ty);
         let wider = self.merge_generic_instances(union);
 
-        self.flow.facts.insert(
+        self.flow.state.facts.insert(
             slot,
             Fact {
                 assignment: Some(wider),

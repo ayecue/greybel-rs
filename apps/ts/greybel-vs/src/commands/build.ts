@@ -1,3 +1,4 @@
+import type { Project } from 'greybel-project';
 import vscode, { Uri } from 'vscode';
 import { URI } from 'vscode-uri';
 
@@ -8,8 +9,8 @@ import type { JobList } from '../jobs/job-list';
 import { Feature } from '../feature';
 import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
 import { Watcher } from '../workspace/watcher';
-import type { ProjectReader, Project } from '../project';
-import { Configuration } from '../settings';
+import type { ProjectReader } from '../project/reader';
+import { Configuration } from '../settings/configuration';
 import { UriPath } from '../uri-path';
 
 export class BuildCommand extends Feature {

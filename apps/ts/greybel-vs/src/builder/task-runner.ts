@@ -15,7 +15,7 @@ import {
 import { CancellationError } from 'vscode';
 
 import { type JobControl, JobProgress } from '../jobs/job';
-import type { Launcher } from '../launcher';
+import type { ProgramDispatcher } from '../daemon/dispatcher';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { WorkspaceDocumentProvider } from '../workspace/document-provider';
 
@@ -39,11 +39,11 @@ class BuilderEditor extends EditorRouter {
 }
 
 export class BuilderTaskRunner {
-  readonly #launcher: Launcher;
+  readonly #dispatcher: ProgramDispatcher;
   readonly #warning: HookVersionWarning;
 
-  constructor(launcher: Launcher, warning: HookVersionWarning) {
-    this.#launcher = launcher;
+  constructor(dispatcher: ProgramDispatcher, warning: HookVersionWarning) {
+    this.#dispatcher = dispatcher;
     this.#warning = warning;
   }
 
@@ -66,12 +66,12 @@ export class BuilderTaskRunner {
   }
 
   async #run<T>(runTask: (builder: EditorChannel) => Promise<T>, control?: JobControl): Promise<T> {
-    const peer = await this.#launcher.launch();
-    const builder = new EditorChannel(peer.transport).use(new BuilderEditor(this.#warning, control));
+    const session = await this.#dispatcher.startBuilder();
+    const builder = new EditorChannel(session.transport).use(new BuilderEditor(this.#warning, control));
     const cancellation = control?.cancellation;
-    const stopListener = cancellation?.onCancellationRequested(() => peer.stop());
+    const stopListener = cancellation?.onCancellationRequested(() => session.close());
 
-    new DocumentsChannel(peer.transport).use(new WorkspaceDocumentProvider());
+    new DocumentsChannel(session.transport).use(new WorkspaceDocumentProvider());
     try {
       return await runTask(builder);
     } catch (error) {
@@ -81,7 +81,7 @@ export class BuilderTaskRunner {
     } finally {
       stopListener?.dispose();
       builder.close();
-      peer.stop();
+      session.close();
     }
   }
 }

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::{Command, SceneLayer, TransactionResult, TransactionStatus};
+use crate::{Command, SceneModel, TransactionResult, TransactionStatus};
 
 /// The message hook has the same transaction state machine.
 #[derive(Debug, Default)]
@@ -123,7 +123,7 @@ impl OpenTransaction {
 
         self.memory += command.memory();
 
-        if memory + self.memory > SceneLayer::MEMORY_LIMIT {
+        if memory + self.memory > SceneModel::MEMORY_LIMIT {
             self.is_over_limit = true;
             self.commands = Vec::new();
             self.memory = 0;

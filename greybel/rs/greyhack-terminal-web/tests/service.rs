@@ -1,10 +1,13 @@
-use greybel_terminal_extension::{Command, CommandLine, DockSide};
+use greybel_io::{PrintOptions, TextScreen};
+use greybel_terminal_extension::{Area, Command, CommandBatch, DockSide};
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_webgl::Vertex;
 
 use crate::support::create_output;
-use crate::support::service::page::{LineLimits, Material, Scene, Scroll, Textures};
-use crate::support::service::{TerminalHarness, create_scene_commands};
+use crate::support::service::page::{LineLimits, Material, Region, Scene, Scroll, Textures};
+use crate::support::service::{
+    TerminalHarness, create_scene_commands, create_scene_commands_at, read_pixel,
+};
 
 #[test]
 fn should_give_the_page_every_atlas_of_the_fonts_and_the_sprite_sheet() {
@@ -50,7 +53,7 @@ fn should_send_the_shown_text_without_command_lines_after_each_output_batch() {
     harness.print("one");
     harness.print(&format!(
         "{}\ntwo",
-        CommandLine::write_commands(&[Command::Show])
+        CommandBatch::write_commands(&[Command::Show])
     ));
 
     assert_eq!(
@@ -170,7 +173,7 @@ fn should_offset_the_region_to_the_bottom() {
 
     harness.print(&format!(
         "{}\n{}",
-        CommandLine::write_commands(&[Command::Dock {
+        CommandBatch::write_commands(&[Command::Dock {
             side: DockSide::Bottom
         }]),
         create_scene_commands()
@@ -198,7 +201,7 @@ fn should_not_follow_new_output_while_scroll_is_locked() {
 
     let before = harness.draw();
 
-    harness.print(&CommandLine::write_commands(&[Command::ScrollLock {
+    harness.print(&CommandBatch::write_commands(&[Command::ScrollLock {
         is_locked: true,
     }]));
     harness.print(&create_output(40));
@@ -255,4 +258,258 @@ fn should_draw_long_lines_cut_by_the_line_limits_set() {
 
     assert!(limited_count < game, "{limited_count} < {game}");
     assert_eq!(harness.redraws.get(), 2);
+}
+
+#[test]
+fn should_give_a_collapsed_region_s_height_to_the_text_area() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_scene_commands());
+    harness.print(&create_output(40));
+
+    let expanded = harness.draw();
+
+    harness.set_region_collapse(true);
+
+    let collapsed = harness.draw();
+    let collapsed_image = harness.paint();
+    let region = collapsed.region.expect("a region");
+
+    assert_eq!(
+        (region.y, region.height, region.text_y, region.text_height),
+        (0.0, 0.0, 16.0, 284.0)
+    );
+    assert_eq!(collapsed.placements, expanded.placements);
+    assert_ne!(collapsed.meshes, expanded.meshes);
+    assert!(
+        collapsed_image.rgba.0[..(32 * collapsed_image.width as usize * 4)]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|pixel| pixel[..] == collapsed_image.rgba.0[..4]),
+        "the collapsed region and its bar show the background"
+    );
+
+    harness.set_region_collapse(false);
+
+    let expanded_again = harness.draw();
+
+    assert_eq!(expanded_again.region, expanded.region);
+    assert_eq!(expanded_again.meshes, expanded.meshes);
+    assert_eq!(harness.redraws.get(), 4);
+}
+
+#[test]
+fn should_show_text_only_in_its_text_area() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_output(40));
+    harness.print(&create_scene_commands());
+
+    let image = harness.paint();
+    let background = &image.rgba.0[..4];
+    let row = |y: usize| {
+        let width = image.width as usize * 4;
+
+        &image.rgba.0[y * width..(y + 1) * width]
+    };
+
+    assert!(
+        (0..43).filter(|&y| !(8..11).contains(&y)).all(|y| row(y)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|pixel| pixel[..] == *background)),
+        "the region and its bar show no text"
+    );
+    assert!(
+        (43..600).any(|y| row(y)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[..] != *background)),
+        "the text area shows text"
+    );
+}
+
+#[test]
+fn should_show_the_scene_and_lines_of_a_screen_s_output() {
+    let harness = TerminalHarness::new();
+    let mut screen = TextScreen::default();
+    let options = PrintOptions {
+        new_line: true,
+        replace: false,
+    };
+
+    screen.print(&create_scene_commands(), options);
+    screen.clear();
+    screen.print("hello", options);
+    harness.print("replaced");
+    harness.show_screen(&screen.to_output());
+
+    let scene = harness.draw();
+
+    assert_eq!(scene.placements.len(), 1);
+    assert_eq!(scene.placements[0].rgba.0, [255, 0, 0, 255, 0, 255, 0, 255]);
+    assert_eq!(
+        harness.screen_texts.borrow().last().map(String::as_str),
+        Some("hello\n")
+    );
+
+    harness.print(&CommandBatch::write_commands(&[
+        Command::SetSprite {
+            object: 1,
+            image: 1,
+            source: Area {
+                x: 1,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+        },
+        Command::Show,
+    ]));
+
+    assert_eq!(
+        harness.draw().placements[0].rgba.0,
+        [0, 255, 0, 255, 0, 0, 0, 255]
+    );
+}
+
+#[test]
+fn should_show_a_new_screen_for_a_screen_of_no_output() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_scene_commands());
+    harness.show_screen(&[]);
+
+    assert_eq!(harness.draw().placements, []);
+    assert_eq!(
+        harness.screen_texts.borrow().last().map(String::as_str),
+        Some("")
+    );
+}
+
+#[test]
+fn should_center_a_terminal_smaller_than_the_canvas_with_equal_margins() {
+    let harness = TerminalHarness::new();
+
+    harness.set_terminal_size(Some([600, 200]));
+    harness.print(&create_scene_commands());
+
+    let scene = harness.draw();
+    let image = harness.paint();
+    let region = scene.region.expect("a region");
+
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (3, 4));
+    assert_eq!(
+        region,
+        Region {
+            x: 200.0,
+            y: 50.0,
+            width: 600.0,
+            height: 5.5,
+            text_y: 71.5,
+            text_height: 178.5,
+        }
+    );
+    assert_eq!(scene.frame.projection[12], -1.0 + 0.4);
+    assert_eq!(scene.frame.projection[13], 1.0 - 1.0 / 3.0);
+    assert_eq!((image.width, image.height), (2000, 600));
+    assert_eq!(image.placements, scene.placements);
+    assert_eq!(read_pixel(&image, 407, 109), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 410, 109), [0, 255, 0, 255]);
+    assert_eq!(read_pixel(&image, 5, 109), read_pixel(&image, 1995, 109));
+}
+
+#[test]
+fn should_cut_a_larger_terminal_equally_across_and_at_the_top_above_a_region_docked_at_the_top() {
+    let harness = TerminalHarness::new();
+
+    harness.set_terminal_size(Some([1400, 500]));
+    harness.print(&create_scene_commands_at(1394.0, 4.0));
+
+    let scene = harness.draw();
+    let image = harness.paint();
+    let region = scene.region.expect("a region");
+
+    assert_eq!((region.x, region.y), (-200.0, -200.0));
+    assert_eq!(region.text_y + region.text_height, 300.0);
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (1394, 4));
+    assert_eq!((image.width, image.height), (2000, 600));
+    assert_ne!(read_pixel(&image, 1999, 0), [255, 0, 0, 255]);
+}
+
+#[test]
+fn should_cut_a_higher_terminal_at_the_bottom_below_a_region_docked_at_the_bottom() {
+    let harness = TerminalHarness::new();
+
+    harness.set_terminal_size(Some([1400, 500]));
+    harness.print(&format!(
+        "{}\n{}",
+        CommandBatch::write_commands(&[Command::Dock {
+            side: DockSide::Bottom
+        }]),
+        create_scene_commands()
+    ));
+
+    let region = harness.draw().region.expect("a region");
+
+    assert_eq!((region.x, region.text_y), (-200.0, 0.0));
+    assert!(
+        region.y > 300.0,
+        "the region at the terminal's bottom is cut: {region:?}"
+    );
+}
+
+#[test]
+fn should_cut_a_higher_terminal_without_a_region_at_the_top() {
+    let harness = TerminalHarness::new();
+
+    harness.set_terminal_size(Some([1400, 500]));
+    harness.print(&create_output(40));
+
+    let region = harness.draw().region.expect("a region");
+
+    assert_eq!((region.x, region.text_y), (-200.0, -200.0));
+    assert_eq!(region.text_y + region.text_height, 300.0);
+}
+
+#[test]
+fn should_honor_a_program_s_negative_scene_position_at_the_terminal_s_size() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_scene_commands_at(-1.0, -1.0));
+
+    let scene = harness.draw();
+    let image = harness.paint();
+
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (-1, -1));
+    assert_eq!(scene.region.map(|region| region.x), Some(0.0));
+    assert_eq!(read_pixel(&image, 0, 0), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 3, 0), [0, 255, 0, 255]);
+}
+
+#[test]
+fn should_size_a_sized_terminal_by_the_program_s_last_resize_command() {
+    let harness = TerminalHarness::new();
+    let resize = |width, height| CommandBatch::write_commands(&[Command::Resize { width, height }]);
+
+    harness.print(&resize(700, 250));
+    assert_eq!(harness.draw().region.map(|region| region.x), Some(0.0));
+
+    harness.set_terminal_size(Some([600, 200]));
+    assert_eq!(
+        harness.draw().region.map(|region| (region.x, region.y)),
+        Some((150.0, 25.0))
+    );
+
+    harness.print(&resize(800, 300));
+    assert_eq!(
+        harness.draw().region.map(|region| (region.x, region.y)),
+        Some((100.0, 0.0))
+    );
+
+    harness.set_terminal_size(None);
+    assert_eq!(harness.draw().region.map(|region| region.x), Some(0.0));
 }

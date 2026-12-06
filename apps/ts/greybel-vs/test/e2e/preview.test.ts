@@ -8,7 +8,7 @@ import { PreviewSourceList } from '../../src/preview/source-list';
 import { DebugRecorder } from './support/debug';
 import { openPreviewPage } from './support/preview';
 import { extensionUnderTest, webviewTabNamed } from './support/webview';
-import { TIMEOUT, fixture } from './support/workspace';
+import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe('output preview', function () {
   this.timeout(TIMEOUT);
@@ -59,7 +59,7 @@ describe('output preview', function () {
     for (let index = 0; index < PreviewSourceList.MAX_SOURCES; index++) await runProgram();
 
     assert.ok(!features.preview.sources.some((source) => source.id === sourceId));
-    assert.ok(job.output !== undefined && job.output.data.length > 0);
+    assert.ok(job.output?.state !== undefined && job.output.state.length > 0);
 
     await vscode.commands.executeCommand('greybel.preview', sourceId);
 
@@ -67,9 +67,19 @@ describe('output preview', function () {
 
     assert.ok(readOnlySource);
     assert.strictEqual(readOnlySource.isActive, false);
-    assert.deepStrictEqual(
-      readOnlySource.entries.map((entry) => Reflect.get(entry, 'text')),
-      ['2\n3']
+    assert.deepStrictEqual(readOnlySource.store().state, job.output.state);
+    assert.deepStrictEqual(readOnlySource.entries, []);
+
+    let text = '';
+
+    await waitFor(
+      'the restored screen',
+      async () => {
+        text = (await features.preview.readFrame()).text;
+
+        return text.includes('2\n3');
+      },
+      () => text
     );
   });
 

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use greybel_io::Key;
 use greybel_terminal_extension::{
-    Command, CommandLine, Response, TransactionResult, TransactionStatus,
+    Command, CommandBatch, Response, TransactionResult, TransactionStatus,
 };
 
 use crate::support::extension_io::ExtensionIo;
@@ -22,8 +22,8 @@ fn result(transaction: u32, status: TransactionStatus, arrival_count: u32) -> Tr
 #[test]
 fn should_pass_a_transactions_commands_on_at_its_commit() {
     let terminal = TransactionTerminal::new();
-    let first = CommandLine::write_commands(&[Command::Begin { transaction: 1 }, PALETTE]);
-    let second = CommandLine::write_commands(&[
+    let first = CommandBatch::write_commands(&[Command::Begin { transaction: 1 }, PALETTE]);
+    let second = CommandBatch::write_commands(&[
         Command::Show,
         Command::Commit {
             transaction: 1,
@@ -37,8 +37,8 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
     assert_eq!(
         *terminal.recorder.texts.borrow(),
         [
-            CommandLine::write_commands(&[Command::Begin { transaction: 1 }]),
-            CommandLine::write_commands(&[
+            CommandBatch::write_commands(&[Command::Begin { transaction: 1 }]),
+            CommandBatch::write_commands(&[
                 PALETTE,
                 Command::Show,
                 Command::Commit {
@@ -65,7 +65,7 @@ fn should_pass_a_transactions_commands_on_at_its_commit() {
 fn should_pass_nothing_of_an_incomplete_transaction_on() {
     let terminal = TransactionTerminal::new();
 
-    terminal.print(&CommandLine::write_commands(&[
+    terminal.print(&CommandBatch::write_commands(&[
         Command::Begin { transaction: 2 },
         PALETTE,
         Command::Commit {
@@ -76,7 +76,7 @@ fn should_pass_nothing_of_an_incomplete_transaction_on() {
 
     assert_eq!(
         *terminal.recorder.texts.borrow(),
-        [CommandLine::write_commands(&[
+        [CommandBatch::write_commands(&[
             Command::Begin { transaction: 2 },
             Command::Commit {
                 transaction: 2,
@@ -93,7 +93,7 @@ fn should_pass_nothing_of_an_incomplete_transaction_on() {
 #[test]
 fn should_print_lines_without_transactions_as_they_are() {
     let terminal = TransactionTerminal::new();
-    let line = format!("text\n{}", CommandLine::write_commands(&[Command::Show]));
+    let line = format!("text\n{}", CommandBatch::write_commands(&[Command::Show]));
 
     terminal.print(&line);
 
@@ -105,7 +105,7 @@ fn should_print_lines_without_transactions_as_they_are() {
 fn should_respond_to_a_commit_request_with_its_result_and_show_its_commands() {
     let terminal = TransactionTerminal::new();
 
-    terminal.print(&CommandLine::write_commands(&[
+    terminal.print(&CommandBatch::write_commands(&[
         Command::Begin { transaction: 3 },
         PALETTE,
     ]));
@@ -127,7 +127,7 @@ fn should_respond_to_a_commit_request_with_its_result_and_show_its_commands() {
     );
     assert_eq!(
         terminal.recorder.texts.borrow().last(),
-        Some(&CommandLine::write_commands(&[
+        Some(&CommandBatch::write_commands(&[
             PALETTE,
             Command::Commit {
                 transaction: 3,
@@ -152,7 +152,7 @@ fn should_put_transaction_results_into_snapshots() {
             version: 1,
         }],
     );
-    terminal.print(&CommandLine::write_commands(&[
+    terminal.print(&CommandBatch::write_commands(&[
         Command::Begin { transaction: 4 },
         Command::Commit {
             transaction: 4,
@@ -167,13 +167,13 @@ fn should_put_transaction_results_into_snapshots() {
 fn should_abandon_a_transaction_without_commit_after_30_seconds() {
     let terminal = TransactionTerminal::new();
 
-    terminal.print(&CommandLine::write_commands(&[
+    terminal.print(&CommandBatch::write_commands(&[
         Command::Begin { transaction: 5 },
         PALETTE,
     ]));
     terminal.clock.advance(Duration::from_secs(30));
 
-    terminal.print(&CommandLine::write_commands(&[Command::Show]));
+    terminal.print(&CommandBatch::write_commands(&[Command::Show]));
 
     assert_eq!(
         *terminal.recorder.transactions.borrow(),
@@ -181,6 +181,6 @@ fn should_abandon_a_transaction_without_commit_after_30_seconds() {
     );
     assert_eq!(
         terminal.recorder.texts.borrow().last(),
-        Some(&CommandLine::write_commands(&[Command::Show]))
+        Some(&CommandBatch::write_commands(&[Command::Show]))
     );
 }

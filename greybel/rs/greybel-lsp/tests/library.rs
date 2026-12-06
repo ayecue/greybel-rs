@@ -209,7 +209,7 @@ fn should_complete_and_hover_the_methods_of_a_scene() {
     assert!(
         content
             .value
-            .contains("Shows the scene as its objects are now"),
+            .contains("Render current object state and flush queued commands"),
         "{}",
         content.value
     );

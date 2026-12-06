@@ -1,22 +1,22 @@
-use greybel_terminal_extension::{Command, CommandLine};
+use greybel_terminal_extension::{Command, CommandBatch};
 
 use crate::support::clear_screen::{
-    COMMAND_PROGRAM, COMMIT_PROGRAM, COOLDOWN_PROGRAM, ClearScreenRecord, SENT_PROGRAM,
-    UNSENT_PROGRAM,
+    COMMAND_PROGRAM, COMMIT_PROGRAM, COOLDOWN_PROGRAM, ClearScreenRecord, DELIVERY_PROGRAM,
+    DISCARD_PROGRAM,
 };
 
 #[test]
 fn should_discard_the_text_printed_right_before_clear_screen() {
-    let (harness, exit) = ClearScreenRecord::simulate(UNSENT_PROGRAM);
+    let (harness, exit) = ClearScreenRecord::simulate(DISCARD_PROGRAM);
 
-    ClearScreenRecord::assert_unsent(&harness, &exit);
+    ClearScreenRecord::assert_discard(&harness, &exit);
 }
 
 #[test]
 fn should_show_the_text_sent_before_clear_screen_and_clear_it() {
-    let (harness, exit) = ClearScreenRecord::simulate(SENT_PROGRAM);
+    let (harness, exit) = ClearScreenRecord::simulate(DELIVERY_PROGRAM);
 
-    ClearScreenRecord::assert_sent(&harness, &exit);
+    ClearScreenRecord::assert_delivery(&harness, &exit);
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn should_show_the_commands_of_a_commit_right_before_clear_screen() {
         .borrow()
         .iter()
         .flat_map(|text| text.split('\n'))
-        .filter_map(CommandLine::read_commands)
+        .filter_map(CommandBatch::read_commands)
         .flatten()
         .filter(|command| matches!(command, Ok(Command::Show)))
         .count();

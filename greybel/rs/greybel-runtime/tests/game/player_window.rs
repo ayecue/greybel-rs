@@ -211,14 +211,14 @@ const PALETTE: [[u8; 4]; 4] = [
     [255, 255, 0, 255],
 ];
 const FRAME: &str = "ABCDBCDACDABDABC";
-const CANVAS_SIZE: u32 = 4;
-const CANVAS_SCALE: u32 = 8;
-const REGION_HEIGHT: u32 = CANVAS_SIZE * CANVAS_SCALE;
-/// The text area a region retains, `RegionFrame::MIN_TEXT_HEIGHT` of the simulator: a printed line and the
+const SCENE_SIZE: u32 = 4;
+const SCENE_SCALE: u32 = 8;
+const REGION_HEIGHT: u32 = SCENE_SIZE * SCENE_SCALE;
+/// The text area a region retains, `RegionLayout::MIN_TEXT_HEIGHT` of the simulator: a printed line and the
 /// list's padding below it.
 const MIN_TEXT_HEIGHT: u32 = 34;
 const LINE_HEIGHT: u32 = 24;
-/// `RegionFrame::BAR_HEIGHT`: the region's bar lies between the region and the text.
+/// `RegionLayout::BAR_HEIGHT`: the region's bar lies between the region and the text.
 const BAR_HEIGHT: u32 = 16;
 const REGION_BACKGROUND: [u8; 4] = [255, 0, 255, 255];
 const REQUEST_TIME: Duration = Duration::from_secs(120);
@@ -241,7 +241,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         let top = WindowStep::capture(&client, pid, "top").await;
 
         top.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
-        top.assert_canvas(0);
+        top.assert_scene(0);
 
         let top_rows = top.measure_text_rows(0, REGION_HEIGHT + 16, 360);
 
@@ -250,7 +250,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         let bottom = WindowStep::capture(&client, pid, "bottom").await;
 
         assert_eq!(bottom.text_size, top.text_size, "{}", bottom.title);
-        bottom.assert_canvas(360 - REGION_HEIGHT);
+        bottom.assert_scene(360 - REGION_HEIGHT);
 
         let bottom_rows = bottom.measure_text_rows(0, 0, 360 - REGION_HEIGHT - 16);
 
@@ -300,7 +300,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
             (80, 40),
             "the window grows with its text area"
         );
-        resize_step.assert_canvas(400 - REGION_HEIGHT);
+        resize_step.assert_scene(400 - REGION_HEIGHT);
 
         let destroy_step = WindowStep::capture(&client, pid, "destroyed").await;
 
@@ -312,7 +312,7 @@ fn should_show_the_terminal_extension_in_a_player_terminal_window() {
         assert_ne!(
             destroy_step.read_content_pixel(4, 4),
             PALETTE[0],
-            "destroy removes the canvas"
+            "destroy removes the scene"
         );
 
         let destroy_rows = destroy_step.measure_text_rows(0, 0, 400);
@@ -350,7 +350,7 @@ fn should_show_a_scene_in_a_player_terminal_window_cleared_before_its_first_line
         let cleared = WindowStep::capture(&client, pid, "cleared").await;
 
         cleared.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
-        cleared.assert_canvas(0);
+        cleared.assert_scene(0);
 
         client
             .close_player_terminal(pid)
@@ -361,7 +361,7 @@ fn should_show_a_scene_in_a_player_terminal_window_cleared_before_its_first_line
 }
 
 #[test]
-fn canvas_region_toggle() {
+fn region_toggle() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = TestClient::connect(TestClientOptions {
             request_timeout: REQUEST_TIME,
@@ -378,13 +378,13 @@ fn canvas_region_toggle() {
         let initial = WindowStep::capture_step(&client, pid, "expanded", "expanded", false).await;
 
         initial.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
-        initial.assert_canvas(0);
+        initial.assert_scene(0);
         initial.assert_bar(REGION_HEIGHT);
 
         let initial_rows = initial.measure_text_rows(0, REGION_HEIGHT + 16, 360);
 
         client
-            .toggle_player_terminal_canvas(pid)
+            .toggle_player_terminal_region(pid)
             .await
             .expect("the region collapses");
 
@@ -402,7 +402,7 @@ fn canvas_region_toggle() {
             after_collapse.title
         );
         after_collapse.assert_bar(0);
-        after_collapse.assert_no_canvas(0);
+        after_collapse.assert_no_scene(0);
 
         let after_collapse_rows = after_collapse.measure_text_rows(0, 16, 360);
 
@@ -422,7 +422,7 @@ fn canvas_region_toggle() {
 
         let marker = WindowStep::capture_step(&client, pid, "shown", "show-dot", false).await;
 
-        marker.assert_no_canvas(0);
+        marker.assert_no_scene(0);
         assert_eq!(
             marker.read_content_pixel(marker.content.width - 9, 8),
             [255, 0, 0, 255],
@@ -430,13 +430,13 @@ fn canvas_region_toggle() {
         );
 
         client
-            .toggle_player_terminal_canvas(pid)
+            .toggle_player_terminal_region(pid)
             .await
             .expect("the region expands");
 
         let after_expand = WindowStep::capture_step(&client, pid, "shown", "restored", false).await;
 
-        after_expand.assert_canvas_color(0, PALETTE[1]);
+        after_expand.assert_scene_color(0, PALETTE[1]);
         after_expand.assert_bar(REGION_HEIGHT);
         assert_ne!(
             after_expand.read_content_pixel(after_expand.content.width - 9, REGION_HEIGHT + 8),
@@ -458,10 +458,10 @@ fn canvas_region_toggle() {
             WindowStep::capture_step(&client, pid, "bottom-collapse", "bottom-expanded", false)
                 .await;
 
-        bottom.assert_canvas_color(360 - REGION_HEIGHT, PALETTE[1]);
+        bottom.assert_scene_color(360 - REGION_HEIGHT, PALETTE[1]);
         bottom.assert_bar(360 - REGION_HEIGHT - 16);
         client
-            .toggle_player_terminal_canvas(pid)
+            .toggle_player_terminal_region(pid)
             .await
             .expect("the bottom region collapses");
 
@@ -469,7 +469,7 @@ fn canvas_region_toggle() {
             WindowStep::capture_step(&client, pid, "bottom-collapse", "bottom-collapsed", false)
                 .await;
 
-        bottom_after_collapse.assert_no_canvas(360 - REGION_HEIGHT);
+        bottom_after_collapse.assert_no_scene(360 - REGION_HEIGHT);
         bottom_after_collapse.assert_bar(360 - 16);
         assert_eq!(bottom_after_collapse.text_size, bottom.text_size);
 
@@ -607,7 +607,7 @@ fn should_end_a_tall_region_at_the_text_size_at_every_player_terminal_window_siz
 }
 
 #[test]
-fn should_show_the_canvas_bar_in_the_game_themes() {
+fn should_show_the_region_bar_in_the_game_themes() {
     run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let client = connect(port).await;
         let pid = client
@@ -627,7 +627,7 @@ fn should_show_the_canvas_bar_in_the_game_themes() {
 
             expanded.assert_bar(REGION_HEIGHT);
             client
-                .toggle_player_terminal_canvas(pid)
+                .toggle_player_terminal_region(pid)
                 .await
                 .expect("the region collapses");
             send_key(&client, pid, "n").await;
@@ -643,7 +643,7 @@ fn should_show_the_canvas_bar_in_the_game_themes() {
                 "{theme}: the collapsed bar has a red marker for the new frame"
             );
             client
-                .toggle_player_terminal_canvas(pid)
+                .toggle_player_terminal_region(pid)
                 .await
                 .expect("the region expands");
         }
@@ -788,13 +788,13 @@ impl WindowStep {
             content,
         };
 
-        end.assert_no_canvas(0);
+        end.assert_no_scene(0);
     }
 
     /// The program's images of nearly the memory limit fit again, so the previous run's images are gone.
     fn assert_rerun(&self) {
         self.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
-        self.assert_canvas(0);
+        self.assert_scene(0);
         assert_eq!(
             self.title.split(';').skip(5).collect::<Vec<_>>(),
             ["1", ""],
@@ -852,9 +852,9 @@ impl WindowStep {
         );
     }
 
-    /// A region of a scene taller than the window leaves the bar and the text area of `term.text_size`, which
-    /// shows the newest printed line whole above the list's 10-pixel padding; rows at the region's edges can blend
-    /// with their neighbors.
+    /// A scene taller than the window gets a region that retains the bar and the text area of `term.text_size`,
+    /// which shows the complete newest printed line above the list's 10-pixel padding; rows at the region's edges
+    /// can blend with their neighbors.
     fn assert_region(&self, dock: DockSide) {
         let height = self.content.height;
         let region_height = height - MIN_TEXT_HEIGHT - BAR_HEIGHT;
@@ -901,7 +901,7 @@ impl WindowStep {
         );
         assert_eq!(
             self.text_size, self.size,
-            "term.text_size matches term.size without a canvas region: {}",
+            "term.text_size matches term.size without a region: {}",
             self.title
         );
     }
@@ -910,17 +910,14 @@ impl WindowStep {
         pixel(&self.image, self.content.x + x, self.content.y + y)
     }
 
-    fn assert_canvas(&self, region_top: u32) {
+    fn assert_scene(&self, region_top: u32) {
         for (index, digit) in FRAME.bytes().enumerate() {
             let index = u32::try_from(index).expect("a small frame");
-            let (column, row) = (index % CANVAS_SIZE, index / CANVAS_SIZE);
+            let (column, row) = (index % SCENE_SIZE, index / SCENE_SIZE);
             let color = PALETTE[usize::from(digit - b'A')];
 
-            for (x, y) in [(1, 1), (CANVAS_SCALE - 2, CANVAS_SCALE - 2)] {
-                let (x, y) = (
-                    column * CANVAS_SCALE + x,
-                    region_top + row * CANVAS_SCALE + y,
-                );
+            for (x, y) in [(1, 1), (SCENE_SCALE - 2, SCENE_SCALE - 2)] {
+                let (x, y) = (column * SCENE_SCALE + x, region_top + row * SCENE_SCALE + y);
 
                 Self::assert_color(self.read_content_pixel(x, y), color);
             }
@@ -930,13 +927,13 @@ impl WindowStep {
 
         assert!(
             beside.is_empty(),
-            "{}: nothing but the canvas is in the docked region: {beside:?}",
+            "{}: nothing but the scene is in the docked region: {beside:?}",
             self.title
         );
     }
 
-    fn assert_canvas_color(&self, region_top: u32, color: [u8; 4]) {
-        for (x, y) in [(1, 1), (CANVAS_SCALE - 2, CANVAS_SCALE - 2)] {
+    fn assert_scene_color(&self, region_top: u32, color: [u8; 4]) {
+        for (x, y) in [(1, 1), (SCENE_SCALE - 2, SCENE_SCALE - 2)] {
             Self::assert_color(self.read_content_pixel(x, region_top + y), color);
         }
     }
@@ -948,20 +945,18 @@ impl WindowStep {
         );
     }
 
-    fn assert_no_canvas(&self, region_top: u32) {
+    fn assert_no_scene(&self, region_top: u32) {
         for (index, _) in FRAME.bytes().enumerate() {
             let index = u32::try_from(index).expect("a small frame");
-            let (column, row) = (index % CANVAS_SIZE, index / CANVAS_SIZE);
-            let color = self.read_content_pixel(
-                column * CANVAS_SCALE + 1,
-                region_top + row * CANVAS_SCALE + 1,
-            );
+            let (column, row) = (index % SCENE_SIZE, index / SCENE_SIZE);
+            let color = self
+                .read_content_pixel(column * SCENE_SCALE + 1, region_top + row * SCENE_SCALE + 1);
 
             assert!(
                 PALETTE.iter().all(|target| {
                     (0..3).any(|channel| color[channel].abs_diff(target[channel]) > 1)
                 }),
-                "a canvas pixel remains visible"
+                "a scene pixel remains visible"
             );
         }
     }

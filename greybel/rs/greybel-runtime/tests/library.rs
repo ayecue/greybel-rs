@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use greybel_terminal_extension::CommandLine;
+use greybel_terminal_extension::CommandBatch;
 
 use crate::support::editor::Exit;
 use crate::support::library::{EXAMPLE_IMPORTS, LibraryExample, WALLS_PATH};
@@ -21,7 +21,7 @@ fn should_run_every_example_of_the_library_modules() {
         let output = harness.terminal.print_log.borrow().join("\n");
         let text: Vec<&str> = output
             .lines()
-            .filter(|line| !CommandLine::is_line(line))
+            .filter(|line| !CommandBatch::is_line(line))
             .collect();
 
         assert_eq!(

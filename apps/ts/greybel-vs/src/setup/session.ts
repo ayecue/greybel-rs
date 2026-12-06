@@ -1,7 +1,7 @@
 import { createServer } from 'net';
 import vscode from 'vscode';
 
-import { Configuration, SECTION } from '../settings';
+import { Configuration, SECTION } from '../settings/configuration';
 import type { FileTarget, PageRequest, PanelEvent } from './messages';
 import { SetupPlan, type SetupForm } from './plan';
 import { StatusReportText } from './report-text';

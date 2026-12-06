@@ -39,7 +39,7 @@ namespace GreyHackMessageHook
         private bool hasFrameRequest;
         private int printCount;
         private bool hasScrollLock;
-        private RegionFrame region = RegionFrame.Empty;
+        private RegionLayout region = RegionLayout.Empty;
         private readonly List<ITerminalView> views = new List<ITerminalView>();
 
         public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
@@ -301,13 +301,13 @@ namespace GreyHackMessageHook
 
         public void ClearLines() { }
 
-        public void ShowRegion(RegionFrame frame, bool hasNewFrame)
+        public void ShowRegion(RegionLayout regionLayout, bool hasNewFrame)
         {
-            region = frame;
-            mirror?.ShowRegion(frame);
+            region = regionLayout;
+            mirror?.ShowRegion(regionLayout);
             foreach (ITerminalView view in views)
             {
-                view.ShowRegion(frame);
+                view.ShowRegion(regionLayout);
             }
             RequestFrame();
         }
@@ -399,7 +399,7 @@ namespace GreyHackMessageHook
 
         public void Release()
         {
-            ShowRegion(RegionFrame.Empty, false);
+            ShowRegion(RegionLayout.Empty, false);
         }
 
         public void AddOutput(string text, bool replace)

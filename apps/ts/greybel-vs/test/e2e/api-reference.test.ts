@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { OpenDocument } from 'greybel-api-reference-web/editor';
 
-import { WorkbenchEditor } from '../../src/api-reference/workbench-editor';
+import { WorkbenchEditor } from '../../src/api-reference/panel';
 import { ApiReferencePage } from './support/api-reference';
 import { webviewTabNamed } from './support/webview';
 import { TIMEOUT, discardUntitled } from './support/workspace';

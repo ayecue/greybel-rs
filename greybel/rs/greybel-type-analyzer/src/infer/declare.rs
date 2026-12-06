@@ -15,7 +15,9 @@ impl Inference<'_> {
         let mut reachable = FxHashSet::from_iter([0]);
 
         while let Some(document) = document_stack.pop() {
-            let mut dependencies: Vec<_> = self.documents[document as usize]
+            let mut dependencies: Vec<_> = self
+                .program
+                .document(document)
                 .dependencies
                 .values()
                 .copied()
@@ -27,9 +29,9 @@ impl Inference<'_> {
                     continue;
                 }
 
-                self.top_level_scopes[target as usize] = match kind {
+                self.program.top_level_scopes[target as usize] = match kind {
                     ImportKind::Import => self.module_scope(target),
-                    _ => self.top_level_scopes[document as usize],
+                    _ => self.program.top_level_scope(document),
                 };
                 document_stack.push(target);
             }
@@ -37,11 +39,11 @@ impl Inference<'_> {
 
         self.declare_types();
         for &document in &reachable {
-            self.current_document = document;
+            self.position.document = document;
             self.declare_document();
         }
 
-        self.current_document = 0;
+        self.position.document = 0;
         self.declare_constants(reachable);
     }
 
@@ -52,7 +54,7 @@ impl Inference<'_> {
             self.function_id(function);
         }
 
-        let top_level = self.top_level_scopes[self.current_document as usize];
+        let top_level = self.program.top_level_scope(self.position.document);
 
         self.declare_variables(top_level, ast.root());
     }
@@ -83,7 +85,7 @@ impl Inference<'_> {
     fn module_scope(&mut self, document: DocumentIndex) -> ScopeId {
         let site = Site {
             document,
-            node: self.documents[document as usize].ast.root(),
+            node: self.program.ast(document).root(),
         };
         let scope = self.model.add_module_scope(site);
 
@@ -93,9 +95,12 @@ impl Inference<'_> {
     }
 
     pub(crate) fn function_id(&mut self, node: NodeId) -> FunctionId {
-        let site = self.site(node);
+        let site = self.position.site(node);
 
-        if let Some(id) = self.model.function_in_context(site, self.context.current) {
+        if let Some(id) = self
+            .model
+            .function_in_context(site, self.position.context.current)
+        {
             return id;
         }
 
@@ -105,9 +110,11 @@ impl Inference<'_> {
         };
         let outer = match ast.node(node).scope {
             Some(scope) if scope != ast.root() => ScopeId::Function(self.function_id(scope)),
-            _ => self.top_level_scopes[self.current_document as usize],
+            _ => self.program.top_level_scope(self.position.document),
         };
-        let id = self.model.add_function(site, outer, self.context.current);
+        let id = self
+            .model
+            .add_function(site, outer, self.position.context.current);
         let scope = ScopeId::Function(id);
         let parameters = ast
             .list(function.parameters)

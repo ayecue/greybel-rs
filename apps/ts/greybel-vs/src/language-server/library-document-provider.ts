@@ -1,6 +1,6 @@
 import { type Disposable, type TextDocumentContentProvider, type Uri, workspace } from 'vscode';
 
-import type { ProjectServer } from '../project';
+import type { ProjectServer } from './host';
 import { LibraryUri } from './library-uri';
 
 export class LibraryDocumentProvider implements TextDocumentContentProvider, Disposable {

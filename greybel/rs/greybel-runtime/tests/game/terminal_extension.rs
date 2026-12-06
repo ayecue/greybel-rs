@@ -9,7 +9,7 @@ use crate::support::{Harness, MAIN};
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
 const REGION_HEIGHT: u32 = 128;
-/// `RegionFrame::BAR_HEIGHT`: the region's bar lies between the region and the text.
+/// `RegionLayout::BAR_HEIGHT`: the region's bar lies between the region and the text.
 const BAR_HEIGHT: u32 = 16;
 
 #[test]
@@ -77,7 +77,7 @@ term.scroll_lock(0)
         ];
 
         for (color, x, y) in samples {
-            assert_eq!(pixel(&image, x, y), color, "canvas pixel {x},{y}");
+            assert_eq!(pixel(&image, x, y), color, "scene pixel {x},{y}");
         }
 
         let rows: Vec<_> = measure_rows(&image)
@@ -88,7 +88,7 @@ term.scroll_lock(0)
         assert_eq!(rows.len(), 3, "third is removed; rows: {rows:?}");
         assert!(
             rows.iter().all(|row| row.top >= REGION_HEIGHT + BAR_HEIGHT),
-            "text starts below the canvas region and its bar; rows: {rows:?}"
+            "text starts below the region and its bar; rows: {rows:?}"
         );
         assert!(rows[2].color[0] > 200, "replacement is magenta: {rows:?}");
         assert!(rows[2].color[2] > 200, "replacement is magenta: {rows:?}");
@@ -272,7 +272,7 @@ wait(0.3)
         ];
 
         for (color, x, y) in samples {
-            assert_eq!(pixel(&image, x, y), color, "canvas pixel {x},{y}");
+            assert_eq!(pixel(&image, x, y), color, "scene pixel {x},{y}");
         }
     });
 }
@@ -342,7 +342,7 @@ view.show
             assert_eq!(
                 pixel(&image, screen_x, screen_y),
                 color,
-                "canvas pixel {x},{y}"
+                "scene pixel {x},{y}"
             );
         }
     });
@@ -408,7 +408,7 @@ end for
 
         assert!(
             counts.windows(2).filter(|pair| pair[1] > pair[0]).count() >= 8,
-            "every canvas-only print advances the print count: {counts:?}"
+            "every scene-only print advances the print count: {counts:?}"
         );
     });
 }
@@ -482,7 +482,7 @@ wait(0.3)
 
 #[test]
 #[ignore = "real-game performance measurement"]
-fn measure_canvas_and_rich_text_costs() {
+fn measure_scene_and_rich_text_costs() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"

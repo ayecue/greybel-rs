@@ -18,8 +18,8 @@ pub(super) struct TypeDeclaration {
 
 impl Inference<'_> {
     pub(super) fn declare_types(&mut self) {
-        for document in 0..self.documents.len() {
-            let docs: Vec<(Span, TypeDoc)> = self.documents[document]
+        for document in 0..self.program.documents.len() {
+            let docs: Vec<(Span, TypeDoc)> = self.program.documents[document]
                 .comments
                 .blocks
                 .iter()
@@ -37,7 +37,7 @@ impl Inference<'_> {
                 .collect();
 
             for (span, doc) in docs {
-                if !doc.virtual_type && self.api.class_name(&doc.name).is_some() {
+                if !doc.virtual_type && self.program.api.class_name(&doc.name).is_some() {
                     continue;
                 }
 
@@ -76,7 +76,7 @@ impl Inference<'_> {
                     })
                     .collect();
 
-                self.type_declarations.push(TypeDeclaration {
+                self.declarations.custom_types.push(TypeDeclaration {
                     document: DocumentIndex::try_from(document)
                         .expect("value fits the target integer type"),
                     span,
@@ -89,24 +89,24 @@ impl Inference<'_> {
     }
 
     pub(super) fn define_types(&mut self) {
-        let declarations = std::mem::take(&mut self.type_declarations);
+        let declarations = std::mem::take(&mut self.declarations.custom_types);
 
         for declaration in &declarations {
-            let previous = (self.current_document, self.current_scope);
+            let previous = (self.position.document, self.position.scope);
 
-            self.current_document = declaration.document;
-            self.current_scope = self.top_level_scopes[declaration.document as usize];
+            self.position.document = declaration.document;
+            self.position.scope = self.program.top_level_scope(declaration.document);
 
-            let depth = self.type_parameters_in_scope.len();
+            let depth = self.position.type_parameters.len();
             let type_parameters = self.type_parameters(&declaration.doc.type_parameters);
 
-            self.type_parameters_in_scope.extend(type_parameters);
+            self.position.type_parameters.extend(type_parameters);
             self.define_type(declaration);
-            self.type_parameters_in_scope.truncate(depth);
-            (self.current_document, self.current_scope) = previous;
+            self.position.type_parameters.truncate(depth);
+            (self.position.document, self.position.scope) = previous;
         }
 
-        self.type_declarations = declarations;
+        self.declarations.custom_types = declarations;
     }
 
     fn define_type(&mut self, declaration: &TypeDeclaration) {
@@ -128,13 +128,8 @@ impl Inference<'_> {
             self.define_property(map, property, has_children);
 
             if let [name] = &property.path[..] {
-                if property.readonly {
-                    self.readonly_members.insert((map, name.as_str().into()));
-                }
-
-                if property.optional {
-                    self.optional_members.insert((map, name.as_str().into()));
-                }
+                self.declarations
+                    .add_member_flags(map, name, property.readonly, property.optional);
             }
         }
 
@@ -225,7 +220,7 @@ impl Inference<'_> {
             .insert_generic_instance(GenericInstance { generic, arguments });
         let map = self.model.insert_map(MapOrigin::GenericInstance(id));
 
-        if self.pass.generic_instance_set.insert(id) {
+        if self.pass.visits.generic_instances.insert(id) {
             self.fill_instance(id, map);
         }
 

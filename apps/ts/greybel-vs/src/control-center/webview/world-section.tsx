@@ -1,4 +1,5 @@
-import type { SavedWorldDescription, WorldDescription } from '../../launcher';
+import type { WorldDescription } from '../../daemon/world';
+import type { WorldStorageEntry } from '../messages';
 import { IconButton, Pane } from '../../setup/webview/controls';
 import type { ControlCenterChannel } from './channel';
 import { ListRow } from './list-row';
@@ -12,12 +13,12 @@ const WORLD_KINDS: Record<WorldDescription['kind'], { readonly label: string; re
 
 export function WorldSection({
   world,
-  savedWorlds,
+  worldEntries,
   channel,
   toggle
 }: {
   world: WorldDescription | null;
-  savedWorlds: readonly SavedWorldDescription[] | null;
+  worldEntries: readonly WorldStorageEntry[] | null;
   channel: ControlCenterChannel;
   toggle: PaneToggle;
 }) {
@@ -45,14 +46,14 @@ export function WorldSection({
           <ListRow icon="symbol-key" label="Seed" description={world.seed} />
         </ul>
       )}
-      {savedWorlds === null ? null : (
+      {worldEntries === null ? null : (
         <>
           <h3>Saved worlds</h3>
-          {savedWorlds.length === 0 ? (
+          {worldEntries.length === 0 ? (
             <p class="empty">No saved worlds.</p>
           ) : (
             <ul class="rows" aria-label="Saved worlds">
-              {savedWorlds.map((entry) => (
+              {worldEntries.map((entry) => (
                 <ListRow
                   key={entry.seed}
                   icon="database"
