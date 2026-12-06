@@ -5,10 +5,11 @@ use greybel_test_support::game::headless::RUN_TIME;
 use greyhack_message_hook_client::{ContextOptions, DeployEvent};
 
 use crate::support::hook_desktop::{
-    ANIMATION_DELAY, BASE_THEME, CLOSE_TIME, PROGRAM_NAME, THEME, TICKER, TITLE, TITLE_PIXEL,
-    VIEWPORT_PIXEL, connect_test_client, create_asset_plan, create_plan, find_window,
-    run_game_desktop_test, run_to_end, run_until_prompt, wait_for_disposal, wait_for_hook,
-    wait_for_window_end,
+    ANIMATION_DELAY, BASE_THEME, CLOSE_TIME, CUT_MARK, LONG_PROGRAM_NAME, LONG_TITLE, PROGRAM_NAME,
+    THEME, TICKER, TITLE, TITLE_PIXEL, VIEWPORT_PIXEL, connect_hook_client, connect_test_client,
+    create_asset_plan, create_plan, find_window, run_game_desktop_test,
+    run_game_desktop_test_with_port, run_to_end, run_until_prompt, wait_for_disposal,
+    wait_for_hook, wait_for_window_end,
 };
 use crate::support::window_image::WindowImage;
 
@@ -48,11 +49,95 @@ fn should_show_the_hook_details_in_the_tray_panel_and_close_it_on_a_second_click
             "{open:?}"
         );
         assert!(open.panel[5].starts_with("Features: "), "{open:?}");
+        assert!(
+            open.panel.iter().all(|line| !line.contains(CUT_MARK)),
+            "{open:?}"
+        );
         assert_eq!(open.panel[6..], ["Ongoing jobs", "No ongoing jobs"]);
         assert!(open.jobs.is_empty(), "{open:?}");
         assert!(open.windows.is_empty(), "{open:?}");
         assert!(closed.panel.is_empty(), "{closed:?}");
     });
+}
+
+#[test]
+fn should_show_every_tray_panel_line_uncut_with_long_job_names_in_two_themes() {
+    run_game_desktop_test_with_port(
+        env!("CARGO_TARGET_TMPDIR"),
+        |hook, test_port, port| async move {
+            let client = connect_test_client(test_port).await;
+            // A second connection makes the address line its longest, "· 2 connections".
+            let second = connect_hook_client(port).await;
+            let mut session = DeploySession::new(create_plan("/root/hookui-long"));
+            let mut deployment = hook
+                .start_deployment(&session.script(), Some(LONG_TITLE))
+                .await
+                .expect("a deployment");
+            let prompt = run_until_prompt(&mut deployment, &mut session, 2).await;
+            let mut options = ContextOptions::new(TICKER, "/project/ticker.src", "/project");
+
+            options.debug_mode = false;
+            options.program_name = LONG_PROGRAM_NAME.to_owned();
+
+            let context = hook.create_context(options).await.expect("a context");
+
+            tokio::time::sleep(Duration::from_secs(2)).await;
+
+            let mut panels = Vec::new();
+
+            for (theme, name) in [
+                (BASE_THEME, "tray-panel-long-default-theme"),
+                (THEME, "tray-panel-long-theme"),
+            ] {
+                client.apply_theme(theme).await.expect("applied");
+
+                let panel = client.open_hook_panel().await.expect("a state");
+
+                WindowImage::save(
+                    name,
+                    &client.capture_desktop("tray").await.expect("an image"),
+                );
+                client.open_hook_panel().await.expect("a state");
+                panels.push(panel);
+            }
+
+            context.dispose().await.expect("disposed");
+            run_to_end(&mut deployment, &mut session, prompt).await;
+            second.shutdown().await;
+            hook.shutdown().await;
+
+            for panel in &panels {
+                assert!(
+                    panel.panel[4].starts_with("Listening on 127.0.0.1:")
+                        && panel.panel[4].ends_with(" · 2 connections"),
+                    "{panel:?}"
+                );
+                assert!(
+                    panel
+                        .panel
+                        .iter()
+                        .chain(&panel.jobs)
+                        .all(|line| !line.contains(CUT_MARK)),
+                    "{panel:?}"
+                );
+                assert_eq!(panel.jobs.len(), 2, "{panel:?}");
+                assert!(
+                    panel
+                        .jobs
+                        .iter()
+                        .any(|job| job.starts_with(&format!("{LONG_TITLE} · "))),
+                    "{panel:?}"
+                );
+                assert!(
+                    panel
+                        .jobs
+                        .iter()
+                        .any(|job| job.starts_with(&format!("{LONG_PROGRAM_NAME} · Running · "))),
+                    "{panel:?}"
+                );
+            }
+        },
+    );
 }
 
 #[test]
@@ -155,7 +240,13 @@ fn should_show_the_asset_steps_of_a_deploy_with_and_without_uploads() {
             let window = format!("installer:{}", deployment.id());
             // The last prompt: the script has finished and waits for Greybel's last input.
             let prompt = run_until_prompt(&mut deployment, &mut session, 3).await;
-            let state = client.query_hook().await.expect("a state");
+            // The installer shows the script's last steps on the game's main thread, after the prompt.
+            let state = wait_for_hook(&client, |state| {
+                state.windows.iter().any(|entry| {
+                    entry.id == window && entry.lines.last().is_some_and(|line| line == "Finishing")
+                })
+            })
+            .await;
 
             WindowImage::save(
                 name,
@@ -414,26 +505,29 @@ fn should_color_greybel_windows_and_the_tray_panel_in_the_applied_theme() {
         let prompt = run_until_prompt(&mut deployment, &mut session, 2).await;
 
         client.apply_theme(BASE_THEME).await.expect("applied");
-        client.open_hook_panel().await.expect("a state");
 
         let before = client.capture_desktop(&window).await.expect("an image");
+
+        client.open_hook_panel().await.expect("a state");
+
         let panel_before = client.capture_desktop("tray").await.expect("an image");
 
         client.apply_theme(THEME).await.expect("applied");
 
-        let installer = client.capture_desktop(&window).await.expect("an image");
         let panel = client.capture_desktop("tray").await.expect("an image");
+        // The open panel hangs over the terminal's title bar.
+        let closed = client.open_hook_panel().await.expect("a state");
+        let installer = client.capture_desktop(&window).await.expect("an image");
         let terminal = client
             .capture_player_terminal(pid, "Terminal")
             .await
             .expect("an image");
 
+        WindowImage::save("installer-default-theme", &before);
         WindowImage::save("installer-theme", &installer);
         WindowImage::save("tray-panel-default-theme", &panel_before);
         WindowImage::save("tray-panel-theme", &panel);
         WindowImage::save("terminal-theme", &terminal);
-
-        let closed = client.open_hook_panel().await.expect("a state");
 
         run_to_end(&mut deployment, &mut session, prompt).await;
         client.close_player_terminal(pid).await.expect("closed");

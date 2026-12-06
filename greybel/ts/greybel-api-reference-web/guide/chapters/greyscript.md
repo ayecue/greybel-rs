@@ -81,7 +81,7 @@ for step in range(1, 3)
 end for
 ```
 
-[clear_screen](#GENERAL_CLEAR_SCREEN) clears the terminal and drops the batch content, so a line printed just before it never shows.
+[clear_screen](#GENERAL_CLEAR_SCREEN) clears the terminal and drops the batch that wasn't sent yet, so text and terminal extension command lines printed just before it never reach the terminal, and those commands never run; after `greybel.init` it first waits 0.01 seconds when the library printed commands in the last 0.2 seconds. A second call within 0.1 seconds stops the program with "You must wait 0.1 seconds before you can launch clear_screen again".
 
 The terminal has three limits, counted in UTF-16 units (the length of a C# string), tags included:
 

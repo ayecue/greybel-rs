@@ -13,7 +13,9 @@ doctest = false
 
 [dependencies]
 greybel-bundler.workspace = true
+greybel-documents.workspace = true
 greybel-terminal-extension.workspace = true
+greyhack-message-hook-client = { workspace = true, optional = true }
 md-5.workspace = true
 thiserror.workspace = true
 typecast-binary.workspace = true
@@ -23,11 +25,13 @@ typecast-macros.workspace = true
 typecast-termbase.workspace = true
 typedef-core.workspace = true
 
+[features]
+game = ["dep:greyhack-message-hook-client"]
+
 [dev-dependencies]
 duplex-test-support.workspace = true
 fastrand.workspace = true
 greybel-core.workspace = true
-greybel-documents.workspace = true
 greybel-documents-memory-provider.workspace = true
 greybel-transpiler.workspace = true
 serde_json.workspace = true

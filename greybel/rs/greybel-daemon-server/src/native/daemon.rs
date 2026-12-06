@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::io::{self, Write as _};
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -10,7 +11,7 @@ use futures_util::future::LocalBoxFuture;
 use greybel_data_manager::DataManager;
 use greybel_toolchain::{ReleaseFeed, ToolchainStore};
 use scheduler::TokioScheduler;
-use tokio::net::TcpListener;
+use tokio::net::TcpSocket;
 
 use super::launch::{DaemonLaunch, DaemonProcess};
 use super::locator::ProgramLocator;
@@ -88,15 +89,13 @@ pub struct NativeDaemon {
 }
 
 impl NativeDaemon {
+    /// Tokio's default for [`tokio::net::TcpListener::bind`].
+    const BACKLOG: u32 = 1024;
+
     pub async fn serve(options: NativeOptions) -> Result<(), ServeError> {
-        let listener = TcpListener::bind(("127.0.0.1", options.access.port))
-            .await
-            .map_err(|source| ServeError::Bind {
-                port: options.access.port,
-                source,
-            })?;
-        let port = listener.local_addr().map_err(ServeError::Output)?.port();
-        let (port_listener, accept_loop) = PortListener::new(listener, port);
+        let socket = Self::bind(options.access.port)?;
+        let port = socket.local_addr().map_err(ServeError::Output)?.port();
+        // The token file exists before the port accepts connections, so a client that connects can read it.
         let token = options
             .access
             .write_token()
@@ -104,6 +103,10 @@ impl NativeDaemon {
                 path: options.access.token_file.clone(),
                 source,
             })?;
+        let listener = socket
+            .listen(Self::BACKLOG)
+            .map_err(|source| ServeError::Bind { port, source })?;
+        let (port_listener, accept_loop) = PortListener::new(listener, port);
         let locator = ProgramLocator::new(options.program_folder, options.toolchains);
         // Locks the version the daemon is from against removal by other daemons while it serves.
         let _version_lease = locator.acquire_lease(&options.version);
@@ -136,6 +139,20 @@ impl NativeDaemon {
         }
 
         Ok(())
+    }
+
+    /// Binds as [`tokio::net::TcpListener::bind`] does, without listening yet.
+    fn bind(port: u16) -> Result<TcpSocket, ServeError> {
+        let bind_failure = |source| ServeError::Bind { port, source };
+        let socket = TcpSocket::new_v4().map_err(bind_failure)?;
+
+        #[cfg(unix)]
+        socket.set_reuseaddr(true).map_err(bind_failure)?;
+        socket
+            .bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))
+            .map_err(bind_failure)?;
+
+        Ok(socket)
     }
 }
 

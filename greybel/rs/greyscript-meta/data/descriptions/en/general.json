@@ -96,7 +96,7 @@
     ]
   },
   "clear_screen": {
-    "description": "Removes any text existing in a Terminal prior to this point. Utilizing this method in an SSH encryption process will trigger an error, halting further script execution.",
+    "description": "Removes any text existing in a Terminal prior to this point. Prints the Terminal hasn't received yet are discarded: Grey Hack sends them at most every 0.2 seconds and when the script waits, so text printed just before never shows. Calling it again within 0.1 seconds, or in an SSH encryption process, will trigger an error, halting further script execution.",
     "example": [
       "for i in range(9)",
       "   clear_screen",

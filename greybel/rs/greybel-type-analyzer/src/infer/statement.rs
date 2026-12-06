@@ -292,7 +292,7 @@ impl<'a> Inference<'a> {
         let visited_documents = self.pass.visited_documents.len();
         let node_types = self.node_type_log.len();
         let mut iteration = 1;
-        let max_iterations = if self.pass.number == 0 {
+        let max_iterations = if self.pass.index == 0 {
             1
         } else {
             MAX_LOOP_ITERATIONS

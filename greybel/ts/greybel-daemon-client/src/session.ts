@@ -15,6 +15,14 @@ export class DaemonFailure extends Error {
   ) {
     super(message);
   }
+
+  /** What accepts connections on the daemon's port isn't a Greybel daemon. */
+  static createPortConflict(port: number): DaemonFailure {
+    return new DaemonFailure(
+      `port ${port} is used by another program or another user's Greybel daemon; choose another port with --daemon-port or ` +
+        'GREYBEL_DAEMON_PORT, or with greybel.daemon.port in VS Code'
+    );
+  }
 }
 
 /** Channels of a controlled task are opened on `transport`. */

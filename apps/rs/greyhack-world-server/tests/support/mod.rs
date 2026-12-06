@@ -11,6 +11,7 @@ use greybel_daemon_client::{DaemonClient, DaemonCommand};
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_runtime_client::{WorldServerCommand, WorldService, WorldServiceFailure};
 use greybel_test_support::interpreter::{create_inline_provider, create_snapshot_options};
+use greybel_test_support::port::UnusedPort;
 use greyhack_world::PlayerOptions;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 use tokio::net::TcpStream;
@@ -103,13 +104,6 @@ pub async fn wait_for_shutdown(world: &WorldService) {
     }
 }
 
-pub fn find_unused_port() -> u16 {
-    std::net::TcpListener::bind(("127.0.0.1", 0))
-        .and_then(|listener| listener.local_addr())
-        .expect("a free port is found")
-        .port()
-}
-
 pub fn create_worlds_folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!(
         "greyhack-world-server-test-{name}-{}",
@@ -123,7 +117,7 @@ pub fn create_worlds_folder(name: &str) -> PathBuf {
 }
 
 pub async fn start_shared_world(idle_timeout: Duration, worlds: &Path) -> WorldService {
-    let port = find_unused_port();
+    let port = UnusedPort::find();
     let access = DaemonAccess {
         port,
         token_file: std::env::temp_dir().join(format!(

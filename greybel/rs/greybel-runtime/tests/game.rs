@@ -1,4 +1,5 @@
 mod block_scale;
+mod clear_screen;
 mod hook_desktop;
 mod images;
 mod key_capture;

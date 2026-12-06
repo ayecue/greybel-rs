@@ -4,7 +4,6 @@ mod inspection;
 mod keys;
 mod profile;
 
-use std::cell::RefCell;
 use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
@@ -12,7 +11,7 @@ use std::time::Duration;
 use files::{GameFile, GameSourceTable};
 use futures_util::future::{Either, select};
 use greybel_bundler::{PackBundle, PackOverlay};
-use greybel_deploy::{DeployPlan, DeploySession};
+use greybel_deploy::{DeployFailure, DeployPlan, Deployer, HookTarget};
 use greybel_documents::Uri;
 use greybel_interpreter::ProfileFlags;
 use greybel_io::{Echo, Io, Key, PrintOptions};
@@ -21,8 +20,8 @@ use greyhack_message_hook_client::protocol::greyhack::{
 };
 use greyhack_message_hook_client::protocol::{PLUGIN_VERSION, PROFILE_CAPABILITY_VERSION};
 use greyhack_message_hook_client::{
-    Breakpoint, CaptureOptions, Client, ClientError, ClientOptions, Context, ContextOptions,
-    GreybelNotification, LineProfileEntry, Payload, ProfileEntry,
+    Breakpoint, CaptureOptions, Client, ClientOptions, Context, ContextOptions,
+    GreybelNotification, HookConnection, LineProfileEntry, Payload, ProfileEntry,
 };
 use inspection::GameInspection;
 use keys::{GameKey as _, PollKeyRelay};
@@ -51,8 +50,6 @@ pub(crate) struct GameProgram<'r, H: Host> {
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
-    const DEPLOY_EVENT_TIMEOUT: Duration = Duration::from_secs(120);
-
     pub(crate) async fn run(
         state: &'r Rc<RuntimeState<H>>,
         commands: &'r mut CommandQueue,
@@ -60,13 +57,9 @@ impl<'r, H: Host> GameProgram<'r, H> {
         port: u16,
         program_name: &str,
     ) -> Result<Exit, LaunchFailure> {
-        let client = Client::connect(ClientOptions::with_port(port))
+        let connection = HookConnection::open(ClientOptions::with_port(port))
             .await
-            .map_err(|error| {
-                LaunchFailure::create_unreachable(format!(
-                    "Grey Hack's message hook doesn't respond on port {port}: {error}"
-                ))
-            })?;
+            .map_err(|error| LaunchFailure::create_unreachable(error.to_string()))?;
         let mut program = Self {
             state,
             commands,
@@ -82,28 +75,28 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
         program.io.stdout.use_external_work();
 
-        let outcome = program.start(&client, program_name).await;
+        let outcome = program.start(&connection, program_name).await;
 
         if launch.debug {
             // Report counts before the launch response.
             state.report_breakpoints();
         }
 
-        client.shutdown().await;
+        connection.shutdown().await;
 
         outcome
     }
 
-    async fn start(&mut self, client: &Client, program_name: &str) -> Result<Exit, LaunchFailure> {
-        let status = client.health_check().await.map_err(|error| {
-            LaunchFailure::create_unreachable(format!(
-                "Grey Hack's message hook doesn't respond: {error}"
-            ))
-        })?;
+    async fn start(
+        &mut self,
+        connection: &HookConnection,
+        program_name: &str,
+    ) -> Result<Exit, LaunchFailure> {
+        let (client, status) = (connection.client(), connection.status());
 
-        if status.plugin_version != PLUGIN_VERSION {
+        if let Some(version) = connection.version_mismatch() {
             self.state.host.report_hook_version(&HookVersionNotice {
-                version: status.plugin_version.clone(),
+                version: version.to_owned().into(),
                 target_version: PLUGIN_VERSION.into(),
             });
         }
@@ -284,58 +277,24 @@ impl<'r, H: Host> GameProgram<'r, H> {
             return Ok(());
         }
 
-        let session = RefCell::new(DeploySession::new(DeployPlan {
+        let launch = self.launch;
+        let parse = |uri: &str| Uri::parse(&uri.to_canonical()).ok();
+        let plan = DeployPlan {
             assets: Some(assets.clone()),
             ..DeployPlan::default()
-        }));
-        let unreachable = |error: ClientError| {
-            LaunchFailure::create_unreachable(format!(
-                "Grey Hack didn't receive the assets: {error}"
-            ))
-        };
-        let script = session.borrow().script();
-        let title = self
-            .launch
-            .root
-            .as_deref()
-            .unwrap_or(&self.launch.entry)
-            .to_canonical();
-        let title = Uri::parse(&title)
-            .ok()
-            .map(|uri| uri.basename().to_owned())
-            .filter(|title| !title.is_empty());
-        let deployment = client
-            .start_deployment(&script, title.as_deref())
+        }
+        .with_title(
+            launch.root.as_deref().and_then(parse).as_ref(),
+            parse(&launch.entry).as_ref(),
+        );
+        let report = Deployer::deploy(plan, &HookTarget::new(client), |_| {})
             .await
-            .map_err(unreachable)?;
-        let end = deployment
-            .run(
-                Self::DEPLOY_EVENT_TIMEOUT,
-                |prompt| session.borrow_mut().respond(prompt),
-                |_| {},
-            )
-            .await
-            .map_err(unreachable)?
-            .map_err(|error| error.to_string())
-            .and_then(|end| {
-                if end.error_message.is_empty() {
-                    Ok(())
-                } else {
-                    Err(end.error_message)
+            .map_err(|failure| match failure {
+                DeployFailure::Script { .. } => LaunchFailure::create_invalid(failure.to_string()),
+                DeployFailure::Disconnect | DeployFailure::Connection { .. } => {
+                    LaunchFailure::create_unreachable(failure.to_string())
                 }
-            });
-        let report = end.and_then(|()| {
-            session
-                .into_inner()
-                .into_report()
-                .map_err(|error| error.to_string())
-        });
-        let report = report.map_err(|error| {
-            LaunchFailure::create_invalid(format!(
-                "Grey Hack couldn't write the assets to {}: {error}",
-                assets.ingame_folder
-            ))
-        })?;
+            })?;
         let summary = report.summarize_assets(&assets);
 
         self.report_message(summary);

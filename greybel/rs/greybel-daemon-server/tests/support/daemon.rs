@@ -7,8 +7,8 @@ use greybel_daemon_server::protocol::client::{
 };
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_test_support::examples::ExampleFolder;
+use greybel_test_support::port::UnusedPort;
 use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainStore};
-use tokio::net::TcpListener;
 use tokio::task::LocalSet;
 
 pub fn run_local<F: Future>(test: F) -> F::Output {
@@ -35,7 +35,7 @@ impl TestDaemon {
         idle_timeout: Option<Duration>,
         toolchains: Option<ToolchainStore>,
     ) -> Self {
-        let port = Self::find_free_port().await;
+        let port = UnusedPort::find();
         let access = DaemonAccess {
             port,
             token_file: std::env::temp_dir().join(format!(
@@ -189,13 +189,5 @@ impl TestDaemon {
 
     pub fn examples_folder() -> PathBuf {
         ExampleFolder::instance().folder().to_owned()
-    }
-
-    async fn find_free_port() -> u16 {
-        TcpListener::bind(("127.0.0.1", 0))
-            .await
-            .and_then(|listener| listener.local_addr())
-            .expect("a free port")
-            .port()
     }
 }

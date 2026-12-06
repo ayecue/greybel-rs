@@ -119,6 +119,12 @@ fn should_keep_the_game_running_with_60_mib_of_images_and_report_their_memory() 
             ),
             ratio(grow(before.resident, with_scene.resident), shown[0]),
         );
+        // The managed heap stores the indices; the textures' colors stay out of it once uploaded.
+        println!(
+            "SCENE_MEMORY SHOWN managed per counted byte {:.2}, with images only {:.2}",
+            ratio(grow(before.managed, with_scene.managed), shown[0]),
+            ratio(grow(before.managed, with_images.managed), images[0]),
+        );
         assert_eq!(images, [IMAGE_MEMORY, 0], "the images' memory and failures");
         assert_eq!(shown[1], 0, "no failures with the scene");
         assert!(shown[0] >= IMAGE_MEMORY + SCENE_MEMORY, "{shown:?}");

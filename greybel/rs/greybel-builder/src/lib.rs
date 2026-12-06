@@ -5,9 +5,11 @@ mod builder;
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 mod builder_program;
 #[cfg(feature = "program")]
-mod deploy;
+mod game_probe;
 #[cfg(feature = "program")]
 mod import;
+#[cfg(feature = "program")]
+mod observer;
 pub mod protocol;
 mod source_map_index;
 
@@ -18,7 +20,9 @@ pub use builder::Builder;
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 pub use builder_program::BuilderProgram;
 #[cfg(feature = "program")]
-pub use deploy::{DeployObserver, GameProbe};
+pub use game_probe::GameProbe;
 #[cfg(feature = "program")]
 pub use import::ImportRun;
+#[cfg(feature = "program")]
+pub use observer::DeployObserver;
 pub use source_map_index::SourceMapIndex;

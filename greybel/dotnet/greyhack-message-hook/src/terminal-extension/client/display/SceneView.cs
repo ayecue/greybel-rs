@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using TMPro;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -221,12 +223,19 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 if (entry != null && entry.Version == image.Version)
                 {
+                    // An image that changed often and then stayed the same: its texture drops its CPU copy.
+                    if (!image.IsDynamic && entry.Texture.isReadable)
+                    {
+                        entry.Texture.Apply(false, true);
+                    }
                     continue;
                 }
+                // A texture without its CPU copy takes no new pixels: a still image's change gets a new texture.
                 if (
                     entry == null
                     || entry.Texture.width != image.Width
                     || entry.Texture.height != image.Height
+                    || !entry.Texture.isReadable
                 )
                 {
                     if (entry != null)
@@ -242,8 +251,9 @@ namespace GreyHackMessageHook.TerminalExtension
                     );
                     textures[pair.Key] = entry;
                 }
-                entry.Texture.SetPixelData(image.Colors, 0);
-                entry.Texture.Apply(false, false);
+                WritePixels(entry.Texture, image);
+                // A still image ends with its pixels only on the GPU; one drawn every frame retains its CPU copy to write into.
+                entry.Texture.Apply(false, !image.IsDynamic);
                 entry.Version = image.Version;
             }
             removals.Clear();
@@ -259,6 +269,19 @@ namespace GreyHackMessageHook.TerminalExtension
                 Object.Destroy(textures[id].Texture);
                 textures.Remove(id);
             }
+        }
+
+        /// <summary>Resolves the image into the texture's own pixel memory, which <c>Apply</c> then uploads.</summary>
+        private static unsafe void WritePixels(Texture2D texture, FrameImage image)
+        {
+            NativeArray<Rgba> pixels = texture.GetPixelData<Rgba>(0);
+            if (pixels.Length != image.Width * image.Height)
+            {
+                throw new InvalidOperationException(
+                    $"a {image.Width} × {image.Height} texture has {pixels.Length} pixels"
+                );
+            }
+            image.WriteColors((Rgba*)NativeArrayUnsafeUtility.GetUnsafePtr(pixels));
         }
 
         private void PlaceObjects(SceneFrame frame)

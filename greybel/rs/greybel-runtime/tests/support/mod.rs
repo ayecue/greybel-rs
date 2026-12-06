@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod asset_deploy;
+pub mod clear_screen;
 pub mod deploy_fixture;
 pub mod editor;
 pub mod game;

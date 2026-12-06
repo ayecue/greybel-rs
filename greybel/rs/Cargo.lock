@@ -1638,6 +1638,7 @@ dependencies = [
  "greybel-documents-memory-provider",
  "greybel-terminal-extension",
  "greybel-transpiler",
+ "greyhack-message-hook-client",
  "md-5",
  "serde_json",
  "thiserror",

@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use greybel_test_support::port::UnusedPort;
 use greyhack_message_hook_client::protocol::provider::{
     MessageHookNotification, ProfileSupportRpc,
 };
 use greyhack_message_hook_client::{
     Client, ClientError, ClientOptions, GreybelNotification, Payload,
 };
-use tokio::net::TcpListener;
 
 use crate::support::{
     CONTEXT_STEP_EVENTS, MockMessageHook, PID, connect, connect_context, create_context_options,
@@ -47,11 +47,7 @@ async fn should_return_the_profile_capability() {
 
 #[tokio::test]
 async fn should_fail_to_connect_after_retries() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-
-    drop(listener);
-
+    let port = UnusedPort::find();
     let options = ClientOptions {
         connect_attempts: 2,
         ..create_options(port)

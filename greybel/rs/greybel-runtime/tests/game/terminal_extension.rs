@@ -559,6 +559,79 @@ end for
 
 #[test]
 #[ignore = "real-game performance measurement"]
+fn measure_the_change_of_a_still_image() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, STILL_CHANGE_PROGRAM)]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(Exit::Completion), "{output}");
+
+        // The last nine updates of over 200 characters: the 20 fills of each change.
+        let updates: Vec<(u32, u64)> = harness
+            .game_layouts
+            .borrow()
+            .iter()
+            .filter(|layout| layout.show_count == Some(1))
+            .filter_map(|layout| {
+                Some((
+                    layout.command_character_count?,
+                    layout.extension_microseconds?,
+                ))
+            })
+            .filter(|(characters, _)| *characters > 200)
+            .collect();
+
+        assert!(updates.len() >= 9, "{updates:?}");
+
+        let mut times: Vec<u64> = updates[updates.len() - 9..]
+            .iter()
+            .map(|(_, time)| *time)
+            .collect();
+
+        println!("STILL_CHANGE_UPDATES={updates:?}");
+        times.sort_unstable();
+        println!("STILL_CHANGE_HOOK_US={times:?}");
+        println!("STILL_CHANGE_HOOK_MEDIAN_US={}", times[times.len() / 2]);
+    });
+}
+
+/// A 512 × 256 image that stays the same for 60 shows of a moving dot, then changes once, nine times.
+const STILL_CHANGE_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+greybel.init
+scene.palette(["000000", "ff0000", "00ff00", "0000ff"])
+picture = scene.Image.create(512, 256, scene.encode([1]) * 131072)
+dot = scene.Image.create(1, 1, scene.encode([2]))
+view = scene.Scene.create(0, 0, 640, 360, 1)
+view.add_sprite(picture, 0, 0)
+marker = view.add_sprite(dot, 0, 300)
+view.show
+for cycle in range(1, 9)
+	for n in range(1, 60)
+		marker.move(n, 300)
+		view.show
+		wait(0.02)
+	end for
+	for i in range(1, 20)
+		picture.fill(i, cycle, 1, 1, cycle % 4)
+	end for
+	view.show
+	wait(0.2)
+end for
+"#;
+
+#[test]
+#[ignore = "real-game performance measurement"]
 fn measure_scene_costs() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(MAIN, SCENE_PROGRAM)]);
@@ -621,6 +694,16 @@ fn measure_scene_costs() {
                 times[times.len() / 2]
             );
         }
+
+        // The program's last 49 shows each redraw a 320 × 200 image, whose texture the hook uploads again.
+        let mut blits: Vec<u64> = updates[updates.len() - 49..]
+            .iter()
+            .map(|(_, time)| *time)
+            .collect();
+
+        blits.sort_unstable();
+        println!("SCENE_BLIT_50_HOOK_US={blits:?}");
+        println!("SCENE_BLIT_50_HOOK_MEDIAN_US={}", blits[blits.len() / 2]);
 
         for line in output.lines().filter(|line| line.starts_with("SCENE_")) {
             println!("{line}");

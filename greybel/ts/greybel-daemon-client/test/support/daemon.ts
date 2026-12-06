@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { inject } from 'vitest';
 
 import { DaemonAccess, type DaemonCommand, DaemonHost, Stdio, type TaskDescription } from '../../src/index.js';
+import { UnusedPort } from './port.js';
 
 export const BUILD_TIMEOUT = 600_000;
 
@@ -44,15 +44,7 @@ export function createDaemonCommand(): DaemonCommand {
 }
 
 export async function createFreePortAccess(): Promise<DaemonAccess> {
-  const port = await new Promise<number>((resolve) => {
-    const server = createServer();
-
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-
-      server.close(() => resolve(typeof address === 'object' && address !== null ? address.port : 0));
-    });
-  });
+  const port = await UnusedPort.find();
 
   return new DaemonAccess(port, join(mkdtempSync(join(tmpdir(), 'greybel-daemon-ts-')), `${port}.token`));
 }

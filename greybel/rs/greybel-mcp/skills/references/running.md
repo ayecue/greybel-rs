@@ -11,7 +11,7 @@ Terminal:
 hi Ada
 ```
 
-A runtime error reads `The program failed: Type Error (while attempting to look up len)` followed by `at code.src:2:9`; a run past `timeout_seconds` reads `The program was terminated after 10 seconds.`. These are results of the program, not failures of the tool. The terminal text is what remains on screen at the end: `clear_screen` and `print(text, true)` remove earlier lines, so print what you need to see last, or test it with `run_tests`.
+A runtime error reads `The program failed: Type Error (while attempting to look up len)` followed by `at code.src:2:9`; a run past `timeout_seconds` reads `The program was terminated after 10 seconds.`. These are results of the program, not failures of the tool. The terminal text is what remains on screen at the end: `clear_screen` and `print(text, true)` remove earlier lines, so print what you need to see last, or test it with `run_tests`. `clear_screen` also discards what was printed since the last terminal update, command lines included, as Grey Hack does.
 
 ## Arguments and input
 

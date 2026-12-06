@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs';
+import { createServer, type Socket } from 'node:net';
+
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DaemonAccess, DaemonConnection, DaemonFailure, DaemonHost, List, Service } from '../src/index.js';
@@ -35,7 +38,7 @@ describe('the connection to the daemon', () => {
     }
   });
 
-  it('should report a daemon that refuses the token', async () => {
+  it('should report a port whose daemon has no token file of this user as used by another program', async () => {
     const access = await createFreePortAccess();
     const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const failure = await DaemonConnection.open(new DaemonAccess(access.port, `${access.tokenFile}.other`)).catch(
@@ -46,7 +49,7 @@ describe('the connection to the daemon', () => {
     connection.close();
 
     expect(failure).toBeInstanceOf(DaemonFailure);
-    expect((failure as DaemonFailure).message).toContain('token file');
+    expect((failure as DaemonFailure).message).toContain(`port ${access.port} is used by another program`);
   });
 
   it('should describe the daemon over the daemon host and update it to its own version without a replacement', async () => {
@@ -66,6 +69,33 @@ describe('the connection to the daemon', () => {
       host.close();
       connection.close();
       await shutdown(access);
+    }
+  });
+
+  it('should report another program on the port instead of starting a daemon', async () => {
+    const access = await createFreePortAccess();
+    const sockets: Socket[] = [];
+    const server = createServer((socket) => {
+      sockets.push(socket);
+      socket.on('error', () => {});
+      socket.write(Buffer.alloc(64, 0xff));
+    });
+
+    await new Promise<void>((resolve) => server.listen(access.port, '127.0.0.1', resolve));
+    writeFileSync(access.tokenFile, 'token');
+
+    try {
+      const failure = await DaemonConnection.openOrStart(access, createDaemonCommand()).catch(
+        (error: unknown) => error
+      );
+
+      expect((failure as DaemonFailure).message).toBe(
+        `port ${access.port} is used by another program or another user's Greybel daemon; choose another port with ` +
+          '--daemon-port or GREYBEL_DAEMON_PORT, or with greybel.daemon.port in VS Code'
+      );
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await new Promise((resolve) => server.close(resolve));
     }
   });
 

@@ -164,7 +164,7 @@ fn should_refuse_a_connection_without_the_daemons_token() {
 
         assert_eq!(close_code, duplex_core::ErrorCode::Denial);
         assert!(
-            matches!(other_token_result, Err(ConnectFailure::Token { .. })),
+            matches!(other_token_result, Err(ConnectFailure::NotDaemon { .. })),
             "{:?}",
             other_token_result.err()
         );

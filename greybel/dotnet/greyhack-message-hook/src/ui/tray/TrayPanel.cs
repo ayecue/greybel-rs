@@ -13,7 +13,9 @@ namespace GreyHackMessageHook
     /// <summary>
     /// The panel that hangs below Greybel's tray icon, built, placed and colored as the game's network panel below its
     /// network icon: the hook's details, then its ongoing jobs, which update while it is open. A click on a job opens
-    /// its window; a click outside the panel and the icon closes it, as the network panel closes.
+    /// its window; a click outside the panel and the icon closes it, as the network panel closes. Its texts vary in
+    /// length, so it fits them as the game's <c>Tooltip</c> fits its text: as wide as the widest line, from the network
+    /// panel's right edge up to the screen's left edge, and a line wider than that wraps onto more rows.
     /// </summary>
     public sealed class TrayPanel
         : MonoBehaviour,
@@ -32,13 +34,22 @@ namespace GreyHackMessageHook
         /// <summary>Wider than the network panel, for the names and states of jobs.</summary>
         private const float MinimumWidth = 380f;
 
+        /// <summary>Between a row's text and the text at its right.</summary>
+        private const float TextGap = 8f;
+        private const float ScreenMargin = 8f;
+
         private readonly List<TextMeshProUGUI> details = new List<TextMeshProUGUI>();
         private readonly List<string> jobIds = new List<string>();
+        private readonly List<TrayRow> rows = new List<TrayRow>();
+        private readonly List<TrayRow> jobRows = new List<TrayRow>();
         private RectTransform tray;
         private RectTransform jobRoot;
         private GameSkin skin;
         private bool hasFocus;
         private float nextTick;
+
+        /// <summary>Grows while the panel is open, so that a changing state doesn't shift its left edge back and forth.</summary>
+        private float width;
 
         public static TrayPanel Create(RectTransform tray)
         {
@@ -62,12 +73,6 @@ namespace GreyHackMessageHook
             root.anchorMin = Vector2.one;
             root.anchorMax = Vector2.one;
             root.pivot = skin.PanelPivot;
-            float width = Mathf.Max(skin.PanelWidth, MinimumWidth);
-            root.sizeDelta = new Vector2(width, 0f);
-            // The network panel's right edge, which a wider panel retains.
-            root.anchoredPosition =
-                skin.PanelPosition
-                + new Vector2((skin.PanelWidth - width) * (1f - skin.PanelPivot.x), 0f);
 
             TrayPanel panel = owner.AddComponent<TrayPanel>();
             panel.tray = tray;
@@ -133,26 +138,29 @@ namespace GreyHackMessageHook
         private void Build()
         {
             Transform root = transform;
-            RectTransform header = CreateHeader(root, "Greybel message hook");
+            TrayRow header = CreateHeader(root, "Greybel message hook");
             TextMeshProUGUI version = CreateText(
-                header,
+                header.Left.transform.parent,
                 "Version",
                 skin.PanelStateFont,
                 skin.PanelStateFontSize,
                 TextAlignmentOptions.MidlineRight
             );
             version.text = PluginInfo.PLUGIN_VERSION;
+            header.SetRight(version);
             int count = Describe().Length;
             for (int index = 0; index < count; index++)
             {
+                RectTransform row = CreateRow(root, "Detail", DetailHeight);
                 TextMeshProUGUI line = CreateText(
-                    CreateRow(root, "Detail", DetailHeight),
+                    row,
                     "Text",
                     skin.PanelEntryFont,
                     skin.PanelEntryFontSize,
                     TextAlignmentOptions.MidlineLeft
                 );
                 details.Add(line);
+                rows.Add(new TrayRow(row, DetailHeight, line));
             }
             CreateHeader(root, "Ongoing jobs");
             jobRoot = HookStyle.CreateRect(root, "Jobs", typeof(VerticalLayoutGroup));
@@ -181,20 +189,23 @@ namespace GreyHackMessageHook
                 }
                 jobIds.Clear();
                 jobIds.AddRange(ids);
+                jobRows.Clear();
                 foreach (TrayJob job in jobs)
                 {
                     CreateJob(job);
                 }
                 if (jobs.Count == 0)
                 {
+                    RectTransform row = CreateRow(jobRoot, "Empty", skin.PanelEntryHeight);
                     TextMeshProUGUI empty = CreateText(
-                        CreateRow(jobRoot, "Empty", skin.PanelEntryHeight),
+                        row,
                         "Text",
                         skin.PanelEntryFont,
                         skin.PanelEntryFontSize,
                         TextAlignmentOptions.MidlineLeft
                     );
                     empty.text = "No ongoing jobs";
+                    jobRows.Add(new TrayRow(row, skin.PanelEntryHeight, empty));
                     ThemeBinding.Bind(
                         empty.gameObject,
                         theme =>
@@ -205,12 +216,15 @@ namespace GreyHackMessageHook
                         }
                     );
                 }
-                return;
             }
-            for (int index = 0; index < jobs.Count; index++)
+            else
             {
-                Show(jobRoot.GetChild(index), jobs[index]);
+                for (int index = 0; index < jobs.Count; index++)
+                {
+                    Show(jobRoot.GetChild(index), jobs[index]);
+                }
             }
+            Fit();
         }
 
         private void CreateJob(TrayJob job)
@@ -257,10 +271,9 @@ namespace GreyHackMessageHook
                 skin.PanelStateFontSize,
                 TextAlignmentOptions.MidlineRight
             );
-            name.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            state.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            name.margin = new Vector4(skin.PanelTextInset, 0f, 4f, 0f);
-            state.margin = new Vector4(4f, 0f, skin.PanelTextInset, 0f);
+            var row = new TrayRow(image.rectTransform, skin.PanelEntryHeight, name);
+            row.SetRight(state);
+            jobRows.Add(row);
 
             if (job.Fraction >= 0f)
             {
@@ -301,7 +314,7 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>A row in the style of the network panel's Wi-Fi row, with its separator line at the bottom.</summary>
-        private RectTransform CreateHeader(Transform parent, string text)
+        private TrayRow CreateHeader(Transform parent, string text)
         {
             RectTransform row = CreateRow(parent, "Header", skin.PanelHeaderHeight);
             Image line = HookStyle.CreateImage(row, "Separator", skin.PanelSeparatorSprite);
@@ -319,7 +332,9 @@ namespace GreyHackMessageHook
                 TextAlignmentOptions.MidlineLeft
             );
             label.text = text;
-            return row;
+            var header = new TrayRow(row, skin.PanelHeaderHeight, label);
+            rows.Add(header);
+            return header;
         }
 
         private static RectTransform CreateRow(Transform parent, string name, float height)
@@ -353,6 +368,54 @@ namespace GreyHackMessageHook
             text.overflowMode = TextOverflowModes.Ellipsis;
             ThemeBinding.Bind(text.gameObject, theme => text.color = theme.contextualText);
             return text;
+        }
+
+        /// <summary>
+        /// Widens the panel to its widest line within the room left of its right edge and wraps a line that is wider
+        /// still, adding the wrapped lines' height to its row.
+        /// </summary>
+        private void Fit()
+        {
+            float widest = Mathf.Max(skin.PanelWidth, MinimumWidth);
+            foreach (TrayRow row in GetRows())
+            {
+                widest = Mathf.Max(widest, row.Measure());
+            }
+            width = Mathf.Min(Mathf.Max(width, Mathf.Ceil(widest)), GetRoom());
+            var root = (RectTransform)transform;
+            root.sizeDelta = new Vector2(width, 0f);
+            // The network panel's right edge, which a wider panel retains.
+            root.anchoredPosition =
+                skin.PanelPosition
+                + new Vector2((skin.PanelWidth - width) * (1f - skin.PanelPivot.x), 0f);
+            foreach (TrayRow row in GetRows())
+            {
+                row.Fit(width);
+            }
+        }
+
+        private IEnumerable<TrayRow> GetRows()
+        {
+            foreach (TrayRow row in rows)
+            {
+                yield return row;
+            }
+            foreach (TrayRow row in jobRows)
+            {
+                yield return row;
+            }
+        }
+
+        /// <summary>The panel's widest width: from its right edge to the screen's left edge.</summary>
+        private float GetRoom()
+        {
+            var corners = new Vector3[4];
+            (
+                (RectTransform)tray.GetComponentInParent<Canvas>().rootCanvas.transform
+            ).GetWorldCorners(corners);
+            float left = corners[0].x;
+            ((RectTransform)transform).GetWorldCorners(corners);
+            return (corners[2].x - left) / transform.lossyScale.x - ScreenMargin;
         }
 
         private static bool IsSame(List<string> first, List<string> second)
@@ -411,6 +474,82 @@ namespace GreyHackMessageHook
         private static string Count(int count, string one, string many)
         {
             return count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
+        }
+
+        /// <summary>A row of the panel: a text, a shorter one at its right, and the height of a single line.</summary>
+        private sealed class TrayRow
+        {
+            public readonly TMP_Text Left;
+            private readonly LayoutElement layout;
+            private readonly float height;
+            private TMP_Text right;
+
+            public TrayRow(RectTransform row, float height, TMP_Text left)
+            {
+                layout = row.GetComponent<LayoutElement>();
+                this.height = height;
+                Left = left;
+            }
+
+            public void SetRight(TMP_Text text)
+            {
+                right = text;
+                Vector4 margin = Left.margin;
+                Left.margin = new Vector4(margin.x, margin.y, TextGap, margin.w);
+                margin = right.margin;
+                right.margin = new Vector4(TextGap, margin.y, margin.z, margin.w);
+                RectTransform rect = right.rectTransform;
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(1f, 0.5f);
+            }
+
+            /// <summary>The row's width without wrapping, with the texts' margins.</summary>
+            public float Measure()
+            {
+                return GetWidth(Left) + GetRightWidth();
+            }
+
+            public void Fit(float width)
+            {
+                float rightWidth = GetRightWidth();
+                if (right != null)
+                {
+                    right.rectTransform.sizeDelta = new Vector2(rightWidth, 0f);
+                    Left.rectTransform.offsetMax = new Vector2(-rightWidth, 0f);
+                }
+                float leftWidth = width - rightWidth;
+                Vector2 line = Left.GetPreferredValues(
+                    float.PositiveInfinity,
+                    float.PositiveInfinity
+                );
+                bool isWide = line.x > leftWidth;
+                Left.enableWordWrapping = isWide;
+                float rowHeight = height;
+                if (isWide)
+                {
+                    Vector4 margin = Left.margin;
+                    // TMP's preferred values take the width inside the margins and add the margins to the result.
+                    float wrapHeight = Left.GetPreferredValues(
+                        leftWidth - margin.x - margin.z,
+                        float.PositiveInfinity
+                    ).y;
+                    rowHeight += Mathf.Max(0f, wrapHeight - line.y);
+                }
+                rowHeight = Mathf.Ceil(rowHeight);
+                layout.minHeight = rowHeight;
+                layout.preferredHeight = rowHeight;
+            }
+
+            /// <summary>Rounded up to a pixel, in the panel's width as in the row's, so the left text fits its line.</summary>
+            private float GetRightWidth()
+            {
+                return right != null ? Mathf.Ceil(GetWidth(right)) : 0f;
+            }
+
+            private static float GetWidth(TMP_Text text)
+            {
+                return text.GetPreferredValues(float.PositiveInfinity, float.PositiveInfinity).x;
+            }
         }
     }
 }

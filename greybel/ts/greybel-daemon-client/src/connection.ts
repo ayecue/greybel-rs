@@ -37,6 +37,17 @@ export class DaemonAccess {
       socket.once('error', () => reject(new DaemonFailure(`no daemon runs on port ${this.port}`, true)));
     });
   }
+
+  isAccepting(): Promise<boolean> {
+    return this.connect().then(
+      (socket) => {
+        socket.destroy();
+
+        return true;
+      },
+      () => false
+    );
+  }
 }
 
 export class DataManager {
@@ -83,20 +94,29 @@ export interface DaemonCommand {
 
 export class DaemonConnection {
   static open(access: DaemonAccess): Promise<DaemonSession> {
-    return new TokenHandshake(access.tokenFile).open(
+    return new TokenHandshake(access.port, access.tokenFile).open(
       () => access.connect(),
       (socket, token) => DaemonConnection.#openWith(access, socket, token),
       (socket) => socket.destroy()
     );
   }
 
-  static #openWith(access: DaemonAccess, socket: Socket, token: string): Promise<DaemonSession> {
-    return DaemonSession.open(
-      Transport.resolve(StreamDriver.createFromTcp(socket)),
-      token,
-      `The Greybel daemon on port ${access.port}`,
-      () => socket.destroy()
-    );
+  static async #openWith(access: DaemonAccess, socket: Socket, token: string): Promise<DaemonSession> {
+    try {
+      return await DaemonSession.open(
+        Transport.resolve(StreamDriver.createFromTcp(socket)),
+        token,
+        `The Greybel daemon on port ${access.port}`,
+        () => socket.destroy()
+      );
+    } catch (error) {
+      // A program that isn't a Greybel daemon doesn't acknowledge the client or speaks another protocol.
+      if (error instanceof DaemonFailure && !error.isAbsent && !error.isDenial && error.versionRefusal === undefined) {
+        throw DaemonFailure.createPortConflict(access.port);
+      }
+
+      throw error;
+    }
   }
 
   static async openOrStart(access: DaemonAccess, command: DaemonCommand): Promise<DaemonSession> {
@@ -114,9 +134,18 @@ export class DaemonConnection {
       if (!error.isAbsent) throw error;
     }
 
-    await DaemonConnection.#start(access, command);
+    const hasPort = await DaemonConnection.#start(access, command);
 
-    return DaemonConnection.open(access);
+    try {
+      return await DaemonConnection.open(access);
+    } catch (error) {
+      // The new daemon couldn't take the port, and the program on it closes connections without an acknowledgement.
+      if (!hasPort && error instanceof DaemonFailure && error.isAbsent && (await access.isAccepting())) {
+        throw DaemonFailure.createPortConflict(access.port);
+      }
+
+      throw error;
+    }
   }
 
   static async #update(access: DaemonAccess, version: string): Promise<void> {
@@ -131,8 +160,8 @@ export class DaemonConnection {
     }
   }
 
-  /** Detached so it outlives this process; waits until it prints its port or ends. */
-  static #start(access: DaemonAccess, command: DaemonCommand): Promise<void> {
+  /** Detached so it outlives this process; waits until it prints its port, which it reports, or ends. */
+  static #start(access: DaemonAccess, command: DaemonCommand): Promise<boolean> {
     const child = spawn(
       command.program,
       [
@@ -151,18 +180,18 @@ export class DaemonConnection {
 
     return new Promise((resolve) => {
       const lines = createInterface({ input: child.stdout });
-      const timer = setTimeout(finish, RESPONSE_TIMEOUT);
+      const timer = setTimeout(() => finish(false), RESPONSE_TIMEOUT);
 
-      function finish(): void {
+      function finish(hasPort: boolean): void {
         clearTimeout(timer);
         lines.close();
         child.stdout.destroy();
-        resolve();
+        resolve(hasPort);
       }
 
-      lines.once('line', finish);
-      child.once('error', finish);
-      child.once('exit', finish);
+      lines.once('line', () => finish(true));
+      child.once('error', () => finish(false));
+      child.once('exit', () => finish(false));
     });
   }
 }

@@ -20,6 +20,9 @@ internal sealed class HookDesktopManager(MainThread main)
 
     private const int TrayMarginPixels = 24;
 
+    /// <summary>Follows a panel text that the panel cuts off.</summary>
+    private const string CutMark = " [cut]";
+
     public void Query(Requester requester, QueryHookRpc request)
     {
         main.Respond(requester, () => new Reply.HookState(ReadState()));
@@ -206,6 +209,8 @@ internal sealed class HookDesktopManager(MainThread main)
         var jobs = new List<string>();
         if (panel != null)
         {
+            // Texts know whether they are cut off once laid out and drawn.
+            Canvas.ForceUpdateCanvases();
             List<Button> entries = FindJobs(panel);
             jobs.AddRange(entries.Select(ReadJob));
             foreach (TMP_Text text in panel.GetComponentsInChildren<TMP_Text>())
@@ -215,7 +220,7 @@ internal sealed class HookDesktopManager(MainThread main)
                     && !entries.Any(entry => text.transform.IsChildOf(entry.transform))
                 )
                 {
-                    lines.Add(text.text);
+                    lines.Add(ReadVisible(text));
                 }
             }
         }
@@ -284,9 +289,14 @@ internal sealed class HookDesktopManager(MainThread main)
 
     private static string ReadJob(Button button)
     {
-        return button.transform.Find(TrayPanel.JobName).GetComponent<TMP_Text>().text
+        return ReadVisible(button.transform.Find(TrayPanel.JobName).GetComponent<TMP_Text>())
             + HookStyle.Separator
-            + button.transform.Find(TrayPanel.JobState).GetComponent<TMP_Text>().text;
+            + ReadVisible(button.transform.Find(TrayPanel.JobState).GetComponent<TMP_Text>());
+    }
+
+    private static string ReadVisible(TMP_Text text)
+    {
+        return text.isTextTruncated || text.isTextOverflowing ? text.text + CutMark : text.text;
     }
 
     private static string ReadText(Graphic graphic)

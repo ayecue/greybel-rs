@@ -1,8 +1,8 @@
 use greybel_bundler::{BuildOutput, Destination, OutputFile};
+use greybel_deploy::DeployPlan;
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_source_map::SourceMap;
 
-use crate::deploy::GameDeployment;
 use crate::protocol::{BuildFailure, Import};
 use crate::{DeployObserver, SourceMapIndex};
 
@@ -22,7 +22,6 @@ impl<'a> ImportRun<'a> {
     ) -> Result<u32, BuildFailure> {
         let message = self.message;
         let root = message.root_uri()?;
-        let title = Some(root.basename().to_owned()).filter(|title| !title.is_empty());
         let provider = files(PathResolution::new(Vec::<String>::new()));
         let mut files = Vec::new();
         let sources = message.file_uris()?;
@@ -52,7 +51,7 @@ impl<'a> ImportRun<'a> {
 
         let count = u32::try_from(files.len()).unwrap_or(u32::MAX);
         let output = BuildOutput {
-            root,
+            root: root.clone(),
             files,
             entries: Vec::new(),
             destination: Destination::new(
@@ -64,13 +63,9 @@ impl<'a> ImportRun<'a> {
             split_parts: 0,
         };
 
-        GameDeployment {
-            port: message.port,
-            title,
-            observer: self.observer,
-        }
-        .deploy(&output, None)
-        .await?;
+        let plan = DeployPlan::from_output(&output, None)?.with_title(Some(&root), None);
+
+        self.observer.deploy(message.port, plan).await?;
 
         Ok(count)
     }

@@ -126,7 +126,7 @@ fn should_show_a_full_queue_without_waiting() {
 }
 
 #[test]
-fn should_drop_what_a_clear_would_wipe() {
+fn should_keep_the_output_before_a_clear_in_its_batch() {
     let (stdout, _) = create_stdout();
 
     print(&stdout, "shown");
@@ -138,7 +138,7 @@ fn should_drop_what_a_clear_would_wipe() {
         batches(&stdout),
         [
             vec![create_line("shown")],
-            vec![Output::Clear, create_line("after")]
+            vec![create_line("wiped"), Output::Clear, create_line("after")]
         ]
     );
 }

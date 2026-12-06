@@ -2577,7 +2577,9 @@ name = "greybel-deploy"
 version = "0.1.0"
 dependencies = [
  "greybel-bundler",
+ "greybel-documents",
  "greybel-terminal-extension",
+ "greyhack-message-hook-client",
  "md-5",
  "thiserror 2.0.21",
  "typecast-binary",

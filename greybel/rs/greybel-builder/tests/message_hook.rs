@@ -1,6 +1,7 @@
 use duplex_core::Error;
 use duplex_test_support::local::run_local;
 use greybel_test_support::game::message_hook::MockMessageHook;
+use greybel_test_support::port::UnusedPort;
 
 use crate::support::editor::{BuildFailure, CheckGame, Import};
 use crate::support::{Harness, MAIN};
@@ -97,11 +98,7 @@ fn should_report_a_hook_that_stopped_responding_since_the_last_check() {
 
 #[test]
 fn should_fail_a_game_check_when_nothing_responds() {
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+    let port = UnusedPort::find();
     let mut harness = Harness::new(&[]);
 
     let session = run_local(async { harness.request_on_io(&CheckGame { port }).await });

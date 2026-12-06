@@ -1,5 +1,4 @@
 use std::ffi::OsString;
-use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -8,6 +7,7 @@ use greybel_daemon_client::{DaemonCommand, ProgramLauncher};
 use greybel_daemon_server::DaemonAccess;
 
 use crate::examples::ExampleFolder;
+use crate::port::UnusedPort;
 
 pub struct TestProgramFolder {
     examples: &'static ExampleFolder,
@@ -34,10 +34,7 @@ impl TestProgramFolder {
 
     #[must_use]
     pub fn launcher(&self) -> ProgramLauncher {
-        let port = TcpListener::bind(("127.0.0.1", 0))
-            .and_then(|listener| listener.local_addr())
-            .expect("a free port")
-            .port();
+        let port = UnusedPort::find();
         let access = DaemonAccess {
             port,
             token_file: self.examples.process_folder().join(format!("{port}.token")),

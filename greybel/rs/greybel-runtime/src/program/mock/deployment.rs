@@ -1,26 +1,25 @@
-use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;
 
-use greybel_deploy::{DeployReport, DeploySession};
+use greybel_deploy::{DeployInput, DeployTarget, TargetFailure};
 use greybel_interpreter::{Clock, InterpreterOptions, RunResult};
 use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection, SingleSourceProvider};
 
-pub(crate) struct WorldDeployment<'a> {
+pub(crate) struct WorldTarget<'a> {
     pub(crate) world: &'a ServerConnection,
     pub(crate) user: &'a str,
     pub(crate) clock: Rc<dyn Clock>,
 }
 
-struct SessionInput(Rc<RefCell<DeploySession>>);
+struct ScriptInput(DeployInput);
 
 struct SilentOutput;
 
-impl Stdin for SessionInput {
+impl Stdin for ScriptInput {
     fn read_line(&self, prompt: &str, _echo: Echo) -> InputFuture<String> {
-        let input = self.0.borrow_mut().respond(prompt);
+        let input = self.0.respond(prompt);
 
         Box::pin(async move { input.map_err(|error| io::Error::other(error.to_string())) })
     }
@@ -41,26 +40,37 @@ impl Stdout for SilentOutput {
     fn clear(&self) {}
 }
 
-impl WorldDeployment<'_> {
+impl WorldTarget<'_> {
     const TARGET: &str = "greybel-deploy.src";
+}
 
-    pub(crate) async fn run(&self, session: DeploySession) -> Result<DeployReport, String> {
-        let script = session.script();
-        let session = Rc::new(RefCell::new(session));
+impl DeployTarget for WorldTarget<'_> {
+    const NAME: &str = "Greybel";
+
+    async fn run(
+        &self,
+        script: &str,
+        _title: Option<&str>,
+        input: &DeployInput,
+        _on_line: impl FnMut(&str),
+    ) -> Result<Option<String>, TargetFailure> {
         let options = InterpreterOptions {
             target: Self::TARGET.to_owned(),
             stdout: Rc::new(SilentOutput),
-            stdin: Rc::new(SessionInput(Rc::clone(&session))),
+            stdin: Rc::new(ScriptInput(input.clone())),
             ..InterpreterOptions::new(Rc::clone(&self.clock))
         };
-        let mut game = GreyHackInterpreter::start(
+        let mut game = match GreyHackInterpreter::start(
             self.world,
             self.user,
             options,
-            SingleSourceProvider::new(Self::TARGET, script),
+            SingleSourceProvider::new(Self::TARGET, script.to_owned()),
         )
         .await
-        .map_err(|error| error.to_string())?;
+        {
+            Ok(game) => game,
+            Err(error) => return Ok(Some(error.to_string())),
+        };
         let interpreter = game.interpreter_mut();
         let mut result = match interpreter.compile().await {
             Ok(_) => interpreter.start().await.map(|()| RunResult::Complete),
@@ -81,13 +91,7 @@ impl WorldDeployment<'_> {
             ClientEnd::Error
         })
         .await;
-        drop(game);
-        result.map_err(|error| format!("The deploy script failed: {error}"))?;
 
-        Rc::try_unwrap(session)
-            .map_err(|_| "the deploy script still runs".to_owned())?
-            .into_inner()
-            .into_report()
-            .map_err(|error| error.to_string())
+        Ok(result.err().map(|error| error.to_string()))
     }
 }

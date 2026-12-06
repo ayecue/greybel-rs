@@ -19,6 +19,7 @@ pub mod game;
 pub mod greyhack;
 #[cfg(feature = "interpreter")]
 pub mod interpreter;
+pub mod port;
 #[cfg(any(feature = "examples", feature = "game", feature = "message-hook"))]
 pub mod snapshot;
 #[cfg(feature = "world")]

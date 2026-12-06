@@ -6,25 +6,10 @@ use duplex_test_support::future::block_on;
 
 use super::*;
 
-const PORT: u16 = 41799;
+#[path = "support/token.rs"]
+mod support;
 
-fn create_denial(access: &DaemonAccess) -> ConnectFailure {
-    ConnectFailure::Denial {
-        port: PORT,
-        token_file: access.token_file.clone(),
-    }
-}
-
-async fn connect() -> Result<(), ConnectFailure> {
-    Ok(())
-}
-
-fn create_access_with_token(folder: &TempFolder) -> DaemonAccess {
-    DaemonAccess {
-        port: PORT,
-        token_file: folder.path().join("daemon.token"),
-    }
-}
+use support::{PORT, connect, create_access_with_token, create_denial};
 
 #[test]
 fn should_open_again_with_the_token_of_a_daemon_that_replaced_the_previous_one() {
@@ -73,11 +58,24 @@ fn should_report_a_denial_once_when_the_token_is_unchanged() {
 }
 
 #[test]
-fn should_report_a_token_file_that_cannot_be_read() {
+fn should_report_another_program_on_a_port_without_a_token_file() {
     let access = DaemonAccess {
         port: PORT,
         token_file: PathBuf::from("/nonexistent/greybel/daemon.token"),
     };
+    let connection: Result<(), ConnectFailure> =
+        block_on(TokenHandshake::new(&access).open(connect, |(), _| async { Ok(()) }));
+
+    assert!(
+        matches!(connection, Err(ConnectFailure::NotDaemon { port: PORT })),
+        "{connection:?}"
+    );
+}
+
+#[test]
+fn should_report_a_token_file_that_cannot_be_read() {
+    let folder = TempFolder::new("greybel-token", [("daemon.token/file", "")]);
+    let access = create_access_with_token(&folder);
     let connection: Result<(), ConnectFailure> =
         block_on(TokenHandshake::new(&access).open(connect, |(), _| async { Ok(()) }));
 

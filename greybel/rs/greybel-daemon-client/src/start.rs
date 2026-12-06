@@ -2,7 +2,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use greybel_daemon_server::{DaemonAccess, DaemonProcess};
+use greybel_daemon_server::{DaemonAccess, DaemonLaunch, DaemonProcess};
 
 use crate::ConnectFailure;
 
@@ -36,11 +36,13 @@ impl DaemonCommand {
         self.automatic_update.as_deref()
     }
 
-    pub(crate) async fn start(&self, access: &DaemonAccess) -> Result<PathBuf, ConnectFailure> {
+    pub(crate) async fn start(
+        &self,
+        access: &DaemonAccess,
+    ) -> Result<DaemonLaunch, ConnectFailure> {
         self.process
             .start(access)
             .await
-            .map(|launch| launch.log)
             .map_err(|source| ConnectFailure::Spawn { source })
     }
 }

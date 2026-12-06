@@ -9,7 +9,7 @@ use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::{Game, RUN_TIME};
 use greyhack_message_hook_client::protocol::greyhack::ContextDisposalRpc;
 use greyhack_message_hook_client::{
-    Client, DeployEnd, DeployEvent, Deployment, GreybelNotification, Subscription,
+    Client, ClientOptions, DeployEnd, DeployEvent, Deployment, GreybelNotification, Subscription,
 };
 use greyhack_test_support_client::protocol::test_support::{HookStateReply, HookWindowState};
 use greyhack_test_support_client::{TestClient, TestClientOptions};
@@ -19,6 +19,11 @@ pub const FILE_COUNT: usize = 30;
 pub const FILE_LENGTH: usize = 150_000;
 pub const TITLE: &str = "doom";
 pub const PROGRAM_NAME: &str = "ticker";
+/// Names far wider than the game's network panel, whose look the tray panel takes.
+pub const LONG_TITLE: &str = "a deploy whose title is far wider than the network panel of the game";
+pub const LONG_PROGRAM_NAME: &str = "ticker-with-a-name-wider-than-the-network-panel";
+/// Follows a tray panel text that the panel cuts off.
+pub const CUT_MARK: &str = " [cut]";
 pub const TICKER: &str = r#"for index in range(1, 3000)
 	print("tick " + index)
 	wait(0.1)
@@ -26,8 +31,11 @@ end for"#;
 /// Workbench title bars and windows differ from the default computer theme.
 pub const THEME: &str = "Workbench";
 pub const BASE_THEME: &str = "DefaultTheme";
-pub const TITLE_PIXEL: (u32, i32) = (60, 2);
-pub const VIEWPORT_PIXEL: (u32, i32) = (60, -8);
+/// Pixels from a window capture's right and top edges (from its bottom when negative). A capture's edge can fall a
+/// pixel apart on windows at fractional positions, so each sits in a run of equal rows: the title bar's at its middle,
+/// left of the terminal's three buttons.
+pub const TITLE_PIXEL: (u32, i32) = (120, 10);
+pub const VIEWPORT_PIXEL: (u32, i32) = (120, -8);
 
 /// A successful deploy closes its installer at its end, and the close animation lasts half a second.
 pub const CLOSE_TIME: Duration = Duration::from_secs(3);
@@ -177,10 +185,24 @@ pub fn run_game_desktop_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
     test: impl FnOnce(Client, u16) -> F,
 ) {
+    run_game_desktop_test_with_port(folder, |client, test_port, _| test(client, test_port));
+}
+
+/// The test also receives the hook's port, for more connections.
+pub fn run_game_desktop_test_with_port<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    test: impl FnOnce(Client, u16, u16) -> F,
+) {
     run_local(async {
         let (game, client) =
             Game::start_with_display_and_player(folder, GameDisplay::Offscreen).await;
 
-        test(client, game.test_port()).await;
+        test(client, game.test_port(), game.port()).await;
     });
+}
+
+pub async fn connect_hook_client(port: u16) -> Client {
+    Client::connect(ClientOptions::with_port(port))
+        .await
+        .expect("the hook listens")
 }

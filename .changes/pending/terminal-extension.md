@@ -66,3 +66,4 @@ ts/greyscript-textmate: patch
 - In Grey Hack, the debounced snapshots and `poll_input`'s refresh delay key state by up to 350 ms. A short tap shows only as a press in `key_history`.
 - `level.camera.move` takes a last optional `shift` (`LevelCamera` field `shift`): the picture and horizon move that many scene pixels down, within ± the scene's height, without tilting the camera.
 - Images and the scene share 67,108,864 bytes per terminal; an image counts 5 bytes per pixel, 1 more once it holds a palette index of 256 or more and 1 more once a shaded drawing drew into it.
+- `clear_screen` in the simulator keeps output the terminal already received, such as a commit's commands, and every surface shows it before the clear; prints not sent yet, command lines included, are discarded as in Grey Hack.

@@ -2,10 +2,10 @@ use greybel_bundler::{
     AssetBundle, AssetError, AssetSelection, BuildError, BuildOptions, BuildOutput, BundleLayout,
     BundleModule, Installer, OutputFile, PackBundle, PackEntry, PackOverlay, PackSelection,
 };
+use greybel_deploy::DeployPlan;
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_transpiler::{TranspileError, TranspileOptions};
 
-use crate::deploy::GameDeployment;
 use crate::protocol::{
     AssetSettings, Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform,
 };
@@ -28,7 +28,6 @@ impl<'a> BuildRun<'a> {
         let message = self.message;
         let entries = message.entry_uris()?;
         let root = message.root_uri()?;
-        let title = Self::find_title(root.as_ref(), &entries);
         let options = BuildOptions {
             transpile: TranspileOptions::from(&message.transpile),
             ingame_directory: message.ingame_directory.to_string(),
@@ -50,8 +49,8 @@ impl<'a> BuildRun<'a> {
             .clone()
             .or_else(|| entries.first().and_then(|entry| entry.dirname().ok()));
         let provider = files(match entries.first() {
-            Some(entry) => resolution.with_base_folder(root, entry),
-            None => resolution.with_folders(root),
+            Some(entry) => resolution.with_base_folder(root.clone(), entry),
+            None => resolution.with_folders(root.clone()),
         });
         let pack = Self::collect_pack(message, project_folder.as_ref(), &provider).await?;
         let (selection, bundle_module) =
@@ -86,15 +85,12 @@ impl<'a> BuildRun<'a> {
         let installer = Self::create_installer(message, &output, assets.as_ref())?;
 
         let deploy = match message.deploy_port {
-            Some(port) => Some(
-                GameDeployment {
-                    port,
-                    title,
-                    observer: self.observer,
-                }
-                .deploy(&output, assets.as_ref())
-                .await?,
-            ),
+            Some(port) => {
+                let plan = DeployPlan::from_output(&output, assets.clone())?
+                    .with_title(root.as_ref(), entries.first());
+
+                Some(self.observer.deploy(port, plan).await?)
+            }
             None => None,
         };
 
@@ -131,12 +127,6 @@ impl<'a> BuildRun<'a> {
 }
 
 impl BuildRun<'_> {
-    fn find_title(root: Option<&Uri>, entries: &[Uri]) -> Option<String> {
-        root.or_else(|| entries.first())
-            .map(|uri| uri.basename().to_owned())
-            .filter(|title| !title.is_empty())
-    }
-
     fn list_modules(
         pack: Option<PackBundle>,
         bundle_module: Option<BundleModule>,

@@ -1,10 +1,11 @@
 use std::future::Future;
+use std::io::ErrorKind;
 
 use greybel_daemon_server::DaemonAccess;
 
 use crate::ConnectFailure;
 
-/// The daemon writes its token file before accepting connections, so a changed token on denial means it was replaced.
+/// The daemon writes its token file before it listens, so a changed token on denial means it was replaced.
 pub(crate) struct TokenHandshake<'a> {
     access: &'a DaemonAccess,
 }
@@ -14,7 +15,8 @@ impl<'a> TokenHandshake<'a> {
         Self { access }
     }
 
-    /// The token file is read after connecting, so a port without a daemon isn't reported as a missing token file.
+    /// The token file is read after connecting, so a port without a daemon isn't reported as a missing token file. A
+    /// port that accepts the connection without a token file belongs to another program.
     pub(crate) async fn open<S, T, C, CF, O, OF>(
         &self,
         connect: C,
@@ -44,12 +46,18 @@ impl<'a> TokenHandshake<'a> {
     }
 
     fn read(&self) -> Result<String, ConnectFailure> {
-        self.access
-            .read_token()
-            .map_err(|source| ConnectFailure::Token {
-                token_file: self.access.token_file.clone(),
-                source,
-            })
+        self.access.read_token().map_err(|source| {
+            if source.kind() == ErrorKind::NotFound {
+                ConnectFailure::NotDaemon {
+                    port: self.access.port,
+                }
+            } else {
+                ConnectFailure::Token {
+                    token_file: self.access.token_file.clone(),
+                    source,
+                }
+            }
+        })
     }
 }
 

@@ -1,4 +1,5 @@
-use greybel_bundler::{AssetBundle, BuildOutput};
+use greybel_bundler::{AssetBundle, BuildOutput, OutputFile};
+use greybel_documents::Uri;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeployFile {
@@ -14,8 +15,14 @@ pub struct DeployCompilation {
     pub allow_import: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct SizeViolation(pub String);
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DeployPlan {
+    /// The name Grey Hack shows for the deploy.
+    pub title: Option<String>,
     pub assets: Option<AssetBundle>,
     pub files: Vec<DeployFile>,
     pub compilation: Option<DeployCompilation>,
@@ -23,13 +30,20 @@ pub struct DeployPlan {
 }
 
 impl DeployPlan {
-    #[must_use]
-    pub fn from_output(output: &BuildOutput, assets: Option<AssetBundle>) -> Self {
+    pub fn from_output(
+        output: &BuildOutput,
+        assets: Option<AssetBundle>,
+    ) -> Result<Self, SizeViolation> {
+        if let Some(message) = output.files.iter().find_map(OutputFile::size_violation) {
+            return Err(SizeViolation(message));
+        }
+
         let destination = &output.destination;
         let is_temporary = output.auto_compile.is_some();
 
-        Self {
-            assets,
+        Ok(Self {
+            title: None,
+            assets: assets.filter(|assets| !assets.files.is_empty()),
             files: output
                 .files
                 .iter()
@@ -53,6 +67,29 @@ impl DeployPlan {
                 allow_import: auto_compile.allow_import,
             }),
             temporary_folder: is_temporary.then(|| destination.resources.clone()),
+        })
+    }
+
+    /// The asset folder of a plan that writes nothing but assets.
+    #[must_use]
+    pub fn asset_folder(&self) -> Option<&str> {
+        match &self.assets {
+            Some(assets) if self.files.is_empty() && self.compilation.is_none() => {
+                Some(&assets.ingame_folder)
+            }
+            _ => None,
+        }
+    }
+
+    /// Titles the deploy with the root folder's name, else the entry's name.
+    #[must_use]
+    pub fn with_title(self, root: Option<&Uri>, entry: Option<&Uri>) -> Self {
+        Self {
+            title: root
+                .or(entry)
+                .map(|uri| uri.basename().to_owned())
+                .filter(|title| !title.is_empty()),
+            ..self
         }
     }
 }

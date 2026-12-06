@@ -1,11 +1,12 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greybel_documents::Uri;
+use greybel_test_support::port::UnusedPort;
 use serde_json::json;
 
 use crate::support::code::create_project_from_files;
 use crate::support::session::{CLIENT_SOURCE, SERVER_SOURCE};
-use crate::support::{Client, create_options, find_available_port, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_retain_variables_between_repl_evaluations() {
@@ -402,7 +403,7 @@ fn should_pause_and_resume_a_normal_session() {
 fn should_end_a_session_when_the_game_hook_does_not_respond() {
     run(async {
         let mut options = create_options();
-        let port = find_available_port();
+        let port = UnusedPort::find();
 
         options.allow_game = true;
         options.port = port;

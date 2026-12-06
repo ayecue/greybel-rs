@@ -6,8 +6,10 @@ pub mod run;
 pub mod session;
 pub mod setup;
 pub mod skills;
+pub mod working_folder;
 
 use std::collections::VecDeque;
+use std::path::Path;
 
 use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
 use greybel_runtime_client::{RuntimeWorld, WorldServerCommand, WorldService};
@@ -18,14 +20,7 @@ use tokio::io::{
     AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf,
 };
 use tokio::task::LocalSet;
-
-pub fn find_available_port() -> u16 {
-    std::net::TcpListener::bind(("127.0.0.1", 0))
-        .expect("binds a free port")
-        .local_addr()
-        .expect("has an address")
-        .port()
-}
+use working_folder::WorkingFolder;
 
 pub fn create_options() -> ServerOptions {
     let programs = TestProgramFolder::instance();
@@ -221,6 +216,19 @@ impl Client {
 }
 
 pub fn run<F: Future>(future: F) -> F::Output {
+    let _folder = WorkingFolder::share();
+
+    block_on(future)
+}
+
+/// Runs `future` with `folder` as the working folder, while no other test runs.
+pub fn run_in_folder<F: Future>(folder: &Path, future: F) -> F::Output {
+    let _folder = WorkingFolder::enter(folder);
+
+    block_on(future)
+}
+
+fn block_on<F: Future>(future: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

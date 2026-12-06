@@ -28,7 +28,7 @@ export class DaemonHost {
   ) {}
 
   static open(access: DaemonAccess): Promise<DaemonHost> {
-    return new TokenHandshake(access.tokenFile).open(
+    return new TokenHandshake(access.port, access.tokenFile).open(
       () => access.connect(),
       (socket, token) => DaemonHost.#openWith(access, socket, token),
       (socket) => socket.destroy()

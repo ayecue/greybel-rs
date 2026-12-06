@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use greybel_test_support::port::UnusedPort;
+
 pub struct Project {
     pub folder: PathBuf,
     daemon_port: String,
@@ -37,11 +39,7 @@ impl Project {
 
         Self {
             folder,
-            daemon_port: std::net::TcpListener::bind(("127.0.0.1", 0))
-                .and_then(|listener| listener.local_addr())
-                .expect("a free port is found")
-                .port()
-                .to_string(),
+            daemon_port: UnusedPort::find().to_string(),
         }
     }
 

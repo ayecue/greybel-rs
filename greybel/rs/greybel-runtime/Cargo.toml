@@ -68,7 +68,7 @@ program = [
     "dep:clap",
     "dep:greybel-daemon-client",
 ]
-game = ["program", "dep:greyhack-message-hook-client", "tokio/time"]
+game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client", "tokio/time"]
 # Requires GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session.
 game-tests = ["game"]
 

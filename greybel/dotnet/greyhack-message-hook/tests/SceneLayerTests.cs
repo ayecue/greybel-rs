@@ -2,14 +2,12 @@ using System.Diagnostics;
 using GreyHackMessageHook.TerminalExtension;
 using GreyHackMessageHook.Tests.Support;
 using Newtonsoft.Json.Linq;
+using static GreyHackMessageHook.Tests.Support.SceneCommands;
 
 namespace GreyHackMessageHook.Tests;
 
 public class SceneLayerTests
 {
-    private static readonly Placement Identity = new Placement(0, 0, 0, 1, 1);
-    private static readonly Point NoPivot = new Point(0, 0);
-
     [Fact]
     public void ShouldApplyTheSharedSceneFixtures()
     {
@@ -195,11 +193,70 @@ public class SceneLayerTests
         SceneFrame next = layer.GetRegionFrame().Scene!;
 
         Assert.Equal(0, frame.Objects[0].Object.X);
-        Assert.Equal(Rgba.FromRgba(0xff0000ff), frame.Images[1].Colors[0]);
+        Assert.Equal(Rgba.FromRgba(0xff0000ff), frame.Images[1].GetColors()[0]);
         Assert.NotSame(firstObject, next.Objects[0].Object);
         Assert.Same(firstObject.Content, next.Objects[0].Object.Content);
         Assert.Equal(512, next.Objects[0].Object.X);
         Assert.True(next.Images[1].Version > frame.Images[1].Version);
+    }
+
+    [Fact]
+    public void ShouldStoreNoColorsOfAnImageThatDoesNotChangeAfterAShow()
+    {
+        SceneLayer layer = ShowOnePixel();
+        FrameImage shown = layer.GetRegionFrame().Scene!.Images[1];
+
+        layer.Apply(new Command.Place(1, 1, 1));
+        layer.Apply(new Command.Show());
+        FrameImage next = layer.GetRegionFrame().Scene!.Images[1];
+
+        Assert.False(shown.IsDynamic);
+        Assert.NotSame(shown.GetColors(), shown.GetColors());
+        Assert.Equal(Rgba.FromRgba(0xff0000ff), shown.GetColors()[0]);
+        Assert.Equal(shown.Version, next.Version);
+        Assert.Equal(shown.GetColors(), next.GetColors());
+    }
+
+    [Fact]
+    public void ShouldResolveTheShownColorsBeforeADrawingAfterAPaletteChange()
+    {
+        SceneLayer layer = ShowOnePixel();
+        FrameImage shown = layer.GetRegionFrame().Scene!.Images[1];
+
+        layer.Apply(new Command.Palette(new uint[] { 0x0000ffff, 0x00ff00ff }));
+        layer.Apply(new Command.Fill(1, new Area(0, 0, 1, 1), 1));
+        layer.Apply(new Command.Show());
+        FrameImage drawn = layer.GetRegionFrame().Scene!.Images[1];
+
+        Assert.Equal(Rgba.FromRgba(0xff0000ff), shown.GetColors()[0]);
+        Assert.Same(shown.GetColors(), shown.GetColors());
+        Assert.Equal(Rgba.FromRgba(0x00ff00ff), drawn.GetColors()[0]);
+        Assert.True(drawn.Version > shown.Version);
+    }
+
+    [Fact]
+    public void ShouldStoreTheColorsOfAnImageThatChangesAfterAShowUntilItIsQuiet()
+    {
+        SceneLayer layer = ShowOnePixel();
+        for (ushort color = 0; color < 4; color++)
+        {
+            layer.Apply(new Command.Fill(1, new Area(0, 0, 1, 1), (ushort)(color % 2)));
+            layer.Apply(new Command.Show());
+            FrameImage drawn = layer.GetRegionFrame().Scene!.Images[1];
+
+            Assert.True(drawn.IsDynamic);
+            Assert.Same(drawn.GetColors(), drawn.GetColors());
+        }
+        for (int show = 0; show < 60; show++)
+        {
+            layer.Apply(new Command.Place(1, show + 1, 0));
+            layer.Apply(new Command.Show());
+        }
+        FrameImage quiet = layer.GetRegionFrame().Scene!.Images[1];
+
+        Assert.False(quiet.IsDynamic);
+        Assert.NotSame(quiet.GetColors(), quiet.GetColors());
+        Assert.Equal(Rgba.FromRgba(0x00ff00ff), quiet.GetColors()[0]);
     }
 
     [Fact]
@@ -369,28 +426,6 @@ public class SceneLayerTests
         Assert.Equal(SceneLayer.MemoryLimit, layer.GetMemory());
     }
 
-    private static Command CreateWidePalette()
-    {
-        uint[] colors = new uint[300];
-        Array.Fill(colors, 0xff0000ffu);
-        return new Command.Palette(colors);
-    }
-
-    /// <summary>An image of <paramref name="width"/> × <paramref name="height"/> pixels of palette index <paramref name="index"/>.</summary>
-    private static Command CreateImage(uint image, uint width, uint height, ushort index)
-    {
-        ushort[] pixels = new ushort[width * height];
-        Array.Fill(pixels, index);
-        return new Command.Image(image, width, height, false, NoPivot, pixels);
-    }
-
-    /// <summary>Draws the top left pixel of <paramref name="source"/> into the top left pixel of <paramref name="image"/>.</summary>
-    private static Command CreateBlit(uint image, uint source, byte shade)
-    {
-        var pixel = new Area(0, 0, 1, 1);
-        return new Command.Blit(image, source, pixel, pixel, shade);
-    }
-
     [Fact]
     public void ShouldNameEveryCommandAsTheRustCrateDoes()
     {
@@ -430,83 +465,5 @@ public class SceneLayerTests
         Assert.Equal((2.0, 4.5), (pivot.X, pivot.Y));
         Assert.Same(own, sprite.GetPivot(null));
         Assert.Same(own, billboard.GetPivot(imagePivot));
-    }
-
-    private static SceneLayer CreateScene() =>
-        SceneFixture.Apply(new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 8, 8), 1, 0));
-
-    private static Command CreateSegment(uint id) =>
-        new Command.Segment(id, 0, 0, 1, 0, 0xffffffff, 1, Identity, 0);
-
-    private static Command CreateText(uint id) =>
-        new Command.Text(id, "a", 8, 0xffffffff, Identity, 0);
-
-    /// <summary>
-    /// The image rows of <paramref name="column"/> and their source rows, stepped as Doom's <c>R_DrawColumn</c> does:
-    /// the position starts at <c>v</c> and grows by <c>dv</c> per row, its integer part wrapped at the source height.
-    /// </summary>
-    private static IEnumerable<(int Y, int SourceY)> StepReferenceColumn(
-        Column column,
-        uint sourceHeight
-    )
-    {
-        long position = column.V;
-        for (long row = 0; row < column.Height; row++)
-        {
-            long y = column.Top + row;
-            if (y >= 0 && y < 4096)
-            {
-                long sourceY = (position >> 16) % sourceHeight;
-                yield return ((int)y, (int)(sourceY < 0 ? sourceY + sourceHeight : sourceY));
-            }
-            position += column.Dv;
-        }
-    }
-
-    private static List<(int X, int Y)> TraceReferenceLine(Line line)
-    {
-        var points = new List<(int X, int Y)>();
-        int x = line.X0;
-        int y = line.Y0;
-        long dx = Math.Abs((long)line.X1 - line.X0);
-        long dy = Math.Abs((long)line.Y1 - line.Y0);
-        int stepX =
-            line.X0 < line.X1 ? 1
-            : line.X0 > line.X1 ? -1
-            : 0;
-        int stepY =
-            line.Y0 < line.Y1 ? 1
-            : line.Y0 > line.Y1 ? -1
-            : 0;
-        long error = (dx >= dy ? dx : dy) / 2;
-        while (true)
-        {
-            points.Add((x, y));
-            if (dx >= dy ? x == line.X1 : y == line.Y1)
-            {
-                break;
-            }
-            if (dx >= dy)
-            {
-                x += stepX;
-                error -= dy;
-                if (error < 0)
-                {
-                    y += stepY;
-                    error += dx;
-                }
-            }
-            else
-            {
-                y += stepY;
-                error -= dx;
-                if (error < 0)
-                {
-                    x += stepX;
-                    error += dy;
-                }
-            }
-        }
-        return points;
     }
 }

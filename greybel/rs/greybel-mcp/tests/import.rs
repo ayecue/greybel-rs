@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use greybel_mcp::ServerOptions;
+use greybel_test_support::port::UnusedPort;
 use serde_json::json;
 
 use crate::support::code::{create_project, format_path};
@@ -9,10 +10,7 @@ use crate::support::{Client, create_options, run};
 #[test]
 fn should_end_an_import_with_a_progress_token() {
     let folder = create_project("import-progress");
-    let port = std::net::TcpListener::bind(("127.0.0.1", 0))
-        .and_then(|listener| listener.local_addr())
-        .expect("a free port")
-        .port();
+    let port = UnusedPort::find();
 
     run(async {
         let mut client = Client::connect(ServerOptions {

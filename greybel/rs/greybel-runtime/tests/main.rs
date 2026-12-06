@@ -1,3 +1,4 @@
+mod clear_screen;
 mod deploy;
 #[cfg(feature = "game-tests")]
 mod game;

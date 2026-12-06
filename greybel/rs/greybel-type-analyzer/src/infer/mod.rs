@@ -113,7 +113,7 @@ struct ContextState {
 
 #[derive(Default)]
 struct Pass {
-    number: usize,
+    index: usize,
     has_changes: bool,
     visited_documents: FxHashSet<DocumentIndex>,
     inferred_contexts: FxHashSet<CallContextId>,
@@ -132,9 +132,9 @@ impl<'a> Inference<'a> {
         inference.insert_singleton_maps();
 
         inference.declare();
-        for number in 0..MAX_PASSES {
+        for index in 0..MAX_PASSES {
             inference.pass = Pass {
-                number,
+                index,
                 ..Pass::default()
             };
             inference.flow = FlowState::program_start();

@@ -7,6 +7,7 @@ use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
 use greybel_terminal_extension::{Command, CommandLine, Compression, Point};
 use greybel_test_support::game::message_hook::MockMessageHook;
+use greybel_test_support::port::UnusedPort;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
@@ -20,7 +21,7 @@ use crate::support::code::{create_pack_project, create_png, create_project_from_
 use crate::support::run::{
     create_transaction_key_code, read_complete_png, start_single_player_hook,
 };
-use crate::support::{Client, create_options, find_available_port, run};
+use crate::support::{Client, create_options, run, run_in_folder};
 
 #[test]
 fn should_run_a_program_with_its_params_and_input() {
@@ -298,7 +299,7 @@ fn should_report_unavailable_game_execution_without_simulation() {
             .call("run", json!({ "code": "print(1)", "in_game": true }))
             .await;
         let mut options = create_options();
-        let port = find_available_port();
+        let port = UnusedPort::find();
 
         options.allow_game = true;
         options.port = port;
@@ -1406,11 +1407,7 @@ fn should_write_project_assets_for_code_only_on_request() {
         ],
     );
     let code = "print(typeof(get_shell.host_computer.File(\"/home/snippet\")))";
-    let initial_folder = std::env::current_dir().expect("a folder");
-
-    std::env::set_current_dir(&folder).expect("enters the project");
-
-    let (without, with) = run(async {
+    let (without, with) = run_in_folder(&folder, async {
         let mut client = Client::connect(create_options()).await;
         let (without, _) = client.call("run", json!({ "code": code })).await;
         let (with, _) = client
@@ -1420,8 +1417,6 @@ fn should_write_project_assets_for_code_only_on_request() {
         (without, with)
     });
 
-    std::env::set_current_dir(initial_folder).expect("leaves the project");
-
     assert!(!without.contains("Assets: "), "{without}");
     assert!(with.contains("Assets: 1 written"), "{with}");
 }
@@ -1430,11 +1425,7 @@ fn should_write_project_assets_for_code_only_on_request() {
 fn should_not_touch_world_assets_for_code_without_assets() {
     let folder = create_pack_project("pack-snippet");
     let code = "print(typeof(get_shell.host_computer.File(\"/home/pack/data/a.txt\")))";
-    let initial_folder = std::env::current_dir().expect("a folder");
-
-    std::env::set_current_dir(&folder).expect("enters the project");
-
-    let texts = run(async {
+    let texts = run_in_folder(&folder, async {
         let mut client = Client::connect(create_options()).await;
         let mut texts = Vec::new();
 
@@ -1448,8 +1439,6 @@ fn should_not_touch_world_assets_for_code_without_assets() {
 
         texts
     });
-
-    std::env::set_current_dir(initial_folder).expect("leaves the project");
 
     assert!(texts[0].contains("Assets: 2 written"), "{}", texts[0]);
     assert!(!texts[1].contains("Assets: "), "{}", texts[1]);

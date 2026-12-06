@@ -10,7 +10,7 @@ use std::rc::Rc;
 use futures_util::future::{Either, select};
 use greybel_bundler::{AssetBundle, PackOverlay};
 use greybel_core::SyntaxFeatures;
-use greybel_deploy::{DeployPlan, DeploySession};
+use greybel_deploy::{DeployPlan, Deployer};
 use greybel_documents::{AsyncResourceProvider, Uri};
 use greybel_interpreter::{
     InterpreterError, InterpreterOptions, Param, Pin, ProfileFlags, RunResult, StopLineIndex,
@@ -22,7 +22,7 @@ use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 
-use self::deployment::WorldDeployment;
+use self::deployment::WorldTarget;
 use super::assets::AssetCollection;
 use super::binary::{self, BinaryTarget};
 use crate::protocol::{
@@ -168,21 +168,18 @@ impl<'r, H: Host> MockProgram<'r, H> {
         else {
             return Ok((None, collection));
         };
-        let deployment = WorldDeployment {
+        let target = WorldTarget {
             world,
             user: ROOT_USER,
             clock: self.state.host.clock(),
         };
-        let session = DeploySession::new(DeployPlan {
+        let plan = DeployPlan {
             assets: Some(assets.clone()),
             ..DeployPlan::default()
-        });
-        let report = deployment.run(session).await.map_err(|error| {
-            LaunchFailure::create_invalid(format!(
-                "Greybel couldn't write the assets to {}: {error}",
-                assets.ingame_folder
-            ))
-        })?;
+        };
+        let report = Deployer::deploy(plan, &target, |_| {})
+            .await
+            .map_err(|failure| LaunchFailure::create_invalid(failure.to_string()))?;
 
         self.state.host.report_log(&LogMessage {
             text: report.summarize_assets(&assets).into(),

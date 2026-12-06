@@ -5,6 +5,8 @@ use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
     StartFailure, Stdio, TaskEnd, TaskProgress, Workspace,
 };
+use greybel_test_support::TempFolder;
+use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpListener;
 
 use crate::support::daemon::{TestDaemon, run_local};
@@ -239,6 +241,58 @@ fn should_start_a_daemon_when_the_daemon_on_its_port_closes_the_connection_while
             .expect("starts a daemon");
 
         assert_eq!(client.info().version, "0.0.1");
+    });
+}
+
+#[test]
+fn should_name_the_port_setting_when_another_program_uses_the_daemon_port() {
+    run_local(async {
+        let listener = TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .expect("binds a port");
+        let port = listener.local_addr().expect("the bound port").port();
+        let folder = TempFolder::new("greybel-other-program", std::iter::empty::<(&str, &str)>());
+        let access = DaemonAccess {
+            port,
+            token_file: folder.path().join(format!("{port}.token")),
+        };
+
+        tokio::task::spawn_local(async move {
+            let mut connections = Vec::new();
+
+            while let Ok((mut connection, _)) = listener.accept().await {
+                let _ = connection.write_all(&[0xff; 64]).await;
+
+                connections.push(connection);
+            }
+        });
+
+        let command = DaemonCommand::new(
+            TestDaemon::examples_folder()
+                .join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
+            Vec::<String>::new(),
+            Duration::from_secs(5),
+        );
+        let without_token = DaemonClient::connect_or_start(&access, &command)
+            .await
+            .err()
+            .map(|failure| failure.to_string());
+
+        std::fs::write(&access.token_file, "token").expect("writes a token file");
+
+        let with_token = DaemonClient::connect_or_start(&access, &command)
+            .await
+            .err()
+            .map(|failure| failure.to_string());
+        let message = format!(
+            "port {port} is used by another program or another user's Greybel daemon; choose another port with --daemon-port \
+             or GREYBEL_DAEMON_PORT, or with greybel.daemon.port in VS Code"
+        );
+
+        assert_eq!(
+            (without_token.as_deref(), with_token.as_deref()),
+            (Some(message.as_str()), Some(message.as_str()))
+        );
     });
 }
 

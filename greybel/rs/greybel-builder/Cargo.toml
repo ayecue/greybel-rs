@@ -56,7 +56,7 @@ program = [
     "dep:duplex-driver-stdio",
     "dep:greybel-daemon-client",
 ]
-game = ["program", "dep:greyhack-message-hook-client"]
+game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client"]
 # Requires GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session.
 game-tests = ["game"]
 

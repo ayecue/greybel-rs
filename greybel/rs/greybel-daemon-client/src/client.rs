@@ -29,7 +29,10 @@ pub enum ConnectFailure {
     Incompatible(Incompatibility),
     #[error("{0}")]
     UpdateRefusal(UpdateRefusal),
-    #[error("port {port} is used by a program other than the Greybel daemon")]
+    #[error(
+        "port {port} is used by another program or another user's Greybel daemon; choose another port with --daemon-port or \
+         GREYBEL_DAEMON_PORT, or with greybel.daemon.port in VS Code"
+    )]
     NotDaemon { port: u16 },
     #[error("the daemon on port {port} closed the connection during shutdown")]
     Shutdown { port: u16 },
@@ -179,12 +182,16 @@ impl DaemonClient {
             result => return result,
         }
 
-        let log = command.start(access).await?;
+        let launch = command.start(access).await?;
 
         Self::connect(access)
             .await
             .map_err(|failure| match failure {
-                ConnectFailure::Absent { .. } => ConnectFailure::Exit { log },
+                ConnectFailure::Absent { .. } => ConnectFailure::Exit { log: launch.log },
+                // The new daemon couldn't take the port, and the program on it closes connections without an acknowledgement.
+                ConnectFailure::Shutdown { port } if launch.port.is_none() => {
+                    ConnectFailure::NotDaemon { port }
+                }
                 failure => failure,
             })
     }

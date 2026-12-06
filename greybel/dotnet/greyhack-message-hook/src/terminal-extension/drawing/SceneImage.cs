@@ -38,7 +38,16 @@ namespace GreyHackMessageHook.TerminalExtension
         private Rgba[] overlay;
         private int overlayCount;
 
-        /// <summary>The pixels' colors with the palette of their last resolution, null after a change.</summary>
+        /// <summary>
+        /// Shows without a change after which an image that changes often stores no colors again; its next change
+        /// then resolves them once more, at most once per this many shows.
+        /// </summary>
+        private const int QuietShowLimit = 60;
+
+        /// <summary>
+        /// While the image changes often, the pixels' colors with the palette of their last resolution, null after a
+        /// change. Otherwise null: a display resolves the colors straight into its texture.
+        /// </summary>
         private Rgba[] colors;
 
         /// <summary>
@@ -47,6 +56,19 @@ namespace GreyHackMessageHook.TerminalExtension
         /// </summary>
         private Rgba[] spareColors;
         private Rgba[] lastColors;
+
+        /// <summary>Whether the pixels or the palette changed since <see cref="Version"/>.</summary>
+        private bool hasChange = true;
+
+        /// <summary>
+        /// Whether the image changed after a show: it then stores its colors, so that drawing it every frame resolves
+        /// into the same two buffers rather than into new ones.
+        /// </summary>
+        private bool isDynamic;
+        private int quietShowCount;
+
+        /// <summary>The newest frame's image without colors, filled in before a change of the pixels.</summary>
+        private FrameImage lazyFrame;
 
         private static long resolutionCount;
 
@@ -167,52 +189,126 @@ namespace GreyHackMessageHook.TerminalExtension
             return overlayCount > 0 && overlay[pixel].A != 0;
         }
 
+        /// <summary>For a new palette; a frame image without colors resolves them with the palette of its show.</summary>
         public void ClearColors()
         {
             colors = null;
+            hasChange = true;
+            quietShowCount = 0;
+            if (lazyFrame != null)
+            {
+                isDynamic = true;
+            }
         }
 
-        /// <summary>The pixels' colors, row by row, with <paramref name="palette"/>.</summary>
-        public Rgba[] Resolve(PaletteShadeTable palette)
+        /// <summary>
+        /// The image for a <c>Show</c>: with colors while the image changes often, else without them, for each display
+        /// to resolve into its texture.
+        /// </summary>
+        public FrameImage CreateFrame(PaletteShadeTable palette)
         {
-            if (colors != null)
+            if (isDynamic && !hasChange && ++quietShowCount >= QuietShowLimit)
             {
-                return colors;
+                isDynamic = false;
+                colors = null;
+                lastColors = null;
+                spareColors = null;
             }
-            Rgba[] result = spareColors ?? new Rgba[PixelCount];
+            if (isDynamic)
+            {
+                lazyFrame = null;
+                return new FrameImage(this, palette, Resolve(palette));
+            }
+            UpdateVersion();
+            lazyFrame = new FrameImage(this, palette, null);
+            return lazyFrame;
+        }
+
+        /// <summary>The pixels' colors in a new array, without storing them.</summary>
+        public Rgba[] CreateColors(PaletteShadeTable palette)
+        {
+            var result = new Rgba[PixelCount];
+            ResolveInto(result, palette);
+            return result;
+        }
+
+        /// <summary>Writes the pixels' colors, row by row, to <paramref name="target"/>, which has room for them all.</summary>
+        public unsafe void ResolveInto(Rgba* target, PaletteShadeTable palette)
+        {
             int paletteLength = palette.Colors.Length;
             Rgba[][] rows = palette.Rows;
             Rgba[] blends = overlayCount > 0 ? overlay : null;
             byte[] narrow = narrowIndices;
             ushort[] wide = wideIndices;
             byte[] pixelShades = shades;
-            for (int pixel = 0; pixel < result.Length; pixel++)
+            int count = PixelCount;
+            for (int pixel = 0; pixel < count; pixel++)
             {
                 if (blends != null && blends[pixel].A != 0)
                 {
-                    result[pixel] = blends[pixel];
+                    target[pixel] = blends[pixel];
                     continue;
                 }
                 int index = narrow != null ? narrow[pixel] : wide[pixel];
                 if (index >= paletteLength)
                 {
-                    result[pixel] = default;
+                    target[pixel] = default;
                     continue;
                 }
                 byte shade = pixelShades != null ? pixelShades[pixel] : byte.MaxValue;
                 Rgba[] row = rows[shade] ?? palette.GetRow(shade);
-                result[pixel] = row[index];
+                target[pixel] = row[index];
             }
+        }
+
+        /// <summary>The pixels' colors in the two buffers of an image that changes often.</summary>
+        private Rgba[] Resolve(PaletteShadeTable palette)
+        {
+            if (colors != null)
+            {
+                return colors;
+            }
+            Rgba[] result = spareColors ?? new Rgba[PixelCount];
+            ResolveInto(result, palette);
             spareColors = lastColors;
             lastColors = result;
             colors = result;
-            Version = Interlocked.Increment(ref resolutionCount);
+            UpdateVersion();
             return result;
+        }
+
+        private unsafe void ResolveInto(Rgba[] result, PaletteShadeTable palette)
+        {
+            fixed (Rgba* target = result)
+            {
+                ResolveInto(target, palette);
+            }
+        }
+
+        private void UpdateVersion()
+        {
+            if (hasChange)
+            {
+                hasChange = false;
+                Version = Interlocked.Increment(ref resolutionCount);
+            }
+        }
+
+        /// <summary>Called before the pixels change.</summary>
+        private void BeginChange()
+        {
+            if (lazyFrame != null)
+            {
+                lazyFrame.Restore();
+                lazyFrame = null;
+                isDynamic = true;
+            }
         }
 
         /// <summary>Indices of 256 or more need <see cref="Prepare"/> first, as every write of an index does.</summary>
         public void Replace(ushort[] indices)
         {
+            BeginChange();
             if (narrowIndices != null)
             {
                 for (int pixel = 0; pixel < narrowIndices.Length; pixel++)
@@ -238,6 +334,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Patch(Area area, ushort[] pixels)
         {
+            BeginChange();
             for (int index = 0; index < pixels.Length; index++)
             {
                 Write(
@@ -251,6 +348,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void Fill(Area area, ushort color)
         {
+            BeginChange();
             int left = Math.Max(area.X, 0);
             int top = Math.Max(area.Y, 0);
             int right = (int)Math.Min((long)area.X + area.Width, Width);
@@ -277,6 +375,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return;
             }
+            BeginChange();
             long firstColumn = Math.Max(0, -(long)area.X);
             long lastColumn = Math.Min(area.Width, (long)Width - area.X);
             long firstRow = Math.Max(0, -(long)area.Y);
@@ -315,6 +414,7 @@ namespace GreyHackMessageHook.TerminalExtension
             PaletteShadeTable palette
         )
         {
+            BeginChange();
             byte[] sourceNarrow = source.narrowIndices;
             ushort[] sourceWide = source.wideIndices;
             byte[] sourceShades = source.shades;
@@ -386,6 +486,7 @@ namespace GreyHackMessageHook.TerminalExtension
             PaletteShadeTable palette
         )
         {
+            BeginChange();
             byte[] sourceNarrow = source.narrowIndices;
             ushort[] sourceWide = source.wideIndices;
             byte[] sourceShades = source.shades;
@@ -462,6 +563,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public void DrawLines(IReadOnlyList<Line> lines)
         {
+            BeginChange();
             foreach (Line line in lines)
             {
                 DrawLine(line);
@@ -489,6 +591,8 @@ namespace GreyHackMessageHook.TerminalExtension
         private void Change()
         {
             colors = null;
+            hasChange = true;
+            quietShowCount = 0;
         }
 
         private bool Contains(int x, int y)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GreyHackMessageHook.TerminalExtension
@@ -64,6 +65,11 @@ namespace GreyHackMessageHook.TerminalExtension
         }
     }
 
+    /// <summary>
+    /// An image as a <c>Show</c> made it visible. Only an image that changes often comes with its colors; for any
+    /// other, a display resolves them straight into its texture, and the image fills them in here before its pixels
+    /// change.
+    /// </summary>
     public sealed class FrameImage
     {
         public readonly int Width;
@@ -72,19 +78,53 @@ namespace GreyHackMessageHook.TerminalExtension
         /// <summary>Pixels from the image's top left; null without one.</summary>
         public readonly Point Pivot;
 
-        /// <summary>Row by row, top first.</summary>
-        public readonly Rgba[] Colors;
-
         /// <summary>The image's <see cref="SceneImage.Version"/>, so a display uploads its texture only when it changed.</summary>
         public readonly long Version;
 
-        public FrameImage(int width, int height, Point pivot, Rgba[] colors, long version)
+        /// <summary>Whether the image changes often, so that a display retains its texture as writable.</summary>
+        public readonly bool IsDynamic;
+
+        private readonly SceneImage source;
+        private readonly PaletteShadeTable palette;
+        private Rgba[] colors;
+
+        public FrameImage(SceneImage source, PaletteShadeTable palette, Rgba[] colors)
         {
-            Width = width;
-            Height = height;
-            Pivot = pivot;
-            Colors = colors;
-            Version = version;
+            Width = source.Width;
+            Height = source.Height;
+            Pivot = source.Pivot;
+            Version = source.Version;
+            IsDynamic = colors != null;
+            this.source = source;
+            this.palette = palette;
+            this.colors = colors;
+        }
+
+        /// <summary>Row by row, top first.</summary>
+        public Rgba[] GetColors()
+        {
+            return colors ?? source.CreateColors(palette);
+        }
+
+        /// <summary>Writes the colors, row by row, to <paramref name="target"/>, which has room for them all.</summary>
+        public unsafe void WriteColors(Rgba* target)
+        {
+            if (colors == null)
+            {
+                source.ResolveInto(target, palette);
+                return;
+            }
+            fixed (Rgba* origin = colors)
+            {
+                long size = (long)colors.Length * sizeof(Rgba);
+                Buffer.MemoryCopy(origin, target, size, size);
+            }
+        }
+
+        /// <summary>Resolves the colors before the image's pixels change.</summary>
+        internal void Restore()
+        {
+            colors ??= source.CreateColors(palette);
         }
     }
 

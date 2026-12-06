@@ -264,7 +264,7 @@ namespace GreyHackMessageHook.TerminalExtension
 
         public Rgba[] ResolveImage(uint id)
         {
-            return FindImage(id).Resolve(palette);
+            return FindImage(id).CreateColors(palette);
         }
 
         public (
@@ -643,14 +643,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     && images.TryGetValue(id, out SceneImage image)
                 )
                 {
-                    Rgba[] colors = image.Resolve(palette);
-                    frameImages[id] = new FrameImage(
-                        image.Width,
-                        image.Height,
-                        image.Pivot,
-                        colors,
-                        image.Version
-                    );
+                    frameImages[id] = image.CreateFrame(palette);
                 }
             }
             showCount++;

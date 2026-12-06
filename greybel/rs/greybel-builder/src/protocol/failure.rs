@@ -16,6 +16,31 @@ impl BuildFailure {
     }
 }
 
+#[cfg(feature = "program")]
+impl From<greybel_deploy::SizeViolation> for BuildFailure {
+    fn from(violation: greybel_deploy::SizeViolation) -> Self {
+        Self::create_invalid(violation.0)
+    }
+}
+
+#[cfg(feature = "game")]
+impl From<greybel_deploy::DeployFailure> for BuildFailure {
+    fn from(failure: greybel_deploy::DeployFailure) -> Self {
+        Self::Unreachable {
+            message: failure.to_string(),
+        }
+    }
+}
+
+#[cfg(feature = "game")]
+impl From<greyhack_message_hook_client::HookUnreachable> for BuildFailure {
+    fn from(failure: greyhack_message_hook_client::HookUnreachable) -> Self {
+        Self::Unreachable {
+            message: failure.to_string(),
+        }
+    }
+}
+
 impl fmt::Display for BuildFailure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

@@ -60,6 +60,16 @@ fn should_place_image_pivots_as_the_simulator_in_the_game() {
 }
 
 #[test]
+fn should_draw_a_still_image_changed_after_its_upload_as_the_simulator_in_the_game() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let difference =
+            compare_with_simulator(port, STILL_CHANGE_PROGRAM, "still-change", NO_TEXT).await;
+
+        assert!(difference.is_none(), "{difference:?}");
+    });
+}
+
+#[test]
 #[ignore = "real-game performance measurement"]
 fn measure_a_status_bar_as_screen_sprites_and_as_billboards() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
@@ -259,4 +269,32 @@ for n in range(1, 40)
 	wait(0.05)
 end for
 print("STATUS_BILLBOARD_FRAME_US=" + median(frames))
+"#;
+
+/// An image that changes after 60 shows without a change, the hook's sign of a still image, then after 60 more.
+const STILL_CHANGE_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+greybel.init
+scene.palette(["101820", "d03030", "30a0d0", "f0f0f0"])
+picture = scene.Image.create(48, 32, scene.encode([1]) * 1536)
+dot = scene.Image.create(1, 1, scene.encode([3]))
+view = scene.Scene.create(160, 20, 64, 40, 3, "101820")
+view.add_sprite(picture, 8, 4)
+marker = view.add_sprite(dot, 0, 38)
+view.show
+quiet = function()
+	for n in range(1, 60)
+		marker.move(n % 64, 38)
+		view.show
+		wait(0.01)
+	end for
+end function
+quiet
+picture.fill(0, 0, 24, 32, 2)
+view.show
+quiet
+picture.fill(24, 16, 24, 16, 3)
+view.show
+quiet
+wait(1)
 "#;

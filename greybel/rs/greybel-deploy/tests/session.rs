@@ -8,7 +8,9 @@ use crate::support::{build, create_auto_compile_options, create_options, parse_e
 
 #[test]
 fn should_write_the_files_of_a_build_without_auto_compile() {
-    let mut session = DeploySession::new(DeployPlan::from_output(&build(create_options()), None));
+    let mut session = DeploySession::new(
+        DeployPlan::from_output(&build(create_options()), None).expect("a plan"),
+    );
     let mut script = ScriptDouble::default();
 
     script.run(&mut session);
@@ -35,7 +37,7 @@ fn should_write_the_files_of_a_build_without_auto_compile() {
 fn should_compile_temporary_sources_and_delete_them_with_auto_compile() {
     let output = build(create_auto_compile_options(true));
     let resources = output.destination.resources.clone();
-    let mut session = DeploySession::new(DeployPlan::from_output(&output, None));
+    let mut session = DeploySession::new(DeployPlan::from_output(&output, None).expect("a plan"));
     let mut script = ScriptDouble::default();
 
     script.run(&mut session);
@@ -97,7 +99,7 @@ fn should_write_only_the_assets_a_check_finds_changed() {
 #[test]
 fn should_delete_the_temporary_folder_after_a_failed_compile() {
     let output = build(create_auto_compile_options(false));
-    let mut session = DeploySession::new(DeployPlan::from_output(&output, None));
+    let mut session = DeploySession::new(DeployPlan::from_output(&output, None).expect("a plan"));
     let mut script = ScriptDouble {
         failure_kind: Some("compile"),
         ..ScriptDouble::default()
