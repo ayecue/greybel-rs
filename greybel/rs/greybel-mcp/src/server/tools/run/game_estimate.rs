@@ -13,11 +13,10 @@ pub struct GameEstimate {
     basis: EstimateBasis,
 }
 
-/// Which measured slowdown the estimate applies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EstimateBasis {
     Scene,
-    /// The frames' median output in UTF-16 units.
+    /// Median frame output in UTF-16 units.
     TextFrames(usize),
     Workloads,
 }
@@ -149,8 +148,6 @@ impl GameEstimate {
         }
     }
 
-    /// Grey Hack sends output at most every 200 ms or at a `wait`, so one terminal update can carry several of the
-    /// program's frames.
     pub fn format_game_work(&self) -> String {
         let (max_frame, max_time) = self.max_frame;
 
@@ -309,8 +306,7 @@ impl GameEstimate {
         text
     }
 
-    /// A scene program's estimate, from the slowdown measured on scene programs alone: their work is mostly building
-    /// command lines, which other workloads' ranges don't describe.
+    /// Scene work mostly builds command lines, which the other workload ranges don't describe.
     fn format_scene(&self) -> String {
         let (max_frame, max_time) = self.max_frame;
         let workload = &Self::SCENE_WORKLOAD;
@@ -337,8 +333,7 @@ impl GameEstimate {
         )
     }
 
-    /// A text-drawing program's estimate, from the slowdown measured on rich-text frame programs alone, since other
-    /// workloads' ranges span 13–129×.
+    /// The other workload ranges span 13–129×, too broadly for rich-text frames.
     fn format_text_frames(&self, units: usize) -> String {
         let (max_frame, max_time) = self.max_frame;
         let (min_factor, max_factor) = Self::combine_ranges(&Self::TEXT_WORKLOADS);

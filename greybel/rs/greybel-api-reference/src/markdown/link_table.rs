@@ -4,8 +4,7 @@ use meta_utils::Container;
 
 use crate::protocol::{Entry, Link};
 
-/// Resolves description links to type or member anchors, page anchors, or external pages. Type anchors use uppercase
-/// names (`#SHELL`); member anchors use `#SHELL_HOST_COMPUTER`.
+/// Type anchors use uppercase names (`#SHELL`); member anchors use `#SHELL_HOST_COMPUTER`.
 pub(crate) struct LinkTable {
     links: HashMap<String, Link>,
 }
@@ -37,7 +36,6 @@ impl LinkTable {
         Self { links }
     }
 
-    /// Adds the libraries tab's sections: `#GREYBEL:SCENE`, `#GREYBEL:SCENE_PALETTE` and `#SCENEOBJECT`.
     pub(crate) fn with_entries(mut self, entries: &[Entry]) -> Self {
         for entry in entries {
             self.links.insert(

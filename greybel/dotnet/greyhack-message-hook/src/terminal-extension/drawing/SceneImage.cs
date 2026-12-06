@@ -4,81 +4,40 @@ using System.Threading;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// An image's pixels as palette indices with a shade each, so a palette change recolors them when they are
-    /// resolved. Drawing a translucent color, or a source pixel that has one, stores the blended color by pixel
-    /// instead. Indices take a byte each until a command writes one of 256 or more, and shades exist only after a
-    /// shaded drawing. Mirrors the Rust greybel-terminal-extension <c>SceneImage</c>.
-    /// </summary>
     public sealed class SceneImage
     {
-        /// <summary>Bytes per pixel of the texture the image is drawn into.</summary>
         public const long ColorMemory = 4;
         public const long ShadeMemory = 1;
-
-        /// <summary>Bytes per blended pixel, a position and a color, as the Rust model counts them.</summary>
         public const long OverlayMemory = 4 + 4;
 
         public readonly int Width;
         public readonly int Height;
-
-        /// <summary>A palette index per pixel while all of them are below 256, else null.</summary>
         private byte[] narrowIndices;
-
-        /// <summary>A palette index per pixel once one is 256 or more, else null.</summary>
         private ushort[] wideIndices;
-
-        /// <summary>The multiply shade of each pixel's index; null while every pixel is unshaded.</summary>
         private byte[] shades;
 
-        /// <summary>
-        /// By pixel, the color where a translucent color was blended, else alpha 0; it hides the pixel's index. Null
-        /// until the first blend.
-        /// </summary>
+        /// <summary>Null until the first blend; alpha 0 marks a pixel without an overlay.</summary>
         private Rgba[] overlay;
         private int overlayCount;
 
-        /// <summary>
-        /// Shows without a change after which an image that changes often stores no colors again; its next change
-        /// then resolves them once more, at most once per this many shows.
-        /// </summary>
-        private const int QuietShowLimit = 60;
+        /// <summary>Dynamic images release cached colors after this many shows without a pixel change.</summary>
+        private const int StableShowLimit = 60;
 
-        /// <summary>
-        /// While the image changes often, the pixels' colors with the palette of their last resolution, null after a
-        /// change. Otherwise null: a display resolves the colors straight into its texture.
-        /// </summary>
+        /// <summary>Resolved colors cached between shows; null after a mutation or palette change.</summary>
         private Rgba[] colors;
 
-        /// <summary>
-        /// The colors of the resolution before the last. Displays read only the newest frame's colors, so this buffer
-        /// is free for the next resolution to write.
-        /// </summary>
+        /// <summary>Previous resolution buffer, available because displays read only the newest frame.</summary>
         private Rgba[] spareColors;
         private Rgba[] lastColors;
-
-        /// <summary>Whether the pixels or the palette changed since <see cref="Version"/>.</summary>
         private bool hasChange = true;
-
-        /// <summary>
-        /// Whether the image changed after a show: it then stores its colors, so that drawing it every frame resolves
-        /// into the same two buffers rather than into new ones.
-        /// </summary>
         private bool isDynamic;
-        private int quietShowCount;
-
-        /// <summary>The newest frame's image without colors, filled in before a change of the pixels.</summary>
+        private int stableShowCount;
         private FrameImage lazyFrame;
 
         private static long resolutionCount;
-
-        /// <summary>The number of this image's last resolution after a change.</summary>
         public long Version { get; private set; }
 
-        /// <summary>
-        /// The pixel, from its top left, that the sprites and billboards following the image place at their position;
-        /// null without one.
-        /// </summary>
+        /// <summary>Sprite and billboard pivot in pixels from the top left.</summary>
         public Point Pivot { get; set; }
 
         public SceneImage(int width, int height, ushort[] indices)
@@ -99,7 +58,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>A <c>ShadedImage</c>'s image, its additions checked by <see cref="CheckAdditions"/>.</summary>
         public SceneImage(
             int width,
             int height,
@@ -131,7 +89,6 @@ namespace GreyHackMessageHook.TerminalExtension
             Height = height;
         }
 
-        /// <summary>Whether the image stores 2 bytes per index.</summary>
         public bool IsWide => wideIndices != null;
 
         public bool HasShades => shades != null;
@@ -155,15 +112,11 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
-        /// <summary>
-        /// The memory of a new image of <paramref name="pixels"/>, which may not match its size, with shades and
-        /// <paramref name="blendCount"/> blends.
-        /// </summary>
         public static long GetUploadMemory(
             long pixelCount,
             IReadOnlyList<ushort> pixels,
             bool isWide,
-            bool isShaded,
+            bool hasShades,
             int blendCount
         )
         {
@@ -171,12 +124,11 @@ namespace GreyHackMessageHook.TerminalExtension
                     * (
                         GetIndexMemory(isWide || NeedsWide(pixels))
                         + ColorMemory
-                        + (isShaded ? ShadeMemory : 0)
+                        + (hasShades ? ShadeMemory : 0)
                     )
                 + blendCount * OverlayMemory;
         }
 
-        /// <summary>Checks the shades and blends of a <c>ShadedImage</c> of <paramref name="count"/> pixels.</summary>
         public static void CheckAdditions(
             long count,
             IReadOnlyList<byte> shades,
@@ -215,16 +167,14 @@ namespace GreyHackMessageHook.TerminalExtension
                 + overlayCount * OverlayMemory;
         }
 
-        /// <summary>The bytes <see cref="Prepare"/> adds for these needs.</summary>
-        public long GetGrowth(bool isWide, bool isShaded)
+        public long GetGrowth(bool isWide, bool hasShades)
         {
             long indexGrowth = isWide && !IsWide ? GetIndexMemory(true) - GetIndexMemory(false) : 0;
-            long shadeGrowth = isShaded && !HasShades ? ShadeMemory : 0;
+            long shadeGrowth = hasShades && !HasShades ? ShadeMemory : 0;
             return PixelCount * (indexGrowth + shadeGrowth);
         }
 
-        /// <summary>Widens the indices for an index of 256 or more and adds unshaded shades for a shaded drawing.</summary>
-        public void Prepare(bool isWide, bool isShaded)
+        public void Prepare(bool isWide, bool hasShades)
         {
             if (isWide && narrowIndices != null)
             {
@@ -235,7 +185,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 }
                 narrowIndices = null;
             }
-            if (isShaded && shades == null)
+            if (hasShades && shades == null)
             {
                 shades = new byte[PixelCount];
                 Array.Fill(shades, byte.MaxValue);
@@ -262,25 +212,20 @@ namespace GreyHackMessageHook.TerminalExtension
             return overlayCount > 0 && overlay[pixel].A != 0;
         }
 
-        /// <summary>For a new palette; a frame image without colors resolves them with the palette of its show.</summary>
         public void ClearColors()
         {
             colors = null;
             hasChange = true;
-            quietShowCount = 0;
+            stableShowCount = 0;
             if (lazyFrame != null)
             {
                 isDynamic = true;
             }
         }
 
-        /// <summary>
-        /// The image for a <c>Show</c>: with colors while the image changes often, else without them, for each display
-        /// to resolve into its texture.
-        /// </summary>
         public FrameImage CreateFrame(PaletteShadeTable palette)
         {
-            if (isDynamic && !hasChange && ++quietShowCount >= QuietShowLimit)
+            if (isDynamic && !hasChange && ++stableShowCount >= StableShowLimit)
             {
                 isDynamic = false;
                 colors = null;
@@ -297,7 +242,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return lazyFrame;
         }
 
-        /// <summary>The pixels' colors in a new array, without storing them.</summary>
         public Rgba[] CreateColors(PaletteShadeTable palette)
         {
             var result = new Rgba[PixelCount];
@@ -305,7 +249,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return result;
         }
 
-        /// <summary>Writes the pixels' colors, row by row, to <paramref name="target"/>, which has room for them all.</summary>
         public unsafe void ResolveInto(Rgba* target, PaletteShadeTable palette)
         {
             int paletteLength = palette.Colors.Length;
@@ -334,7 +277,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The pixels' colors in the two buffers of an image that changes often.</summary>
         private Rgba[] Resolve(PaletteShadeTable palette)
         {
             if (colors != null)
@@ -367,7 +309,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Called before the pixels change.</summary>
         private void BeginChange()
         {
             if (lazyFrame != null)
@@ -378,7 +319,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Indices of 256 or more need <see cref="Prepare"/> first, as every write of an index does.</summary>
         public void Replace(ushort[] indices)
         {
             BeginChange();
@@ -644,7 +584,6 @@ namespace GreyHackMessageHook.TerminalExtension
             Change();
         }
 
-        /// <summary>Snapshots source pixels for self-draws.</summary>
         public SceneImage Copy()
         {
             var copy = new SceneImage(Width, Height)
@@ -665,7 +604,7 @@ namespace GreyHackMessageHook.TerminalExtension
         {
             colors = null;
             hasChange = true;
-            quietShowCount = 0;
+            stableShowCount = 0;
         }
 
         private bool Contains(int x, int y)
@@ -681,7 +620,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Narrow indices take only indices below 256 and an image without shades only shade 255: <see cref="Prepare"/> adds what a command needs first.</summary>
+        /// <summary>Prepare establishes the index width and shade storage required by the command.</summary>
         private void Set(int pixel, ushort color, byte shade)
         {
             if (narrowIndices != null)
@@ -717,11 +656,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return palette.GetRow(GetShade(pixel))[index];
         }
 
-        /// <summary>
-        /// Draws pixel <paramref name="sourcePixel"/> of <paramref name="source"/> darkened by
-        /// <paramref name="shade"/>; a transparent pixel draws nothing and a translucent color blends over the pixel
-        /// into the overlay.
-        /// </summary>
         private void Draw(
             int x,
             int y,
@@ -774,7 +708,6 @@ namespace GreyHackMessageHook.TerminalExtension
             overlay[pixel] = color;
         }
 
-        /// <summary>The shade of a source pixel shaded <paramref name="first"/> drawn with shade <paramref name="second"/>.</summary>
         private static byte CombineShades(byte first, byte second)
         {
             if (first == byte.MaxValue)
@@ -889,7 +822,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>The inclusive major-axis iteration range whose coordinates are inside 0..limit.</summary>
         private static bool ClipMajorRange(
             int start,
             int direction,
@@ -918,7 +850,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return first <= last;
         }
 
-        /// <summary>The first iteration in the inclusive range whose monotonic coordinate is at least target.</summary>
         private static long FindPartitionPoint(
             long first,
             long last,
@@ -942,9 +873,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return first;
         }
 
-        /// <summary>
-        /// Minor advances and error at a major iteration, from ceil((iteration * minorDelta - error) / majorDelta).
-        /// </summary>
+        /// <summary>Compute minor advances and error from ceil((iteration * minorDelta - error) / majorDelta).</summary>
         private static (long Count, long Error) AdvanceBresenham(
             long iteration,
             long majorDelta,
@@ -959,7 +888,7 @@ namespace GreyHackMessageHook.TerminalExtension
             return (count, error);
         }
 
-        /// <summary>Quotient and remainder of value * factor / divisor without an overflowing product.</summary>
+        /// <summary>Compute value * factor / divisor without overflowing the product.</summary>
         private static (long Quotient, long Remainder) DivideProduct(
             long value,
             long factor,

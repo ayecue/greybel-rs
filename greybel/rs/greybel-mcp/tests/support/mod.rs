@@ -1,4 +1,5 @@
 pub mod code;
+pub mod current_directory;
 #[cfg(feature = "game-tests")]
 pub mod game;
 pub mod project;
@@ -6,11 +7,11 @@ pub mod run;
 pub mod session;
 pub mod setup;
 pub mod skills;
-pub mod working_folder;
 
 use std::collections::VecDeque;
 use std::path::Path;
 
+use current_directory::CurrentDirectory;
 use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
 use greybel_runtime_client::{RuntimeWorld, WorldServerCommand, WorldService};
 use greybel_test_support::daemon::programs::TestProgramFolder;
@@ -20,7 +21,6 @@ use tokio::io::{
     AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf,
 };
 use tokio::task::LocalSet;
-use working_folder::WorkingFolder;
 
 pub fn create_options() -> ServerOptions {
     let programs = TestProgramFolder::instance();
@@ -216,14 +216,13 @@ impl Client {
 }
 
 pub fn run<F: Future>(future: F) -> F::Output {
-    let _folder = WorkingFolder::share();
+    let _current_directory = CurrentDirectory::share();
 
     block_on(future)
 }
 
-/// Runs `future` with `folder` as the working folder, while no other test runs.
-pub fn run_in_folder<F: Future>(folder: &Path, future: F) -> F::Output {
-    let _folder = WorkingFolder::enter(folder);
+pub fn run_in_current_directory<F: Future>(folder: &Path, future: F) -> F::Output {
+    let _current_directory = CurrentDirectory::enter(folder);
 
     block_on(future)
 }

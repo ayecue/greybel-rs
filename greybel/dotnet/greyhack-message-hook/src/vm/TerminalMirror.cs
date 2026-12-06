@@ -154,9 +154,7 @@ namespace GreyHackMessageHook
             adapter.ApplyTheme(theme);
         }
 
-        /// <summary>
-        /// The terminal's pixels with the region; the texture is the mirror's and changes with each call.
-        /// </summary>
+        /// <summary>The returned texture is reused by subsequent draws.</summary>
         public Texture2D Draw(RegionLayout regionLayout)
         {
             PlaceRegion(regionLayout);
@@ -357,7 +355,6 @@ namespace GreyHackMessageHook
             UpdateAfterEdit(adapter.GetNormalizedPosition());
         }
 
-        /// <summary>The region's image, over the text list, its top left anchored at the window's.</summary>
         private static RectTransform CreateRegion(Canvas canvas)
         {
             var owner = new GameObject("GreybelScene", typeof(RectTransform), typeof(RawImage));

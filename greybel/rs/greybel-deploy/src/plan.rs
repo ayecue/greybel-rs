@@ -21,7 +21,6 @@ pub struct SizeViolation(pub String);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DeployPlan {
-    /// The name Grey Hack shows for the deploy.
     pub title: Option<String>,
     pub assets: Option<AssetBundle>,
     pub files: Vec<DeployFile>,
@@ -70,7 +69,7 @@ impl DeployPlan {
         })
     }
 
-    /// The asset folder of a plan that writes nothing but assets.
+    /// Present only when the plan writes assets and no files or programs.
     #[must_use]
     pub fn asset_folder(&self) -> Option<&str> {
         match &self.assets {
@@ -81,7 +80,6 @@ impl DeployPlan {
         }
     }
 
-    /// Titles the deploy with the root folder's name, else the entry's name.
     #[must_use]
     pub fn with_title(self, root: Option<&Uri>, entry: Option<&Uri>) -> Self {
         Self {

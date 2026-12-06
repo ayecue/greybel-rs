@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 
 pub struct Project {
     pub folder: PathBuf,
@@ -39,7 +39,7 @@ impl Project {
 
         Self {
             folder,
-            daemon_port: UnusedPort::find().to_string(),
+            daemon_port: PortProbe::find().to_string(),
         }
     }
 

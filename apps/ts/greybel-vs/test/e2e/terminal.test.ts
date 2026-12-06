@@ -3,7 +3,7 @@ import { Key, Output, OutputBatch } from 'greybel-io-web';
 import { Exit } from 'greybel-runtime';
 
 import commands from '../../../../../greybel/rs/greybel-terminal-extension/tests/fixtures/commands.json';
-import { RecordedTerminal } from './support/terminal';
+import { TerminalRecorder } from './support/terminal';
 import { TIMEOUT, fixture } from './support/workspace';
 
 function getBatchLine(name: string): string {
@@ -19,10 +19,10 @@ const UNKNOWN_SCENE_ERROR = 'terminal extension: command 0 (show): there is no s
 describe("the program's terminal", function () {
   this.timeout(TIMEOUT);
 
-  let terminal: RecordedTerminal;
+  let terminal: TerminalRecorder;
 
   beforeEach(async () => {
-    terminal = await RecordedTerminal.start();
+    terminal = await TerminalRecorder.start();
   });
 
   afterEach(() => {

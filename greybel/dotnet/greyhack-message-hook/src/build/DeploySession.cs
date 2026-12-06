@@ -80,7 +80,6 @@ namespace GreyHackMessageHook
             return installer.GetProgress().Describe();
         }
 
-        /// <summary>On Unity's main thread; from 0 to 1.</summary>
         public float GetFraction()
         {
             return installer == null ? 0f : installer.GetProgress().GetFraction();

@@ -18,7 +18,7 @@ pub struct HookConnection {
 }
 
 impl HookConnection {
-    /// Connects and runs a health check; a failed health check closes the connection.
+    /// A failed health check closes the connection.
     pub async fn open(options: ClientOptions) -> Result<Self, HookUnreachable> {
         let port = options.port;
         let client = Client::connect(options)
@@ -33,7 +33,7 @@ impl HookConnection {
         })
     }
 
-    /// Runs another health check; a failed one closes the connection.
+    /// A failed health check closes the connection.
     pub async fn check(&mut self) -> Result<(), HookUnreachable> {
         self.status = Self::check_health(&self.client, self.port).await?;
 
@@ -55,7 +55,6 @@ impl HookConnection {
         &self.status
     }
 
-    /// The hook's plugin version when it differs from [`PLUGIN_VERSION`].
     #[must_use]
     pub fn version_mismatch(&self) -> Option<&str> {
         Some(self.status.plugin_version.as_ref()).filter(|version| *version != PLUGIN_VERSION)

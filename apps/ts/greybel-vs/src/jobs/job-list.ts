@@ -244,9 +244,8 @@ export class JobList implements vscode.Disposable {
     this.#changes.fire();
   }
 
-  /** Saves active jobs with output as cancelled ones, which they are if VS Code closes before they finish. */
   #save(): void {
-    const interruptedRecords = [...this.#activeJobs.values()]
+    const cancellationRecords = [...this.#activeJobs.values()]
       .reverse()
       .filter((job) => job.record.output !== undefined)
       .map(({ record: { progress: _progress, ...record } }): JobRecord => ({
@@ -256,7 +255,7 @@ export class JobList implements vscode.Disposable {
         message: JobList.INTERRUPTION
       }));
 
-    void this.#state.update(JobList.#STATE_KEY, [...interruptedRecords, ...this.#history]);
+    void this.#state.update(JobList.#STATE_KEY, [...cancellationRecords, ...this.#history]);
   }
 
   static #describeError(error: unknown): string {

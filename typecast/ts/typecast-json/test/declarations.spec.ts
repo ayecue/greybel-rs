@@ -172,3 +172,38 @@ describe('declarations', () => {
     );
   });
 });
+
+describe('declarations read from values', () => {
+  it('should read a value as its JSON text would read', () => {
+    const value = { lineLimits: { textPerLine: 9, tagsPerLine: 4 } };
+
+    expect(Settings.readJson(JsonReader.createFromValue(value))).toEqual(
+      Settings.readJson(JsonReader.parse(JSON.stringify(value)))
+    );
+  });
+
+  it('should read an entry whose value is undefined as absent', () => {
+    expect(LineLimits.readJson(JsonReader.createFromValue({ textPerLine: 1, tagsPerLine: undefined }))).toEqual(
+      new LineLimits({ textPerLine: 1 })
+    );
+  });
+
+  it('should report the path of a value of another type without a line and column', () => {
+    expect(() => Settings.readJson(JsonReader.createFromValue({ lineLimits: { textPerLine: 'many' } }))).toThrow(
+      new JsonDecodeError('expected a number, not a string', new JsonLocation('lineLimits.textPerLine'))
+    );
+    expect(() => GameProgram.readJson(JsonReader.createFromValue({ user: 'root' }))).toThrow(
+      'the value: the field `name` is missing'
+    );
+  });
+
+  it('should refuse values JSON has no form for', () => {
+    expect(() => Settings.readJson(JsonReader.createFromValue({ lineLimits: new Map() }))).toThrow(
+      '`lineLimits`: expected an object, not a Map'
+    );
+    expect(() => LineLimits.readJson(JsonReader.createFromValue({ textPerLine: Number.NaN }))).toThrow('`textPerLine`');
+    expect(() => Account.readJson(JsonReader.createFromValue({ userName: '\ud83d' }))).toThrow(
+      '`userName`: an unpaired surrogate'
+    );
+  });
+});

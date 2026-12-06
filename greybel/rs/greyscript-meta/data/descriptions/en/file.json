@@ -154,7 +154,7 @@
     ]
   },
   "delete": {
-    "description": "Deletes a file or folder and returns an empty `string` on complete success. Partial deletion returns `\"Warning: one or more files or folders cannot be deleted.\"`; denied access cancels the whole operation with `\"Deletion cancelled: permission denied: <path>. No files or folders were deleted.\"`. Execute permission is required on every parent folder.",
+    "description": "Deletes a file or folder and returns an empty `string` on complete success. Partial deletion returns `\"Warning: one or more files or folders cannot be deleted.\"`; denied access cancels the entire operation with `\"Deletion cancelled: permission denied: <path>. No files or folders were deleted.\"`. Execute permission is required on every parent folder.",
     "example": [
       "hostComputer = get_shell.host_computer",
       "lsBinary = hostComputer.File(\"/bin/ls\")",

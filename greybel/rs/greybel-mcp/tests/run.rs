@@ -7,7 +7,7 @@ use greybel_mcp::ServerOptions;
 use greybel_runtime_client::RuntimeWorld;
 use greybel_terminal_extension::{Command, CommandBatch, Compression, Point};
 use greybel_test_support::game::message_hook::MockMessageHook;
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
@@ -21,7 +21,7 @@ use crate::support::code::{create_pack_project, create_png, create_project_from_
 use crate::support::run::{
     create_transaction_key_code, read_complete_png, start_single_player_hook,
 };
-use crate::support::{Client, create_options, run, run_in_folder};
+use crate::support::{Client, create_options, run, run_in_current_directory};
 
 #[test]
 fn should_run_a_program_with_its_params_and_input() {
@@ -99,8 +99,8 @@ fn should_run_without_the_terminal_extension() {
 
 #[test]
 fn should_print_command_lines_as_text_without_the_terminal_extension() {
-    let command_line = CommandBatch::write_commands(&[Command::ScrollLock { is_locked: true }]);
-    let literal = command_line
+    let command_batch = CommandBatch::write_commands(&[Command::ScrollLock { is_locked: true }]);
+    let literal = command_batch
         .replace('"', "\"\"")
         .replace('\u{1b}', "\" + char(27) + \"")
         .replace('\u{7}', "\" + char(7) + \"");
@@ -299,7 +299,7 @@ fn should_report_unavailable_game_execution_without_simulation() {
             .call("run", json!({ "code": "print(1)", "in_game": true }))
             .await;
         let mut options = create_options();
-        let port = UnusedPort::find();
+        let port = PortProbe::find();
 
         options.allow_game = true;
         options.port = port;
@@ -1407,7 +1407,7 @@ fn should_write_project_assets_for_code_only_on_request() {
         ],
     );
     let code = "print(typeof(get_shell.host_computer.File(\"/home/snippet\")))";
-    let (without, with) = run_in_folder(&folder, async {
+    let (without, with) = run_in_current_directory(&folder, async {
         let mut client = Client::connect(create_options()).await;
         let (without, _) = client.call("run", json!({ "code": code })).await;
         let (with, _) = client
@@ -1425,7 +1425,7 @@ fn should_write_project_assets_for_code_only_on_request() {
 fn should_not_touch_world_assets_for_code_without_assets() {
     let folder = create_pack_project("pack-snippet");
     let code = "print(typeof(get_shell.host_computer.File(\"/home/pack/data/a.txt\")))";
-    let texts = run_in_folder(&folder, async {
+    let texts = run_in_current_directory(&folder, async {
         let mut client = Client::connect(create_options()).await;
         let mut texts = Vec::new();
 

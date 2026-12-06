@@ -24,5 +24,5 @@ export const OVER_LIMIT = 0.002;
 export const SCENE_COMMANDS = getBatchLine('a red and a green pixel at 1.5 UI pixels each');
 export const LARGE_SCENE_COMMANDS = SCENE_COMMANDS.replace(',1.5,', ',16,');
 export const DOCK_AT_BOTTOM = getBatchLine('dock at the bottom');
-// The fixture updates the placement version without changing its pixels.
+// The fixture changes only the placement version.
 export const TINT_AND_SHOW = getBatchLine('a white tint and a show');

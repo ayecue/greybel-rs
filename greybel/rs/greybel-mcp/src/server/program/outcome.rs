@@ -18,7 +18,6 @@ pub struct Outcome {
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
     pub messages: Vec<String>,
-    /// Notes on `build.pack` modules that no earlier run of this server noted with the same content.
     pub pack_notes: Vec<String>,
     pub frames: Option<FrameLog>,
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,

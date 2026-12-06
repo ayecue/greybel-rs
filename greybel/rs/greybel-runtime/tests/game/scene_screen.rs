@@ -271,7 +271,7 @@ end for
 print("STATUS_BILLBOARD_FRAME_US=" + median(frames))
 "#;
 
-/// An image that changes after 60 shows without a change, the hook's sign of a still image, then after 60 more.
+/// The hook treats an image as static after 60 unchanged shows.
 const STILL_CHANGE_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 greybel.init

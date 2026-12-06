@@ -75,7 +75,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
     this.#access = access;
     this.#monitor = 'tool' in access ? new GameMonitor(access.tool, tasks) : undefined;
 
-    this.own(
+    this.register(
       vscode.window.registerWebviewViewProvider(ControlCenter.VIEW, this, {
         webviewOptions: { retainContextWhenHidden: true }
       }),
@@ -96,7 +96,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
 
     if (this.#monitor === undefined) return;
 
-    this.own(
+    this.register(
       this.#monitor,
       { dispose: () => this.#stopSessionChecks() },
       this.#monitor.onDidChange(() => this.#publish()),

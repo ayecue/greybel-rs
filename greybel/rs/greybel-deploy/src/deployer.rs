@@ -11,9 +11,8 @@ pub struct Deployer;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeployStep {
     pub progress: Progress,
-    /// Writes reported so far.
     pub write_count: u32,
-    /// The write count of the script's plan, 0 before it reports one.
+    /// Zero until the script reports its plan.
     pub write_total: u32,
 }
 
@@ -24,7 +23,7 @@ impl Deployer {
         mut on_progress: impl FnMut(DeployStep),
     ) -> Result<DeployReport, DeployFailure> {
         let subject = DeploySubject {
-            target: T::NAME,
+            target: T::DISPLAY_NAME,
             asset_folder: plan.asset_folder().map(str::to_owned),
         };
         let title = plan.title.clone();

@@ -154,8 +154,7 @@ impl Tracker {
                 &data.parameters,
                 ast.list(declaration.body),
             ),
-            // The top level of an imported module, which runs as a function of its own: as at the global scope, a
-            // call may change any of its variables.
+            // Imported module top levels run as functions; calls may change any of their variables.
             _ => BindingUse {
                 has_scope_access: true,
                 ..BindingUse::default()

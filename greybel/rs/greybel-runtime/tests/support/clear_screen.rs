@@ -13,8 +13,6 @@ pub const DELIVERY_PROGRAM: &str = "print(\"one\")\nwait(0.01)\nclear_screen\npr
 pub const COOLDOWN_PROGRAM: &str = "clear_screen\nclear_screen";
 pub const COOLDOWN_ERROR: &str =
     "You must wait 0.1 seconds before you can launch clear_screen again";
-/// A raw command line printed right before the built-in `clear_screen` goes with the unsent output, while
-/// `term.resize` followed by the library's `clear_screen` reaches the terminal.
 pub const COMMAND_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import term from "greybel:terminal"
 #import { extension, create_line } from "greybel:extension"
@@ -85,7 +83,6 @@ impl ClearScreenRecord {
         (harness, exit)
     }
 
-    /// The terminal's prints without command lines, with `(clear)` for each clear.
     pub fn read_entries(harness: &Harness) -> Vec<String> {
         harness
             .terminal

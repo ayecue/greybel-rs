@@ -1,8 +1,7 @@
 use crate::Key;
 
-/// A key as a snapshot carries it: the [`Key`] value of a key `poll_input` names, such as `LeftArrow`, else the UTF-16
-/// code unit of the one character `poll_input` returns. Grey Hack never returns control characters, so the named keys
-/// take values below the first printable character.
+/// Snapshot keys use the [`Key`] value for named keys such as `LeftArrow`, otherwise the UTF-16 code unit of a
+/// single character. Grey Hack excludes control characters; named-key values are below the first printable character.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalKey(pub u16);
 

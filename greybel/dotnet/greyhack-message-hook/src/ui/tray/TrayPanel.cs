@@ -10,13 +10,6 @@ using Vector2 = UnityEngine.Vector2;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// The panel that hangs below Greybel's tray icon, built, placed and colored as the game's network panel below its
-    /// network icon: the hook's details, then its ongoing jobs, which update while it is open. A click on a job opens
-    /// its window; a click outside the panel and the icon closes it, as the network panel closes. Its texts vary in
-    /// length, so it fits them as the game's <c>Tooltip</c> fits its text: as wide as the widest line, from the network
-    /// panel's right edge up to the screen's left edge, and a line wider than that wraps onto more rows.
-    /// </summary>
     public sealed class TrayPanel
         : MonoBehaviour,
             IPointerEnterHandler,
@@ -30,11 +23,7 @@ namespace GreyHackMessageHook
         private const float TickSeconds = 0.2f;
         private const float DetailHeight = 26f;
         private const float BarHeight = 3f;
-
-        /// <summary>Wider than the network panel, for the names and states of jobs.</summary>
         private const float MinimumWidth = 380f;
-
-        /// <summary>Between a row's text and the text at its right.</summary>
         private const float TextGap = 8f;
         private const float ScreenMargin = 8f;
 
@@ -48,7 +37,7 @@ namespace GreyHackMessageHook
         private bool hasFocus;
         private float nextTick;
 
-        /// <summary>Grows while the panel is open, so that a changing state doesn't shift its left edge back and forth.</summary>
+        /// <summary>Only grows while open so state changes do not shift the panel's left edge.</summary>
         private float width;
 
         public static TrayPanel Create(RectTransform tray)
@@ -105,7 +94,7 @@ namespace GreyHackMessageHook
             hasFocus = false;
         }
 
-        /// <summary>Stops a click on the panel from reaching the tray icon's button, its parent.</summary>
+        /// <summary>Prevents clicks from reaching the parent tray icon button.</summary>
         public void OnPointerClick(PointerEventData eventData) { }
 
         private void Update()
@@ -211,7 +200,7 @@ namespace GreyHackMessageHook
                         theme =>
                         {
                             Color32 color = theme.contextualText;
-                            color.a = GameSkin.MenuDisabledAlpha;
+                            color.a = GameSkin.MenuInactiveAlpha;
                             empty.color = color;
                         }
                     );
@@ -313,7 +302,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>A row in the style of the network panel's Wi-Fi row, with its separator line at the bottom.</summary>
         private TrayRow CreateHeader(Transform parent, string text)
         {
             RectTransform row = CreateRow(parent, "Header", skin.PanelHeaderHeight);
@@ -370,10 +358,6 @@ namespace GreyHackMessageHook
             return text;
         }
 
-        /// <summary>
-        /// Widens the panel to its widest line within the room left of its right edge and wraps a line that is wider
-        /// still, adding the wrapped lines' height to its row.
-        /// </summary>
         private void Fit()
         {
             float widest = Mathf.Max(skin.PanelWidth, MinimumWidth);
@@ -381,10 +365,9 @@ namespace GreyHackMessageHook
             {
                 widest = Mathf.Max(widest, row.Measure());
             }
-            width = Mathf.Min(Mathf.Max(width, Mathf.Ceil(widest)), GetRoom());
+            width = Mathf.Min(Mathf.Max(width, Mathf.Ceil(widest)), GetMaxWidth());
             var root = (RectTransform)transform;
             root.sizeDelta = new Vector2(width, 0f);
-            // The network panel's right edge, which a wider panel retains.
             root.anchoredPosition =
                 skin.PanelPosition
                 + new Vector2((skin.PanelWidth - width) * (1f - skin.PanelPivot.x), 0f);
@@ -406,8 +389,7 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>The panel's widest width: from its right edge to the screen's left edge.</summary>
-        private float GetRoom()
+        private float GetMaxWidth()
         {
             var corners = new Vector3[4];
             (
@@ -447,7 +429,7 @@ namespace GreyHackMessageHook
                 "Listening on "
                     + Proxy.GetEndpoint()
                     + HookStyle.Separator
-                    + Count(Proxy.GetConnectionCount(), "connection", "connections"),
+                    + FormatCount(Proxy.GetConnectionCount(), "connection", "connections"),
                 "Features: " + DescribeFeatures(),
             };
         }
@@ -471,12 +453,11 @@ namespace GreyHackMessageHook
             return features.Trim().Length == 0 ? "none" : features;
         }
 
-        private static string Count(int count, string one, string many)
+        private static string FormatCount(int count, string one, string many)
         {
             return count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
         }
 
-        /// <summary>A row of the panel: a text, a shorter one at its right, and the height of a single line.</summary>
         private sealed class TrayRow
         {
             public readonly TMP_Text Left;
@@ -503,7 +484,6 @@ namespace GreyHackMessageHook
                 rect.pivot = new Vector2(1f, 0.5f);
             }
 
-            /// <summary>The row's width without wrapping, with the texts' margins.</summary>
             public float Measure()
             {
                 return GetWidth(Left) + GetRightWidth();
@@ -540,7 +520,7 @@ namespace GreyHackMessageHook
                 layout.preferredHeight = rowHeight;
             }
 
-            /// <summary>Rounded up to a pixel, in the panel's width as in the row's, so the left text fits its line.</summary>
+            /// <summary>Pixel rounding prevents wrapping of the left text.</summary>
             private float GetRightWidth()
             {
                 return right != null ? Mathf.Ceil(GetWidth(right)) : 0f;

@@ -1,9 +1,11 @@
 import { type Manifest, ManifestText, VsCodeSettingTable } from 'greybel-project';
+import { isEqual, isPlainObject } from 'lodash-es';
+import type { JsonObject, JsonValue } from 'type-fest';
 import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
 import { SECTION } from '../settings/configuration';
-import { BindingTable, type Json, type JsonObject, JsonPath, type SettingBinding } from '../settings/binding';
+import { BindingTable, type SettingBinding } from '../settings/binding';
 
 export const FILE_NAME = 'greybel.json';
 
@@ -50,7 +52,7 @@ export class SettingsSync extends Feature {
       this.#sync(() => this.#toSettings(folder));
     };
 
-    this.own(
+    this.register(
       watcher,
       watcher.onDidCreate(onFile),
       watcher.onDidChange(onFile),
@@ -177,40 +179,28 @@ export class SettingsSync extends Feature {
   #parseManifest(folder: WorkspaceFolder, text: string | undefined): JsonObject | typeof INVALID | undefined {
     if (text === undefined) return undefined;
 
-    let manifest: Json;
+    let manifest: JsonValue;
 
     try {
-      manifest = JSON.parse(text) as Json;
+      manifest = JSON.parse(text) as JsonValue;
     } catch {
       manifest = null;
     }
 
-    if (JsonPath.isObject(manifest)) return manifest;
+    if (isPlainObject(manifest)) return manifest as JsonObject;
     vscode.window.showWarningMessage(`${FILE_NAME} of ${folder.name} isn't a JSON object: its settings aren't synced.`);
 
     return INVALID;
   }
 
-  #getFolderValue(configuration: vscode.WorkspaceConfiguration, key: string): Json | undefined {
-    const inspection = configuration.inspect<Json>(key);
+  #getFolderValue(configuration: vscode.WorkspaceConfiguration, key: string): JsonValue | undefined {
+    const inspection = configuration.inspect<JsonValue>(key);
 
     return inspection?.workspaceFolderValue ?? inspection?.workspaceValue;
   }
 
-  #equals(a: Json | undefined, b: Json | undefined): boolean {
-    return this.#toStableJson(a) === this.#toStableJson(b);
-  }
-
-  #toStableJson(value: Json | undefined): string {
-    if (Array.isArray(value)) return `[${value.map((item) => this.#toStableJson(item)).join(',')}]`;
-    if (JsonPath.isObject(value)) {
-      return `{${Object.keys(value)
-        .sort()
-        .map((key) => `${JSON.stringify(key)}:${this.#toStableJson(value[key])}`)
-        .join(',')}}`;
-    }
-
-    return JSON.stringify(value ?? null);
+  #equals(a: JsonValue | undefined, b: JsonValue | undefined): boolean {
+    return isEqual(a ?? null, b ?? null);
   }
 }
 

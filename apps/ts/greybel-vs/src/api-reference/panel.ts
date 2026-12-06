@@ -12,7 +12,7 @@ export class ApiReference extends Feature {
   constructor(extensionUri: Uri) {
     super();
     this.#extensionUri = extensionUri;
-    this.own(
+    this.register(
       vscode.commands.registerCommand('greybel.api', () => this.open()),
       { dispose: () => this.#panel?.dispose() }
     );

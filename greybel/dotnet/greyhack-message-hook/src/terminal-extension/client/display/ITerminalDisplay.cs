@@ -16,10 +16,8 @@ namespace GreyHackMessageHook.TerminalExtension
 
         void ShowRegion(RegionLayout regionLayout, bool hasNewFrame);
 
-        /// <summary>The size of the text area and the region together in UI pixels; zero when unknown.</summary>
         Vector2Int GetSize();
 
-        /// <summary>The size left for text beside the region in UI pixels; zero when unknown.</summary>
         Vector2Int GetTextSize();
 
         void Resize(int width, int height);

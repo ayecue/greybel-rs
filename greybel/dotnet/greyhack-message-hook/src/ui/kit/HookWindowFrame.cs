@@ -12,21 +12,16 @@ namespace GreyHackMessageHook
         public Action Tick;
 
         public Text Title;
-
-        /// <summary>The content and the buttons; inactive while the window is collapsed.</summary>
         public RectTransform Viewport;
-
-        /// <summary>Called when the window is destroyed.</summary>
         public Action End;
         private float nextTick;
         private float endTime = float.MaxValue;
 
-        public bool IsClosing()
+        public bool IsCloseActive()
         {
             return endTime < float.MaxValue;
         }
 
-        /// <summary>Destroys the window after <paramref name="seconds"/> of unscaled time.</summary>
         public void EndAfter(float seconds)
         {
             endTime = Time.unscaledTime + seconds;

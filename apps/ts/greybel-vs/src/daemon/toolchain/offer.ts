@@ -15,7 +15,7 @@ export class ToolchainOffer extends Feature {
     super();
     this.#toolchain = toolchain;
     this.#state = state;
-    this.own(vscode.commands.registerCommand(ToolchainOffer.COMMAND, () => this.install()));
+    this.register(vscode.commands.registerCommand(ToolchainOffer.COMMAND, () => this.install()));
   }
 
   async show(): Promise<void> {

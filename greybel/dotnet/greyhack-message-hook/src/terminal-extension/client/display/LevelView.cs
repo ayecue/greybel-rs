@@ -714,7 +714,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly float RightY;
         public readonly float ForwardZ;
 
-        /// <summary>Scene pixels the horizon moves down by the pitch and the shift, which backgrounds follow.</summary>
+        /// <summary>Horizon offset in scene pixels from pitch and camera shift.</summary>
         public readonly float Horizon;
 
         /// <summary>The camera's angle in turns, 0 to 1.</summary>

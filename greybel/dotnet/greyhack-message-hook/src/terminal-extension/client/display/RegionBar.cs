@@ -5,17 +5,12 @@ using Object = UnityEngine.Object;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// The bar that collapses and expands the region, as the simulator's terminal draws it: a full-width band
-    /// with a chevron pointing toward the region's collapse, and a red marker while a collapsed region has a new
-    /// frame. The band is the terminal's background tinted toward its text color, so it stands out in every theme.
-    /// </summary>
     public sealed class RegionBar : IDisposable
     {
         public const float Height = RegionLayout.BarHeightPixels;
         public const string ToggleName = "GreybelRegionToggle";
 
-        /// <summary>The window's theme otherwise gives every button under it the game's button sprite and colors.</summary>
+        /// <summary>Prevents the window theme from replacing the bar's sprite and colors.</summary>
         private const string IgnoreThemeTag = "IgnoreTheme";
         private const float BandTint = 0.18f;
         private const float HighlightTint = 0.32f;
@@ -44,8 +39,8 @@ namespace GreyHackMessageHook.TerminalExtension
 
             chevron = HookStyle.CreateRect(root, "Chevron");
             chevron.sizeDelta = new Vector2(ChevronWidth, ChevronHeight);
-            Image left = CreateArm(chevron, "Left", -1f);
-            Image right = CreateArm(chevron, "Right", 1f);
+            Image left = CreateStroke(chevron, "Left", -1f);
+            Image right = CreateStroke(chevron, "Right", 1f);
 
             dot = HookStyle.CreateImage(
                 root,
@@ -80,7 +75,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public void Show(
             RegionLayout regionLayout,
             float regionHeight,
-            bool collapsed,
+            bool isCollapsed,
             bool hasFrameUpdate
         )
         {
@@ -98,12 +93,12 @@ namespace GreyHackMessageHook.TerminalExtension
             root.pivot = new Vector2(0f, edge);
             root.anchoredPosition = new Vector2(
                 0f,
-                collapsed ? 0f
+                isCollapsed ? 0f
                     : isTop ? -regionHeight
                     : regionHeight
             );
-            chevron.localScale = new Vector3(1f, isTop != collapsed ? 1f : -1f, 1f);
-            dot.gameObject.SetActive(collapsed && hasFrameUpdate);
+            chevron.localScale = new Vector3(1f, isTop != isCollapsed ? 1f : -1f, 1f);
+            dot.gameObject.SetActive(isCollapsed && hasFrameUpdate);
         }
 
         public void Dispose()
@@ -114,7 +109,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>An opaque band: a transparent terminal background still gets a visible bar.</summary>
+        /// <summary>Force opacity so a transparent terminal background cannot hide the bar.</summary>
         private static Color Tint(UI_Theme theme, float amount)
         {
             Color background = theme.terminalBackground;
@@ -124,18 +119,17 @@ namespace GreyHackMessageHook.TerminalExtension
             return color;
         }
 
-        /// <summary>One stroke of an upward chevron, from a bottom corner to the apex; -1 is the left one.</summary>
-        private static Image CreateArm(RectTransform chevron, string name, float side)
+        private static Image CreateStroke(RectTransform chevron, string name, float side)
         {
-            Image arm = HookStyle.CreateImage(chevron, name, null);
-            RectTransform rect = arm.rectTransform;
+            Image stroke = HookStyle.CreateImage(chevron, name, null);
+            RectTransform rect = stroke.rectTransform;
             float halfWidth = ChevronWidth / 2f;
             float length = Mathf.Sqrt(halfWidth * halfWidth + ChevronHeight * ChevronHeight);
             rect.anchoredPosition = new Vector2(side * halfWidth / 2f, 0f);
             rect.sizeDelta = new Vector2(length + ChevronStroke / 2f, ChevronStroke);
             float angle = Mathf.Atan2(ChevronHeight, halfWidth) * Mathf.Rad2Deg;
             rect.localRotation = Quaternion.Euler(0f, 0f, -side * angle);
-            return arm;
+            return stroke;
         }
     }
 }

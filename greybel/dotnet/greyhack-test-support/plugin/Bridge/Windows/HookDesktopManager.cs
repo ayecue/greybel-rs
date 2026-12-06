@@ -20,7 +20,6 @@ internal sealed class HookDesktopManager(MainThread main)
 
     private const int TrayMarginPixels = 24;
 
-    /// <summary>Follows a panel text that the panel cuts off.</summary>
     private const string CutMark = " [cut]";
 
     public void Query(Requester requester, QueryHookRpc request)
@@ -209,7 +208,7 @@ internal sealed class HookDesktopManager(MainThread main)
         var jobs = new List<string>();
         if (panel != null)
         {
-            // Texts know whether they are cut off once laid out and drawn.
+            // Text truncation flags are valid only after layout and drawing.
             Canvas.ForceUpdateCanvases();
             List<Button> entries = FindJobs(panel);
             jobs.AddRange(entries.Select(ReadJob));
@@ -263,7 +262,7 @@ internal sealed class HookDesktopManager(MainThread main)
             !content.gameObject.activeSelf,
             window.transform.localScale.x,
             window.GetComponent<CanvasGroup>().alpha,
-            window.IsClosing()
+            window.IsCloseActive()
         );
     }
 

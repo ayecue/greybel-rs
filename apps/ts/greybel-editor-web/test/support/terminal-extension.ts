@@ -16,8 +16,7 @@ export const TERMINAL_EXTENSION_PROGRAM = [
   'term.replace_line(0, "replaced")'
 ].join('\n');
 
-/** Without the region's bar, which lies over the canvas. */
-async function readImage(editor: EditorPage): Promise<string> {
+async function readCanvasImage(editor: EditorPage): Promise<string> {
   const bars = editor.page.locator('.terminals .region-bar');
 
   await bars.evaluateAll((elements) =>
@@ -47,11 +46,10 @@ export async function readPixel(editor: EditorPage, x: number, y: number): Promi
 
       return Array.from(context.getImageData(x, y, 1, 1).data);
     },
-    { image: await readImage(editor), x, y }
+    { image: await readCanvasImage(editor), x, y }
   );
 }
 
-/** The lowest row above `bottom` with a pixel of text left of the scene. */
 export async function readLastTextRow(editor: EditorPage, bottom: number): Promise<number> {
   return editor.page.evaluate(
     async ({ image, bottom }) => {
@@ -76,6 +74,6 @@ export async function readLastTextRow(editor: EditorPage, bottom: number): Promi
 
       return -1;
     },
-    { image: await readImage(editor), bottom }
+    { image: await readCanvasImage(editor), bottom }
   );
 }

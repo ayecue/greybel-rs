@@ -11,7 +11,7 @@ const SIZE_CODE: &str = "#import greybel from \"greybel:util\"\n#import term fro
 fn should_lay_out_an_in_game_terminal_at_the_window_size() {
     run_with_game(|options| async move {
         let mut client = Client::connect(options).await;
-        let (sized, is_sized_error) = client
+        let (size_run, is_size_run_error) = client
             .call(
                 "run",
                 json!({
@@ -41,11 +41,14 @@ fn should_lay_out_an_in_game_terminal_at_the_window_size() {
             )
             .await;
 
-        assert!(!is_sized_error, "{sized}");
-        assert!(sized.contains("size 1400x700 text 1400x700"), "{sized}");
+        assert!(!is_size_run_error, "{size_run}");
         assert!(
-            sized.contains("Report laid out in Grey Hack's terminal of 1400 × 700 px"),
-            "{sized}"
+            size_run.contains("size 1400x700 text 1400x700"),
+            "{size_run}"
+        );
+        assert!(
+            size_run.contains("Report laid out in Grey Hack's terminal of 1400 × 700 px"),
+            "{size_run}"
         );
         assert!(!is_default_error, "{default}");
         assert!(default.contains("size 1000x600 text 1000x600"), "{default}");

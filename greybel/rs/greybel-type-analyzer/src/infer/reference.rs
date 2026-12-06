@@ -225,8 +225,7 @@ impl<'a> Inference<'a> {
         TypeId::UNKNOWN
     }
 
-    /// Grey Hack looks a name up in the function's locals, the locals of the function that defined it and globals,
-    /// so a local of a function further out fails.
+    /// Grey Hack resolves function locals, the defining function's locals and globals; other outer locals fail.
     fn describe_unreachable_local(&self, name_id: NameId, name: &str) -> Option<String> {
         let function = self
             .model
@@ -243,8 +242,6 @@ impl<'a> Inference<'a> {
         ))
     }
 
-    /// The build runs an imported module inside a function, so its top-level names are locals of that function and
-    /// only the functions directly below the top level see them, through `outer`.
     fn describe_module_top_level_read(&self, name_id: NameId, name: &str) -> Option<String> {
         let (parent_name, module_function_name) = self.describe_module_read(name_id)?;
 
@@ -253,8 +250,6 @@ impl<'a> Inference<'a> {
         ))
     }
 
-    /// The same read as [`Self::describe_module_top_level_read`] when the entry file assigns the name at its top level,
-    /// which is the global scope.
     fn describe_module_global_read(&self, name_id: NameId, name: &str) -> Option<String> {
         let (parent_name, module_function_name) = self.describe_module_read(name_id)?;
 
@@ -263,8 +258,6 @@ impl<'a> Inference<'a> {
         ))
     }
 
-    /// The names of the function that defined the current one and of the function directly below the module's top
-    /// level, for a module top-level name read two or more levels below it.
     fn describe_module_read(&self, name_id: NameId) -> Option<(String, String)> {
         let (module_function, module) = self.model.module_function(self.position.scope)?;
         let parent_scope = self.model.outer_scope(self.position.scope);

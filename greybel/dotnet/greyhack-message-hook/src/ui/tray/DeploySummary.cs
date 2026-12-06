@@ -16,7 +16,6 @@ namespace GreyHackMessageHook
 
         public string ProgressText { get; }
 
-        /// <summary>From 0 to 1.</summary>
         public float Fraction { get; }
     }
 }

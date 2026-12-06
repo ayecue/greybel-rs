@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::support::{Client, create_options, run, run_in_folder};
+use crate::support::{Client, create_options, run, run_in_current_directory};
 
 #[test]
 fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
@@ -317,7 +317,7 @@ fn should_build_the_project_of_the_current_folder_without_a_source() {
         ],
     );
 
-    run_in_folder(&folder, async {
+    run_in_current_directory(&folder, async {
         let mut client = Client::connect(create_options()).await;
         let (text, is_error) = client.call("build", json!({})).await;
 

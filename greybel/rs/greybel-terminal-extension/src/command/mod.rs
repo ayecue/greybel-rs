@@ -154,8 +154,7 @@ impl Command {
         matches!(self, Self::RemoveLines { .. } | Self::ReplaceLine { .. })
     }
 
-    /// Bytes of the command's lists while a transaction collects it: 2 per pixel or tile, 4 per number of the other
-    /// lists' items, 2 per UTF-16 unit of a text.
+    /// Transaction buffer bytes: 2 per pixel, tile, shade or UTF-16 unit; 4 per item of other numeric lists.
     #[must_use]
     pub fn memory(&self) -> usize {
         const PIXEL: usize = 2;
@@ -192,7 +191,7 @@ impl Command {
         }
     }
 
-    /// A command that a `user_input` prompt sends as a request, whose response is that `user_input`'s text.
+    /// Requests are transported through `user_input`; its return text contains the response.
     #[must_use]
     pub const fn is_request(&self) -> bool {
         matches!(

@@ -79,9 +79,9 @@ definitions:
         - "myList = [42, 1, 3]"
         - index = myList.indexOf(42)
         - if index != null then
-        - "   print(\"The answer for everything is at the following index: \" + index)"
+        - "   print(\"The result is at index: \" + index)"
         - else
-        - "   print(\"No answer for everything found.\")"
+        - "   print(\"No result found.\")"
         - end if
       isProtected: false
       returns:
@@ -148,7 +148,7 @@ definitions:
       example:
         - "myList = [1, 3]"
         - "myList.insert(1, 42)"
-        - "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+        - "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
       isProtected: false
       returns:
         - self
@@ -228,8 +228,8 @@ definitions:
       description: "Returns and removes the last item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`."
       example:
         - "myList = [1, 3, 42]"
-        - answer = myList.pop
-        - "print(\"Answer to everything: \" + answer)"
+        - result = myList.pop
+        - "print(\"Result: \" + result)"
       isProtected: false
       returns:
         - T
@@ -255,8 +255,8 @@ definitions:
       description: "Returns and removes the first item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`."
       example:
         - "myList = [42, 1, 3]"
-        - answer = myList.pull
-        - "print(\"Answer to everything: \" + answer)"
+        - result = myList.pull
+        - "print(\"Result: \" + result)"
       isProtected: false
       returns:
         - T
@@ -289,7 +289,7 @@ definitions:
       example:
         - "myList = [1, 3]"
         - myList.push(42)
-        - "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+        - "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
       isProtected: false
       returns:
         - self
@@ -320,7 +320,7 @@ definitions:
       example:
         - "myList = [1, 42, 3]"
         - myList.remove(1)
-        - "print(\"This list does not contain the answer to everything: \" + myList.join(\", \"))"
+        - "print(\"This list does not contain the expected result: \" + myList.join(\", \"))"
       isProtected: false
       returns:
         - "null"
@@ -565,9 +565,9 @@ descriptions:
       - "myList = [42, 1, 3]"
       - index = myList.indexOf(42)
       - if index != null then
-      - "   print(\"The answer for everything is at the following index: \" + index)"
+      - "   print(\"The result is at index: \" + index)"
       - else
-      - "   print(\"No answer for everything found.\")"
+      - "   print(\"No result found.\")"
       - end if
   indexes:
     description: "Returns a `list` containing all available indexes."
@@ -581,7 +581,7 @@ descriptions:
     example:
       - "myList = [1, 3]"
       - "myList.insert(1, 42)"
-      - "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+      - "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
   join:
     description: "Returns the stringified list values joined by `delimiter`, which defaults to one space. Lists larger than 16777215 items and delimiters longer than 128 characters raise a runtime error."
     example:
@@ -596,26 +596,26 @@ descriptions:
     description: "Returns and removes the last item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`."
     example:
       - "myList = [1, 3, 42]"
-      - answer = myList.pop
-      - "print(\"Answer to everything: \" + answer)"
+      - result = myList.pop
+      - "print(\"Result: \" + result)"
   pull:
     description: "Returns and removes the first item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`."
     example:
       - "myList = [42, 1, 3]"
-      - answer = myList.pull
-      - "print(\"Answer to everything: \" + answer)"
+      - result = myList.pull
+      - "print(\"Result: \" + result)"
   push:
     description: "Appends a value to the end of the `list`. This operation will mutate the `list`. Additionally, this method will return the updated `list`. However, it throws an error if you attempt to push a value into itself or into a map-like object such as a `file`, halting further script execution."
     example:
       - "myList = [1, 3]"
       - myList.push(42)
-      - "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+      - "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
   remove:
     description: "Removes an item from the `list` with the provided index. Due to the removal the `list` will get mutated. If the passed index is `null` this method will throw an error preventing further script execution."
     example:
       - "myList = [1, 42, 3]"
       - myList.remove(1)
-      - "print(\"This list does not contain the answer to everything: \" + myList.join(\", \"))"
+      - "print(\"This list does not contain the expected result: \" + myList.join(\", \"))"
   replace:
     description: "Returns updated `list` where each value matching with the provided replace argument gets replaced. This operation will mutate the `list`."
     example:

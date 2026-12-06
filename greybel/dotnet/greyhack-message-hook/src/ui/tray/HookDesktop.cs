@@ -64,7 +64,6 @@ namespace GreyHackMessageHook
             return panel != null && panel.IsOpen() ? panel : null;
         }
 
-        /// <summary>A click on the tray icon: opens its panel, or closes the open one.</summary>
         public static void TogglePanel()
         {
             if (tray == null)

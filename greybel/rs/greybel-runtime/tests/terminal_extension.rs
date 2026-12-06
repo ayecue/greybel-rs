@@ -841,7 +841,7 @@ end for"#;
             .cloned()
             .collect()
     };
-    let mut terminated = Box::pin(harness.send_launch(&create_mock_launch(false, false)));
+    let mut termination = Box::pin(harness.send_launch(&create_mock_launch(false, false)));
 
     while uploads(&harness).is_empty() {
         harness.advance(Duration::from_millis(10));
@@ -851,7 +851,7 @@ end for"#;
     harness.editor.send(&Terminate {}).expect("sent");
 
     assert_eq!(
-        harness.wait(terminated.as_mut()),
+        harness.wait(termination.as_mut()),
         Ok(EditorExit::Termination)
     );
 

@@ -80,7 +80,6 @@ struct ConstantWrite {
     source: Option<ConstantSource>,
 }
 
-/// The value of a variable written once: the value of an expression, or each element of a `for` loop's sequence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ConstantSource {
     Value(Site),
@@ -358,8 +357,7 @@ impl<'a> Inference<'a> {
         });
     }
 
-    /// The scope as declared, for the copy of a function analyzed within a call context: the constants table is
-    /// collected from declarations.
+    /// Constants use declaration-site scopes, not call-context copies.
     fn declared_scope(&self, scope: ScopeId) -> ScopeId {
         let ScopeId::Function(function) = scope else {
             return scope;

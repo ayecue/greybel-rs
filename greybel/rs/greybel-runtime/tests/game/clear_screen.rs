@@ -6,7 +6,6 @@ use crate::support::clear_screen::{
 use crate::support::editor::CaptureGameTerminal;
 use crate::support::game::run_game_image_test;
 
-/// The cases of the simulator's `clear_screen` tests, in one game start.
 #[test]
 fn should_discard_the_unsent_output_at_clear_screen_as_the_simulator() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {

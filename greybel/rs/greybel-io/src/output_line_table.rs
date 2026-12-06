@@ -104,7 +104,6 @@ impl OutputLineTable {
         self.cursor = self.cursor.advance(text, options);
     }
 
-    /// Output line count, excluding the open line below the last one.
     fn output_line_count(&self) -> usize {
         match self.cursor {
             LineCursor::Blank => 0,

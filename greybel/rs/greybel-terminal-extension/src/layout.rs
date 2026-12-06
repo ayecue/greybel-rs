@@ -10,7 +10,7 @@ pub struct RegionLayout {
     pub scene: Option<Arc<SceneFrame>>,
 }
 
-/// In UI pixels; the region's bar lies between the region and the text area.
+/// Region and text-area bounds in UI pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Region {
     pub y: f32,
@@ -20,7 +20,7 @@ pub struct Region {
     pub text_height: f32,
 }
 
-/// In UI pixels, the unit of the scene's position.
+/// Terminal dimensions in UI pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct TerminalSize {
     pub width: u32,
@@ -34,10 +34,9 @@ impl Default for RegionLayout {
 }
 
 impl RegionLayout {
-    /// UI pixels of the bar that collapses the region, between the region and the text area.
+    /// Height of the region's collapse bar in UI pixels.
     pub const BAR_HEIGHT: f32 = 16.0;
-    /// UI pixels the text area has at least: a printed line (24) and the 10 of padding the terminal places below its
-    /// newest line, so that line shows complete.
+    /// One 24-pixel line plus the terminal's 10-pixel bottom padding, in UI pixels.
     pub const MIN_TEXT_HEIGHT: f32 = 34.0;
 
     #[must_use]
@@ -96,7 +95,6 @@ impl RegionLayout {
         }
     }
 
-    /// The region of a terminal whose bar collapsed it: no height at its edge, and the text area beside the bar.
     #[must_use]
     pub fn collapsed_region_for(&self, width: f32, height: f32) -> Region {
         if self.scene.is_none() {

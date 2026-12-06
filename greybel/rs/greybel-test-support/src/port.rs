@@ -1,15 +1,13 @@
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
-/// A loopback port no socket uses, for a test's daemon or server, found by binding port 0 and closing the listener.
-///
 /// Linux creates sockets close-on-exec (`SOCK_CLOEXEC`), but macOS has no such flag and marks them only after creating
 /// them. A process that any thread starts in between inherits the probe's listener, which then outlives the probe and
 /// accepts the connections meant for the test's daemon. A port that still accepts connections after the probe closed
 /// its listener went to such a process, so the search skips it.
-pub struct UnusedPort;
+pub struct PortProbe;
 
-impl UnusedPort {
+impl PortProbe {
     const ATTEMPTS: usize = 16;
     const CONNECT_TIME: Duration = Duration::from_secs(1);
 

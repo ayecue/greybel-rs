@@ -140,19 +140,19 @@ describe('the preview terminal extension', function () {
 
     await vscode.commands.executeCommand('greybel.preview', features.jobs.records[0]!.outputSource);
 
-    const readShownFrame = async (isShown: (frame: FrameDescription) => boolean): Promise<FrameDescription> => {
+    const awaitFrame = async (matches: (frame: FrameDescription) => boolean): Promise<FrameDescription> => {
       let frame: FrameDescription | undefined;
 
       for (let attempt = 0; attempt < 400; attempt++) {
         frame = await features.preview.readFrame();
-        if (isShown(frame)) return frame;
+        if (matches(frame)) return frame;
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
 
       assert.fail(`the preview shows no expected frame: ${frame?.text}`);
     };
 
-    const frame = await readShownFrame((candidate) => candidate.placements.length > 0);
+    const frame = await awaitFrame((candidate) => candidate.placements.length > 0);
 
     assert.ok(frame.text.includes('after the clear'), frame.text);
     assert.ok(!frame.text.includes('available'), frame.text);
@@ -163,30 +163,30 @@ describe('the preview terminal extension', function () {
     assert.deepStrictEqual(Array.from(placement.rgba.subarray(0, 4)), [208, 48, 48, 255]);
     assert.strictEqual(frame.region?.height, 4);
 
-    const canvasSize = features.preview.getTerminalSize();
+    const terminalSize = features.preview.getTerminalSize();
 
-    assert.ok(canvasSize !== undefined);
+    assert.ok(terminalSize !== undefined);
     assert.deepStrictEqual(
       [frame.region.x, frame.region.y],
       [
-        Math.floor((canvasSize.width - 1000) / 2),
-        canvasSize.height >= 600 ? Math.floor((canvasSize.height - 600) / 2) : canvasSize.height - 600
+        Math.floor((terminalSize.width - 1000) / 2),
+        terminalSize.height >= 600 ? Math.floor((terminalSize.height - 600) / 2) : terminalSize.height - 600
       ]
     );
 
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    features.preview.collapseRegion(true);
+    features.preview.setRegionCollapse(true);
 
     try {
       await vscode.commands.executeCommand('greybel.preview');
 
-      const collapsedFrame = await readShownFrame(
+      const frameAfterCollapse = await awaitFrame(
         (candidate) => candidate.placements.length > 0 && candidate.region?.height === 0
       );
 
-      assert.strictEqual(collapsedFrame.region!.textY - collapsedFrame.region!.y, 16);
+      assert.strictEqual(frameAfterCollapse.region!.textY - frameAfterCollapse.region!.y, 16);
     } finally {
-      features.preview.collapseRegion(false);
+      features.preview.setRegionCollapse(false);
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await vscode.commands.executeCommand('greybel.preview');
     }

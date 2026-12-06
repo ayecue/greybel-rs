@@ -9,26 +9,22 @@ use std::sync::Arc;
 
 pub use color::Rgba;
 pub(crate) use palette::ShadedPalette;
-pub(crate) use pixels::PixelIndices;
+pub(crate) use pixels::PixelIndexStorage;
 
 use crate::{Area, BlendPixel, Command, CommandError, Point};
 
-/// Palette indices, a byte each until a command writes an index of 256 or more, and shades only after a shaded
-/// drawing; the overlay stores the blended color of each pixel a translucent color was drawn over.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneImage {
     width: u32,
     height: u32,
-    /// The pixel, from its top left, that the sprites and billboards following the image place at their position.
+    /// Sprite and billboard positions refer to this image pixel.
     pivot: Option<Point>,
-    indices: PixelIndices,
-    /// Each pixel's shade; `None` while every pixel is unshaded.
+    indices: PixelIndexStorage,
     shades: Option<Vec<u8>>,
     overlay: BTreeMap<usize, Rgba>,
     colors: Option<Arc<[Rgba]>>,
 }
 
-/// An `Image` or `ShadedImage` command's image.
 pub(crate) struct ImageUpload<'a> {
     pub id: u32,
     pub width: u32,
@@ -41,7 +37,6 @@ pub(crate) struct ImageUpload<'a> {
 }
 
 impl ImageUpload<'_> {
-    /// Checks the shades and blends of an image of `count` pixels.
     pub(crate) fn check_additions(&self, count: usize) -> Result<(), CommandError> {
         if !self.shades.is_empty() && self.shades.len() != count {
             return Err(CommandError::ShadeCount {
@@ -78,7 +73,7 @@ impl SceneImage {
     pub const SHADE_MEMORY: usize = size_of::<u8>();
 
     pub(crate) fn create(upload: &ImageUpload<'_>) -> Self {
-        let mut indices = PixelIndices::new(upload.pixels);
+        let mut indices = PixelIndexStorage::new(upload.pixels);
 
         if upload.is_wide {
             indices.widen();
@@ -114,33 +109,30 @@ impl SceneImage {
         self.pivot
     }
 
-    /// Palette colors its upload needs: one past its largest index, and 257 for an `Image` of wide indices that are
-    /// all below 256.
+    /// Returns 257 for wide storage containing only narrow indices without shades or blends.
     pub(crate) fn palette_need(&self) -> usize {
         let mut need = 0;
 
         self.indices
             .for_each(|_, index| need = need.max(usize::from(index) + 1));
 
-        if self.indices.is_wide() && need <= 256 && !self.has_drawing() {
+        if self.indices.is_wide() && need <= 256 && !self.requires_shaded_upload() {
             257
         } else {
             need
         }
     }
 
-    /// Whether drawing added shades or blends, which only a `ShadedImage` uploads.
-    fn has_drawing(&self) -> bool {
+    fn requires_shaded_upload(&self) -> bool {
         self.shades.is_some() || !self.overlay.is_empty()
     }
 
-    /// Uploads its indices and pivot, widened as they are, with its shades and blends.
     pub(crate) fn to_commands(&self, id: u32) -> Vec<Command> {
         let mut pixels = Vec::with_capacity(self.pixel_count());
 
         self.indices.for_each(|_, index| pixels.push(index));
 
-        if self.has_drawing() {
+        if self.requires_shaded_upload() {
             return vec![Command::ShadedImage {
                 image: id,
                 width: self.width,
@@ -163,9 +155,10 @@ impl SceneImage {
         }
 
         let first = pixels.first().copied().unwrap_or_default();
-        let is_widened = self.indices.is_wide() && !PixelIndices::needs_wide(&pixels);
+        let requires_first_pixel_patch =
+            self.indices.is_wide() && !PixelIndexStorage::needs_wide(&pixels);
 
-        if is_widened && let Some(pixel) = pixels.first_mut() {
+        if requires_first_pixel_patch && let Some(pixel) = pixels.first_mut() {
             *pixel = 256;
         }
 
@@ -178,7 +171,7 @@ impl SceneImage {
             pixels,
         }];
 
-        if is_widened {
+        if requires_first_pixel_patch {
             commands.push(Command::Patch {
                 image: id,
                 area: Area {
@@ -198,7 +191,6 @@ impl SceneImage {
         self.pivot = Some(pivot);
     }
 
-    /// Whether the image stores 2 bytes per index.
     #[must_use]
     pub const fn is_wide(&self) -> bool {
         self.indices.is_wide()
@@ -212,7 +204,7 @@ impl SceneImage {
     #[must_use]
     pub fn memory(&self) -> usize {
         self.pixel_count()
-            * (PixelIndices::index_memory(self.is_wide())
+            * (PixelIndexStorage::index_memory(self.is_wide())
                 + Self::COLOR_MEMORY
                 + if self.has_shades() {
                     Self::SHADE_MEMORY
@@ -222,9 +214,8 @@ impl SceneImage {
             + self.overlay.len() * Self::OVERLAY_MEMORY
     }
 
-    /// The memory of the uploaded image, whose pixels, shades and blends may not match its size.
     pub(crate) fn compute_upload_memory(upload: &ImageUpload<'_>) -> usize {
-        let is_wide = upload.is_wide || PixelIndices::needs_wide(upload.pixels);
+        let is_wide = upload.is_wide || PixelIndexStorage::needs_wide(upload.pixels);
         let shade_memory = if upload.shades.is_empty() {
             0
         } else {
@@ -233,14 +224,13 @@ impl SceneImage {
 
         upload.width as usize
             * upload.height as usize
-            * (PixelIndices::index_memory(is_wide) + Self::COLOR_MEMORY + shade_memory)
+            * (PixelIndexStorage::index_memory(is_wide) + Self::COLOR_MEMORY + shade_memory)
             + upload.blends.len() * Self::OVERLAY_MEMORY
     }
 
-    /// The bytes [`Self::prepare`] adds for these needs.
     pub(crate) fn compute_growth(&self, is_wide: bool, is_shaded: bool) -> usize {
         let index_growth = if is_wide && !self.is_wide() {
-            PixelIndices::index_memory(true) - PixelIndices::index_memory(false)
+            PixelIndexStorage::index_memory(true) - PixelIndexStorage::index_memory(false)
         } else {
             0
         };
@@ -253,7 +243,6 @@ impl SceneImage {
         self.pixel_count() * (index_growth + shade_growth)
     }
 
-    /// Widens the indices for an index of 256 or more and adds unshaded shades for a shaded drawing.
     pub(crate) fn prepare(&mut self, is_wide: bool, is_shaded: bool) {
         if is_wide {
             self.indices.widen();
@@ -268,8 +257,6 @@ impl SceneImage {
         self.width as usize * self.height as usize
     }
 
-    /// The pixels' colors, row by row, with `palette`; cached until the image or, through
-    /// [`Self::clear_colors`], the palette changes.
     pub(crate) fn resolve(&mut self, palette: &ShadedPalette) -> Arc<[Rgba]> {
         if let Some(colors) = &self.colors {
             return Arc::clone(colors);
@@ -372,7 +359,6 @@ impl SceneImage {
         }
     }
 
-    /// Without shades `shade` is 255: a shaded drawing adds them first.
     fn set(&mut self, pixel: usize, color: u16, shade: u8) {
         self.indices.set(pixel, color);
 

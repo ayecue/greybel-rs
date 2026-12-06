@@ -4784,9 +4784,9 @@ definitions:
         - "    myComputer = host_computer(myShell)"
         - "    wallet = login_wallet(blockchain, \"\"test\"\", \"\"test\"\")"
         - "    if params[0] == get_pin(wallet) then"
-        - "        get_custom_object.secret = \"\"The answer is 42\"\""
+        - "        get_custom_object.secret = \"\"The result is 42\"\""
         - "    else"
-        - "        get_custom_object.secret = \"\"The answer is 10053\"\""
+        - "        get_custom_object.secret = \"\"The result is 10053\"\""
         - "    end if"
         - "\")"
         - "build(myShell, \"/root/pin_launch.src\", \"/root\")"
@@ -6067,7 +6067,7 @@ definitions:
             - string
       description: "Uses regular expression to check if a string matches a certain pattern. If it matches, it will return a `number` with the value one. If it does not match, the value of the `number` will be zero. If any provided arguments deviate from the method signature types, if the pattern is empty, if the provided [regexOptions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options) are invalid, or if the regular expression times out, an error will be thrown, preventing further script execution."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "hasWordAtTheEnd = is_match(myString, \"\\w+$\")"
         - print(hasWordAtTheEnd)
       isProtected: false
@@ -6406,7 +6406,7 @@ definitions:
             - string
       description: "Returns a `number` indicating the last matching index of the provided value inside the `string`. If the value does not exist inside the `string`, `-1` is returned. If any of the provided values deviates from the defined types in the method signature, this method will return `null`."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "index = lastIndexOf(myString, \"wrong\")"
         - if index != -1 then
         - "   print(\"Invalid information spotted at: \" + index)"
@@ -7145,7 +7145,7 @@ definitions:
             - string
       description: "Returns a `map` whose numeric keys are match positions and whose values are the matching strings. Invalid regex options return `\"matches: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors. `is_match` continues to raise for invalid regex options."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "result = matches(myString, \"w\")"
         - print(result)
       isProtected: false
@@ -7214,7 +7214,7 @@ definitions:
           opt: false
           types:
             - subWallet
-      description: "Starts the process of mining the cryptocurrency. The process leaves the terminal busy until a coin is mined. On success, this method will return a `number` with the value one. On failure, this method will return a `string` with details. If an object is passed that is not a `subWallet`, this method will return `null`."
+      description: "Starts the process of mining the cryptocurrency. The process occupies the terminal until a coin is mined. On success, this method will return a `number` with the value one. On failure, this method will return a `string` with details. If an object is passed that is not a `subWallet`, this method will return `null`."
       example:
         - "blockchain = include_lib(\"/lib/blockchain.so\")"
         - "coin = get_coin(blockchain, \"test\", \"test\", \"test\")"
@@ -8172,7 +8172,7 @@ definitions:
     id: poll_input
     json:
       arguments: []
-      description: "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no key was pressed but one is still held down, that key is returned, so a held key repeats on every keyboard-reading poll until key-up. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. A call within 250 milliseconds of the previous call that read the keyboard returns an empty `string`; a call blocked by this interval does not restart it. Use during SSH encryption raises a runtime error."
+      description: "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no new key was pressed but one remains down, that key is returned, so the key repeats on every keyboard-reading poll until key-up. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. A call within 250 milliseconds of the previous call that read the keyboard returns an empty `string`; a call blocked by this interval does not restart it. Use during SSH encryption raises a runtime error."
       example:
         - input = poll_input
         - "if input != \"\" then print(input)"
@@ -8513,7 +8513,7 @@ definitions:
       example:
         - "list = [0, 1, 2, 3, 4, 5]"
         - "push(list, 42)"
-        - "print(\"The answer to everything is: \" + pop(list))"
+        - "print(\"The result is: \" + pop(list))"
       isProtected: false
       returns:
         - type: list
@@ -8889,7 +8889,7 @@ definitions:
             - string
       description: "Returns a `string` with regular-expression matches replaced. Invalid regex options return `\"replace: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "newString = replace_regex(myString, \"\\w+$\", \"right\")"
         - print(newString)
       isProtected: false
@@ -9886,7 +9886,7 @@ definitions:
           opt: false
           types:
             - string
-      description: "Saves text into a `file`. The content will not get appended to the `file`; therefore, existing content will be overridden. To set new content, the user requires write permissions or being root. Keep in mind that text files cannot exceed the character limit of 160,000. In case setting the content was successful, a `number` with the value one will be returned. Otherwise, a `string` with details will be returned. If this method is used within an SSH encryption process, an error will be thrown, preventing any further script execution. If the provided content is `null`, an invalid `file` object gets passed or permissions are lacking, this method will return a `number` with the value zero. In case the file gets deleted this method will return `null`."
+      description: "Saves text into a `file`. The content will not get appended to the `file`; therefore, existing content will be overridden. To set new content, the user requires write permissions or being root. Text files cannot exceed 160,000 characters. In case setting the content was successful, a `number` with the value one will be returned. Otherwise, a `string` with details will be returned. If this method is used within an SSH encryption process, an error will be thrown, preventing any further script execution. If the provided content is `null`, an invalid `file` object gets passed or permissions are lacking, this method will return a `number` with the value zero. In case the file gets deleted this method will return `null`."
       example:
         - "computer = host_computer(get_shell(\"root\", \"test\"))"
         - "passwdFile = File(computer, \"/etc/passwd\")"
@@ -10777,7 +10777,7 @@ definitions:
             - string
       description: "Splits a `string` with a regular expression and returns a `list` of strings. An empty separator returns one character per list item. Invalid regex options return `\"split: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Invalid argument types return `null`; regex timeouts still raise a runtime error."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "segments = split(myString, \" \")"
         - "if segments[0] != \"42\" then"
         - "   print(\"Invalid information spotted!\")"
@@ -11678,7 +11678,7 @@ definitions:
           opt: false
           types:
             - number
-      description: "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. With `anyKey`, the initial key-down completes the call once; holding the key does not repeat it or complete later any-key calls. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error."
+      description: "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. With `anyKey`, the initial key-down completes the call once; a sustained key press does not repeat it or complete later any-key calls. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error."
       example:
         - num = 0
         - "aboveIncludingZeroTag = \"<color=yellow>\""
@@ -12309,7 +12309,7 @@ descriptionOrder:
   - poll_input
 descriptions:
   $meta:
-    description: "Use `if` blocks to do different things depending on some condition. Include zero or more `else if` blocks and one optional `else` block. Use a `while` block to loop as long as a condition is true. A `for` loop can loop over any `list`, including ones easily created with the `range` function. The `break` statement jumps out of a `while` or `for` loop. The `continue` statement jumps to the top of the loop, skipping the rest of the current iteration."
+    description: "Use `if` blocks to do different things depending on some condition. Include zero or more `else if` blocks and one optional `else` block. Use a `while` block to loop as long as a condition is true. A `for` loop can loop over any `list`, including ones easily created with the `range` function. The `break` statement jumps out of a `while` or `for` loop. The `continue` statement jumps to the top of the loop, skipping the remainder of the current iteration."
     example:
       - // if block
       - if 2+2 == 4 then
@@ -13199,9 +13199,9 @@ descriptions:
       - "    myComputer = host_computer(myShell)"
       - "    wallet = login_wallet(blockchain, \"\"test\"\", \"\"test\"\")"
       - "    if params[0] == get_pin(wallet) then"
-      - "        get_custom_object.secret = \"\"The answer is 42\"\""
+      - "        get_custom_object.secret = \"\"The result is 42\"\""
       - "    else"
-      - "        get_custom_object.secret = \"\"The answer is 10053\"\""
+      - "        get_custom_object.secret = \"\"The result is 10053\"\""
       - "    end if"
       - "\")"
       - "build(myShell, \"/root/pin_launch.src\", \"/root\")"
@@ -13424,7 +13424,7 @@ descriptions:
   is_match:
     description: "Uses regular expression to check if a string matches a certain pattern. If it matches, it will return a `number` with the value one. If it does not match, the value of the `number` will be zero. If any provided arguments deviate from the method signature types, if the pattern is empty, if the provided [regexOptions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options) are invalid, or if the regular expression times out, an error will be thrown, preventing further script execution."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "hasWordAtTheEnd = is_match(myString, \"\\w+$\")"
       - print(hasWordAtTheEnd)
   is_network_active:
@@ -13481,7 +13481,7 @@ descriptions:
   lastIndexOf:
     description: "Returns a `number` indicating the last matching index of the provided value inside the `string`. If the value does not exist inside the `string`, `-1` is returned. If any of the provided values deviates from the defined types in the method signature, this method will return `null`."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "index = lastIndexOf(myString, \"wrong\")"
       - if index != -1 then
       - "   print(\"Invalid information spotted at: \" + index)"
@@ -13622,7 +13622,7 @@ descriptions:
   matches:
     description: "Returns a `map` whose numeric keys are match positions and whose values are the matching strings. Invalid regex options return `\"matches: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors. `is_match` continues to raise for invalid regex options."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "result = matches(myString, \"w\")"
       - print(result)
   md5:
@@ -13631,7 +13631,7 @@ descriptions:
       - "passwordHash = md5(\"test\")"
       - "print(\"Hash for the password 'test' is \" + passwordHash)"
   mining:
-    description: "Starts the process of mining the cryptocurrency. The process leaves the terminal busy until a coin is mined. On success, this method will return a `number` with the value one. On failure, this method will return a `string` with details. If an object is passed that is not a `subWallet`, this method will return `null`."
+    description: "Starts the process of mining the cryptocurrency. The process occupies the terminal until a coin is mined. On success, this method will return a `number` with the value one. On failure, this method will return a `string` with details. If an object is passed that is not a `subWallet`, this method will return `null`."
     example:
       - "blockchain = include_lib(\"/lib/blockchain.so\")"
       - "coin = get_coin(blockchain, \"test\", \"test\", \"test\")"
@@ -13819,7 +13819,7 @@ descriptions:
     description: "Returns a `number` with the value one if the CTF event was completed successfully. Otherwise, this method will return a `number` with the value zero. If the provided `ctfEvent` object is invalid or missing, this method will return `null`."
     example: ~
   poll_input:
-    description: "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no key was pressed but one is still held down, that key is returned, so a held key repeats on every keyboard-reading poll until key-up. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. A call within 250 milliseconds of the previous call that read the keyboard returns an empty `string`; a call blocked by this interval does not restart it. Use during SSH encryption raises a runtime error."
+    description: "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no new key was pressed but one remains down, that key is returned, so the key repeats on every keyboard-reading poll until key-up. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. A call within 250 milliseconds of the previous call that read the keyboard returns an empty `string`; a call blocked by this interval does not restart it. Use during SSH encryption raises a runtime error."
     example:
       - input = poll_input
       - "if input != \"\" then print(input)"
@@ -13878,7 +13878,7 @@ descriptions:
     example:
       - "list = [0, 1, 2, 3, 4, 5]"
       - "push(list, 42)"
-      - "print(\"The answer to everything is: \" + pop(list))"
+      - "print(\"The result is: \" + pop(list))"
   range:
     description: "Generates a `list` where each item is a `number`. By default, if only one argument is provided, the list starts at the given value and decrements by one for each item. Optional start, end, and step arguments set the range. A zero step, a list larger than 16777215 items, or a `null` start/end raises a runtime error."
     example:
@@ -13934,7 +13934,7 @@ descriptions:
   replace_regex:
     description: "Returns a `string` with regular-expression matches replaced. Invalid regex options return `\"replace: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "newString = replace_regex(myString, \"\\w+$\", \"right\")"
       - print(newString)
   reset_ctf_password:
@@ -14105,7 +14105,7 @@ descriptions:
       - "    print(\"Disabling alarm failed due to: \" + setAlarmResult)"
       - end if
   set_content:
-    description: "Saves text into a `file`. The content will not get appended to the `file`; therefore, existing content will be overridden. To set new content, the user requires write permissions or being root. Keep in mind that text files cannot exceed the character limit of 160,000. In case setting the content was successful, a `number` with the value one will be returned. Otherwise, a `string` with details will be returned. If this method is used within an SSH encryption process, an error will be thrown, preventing any further script execution. If the provided content is `null`, an invalid `file` object gets passed or permissions are lacking, this method will return a `number` with the value zero. In case the file gets deleted this method will return `null`."
+    description: "Saves text into a `file`. The content will not get appended to the `file`; therefore, existing content will be overridden. To set new content, the user requires write permissions or being root. Text files cannot exceed 160,000 characters. In case setting the content was successful, a `number` with the value one will be returned. Otherwise, a `string` with details will be returned. If this method is used within an SSH encryption process, an error will be thrown, preventing any further script execution. If the provided content is `null`, an invalid `file` object gets passed or permissions are lacking, this method will return a `number` with the value zero. In case the file gets deleted this method will return `null`."
     example:
       - "computer = host_computer(get_shell(\"root\", \"test\"))"
       - "passwdFile = File(computer, \"/etc/passwd\")"
@@ -14277,7 +14277,7 @@ descriptions:
   split:
     description: "Splits a `string` with a regular expression and returns a `list` of strings. An empty separator returns one character per list item. Invalid regex options return `\"split: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Invalid argument types return `null`; regex timeouts still raise a runtime error."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "segments = split(myString, \" \")"
       - "if segments[0] != \"42\" then"
       - "   print(\"Invalid information spotted!\")"
@@ -14435,7 +14435,7 @@ descriptions:
     example:
       - "print(\"My Bank number is: \" + user_bank_number)"
   user_input:
-    description: "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. With `anyKey`, the initial key-down completes the call once; holding the key does not repeat it or complete later any-key calls. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error."
+    description: "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. With `anyKey`, the initial key-down completes the call once; a sustained key press does not repeat it or complete later any-key calls. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error."
     example:
       - num = 0
       - "aboveIncludingZeroTag = \"<color=yellow>\""

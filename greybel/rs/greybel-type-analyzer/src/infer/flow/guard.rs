@@ -528,8 +528,6 @@ impl Inference<'_> {
         }
     }
 
-    /// `x == null`, or `typeof(x) == "name"` with a built-in kind, an API class such as `shell`, a custom type,
-    /// or another name a map's `classID` can give.
     fn comparison_guard(&mut self, subject: NodeId, against: NodeId) -> Option<Guard> {
         let ast = self.ast();
         let NodeKind::Literal(literal) = ast.kind(against) else {
@@ -567,7 +565,6 @@ impl Inference<'_> {
         Some((KindSet::MAP, self.object_type(map)))
     }
 
-    /// `x.hasIndex("k")` or `hasIndex(x, "k")`: the path `x.k`.
     fn has_index_test(&mut self, call: &Call) -> Option<AccessPath> {
         let ast = self.ast();
         let (subject, argument) = match (ast.kind(call.base), ast.list(call.arguments)) {
@@ -760,8 +757,6 @@ impl Inference<'_> {
         Some(IsaOperand::Map(class))
     }
 
-    /// Retains the variants of the type `typeof` names, instances of a custom type included, or removes them; a value
-    /// of no matching variant becomes that type.
     pub(crate) fn restrict_to_type_name(&mut self, ty: TypeId, test: VariantTest) -> TypeId {
         let (type_name, only) = match test {
             VariantTest::Unknown => return ty,

@@ -102,10 +102,9 @@ export type JobRerun = DebugRerun | BuildRerun;
 export interface JobOutput {
   readonly label: string;
   readonly lineLimits?: TerminalLineLimits;
-  /** The run's terminal size when it didn't follow the preview's. */
+  /** Undefined while the run follows the preview's terminal size. */
   readonly terminalSize?: { readonly width: number; readonly height: number };
-  /** Binary-encoded `Output` values that recreate the run's screen before `data`, from greybel-terminal-text's
-   * `ReadScreen`. */
+  /** Binary-encoded greybel-terminal-text `ReadScreen` output preceding `data`. */
   readonly state?: number[];
   /** Binary-encoded `Output` values after `state`, capped by the preview. */
   readonly data: number[];

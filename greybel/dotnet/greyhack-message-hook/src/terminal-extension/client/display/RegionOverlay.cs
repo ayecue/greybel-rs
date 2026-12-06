@@ -15,9 +15,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private Action relayout;
         private Vector2 parentSize;
 
-        /// <param name="relayout">
-        /// Places the region again after its parent changed size, as a maximize does over several frames.
-        /// </param>
+        /// <param name="relayout">Handles parent size changes, which span several frames during maximize.</param>
         public static RegionOverlay Create(
             Transform parent,
             TMP_FontAsset font,

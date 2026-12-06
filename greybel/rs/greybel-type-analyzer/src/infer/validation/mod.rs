@@ -517,8 +517,7 @@ impl Inference<'_> {
         }
     }
 
-    /// The first definition of `name` in the enclosing or global scope. A variable defined only as a `for` loop
-    /// variable doesn't count: a function's local of the same name is a separate counter, not a mistaken write.
+    /// Ignore `for` loop variables: a function local with the same name is a separate counter.
     fn find_outer_binding(
         &self,
         outer: ScopeId,

@@ -300,7 +300,6 @@ impl SceneModel {
         })
     }
 
-    /// Moves and turns the meshes of `places`, none when one fails.
     fn place_meshes(&mut self, places: &[SpacePlace]) -> Result<(), CommandError> {
         for place in places {
             for value in [place.x, place.y, place.z] {

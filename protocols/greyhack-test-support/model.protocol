@@ -556,7 +556,7 @@ struct PlayerTerminalReply {
     pid: i32,
 }
 
-/// The game's memory in bytes; Unity reports 0 for a figure its player build doesn't track.
+/// The game's memory in bytes; Unity reports 0 for a metric its player build doesn't track.
 struct MemoryReply {
     /// Unity's native allocations, textures and render textures included.
     allocated: u64,

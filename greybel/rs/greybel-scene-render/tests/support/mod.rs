@@ -38,7 +38,6 @@ impl ReferenceScene {
         model.region_layout().scene.expect("a shown frame")
     }
 
-    /// Compares `pixels` with the reference PNG, or writes it with `UPDATE_REFERENCES=1`.
     pub fn verify(&self, width: u32, height: u32, pixels: &[Rgba]) {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("references")

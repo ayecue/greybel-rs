@@ -141,8 +141,7 @@ export class RuntimeSession {
 
     const { project } = options;
     const canvasSize = this.#terminal.getSize();
-    // A program lays out for the terminal size it starts with, so one that starts without a measured canvas retains
-    // the default size, which the canvas centers once it shows.
+    // The terminal size must remain stable when the canvas is initially hidden.
     const terminalSize = canvasSize ?? Terminal.DEFAULT_SIZE;
     const removeResizeListener =
       canvasSize === undefined

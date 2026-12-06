@@ -188,7 +188,7 @@ impl DaemonClient {
             .await
             .map_err(|failure| match failure {
                 ConnectFailure::Absent { .. } => ConnectFailure::Exit { log: launch.log },
-                // The new daemon couldn't take the port, and the program on it closes connections without an acknowledgement.
+                // The new daemon could not bind the port; the occupying program closes connections without an acknowledgement.
                 ConnectFailure::Shutdown { port } if launch.port.is_none() => {
                     ConnectFailure::NotDaemon { port }
                 }

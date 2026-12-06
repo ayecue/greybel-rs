@@ -141,7 +141,7 @@ impl NativeDaemon {
         Ok(())
     }
 
-    /// Binds as [`tokio::net::TcpListener::bind`] does, without listening yet.
+    /// Matches `TcpListener::bind`'s socket setup, but defers `listen`.
     fn bind(port: u16) -> Result<TcpSocket, ServeError> {
         let bind_failure = |source| ServeError::Bind { port, source };
         let socket = TcpSocket::new_v4().map_err(bind_failure)?;

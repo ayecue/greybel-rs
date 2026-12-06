@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::SceneModel;
-use crate::scene::image::{ImageUpload, PixelIndices, SceneImage, ShadedPalette};
+use crate::scene::image::{ImageUpload, PixelIndexStorage, SceneImage, ShadedPalette};
 use crate::{Area, Command, CommandError, Point, Rgba};
 
 impl SceneModel {
@@ -71,7 +71,7 @@ impl SceneModel {
 
                 self.palette
                     .check_pixels(pixels, target.width() as usize * target.height() as usize)?;
-                self.prepare_image(*image, PixelIndices::needs_wide(pixels), false)?
+                self.prepare_image(*image, PixelIndexStorage::needs_wide(pixels), false)?
                     .replace_pixels(pixels);
 
                 Ok(())
@@ -83,14 +83,14 @@ impl SceneModel {
             } => {
                 self.palette
                     .check_pixels(pixels, area.width as usize * area.height as usize)?;
-                self.prepare_image(*image, PixelIndices::needs_wide(pixels), false)?
+                self.prepare_image(*image, PixelIndexStorage::needs_wide(pixels), false)?
                     .patch(*area, pixels);
 
                 Ok(())
             }
             Command::Fill { image, area, color } => {
                 self.palette.find_color(*color)?;
-                self.prepare_image(*image, PixelIndices::is_wide_index(*color), false)?
+                self.prepare_image(*image, PixelIndexStorage::is_wide_index(*color), false)?
                     .fill(*area, *color);
 
                 Ok(())
@@ -105,7 +105,7 @@ impl SceneModel {
 
                 let is_wide = lines
                     .iter()
-                    .any(|line| PixelIndices::is_wide_index(line.color));
+                    .any(|line| PixelIndexStorage::is_wide_index(line.color));
 
                 self.prepare_image(*image, is_wide, false)?
                     .draw_lines(lines);
@@ -117,7 +117,6 @@ impl SceneModel {
         }
     }
 
-    /// `Blit`, `ColumnBatch` and `SpanBatch`, which draw one image into another.
     fn apply_copy(&mut self, command: &Command) -> Result<(), CommandError> {
         match command {
             Command::Blit {
@@ -241,7 +240,6 @@ impl SceneModel {
             .map(|(id, _)| id)
     }
 
-    /// Widens `id`'s indices for `is_wide` and adds its shades for `is_shaded` when the memory limit allows.
     fn prepare_image(
         &mut self,
         id: u32,
@@ -259,8 +257,6 @@ impl SceneModel {
         Ok(image)
     }
 
-    /// A drawing from a wide image widens the target, and one with a shade below 255 or from a shaded image shades
-    /// it.
     fn draw(
         &mut self,
         target: u32,

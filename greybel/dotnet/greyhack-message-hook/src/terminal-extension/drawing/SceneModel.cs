@@ -3,11 +3,7 @@ using System.Collections.Generic;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// A terminal's images and scene, changed by its commands; <c>Show</c> makes the scene's state its visible
-    /// <see cref="SceneFrame"/>. Mirrors the Rust greybel-terminal-extension <c>SceneModel</c>, with the same limits
-    /// and failures.
-    /// </summary>
+    /// <summary>Mirrors the Rust SceneModel, including its limits and failures.</summary>
     public sealed class SceneModel
     {
         public const int MemoryLimit = 64 * 1024 * 1024;
@@ -16,16 +12,14 @@ namespace GreyHackMessageHook.TerminalExtension
         public const int PaletteLimit = 4096;
         public const int PointLimit = 64;
 
-        /// <summary>Positions, sizes and texel offsets of objects and the camera in scene pixels or world units.</summary>
+        /// <summary>Scene pixels or world units.</summary>
         public const double PositionLimit = 65536;
 
-        /// <summary><c>scale</c> of <c>Scene</c> in UI pixels per scene pixel.</summary>
+        /// <summary>UI pixels per scene pixel.</summary>
         public const double ScaleLimit = 16;
-
-        /// <summary>The smallest scale of an object or the scene, and of a zoom.</summary>
         public const double ScaleMinimum = 1.0 / 256;
 
-        /// <summary>Bytes per scene pixel, the texture the scene is drawn into.</summary>
+        /// <summary>Bytes per scene pixel.</summary>
         public const long ScenePixelMemory = 4;
         public const uint SizeLimit = 1024;
         public const int TextLimit = 256;
@@ -33,21 +27,15 @@ namespace GreyHackMessageHook.TerminalExtension
         public const uint TextSizeMinimum = 4;
         public const uint TileLimit = 256;
         public const long TriangleLimit = 20000;
-
-        /// <summary>Field of view limits in degrees.</summary>
         public const double FieldOfViewMinimum = 30;
         public const double FieldOfViewLimit = 120;
         public const uint TurnWidthLimit = 1 << 24;
-
-        /// <summary>A camera's pitch in degrees.</summary>
         public const double PitchLimit = 85;
         public const int VertexLimit = 65536;
 
         private static readonly SceneKind[] FlatKinds = { SceneKind.Flat };
         private static readonly SceneKind[] WorldKinds = { SceneKind.Level, SceneKind.Space };
         private static readonly SceneKind[] SpaceKinds = { SceneKind.Space };
-
-        /// <summary>The placement of objects without one: walls, planes and backgrounds.</summary>
         private static readonly Placement Identity = new Placement(0, 0, 0, 1, 1);
 
         private readonly SortedDictionary<uint, SceneImage> images =
@@ -104,7 +92,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return string.Join(" or ", Array.ConvertAll(kinds, Describe));
         }
 
-        /// <summary>The scene kinds that take a command; null for the commands of every kind and those without a scene.</summary>
         private static SceneKind[] FindKinds(Command command)
         {
             switch (command)
@@ -251,7 +238,6 @@ namespace GreyHackMessageHook.TerminalExtension
             hasChange = false;
         }
 
-        /// <summary>Bytes of the images, the scene's pixels and the objects' tiles, as <see cref="MemoryLimit"/> counts them.</summary>
         public long GetMemory()
         {
             long memory = 0;
@@ -306,7 +292,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return scene?.Level;
         }
 
-        /// <summary>The triangles of the scene's objects, as the limit counts them.</summary>
         public long GetTriangleCount()
         {
             return scene?.TriangleCount ?? 0;
@@ -556,15 +541,10 @@ namespace GreyHackMessageHook.TerminalExtension
             return false;
         }
 
-        /// <summary>Draws from image <paramref name="source"/> into image <paramref name="target"/>, which may be the same image.</summary>
-        /// <summary>
-        /// A drawing from a wide image widens the target, and one with a shade below 255 or from a shaded image
-        /// shades it.
-        /// </summary>
         private void Draw(
             uint target,
             uint source,
-            bool isShaded,
+            bool hasShades,
             Action<SceneImage, SceneImage> draw
         )
         {
@@ -572,17 +552,16 @@ namespace GreyHackMessageHook.TerminalExtension
             SceneImage targetImage = PrepareImage(
                 target,
                 sourceImage.IsWide,
-                isShaded || sourceImage.HasShades
+                hasShades || sourceImage.HasShades
             );
             draw(targetImage, target == source ? sourceImage.Copy() : sourceImage);
         }
 
-        /// <summary>Widens <paramref name="id"/>'s indices and adds its shades as needed when the memory limit allows.</summary>
-        private SceneImage PrepareImage(uint id, bool isWide, bool isShaded)
+        private SceneImage PrepareImage(uint id, bool isWide, bool hasShades)
         {
             SceneImage image = FindImage(id);
-            CheckMemory(image.GetGrowth(isWide, isShaded), 0);
-            image.Prepare(isWide, isShaded);
+            CheckMemory(image.GetGrowth(isWide, hasShades), 0);
+            image.Prepare(isWide, hasShades);
             return image;
         }
 
@@ -638,7 +617,6 @@ namespace GreyHackMessageHook.TerminalExtension
             state.Scale = scale;
         }
 
-        /// <summary>Makes the scene's state the visible frame unless nothing changed since the last one; true for a new frame.</summary>
         private bool Show()
         {
             SceneState state = FindScene();
@@ -877,7 +855,7 @@ namespace GreyHackMessageHook.TerminalExtension
             state.Objects[id] = sceneObject;
         }
 
-        /// <summary>Copies an object after frame capture before changing it.</summary>
+        /// <summary>Copy captured objects before mutation.</summary>
         private void ChangeObject(uint id, Action<SceneObject> change)
         {
             SceneState state = FindScene();
@@ -947,7 +925,6 @@ namespace GreyHackMessageHook.TerminalExtension
             return image;
         }
 
-        /// <summary>Fails for an empty <paramref name="source"/> or one that reaches past image <paramref name="image"/>.</summary>
         private void CheckSource(uint image, Area source)
         {
             SceneImage sourceImage = FindImage(image);
@@ -995,7 +972,6 @@ namespace GreyHackMessageHook.TerminalExtension
             CheckScale(placement.ScaleY);
         }
 
-        /// <summary>The points of a convex polygon of 3 to 64 points; fails for others.</summary>
         private static Point[] CheckPolygon(IReadOnlyList<Point> points)
         {
             if (points.Count < 3 || points.Count > PointLimit)
@@ -1023,7 +999,6 @@ namespace GreyHackMessageHook.TerminalExtension
             CheckPosition(point.Y);
         }
 
-        /// <summary>Fails unless <paramref name="value"/> is finite and within <see cref="PositionLimit"/> of 0.</summary>
         private static void CheckPosition(double value)
         {
             if (!(value >= -PositionLimit && value <= PositionLimit))
@@ -1034,7 +1009,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Fails unless <paramref name="value"/> is a size or distance from 0 to <see cref="PositionLimit"/>.</summary>
         private static void CheckExtent(double value)
         {
             if (!(value >= 0 && value <= PositionLimit))
@@ -1055,7 +1029,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Fails unless <paramref name="value"/> is 1/256 to 64 or -1/256 to -64.</summary>
         private static void CheckScale(double value)
         {
             double magnitude = Math.Abs(value);
@@ -1090,7 +1063,7 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary><paramref name="value"/> as Rust's <c>Display</c> writes an <c>f64</c>, so failures read alike.</summary>
+        /// <summary>Match Rust f64 Display formatting in failure messages.</summary>
         private static string FormatNumber(double value)
         {
             if (double.IsNaN(value))
@@ -1278,7 +1251,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Sets the fade unless the scene's triangles would pass the limit with its split.</summary>
         private void SetFade(double distance, byte level)
         {
             CheckExtent(distance);

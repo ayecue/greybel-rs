@@ -84,7 +84,6 @@ impl SceneParity {
         difference
     }
 
-    /// The game's color under each scene pixel's center, row by row.
     pub fn read_scene(&self, game: &[u8], game_width: u32) -> Vec<[u8; 4]> {
         (0..self.height)
             .flat_map(|y| (0..self.width).map(move |x| (x, y)))

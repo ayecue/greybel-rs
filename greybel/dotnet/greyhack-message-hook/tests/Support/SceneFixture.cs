@@ -3,10 +3,7 @@ using Newtonsoft.Json.Linq;
 
 namespace GreyHackMessageHook.Tests.Support;
 
-/// <summary>
-/// The parts of a <see cref="SceneModel"/>'s state that a case of <c>tests/fixtures/scene.json</c> names, described as
-/// the fixture writes them, as the Rust tests' <c>SceneFixture</c> describes them.
-/// </summary>
+/// <summary>SceneModel state in the shared scene.json format.</summary>
 internal static class SceneFixture
 {
     public static readonly string[] Keys =

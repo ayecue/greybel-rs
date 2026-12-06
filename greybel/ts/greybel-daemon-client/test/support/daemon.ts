@@ -43,7 +43,7 @@ export function createDaemonCommand(): DaemonCommand {
   };
 }
 
-export async function createFreePortAccess(): Promise<DaemonAccess> {
+export async function createUnusedPortAccess(): Promise<DaemonAccess> {
   const port = await UnusedPort.find();
 
   return new DaemonAccess(port, join(mkdtempSync(join(tmpdir(), 'greybel-daemon-ts-')), `${port}.token`));

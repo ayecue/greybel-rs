@@ -23,12 +23,10 @@ export class DaemonAccess {
     readonly tokenFile: string
   ) {}
 
-  /** Token file `<port>.token` in the daemon folder of the user's data folder. */
   static createForPort(port: number): DaemonAccess {
     return new DaemonAccess(port, join(DataManager.createForCurrentUser().daemonFolder, `${port}.token`));
   }
 
-  /** Rejects with an absent `DaemonFailure` when nothing listens. */
   connect(): Promise<Socket> {
     const socket = connect({ host: '127.0.0.1', port: this.port });
 
@@ -38,7 +36,7 @@ export class DaemonAccess {
     });
   }
 
-  isAccepting(): Promise<boolean> {
+  canConnect(): Promise<boolean> {
     return this.connect().then(
       (socket) => {
         socket.destroy();
@@ -51,7 +49,6 @@ export class DaemonAccess {
 }
 
 export class DataManager {
-  /** Overrides the token folder, for tests. */
   static readonly DAEMON_FOLDER_VARIABLE = 'GREYBEL_DAEMON_FOLDER';
 
   constructor(readonly root: string) {}
@@ -110,7 +107,7 @@ export class DaemonConnection {
         () => socket.destroy()
       );
     } catch (error) {
-      // A program that isn't a Greybel daemon doesn't acknowledge the client or speaks another protocol.
+      // Another program can accept the socket without a Greybel acknowledgement or use another protocol.
       if (error instanceof DaemonFailure && !error.isAbsent && !error.isDenial && error.versionRefusal === undefined) {
         throw DaemonFailure.createPortConflict(access.port);
       }
@@ -139,8 +136,8 @@ export class DaemonConnection {
     try {
       return await DaemonConnection.open(access);
     } catch (error) {
-      // The new daemon couldn't take the port, and the program on it closes connections without an acknowledgement.
-      if (!hasPort && error instanceof DaemonFailure && error.isAbsent && (await access.isAccepting())) {
+      // Without a port report, a listener that closes connections without an acknowledgement is a port conflict.
+      if (!hasPort && error instanceof DaemonFailure && error.isAbsent && (await access.canConnect())) {
         throw DaemonFailure.createPortConflict(access.port);
       }
 
@@ -160,7 +157,7 @@ export class DaemonConnection {
     }
   }
 
-  /** Detached so it outlives this process; waits until it prints its port, which it reports, or ends. */
+  /** The detached child outlives this process; the result reports whether it printed its port before exit or timeout. */
   static #start(access: DaemonAccess, command: DaemonCommand): Promise<boolean> {
     const child = spawn(
       command.program,

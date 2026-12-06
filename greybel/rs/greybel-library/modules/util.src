@@ -1,7 +1,7 @@
 // Detects Greybel's terminal extension in the simulator or Grey Hack with the message hook; it enables scene drawing
 // (greybel:scene) and window control (greybel:terminal). Vanilla terminals have neither, so call greybel.init once and
 // use a plain-text fallback when it returns 0. On success it replaces print, poll_input, user_input, clear_screen and
-// wait. Terminal snapshots carry key presses, held keys and state through program input; the replacements preserve
+// wait. Terminal snapshots carry key presses, active keys and state through program input; the replacements preserve
 // text/drawing order, retain unread key history and let term.state read the terminal without waiting.
 // @example
 // #import greybel from "greybel:util"
@@ -62,10 +62,10 @@ export poll_input = function(): string
 	return snapshots.poll_key
 end function
 
-// Currently held keys as poll_input texts, oldest press first, such as ["w", "LeftArrow"], from the newest snapshot
+// Currently active keys as poll_input texts, oldest press first, such as ["w", "LeftArrow"], from the newest snapshot
 // after greybel.init; otherwise []. Unlike Grey Hack's poll_input, which reports only the latest key, this tracks every
 // key from press to release. In Grey Hack, snapshots are sent 20 ms after the last change and at most 100 ms after the
-// first, then read through poll_input at most every 0.25 s. Held keys therefore update in steps of up to 0.25 s and
+// first, then read through poll_input at most every 0.25 s. Active keys therefore update in steps of up to 0.25 s and
 // releases can be 0.35 s late; shorter taps may appear only in greybel.key_history. Use key_history for discrete actions
 // such as jumping or shooting, and active_keys for continuous actions such as walking or turning.
 // @example
@@ -93,7 +93,7 @@ end function
 
 // Consumes presses not returned by poll_input, oldest first. Each has poll_input-style `key` and `age` in milliseconds
 // between the press and its snapshot. Snapshots carry only the last second, so reading less than once per second loses
-// presses; term.state counts losses. Taps too short for active_keys appear here unless they expire unread. Snapshot
+// presses; term.state counts omitted presses. Taps too short for active_keys appear here unless they expire unread. Snapshot
 // latency is the same as for greybel.active_keys.
 // @example
 // greybel.init
@@ -177,8 +177,8 @@ end function
 // Atomically runs scene and image commands in one frame once all arrive; if any is missing, none runs. Commands queued
 // between begin and commit count: scene.palette, scene.Scene and its objects, scene.Image, and greybel.upload. Other
 // commands and requests, including greybel:terminal commands, run immediately and do not count. Only one transaction
-// may be open. commit sends Commit as a request answered in its arrival frame; keys pressed meanwhile reach poll_input
-// afterwards. No automatic retry: call begin and commit again.
+// may be open. commit sends Commit as a request; the terminal responds in its arrival frame, and keys pressed meanwhile
+// reach poll_input afterwards. No automatic retry: call begin and commit again.
 // @example
 // #import greybel from "greybel:util"
 // #import scene from "greybel:scene"
@@ -264,7 +264,7 @@ end function
 // "upload" after each printed upload line: `name` (first file's base name), `part`, `part_count`, `progress`, `total`
 // (characters);
 // "transaction" when a result is read: `transaction`, `is_applied`, `arrival_count`, `command_count`, `failures`;
-// "wait" when pausing to keep a terminal update below 160,000 characters: `characters` (printed since the last pause),
+// "wait" when pausing to limit a terminal update to 160,000 characters: `characters` (printed since the last pause),
 // `seconds`.
 // @example
 // #import greybel from "greybel:util"

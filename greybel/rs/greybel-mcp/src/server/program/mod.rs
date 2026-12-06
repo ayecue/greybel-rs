@@ -171,9 +171,8 @@ impl Program {
         self
     }
 
-    /// The terminal's text area that `greybel:terminal`'s `size` reports. Grey Hack lays out the hidden terminal of
-    /// an in-game run at its capture size, which its screenshots show; without one the program sees the game's new
-    /// terminal window.
+    /// Grey Hack lays out an in-game run's hidden terminal at its capture size, or its new terminal window without
+    /// a capture.
     #[must_use]
     pub fn with_terminal_size(mut self, width: u32, height: u32) -> Self {
         let frames = self

@@ -17,7 +17,7 @@ export class Configuration {
     const json = Configuration.#bindings.readJson(vscode.workspace.getConfiguration(SECTION, scope));
 
     try {
-      this.#settings = ExtensionSettings.readJson(JsonReader.parse(JSON.stringify(json), { validates: true }));
+      this.#settings = ExtensionSettings.readJson(JsonReader.createFromValue(json, { validates: true }));
     } catch (error) {
       if (!(error instanceof JsonDecodeError || error instanceof JsonValidationError)) throw error;
 

@@ -12,10 +12,7 @@ export class TokenHandshake {
     this.#tokenFile = tokenFile;
   }
 
-  /**
-   * Reads the token file after connecting, so a port without a daemon is not reported as a missing token file. A port
-   * that accepts the connection without a token file belongs to another program.
-   */
+  /** Connect first: no listener means no daemon; a listener without a token file is a port conflict. */
   async open<S, T>(
     connect: () => Promise<S>,
     open: (socket: S, token: string) => Promise<T>,

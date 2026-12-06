@@ -7,11 +7,6 @@ using UnityEngine.UI;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// A deploy's window: the deploy script's steps, each a labelled bar, from its progress lines, while the code
-    /// editor and terminal that run it stay hidden. Cancel stops the deploy. A deploy without failure closes the window
-    /// at its end; a failed or stopped one shows the failure until the player closes it.
-    /// </summary>
     public sealed class InstallerWindow
     {
         public const string IdPrefix = "installer:";

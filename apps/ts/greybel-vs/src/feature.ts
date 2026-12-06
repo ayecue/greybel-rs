@@ -4,10 +4,10 @@ export abstract class Feature implements Disposable {
   readonly #disposables: Disposable[] = [];
 
   dispose(): void {
-    for (const disposable of this.#disposables.splice(0).reverse()) disposable.dispose();
+    while (this.#disposables.length > 0) this.#disposables.pop()?.dispose();
   }
 
-  protected own(...disposables: Disposable[]): void {
+  protected register(...disposables: Disposable[]): void {
     this.#disposables.push(...disposables);
   }
 }

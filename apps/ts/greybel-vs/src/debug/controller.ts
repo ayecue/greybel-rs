@@ -23,7 +23,7 @@ export class DebugController extends Feature {
     super();
     this.#projects = projects;
 
-    this.own(
+    this.register(
       vscode.commands.registerCommand('greybel.debug.runFileFromContext', (uri?: Uri) => this.#runFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.debug.debugFileFromContext', (uri?: Uri) =>
         this.#debugFileFromContext(uri)

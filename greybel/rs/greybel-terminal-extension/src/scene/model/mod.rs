@@ -13,7 +13,7 @@ use crate::{
     SceneCamera, SceneFrame, SceneKind, SceneObject, SceneRectangle, TerminalSize,
 };
 
-/// The message hook's `SceneModel` applies the same commands, limits and failures.
+/// Matches the message hook's commands, limits and failures.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneModel {
     palette: ShadedPalette,

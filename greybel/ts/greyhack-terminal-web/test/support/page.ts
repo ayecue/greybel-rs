@@ -11,18 +11,18 @@ export interface Difference {
   readonly overLimit: number;
 }
 
-let openedConnection: { readonly terminal: TerminalPage; readonly program: ProgramChannel } | undefined;
+let activeConnection: { readonly terminal: TerminalPage; readonly program: ProgramChannel } | undefined;
 
-let expectedDraw: Promise<unknown> | undefined;
+let nextDraw: Promise<unknown> | undefined;
 
 function awaitFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-function getConnection(): NonNullable<typeof openedConnection> {
-  if (openedConnection === undefined) throw new Error('the terminal is not open');
+function getConnection(): NonNullable<typeof activeConnection> {
+  if (activeConnection === undefined) throw new Error('the terminal is not open');
 
-  return openedConnection;
+  return activeConnection;
 }
 
 let lastScene: Scene | undefined;
@@ -101,11 +101,11 @@ export function readPixel(x: number, y: number): number[] {
 }
 
 export function expectDraw(): void {
-  expectedDraw = getConnection().terminal.awaitDraw();
+  nextDraw = getConnection().terminal.awaitDraw();
 }
 
 export async function awaitDraw(): Promise<void> {
-  await expectedDraw;
+  await nextDraw;
   await awaitFrame();
 }
 
@@ -127,7 +127,7 @@ export async function open(wasm: string): Promise<void> {
   const channel = new ProgramChannel(new MessageTargetDriver(port2));
 
   await new Promise<void>((resolve) => channel.subscribeAck(() => resolve()));
-  openedConnection = { terminal: page, program: channel };
+  activeConnection = { terminal: page, program: channel };
 }
 
 export async function redraw(): Promise<void> {
@@ -212,7 +212,7 @@ export async function showScreen(texts: string[]): Promise<void> {
   await awaitFrame();
 }
 
-const regionCollapses: boolean[] = [];
+const regionCollapseEvents: boolean[] = [];
 
 export function setTerminalSize(size: { width: number; height: number } | undefined): void {
   getConnection().terminal.setTerminalSize(size);
@@ -222,12 +222,12 @@ export function setRegionCollapse(isCollapsed: boolean): void {
   getConnection().terminal.setRegionCollapse(isCollapsed);
 }
 
-export function listenToRegionCollapse(): void {
-  getConnection().terminal.addRegionCollapseListener((isCollapsed) => regionCollapses.push(isCollapsed));
+export function observeRegionCollapse(): void {
+  getConnection().terminal.addRegionCollapseListener((isCollapsed) => regionCollapseEvents.push(isCollapsed));
 }
 
-export function getRegionCollapses(): boolean[] {
-  return regionCollapses;
+export function getRegionCollapseEvents(): boolean[] {
+  return regionCollapseEvents;
 }
 
 export function setLineLimits(limits: LineLimits.Fields | undefined): void {

@@ -5,7 +5,6 @@ using GreyHackMessageHook.Deploy;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>The deploy script's steps from its progress lines, in the order it runs them.</summary>
     public sealed class InstallerProgress
     {
         private readonly InstallerStep check = new InstallerStep("Check assets");
@@ -68,7 +67,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>An empty <paramref name="errorMessage"/> ends the deploy without failure.</summary>
         public void End(string errorMessage)
         {
             isComplete = true;
@@ -111,7 +109,6 @@ namespace GreyHackMessageHook
             return failure != null;
         }
 
-        /// <summary>The deploy's state in a few words: the current step's, or the end's.</summary>
         public string Describe()
         {
             if (finish.State != InstallerStepState.Idle)
@@ -128,7 +125,6 @@ namespace GreyHackMessageHook
             return "Starting";
         }
 
-        /// <summary>From 0 to 1 over the entire deploy.</summary>
         public float GetFraction()
         {
             if (isComplete && failure == null)
@@ -145,7 +141,7 @@ namespace GreyHackMessageHook
             check.SetCount(count, total);
             check.Set(
                 InstallerStepState.Active,
-                Count(count) + " of " + Count(total) + " compared"
+                FormatCount(count) + " of " + FormatCount(total) + " compared"
             );
             if (deletion.State == InstallerStepState.Idle)
             {
@@ -156,7 +152,7 @@ namespace GreyHackMessageHook
         private void Delete()
         {
             deletion.SetCount(deletion.Count + 1, -1);
-            deletion.Set(InstallerStepState.Active, Count(deletion.Count) + " deleted");
+            deletion.Set(InstallerStepState.Active, FormatCount(deletion.Count) + " deleted");
         }
 
         private void EndCheck(int matchCount, int changeCount)
@@ -165,15 +161,15 @@ namespace GreyHackMessageHook
             check.SetCount(total, total);
             check.Set(
                 InstallerStepState.Complete,
-                Count(matchCount)
+                FormatCount(matchCount)
                     + " unchanged"
                     + HookStyle.Separator
-                    + Count(changeCount)
+                    + FormatCount(changeCount)
                     + " to write"
             );
             if (deletion.Count > 0)
             {
-                deletion.Set(InstallerStepState.Complete, Count(deletion.Count) + " deleted");
+                deletion.Set(InstallerStepState.Complete, FormatCount(deletion.Count) + " deleted");
             }
             else
             {
@@ -218,8 +214,8 @@ namespace GreyHackMessageHook
         private string DescribeWrites()
         {
             return write.Total < 0 || write.Count >= write.Total
-                ? Count(write.Count) + " written"
-                : Count(write.Count) + " of " + Count(write.Total) + " written";
+                ? FormatCount(write.Count) + " written"
+                : FormatCount(write.Count) + " of " + FormatCount(write.Total) + " written";
         }
 
         private void StartCompilation(string entry)
@@ -235,21 +231,24 @@ namespace GreyHackMessageHook
                     ? name
                     : name
                         + HookStyle.Separator
-                        + Count(compilation.Count)
+                        + FormatCount(compilation.Count)
                         + " of "
-                        + Count(compilation.Total)
+                        + FormatCount(compilation.Total)
             );
         }
 
         private void EndCompilation()
         {
             compilation.SetCount(compilation.Count + 1, compilation.Total);
-            bool isDone = compilation.Total >= 0 && compilation.Count >= compilation.Total;
+            bool isComplete = compilation.Total >= 0 && compilation.Count >= compilation.Total;
             compilation.Set(
-                isDone ? InstallerStepState.Complete : InstallerStepState.Active,
-                isDone || compilation.Total < 0
-                    ? Count(compilation.Count) + " compiled"
-                    : Count(compilation.Count) + " of " + Count(compilation.Total) + " compiled"
+                isComplete ? InstallerStepState.Complete : InstallerStepState.Active,
+                isComplete || compilation.Total < 0
+                    ? FormatCount(compilation.Count) + " compiled"
+                    : FormatCount(compilation.Count)
+                        + " of "
+                        + FormatCount(compilation.Total)
+                        + " compiled"
             );
         }
 
@@ -266,7 +265,7 @@ namespace GreyHackMessageHook
             step.Set(InstallerStepState.Failure, reason);
         }
 
-        private static string Count(int count)
+        private static string FormatCount(int count)
         {
             return count.ToString(CultureInfo.InvariantCulture);
         }

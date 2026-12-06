@@ -11,7 +11,7 @@ use greybel_daemon_client::{DaemonClient, DaemonCommand};
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_runtime_client::{WorldServerCommand, WorldService, WorldServiceFailure};
 use greybel_test_support::interpreter::{create_inline_provider, create_snapshot_options};
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use greyhack_world::PlayerOptions;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 use tokio::net::TcpStream;
@@ -117,7 +117,7 @@ pub fn create_worlds_folder(name: &str) -> PathBuf {
 }
 
 pub async fn start_shared_world(idle_timeout: Duration, worlds: &Path) -> WorldService {
-    let port = UnusedPort::find();
+    let port = PortProbe::find();
     let access = DaemonAccess {
         port,
         token_file: std::env::temp_dir().join(format!(

@@ -21,7 +21,7 @@ const LEVEL_VIEWS: [(&str, &str, &str); 3] = [
     ("northeast", "230, -100, 48, 150", "ff000040"),
 ];
 
-/// Scene pixels the camera moves the picture down; the first draws the view the others are compared with.
+/// The first shift is the baseline for comparisons.
 const SHIFTS: [i32; 3] = [0, 40, -40];
 
 const SPACE_VIEWS: [(&str, &str); 3] = [

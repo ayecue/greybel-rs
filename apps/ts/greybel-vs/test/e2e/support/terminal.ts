@@ -16,7 +16,7 @@ import { extensionUnderTest } from './webview';
 
 const SEED = 'terminal-test';
 
-export class RecordedTerminal {
+export class TerminalRecorder {
   readonly page: TerminalPage;
   readonly output: string[] = [];
   readonly #connection: RuntimeConnection;
@@ -29,26 +29,26 @@ export class RecordedTerminal {
     this.page.terminal.outputEmitter.event((data) => this.output.push(data));
   }
 
-  static async start(): Promise<RecordedTerminal> {
+  static async start(): Promise<TerminalRecorder> {
     const { extensionUri } = extensionUnderTest();
 
     if (vscode.env.uiKind === vscode.UIKind.Web) {
-      return RecordedTerminal.#startInWorkers(new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory()));
+      return TerminalRecorder.#startInWorkers(new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory()));
     }
 
     if (RUNS_WEB_ASSEMBLY) {
       const scope = vscode.Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js');
 
-      return RecordedTerminal.#startInWorkers(new WebAssemblyDaemon(extensionUri, new NodeWorkerFactory(scope)));
+      return TerminalRecorder.#startInWorkers(new WebAssemblyDaemon(extensionUri, new NodeWorkerFactory(scope)));
     }
 
     const { dispatcher } = new NativeDaemon(GreybelProgram.createForExtension(extensionUri));
 
-    return new RecordedTerminal(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined);
+    return new TerminalRecorder(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined);
   }
 
-  static async #startInWorkers(daemon: WebAssemblyDaemon): Promise<RecordedTerminal> {
-    return new RecordedTerminal(await daemon.dispatcher.startRuntime(SEED, 'Terminal test'), daemon);
+  static async #startInWorkers(daemon: WebAssemblyDaemon): Promise<TerminalRecorder> {
+    return new TerminalRecorder(await daemon.dispatcher.startRuntime(SEED, 'Terminal test'), daemon);
   }
 
   async awaitOutput(data: string): Promise<void> {

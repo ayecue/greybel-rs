@@ -18,7 +18,7 @@ export class ProfileLensProvider extends Feature implements vscode.CodeLensProvi
     this.#jobs = jobs;
     this.#profileId = this.#findLatestProfile()?.id;
 
-    this.own(
+    this.register(
       vscode.languages.registerCodeLensProvider({ language: 'greyscript' }, this),
       this.#changes,
       jobs.onDidChange(() => this.#updateProfile()),

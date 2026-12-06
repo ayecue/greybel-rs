@@ -63,7 +63,7 @@ export class FeatureContainer extends Feature {
 
     this.preview = new Preview(extensionUri, this.jobs);
 
-    this.own(
+    this.register(
       this.jobs,
       this.controlCenter,
       new ProfileLensProvider(this.jobs),

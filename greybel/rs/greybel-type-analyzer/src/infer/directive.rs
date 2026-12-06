@@ -43,7 +43,7 @@ impl Inference<'_> {
 
         if self.pass.visits.documents.insert(target) {
             let previous = (self.position.document, self.position.scope);
-            // A module runs in its own scope; the importing code sees only its side effect.
+            // Modules have isolated flow state; only their side effects propagate to importers.
             let importer = module.map(|_| self.flow.enter_body());
 
             self.position.document = target;
@@ -83,7 +83,7 @@ impl Inference<'_> {
         } else if matches!(kind, ImportKind::Include | ImportKind::Import)
             && let Some(side_effect) = self.document_side_effect(target)
         {
-            // An include runs its code again; a module runs once, and which import runs it first is not known.
+            // Includes rerun their code; modules run once at an import site that inference cannot determine.
             self.flow.apply_side_effect(
                 &self.program,
                 &self.model,

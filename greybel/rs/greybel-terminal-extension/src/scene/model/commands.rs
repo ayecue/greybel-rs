@@ -5,7 +5,6 @@ use crate::{
     SceneKind, SceneRectangle,
 };
 
-/// The scene settings a frame or the current scene has.
 #[derive(Clone, Copy, PartialEq)]
 struct SceneView {
     kind: SceneKind,
@@ -17,9 +16,7 @@ struct SceneView {
 }
 
 impl SceneModel {
-    /// Commands that recreate this model on a new one: the palette, the images, the dock and the scene with its
-    /// objects, then a `Show` when it has a shown frame. With changes after that frame, the commands first recreate
-    /// and show the frame, then make the changes, so the new model shows the same frame and has the same scene.
+    /// Serializes the model, preserving the shown frame before applying subsequent scene changes.
     #[must_use]
     pub fn to_commands(&self) -> Vec<Command> {
         let mut commands = Vec::new();
@@ -105,8 +102,6 @@ impl SceneModel {
         }
     }
 
-    /// Commands that create and show `frame`: its images as their shown colors, a palette of their transparent
-    /// colors indexing the transparent pixels and blends coloring the others, then its scene and objects.
     fn write_frame(frame: &SceneFrame, commands: &mut Vec<Command>) {
         let mut transparent_colors: Vec<u32> = Vec::new();
         let mut uploads = Vec::new();
@@ -208,7 +203,6 @@ impl SceneView {
         }
     }
 
-    /// A `Scene` command and the settings that differ from a new scene's.
     fn write_creation(&self, commands: &mut Vec<Command>) {
         commands.push(Command::Scene {
             kind: self.kind,
@@ -230,7 +224,6 @@ impl SceneView {
         initial.write_settings(self, commands);
     }
 
-    /// Commands that change this scene, of the same kind and background, into `target`.
     fn write_changes(&self, target: &Self, commands: &mut Vec<Command>) {
         if self.area != target.area || self.scale.to_bits() != target.scale.to_bits() {
             commands.push(Command::SceneArea {

@@ -11,7 +11,7 @@ const SUFFIX = char(7)
 const PROMPT_START = "<size=0>"
 const PROMPT_END = "</size>"
 const VERSION = 1
-// Command-line characters per terminal update; below Grey Hack's 160,000 limit to leave room for program text.
+// Command-line characters per terminal update; below Grey Hack's 160,000 limit, reserving capacity for program text.
 const UPDATE_LIMIT = 140000
 const FAILURE_LIMIT = 16
 const NEW_LINE = char(10)
@@ -133,7 +133,7 @@ class CommandQueue
 		return lines
 	end function
 
-	// In a transaction, prefixes every line with Begin so dropped earlier lines cannot leave drawing commands outside
+	// In a transaction, prefixes every line with Begin so dropped earlier lines cannot produce drawing commands outside
 	// the transaction.
 	create_batch_line(commands: list<string>, buffer: list<string>): string
 		if self.transaction == null then return create_line(commands, buffer)
@@ -143,7 +143,7 @@ class CommandQueue
 end class
 
 // Grey Hack sends prints together at a wait or at most every 0.2 s, dropping the oldest characters past 160,000.
-// Waits before a line would exceed UPDATE_LIMIT with earlier output, preventing loss of commands such as image uploads.
+// Waits before a line would exceed UPDATE_LIMIT with earlier output, preventing command truncation during image uploads.
 class UpdateBudget
 	// Characters printed since the last wait; Grey Hack may combine them with the next line in one update.
 	length = 0
@@ -343,7 +343,7 @@ class Extension
 	// Cached "window" and "text" sizes with their change counts and snapshot read count. term.size uses a cached size
 	// until a newer snapshot arrives.
 	sizes = {} as map<string, map>
-	// Last command-line print time; Grey Hack may hold it for up to 0.2 s.
+	// Last command-line print time; Grey Hack may delay it by up to 0.2 s.
 	command_time = -1
 	events = null as EventEmitter
 	queue = null as CommandQueue

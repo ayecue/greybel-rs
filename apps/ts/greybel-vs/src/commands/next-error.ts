@@ -5,7 +5,9 @@ import { Feature } from '../feature';
 export class NextErrorCommand extends Feature {
   constructor() {
     super();
-    this.own(vscode.commands.registerTextEditorCommand('greybel.gotoError', (editor) => this.#goToNextError(editor)));
+    this.register(
+      vscode.commands.registerTextEditorCommand('greybel.gotoError', (editor) => this.#goToNextError(editor))
+    );
   }
 
   #goToNextError(editor: TextEditor): void {

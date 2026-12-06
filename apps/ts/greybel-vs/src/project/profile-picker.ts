@@ -16,7 +16,7 @@ export class ProfilePicker extends Feature {
     this.#item.command = 'greybel.selectProfile';
     this.#item.tooltip = 'The greybel.json profile used by builds and runs';
 
-    this.own(
+    this.register(
       this.#item,
       vscode.window.onDidChangeActiveTextEditor(() => this.#show()),
       vscode.workspace.onDidChangeConfiguration((event) => {

@@ -89,7 +89,7 @@ fn should_carry_earlier_negations_through_else_if_chains() {
 }
 
 #[test]
-fn should_hold_outer_facts_inside() {
+fn should_retain_outer_facts_in_nested_conditions() {
     let source = "source = 1
         if rnd then source = \"oops\"
         label = 1
@@ -166,9 +166,9 @@ fn should_land_entries_written_in_a_branch_on_the_map() {
             if typeof(item) == \"string\" then
               positive = item
             else
-              item.answer = 123
+              item.value = 123
             end if
-            output = item.answer";
+            output = item.value";
 
     let types = greyscript_globals(source, &["item", "output"]);
 
@@ -415,7 +415,7 @@ fn should_find_a_map_key_inside_a_has_index_guard() {
 }
 
 #[test]
-fn should_find_map_keys_of_has_index_guards_joined_by_and() {
+fn should_find_map_keys_for_has_index_conjunctions() {
     let source = "info = {\"name\": \"a\"}
         mo = {}
         if info.hasIndex(\"scale\") and info.hasIndex(\"size\") then mo.size = info.size + info.scale

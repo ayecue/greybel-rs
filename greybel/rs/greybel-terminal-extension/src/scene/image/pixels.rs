@@ -1,12 +1,10 @@
-/// An image's palette indices, a byte each while all of them are below 256. The message hook's `SceneImage` widens
-/// them for the same commands.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PixelIndices {
+pub enum PixelIndexStorage {
     Narrow(Vec<u8>),
     Wide(Vec<u16>),
 }
 
-impl PixelIndices {
+impl PixelIndexStorage {
     pub fn new(pixels: &[u16]) -> Self {
         if Self::needs_wide(pixels) {
             Self::Wide(pixels.to_vec())
@@ -49,7 +47,6 @@ impl PixelIndices {
         }
     }
 
-    /// Narrow indices take only indices below 256, which the model ensures by widening first.
     pub fn set(&mut self, pixel: usize, index: u16) {
         match self {
             Self::Narrow(indices) => indices[pixel] = Self::narrow(index),

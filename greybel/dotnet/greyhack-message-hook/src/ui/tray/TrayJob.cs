@@ -8,7 +8,6 @@ namespace GreyHackMessageHook
         Deploy,
     }
 
-    /// <summary>An ongoing job of the tray panel: what a click on it opens, its name and its state.</summary>
     public sealed class TrayJob
     {
         public TrayJob(TrayJobKind kind, string id, string name, string state, float fraction)
@@ -22,14 +21,14 @@ namespace GreyHackMessageHook
 
         public TrayJobKind Kind { get; }
 
-        /// <summary>The context id of a run or the session id of a deploy.</summary>
+        /// <summary>Run context id or deploy session id.</summary>
         public string Id { get; }
 
         public string Name { get; }
 
         public string State { get; }
 
-        /// <summary>A deploy's progress from 0 to 1; -1 for a run, which has no bar.</summary>
+        /// <summary>Deploy progress from 0 to 1; -1 for runs.</summary>
         public float Fraction { get; }
 
         public string GetLine()
@@ -37,7 +36,6 @@ namespace GreyHackMessageHook
             return Name + HookStyle.Separator + State;
         }
 
-        /// <summary>The runs, then the deploys in their order.</summary>
         public static List<TrayJob> Create(
             IReadOnlyList<RunSummary> runs,
             IReadOnlyList<DeploySummary> deploys

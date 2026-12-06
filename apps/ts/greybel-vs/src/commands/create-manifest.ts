@@ -10,7 +10,7 @@ const REPLACE = 'Replace';
 export class CreateManifestCommand extends Feature {
   constructor() {
     super();
-    this.own(vscode.commands.registerCommand('greybel.createManifest', (uri?: Uri) => this.#create(uri)));
+    this.register(vscode.commands.registerCommand('greybel.createManifest', (uri?: Uri) => this.#create(uri)));
   }
 
   async #create(uri: Uri | undefined): Promise<void> {

@@ -133,14 +133,14 @@ fn should_show_the_shown_frame_and_retain_the_changes_after_it() {
     );
 
     let mut copy = replay(&screen);
-    let shown = copy
+    let initial_frame = copy
         .scene_model()
         .region_layout()
         .scene
         .expect("a shown frame");
 
     assert_eq!(
-        shown
+        initial_frame
             .objects
             .iter()
             .find(|object| object.id == 1)

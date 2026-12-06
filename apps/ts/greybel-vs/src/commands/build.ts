@@ -25,7 +25,7 @@ export class BuildCommand extends Feature {
     this.#tasks = tasks;
     this.#jobs = jobs;
 
-    this.own(
+    this.register(
       vscode.commands.registerCommand('greybel.buildFileFromContext', (uri?: Uri) => this.#buildFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.buildRootFile', (uri?: Uri) => this.#buildRootFile(uri)),
       vscode.commands.registerCommand('greybel.buildAgain', (request: BuildRerun) =>

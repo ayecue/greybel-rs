@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use greybel_mcp::ServerOptions;
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use serde_json::json;
 
 use crate::support::code::{create_project, format_path};
@@ -10,7 +10,7 @@ use crate::support::{Client, create_options, run};
 #[test]
 fn should_end_an_import_with_a_progress_token() {
     let folder = create_project("import-progress");
-    let port = UnusedPort::find();
+    let port = PortProbe::find();
 
     run(async {
         let mut client = Client::connect(ServerOptions {

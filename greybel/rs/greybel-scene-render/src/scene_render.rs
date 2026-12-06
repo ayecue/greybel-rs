@@ -100,8 +100,7 @@ impl SceneRender {
             .collect()
     }
 
-    /// Draws the region's frame over `rgba`, an image of the terminal window whose UI pixels are
-    /// `pixel_ratio` image pixels each; the region shows the scene's pixels as squares of its scale.
+    /// Composites the scene into an RGBA terminal image; `pixel_ratio` is image pixels per UI pixel.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

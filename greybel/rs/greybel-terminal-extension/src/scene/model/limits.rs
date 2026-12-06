@@ -1,16 +1,16 @@
 use super::SceneModel;
 use crate::{CommandError, ObjectContent, Placement, Point, Rgba, SceneRectangle};
 
-/// The message hook enforces the same limits.
+/// Matches the message hook's limits.
 impl SceneModel {
     pub const MEMORY_LIMIT: usize = 64 * 1024 * 1024;
     pub const OBJECT_LIMIT: usize = 4096;
     pub const OBJECT_SCALE_LIMIT: f64 = 64.0;
     pub const PALETTE_LIMIT: usize = 4096;
     pub const POINT_LIMIT: usize = 64;
-    /// Positions, sizes and texel offsets of objects and the camera in scene pixels or world units.
+    /// Positions, sizes and texel offsets in scene pixels or world units.
     pub const POSITION_LIMIT: f64 = 65_536.0;
-    /// `scale` of `Scene` in UI pixels per scene pixel.
+    /// Scene scale in UI pixels per scene pixel.
     pub const SCALE_LIMIT: f64 = 16.0;
     pub const SCALE_MINIMUM: f64 = 1.0 / 256.0;
     pub const SCENE_PIXEL_MEMORY: usize = size_of::<Rgba>();

@@ -187,7 +187,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     ];
 
     this.#previewSource = this.#preview.createSource(name, project.lineLimits);
-    this.#previewSource.attachScreen(this.#connection.page);
+    this.#previewSource.attachScreenReader(this.#connection.page);
     this.#connection.page.setLineLimits(project.lineLimits);
     this.sendResponse(response);
 

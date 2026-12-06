@@ -205,7 +205,7 @@ describe('the job list', () => {
     jobs.dispose();
     await result;
     assert.deepStrictEqual(
-      new JobList(state).records.map((saved) => [saved.title, saved.outcome, saved.message]),
+      new JobList(state).records.map((entry) => [entry.title, entry.outcome, entry.message]),
       [['running', 'cancellation', undefined]]
     );
   });

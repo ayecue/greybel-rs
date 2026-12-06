@@ -16,8 +16,8 @@ pub struct LevelRender<'a> {
     depths: Vec<f32>,
 }
 
-/// The camera of a `Level` or `Space` frame: from world units to scene pixels. Its right is level; its up and forward
-/// tilt with the pitch. The shift moves the projection's center, and with it the horizon, down without turning it.
+/// Projects world units into scene pixels. Pitch rotates the up and forward vectors; shift offsets the projection
+/// center and horizon downward without rotating the camera.
 #[derive(Debug, Clone, Copy)]
 pub struct LevelView {
     eye: Vec3,
@@ -47,7 +47,7 @@ struct ScreenVertex {
 
 impl LevelView {
     pub const FAR: f32 = 131_072.0;
-    /// World units ahead of the camera it starts and stops seeing.
+    /// Near clipping distance in world units.
     pub const NEAR: f32 = 1.0;
 
     #[expect(
@@ -544,7 +544,7 @@ impl<'a> LevelRender<'a> {
         image.colors[y * image.width as usize + x]
     }
 
-    /// `color` over `below` as `Sprites/Default` blends: the color times its alpha plus `below` times 1 - alpha.
+    /// Matches `Sprites/Default` alpha blending.
     fn blend(color: Rgba, below: Rgba) -> Rgba {
         let alpha = f32::from(color.a) / 255.0;
         let mix = |top: u8, bottom: u8| {

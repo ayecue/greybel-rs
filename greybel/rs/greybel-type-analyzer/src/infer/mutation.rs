@@ -271,7 +271,7 @@ impl Inference<'_> {
             let Some((node, current)) = self.binding_argument(callee, binding, site) else {
                 continue;
             };
-            // Without a call context, an `any` in a change stands for the call's arguments, which weren't bound.
+            // Without a call context, `any` in a binding change represents the unbound call arguments.
             let has_unbound_any = body == callee
                 && self
                     .types

@@ -142,7 +142,6 @@ impl SceneObject {
         }
     }
 
-    /// Commands that create object `id` as it is on a scene of its kind whose images exist.
     pub(crate) fn to_commands(&self, id: u32) -> Vec<Command> {
         let mut commands = vec![self.create_command(id)];
 
@@ -165,7 +164,7 @@ impl SceneObject {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "one arm per kind of object, each naming its command's fields"
+        reason = "each object kind maps to its command fields"
     )]
     fn create_command(&self, object: u32) -> Command {
         let (placement, order, light) = (self.placement, self.order, self.light);
@@ -398,8 +397,6 @@ impl ObjectContent {
         }
     }
 
-    /// A `Rectangle` or `Circle` command for points that one of them creates, since those take any extent;
-    /// otherwise a `Polygon`.
     fn create_shape_command(
         object: u32,
         points: &[Point],

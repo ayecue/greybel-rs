@@ -29,7 +29,6 @@ impl Default for TextScreen {
 }
 
 impl TextScreen {
-    /// Printed for a line that a `ReplaceLine` command recreates.
     const PLACEHOLDER: &str = " ";
     const STATE_COMPRESSION: u8 = 6;
 
@@ -218,9 +217,7 @@ impl TextScreen {
         Ok(())
     }
 
-    /// The shortest output that recreates this screen on a new one: a command line for its terminal-extension state
-    /// and size, its lines, then a command line replacing the lines that print can't recreate. See
-    /// [`SceneModel::to_commands`] for the scene's shown frame and the changes after it.
+    /// Serializes screen state, using `ReplaceLine` for text that printing cannot reproduce.
     #[must_use]
     pub fn to_output(&self) -> Vec<Output> {
         let mut commands = self.scene_model.to_commands();
@@ -295,7 +292,6 @@ impl TextScreen {
         });
     }
 
-    /// Clearing retains terminal-extension state.
     pub fn clear(&mut self) {
         self.line_table.clear();
     }

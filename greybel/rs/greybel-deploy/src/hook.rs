@@ -19,7 +19,7 @@ impl<'a> HookTarget<'a> {
 }
 
 impl DeployTarget for HookTarget<'_> {
-    const NAME: &str = "Grey Hack";
+    const DISPLAY_NAME: &str = "Grey Hack";
 
     async fn run(
         &self,

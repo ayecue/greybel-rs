@@ -7,7 +7,7 @@ use greybel_daemon_server::protocol::client::{
 };
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_test_support::examples::ExampleFolder;
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainStore};
 use tokio::task::LocalSet;
 
@@ -35,7 +35,7 @@ impl TestDaemon {
         idle_timeout: Option<Duration>,
         toolchains: Option<ToolchainStore>,
     ) -> Self {
-        let port = UnusedPort::find();
+        let port = PortProbe::find();
         let access = DaemonAccess {
             port,
             token_file: std::env::temp_dir().join(format!(

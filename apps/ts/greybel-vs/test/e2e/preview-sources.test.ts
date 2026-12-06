@@ -40,7 +40,7 @@ describe('the output preview sources', () => {
     source.show([new Output.Clear(), print('c')]);
     assert.deepStrictEqual(describe(source.entries), ['a', 'b', 'clear', 'c']);
 
-    source.attachScreen({ readScreen: () => Promise.resolve([print('screen')]) });
+    source.attachScreenReader({ readScreen: () => Promise.resolve([print('screen')]) });
     await source.readScreen();
     source.show([print('d')]);
     assert.deepStrictEqual(describe(source.state), ['screen']);
@@ -58,11 +58,11 @@ describe('the output preview sources', () => {
     const source = list.create('main.src', undefined);
     const reads: ((state: Output[]) => void)[] = [];
 
-    source.attachScreen({ readScreen: () => new Promise((resolve) => reads.push(resolve)) });
+    source.attachScreenReader({ readScreen: () => new Promise((resolve) => reads.push(resolve)) });
     source.show([print('a')]);
     assert.strictEqual(reads.length, 0);
-    source.show([print('b'.repeat(PreviewSource.READ_UNITS))]);
-    source.show([print('c'.repeat(PreviewSource.READ_UNITS))]);
+    source.show([print('b'.repeat(PreviewSource.READ_UTF16_UNITS))]);
+    source.show([print('c'.repeat(PreviewSource.READ_UTF16_UNITS))]);
     assert.strictEqual(reads.length, 1);
 
     const read = source.readScreen();

@@ -152,7 +152,7 @@ fn should_split_long_lines_by_its_split_rule() {
 }
 
 #[test]
-fn should_show_the_newest_line_whole_in_the_smallest_text_area_beside_a_region() {
+fn should_fit_the_newest_line_in_the_smallest_text_area_beside_a_region() {
     let mut model = SceneModel::default();
 
     for command in [

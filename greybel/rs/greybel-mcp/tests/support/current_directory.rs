@@ -1,25 +1,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-/// Requests without a source read the process's working folder, which all tests share: a test that changes it runs
-/// while no other test does.
+/// A test that changes the process's current directory excludes all other tests.
 static LOCK: RwLock<()> = RwLock::new(());
 
-pub struct WorkingFolder {
+pub struct CurrentDirectory {
     initial: PathBuf,
     _lock: RwLockWriteGuard<'static, ()>,
 }
 
-impl WorkingFolder {
-    /// Keeps the working folder as it is until the guard is dropped.
+impl CurrentDirectory {
     pub fn share() -> RwLockReadGuard<'static, ()> {
         LOCK.read().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Makes `folder` the working folder until the value is dropped, also when the test fails.
     pub fn enter(folder: &Path) -> Self {
         let lock = LOCK.write().unwrap_or_else(PoisonError::into_inner);
-        let initial = std::env::current_dir().expect("a working folder");
+        let initial = std::env::current_dir().expect("a current directory");
 
         std::env::set_current_dir(folder).expect("enters the folder");
 
@@ -30,11 +27,11 @@ impl WorkingFolder {
     }
 }
 
-impl Drop for WorkingFolder {
+impl Drop for CurrentDirectory {
     fn drop(&mut self) {
         if let Err(error) = std::env::set_current_dir(&self.initial) {
             eprintln!(
-                "the working folder {} can't be restored: {error}",
+                "the current directory {} can't be restored: {error}",
                 self.initial.display()
             );
         }

@@ -130,7 +130,6 @@ pub enum ExitExpectation {
 pub struct CaseResult {
     label: String,
     problems: Vec<String>,
-    /// Notes the case's summary doesn't already show, since it passed.
     pack_notes: Vec<String>,
     capture: String,
     screen: String,
@@ -245,7 +244,6 @@ impl TestCase {
         }
     }
 
-    /// The window size in pixels: the case's, else the request's, else the default.
     pub fn select_window_size(&self, width: Option<u16>, height: Option<u16>) -> (u16, u16) {
         TerminalInspection::clamp_window_size(
             self.window_width.or(width),
@@ -253,7 +251,6 @@ impl TestCase {
         )
     }
 
-    /// The screenshot and comparison the case requests, if any.
     pub fn create_inspection(&self, (width, height): (u16, u16)) -> Option<TerminalInspection> {
         if self.screenshot_path.is_none() && self.compare_image.is_none() {
             return None;

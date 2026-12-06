@@ -12,8 +12,8 @@ use crate::protocol::test_support::{
 };
 
 impl TestClient {
-    /// Milliseconds for the game to lay out a Greybel window or panel and end its opening animation.
-    const LAYOUT_DELAY: u32 = 600;
+    /// Greybel windows and panels lay out and finish their opening animations within this delay.
+    const LAYOUT_DELAY_MS: u32 = 600;
 
     pub async fn setup_player(&self) -> Result<PlayerReadyReply, TestClientError> {
         match self.request(RequestKind::SetupPlayer).await? {
@@ -301,21 +301,20 @@ impl TestClient {
         .await
     }
 
-    /// Renders `area` once its layout settles.
     pub async fn capture_desktop(&self, area: &str) -> Result<WindowImageReply, TestClientError> {
-        self.capture_desktop_after(area, Self::LAYOUT_DELAY).await
+        self.capture_desktop_after(area, Self::LAYOUT_DELAY_MS)
+            .await
     }
 
-    /// Renders `area` `delay` milliseconds after it shows, as during an animation.
     pub async fn capture_desktop_after(
         &self,
         area: &str,
-        delay: u32,
+        delay_ms: u32,
     ) -> Result<WindowImageReply, TestClientError> {
         match self
             .request(RequestKind::CaptureDesktop {
                 area: area.to_owned(),
-                delay,
+                delay: delay_ms,
             })
             .await?
         {

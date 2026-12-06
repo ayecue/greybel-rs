@@ -101,7 +101,7 @@ step("shown")
 term.dock(term.DockSide.Bottom)
 step("bottom-collapse")
 "#;
-const CLEARED_SOURCE: &str = r#"#import greybel from "greybel:util"
+const CLEAR_SCREEN_SOURCE: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 #import term from "greybel:terminal"
 
@@ -214,11 +214,10 @@ const FRAME: &str = "ABCDBCDACDABDABC";
 const SCENE_SIZE: u32 = 4;
 const SCENE_SCALE: u32 = 8;
 const REGION_HEIGHT: u32 = SCENE_SIZE * SCENE_SCALE;
-/// The text area a region retains, `RegionLayout::MIN_TEXT_HEIGHT` of the simulator: a printed line and the
-/// list's padding below it.
+/// `RegionLayout::MIN_TEXT_HEIGHT`: one printed line and the list's lower padding.
 const MIN_TEXT_HEIGHT: u32 = 34;
 const LINE_HEIGHT: u32 = 24;
-/// `RegionLayout::BAR_HEIGHT`: the region's bar lies between the region and the text.
+/// Matches `RegionLayout::BAR_HEIGHT`.
 const BAR_HEIGHT: u32 = 16;
 const REGION_BACKGROUND: [u8; 4] = [255, 0, 255, 255];
 const REQUEST_TIME: Duration = Duration::from_secs(120);
@@ -342,15 +341,15 @@ fn should_show_a_scene_in_a_player_terminal_window_cleared_before_its_first_line
         .await
         .expect("the test-support client connects");
         let pid = client
-            .run_in_player_terminal(&WindowProgram::build(CLEARED_SOURCE), PROGRAM_NAME)
+            .run_in_player_terminal(&WindowProgram::build(CLEAR_SCREEN_SOURCE), PROGRAM_NAME)
             .await
             .expect("the program runs in a Terminal window")
             .pid;
 
-        let cleared = WindowStep::capture(&client, pid, "cleared").await;
+        let clear_step = WindowStep::capture(&client, pid, "cleared").await;
 
-        cleared.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
-        cleared.assert_scene(0);
+        clear_step.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
+        clear_step.assert_scene(0);
 
         client
             .close_player_terminal(pid)
@@ -582,25 +581,25 @@ fn should_end_a_tall_region_at_the_text_size_at_every_player_terminal_window_siz
         small.assert_sizes(640, 360, MIN_TEXT_HEIGHT);
         small.assert_region(DockSide::Top);
 
-        let maximized = WindowStep::capture(&client, pid, "maximized").await;
+        let maximize_step = WindowStep::capture(&client, pid, "maximized").await;
 
-        maximized.assert_image_size_with_text_height(MIN_TEXT_HEIGHT);
+        maximize_step.assert_image_size_with_text_height(MIN_TEXT_HEIGHT);
         assert!(
-            maximized.content.height > 360,
+            maximize_step.content.height > 360,
             "maximize grows the content area: {}",
-            maximized.title
+            maximize_step.title
         );
-        maximized.assert_region(DockSide::Top);
+        maximize_step.assert_region(DockSide::Top);
 
         let bottom = WindowStep::capture(&client, pid, "maximized-bottom").await;
 
         bottom.assert_image_size_with_text_height(MIN_TEXT_HEIGHT);
         bottom.assert_region(DockSide::Bottom);
 
-        let restored = WindowStep::capture(&client, pid, "restored-bottom").await;
+        let restore_step = WindowStep::capture(&client, pid, "restored-bottom").await;
 
-        restored.assert_sizes(640, 360, MIN_TEXT_HEIGHT);
-        restored.assert_region(DockSide::Bottom);
+        restore_step.assert_sizes(640, 360, MIN_TEXT_HEIGHT);
+        restore_step.assert_region(DockSide::Bottom);
         close(&client, pid).await;
         client.shutdown();
     });
@@ -622,23 +621,23 @@ fn should_show_the_region_bar_in_the_game_themes() {
 
             client.apply_theme(theme).await.expect("the theme applies");
 
-            let expanded =
+            let expand_step =
                 WindowStep::capture_bar(&client, pid, frame, &format!("bar-{name}")).await;
 
-            expanded.assert_bar(REGION_HEIGHT);
+            expand_step.assert_bar(REGION_HEIGHT);
             client
                 .toggle_player_terminal_region(pid)
                 .await
                 .expect("the region collapses");
             send_key(&client, pid, "n").await;
 
-            let collapsed =
+            let collapse_step =
                 WindowStep::capture_bar(&client, pid, frame + 1, &format!("bar-{name}-collapsed"))
                     .await;
 
-            collapsed.assert_bar(0);
+            collapse_step.assert_bar(0);
             assert_eq!(
-                collapsed.read_content_pixel(collapsed.content.width - 9, 8),
+                collapse_step.read_content_pixel(collapse_step.content.width - 9, 8),
                 [255, 0, 0, 255],
                 "{theme}: the collapsed bar has a red marker for the new frame"
             );
@@ -766,7 +765,6 @@ impl WindowStep {
         }
     }
 
-    /// The window gets its title back when the terminal returns to bash, which shows no scene.
     async fn capture_end(client: &TestClient, pid: i32, image_name: &str) {
         let WindowImageReply {
             png,
@@ -791,7 +789,7 @@ impl WindowStep {
         end.assert_no_scene(0);
     }
 
-    /// The program's images of nearly the memory limit fit again, so the previous run's images are gone.
+    /// Near-limit image allocations verify that the previous run released its images.
     fn assert_rerun(&self) {
         self.assert_sizes(640, 360, 360 - REGION_HEIGHT - BAR_HEIGHT);
         self.assert_scene(0);
@@ -803,7 +801,6 @@ impl WindowStep {
         );
     }
 
-    /// Types the program's path with the argument `2` into the window's input line, as the player does.
     async fn run_again(&self, client: &TestClient, pid: i32) {
         let home = self
             .title
@@ -852,9 +849,7 @@ impl WindowStep {
         );
     }
 
-    /// A scene taller than the window gets a region that retains the bar and the text area of `term.text_size`,
-    /// which shows the complete newest printed line above the list's 10-pixel padding; rows at the region's edges
-    /// can blend with their neighbors.
+    /// `term.text_size` includes one complete printed line and the list's 10-pixel lower padding.
     fn assert_region(&self, dock: DockSide) {
         let height = self.content.height;
         let region_height = height - MIN_TEXT_HEIGHT - BAR_HEIGHT;
@@ -886,7 +881,7 @@ impl WindowStep {
             rows.len() == 1
                 && (16..=LINE_HEIGHT).contains(&(rows[0].top + rows[0].height))
                 && rows[0].height >= 8,
-            "{}: only the newest line shows, whole above the list's padding: {rows:?}",
+            "{}: only the newest line shows, fully above the list's padding: {rows:?}",
             self.title
         );
     }
@@ -961,8 +956,6 @@ impl WindowStep {
         }
     }
 
-    /// The bar is a band that differs from the terminal's background, with a chevron in its middle that differs
-    /// from the band.
     fn assert_bar(&self, top: u32) {
         let right = self.content.width - 20;
         let background = self.read_content_pixel(

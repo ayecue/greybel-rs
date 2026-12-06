@@ -103,7 +103,7 @@ describe('the toolchain', function () {
     assert.strictEqual(await toolchain.find(), undefined);
 
     const program = await toolchain.install(() => undefined);
-    const found = await toolchain.find();
+    const availableProgram = await toolchain.find();
     const connection = await DaemonConnection.open(access);
 
     try {
@@ -126,7 +126,7 @@ describe('the toolchain', function () {
         [
           program.path,
           program.version,
-          found?.path,
+          availableProgram?.path,
           task.toolchainVersion,
           connection.info.toolchainFolder,
           program.daemonCommand.program

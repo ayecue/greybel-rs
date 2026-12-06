@@ -32,7 +32,7 @@
     ]
   },
   "set_date": {
-    "description": "Sets the world clock to `date`, in the format `current_date` returns (`\"01/Jan/2000 - 00:00\"`). Returns `1`, or `0`, leaving the clock as it is, for a date in another format. A non-string `date` raises `set_date: Invalid arguments`. Returns `null` when called on anything but the `admin` object.",
+    "description": "Sets the world clock to `date`, in the format `current_date` returns (`\"01/Jan/2000 - 00:00\"`). Returns `1`, or `0` without changing the clock for a date in another format. A non-string `date` raises `set_date: Invalid arguments`. Returns `null` when called on anything but the `admin` object.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "admin.set_date(\"15/Mar/2001 - 09:30\")",
@@ -178,7 +178,7 @@
     ]
   },
   "create_guild": {
-    "description": "Creates the guild `name`, which holds company shares under the bank account `bank_account`, has `total_exp` experience, `investment_perks` investment licences and `admin_restore_perks` Admin Restore perks (none when omitted), and has the player as a member when `join` is not `0`. Guilds are made in the game's interface only. Returns `1`, or why the guild can't be created as a `string`. Arguments of the wrong type raise `create_guild: Invalid arguments`. Returns `null` when called on anything but the `admin` object.",
+    "description": "Creates the guild `name`, which owns company shares through the bank account `bank_account`, has `total_exp` experience, `investment_perks` investment licences and `admin_restore_perks` Admin Restore perks (none when omitted), and has the player as a member when `join` is not `0`. Guilds are made in the game's interface only. Returns `1`, or why the guild can't be created as a `string`. Arguments of the wrong type raise `create_guild: Invalid arguments`. Returns `null` when called on anything but the `admin` object.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "print(admin.create_guild(\"Owls\", user_bank_number, 1, 0, 0))"

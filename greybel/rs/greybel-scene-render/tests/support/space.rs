@@ -34,7 +34,7 @@ impl ReferenceScene {
             },
             Self {
                 name: "space-pitch-up",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain(Self::create_planes())
                     .chain([
@@ -51,7 +51,7 @@ impl ReferenceScene {
             },
             Self {
                 name: "space-pitch-down",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain(Self::create_planes())
                     .chain([

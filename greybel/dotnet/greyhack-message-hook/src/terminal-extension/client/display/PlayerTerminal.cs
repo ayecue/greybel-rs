@@ -14,18 +14,10 @@ using TerminalList = Com.TheFallenGames.OSA.Core.OSA<
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// Text goes through the game's own print handling; without a window the game still receives the text and the
-    /// other commands do nothing. The region is a sibling of the text list ("Scroll View", stretched over
-    /// its parent with zero offsets), which shrinks by the region's height.
-    /// </summary>
+    /// <summary>Uses the game's print pipeline; non-print commands require a window.</summary>
     public sealed class PlayerTerminal : ITerminalDisplay
     {
-        /// <summary>
-        /// The list takes a new size in its next <c>Update</c> and then restores its first line's position, which undoes
-        /// an earlier scroll to the end; with the size applied at once, the scroll to the end shows the newest line
-        /// complete above the list's bottom padding, as the simulator's text area does.
-        /// </summary>
+        /// <summary>Apply the new list size before scrolling so the newest line remains visible above the bottom padding.</summary>
         private static readonly Action<TerminalList> ApplyListSize = AccessTools.MethodDelegate<
             Action<TerminalList>
         >(AccessTools.Method(typeof(TerminalList), "MyUpdate"));
@@ -126,10 +118,7 @@ namespace GreyHackMessageHook.TerminalExtension
             PlaceRegion();
         }
 
-        /// <summary>
-        /// A terminal that hasn't printed a line yet has no active line item, so pooled inactive items and the
-        /// input line are searched as well.
-        /// </summary>
+        /// <summary>Include inactive pooled items and the input line because a new terminal has no active line item.</summary>
         private TMP_Text FindTextSource()
         {
             TMP_Text text = adapter.GetComponentInChildren<TMP_Text>(true);

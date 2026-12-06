@@ -13,9 +13,8 @@ pub struct LevelVertex {
 impl LevelGeometry {
     pub const SEGMENT_LIMIT: f64 = 20_001.0;
 
-    /// The segments the edge from `start` to `end` splits into: the fewest whose length is at most `fade` / 8, 1
-    /// without a fade. The message hook computes the same doubles: a square root, a division and a ceiling, each
-    /// exact in IEEE 754.
+    /// Splits edges at `fade / 8`; returns 1 without fade. Square root, division and ceiling match the message
+    /// hook's IEEE 754 operations.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -146,9 +145,8 @@ impl LevelGeometry {
         triangles
     }
 
-    /// A mesh's vertices in world units: scaled by `placement`'s scale, turned by `roll` around x (+z toward +y),
-    /// `pitch` around y (+x toward +z) and `placement`'s rotation as its yaw around z (+x toward +y), then moved to
-    /// `placement`'s position at height `z`.
+    /// Applies scale, roll around x (+z toward +y), pitch around y (+x toward +z), yaw around z (+x toward +y),
+    /// then translation.
     #[expect(clippy::cast_possible_truncation, reason = "vertices are drawn in f32")]
     #[must_use]
     pub fn place_mesh(
@@ -202,7 +200,7 @@ impl LevelGeometry {
         [point.x as f32, point.y as f32]
     }
 
-    /// `degrees` in radians as f32, multiplied in f64 as the message hook does.
+    /// Converts to f32 radians before f64 multiplication, matching the message hook.
     #[expect(clippy::cast_possible_truncation, reason = "angles are drawn in f32")]
     #[must_use]
     pub fn to_radians(degrees: f64) -> f32 {

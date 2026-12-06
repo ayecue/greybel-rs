@@ -21,7 +21,6 @@ pub fn create_scene_commands() -> String {
     create_scene_commands_at(3.0, 4.0)
 }
 
-/// A red and a green pixel at 1.5 UI pixels each, for a scene at `x`, `y`.
 pub fn create_scene_commands_at(x: f64, y: f64) -> String {
     CommandBatch::write_commands(&[
         Command::Palette {

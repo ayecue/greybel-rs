@@ -4,7 +4,7 @@ using Newtonsoft.Json.Linq;
 
 namespace GreyHackMessageHook.Tests;
 
-public class CommandLineTest
+public class CommandBatchTest
 {
     [Fact]
     public void ShouldDecodeSharedBatches()

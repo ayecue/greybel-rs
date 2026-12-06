@@ -43,7 +43,7 @@ export class LanguageServerConfiguration {
     let settings: LanguageServerSettings;
 
     try {
-      settings = LanguageServerSettings.readJson(JsonReader.parse(JSON.stringify(json), { validates: true }));
+      settings = LanguageServerSettings.readJson(JsonReader.createFromValue(json, { validates: true }));
     } catch (error) {
       if (!(error instanceof JsonDecodeError || error instanceof JsonValidationError)) throw error;
 

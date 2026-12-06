@@ -32,7 +32,7 @@ read a second, interpreter-local copy of the world.
 serialized cycles. A cycle settles reboot interruptions, ended processes and
 jobs, object pinning, and the database commit before later work observes it.
 Programs therefore share changes without observing partially applied
-operations. Per-launch-tree operation budgets and throttle notifications keep
+operations. Per-launch-tree operation budgets and throttle notifications prevent
 one busy program from monopolizing the server. Object handles, process-end
 notifications, terminal output, and deferred job results travel over the same
 protocol.
@@ -91,7 +91,7 @@ host drives it:
   a runtime also starts its cooperative ticker; hosts with a manual clock can
   drive the same method themselves.
 
-`admin.tick(seconds)` is the script-facing test helper. It advances by whole
+`admin.tick(seconds)` is the script-facing test helper. It advances by integer
 seconds, runs due routines, and returns the new elapsed-second value. It does
 not make the host clock part of world generation.
 

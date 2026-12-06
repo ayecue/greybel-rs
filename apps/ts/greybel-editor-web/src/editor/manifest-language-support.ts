@@ -5,6 +5,8 @@ import { setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
 import type { SyntaxNode, Tree } from '@lezer/common';
+import { get } from 'lodash-es';
+import type { JsonValue } from 'type-fest';
 import { JsonEnumerationCodec } from 'typecast-json';
 import type { EnumerationMetadata, FieldMetadata, MemberMetadata, StructMetadata, ValueType } from 'typedef-core';
 
@@ -25,13 +27,11 @@ interface JsonLocation {
   readonly names: readonly string[];
 }
 
-type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
-
 export class ManifestLanguageSupport {
   readonly #root: StructMetadata;
-  readonly #defaults: Json;
+  readonly #defaults: JsonValue;
 
-  constructor(root: StructMetadata, defaults: Json) {
+  constructor(root: StructMetadata, defaults: JsonValue) {
     this.#root = root;
     this.#defaults = defaults;
   }
@@ -263,17 +263,8 @@ export class ManifestLanguageSupport {
     return setting;
   }
 
-  #findDefault(path: readonly string[]): Json | undefined {
-    let value: Json | undefined = this.#defaults;
-
-    for (const name of path) {
-      value =
-        typeof value === 'object' && value !== null && !Array.isArray(value)
-          ? (value as Record<string, Json>)[name]
-          : undefined;
-    }
-
-    return value;
+  #findDefault(path: readonly string[]): JsonValue | undefined {
+    return path.length === 0 ? this.#defaults : (get(this.#defaults, path) as JsonValue | undefined);
   }
 
   #unwrapNullable(type: ValueType): ValueType {

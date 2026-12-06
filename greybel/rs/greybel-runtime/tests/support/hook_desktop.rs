@@ -19,11 +19,9 @@ pub const FILE_COUNT: usize = 30;
 pub const FILE_LENGTH: usize = 150_000;
 pub const TITLE: &str = "doom";
 pub const PROGRAM_NAME: &str = "ticker";
-/// Names far wider than the game's network panel, whose look the tray panel takes.
 pub const LONG_TITLE: &str = "a deploy whose title is far wider than the network panel of the game";
 pub const LONG_PROGRAM_NAME: &str = "ticker-with-a-name-wider-than-the-network-panel";
-/// Follows a tray panel text that the panel cuts off.
-pub const CUT_MARK: &str = " [cut]";
+pub const TRUNCATION_MARK: &str = " [cut]";
 pub const TICKER: &str = r#"for index in range(1, 3000)
 	print("tick " + index)
 	wait(0.1)
@@ -31,17 +29,15 @@ end for"#;
 /// Workbench title bars and windows differ from the default computer theme.
 pub const THEME: &str = "Workbench";
 pub const BASE_THEME: &str = "DefaultTheme";
-/// Pixels from a window capture's right and top edges (from its bottom when negative). A capture's edge can fall a
-/// pixel apart on windows at fractional positions, so each sits in a run of equal rows: the title bar's at its middle,
-/// left of the terminal's three buttons.
+/// Relative to the capture's right and top edges; negative y is relative to its bottom. These coordinates avoid
+/// edge artifacts on windows at fractional positions.
 pub const TITLE_PIXEL: (u32, i32) = (120, 10);
 pub const VIEWPORT_PIXEL: (u32, i32) = (120, -8);
 
-/// A successful deploy closes its installer at its end, and the close animation lasts half a second.
-pub const CLOSE_TIME: Duration = Duration::from_secs(3);
-/// Milliseconds into the open and close animations, which last 25 frames at 60 per second; short, since a game
-/// copy among others in parallel draws few frames a second.
-pub const ANIMATION_DELAY: u32 = 50;
+/// Successful installers close automatically; the close animation lasts 500 ms.
+pub const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
+/// The animations last 25 frames at 60 fps; the delay is short because parallel game copies render slowly.
+pub const ANIMATION_DELAY_MS: u32 = 50;
 
 pub const REQUEST_TIME: Duration = Duration::from_secs(90);
 
@@ -72,7 +68,7 @@ pub async fn wait_for_hook(
     }
 }
 
-pub async fn wait_for_window_end(client: &TestClient, id: &str) -> HookStateReply {
+pub async fn await_window_removal(client: &TestClient, id: &str) -> HookStateReply {
     wait_for_hook(client, |state| {
         state.windows.iter().all(|window| window.id != id)
     })
@@ -188,7 +184,6 @@ pub fn run_game_desktop_test<F: Future<Output = ()>>(
     run_game_desktop_test_with_port(folder, |client, test_port, _| test(client, test_port));
 }
 
-/// The test also receives the hook's port, for more connections.
 pub fn run_game_desktop_test_with_port<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
     test: impl FnOnce(Client, u16, u16) -> F,

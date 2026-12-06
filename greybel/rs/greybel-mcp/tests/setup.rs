@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use greybel_mcp::ServerOptions;
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use serde_json::{Value, json};
 
 use crate::support::setup::{FakeGame, StaticRelease};
@@ -41,7 +41,7 @@ fn should_report_the_setup_of_a_game_without_changing_it() {
 #[test]
 fn should_name_the_port_in_game_runs_use_and_whether_it_responds() {
     let game = FakeGame::new(&["BepInEx/core/BepInEx.dll"]);
-    let port = UnusedPort::find();
+    let port = PortProbe::find();
 
     run(async {
         let mut client = Client::connect(ServerOptions {

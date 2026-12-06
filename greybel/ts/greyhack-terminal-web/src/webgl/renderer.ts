@@ -125,7 +125,7 @@ export class WebGlRenderer {
     for (const program of [this.#sdf, this.#sprite, this.#resolve]) program.delete();
   }
 
-  /** Lines past the text area stay under the region and its bar. */
+  /** Clip text outside the text area so it does not draw over the region or its bar. */
   #scissorText(frame: Frame, region: Region | undefined): void {
     if (region === undefined) return;
 
@@ -197,7 +197,7 @@ export class WebGlRenderer {
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  /** The CSS pixels of the canvas to physical pixels; the projection's x scale is 2 over the canvas's CSS width. */
+  /** `frame.width` is physical; the projection uses CSS pixels. */
   static #findPixelRatio(frame: Frame): number {
     return (frame.width * frame.projection[0]!) / 2;
   }

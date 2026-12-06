@@ -5,7 +5,7 @@ use crate::{CommandError, Rgba};
 #[derive(Debug, Clone)]
 pub(crate) struct ShadedPalette {
     colors: Vec<Rgba>,
-    /// By shade 0 to 254; shade 255 is `colors`.
+    /// Shades 0 to 254; shade 255 uses `colors` directly.
     rows: Box<[OnceLock<Box<[Rgba]>>]>,
 }
 
@@ -60,7 +60,7 @@ impl ShadedPalette {
     }
 }
 
-/// The cached rows follow from the colors.
+/// Cached shade rows are derived from the compared colors.
 impl PartialEq for ShadedPalette {
     fn eq(&self, other: &Self) -> bool {
         self.colors == other.colors

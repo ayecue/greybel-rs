@@ -22,7 +22,7 @@ struct OpenTransaction {
 pub enum TransactionStep {
     Execute(Command),
     Collect,
-    /// Executes `commands` in order within one update, then reports `result` with their failures added.
+    /// Executes commands in order within one update and appends their failures to the result.
     Apply {
         commands: Vec<Command>,
         result: TransactionResult,
@@ -44,8 +44,12 @@ impl TransactionBuffer {
             .map(|open| open.end(TransactionStatus::Abandonment))
     }
 
-    /// `memory` is the bytes the images and the scene use, which the collected commands count toward.
-    pub fn receive(&mut self, command: Command, now: Duration, memory: usize) -> TransactionStep {
+    pub fn receive(
+        &mut self,
+        command: Command,
+        now: Duration,
+        scene_memory: usize,
+    ) -> TransactionStep {
         match command {
             Command::Begin { transaction }
                 if self
@@ -88,7 +92,7 @@ impl TransactionBuffer {
             command if !command.affects_scene() => TransactionStep::Execute(command),
             command => match &mut self.open {
                 Some(open) => {
-                    open.add(command, memory);
+                    open.add(command, scene_memory);
 
                     TransactionStep::Collect
                 }
@@ -114,7 +118,7 @@ impl OpenTransaction {
         }
     }
 
-    fn add(&mut self, command: Command, memory: usize) {
+    fn add(&mut self, command: Command, scene_memory: usize) {
         self.arrival_count = self.arrival_count.saturating_add(1);
 
         if self.is_over_limit {
@@ -123,7 +127,7 @@ impl OpenTransaction {
 
         self.memory += command.memory();
 
-        if memory + self.memory > SceneModel::MEMORY_LIMIT {
+        if scene_memory + self.memory > SceneModel::MEMORY_LIMIT {
             self.is_over_limit = true;
             self.commands = Vec::new();
             self.memory = 0;

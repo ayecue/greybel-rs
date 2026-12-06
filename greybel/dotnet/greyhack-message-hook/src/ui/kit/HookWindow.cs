@@ -6,13 +6,7 @@ using UnityEngine.UI;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// A draggable window on the game's desktop, among the game's windows, built as the game's windows are: the glow
-    /// outline, the container, the title bar with the icon, the title and the minimize and close buttons, and the
-    /// viewport around the content, with the game's sprites (<see cref="GameSkin"/>) and the theme's colors. It opens and
-    /// closes with the animations of the game's windows, played by the game's animator controller. The game knows
-    /// nothing of it: it has no process, uses no RAM and stays on the player's client.
-    /// </summary>
+    /// <summary>Uses the game's window prefabs and animations without creating a game process or consuming RAM.</summary>
     public sealed class HookWindow
     {
         public const string NamePrefix = "GreybelWindow:";
@@ -201,10 +195,9 @@ namespace GreyHackMessageHook
             return buttonRow;
         }
 
-        /// <summary>False from the start of the close animation.</summary>
         public bool IsOpen()
         {
-            return owner != null && owner.activeSelf && !frame.IsClosing();
+            return owner != null && owner.activeSelf && !frame.IsCloseActive();
         }
 
         public bool IsCollapsed()
@@ -236,7 +229,6 @@ namespace GreyHackMessageHook
             this.close = close;
         }
 
-        /// <summary>Called once the window is gone, after its close animation.</summary>
         public void SetEnd(Action end)
         {
             frame.End = end;
@@ -255,10 +247,7 @@ namespace GreyHackMessageHook
             viewport.gameObject.SetActive(!viewport.gameObject.activeSelf);
         }
 
-        /// <summary>
-        /// <paramref name="isRequest"/>: the player pressed the title bar's close button. As <c>uDialog.Close</c>, the
-        /// window stops taking input and plays the close animation before it goes.
-        /// </summary>
+        /// <summary>uDialog.Close disables input during the close animation.</summary>
         public void Close(bool isRequest = false)
         {
             if (isRequest && close != null)

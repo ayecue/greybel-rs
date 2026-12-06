@@ -5,11 +5,11 @@ use greybel_test_support::game::headless::RUN_TIME;
 use greyhack_message_hook_client::{ContextOptions, DeployEvent};
 
 use crate::support::hook_desktop::{
-    ANIMATION_DELAY, BASE_THEME, CLOSE_TIME, CUT_MARK, LONG_PROGRAM_NAME, LONG_TITLE, PROGRAM_NAME,
-    THEME, TICKER, TITLE, TITLE_PIXEL, VIEWPORT_PIXEL, connect_hook_client, connect_test_client,
-    create_asset_plan, create_plan, find_window, run_game_desktop_test,
-    run_game_desktop_test_with_port, run_to_end, run_until_prompt, wait_for_disposal,
-    wait_for_hook, wait_for_window_end,
+    ANIMATION_DELAY_MS, BASE_THEME, CLOSE_TIMEOUT, LONG_PROGRAM_NAME, LONG_TITLE, PROGRAM_NAME,
+    THEME, TICKER, TITLE, TITLE_PIXEL, TRUNCATION_MARK, VIEWPORT_PIXEL, await_window_removal,
+    connect_hook_client, connect_test_client, create_asset_plan, create_plan, find_window,
+    run_game_desktop_test, run_game_desktop_test_with_port, run_to_end, run_until_prompt,
+    wait_for_disposal, wait_for_hook,
 };
 use crate::support::window_image::WindowImage;
 
@@ -31,7 +31,7 @@ fn should_show_the_hook_details_in_the_tray_panel_and_close_it_on_a_second_click
             &client.capture_desktop("tray").await.expect("an image"),
         );
 
-        let closed = client.open_hook_panel().await.expect("a state");
+        let after_close = client.open_hook_panel().await.expect("a state");
 
         hook.shutdown().await;
 
@@ -50,13 +50,15 @@ fn should_show_the_hook_details_in_the_tray_panel_and_close_it_on_a_second_click
         );
         assert!(open.panel[5].starts_with("Features: "), "{open:?}");
         assert!(
-            open.panel.iter().all(|line| !line.contains(CUT_MARK)),
+            open.panel
+                .iter()
+                .all(|line| !line.contains(TRUNCATION_MARK)),
             "{open:?}"
         );
         assert_eq!(open.panel[6..], ["Ongoing jobs", "No ongoing jobs"]);
         assert!(open.jobs.is_empty(), "{open:?}");
         assert!(open.windows.is_empty(), "{open:?}");
-        assert!(closed.panel.is_empty(), "{closed:?}");
+        assert!(after_close.panel.is_empty(), "{after_close:?}");
     });
 }
 
@@ -66,7 +68,7 @@ fn should_show_every_tray_panel_line_uncut_with_long_job_names_in_two_themes() {
         env!("CARGO_TARGET_TMPDIR"),
         |hook, test_port, port| async move {
             let client = connect_test_client(test_port).await;
-            // A second connection makes the address line its longest, "· 2 connections".
+            // A second connection exercises the plural address suffix.
             let second = connect_hook_client(port).await;
             let mut session = DeploySession::new(create_plan("/root/hookui-long"));
             let mut deployment = hook
@@ -117,7 +119,7 @@ fn should_show_every_tray_panel_line_uncut_with_long_job_names_in_two_themes() {
                         .panel
                         .iter()
                         .chain(&panel.jobs)
-                        .all(|line| !line.contains(CUT_MARK)),
+                        .all(|line| !line.contains(TRUNCATION_MARK)),
                     "{panel:?}"
                 );
                 assert_eq!(panel.jobs.len(), 2, "{panel:?}");
@@ -176,7 +178,7 @@ fn should_show_a_deploy_in_its_installer_and_the_tray_panel_and_close_it_at_the_
         let after_focus = client.press_hook_panel_entry(TITLE).await.expect("a state");
         let end = run_to_end(&mut deployment, &mut session, prompt).await;
         let start = tokio::time::Instant::now();
-        let after_close = wait_for_window_end(&client, &window).await;
+        let after_close = await_window_removal(&client, &window).await;
         let close_time = start.elapsed();
 
         hook.shutdown().await;
@@ -211,7 +213,7 @@ fn should_show_a_deploy_in_its_installer_and_the_tray_panel_and_close_it_at_the_
             Some(&window)
         );
         assert_eq!(end.error_message, "");
-        assert!(close_time < CLOSE_TIME, "{close_time:?}");
+        assert!(close_time < CLOSE_TIMEOUT, "{close_time:?}");
         assert!(after_close.windows.is_empty(), "{after_close:?}");
         assert!(after_close.badge.is_empty(), "{after_close:?}");
     });
@@ -221,7 +223,7 @@ fn should_show_a_deploy_in_its_installer_and_the_tray_panel_and_close_it_at_the_
 fn should_show_the_asset_steps_of_a_deploy_with_and_without_uploads() {
     run_game_desktop_test(env!("CARGO_TARGET_TMPDIR"), |hook, test_port| async move {
         let client = connect_test_client(test_port).await;
-        // A game copy keeps the files of the tests before.
+        // A unique folder prevents file matches from earlier tests.
         let folder = format!(
             "/root/hookui-assets-{}",
             std::time::SystemTime::now()
@@ -256,7 +258,7 @@ fn should_show_the_asset_steps_of_a_deploy_with_and_without_uploads() {
             let end = run_to_end(&mut deployment, &mut session, prompt).await;
 
             assert_eq!(end.error_message, "");
-            wait_for_window_end(&client, &window).await;
+            await_window_removal(&client, &window).await;
             states.push(find_window(&state, &window).lines.clone());
         }
 
@@ -330,14 +332,14 @@ fn should_stop_a_deploy_from_the_installer_cancel_and_keep_it_open() {
             "installer-cancelled",
             &client.capture_desktop(&window).await.expect("an image"),
         );
-        tokio::time::sleep(CLOSE_TIME).await;
+        tokio::time::sleep(CLOSE_TIMEOUT).await;
 
         let later = client.query_hook().await.expect("a state");
         let after_close = client
             .press_hook_button(&window, "Close")
             .await
             .expect("pressed");
-        let after_end = wait_for_window_end(&client, &window).await;
+        let after_end = await_window_removal(&client, &window).await;
 
         hook.shutdown().await;
 
@@ -386,12 +388,12 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             .press_hook_panel_entry(PROGRAM_NAME)
             .await
             .expect("a state");
-        let opening = client
-            .capture_desktop_after(&window, ANIMATION_DELAY)
+        let open_capture = client
+            .capture_desktop_after(&window, ANIMATION_DELAY_MS)
             .await
             .expect("an image");
 
-        WindowImage::save("run-monitor-opening", &opening);
+        WindowImage::save("run-monitor-opening", &open_capture);
 
         let open = client.capture_desktop(&window).await.expect("an image");
 
@@ -431,14 +433,14 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             .press_hook_button(&window, "Close")
             .await
             .expect("pressed");
-        let closing = client
-            .capture_desktop_after(&window, ANIMATION_DELAY)
+        let close_capture = client
+            .capture_desktop_after(&window, ANIMATION_DELAY_MS)
             .await
             .expect("an image");
 
-        WindowImage::save("run-monitor-closing", &closing);
+        WindowImage::save("run-monitor-closing", &close_capture);
 
-        let after_end = wait_for_window_end(&client, &window).await;
+        let after_end = await_window_removal(&client, &window).await;
 
         hook.shutdown().await;
 
@@ -458,10 +460,10 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
         assert_eq!((monitor.scale, monitor.alpha), (1.0, 1.0));
         // The game's Grow overshoots the window's size before it settles.
         assert!(
-            opening.content.width != open.content.width
-                && opening.content.height != open.content.height,
+            open_capture.content.width != open.content.width
+                && open_capture.content.height != open.content.height,
             "{:?} {:?}",
-            opening.content,
+            open_capture.content,
             open.content
         );
         assert!(find_window(&after_collapse, &window).is_collapsed);
@@ -478,9 +480,9 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             "{after_close:?}"
         );
         assert!(
-            closing.content.width < open.content.width,
+            close_capture.content.width < open.content.width,
             "{:?} {:?}",
-            closing.content,
+            close_capture.content,
             open.content
         );
         assert!(after_end.windows.is_empty(), "{after_end:?}");
@@ -515,8 +517,8 @@ fn should_color_greybel_windows_and_the_tray_panel_in_the_applied_theme() {
         client.apply_theme(THEME).await.expect("applied");
 
         let panel = client.capture_desktop("tray").await.expect("an image");
-        // The open panel hangs over the terminal's title bar.
-        let closed = client.open_hook_panel().await.expect("a state");
+        // The open panel overlays the terminal's title bar.
+        let after_close = client.open_hook_panel().await.expect("a state");
         let installer = client.capture_desktop(&window).await.expect("an image");
         let terminal = client
             .capture_player_terminal(pid, "Terminal")
@@ -540,7 +542,7 @@ fn should_color_greybel_windows_and_the_tray_panel_in_the_applied_theme() {
             assert_ne!(pixel, WindowImage::read_edge_pixel(&before, right, top));
         }
 
-        assert!(closed.panel.is_empty(), "{closed:?}");
+        assert!(after_close.panel.is_empty(), "{after_close:?}");
 
         let pixels = WindowImage::read_content(&panel).len();
 

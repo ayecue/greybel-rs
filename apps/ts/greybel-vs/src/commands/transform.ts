@@ -22,7 +22,7 @@ export class TransformCommand extends Feature {
     this.#projects = projects;
     this.#tasks = tasks;
 
-    this.own(
+    this.register(
       vscode.commands.registerTextEditorCommand('greybel.transform.clipboard', (editor) =>
         this.#transform(editor, undefined, TransformOutput.Clipboard)
       ),

@@ -43,8 +43,15 @@ export class JsonReader {
 
   /** Malformed JSON fails the first read, not this call. */
   static parse(input: Uint8Array | string, options: JsonReaderOptions = {}): JsonReader {
-    const document = JsonReader.#readDocument(input);
+    return JsonReader.#create(JsonReader.#readDocument(input), options);
+  }
 
+  /** Object entries with `undefined` values are absent, as with `JSON.stringify`; errors omit line and column. */
+  static createFromValue(value: unknown, options: JsonReaderOptions = {}): JsonReader {
+    return JsonReader.#create(JsonDocument.createFromValue(value), options);
+  }
+
+  static #create(document: JsonDocument, options: JsonReaderOptions): JsonReader {
     return new JsonReader(document, document.value, JsonPath.DOCUMENT, false, {
       minor: options.minor ?? NEWEST_MINOR,
       validates: options.validates ?? false,
@@ -75,7 +82,7 @@ export class JsonReader {
 
     if (typeof value !== 'string') throw this.#failType('a string');
 
-    if (SURROGATE.test(value)) throw this.#document.createStringError();
+    if (SURROGATE.test(value)) throw this.#document.createStringError(this.#path);
 
     return value;
   }
@@ -103,7 +110,9 @@ export class JsonReader {
 
     return new JsonObject(
       this,
-      Object.keys(value).map((key) => [this.#createChild(key, key, true), this.#createChild(value[key], key, false)])
+      Object.keys(value)
+        .filter((key) => value[key] !== undefined)
+        .map((key) => [this.#createChild(key, key, true), this.#createChild(value[key], key, false)])
     );
   }
 
@@ -144,6 +153,8 @@ export class JsonReader {
   static #describeKind(value: unknown): string {
     if (value === null) return 'null';
 
+    if (value === undefined) return 'undefined';
+
     if (Array.isArray(value)) return 'an array';
 
     switch (typeof value) {
@@ -153,13 +164,21 @@ export class JsonReader {
         return 'a number';
       case 'string':
         return 'a string';
+      case 'object':
+        if (JsonReader.#isObject(value)) return 'an object';
+
+        return value.constructor === undefined ? 'an object of a class' : `a ${value.constructor.name}`;
       default:
-        return 'an object';
+        return `a ${typeof value}`;
     }
   }
 
   static #isObject(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+
+    const prototype: unknown = Object.getPrototypeOf(value);
+
+    return prototype === Object.prototype || prototype === null;
   }
 
   static #readDocument(input: Uint8Array | string): JsonDocument {

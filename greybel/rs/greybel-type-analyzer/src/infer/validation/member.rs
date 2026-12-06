@@ -10,8 +10,7 @@ use crate::model::{KeyRef, MapId, MapOrigin};
 use crate::types::{Type, TypeId};
 
 impl Inference<'_> {
-    /// `access` is the member or index expression; a flow fact on its path, such as from a `hasIndex` guard, shows
-    /// the key exists.
+    /// A flow fact for `access`, such as from a `hasIndex` guard, proves that the key exists.
     pub(crate) fn validate_member(
         &mut self,
         access: NodeId,
@@ -80,8 +79,7 @@ impl Inference<'_> {
         }
     }
 
-    /// Strings, lists and numbers have only their API members and those the program adds to `string`, `list` or
-    /// `number`; any other name fails at runtime.
+    /// Primitive values accept only API and prototype-extension members; other names fail at runtime.
     pub(crate) fn validate_value_member(&mut self, node: NodeId, base: TypeId, name: &str) {
         let mut bases: Vec<BaseType> = Vec::new();
 

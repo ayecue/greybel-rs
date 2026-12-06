@@ -28,7 +28,7 @@ pub struct FrameObject {
 pub struct FrameImage {
     pub width: u32,
     pub height: u32,
-    /// Pixels from the image's top left.
+    /// Image pixel offset from its top-left corner.
     pub pivot: Option<Point>,
     pub colors: Arc<[Rgba]>,
 }
@@ -46,7 +46,7 @@ impl SceneFrame {
     }
 }
 
-/// The drawn pixels follow from the other fields.
+/// The cached pixel buffer is derived from the compared fields.
 impl PartialEq for SceneFrame {
     fn eq(&self, other: &Self) -> bool {
         self.version == other.version

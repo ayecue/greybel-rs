@@ -3,16 +3,12 @@ using UnityEngine.UI;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// The frame of the game's file copy window's progress bar, with a track and fill in the theme's colors of button
-    /// backgrounds and images, and a line of light text on it.
-    /// </summary>
     public sealed class ProgressBar
     {
         private readonly RectTransform fill;
         private readonly Text label;
 
-        /// <param name="height">0 for the file copy window's height; the text scales with it.</param>
+        /// <param name="height">0 uses the file copy window's height and scales the text accordingly.</param>
         public ProgressBar(Transform parent, float height = 0f)
         {
             GameSkin skin = GameSkin.Find();
@@ -65,7 +61,6 @@ namespace GreyHackMessageHook
 
         public RectTransform Root { get; }
 
-        /// <param name="fraction">From 0 to 1.</param>
         public void Show(float fraction, string text)
         {
             fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);

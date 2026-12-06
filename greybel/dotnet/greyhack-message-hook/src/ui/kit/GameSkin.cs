@@ -7,17 +7,13 @@ using Object = UnityEngine.Object;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// The sprites, fonts and sizes of the game's windows, buttons, progress bars and context menus, read from the
-    /// game's own prefabs; the defaults are the values of Grey Hack 0.9.7403's Terminal, CopyWindow and ContextualMenu.
-    /// The theme colors the game applies to them are in <see cref="UI_Theme"/>.
-    /// </summary>
+    /// <summary>Defaults come from Grey Hack 0.9.7403's Terminal, CopyWindow, ContextualMenu and NetworksUI prefabs.</summary>
     public sealed class GameSkin
     {
-        /// <summary>The game's windows all share the Terminal's dialog parts.</summary>
+        /// <summary>All game windows share Terminal's dialog parts.</summary>
         private const string WindowTemplate = "Terminal";
 
-        /// <summary>The window of a file copy, the game's only window with a progress bar.</summary>
+        /// <summary>CopyWindow is the game's only window with a progress bar.</summary>
         private const string ProgressTemplate = "CopyWindow";
         private const string MenuTemplate = "ContextualMenu";
         private const string IconName = "IconWindow";
@@ -30,8 +26,8 @@ namespace GreyHackMessageHook
         private const string PanelEntryName = "essid";
         private const string PanelEntryState = "porcentaje";
 
-        /// <summary>The alpha of a disabled menu entry's text, as <c>OpcionContextual.SetColors</c> sets it.</summary>
-        public const byte MenuDisabledAlpha = 130;
+        /// <summary>OpcionContextual.SetColors uses this alpha for inactive entries.</summary>
+        public const byte MenuInactiveAlpha = 130;
 
         private static GameSkin current;
 
@@ -44,21 +40,13 @@ namespace GreyHackMessageHook
         public Sprite WindowButton { get; private set; } =
             HookStyle.FindSprite("uDialog_kOS_CloseButton");
 
-        /// <summary>
-        /// The animations of the game's windows, states of the controller that <c>uDialog.PlayAnimation</c> plays on
-        /// the dialog; they scale the dialog and fade its canvas group.
-        /// </summary>
+        /// <summary>Animation states invoked by uDialog.PlayAnimation.</summary>
         public RuntimeAnimatorController Animator { get; private set; }
         public string ShowAnimation { get; private set; } = nameof(eShowAnimation.Grow);
         public string CloseAnimation { get; private set; } = nameof(eCloseAnimation.Close);
 
-        /// <summary>
-        /// How long a closing window stays, as in <c>uDialog.DisableWhenAnimationIsComplete</c>; its animations
-        /// last 25 frames at 60 per second.
-        /// </summary>
+        /// <summary>uDialog.Close animations last 25 frames at 60 frames per second.</summary>
         public const float CloseSeconds = 0.5f;
-
-        /// <summary>How far the outline's glow reaches beyond the window on each side.</summary>
         public float OutlineSize { get; private set; } = 8f;
         public float TitleHeight { get; private set; } = 35f;
         public Font TitleFont { get; private set; } = FindFont("Rubik-Regular");
@@ -80,8 +68,6 @@ namespace GreyHackMessageHook
         public Sprite MinimizeSprite { get; private set; } =
             HookStyle.FindSprite(HookStyle.PanelSprite);
         public Vector2 MinimizeSize { get; private set; } = new Vector2(8.5f, 1.35f);
-
-        /// <summary>The minimize mark's center above the button's bottom edge.</summary>
         public float MinimizeHeight { get; private set; } = 10f;
         public RectOffset ViewportPadding { get; private set; } = new RectOffset(16, 16, 16, 16);
         public float ViewportSpacing { get; private set; } = 16f;
@@ -96,8 +82,6 @@ namespace GreyHackMessageHook
         public Color ProgressFrameColor { get; private set; } = new Color(0f, 0.788f, 0.648f);
         public Sprite ProgressTrackSprite { get; private set; } =
             HookStyle.FindSprite("metalPanel_plate_1");
-
-        /// <summary>Between the frame's edges and the track and fill.</summary>
         public float ProgressInset { get; private set; } = 3f;
         public Font ProgressFont { get; private set; } = FindFont("Rubik-Regular");
         public int ProgressFontSize { get; private set; } = 18;
@@ -110,12 +94,6 @@ namespace GreyHackMessageHook
         public float MenuFontSize { get; private set; } = 17.5f;
 
         public float MenuTextStart { get; private set; } = 20f;
-
-        /// <summary>
-        /// The network panel that hangs below the tray's network icon (<c>NetworksUI</c>): its sprite, its place
-        /// relative to the top right corner of its icon, its header rows with a separator line at their bottom and its
-        /// network entries with a name and a state.
-        /// </summary>
         public Sprite PanelSprite { get; private set; } =
             HookStyle.FindSprite(HookStyle.PanelSprite);
         public float PanelWidth { get; private set; } = 280f;
@@ -126,8 +104,6 @@ namespace GreyHackMessageHook
         public TMP_FontAsset PanelHeaderFont { get; private set; } =
             HookStyle.FindFont(HookStyle.Font);
         public float PanelHeaderFontSize { get; private set; } = 18f;
-
-        /// <summary>The header text's left margin; its right margin makes room for the network switch.</summary>
         public float PanelTextInset { get; private set; } = 16f;
         public Sprite PanelSeparatorSprite { get; private set; } =
             HookStyle.FindSprite(HookStyle.PanelSprite);
@@ -141,7 +117,7 @@ namespace GreyHackMessageHook
             HookStyle.FindFont(HookStyle.Font);
         public float PanelStateFontSize { get; private set; } = 14f;
 
-        /// <summary>Read once; the game's prefabs don't change while it runs.</summary>
+        /// <summary>Cache the style because game prefabs do not change during execution.</summary>
         public static GameSkin Find()
         {
             if (current == null)

@@ -15,7 +15,7 @@ export class DaemonUpdate extends Feature {
   constructor(hasPendingReload = false) {
     super();
     this.#hasPendingReload = hasPendingReload;
-    this.own(vscode.commands.registerCommand(DaemonUpdate.COMMAND, () => this.update(false)));
+    this.register(vscode.commands.registerCommand(DaemonUpdate.COMMAND, () => this.update(false)));
   }
 
   offer(failure: DaemonFailure): void {

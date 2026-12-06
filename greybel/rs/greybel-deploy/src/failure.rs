@@ -9,7 +9,6 @@ pub enum TargetFailure {
     Connection(Box<dyn Error + Send + Sync>),
 }
 
-/// What a deploy writes and where it runs, as its failures name it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeploySubject {
     pub(crate) target: &'static str,

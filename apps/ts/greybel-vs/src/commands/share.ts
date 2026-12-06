@@ -15,7 +15,7 @@ export class ShareCommand extends Feature {
   constructor(projects: ProjectReader) {
     super();
     this.#projects = projects;
-    this.own(vscode.commands.registerCommand('greybel.share', (uri?: Uri) => this.#share(uri)));
+    this.register(vscode.commands.registerCommand('greybel.share', (uri?: Uri) => this.#share(uri)));
   }
 
   async #share(documentUri: Uri | undefined = vscode.window.activeTextEditor?.document?.uri): Promise<void> {
@@ -45,7 +45,7 @@ export class ShareCommand extends Feature {
 
   async #createWorkspace(document: Uri): Promise<Workspace> {
     const project = await this.#projects.read(document);
-    const scripts = [document, ...(await this.#projects.getImportedFiles(document))];
+    const scripts = [document, ...(await this.#projects.getImports(document))];
     const manifest = project.root === undefined ? undefined : Uri.joinPath(Uri.from(project.root), MANIFEST_NAME);
     const base = SharePath.findBase(
       [...scripts, ...(manifest === undefined ? [] : [manifest])],

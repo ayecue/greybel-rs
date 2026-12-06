@@ -11,7 +11,6 @@ const PROGRAM_SCRIPTS: Readonly<Record<string, string>> = {
   'greyhack-world-server': 'world-web'
 };
 
-/** Runs the daemon and its programs in workers of this window. */
 export class WebAssemblyDaemon implements Disposable {
   readonly dispatcher: ProgramDispatcher;
   readonly #daemon: WebDaemon;

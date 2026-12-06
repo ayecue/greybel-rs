@@ -29,9 +29,8 @@ import { type PreviewSource, PreviewSourceList, type SourceListObserver } from '
 import { WebviewTarget } from '../webview/target';
 
 export class Preview extends Feature implements SourceListObserver {
-  static readonly SIZE_WAIT = 2000;
-  /** Milliseconds between a run's output and the job record's copy of its screen. */
-  static readonly STORE_DELAY = 3000;
+  static readonly TERMINAL_SIZE_TIMEOUT_MS = 2000;
+  static readonly STORE_DELAY_MS = 3000;
 
   readonly #extensionUri: Uri;
   readonly #jobs: JobList;
@@ -54,7 +53,7 @@ export class Preview extends Feature implements SourceListObserver {
       this,
       Math.max(0, ...jobs.records.map((record) => record.outputSource ?? 0)) + 1
     );
-    this.own(
+    this.register(
       vscode.commands.registerCommand('greybel.preview', (sourceId?: number) => this.open(sourceId)),
       { dispose: () => this.#panel?.dispose() },
       { dispose: () => this.#storeNow() },
@@ -126,7 +125,7 @@ export class Preview extends Feature implements SourceListObserver {
       const timer = setTimeout(() => {
         listener.dispose();
         resolve(this.#terminalSize);
-      }, Preview.SIZE_WAIT);
+      }, Preview.TERMINAL_SIZE_TIMEOUT_MS);
       const listener = this.onDidResizeTerminal((size) => {
         clearTimeout(timer);
         listener.dispose();
@@ -147,7 +146,7 @@ export class Preview extends Feature implements SourceListObserver {
     this.#resizeEmitter.fire(size);
   }
 
-  collapseRegion(isCollapsed: boolean): void {
+  setRegionCollapse(isCollapsed: boolean): void {
     this.#isRegionCollapsed = isCollapsed;
   }
 
@@ -187,7 +186,7 @@ export class Preview extends Feature implements SourceListObserver {
     const timer = setTimeout(() => {
       this.#storeTimers.delete(source);
       void source.readScreen().then(() => this.#jobs.storeOutput(source.id, source.store()));
-    }, Preview.STORE_DELAY);
+    }, Preview.STORE_DELAY_MS);
 
     this.#storeTimers.set(source, timer);
   }
@@ -242,6 +241,6 @@ class PageRequestRouter extends EditorRouter {
   }
 
   override handleCollapseRegion(message: CollapseRegion): void {
-    this.#preview.collapseRegion(message.isCollapsed);
+    this.#preview.setRegionCollapse(message.isCollapsed);
   }
 }

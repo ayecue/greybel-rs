@@ -21,8 +21,6 @@ pub const AREA: Area = Area {
     height: 2,
 };
 
-/// Wide indices all below 256 after a patch, an image with indices past the palette that replaced the one it was
-/// uploaded with, and shades and a translucent blend from a shaded blit.
 pub fn create_images() -> Vec<Command> {
     let mut colors: Vec<u32> = (0..300).map(|index| 0x1020_30ff + index).collect();
 
@@ -304,7 +302,6 @@ pub fn create_screen(commands: &[Command]) -> TextScreen {
     screen
 }
 
-/// The commands of the screen's output.
 pub fn read_commands(screen: &TextScreen) -> Vec<Command> {
     screen
         .to_output()

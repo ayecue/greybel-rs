@@ -130,8 +130,7 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.flush();
     }
 
-    // Clear follows queued output so the screen does not draw an empty terminal between them. Queued output stays: the
-    // program sent it before the clear, and its command lines still reach the terminal.
+    // Retain queued output before Clear so its command lines execute before the clear.
     fn clear(&self) {
         if self.is_due() {
             self.flush();

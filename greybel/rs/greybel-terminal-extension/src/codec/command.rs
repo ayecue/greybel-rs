@@ -17,12 +17,11 @@ pub struct CommandBatch {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Compression {
-    /// 0: the commands' numbers and strings in the termbase codec.
+    /// Codec value 0: uncompressed termbase numbers and strings.
     #[default]
     None,
-    /// 1: the header adds a count of bytes, the numbers are empty, and the strings are the count and the
-    /// commands in the binary codec, compressed as raw DEFLATE (RFC 1951) at `level` 0 (stored) to 9 (smallest),
-    /// packed 15 bits per termbase unit.
+    /// Codec value 1: binary commands compressed as raw DEFLATE (RFC 1951) at level 0 to 9, packed 15 bits per
+    /// termbase unit. The header adds the compressed byte count; termbase numbers are empty.
     Deflate { level: u8 },
 }
 
@@ -30,7 +29,7 @@ pub enum Compression {
 struct Header {
     compression: u64,
     count: u64,
-    /// Only, and always, with compression 1.
+    /// Present only for DEFLATE compression.
     byte_count: Option<u64>,
 }
 
@@ -52,13 +51,11 @@ impl Header {
 }
 
 impl CommandBatch {
-    /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than images and the scene
-    /// may use.
+    /// Limits decompression memory to the scene memory limit.
     const INFLATED_LIMIT: usize = SceneModel::MEMORY_LIMIT;
     pub const MINOR: u16 = 0;
     pub const PROMPT_END: &str = "</size>";
-    /// Before a request line in a `user_input` prompt, with `PROMPT_END` after it: a terminal without the extension
-    /// shows the line at size 0, which takes no space, and the prompt's text after it.
+    /// Vanilla terminals hide the request between these tags by rendering it at size 0.
     pub const PROMPT_START: &str = "<size=0>";
     pub const VERSION: u32 = 1;
 
@@ -152,7 +149,7 @@ impl CommandBatch {
         Self::new().write(commands)
     }
 
-    /// The commands of a line, either compression. A failure to decode a command ends the list after it.
+    /// Stops decoding after the first command error.
     #[must_use]
     pub fn read_commands(line: &str) -> Option<Vec<Result<Command, BatchError>>> {
         let body = Batch::strip(line)?;

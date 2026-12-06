@@ -9,7 +9,7 @@ import {
   SERVICE,
   buildExamples,
   createDaemonCommand,
-  createFreePortAccess,
+  createUnusedPortAccess,
   shutdown
 } from './support/daemon.js';
 
@@ -17,7 +17,7 @@ beforeAll(buildExamples, BUILD_TIMEOUT);
 
 describe('the connection to the daemon', () => {
   it('should start the daemon when none runs and share a service', async () => {
-    const access = await createFreePortAccess();
+    const access = await createUnusedPortAccess();
     const first = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const second = await DaemonConnection.open(access);
 
@@ -39,7 +39,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should report a port whose daemon has no token file of this user as used by another program', async () => {
-    const access = await createFreePortAccess();
+    const access = await createUnusedPortAccess();
     const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const failure = await DaemonConnection.open(new DaemonAccess(access.port, `${access.tokenFile}.other`)).catch(
       (error: unknown) => error
@@ -53,7 +53,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should describe the daemon over the daemon host and update it to its own version without a replacement', async () => {
-    const access = await createFreePortAccess();
+    const access = await createUnusedPortAccess();
     const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const host = await DaemonHost.open(access);
 
@@ -73,7 +73,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should report another program on the port instead of starting a daemon', async () => {
-    const access = await createFreePortAccess();
+    const access = await createUnusedPortAccess();
     const sockets: Socket[] = [];
     const server = createServer((socket) => {
       sockets.push(socket);
@@ -100,7 +100,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should report that no daemon runs', async () => {
-    const failure = await DaemonConnection.open(await createFreePortAccess()).catch((error: unknown) => error);
+    const failure = await DaemonConnection.open(await createUnusedPortAccess()).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(DaemonFailure);
     expect((failure as DaemonFailure).isAbsent).toBe(true);

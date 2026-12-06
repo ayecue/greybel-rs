@@ -45,7 +45,7 @@ impl WorldTarget<'_> {
 }
 
 impl DeployTarget for WorldTarget<'_> {
-    const NAME: &str = "Greybel";
+    const DISPLAY_NAME: &str = "Greybel";
 
     async fn run(
         &self,

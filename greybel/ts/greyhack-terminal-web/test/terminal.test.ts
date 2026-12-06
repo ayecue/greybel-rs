@@ -242,7 +242,7 @@ describe('the terminal', () => {
     const page = await openPage(100, 96);
     const bar = page.locator('.region-bar');
 
-    await page.evaluate(() => terminalPage.listenToRegionCollapse());
+    await page.evaluate(() => terminalPage.observeRegionCollapse());
     await page.evaluate((source) => terminalPage.drawOutput(source), LARGE_SCENE_COMMANDS);
     await page.evaluate(() => terminalPage.expectDraw());
     await page.evaluate(() => terminalPage.setRegionCollapse(true));
@@ -251,7 +251,7 @@ describe('the terminal', () => {
     expect(await readTerminalPixel(page, 6, 8)).toEqual([4, 8, 26, 255]);
     await bar.getByRole('button', { name: 'Expand region' }).click();
     await bar.getByRole('button', { name: 'Collapse region' }).click();
-    expect(await page.evaluate(() => terminalPage.getRegionCollapses())).toEqual([false, true]);
+    expect(await page.evaluate(() => terminalPage.getRegionCollapseEvents())).toEqual([false, true]);
   });
 
   it.each([true, false])(
@@ -316,7 +316,7 @@ describe('the terminal', () => {
 
     await page.evaluate(() => terminalPage.print('<color=#ffffff>shown</color>'));
 
-    const shownRows = await readTerminalTextRows(page);
+    const initialRows = await readTerminalTextRows(page);
 
     await page.evaluate(
       (source) => terminalPage.showScreen([source, '<color=#ffffff>shown</color>']),
@@ -327,7 +327,7 @@ describe('the terminal', () => {
 
     const rows = await readTerminalTextRows(page);
 
-    expect(rows).toHaveLength(shownRows.length);
+    expect(rows).toHaveLength(initialRows.length);
     expect(rows[0]).toBeGreaterThanOrEqual(36);
     await page.evaluate(() => terminalPage.showScreen([]));
     expect(await page.locator('.region-bar').count()).toBe(0);

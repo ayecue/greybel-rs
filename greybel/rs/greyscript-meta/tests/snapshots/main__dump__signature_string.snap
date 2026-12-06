@@ -59,7 +59,7 @@ definitions:
             - number
       description: "Returns one when the numeric index exists in the `string`, otherwise zero. A non-number index also returns zero."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - containsIndex = myString.hasIndex(1)
         - if containsIndex then
         - "   print(\"String contains index of 1.\")"
@@ -102,7 +102,7 @@ definitions:
             - number
       description: "Returns the numeric index of the first occurrence of `value` in the string. The optional `after` argument sets the starting index. Returns `null` when no match exists."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "index = myString.indexOf(\"wrong\")"
         - if index != null then
         - "   print(\"Invalid information spotted at: \" + index)"
@@ -170,7 +170,7 @@ definitions:
             - string
       description: "Returns a `string` with the newly inserted `string` at the provided index. If the passed index is not a `number`, this method throws an error, preventing further script execution."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "index = myString.lastIndexOf(\"w\")"
         - "newString = myString.insert(index, \"not \")"
         - print(newString)
@@ -210,7 +210,7 @@ definitions:
             - string
       description: "Uses regular expression to check if a string matches a certain pattern. If it matches, it will return a `number` with the value one. If it does not match, the value of the `number` will be zero. If any provided arguments deviate from the method signature types, if the pattern is empty, if the provided [regexOptions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options) are invalid, or if the regular expression times out, an error will be thrown, preventing further script execution."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "hasWordAtTheEnd = myString.is_match(\"\\w+$\")"
         - print(hasWordAtTheEnd)
       isProtected: false
@@ -243,7 +243,7 @@ definitions:
             - string
       description: "Returns the numeric index of the last occurrence of `searchStr` in the string. Returns `-1` when no match exists and `null` when `searchStr` is not a string."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "index = myString.lastIndexOf(\"wrong\")"
         - if index != -1 then
         - "   print(\"Invalid information spotted at: \" + index)"
@@ -334,7 +334,7 @@ definitions:
             - string
       description: "Returns a `map` whose numeric keys are match positions and whose values are the matching strings. Invalid regex options return `\"matches: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors. `is_match` raises for invalid regex options."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "result = myString.matches(\"w\")"
         - print(result)
       isProtected: false
@@ -371,7 +371,7 @@ definitions:
             - string
       description: "Returns a new `string` with the provided value removed. Any value other than `null` can be passed, but note that it will be cast to a string. If `null` is passed, this method will throw an error, preventing further script execution."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "newString = myString.remove(\"wrong\")"
         - "print(newString + \"right\")"
       isProtected: false
@@ -416,7 +416,7 @@ definitions:
             - string
       description: "Returns a `string` with regular-expression matches replaced. Invalid regex options return `\"replace: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "newString = myString.replace(\"wrong\", \"right\")"
         - print(newString)
       isProtected: false
@@ -457,7 +457,7 @@ definitions:
             - string
       description: "Splits a `string` with a regular expression and returns a `list` of strings. An empty separator returns one character per list item. Invalid regex options return `\"split: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Invalid argument types return `null`; regex timeouts raise a runtime error."
       example:
-        - "myString = \"42 as an answer is wrong\""
+        - "myString = \"42 is the wrong result\""
         - "segments = myString.split(\" \")"
         - "if segments[0] != \"42\" then"
         - "   print(\"Invalid information spotted!\")"
@@ -649,7 +649,7 @@ descriptions:
   hasIndex:
     description: "Returns one when the numeric index exists in the `string`, otherwise zero. A non-number index also returns zero."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - containsIndex = myString.hasIndex(1)
       - if containsIndex then
       - "   print(\"String contains index of 1.\")"
@@ -659,7 +659,7 @@ descriptions:
   indexOf:
     description: "Returns the numeric index of the first occurrence of `value` in the string. The optional `after` argument sets the starting index. Returns `null` when no match exists."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "index = myString.indexOf(\"wrong\")"
       - if index != null then
       - "   print(\"Invalid information spotted at: \" + index)"
@@ -674,20 +674,20 @@ descriptions:
   insert:
     description: "Returns a `string` with the newly inserted `string` at the provided index. If the passed index is not a `number`, this method throws an error, preventing further script execution."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "index = myString.lastIndexOf(\"w\")"
       - "newString = myString.insert(index, \"not \")"
       - print(newString)
   is_match:
     description: "Uses regular expression to check if a string matches a certain pattern. If it matches, it will return a `number` with the value one. If it does not match, the value of the `number` will be zero. If any provided arguments deviate from the method signature types, if the pattern is empty, if the provided [regexOptions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options) are invalid, or if the regular expression times out, an error will be thrown, preventing further script execution."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "hasWordAtTheEnd = myString.is_match(\"\\w+$\")"
       - print(hasWordAtTheEnd)
   lastIndexOf:
     description: "Returns the numeric index of the last occurrence of `searchStr` in the string. Returns `-1` when no match exists and `null` when `searchStr` is not a string."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "index = myString.lastIndexOf(\"wrong\")"
       - if index != -1 then
       - "   print(\"Invalid information spotted at: \" + index)"
@@ -707,25 +707,25 @@ descriptions:
   matches:
     description: "Returns a `map` whose numeric keys are match positions and whose values are the matching strings. Invalid regex options return `\"matches: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors. `is_match` raises for invalid regex options."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "result = myString.matches(\"w\")"
       - print(result)
   remove:
     description: "Returns a new `string` with the provided value removed. Any value other than `null` can be passed, but note that it will be cast to a string. If `null` is passed, this method will throw an error, preventing further script execution."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "newString = myString.remove(\"wrong\")"
       - "print(newString + \"right\")"
   replace:
     description: "Returns a `string` with regular-expression matches replaced. Invalid regex options return `\"replace: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Empty patterns, invalid argument types, and regex timeouts still raise runtime errors."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "newString = myString.replace(\"wrong\", \"right\")"
       - print(newString)
   split:
     description: "Splits a `string` with a regular expression and returns a `list` of strings. An empty separator returns one character per list item. Invalid regex options return `\"split: Invalid regex option\"`; an invalid .NET regex pattern returns its error message as a `string`. Invalid argument types return `null`; regex timeouts raise a runtime error."
     example:
-      - "myString = \"42 as an answer is wrong\""
+      - "myString = \"42 is the wrong result\""
       - "segments = myString.split(\" \")"
       - "if segments[0] != \"42\" then"
       - "   print(\"Invalid information spotted!\")"

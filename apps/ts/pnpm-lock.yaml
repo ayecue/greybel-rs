@@ -171,6 +171,9 @@ importers:
       greyhack-world-operations-web:
         specifier: link:../../../greybel/ts/greyhack-world-operations-web
         version: link:../../../greybel/ts/greyhack-world-operations-web
+      lodash-es:
+        specifier: ^4.18.1
+        version: 4.18.1
       picomatch:
         specifier: ^4.0.3
         version: 4.0.7
@@ -190,12 +193,18 @@ importers:
         specifier: link:../../../common/ts/wasm-host
         version: link:../../../common/ts/wasm-host
     devDependencies:
+      '@types/lodash-es':
+        specifier: ^4.17.12
+        version: 4.17.12
       '@types/picomatch':
         specifier: ^4.0.2
         version: 4.0.3
       playwright:
         specifier: 1.64.1
         version: 1.64.1
+      type-fest:
+        specifier: ^4.41.0
+        version: 4.41.0
 
   greybel-home-site:
     dependencies:
@@ -284,6 +293,9 @@ importers:
       greyscript-textmate:
         specifier: link:../../../greybel/ts/greyscript-textmate
         version: link:../../../greybel/ts/greyscript-textmate
+      lodash-es:
+        specifier: ^4.18.1
+        version: 4.18.1
       typecast-binary:
         specifier: link:../../../typecast/ts/typecast-binary
         version: link:../../../typecast/ts/typecast-binary
@@ -300,6 +312,9 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0
     devDependencies:
+      '@types/lodash-es':
+        specifier: ^4.17.12
+        version: 4.17.12
       '@types/mocha':
         specifier: ^10.0.10
         version: 10.0.10
@@ -381,6 +396,9 @@ importers:
       source-map-support:
         specifier: ^0.5.12
         version: 0.5.21
+      type-fest:
+        specifier: ^4.41.0
+        version: 4.41.0
       wasm-host:
         specifier: link:../../../common/ts/wasm-host
         version: link:../../../common/ts/wasm-host
@@ -1249,6 +1267,12 @@ packages:
 
   '@types/json5@0.0.29':
     resolution: {integrity: sha512-dRLjCWHYg4oaA77cxO64oO+7JwCwnIzkZPdrrC71jQmQtlhM556pwKo5bUzqvZndkVbeFLIIi+9TC40JNF5hNQ==}
+
+  '@types/lodash-es@4.17.12':
+    resolution: {integrity: sha512-0NgftHUcV4v34VhXm8QBSftKVXtbkBG3ViCjs6+eJ5a6y6Mi/jiFGPc1sC7QK+9BFhWrURE3EOggmWaSxL9OzQ==}
+
+  '@types/lodash@4.17.28':
+    resolution: {integrity: sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==}
 
   '@types/mocha@10.0.10':
     resolution: {integrity: sha512-xPyYSz1cMPnJQhl0CLMH68j3gprKZaTjG3s5Vi+fDgx+uhG9NOXwbVt52eFS8ECyXhyKcjDLCBEqBExKuiZb7Q==}
@@ -3003,6 +3027,9 @@ packages:
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
+
+  lodash-es@4.18.1:
+    resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
 
   lodash.includes@4.3.0:
     resolution: {integrity: sha512-W3Bx6mdkRTGtlJISOvVD/lbqjTlPPUDTMnlXZFnVwi9NKJ6tiAk6LVdlhZMm17VZisqhKcgzpO5Wz91PCt5b0w==}
@@ -4993,6 +5020,12 @@ snapshots:
   '@types/json-schema@7.0.15': {}
 
   '@types/json5@0.0.29': {}
+
+  '@types/lodash-es@4.17.12':
+    dependencies:
+      '@types/lodash': 4.17.28
+
+  '@types/lodash@4.17.28': {}
 
   '@types/mocha@10.0.10': {}
 
@@ -7016,6 +7049,8 @@ snapshots:
   locate-path@6.0.0:
     dependencies:
       p-locate: 5.0.0
+
+  lodash-es@4.18.1: {}
 
   lodash.includes@4.3.0: {}
 

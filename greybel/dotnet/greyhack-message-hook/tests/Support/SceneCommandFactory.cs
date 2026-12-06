@@ -2,7 +2,6 @@ using GreyHackMessageHook.TerminalExtension;
 
 namespace GreyHackMessageHook.Tests.Support;
 
-/// <summary>The commands, models and reference steps of <c>SceneModelTests</c>.</summary>
 internal static class SceneCommandFactory
 {
     public static readonly Placement Identity = new Placement(0, 0, 0, 1, 1);
@@ -27,7 +26,6 @@ internal static class SceneCommandFactory
         return new Command.Palette(colors);
     }
 
-    /// <summary>An image of <paramref name="width"/> × <paramref name="height"/> pixels of palette index <paramref name="index"/>.</summary>
     public static Command CreateImage(uint image, uint width, uint height, ushort index)
     {
         ushort[] pixels = new ushort[width * height];
@@ -35,7 +33,6 @@ internal static class SceneCommandFactory
         return new Command.Image(image, width, height, false, NoPivot, pixels);
     }
 
-    /// <summary>Draws the top left pixel of <paramref name="source"/> into the top left pixel of <paramref name="image"/>.</summary>
     public static Command CreateBlit(uint image, uint source, byte shade)
     {
         var pixel = new Area(0, 0, 1, 1);
@@ -51,10 +48,7 @@ internal static class SceneCommandFactory
     public static Command CreateText(uint id) =>
         new Command.Text(id, "a", 8, 0xffffffff, Identity, 0);
 
-    /// <summary>
-    /// The image rows of <paramref name="column"/> and their source rows, stepped as Doom's <c>R_DrawColumn</c> does:
-    /// the position starts at <c>v</c> and grows by <c>dv</c> per row, its integer part wrapped at the source height.
-    /// </summary>
+    /// <summary>Doom R_DrawColumn stepping: advance by dv per row and wrap the 16.16 position at the source height.</summary>
     public static IEnumerable<(int Y, int SourceY)> StepReferenceColumn(
         Column column,
         uint sourceHeight

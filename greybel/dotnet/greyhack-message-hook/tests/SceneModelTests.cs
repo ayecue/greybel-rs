@@ -252,11 +252,11 @@ public class SceneModelTests
             model.Apply(new Command.Place(1, show + 1, 0));
             model.Apply(new Command.Show());
         }
-        FrameImage quiet = model.GetRegionLayout().Scene!.Images[1];
+        FrameImage stable = model.GetRegionLayout().Scene!.Images[1];
 
-        Assert.False(quiet.IsDynamic);
-        Assert.NotSame(quiet.GetColors(), quiet.GetColors());
-        Assert.Equal(Rgba.FromRgba(0x00ff00ff), quiet.GetColors()[0]);
+        Assert.False(stable.IsDynamic);
+        Assert.NotSame(stable.GetColors(), stable.GetColors());
+        Assert.Equal(Rgba.FromRgba(0x00ff00ff), stable.GetColors()[0]);
     }
 
     [Fact]

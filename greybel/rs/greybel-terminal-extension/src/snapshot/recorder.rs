@@ -38,7 +38,7 @@ impl SnapshotRecorder {
     const FAILURE_LIMIT: usize = 16;
     const PRESS_LIMIT: usize = 64;
     const TRANSACTION_LIMIT: usize = 16;
-    /// Milliseconds a record stays in snapshots.
+    /// Snapshot history window in milliseconds.
     pub const WINDOW: u32 = 1000;
 
     pub fn record_press(&mut self, key: u16, time: u32) {

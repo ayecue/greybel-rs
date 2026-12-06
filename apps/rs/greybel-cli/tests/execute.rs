@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use greybel_test_support::game::message_hook::MockMessageHook;
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
@@ -216,7 +216,7 @@ fn should_run_programs_of_separate_processes_in_the_world_of_a_game_server() {
 
 #[test]
 fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world() {
-    let port = UnusedPort::find().to_string();
+    let port = PortProbe::find().to_string();
     let project = Project::new(&[
         (
             "write.src",

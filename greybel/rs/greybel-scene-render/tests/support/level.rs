@@ -16,7 +16,6 @@ impl ReferenceScene {
         Self::show_sized_world(kind, Self::LEVEL_HEIGHT, commands)
     }
 
-    /// A world `height` scene pixels high, as wide as the others.
     pub fn show_sized_world(kind: SceneKind, height: u32, commands: &[Command]) -> Arc<SceneFrame> {
         let mut model = SceneModel::default();
         let setup = Self::create_level_images().into_iter().chain([
@@ -40,11 +39,11 @@ impl ReferenceScene {
         vec![
             Self {
                 name: "level-walls",
-                commands: Self::create_room(),
+                commands: Self::create_walls(),
             },
             Self {
                 name: "level-planes",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain(Self::create_planes())
                     .collect(),
@@ -72,7 +71,7 @@ impl ReferenceScene {
             },
             Self {
                 name: "level-fade",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain(Self::create_planes())
                     .chain([Command::Fade {
@@ -83,14 +82,14 @@ impl ReferenceScene {
             },
             Self {
                 name: "level-flash",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain([Command::Flash { color: 0xff00_0080 }])
                     .collect(),
             },
             Self {
                 name: "level-screen",
-                commands: Self::create_room()
+                commands: Self::create_walls()
                     .into_iter()
                     .chain(Self::create_billboards())
                     .chain([Command::Flash { color: 0xff00_0080 }])
@@ -161,7 +160,6 @@ impl ReferenceScene {
         Self::create_shift_camera([x, y, z, angle, pitch], 0.0)
     }
 
-    /// `x`, `y`, `z`, `angle` and `pitch` of `place`.
     pub const fn create_shift_camera(place: [f64; 5], shift: f64) -> Command {
         let [x, y, z, angle, pitch] = place;
 
@@ -299,10 +297,8 @@ impl ReferenceScene {
         ]
     }
 
-    /// The room with its planes, billboards and a background, seen from a pitched camera shifted 10 scene pixels
-    /// down.
     pub fn create_shift_view() -> Vec<Command> {
-        Self::create_room()
+        Self::create_walls()
             .into_iter()
             .chain(Self::create_planes())
             .chain([
@@ -319,7 +315,7 @@ impl ReferenceScene {
             .collect()
     }
 
-    pub fn create_room() -> Vec<Command> {
+    pub fn create_walls() -> Vec<Command> {
         vec![
             Self::create_wall(1, [160.0, -64.0, 160.0, 64.0], [0.0, 64.0], 200),
             Self::create_wall(2, [16.0, -64.0, 160.0, -64.0], [0.0, 64.0], 255),

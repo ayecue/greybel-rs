@@ -7,37 +7,36 @@ export type WorldDescription =
 
 export class WorldService {
   readonly #connect: () => Promise<DaemonSession>;
-  readonly #createService: () => WorldServiceDescription;
+  readonly #createDescription: () => WorldServiceDescription;
   readonly #describe: (seed: string) => WorldDescription;
-  #lastRun: { readonly service: WorldServiceDescription; readonly seed: string } | undefined;
+  #lastRun: { readonly description: WorldServiceDescription; readonly seed: string } | undefined;
   #lastWorld: WorldDescription | undefined;
 
   private constructor(
     connect: () => Promise<DaemonSession>,
-    createService: () => WorldServiceDescription,
+    createDescription: () => WorldServiceDescription,
     describe: (seed: string) => WorldDescription
   ) {
     this.#connect = connect;
-    this.#createService = createService;
+    this.#createDescription = createDescription;
     this.#describe = describe;
   }
 
-  /** The daemon on `getPort()` runs the world servers for every client. */
   static createNative(
     connect: () => Promise<DaemonSession>,
-    createService: () => WorldServiceDescription,
+    createDescription: () => WorldServiceDescription,
     getPort: () => number
   ): WorldService {
-    return new WorldService(connect, createService, (seed) => ({ kind: 'shared', seed, port: getPort() }));
+    return new WorldService(connect, createDescription, (seed) => ({ kind: 'shared', seed, port: getPort() }));
   }
 
   /** The world servers run in workers of this window and aren't saved. */
   static createWebAssembly(connect: () => Promise<DaemonSession>): WorldService {
-    const service = new WorldServiceDescription({ idleTimeout: 0 });
+    const description = new WorldServiceDescription({ idleTimeout: 0 });
 
     return new WorldService(
       connect,
-      () => service,
+      () => description,
       (seed) => ({ kind: 'memory', seed })
     );
   }
@@ -47,12 +46,12 @@ export class WorldService {
   }
 
   createServiceUse(seed: string): ServiceUse {
-    const service = this.#createService();
+    const description = this.#createDescription();
 
-    this.#lastRun = { service, seed };
+    this.#lastRun = { description, seed };
     this.#lastWorld = this.#describe(seed);
 
-    return service.createServiceUse(seed);
+    return description.createServiceUse(seed);
   }
 
   /** Interrupts the programs running in the world of the last run, including those of other clients. */
@@ -62,7 +61,7 @@ export class WorldService {
     const session = await this.#connect();
 
     try {
-      await this.#lastRun.service.reset(session, this.#lastRun.seed);
+      await this.#lastRun.description.reset(session, this.#lastRun.seed);
     } finally {
       session.close();
     }
@@ -71,18 +70,18 @@ export class WorldService {
 
 export class WorldStorage {
   readonly #connect: () => Promise<DaemonSession>;
-  readonly #createService: () => WorldServiceDescription;
+  readonly #createDescription: () => WorldServiceDescription;
 
-  constructor(connect: () => Promise<DaemonSession>, createService: () => WorldServiceDescription) {
+  constructor(connect: () => Promise<DaemonSession>, createDescription: () => WorldServiceDescription) {
     this.#connect = connect;
-    this.#createService = createService;
+    this.#createDescription = createDescription;
   }
 
   async list(): Promise<WorldRecord[]> {
     const session = await this.#connect();
 
     try {
-      return await this.#createService().list(session);
+      return await this.#createDescription().list(session);
     } finally {
       session.close();
     }
@@ -92,7 +91,7 @@ export class WorldStorage {
     const session = await this.#connect();
 
     try {
-      await this.#createService().delete(session, seed, stop);
+      await this.#createDescription().delete(session, seed, stop);
     } finally {
       session.close();
     }

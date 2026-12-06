@@ -1002,7 +1002,7 @@ public static class PlayerTerminalReplyCodec
 }
 
 /// <summary>
-/// The game's memory in bytes; Unity reports 0 for a figure its player build doesn't track.
+/// The game's memory in bytes; Unity reports 0 for a metric its player build doesn't track.
 /// </summary>
 public sealed class MemoryReply
 {

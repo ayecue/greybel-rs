@@ -1,10 +1,8 @@
 use typecast_core::{Decode, Encode};
 use typecast_termbase::{Termbase, TermbaseReader, TermbaseWriter};
 
-/// The frame of Greybel's lines in the termbase codec, for any schema: `ESC ] gb ;`, the header, `|`, the numbers,
-/// `|`, the strings, then BEL. The header is decimal numbers separated by commas, the first the minor of the schema
-/// the line is written with; the schema's line type decides the others, such as [`crate::CommandBatch`]'s compression
-/// and count.
+/// Termbase line format: `ESC ] gb ;`, a comma-separated decimal header beginning with the schema minor, `|`,
+/// numbers, `|`, strings, then BEL. Subsequent header fields depend on the line type.
 pub struct Batch;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

@@ -21,7 +21,7 @@
     ]
   },
   "remove": {
-    "description": "Removes this network and its computers. The player's own network can't be removed. When the player rents the network, its price and address also leave the player's monthly rental charge, and the hired administrator's charge leaves the admin charge, as when the player deletes it on the network configuration. Returns `1` when it was removed, otherwise `0`. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Removes this network and its computers. The player's own network can't be removed. When the player rents the network, its price and address are also removed from the player's monthly rental charge, and the hired administrator's charge is removed from the admin charge, as when the player deletes it on the network configuration. Returns `1` when it was removed, otherwise `0`. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",
@@ -94,7 +94,7 @@
     ]
   },
   "set_company_shares": {
-    "description": "Sets the shares the bank account `bank_account` holds of this network's company, as buying them on the stock market does: the guild holding the account invests in the company with its first shares and stops with its last. No payment is made. The account owns the company while it holds more than half of its shares. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",
@@ -102,7 +102,7 @@
     ]
   },
   "hire_crown_shield": {
-    "description": "Hires CrownShield for the guild `guild` at this network, as the guild's owner does in the game's interface: every computer of the network restarts and the network is protected against overflow attacks, floods and its administrator's vehicle being located. The guild must hold the Crown. The price is not charged. Returns `1`, or why it can't be hired as a `string`. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Hires CrownShield for the guild `guild` at this network, as the guild's owner does in the game's interface: every computer of the network restarts and the network is protected against overflow attacks, floods and its administrator's vehicle being located. The guild must own the Crown. The price is not charged. Returns `1`, or why it can't be hired as a `string`. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",

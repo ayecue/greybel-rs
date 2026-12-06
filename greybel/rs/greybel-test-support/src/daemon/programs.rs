@@ -7,7 +7,7 @@ use greybel_daemon_client::{DaemonCommand, ProgramLauncher};
 use greybel_daemon_server::DaemonAccess;
 
 use crate::examples::ExampleFolder;
-use crate::port::UnusedPort;
+use crate::port::PortProbe;
 
 pub struct TestProgramFolder {
     examples: &'static ExampleFolder,
@@ -34,7 +34,7 @@ impl TestProgramFolder {
 
     #[must_use]
     pub fn launcher(&self) -> ProgramLauncher {
-        let port = UnusedPort::find();
+        let port = PortProbe::find();
         let access = DaemonAccess {
             port,
             token_file: self.examples.process_folder().join(format!("{port}.token")),

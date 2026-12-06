@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use greybel_test_support::port::UnusedPort;
+use greybel_test_support::port::PortProbe;
 use greyhack_message_hook_client::protocol::provider::{
     MessageHookNotification, ProfileSupportRpc,
 };
@@ -47,7 +47,7 @@ async fn should_return_the_profile_capability() {
 
 #[tokio::test]
 async fn should_fail_to_connect_after_retries() {
-    let port = UnusedPort::find();
+    let port = PortProbe::find();
     let options = ClientOptions {
         connect_attempts: 2,
         ..create_options(port)

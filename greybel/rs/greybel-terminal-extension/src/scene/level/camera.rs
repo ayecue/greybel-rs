@@ -9,8 +9,7 @@ pub struct LevelSettings {
     pub flash: Rgba,
 }
 
-/// The eye of a `Level` scene: at `x`, `y`, `z` (world units) facing `angle` and looking `pitch` up, seeing
-/// `field_of_view` across the scene's width (all in degrees).
+/// Position is in world units; angle, pitch and field of view are in degrees, with positive pitch upward.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LevelCamera {
     pub x: f64,
@@ -19,7 +18,7 @@ pub struct LevelCamera {
     pub angle: f64,
     pub pitch: f64,
     pub field_of_view: f64,
-    /// Scene pixels the picture moves down, an off-centre projection that doesn't turn the camera.
+    /// Vertical projection offset in scene pixels; positive values move down.
     pub shift: f64,
 }
 

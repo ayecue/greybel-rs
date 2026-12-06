@@ -271,7 +271,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>Resolves the image into the texture's own pixel memory, which <c>Apply</c> then uploads.</summary>
         private static unsafe void WritePixels(Texture2D texture, FrameImage image)
         {
             NativeArray<Rgba> pixels = texture.GetPixelData<Rgba>(0);

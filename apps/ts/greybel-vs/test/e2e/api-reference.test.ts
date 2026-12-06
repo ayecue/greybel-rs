@@ -38,13 +38,13 @@ describe('API reference', function () {
   it('should open an example as an untitled GreyScript document', async () => {
     await new WorkbenchEditor().handleOpenDocument(new OpenDocument({ content: 'print(get_shell)' }));
 
-    const document = vscode.workspace.textDocuments.find((opened) => opened.getText() === 'print(get_shell)');
+    const document = vscode.workspace.textDocuments.find((candidate) => candidate.getText() === 'print(get_shell)');
 
     assert.ok(document, 'no document shows the example');
 
-    const opened = { isUntitled: document.isUntitled, languageId: document.languageId };
+    const details = { isUntitled: document.isUntitled, languageId: document.languageId };
 
     await discardUntitled(document);
-    assert.deepStrictEqual(opened, { isUntitled: true, languageId: 'greyscript' });
+    assert.deepStrictEqual(details, { isUntitled: true, languageId: 'greyscript' });
   });
 });

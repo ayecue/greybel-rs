@@ -1,8 +1,6 @@
 import { connect, createServer } from 'net';
 
 /**
- * A loopback port no socket uses, for a test's daemon or server, found by listening on port 0 and closing the server.
- *
  * Linux creates sockets close-on-exec (`SOCK_CLOEXEC`), but macOS has no such flag and marks them only after creating
  * them. A process that any test starts in between inherits the probe's listener, which then outlives the probe and
  * accepts the connections meant for the test's daemon. A port that still accepts connections after the probe closed
@@ -10,13 +8,13 @@ import { connect, createServer } from 'net';
  */
 export class UnusedPort {
   static readonly #ATTEMPTS = 16;
-  static readonly #CONNECT_TIME = 1000;
+  static readonly #CONNECT_TIMEOUT_MS = 1000;
 
   static async find(): Promise<number> {
     for (let attempt = 0; attempt < UnusedPort.#ATTEMPTS; attempt++) {
       const port = await UnusedPort.#probe();
 
-      if (!(await UnusedPort.#isAccepting(port))) return port;
+      if (!(await UnusedPort.#acceptsConnections(port))) return port;
     }
 
     throw new Error('no unused port that no inherited listener accepts connections on');
@@ -35,15 +33,15 @@ export class UnusedPort {
     });
   }
 
-  static #isAccepting(port: number): Promise<boolean> {
+  static #acceptsConnections(port: number): Promise<boolean> {
     return new Promise((resolve) => {
       const socket = connect({ host: '127.0.0.1', port });
-      const finish = (isAccepting: boolean) => {
+      const finish = (accepts: boolean) => {
         socket.destroy();
-        resolve(isAccepting);
+        resolve(accepts);
       };
 
-      socket.setTimeout(UnusedPort.#CONNECT_TIME, () => finish(false));
+      socket.setTimeout(UnusedPort.#CONNECT_TIMEOUT_MS, () => finish(false));
       socket.once('connect', () => finish(true));
       socket.once('error', () => finish(false));
     });

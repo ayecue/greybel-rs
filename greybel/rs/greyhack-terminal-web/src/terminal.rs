@@ -17,11 +17,11 @@ pub struct Terminal {
     screen: TextScreen,
     view: TerminalView,
     is_region_collapsed: bool,
-    /// The canvas's size when absent; otherwise the program's last `Resize`, if any, sets it.
+    /// Configured terminal dimensions; program `Resize` commands override them.
     size: Option<TerminalSize>,
 }
 
-/// Where the terminal is on the canvas, in CSS pixels.
+/// Terminal bounds relative to the canvas, in CSS pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct TerminalPlace {
     x: f32,
@@ -72,7 +72,6 @@ impl Terminal {
         text
     }
 
-    /// A new screen that shows `output`, following the newest line.
     pub fn show_screen(&mut self, output: &[Output]) -> String {
         self.screen = TextScreen::default();
         self.view.set_follow(true);
@@ -93,8 +92,7 @@ impl Terminal {
         self.size = size;
     }
 
-    /// Places a terminal of another size than the canvas at integer CSS pixels: centered across, and down too when
-    /// the canvas is higher; on a lower canvas, cut on the side away from the text area so its newest lines show.
+    /// Centers a smaller terminal and clips a larger terminal away from its text area, at integer CSS pixels.
     #[expect(
         clippy::cast_precision_loss,
         reason = "terminal sizes are far below 2^24 CSS pixels"
@@ -290,7 +288,7 @@ impl Terminal {
         }
 
         if place.x != 0.0 || place.y != 0.0 {
-            image = Self::frame_image(&image, place, width, height, viewport.pixel_ratio);
+            image = Self::create_frame_image(&image, place, width, height, viewport.pixel_ratio);
         }
 
         Image {
@@ -302,13 +300,12 @@ impl Terminal {
         }
     }
 
-    /// The canvas's image of the terminal's `image` at `place`.
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "canvas and terminal images are far below 2^31 physical pixels"
     )]
-    fn frame_image(
+    fn create_frame_image(
         image: &RgbaImage,
         place: TerminalPlace,
         width: f32,

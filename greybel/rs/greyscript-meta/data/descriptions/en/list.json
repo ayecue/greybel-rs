@@ -16,7 +16,7 @@
     "example": [
       "myList = [1, 42, 3]",
       "myList.remove(1)",
-      "print(\"This list does not contain the answer to everything: \" + myList.join(\", \"))"
+      "print(\"This list does not contain the expected result: \" + myList.join(\", \"))"
     ]
   },
   "insert": {
@@ -24,7 +24,7 @@
     "example": [
       "myList = [1, 3]",
       "myList.insert(1, 42)",
-      "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+      "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
     ]
   },
   "push": {
@@ -32,23 +32,23 @@
     "example": [
       "myList = [1, 3]",
       "myList.push(42)",
-      "print(\"This list does contain the answer to everything: \" + myList.join(\", \"))"
+      "print(\"This list does contain the expected result: \" + myList.join(\", \"))"
     ]
   },
   "pop": {
     "description": "Returns and removes the last item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`.",
     "example": [
       "myList = [1, 3, 42]",
-      "answer = myList.pop",
-      "print(\"Answer to everything: \" + answer)"
+      "result = myList.pop",
+      "print(\"Result: \" + result)"
     ]
   },
   "pull": {
     "description": "Returns and removes the first item in the `list`. This operation will mutate the `list`. If the `list` is empty, this method will return `null`.",
     "example": [
       "myList = [42, 1, 3]",
-      "answer = myList.pull",
-      "print(\"Answer to everything: \" + answer)"
+      "result = myList.pull",
+      "print(\"Result: \" + result)"
     ]
   },
   "shuffle": {
@@ -93,9 +93,9 @@
       "myList = [42, 1, 3]",
       "index = myList.indexOf(42)",
       "if index != null then",
-      "   print(\"The answer for everything is at the following index: \" + index)",
+      "   print(\"The result is at index: \" + index)",
       "else",
-      "   print(\"No answer for everything found.\")",
+      "   print(\"No result found.\")",
       "end if"
     ]
   },

@@ -8,7 +8,7 @@ export class ManifestValidation extends Feature {
 
   constructor() {
     super();
-    this.own(
+    this.register(
       this.#diagnostics,
       vscode.workspace.onDidOpenTextDocument((document) => this.#validate(document)),
       vscode.workspace.onDidChangeTextDocument((event) => this.#validate(event.document)),

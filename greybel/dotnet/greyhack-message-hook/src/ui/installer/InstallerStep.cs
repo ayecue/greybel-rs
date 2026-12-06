@@ -5,16 +5,11 @@ namespace GreyHackMessageHook
         Idle,
         Active,
         Complete,
-
-        /// <summary>The deploy has nothing for the step to do.</summary>
         Skip,
         Failure,
-
-        /// <summary>The deploy ended before or during the step.</summary>
         Stop,
     }
 
-    /// <summary>A segment of the installer window: one step of the deploy script with its own bar.</summary>
     public sealed class InstallerStep
     {
         public InstallerStep(string label)
@@ -38,7 +33,6 @@ namespace GreyHackMessageHook
             return State == InstallerStepState.Idle || State == InstallerStepState.Active;
         }
 
-        /// <summary>From 0 to 1: full once the step is over without failure.</summary>
         public float GetFraction()
         {
             switch (State)

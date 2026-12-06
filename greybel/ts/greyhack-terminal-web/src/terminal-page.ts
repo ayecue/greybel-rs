@@ -41,7 +41,7 @@ export class TerminalPage {
 
   #frame: number | undefined;
   #lastFrame: Scene | Image | undefined;
-  #isDrawing = false;
+  #isDrawActive = false;
 
   #isStale = false;
   #isClosed = false;
@@ -100,10 +100,7 @@ export class TerminalPage {
     );
   }
 
-  /**
-   * The size of the program's terminal, `undefined` for the canvas's. The canvas centers a terminal of another size,
-   * cut equally on both sides when it is larger.
-   */
+  /** `undefined` uses the canvas size; otherwise the canvas centers and clips the terminal. */
   setTerminalSize(size: TerminalSize.Fields | undefined): void {
     void this.#host.channels.view.send(
       new SetTerminalSize({ size: size === undefined ? undefined : new TerminalSize(size) })
@@ -114,7 +111,6 @@ export class TerminalPage {
     return this.#isRegionCollapsed;
   }
 
-  /** A collapsed region gives its height to the text area. */
   setRegionCollapse(isCollapsed: boolean): void {
     if (isCollapsed === this.#isRegionCollapsed) return;
     this.#isRegionCollapsed = isCollapsed;
@@ -124,7 +120,6 @@ export class TerminalPage {
     this.#requestDraw();
   }
 
-  /** Called when the user collapses or expands the region with its bar. */
   addRegionCollapseListener(listener: (isCollapsed: boolean) => void): void {
     this.#regionCollapseListeners.push(listener);
   }
@@ -243,7 +238,7 @@ export class TerminalPage {
 
   #requestDraw(): void {
     if (this.#isClosed || this.#frame !== undefined) return;
-    if (this.#isDrawing) {
+    if (this.#isDrawActive) {
       this.#isStale = true;
 
       return;
@@ -259,7 +254,7 @@ export class TerminalPage {
     const listeners = this.#drawListeners;
 
     this.#drawListeners = [];
-    this.#isDrawing = true;
+    this.#isDrawActive = true;
     try {
       const frame = await this.#painter.paint(this.#host.channels.view, {
         width: Math.max(this.#canvas.clientWidth, 1),
@@ -285,7 +280,7 @@ export class TerminalPage {
       if (this.#isClosed) return;
       console.error('greyhack-terminal-web:', error);
     } finally {
-      this.#isDrawing = false;
+      this.#isDrawActive = false;
       if (this.#isStale) {
         this.#isStale = false;
         this.#requestDraw();

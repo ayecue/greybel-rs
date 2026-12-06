@@ -29,7 +29,7 @@ struct TargetRecord {
 }
 
 impl DeployTarget for TargetDouble {
-    const NAME: &str = "Grey Hack";
+    const DISPLAY_NAME: &str = "Grey Hack";
 
     async fn run(
         &self,
@@ -349,7 +349,7 @@ fn should_name_the_target_in_a_failure() {
     struct WorldDouble(TargetDouble);
 
     impl DeployTarget for WorldDouble {
-        const NAME: &str = "Greybel";
+        const DISPLAY_NAME: &str = "Greybel";
 
         async fn run(
             &self,

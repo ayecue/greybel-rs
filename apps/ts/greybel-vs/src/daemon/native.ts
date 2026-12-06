@@ -6,7 +6,6 @@ import type { GreybelProgram } from './greybel-program';
 import { ProgramDispatcher } from './dispatcher';
 import { WorldService, WorldStorage } from './world';
 
-/** Connects to the daemon on the configured port and starts it if it's absent. */
 export class NativeDaemon {
   readonly dispatcher: ProgramDispatcher;
   readonly worldStorage: WorldStorage;
@@ -15,16 +14,16 @@ export class NativeDaemon {
 
   constructor(program: GreybelProgram, onFailure: (failure: DaemonFailure) => void = () => {}) {
     const connect = () => this.#connect();
-    const createService = () => this.#createWorldService();
+    const createDescription = () => this.#createWorldDescription();
 
     this.#program = program;
     this.#onFailure = onFailure;
     this.dispatcher = new ProgramDispatcher(
       connect,
       { toolchain: program.toolchainRequest, folder: program.taskFolder },
-      WorldService.createNative(connect, createService, () => new Configuration().getSettings().daemon.port)
+      WorldService.createNative(connect, createDescription, () => new Configuration().getSettings().daemon.port)
     );
-    this.worldStorage = new WorldStorage(connect, createService);
+    this.worldStorage = new WorldStorage(connect, createDescription);
   }
 
   async #connect(): Promise<DaemonSession> {
@@ -40,7 +39,7 @@ export class NativeDaemon {
     }
   }
 
-  #createWorldService(): WorldServiceDescription {
+  #createWorldDescription(): WorldServiceDescription {
     const { idleTimeout, folder } = new Configuration().getSettings().world;
     const worlds = folder || process.env.GREYBEL_WORLDS || '';
 

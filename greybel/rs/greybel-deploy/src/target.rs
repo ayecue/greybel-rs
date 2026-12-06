@@ -6,11 +6,9 @@ use crate::report::DeployReport;
 use crate::session::{DeployError, DeploySession};
 
 pub trait DeployTarget {
-    /// Who runs the script, as failures name it.
-    const NAME: &str;
+    const DISPLAY_NAME: &str;
 
-    /// Runs `script`, which reads its input from `input`, and passes the progress lines it prints to `on_line`.
-    /// Resolves to the script's failure message, or `None` once it reaches its end.
+    /// The return value is a script failure message, or `None` after successful completion.
     fn run(
         &self,
         script: &str,
@@ -48,7 +46,6 @@ impl DeployInput {
         })))
     }
 
-    /// Fails with the script's failure message.
     pub(crate) fn finish(self, message: Option<String>) -> Result<DeployReport, String> {
         let state = Rc::try_unwrap(self.0)
             .map_err(|_| "the deploy script still runs".to_owned())?

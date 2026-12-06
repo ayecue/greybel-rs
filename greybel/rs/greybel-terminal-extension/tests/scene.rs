@@ -524,7 +524,6 @@ fn create_wide_palette() -> Command {
     }
 }
 
-/// An image of `width` × `height` pixels of palette index `index`.
 fn create_image(image: u32, width: u32, height: u32, index: u16) -> Command {
     Command::Image {
         image,
@@ -536,7 +535,6 @@ fn create_image(image: u32, width: u32, height: u32, index: u16) -> Command {
     }
 }
 
-/// Draws the top left pixel of `source` into the top left pixel of `image`.
 const fn create_blit(image: u32, source: u32, shade: u8) -> Command {
     let pixel = Area {
         x: 0,

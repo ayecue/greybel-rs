@@ -163,7 +163,6 @@ impl PackModule {
         format!("{} images", self.image_count)
     }
 
-    /// The note of a run that used this module's content instead of the project's differing module file at `path`.
     #[must_use]
     pub fn describe_difference(path: &str) -> String {
         format!(
@@ -172,7 +171,7 @@ impl PackModule {
         )
     }
 
-    /// FNV-1a hash of `content`, the same in every process.
+    /// FNV-1a, stable across processes.
     #[must_use]
     pub fn hash_content(&self) -> u64 {
         self.content

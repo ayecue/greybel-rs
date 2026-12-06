@@ -21,7 +21,7 @@ export class ImportCommand extends Feature {
     this.#tasks = tasks;
     this.#jobs = jobs;
 
-    this.own(vscode.commands.registerCommand('greybel.import', (uri?: Uri) => this.#import(uri)));
+    this.register(vscode.commands.registerCommand('greybel.import', (uri?: Uri) => this.#import(uri)));
   }
 
   async #import(uri: Uri | undefined = vscode.window.activeTextEditor?.document?.uri): Promise<void> {

@@ -6,7 +6,7 @@ import { Feature } from '../feature';
 export class ResetWorldCommand extends Feature {
   constructor(world: WorldService) {
     super();
-    this.own(
+    this.register(
       vscode.commands.registerCommand('greybel.resetWorld', () =>
         world.reset().catch((error: unknown) => {
           vscode.window.showErrorMessage(

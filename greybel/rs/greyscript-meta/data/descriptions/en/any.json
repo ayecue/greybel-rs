@@ -33,15 +33,15 @@
     "example": [
       "list = [0, 1, 2, 3, 4, 5]",
       "list.push(42)",
-      "print(\"The answer to everything is: \" + list.pop)"
+      "print(\"The result is: \" + list.pop)"
     ]
   },
   "pull": {
     "description": "For a list, returns and removes the first item. For a map, returns and removes the first key. Empty collections and unsupported values return `null`. Game objects such as `file` and `computer` raise a runtime error.",
     "example": [
       "myList = [42, 1, 3]",
-      "answer = myList.pull",
-      "print(\"Answer to everything: \" + answer)"
+      "result = myList.pull",
+      "print(\"Result: \" + result)"
     ]
   },
   "pop": {

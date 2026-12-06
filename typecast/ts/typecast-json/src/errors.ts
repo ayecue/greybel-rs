@@ -6,11 +6,13 @@ export class JsonLocation {
 
   constructor(
     readonly path: string,
-    readonly line: number,
-    readonly column: number
+    readonly line?: number,
+    readonly column?: number
   ) {}
 
   describe(): string {
+    if (this.line === undefined) return this.path === '' ? 'the value' : `\`${this.path}\``;
+
     const position = `line ${this.line}, column ${this.column}`;
 
     return this.path === '' ? position : `\`${this.path}\` at ${position}`;

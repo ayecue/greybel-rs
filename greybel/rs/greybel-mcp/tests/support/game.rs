@@ -4,7 +4,6 @@ use greybel_test_support::game::headless::Game;
 
 use super::{create_options, run};
 
-/// Runs `test` with server options for a single-player game copy that draws offscreen.
 pub fn run_with_game<F: Future<Output = ()>>(test: impl FnOnce(ServerOptions) -> F) {
     run(async {
         let (game, client) = Game::start_with_display_and_player(

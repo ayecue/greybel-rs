@@ -9,7 +9,7 @@ use crate::support::{Harness, MAIN};
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 360;
 const REGION_HEIGHT: u32 = 128;
-/// `RegionLayout::BAR_HEIGHT`: the region's bar lies between the region and the text.
+/// Matches `RegionLayout::BAR_HEIGHT`.
 const BAR_HEIGHT: u32 = 16;
 
 #[test]
@@ -605,7 +605,7 @@ fn measure_the_change_of_a_still_image() {
     });
 }
 
-/// A 512 × 256 image that stays the same for 60 shows of a moving dot, then changes once, nine times.
+/// The hook treats an image as static after 60 unchanged shows.
 const STILL_CHANGE_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 greybel.init

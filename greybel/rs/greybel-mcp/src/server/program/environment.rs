@@ -12,7 +12,6 @@ pub struct RuntimeEnvironment {
     pub world: RuntimeWorld,
 }
 
-/// The runtime environment of one MCP server and the notes its runs have shown.
 pub struct ServerRuntime {
     pub environment: RuntimeEnvironment,
     pub pack_notes: Rc<PackNoteLog>,

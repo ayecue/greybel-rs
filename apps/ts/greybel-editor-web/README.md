@@ -5,7 +5,7 @@ A browser-based GreyScript editor with language-server features, multi-file proj
 ## Features
 
 - **Files and tabs:** create, rename, and delete nested files; select an entry file; retain each file's editing state and breakpoints when its tab closes.
-- **Settings:** the project's `greybel.json` holds the settings of runs, transforms and diagnostics, as in the CLI and greybel-vs. It is listed with its template until its first edit creates it, and edited with completion and hovers from its schema; a problem greybel-lsp reports in it is shown on its line, and the last valid settings stay in use until it is fixed.
+- **Settings:** the project's `greybel.json` contains the settings of runs, transforms and diagnostics, as in the CLI and greybel-vs. It is listed with its template until its first edit creates it, and edited with completion and hovers from its schema; a problem greybel-lsp reports in it is shown on its line, and the last valid settings stay in use until it is fixed.
 - **Editing:** CodeMirror 6 with semantic highlighting, completion, hover, signature help, diagnostics, definitions, references, rename, and formatting across project files. The signatures and code examples in hovers, completions and signature help are highlighted.
 - **Run and debug:** run with the `run` settings of `greybel.json`, set breakpoints in any file, inspect stacks and variables, and evaluate code while stopped.
 - **Terminals:** run programs in multiple terminals, each its own script (the entry file by default) with its own `greybel.json` profile. Their runtimes share one persistent simulated world generated from `run.seed`; **New world** stops current programs and regenerates it. **Copy** copies a terminal's text without its colors and other rich-text formatting.
@@ -31,7 +31,7 @@ pnpm --filter greybel-editor-web preview       # serve the production build
 pnpm --filter greybel-editor-web test          # build in test mode and run Vitest/Playwright in Chromium
 ```
 
-`EDITOR_SERVICE_URL` enables **Save**, which stores the project in [greybel-editor-service](../../rs/greybel-editor-service/README.md) and opens it again from `?id=`. `.env.production` sets it to the deployed service for `build`; `.env.test` sets an address the tests answer themselves. Override it at build time:
+`EDITOR_SERVICE_URL` enables **Save**, which stores the project in [greybel-editor-service](../../rs/greybel-editor-service/README.md) and opens it again from `?id=`. `.env.production` sets it to the deployed service for `build`; `.env.test` sets an address where the tests run their own service. Override it at build time:
 
 ```sh
 EDITOR_SERVICE_URL=http://localhost:8080 pnpm --filter greybel-editor-web build

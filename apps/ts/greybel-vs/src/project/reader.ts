@@ -29,7 +29,7 @@ export class ProjectReader {
     return profile === '' ? undefined : profile;
   }
 
-  async getImportedFiles(uri: Uri): Promise<Uri[]> {
+  async getImports(uri: Uri): Promise<Uri[]> {
     const server = await this.#server;
     const uris = await server.sendRequest<string[]>('custom/imported-files', { uri: uri.toString() });
 

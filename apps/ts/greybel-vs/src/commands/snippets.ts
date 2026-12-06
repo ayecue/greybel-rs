@@ -6,7 +6,7 @@ import { SNIPPETS } from './snippets.generated';
 export class SnippetCommand extends Feature {
   constructor() {
     super();
-    this.own(vscode.commands.registerCommand('greybel.snippets', () => this.#open()));
+    this.register(vscode.commands.registerCommand('greybel.snippets', () => this.#open()));
   }
 
   async #open(): Promise<void> {
