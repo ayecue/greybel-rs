@@ -10,7 +10,7 @@ fn should_parse_independently_over_one_lexer() {
         Parser::from_lexer(&lexer, ParserOptions::default()),
         Parser::from_lexer(&lexer, ParserOptions::default()),
     ];
-    let expected_text = greybel_core::parse(source, ParserOptions::default())
+    let expected_text = greybel_core::Ast::parse(source, ParserOptions::default())
         .unwrap()
         .to_string();
 
@@ -52,7 +52,7 @@ fn should_continue_parsing_after_a_restore() {
 fn should_report_lexer_errors_of_a_rolled_back_statement_once() {
     let source = "x = (1 .5. 2\ny = 3";
 
-    let output = greybel_core::parse_unsafe(source, ParserOptions::default());
+    let output = greybel_core::ParseOutput::parse_unsafe(source, ParserOptions::default());
 
     let messages: Vec<_> = output
         .lexer_errors

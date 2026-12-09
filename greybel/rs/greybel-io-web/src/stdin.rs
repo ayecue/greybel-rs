@@ -1,16 +1,19 @@
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver, Error};
 use duplex_driver_web::PostMessageDriver;
-use greybel_io::{Echo, InputFuture, Key, KeyPoll, ReadFailure, Stdin, Stdout};
+use greybel_io::{Echo, InputFuture, Key, KeyPoll, KeyRepeat, ReadFailure, Stdin, Stdout};
+use scheduler::Clock as _;
 
 use crate::protocol::{PollKey, Program, ReadKey, ReadLine};
 
 pub struct PageStdin<D: Driver = PostMessageDriver> {
     channel: Channel<Program, D>,
     stdout: Rc<dyn Stdout>,
+    key_repeat: Rc<RefCell<KeyRepeat>>,
 }
 
 impl<D: Driver> PageStdin<D> {
@@ -19,6 +22,7 @@ impl<D: Driver> PageStdin<D> {
         Self {
             channel: channel.clone(),
             stdout,
+            key_repeat: Rc::default(),
         }
     }
 }
@@ -61,7 +65,9 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
     /// io 1.0 pages return no key; newer pages return the latest press or down key.
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
-        let response = self.channel.send(&PollKey {});
+        let response = self.channel.send(&PollKey {
+            has_key_capture: false,
+        });
 
         Box::pin(async move {
             let Ok(response) = response else {
@@ -73,7 +79,11 @@ impl<D: Driver> Stdin for PageStdin<D> {
     }
 
     fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
-        let response = self.channel.send(&PollKey {});
+        let response = self.channel.send(&PollKey {
+            has_key_capture: true,
+        });
+        let key_repeat = Rc::clone(&self.key_repeat);
+        let clock = self.channel.driver().scheduler().clone();
 
         Box::pin(async move {
             let Ok(response) = response else {
@@ -82,18 +92,29 @@ impl<D: Driver> Stdin for PageStdin<D> {
             let Ok(result) = response.await else {
                 return Ok(KeyPoll::default());
             };
+            let presses = result
+                .presses
+                .unwrap_or_else(|| result.key.into_iter().collect());
+            let (active_keys, repeat_keys) = match result.active_keys {
+                Some(active_keys) => (active_keys, None),
+                None => {
+                    let mut key_repeat = key_repeat.borrow_mut();
+                    let time = clock.now();
 
-            Ok(match result.presses {
-                Some(presses) => KeyPoll {
-                    key: result.key,
-                    presses,
-                    active_keys: result.active_keys.unwrap_or_default(),
-                },
-                None => KeyPoll {
-                    key: result.key,
-                    presses: result.key.into_iter().collect(),
-                    active_keys: result.active_keys.unwrap_or_default(),
-                },
+                    key_repeat.record_presses(&presses, time);
+
+                    (
+                        key_repeat.active_keys(time),
+                        Some(key_repeat.repeat_keys(time)),
+                    )
+                }
+            };
+
+            Ok(KeyPoll {
+                key: result.key,
+                presses,
+                active_keys,
+                repeat_keys,
             })
         })
     }

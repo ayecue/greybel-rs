@@ -1,7 +1,9 @@
 use std::cmp::Ordering;
 use std::fs::File;
-use std::io;
-use std::path::Path;
+use std::io::{self, Read as _};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 
 mod types;
 
@@ -23,17 +25,22 @@ pub struct ReleaseArchive;
 impl ReleaseFeed {
     /// A Rust target triple, such as `aarch64-apple-darwin`.
     pub const TARGET: &'static str = env!("GREYBEL_TARGET");
-    const URL: &'static str = "https://greybel-assets.fra1.digitaloceanspaces.com/releases/greybel";
-    pub const URL_VARIABLE: &'static str = "GREYBEL_UPDATE_URL";
+    const URL: &'static str = greybel_endpoints::RELEASE_FEED;
+    /// Lets the integration tests point debug builds at a local feed; release builds always use [`Self::URL`].
+    #[cfg(debug_assertions)]
+    const URL_VARIABLE: &'static str = "GREYBEL_TEST_RELEASE_FEED";
 
     #[must_use]
     pub fn new() -> Self {
-        let url = std::env::var(Self::URL_VARIABLE)
+        #[cfg(debug_assertions)]
+        if let Some(url) = std::env::var(Self::URL_VARIABLE)
             .ok()
             .filter(|url| !url.is_empty())
-            .unwrap_or_else(|| Self::URL.to_owned());
+        {
+            return Self::from_url(&url);
+        }
 
-        Self::from_url(&url)
+        Self::from_url(Self::URL)
     }
 
     #[must_use]
@@ -122,6 +129,9 @@ impl ReleaseAsset {
 }
 
 impl ReleaseVersion {
+    /// greybel-cli's version, including in development builds.
+    pub const CURRENT: &'static str = env!("GREYBEL_RELEASE_VERSION");
+
     #[must_use]
     pub fn compare(left: &str, right: &str) -> Ordering {
         let parse = |version: &str| {
@@ -155,14 +165,98 @@ impl ReleaseArchive {
     } else {
         "greybel"
     };
-    pub const PROGRAMS: [&'static str; 6] = [
+    pub const PROGRAMS: [&'static str; 7] = [
         "greybel",
         "greybel-daemon",
         "greybel-runtime",
         "greybel-builder",
+        "greybel-doctor",
         "greyhack-world-server",
         "greybel-lsp",
     ];
+    const VERSION_TIMEOUT: Duration = Duration::from_secs(10);
+
+    #[must_use]
+    pub fn resolve_program_path(folder: &Path, name: &str) -> PathBuf {
+        folder.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+    }
+
+    #[must_use]
+    pub fn find_absent_programs(folder: &Path) -> Vec<PathBuf> {
+        Self::PROGRAMS
+            .into_iter()
+            .map(|name| Self::resolve_program_path(folder, name))
+            .filter(|program| !program.is_file())
+            .collect()
+    }
+
+    /// Each program must print `<name> <version>` for `--version`.
+    #[must_use]
+    pub fn has_programs_of(folder: &Path, version: &str) -> bool {
+        let children: Vec<_> = Self::PROGRAMS
+            .into_iter()
+            .map(|name| {
+                let child = Command::new(Self::resolve_program_path(folder, name))
+                    .arg("--version")
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn();
+
+                (name, child)
+            })
+            .collect();
+        let deadline = Instant::now() + Self::VERSION_TIMEOUT;
+        // Every child is waited for, so none outlives the check.
+        let matches: Vec<bool> = children
+            .into_iter()
+            .map(|(name, child)| {
+                child.is_ok_and(|child| {
+                    Self::read_version(child, deadline)
+                        .is_some_and(|output| output.trim() == format!("{name} {version}"))
+                })
+            })
+            .collect();
+
+        matches.into_iter().all(|is_match| is_match)
+    }
+
+    /// The caller supplies a new `target`, so no program is overwritten.
+    pub fn copy_programs(source: &Path, target: &Path) -> io::Result<()> {
+        std::fs::create_dir_all(target)?;
+
+        for name in Self::PROGRAMS {
+            let program = Self::resolve_program_path(target, name);
+
+            std::fs::copy(Self::resolve_program_path(source, name), &program)?;
+            Self::make_executable(&program)?;
+        }
+
+        Ok(())
+    }
+
+    fn read_version(mut child: Child, deadline: Instant) -> Option<String> {
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) if status.success() => break,
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+
+                    return None;
+                }
+            }
+        }
+
+        let mut output = String::new();
+
+        child.stdout.take()?.read_to_string(&mut output).ok()?;
+
+        Some(output)
+    }
 
     pub fn extract_programs(archive: &Path, folder: &Path) -> io::Result<()> {
         std::fs::create_dir_all(folder)?;
@@ -207,10 +301,12 @@ impl ReleaseArchive {
             }
         }
 
-        if folder.join(Self::PROGRAM).is_file() {
+        let absent = Self::find_absent_programs(folder);
+
+        if absent.is_empty() {
             Ok(())
         } else {
-            Err(Self::create_absent_program_error())
+            Err(Self::create_absent_program_error(&absent))
         }
     }
 
@@ -220,10 +316,18 @@ impl ReleaseArchive {
         })
     }
 
-    fn create_absent_program_error() -> io::Error {
+    fn create_absent_program_error(programs: &[PathBuf]) -> io::Error {
         io::Error::new(
             io::ErrorKind::NotFound,
-            format!("the archive has no {}", Self::PROGRAM),
+            format!(
+                "the archive lacks {}",
+                programs
+                    .iter()
+                    .filter_map(|program| program.file_name())
+                    .map(|name| name.to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         )
     }
 

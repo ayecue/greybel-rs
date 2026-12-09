@@ -37,8 +37,10 @@ internal sealed class Filler
             return new[] { n, n + 100 };
         if (type == typeof(IReadOnlyList<string>))
             return new[] { "item" + n, "item" + (n + 100) };
-        if (Nullable.GetUnderlyingType(type) is Type underlying)
-            return CreateValue(underlying);
+        if (type == typeof(IReadOnlyDictionary<string, string>))
+            return new Dictionary<string, string> { ["key" + n] = "value" + n };
+        if (Nullable.GetUnderlyingType(type) is Type inner)
+            return CreateValue(inner);
         if (type.IsEnum)
         {
             Array members = Enum.GetValues(type);

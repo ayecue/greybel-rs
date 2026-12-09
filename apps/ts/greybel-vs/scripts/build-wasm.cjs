@@ -10,6 +10,7 @@ const WASM_PACKAGES = [
   'greyhack-world-operations-web',
   'greybel-builder-web',
   'greyhack-terminal-web',
+  'greyhack-script-window-web',
   'greybel-api-reference-web'
 ];
 

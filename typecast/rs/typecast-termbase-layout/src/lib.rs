@@ -110,9 +110,9 @@ impl<'s> TermbaseLayout<'s> {
 
         let since = additions.resolve_field_minor(field);
 
-        if since > 0 {
+        if since > 0 && field.default.is_none() && field.fill.is_none() {
             return Err(LayoutError::new(format!(
-                "the field {path}, added in minor {since}; termbase fields are those of minor 0"
+                "the field {path} of minor {since} without a default or a fill"
             )));
         }
 
@@ -151,11 +151,10 @@ impl<'s> TermbaseLayout<'s> {
             TypeRef::Bool | TypeRef::String(_) | TypeRef::Declaration(_) | TypeRef::Number(..) => {
                 Ok(())
             }
-            TypeRef::List(item, _) => Self::check_type(path, item),
+            TypeRef::List(item, _) | TypeRef::Nullable(item) => Self::check_type(path, item),
             TypeRef::Char => Err(LayoutError::new(format!("the char of {path}"))),
             TypeRef::Bytes(_) => Err(LayoutError::new(format!("the bytes of {path}"))),
             TypeRef::Record { .. } => Err(LayoutError::new(format!("the record of {path}"))),
-            TypeRef::Nullable(_) => Err(LayoutError::new(format!("the nullable type of {path}"))),
         }
     }
 }

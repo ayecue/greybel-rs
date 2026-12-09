@@ -23,4 +23,23 @@ public class PatchTests
             harmony.UnpatchSelf();
         }
     }
+
+    [Fact]
+    public void ShouldPatchWaitGuiEventForTheInputWaitPhase()
+    {
+        var harmony = new Harmony("tests.wait-gui-event");
+
+        try
+        {
+            harmony.CreateClassProcessor(typeof(Greybel.GreyInterpreterWaitGuiEventPatch)).Patch();
+            var patches = Harmony.GetPatchInfo(RelevantGameMemberTable.InterpreterWaitGuiEvent);
+
+            Assert.Single(patches.Prefixes, patch => patch.owner == harmony.Id);
+            Assert.Single(patches.Postfixes, patch => patch.owner == harmony.Id);
+        }
+        finally
+        {
+            harmony.UnpatchSelf();
+        }
+    }
 }

@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    Command, Failure, SceneModel, TransactionBuffer, TransactionResult, TransactionStep,
+    Command, Failure, ImageOffsetReader, SceneModel, TransactionBuffer, TransactionResult,
+    TransactionStep,
 };
 use serde_json::Value;
 
@@ -13,6 +14,8 @@ pub struct TransactionFixture {
     steps: Vec<TransactionFixtureStep>,
     pub results: Vec<TransactionResult>,
     pub execution_names: Vec<String>,
+    pub rejection_names: Vec<String>,
+    pub image_ids: Option<Vec<u32>>,
 }
 
 enum TransactionFixtureStep {
@@ -23,6 +26,8 @@ enum TransactionFixtureStep {
 pub struct TransactionRun {
     pub results: Vec<TransactionResult>,
     pub execution_names: Vec<String>,
+    pub rejection_names: Vec<String>,
+    pub image_ids: Vec<u32>,
 }
 
 impl TransactionFixture {
@@ -47,17 +52,33 @@ impl TransactionFixture {
                     .iter()
                     .map(|name| name.as_str().expect("a name").to_owned())
                     .collect(),
+                rejection_names: case["rejected"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|name| name.as_str().expect("a name").to_owned())
+                    .collect(),
+                image_ids: case["images"].as_array().map(|ids| {
+                    ids.iter()
+                        .map(|id| {
+                            u32::try_from(id.as_u64().expect("an image id")).expect("a u32 id")
+                        })
+                        .collect()
+                }),
             })
             .collect()
     }
 
     pub fn run(&self) -> TransactionRun {
         let mut buffer = TransactionBuffer::default();
+        let mut image_offsets = ImageOffsetReader::default();
         let mut model = SceneModel::default();
         let mut now = Duration::ZERO;
         let mut run = TransactionRun {
             results: Vec::new(),
             execution_names: Vec::new(),
+            rejection_names: Vec::new(),
+            image_ids: Vec::new(),
         };
 
         for step in &self.steps {
@@ -69,10 +90,24 @@ impl TransactionFixture {
                 TransactionFixtureStep::Line(commands) => commands,
             };
 
+            image_offsets.start_batch();
+
             for command in commands {
+                let mut command = command.clone();
+
+                match image_offsets.read(&mut command) {
+                    Ok(true) => {}
+                    Ok(false) => continue,
+                    Err(_) => {
+                        run.rejection_names.push(command.name().to_owned());
+
+                        continue;
+                    }
+                }
+
                 run.results.extend(buffer.expire(now));
 
-                match buffer.receive(command.clone(), now, model.memory()) {
+                match buffer.receive(command, now, model.memory()) {
                     TransactionStep::Execute(command) => {
                         let _ = run.execute(&mut model, &command);
                     }
@@ -95,6 +130,9 @@ impl TransactionFixture {
                 }
             }
         }
+
+        run.image_ids = model.image_ids().collect();
+        run.image_ids.sort_unstable();
 
         run
     }

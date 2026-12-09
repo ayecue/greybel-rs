@@ -1,7 +1,7 @@
 // Generated from schemas/terminal-extension; do not edit.
 #import termbase from "greybel:termbase"
 
-const { units as _units } = termbase
+const { units as _units, escape as _escape, escape_list as _escape_list, unescape as _unescape, ESCAPE_PATTERN as _ESCAPE_PATTERN } = termbase
 export MINOR = 0
 
 // The numbers and the strings of a termbase value.
@@ -50,11 +50,23 @@ end enum
 export DockSide = DockSide
 DOCK_SIDE_NAMES = {0: "Top", 1: "Bottom"}
 
+// A part of a snapshot that `SetSnapshotSections` turns on or off.
+enum SnapshotSection
+	// `terminal`: the window and text sizes and the dock side.
+	Terminal = 0
+	// `input`: the keys down and the key presses.
+	Input = 1
+	// `stats`: failed commands, ended transactions, truncated updates, missing lines and memory.
+	Stats = 2
+end enum
+// @ignore self-assignment
+export SnapshotSection = SnapshotSection
+
 // The objects a scene takes, chosen when it is created; objects and commands of another kind fail while it exists.
 enum SceneKind
 	// 2D: sprites, shapes, texts and tile maps seen through an orthographic camera, drawn in `order`.
 	Flat = 0
-	// 2.5D, as Doom: walls, planes, billboards and backgrounds seen through a perspective camera, lit by their light
+	// 2.5D: walls, planes, billboards and backgrounds on a 2D map seen through a perspective camera, lit by their light
 	// level and the scene's fade, under a screen layer of 2D objects.
 	Level = 1
 	// 3D: the `Level` objects and meshes, each with a position, a yaw, a pitch, a roll and a scale.
@@ -78,9 +90,20 @@ export TransactionStatus = TransactionStatus
 TRANSACTION_STATUS_NAMES = {0: "Success", 1: "Incomplete", 2: "OverLimit", 3: "Abandonment"}
 
 // A terminal extension command. A batch is one line: `ESC ] gb ;`, header, `|`, numbers, `|`, strings, BEL.
-// The decimal header contains schema minor, compression and command count; compression 1 adds a byte count. `f64`
-// uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands. Compression 1
-// uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit.
+// The decimal header contains schema minor, sequence number, compression and command count; compression 1 adds a
+// byte count. `f64` uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands.
+// Compression 1 uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit. The
+// terminal reads a line at its header's minor, refuses a newer minor than it knows, and writes responses and
+// snapshots at the minor of the program's last request line.
+//
+// The sequence number detects printed lines that never arrive, such as the unsent prints `clear_screen` discards.
+// A program numbers its printed lines 1, 2, 3 and so on from each `Hello`; 0 is an unnumbered line, as request
+// lines and generated upload files are, which the terminal doesn't check. From `Hello` until the program's prompt
+// without a request or its end, a printed line whose number is above the next expected one counts the numbers
+// between as missing lines; a lower number, which Grey Hack's ordered delivery can't cause, counts as one missing
+// line. Either way the terminal runs the line, expects the numbers after it and adds the count to the stats
+// section's `missing_line_count`; a missing line is no failed command. Response and snapshot lines the terminal
+// writes have no sequence number: their header is the minor, compression 0 and count 1.
 //
 // A request (`Hello`, `Size`, `TextSize`, `Commit`) is the last command of a batch in a `user_input` prompt.
 // The terminal executes it without showing the prompt and returns the response as the input text. Prompt markup
@@ -91,7 +114,8 @@ TRANSACTION_STATUS_NAMES = {0: "Success", 1: "Incomplete", 2: "OverLimit", 3: "A
 // `Flat` objects persist until destroyed; frames send changes and `Show` renders current state. Images contain
 // palette indices and support pixel updates and drawing commands. An image pivot positions dependent sprites and
 // billboards. Unlit 2D rendering uses pixel centers for coverage and point sampling, no anti-aliasing, tint
-// multiplication, alpha blending, then `order` and id ordering.
+// multiplication, alpha blending, then `order` and id ordering. A `Flat` scene draws its camera layer through the
+// camera, then the flash, then its screen layer without the camera, each by `order` and id.
 //
 // `Level` and `Space` use perspective world coordinates: +x/+y on the map, +y down, +z up, clockwise angles from
 // +x. `Space` adds meshes. Walls, planes, billboards and backgrounds use repeated textures; one texel spans one
@@ -176,10 +200,14 @@ enum Command
 	SpacePlaceBatch = 57
 	Pivot = 58
 	ShadedImage = 59
+	ImageOffset = 60
+	Layer = 61
+	Scroll = 62
+	SetSnapshotSections = 63
 end enum
 // @ignore self-assignment
 export Command = Command
-export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "begin", 13: "commit", 14: "palette", 15: "image", 16: "frame", 17: "patch", 18: "fill", 19: "blit", 20: "column_batch", 21: "span_batch", 22: "line_batch", 23: "destroy_image", 24: "scene", 25: "scene_area", 26: "camera", 27: "show", 28: "destroy_scene", 29: "sprite", 30: "rectangle", 31: "circle", 32: "polygon", 33: "segment", 34: "text", 35: "tilemap", 36: "place", 37: "rotate", 38: "scale", 39: "order", 40: "tint", 41: "visibility", 42: "set_sprite", 43: "set_text", 44: "set_tiles", 45: "destroy_object", 46: "fade", 47: "flash", 48: "level_camera", 49: "wall", 50: "plane", 51: "billboard", 52: "background", 53: "light", 54: "place_batch", 55: "level_place_batch", 56: "mesh", 57: "space_place_batch", 58: "pivot", 59: "shaded_image"}
+export COMMAND_NAMES = {0: "hello", 1: "size", 2: "text_size", 3: "resize", 4: "maximize", 5: "restore", 6: "move", 7: "title", 8: "dock", 9: "remove_lines", 10: "replace_line", 11: "scroll_lock", 12: "begin", 13: "commit", 14: "palette", 15: "image", 16: "frame", 17: "patch", 18: "fill", 19: "blit", 20: "column_batch", 21: "span_batch", 22: "line_batch", 23: "destroy_image", 24: "scene", 25: "scene_area", 26: "camera", 27: "show", 28: "destroy_scene", 29: "sprite", 30: "rectangle", 31: "circle", 32: "polygon", 33: "segment", 34: "text", 35: "tilemap", 36: "place", 37: "rotate", 38: "scale", 39: "order", 40: "tint", 41: "visibility", 42: "set_sprite", 43: "set_text", 44: "set_tiles", 45: "destroy_object", 46: "fade", 47: "flash", 48: "level_camera", 49: "wall", 50: "plane", 51: "billboard", 52: "background", 53: "light", 54: "place_batch", 55: "level_place_batch", 56: "mesh", 57: "space_place_batch", 58: "pivot", 59: "shaded_image", 60: "image_offset", 61: "layer", 62: "scroll", 63: "set_snapshot_sections"}
 
 // Starts snapshots and returns the first `Snapshot`. Snapshots stop at program exit or a non-request
 // `user_input` prompt. `version` is the program's expected extension version.
@@ -215,7 +243,9 @@ export encode_move = function(x: number, y: number): TermbaseValue
 	return [[6, x, y].join(","), ""]
 end function
 
+// The terminal window's title, one line: the terminal shows each line break as a space.
 export encode_title = function(text: string): TermbaseValue
+	if text.is_match(_ESCAPE_PATTERN) then text = _escape(text)
 	return [[7, text.len].join(","), text]
 end function
 
@@ -229,8 +259,10 @@ export encode_remove_lines = function(count: number): TermbaseValue
 	return [[9, count].join(","), ""]
 end function
 
-// Replaces printed line `index`, counted from the end: 0 is the last line.
+// Replaces printed line `index`, counted from the end: 0 is the last line. Line breaks in `text` show as more
+// rows of that line, which later indexes count as one line.
 export encode_replace_line = function(index: number, text: string): TermbaseValue
+	if text.is_match(_ESCAPE_PATTERN) then text = _escape(text)
 	return [[10, index, text.len].join(","), text]
 end function
 
@@ -240,7 +272,7 @@ export encode_scroll_lock = function(is_locked: number): TermbaseValue
 end function
 
 // Collects subsequent `@drawing` commands until `Commit`; other commands execute immediately. Each transaction
-// line starts with `Begin` to recover from lost lines. Repeating its id continues the transaction; another id,
+// line starts with `Begin` to recover from missing lines. Repeating its id continues the transaction; another id,
 // 30 seconds without `Commit`, or program exit discards it.
 export encode_begin = function(transaction: number): TermbaseValue
 	return [[12, transaction].join(","), ""]
@@ -252,9 +284,11 @@ export encode_commit = function(transaction: number, command_count: number): Ter
 	return [[13, transaction, command_count].join(","), ""]
 end function
 
-// Sets up to 4096 `0xRRGGBBAA` palette colors. The next `Show` applies them to existing image indices.
-export encode_palette = function(colors: list<number>): TermbaseValue
-	return [([14, colors.len] + colors).join(","), ""]
+// Sets the `0xRRGGBBAA` palette colors from index `first` on, at most 4,096 colors in all. The palette grows to
+// `first` plus the count of `colors` and never shrinks; indices it skips become transparent `0x00000000`. The
+// next `Show` applies them to existing image indices.
+export encode_palette = function(first: number, colors: list<number>): TermbaseValue
+	return [([14, first, colors.len] + colors).join(","), ""]
 end function
 
 // Creates or replaces an image from row-major palette indices. `pivot` uses fractional pixels from the top left
@@ -326,7 +360,8 @@ export encode_scene_area = function(area_x: number, area_y: number, area_width: 
 	return [[25, area_x, area_y, area_width, area_height, scale].join(","), ""]
 end function
 
-// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1.
+// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1. Zoom scales
+// the camera layer around the view's center; `Scroll` factors scale only the camera's movement.
 export encode_camera = function(x: number, y: number, zoom: number): TermbaseValue
 	return [[26, x, y, zoom].join(","), ""]
 end function
@@ -373,9 +408,12 @@ export encode_segment = function(object: number, x0: number, y0: number, x1: num
 	return [[33, object, x0, y0, x1, y1, color, width, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), ""]
 end function
 
-// Creates or replaces text in the terminal font. The object position is the first line's top left; markup is literal.
-export encode_text = function(object: number, text: string, size: number, color: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
-	return [[34, object, text.len, size, color, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), text]
+// Creates or replaces text in the terminal font. The object position is the first line's top left; each line feed
+// starts a line one line height of the font lower; markup is literal. Smoothed text covers edge pixels partly;
+// with `is_sharp` a pixel is drawn in full where smoothed text covers at least half of it, else not at all.
+export encode_text = function(object: number, text: string, size: number, color: number, is_sharp: number, placement_x: number, placement_y: number, placement_rotation: number, placement_scale_x: number, placement_scale_y: number, order: number): TermbaseValue
+	if text.is_match(_ESCAPE_PATTERN) then text = _escape(text)
+	return [[34, object, text.len, size, color, is_sharp, placement_x, placement_y, placement_rotation, placement_scale_x, placement_scale_y, order].join(","), text]
 end function
 
 // Creates or replaces a `columns` × `rows` tile map (1 to 256 each) of `tile_width` × `tile_height` tiles.
@@ -421,6 +459,7 @@ export encode_set_sprite = function(object: number, image: number, source_x: num
 end function
 
 export encode_set_text = function(object: number, text: string): TermbaseValue
+	if text.is_match(_ESCAPE_PATTERN) then text = _escape(text)
 	return [[43, object, text.len].join(","), text]
 end function
 
@@ -439,7 +478,7 @@ export encode_fade = function(distance: number, level: number): TermbaseValue
 	return [[46, distance, level].join(","), ""]
 end function
 
-// Blends `0xRRGGBBAA` over a `Level`/`Space` scene; alpha 0 disables the flash.
+// Blends `0xRRGGBBAA` over the scene's view, below the screen layer; alpha 0 disables the flash.
 export encode_flash = function(color: number): TermbaseValue
 	return [[47, color].join(","), ""]
 end function
@@ -553,6 +592,33 @@ export encode_shaded_image = function(image: number, width: number, height: numb
 	return [_values.join(","), _pixels + _shades]
 end function
 
+// Adds `first` to the ids of the `Image` commands in the next command line the program prints; that line ends
+// the offset, with or without `Image` commands, and a later `ImageOffset` replaces it. The terminal applies it
+// as it reads the lines, before a transaction collects commands, so it doesn't count toward `Commit`. An `Image`
+// whose id would pass 4,294,967,295 fails.
+export encode_image_offset = function(first: number): TermbaseValue
+	return [[60, first].join(","), ""]
+end function
+
+// Moves a `Flat` scene's 2D object to its screen layer, drawn over the flash in scene pixels from the scene's top
+// left without the camera, or back to its camera layer. New and replaced objects are in the camera layer.
+export encode_layer = function(object: number, is_screen: number): TermbaseValue
+	return [[61, object, is_screen].join(","), ""]
+end function
+
+// Scroll factors of a `Flat` scene's 2D object in the camera layer (-64 to 64): it moves `x` and `y` times the
+// camera's movement from the scene's center, so 1, 1 (the default, also of replaced objects) follows the camera
+// and 0, 0 stays in place. Zoom still scales it around the view's center; the screen layer ignores the factors.
+export encode_scroll = function(object: number, x: number, y: number): TermbaseValue
+	return [[62, object, x, y].join(","), ""]
+end function
+
+// The sections that snapshots carry; `Hello` turns every section on. A change pushes a snapshot. It isn't
+// `@drawing`: an open transaction doesn't collect it.
+export encode_set_snapshot_sections = function(sections: list<SnapshotSection>): TermbaseValue
+	return [([63, sections.len] + sections).join(","), ""]
+end function
+
 // A command that failed; the terminal prints its failure line.
 type Failure
 	// The command's variant index in `Command`, as its line carries it.
@@ -594,6 +660,37 @@ type TransactionHistory
 	is_truncated: number
 end type
 
+// The window and text sizes of a snapshot.
+type TerminalSection
+	width: number
+	height: number
+	text_width: number
+	text_height: number
+	dock: DockSide
+end type
+
+// The keys of a snapshot.
+type InputSection
+	// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
+	active_keys: list<number>
+	key_history: KeyHistory
+	// Only for keys from a terminal that reports no key releases, whose `active_keys` are derived from the
+	// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
+	repeat_keys: list<number>|null
+end type
+
+// The failures, transactions, truncations, missing lines and memory of a snapshot.
+type StatsSection
+	failures: FailureHistory
+	transactions: TransactionHistory
+	// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
+	truncation_count: number
+	// Count of the program's printed command lines since `Hello` that never arrived, by their sequence numbers.
+	missing_line_count: number
+	// Image and scene memory usage in bytes.
+	memory: number
+end type
+
 // A transaction that ended: applied, or discarded with the reason in `status`.
 type TransactionResult
 	transaction: number
@@ -628,126 +725,168 @@ end function
 
 // Terminal state returned by `Hello` and updated through program input between prompts. The next `poll_input`
 // returns the newest snapshot. Entries expire after one second; consumers process ids above their last read id.
+// It carries the sections `SetSnapshotSections` turned on, every section from `Hello` on; `version` and `time` are
+// always present.
 type SnapshotResponse
 	kind: "snapshot"
 	version: number
 	// Milliseconds on the terminal's clock when the snapshot was made.
 	time: number
-	width: number
-	height: number
-	text_width: number
-	text_height: number
-	dock: DockSide
-	// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
-	active_keys: list<number>
-	key_history: KeyHistory
-	failures: FailureHistory
-	transactions: TransactionHistory
-	// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
-	truncation_count: number
-	// Image and scene memory usage in bytes.
-	memory: number
+	terminal: TerminalSection|null
+	input: InputSection|null
+	stats: StatsSection|null
 end type
 
 decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<number>): SnapshotResponse|null
 	_value = {"kind": "snapshot"}
 	_i = _cursor[0]
 	_position = _cursor[1]
-	if _i + 16 > _values.len then return null
+	if _i + 5 > _values.len then return null
 	_value.version = val(_values[_i])
 	_value.time = val(_values[_i + 1])
-	_value.width = val(_values[_i + 2])
-	_value.height = val(_values[_i + 3])
-	_value.text_width = val(_values[_i + 4])
-	_value.text_height = val(_values[_i + 5])
-	_member = val(_values[_i + 6])
-	if not DOCK_SIDE_NAMES.hasIndex(_member) then return null
-	_value.dock = _member
-	_count0 = val(_values[_i + 7])
-	_i = _i + 8
-	if _count0 < 0 or _i + _count0 > _values.len then return null
-	_items0 = _values[_i : _i + _count0]
-	for _index in _items0.indexes
-		_items0[_index] = val(_items0[_index])
-	end for
-	_i = _i + _count0
-	_value.active_keys = _items0
-	if _i + 8 > _values.len then return null
-	_value0 = {}
+	_present = val(_values[_i + 2])
+	_i = _i + 3
+	if _present == 1 then
+		if _i + 5 > _values.len then return null
+		_value0 = {}
+		_value0.width = val(_values[_i])
+		_value0.height = val(_values[_i + 1])
+		_value0.text_width = val(_values[_i + 2])
+		_value0.text_height = val(_values[_i + 3])
+		_member = val(_values[_i + 4])
+		if not DOCK_SIDE_NAMES.hasIndex(_member) then return null
+		_value0.dock = _member
+		_value.terminal = _value0
+		_i = _i + 5
+	else
+		if _present != 0 then return null
+		_value.terminal = null
+	end if
 	if _i + 2 > _values.len then return null
-	_count1 = val(_values[_i])
+	_present = val(_values[_i])
 	_i = _i + 1
-	if _count1 < 0 or _i + _count1 * 3 > _values.len then return null
-	_items1 = []
-	while _items1.len < _count1
-		_value2 = {}
-		_value2.id = val(_values[_i])
-		_value2.key = val(_values[_i + 1])
-		_value2.time = val(_values[_i + 2])
-		_items1.push(_value2)
-		_i = _i + 3
-	end while
-	_value0.presses = _items1
-	if _i + 1 > _values.len then return null
-	_value0.is_truncated = val(_values[_i]) == 1
-	_i = _i + 1
-	_value.key_history = _value0
-	if _i + 6 > _values.len then return null
-	_value0 = {}
-	if _i + 2 > _values.len then return null
-	_count1 = val(_values[_i])
-	_i = _i + 1
-	if _count1 < 0 or _i + _count1 * 2 > _values.len then return null
-	_items1 = []
-	while _items1.len < _count1
-		_value2 = {}
-		_value2.id = val(_values[_i])
-		_value2.kind = val(_values[_i + 1])
-		_items1.push(_value2)
-		_i = _i + 2
-	end while
-	_value0.failures = _items1
-	if _i + 1 > _values.len then return null
-	_value0.is_truncated = val(_values[_i]) == 1
-	_i = _i + 1
-	_value.failures = _value0
-	if _i + 4 > _values.len then return null
-	_value0 = {}
-	if _i + 2 > _values.len then return null
-	_count1 = val(_values[_i])
-	_i = _i + 1
-	if _count1 < 0 or _i + _count1 * 4 > _values.len then return null
-	_items1 = []
-	while _items1.len < _count1
-		_value2 = {}
+	if _present == 1 then
+		_value0 = {}
 		if _i + 4 > _values.len then return null
-		_value2.transaction = val(_values[_i])
-		_member = val(_values[_i + 1])
-		if not TRANSACTION_STATUS_NAMES.hasIndex(_member) then return null
-		_value2.status = _member
-		_value2.arrival_count = val(_values[_i + 2])
-		_count3 = val(_values[_i + 3])
-		_i = _i + 4
-		if _count3 < 0 or _i + _count3 * 1 > _values.len then return null
-		_items3 = []
-		while _items3.len < _count3
-			_value4 = {}
-			_value4.kind = val(_values[_i])
-			_items3.push(_value4)
-			_i = _i + 1
+		_count1 = val(_values[_i])
+		_i = _i + 1
+		if _count1 < 0 or _i + _count1 > _values.len then return null
+		_items1 = _values[_i : _i + _count1]
+		for _index in _items1.indexes
+			_items1[_index] = val(_items1[_index])
+		end for
+		_i = _i + _count1
+		_value0.active_keys = _items1
+		if _i + 3 > _values.len then return null
+		_value1 = {}
+		if _i + 2 > _values.len then return null
+		_count2 = val(_values[_i])
+		_i = _i + 1
+		if _count2 < 0 or _i + _count2 * 3 > _values.len then return null
+		_items2 = []
+		while _items2.len < _count2
+			_value3 = {}
+			_value3.id = val(_values[_i])
+			_value3.key = val(_values[_i + 1])
+			_value3.time = val(_values[_i + 2])
+			_items2.push(_value3)
+			_i = _i + 3
 		end while
-		_value2.failures = _items3
-		_items1.push(_value2)
-	end while
-	_value0.results = _items1
+		_value1.presses = _items2
+		if _i + 1 > _values.len then return null
+		_value1.is_truncated = val(_values[_i]) == 1
+		_i = _i + 1
+		_value0.key_history = _value1
+		if _i + 1 > _values.len then return null
+		_present = val(_values[_i])
+		_i = _i + 1
+		if _present == 1 then
+			if _i + 1 > _values.len then return null
+			_count1 = val(_values[_i])
+			_i = _i + 1
+			if _count1 < 0 or _i + _count1 > _values.len then return null
+			_items1 = _values[_i : _i + _count1]
+			for _index in _items1.indexes
+				_items1[_index] = val(_items1[_index])
+			end for
+			_i = _i + _count1
+			_value0.repeat_keys = _items1
+		else
+			if _present != 0 then return null
+			_value0.repeat_keys = null
+		end if
+		_value.input = _value0
+	else
+		if _present != 0 then return null
+		_value.input = null
+	end if
 	if _i + 1 > _values.len then return null
-	_value0.is_truncated = val(_values[_i]) == 1
+	_present = val(_values[_i])
 	_i = _i + 1
-	_value.transactions = _value0
-	if _i + 2 > _values.len then return null
-	_value.truncation_count = val(_values[_i])
-	_value.memory = val(_values[_i + 1])
-	_i = _i + 2
+	if _present == 1 then
+		_value0 = {}
+		if _i + 7 > _values.len then return null
+		_value1 = {}
+		if _i + 2 > _values.len then return null
+		_count2 = val(_values[_i])
+		_i = _i + 1
+		if _count2 < 0 or _i + _count2 * 2 > _values.len then return null
+		_items2 = []
+		while _items2.len < _count2
+			_value3 = {}
+			_value3.id = val(_values[_i])
+			_value3.kind = val(_values[_i + 1])
+			_items2.push(_value3)
+			_i = _i + 2
+		end while
+		_value1.failures = _items2
+		if _i + 1 > _values.len then return null
+		_value1.is_truncated = val(_values[_i]) == 1
+		_i = _i + 1
+		_value0.failures = _value1
+		if _i + 5 > _values.len then return null
+		_value1 = {}
+		if _i + 2 > _values.len then return null
+		_count2 = val(_values[_i])
+		_i = _i + 1
+		if _count2 < 0 or _i + _count2 * 4 > _values.len then return null
+		_items2 = []
+		while _items2.len < _count2
+			_value3 = {}
+			if _i + 4 > _values.len then return null
+			_value3.transaction = val(_values[_i])
+			_member = val(_values[_i + 1])
+			if not TRANSACTION_STATUS_NAMES.hasIndex(_member) then return null
+			_value3.status = _member
+			_value3.arrival_count = val(_values[_i + 2])
+			_count4 = val(_values[_i + 3])
+			_i = _i + 4
+			if _count4 < 0 or _i + _count4 * 1 > _values.len then return null
+			_items4 = []
+			while _items4.len < _count4
+				_value5 = {}
+				_value5.kind = val(_values[_i])
+				_items4.push(_value5)
+				_i = _i + 1
+			end while
+			_value3.failures = _items4
+			_items2.push(_value3)
+		end while
+		_value1.results = _items2
+		if _i + 1 > _values.len then return null
+		_value1.is_truncated = val(_values[_i]) == 1
+		_i = _i + 1
+		_value0.transactions = _value1
+		if _i + 3 > _values.len then return null
+		_value0.truncation_count = val(_values[_i])
+		_value0.missing_line_count = val(_values[_i + 1])
+		_value0.memory = val(_values[_i + 2])
+		_i = _i + 3
+		_value.stats = _value0
+	else
+		if _present != 0 then return null
+		_value.stats = null
+	end if
 	_cursor[0] = _i
 	_cursor[1] = _position
 	return _value
@@ -800,7 +939,9 @@ decode_error = function(_values: list<string>, _texts: string, _cursor: list<num
 	if _i + 1 > _values.len then return null
 	_length = val(_values[_i])
 	if _length < 0 or _position + _length > _texts.len then return null
-	_value.message = _texts[_position : _position + _length]
+	_text = _texts[_position : _position + _length]
+	if _text.indexOf("~") != null then _text = _unescape(_text)
+	_value.message = _text
 	_position = _position + _length
 	_i = _i + 1
 	_cursor[0] = _i
@@ -834,7 +975,7 @@ export decode_response = function(text: string): list<Response>|null
 	if _end == null then return null
 	_values = _texts[:_end].split(",")
 	_texts = _texts[_end + 1:]
-	if _header.len != 3 or val(_header[0]) > MINOR or _header[1] != "0" then return null
+	if _header.len != 3 or val(_header[0]) != MINOR or _header[1] != "0" then return null
 	_count = val(_header[2])
 	if _count == 0 then
 		if _texts == "" and _values == [""] then return []
@@ -852,4 +993,4 @@ export decode_response = function(text: string): list<Response>|null
 end function
 
 // The variant indexes of the `@drawing` commands, which a transaction collects until its `Commit`.
-export TRANSACTION_COMMANDS = {14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 55: 1, 56: 1, 57: 1, 58: 1, 59: 1}
+export TRANSACTION_COMMANDS = {14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 38: 1, 39: 1, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 49: 1, 50: 1, 51: 1, 52: 1, 53: 1, 54: 1, 55: 1, 56: 1, 57: 1, 58: 1, 59: 1, 61: 1, 62: 1}

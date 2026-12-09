@@ -89,7 +89,7 @@ pub enum ImageDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ComparisonDetail {
-    /// The picture on the left and the screenshot on the right, at the screenshot's height.
+    /// The picture on the left and the screenshot on the right, at the screenshot's height, with the mean difference.
     #[default]
     Side,
     /// The picture scaled to the screenshot's size and each pixel's channel difference, amplified four times, with
@@ -378,7 +378,7 @@ pub struct InspectionRequest {
     pub ignore_overlap_glyphs: Vec<char>,
     /// Terminal window width in pixels: default 1000, from 100 to 4000. `report` and `screenshot` use it, it is the
     /// size `term.size` of `greybel:terminal` reports, and `in_game` runs lay out the game's terminal at it;
-    /// `game_setup_status`'s `terminalAreaText` gives a player's new and maximised window sizes to pass here.
+    /// `doctor`'s `terminalAreaText` gives a player's new and maximised window sizes to pass here.
     pub window_width: Option<u16>,
     /// Terminal window height in pixels: default 600, from 100 to 4000, used as `window_width` is. The window shows
     /// the end of the output.

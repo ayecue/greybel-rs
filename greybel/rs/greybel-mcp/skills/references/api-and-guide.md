@@ -20,10 +20,12 @@ Global functions such as `get_shell`, `print` or `user_input` are members of `ge
 | `syntax`, `values`, `type-conversion`, `operators`, `variables`, `control-flow`, `functions`, `classes` | The language itself |
 | `errors` | Runtime errors, reads that give `null`, interpreter quirks: read it before debugging surprising behaviour |
 | `greybel` | `#include`, `#import`, `#envar`, `#if`, the `debugger` statement |
+| `terminal-extension` | Where Greybel's terminal extension works, setting up the message hook, turning it on and off (`run.features`, `features`), fallbacks for players without it, input delays and measuring performance in the game |
 | `greybel-libraries` | The modules Greybel ships (`#import greybel from "greybel:util"`, `greybel:terminal`, `greybel:scene`, and the simulator-only `greybel:admin`) and checking for its terminal extension with `greybel.init` |
 | `syntax-features` | Greybel's syntax features (templates, `let`/`const`, destructuring, `switch`, classes, types) and turning them off |
 | `documentation-comments` | `@param`, `@return`, `@type` comments for the type analyzer, and `// @ignore` |
 | `greyscript` | `params`, `user_input`, `poll_input`, `wait`, terminal output and its limits, `launch`, `import_code`, file permissions |
+| `script-windows` | Grey Hack's script windows (`create_window`): widgets, events, `wait_event` versus `poll_event`, the limits and pacing, when a window closes, and where Greybel shows it |
 | `exploits` | `overflow`, libraries, zero-days and firewalls |
 | `tools` | `greybel.json`, profiles, the CLI, VS Code and this MCP server |
 

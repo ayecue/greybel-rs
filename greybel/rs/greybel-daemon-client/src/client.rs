@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode, Transport};
 use duplex_driver_stdio::StreamDriver;
-use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
     Attach, AttachFailure, Client, ConnectService, DaemonCredentials, DaemonInfo, Describe, Detach,
     FindToolchain, List, OpenWorkspace, ProgramPath, RelayChannel, RemoveToolchain, Service,
@@ -11,13 +10,14 @@ use greybel_daemon_server::protocol::client::{
     ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest, Toolchains, Watch,
     Workspace, Workspaces,
 };
+use greybel_daemon_server::{DaemonAccess, DaemonProcess, DaemonRun, ProgramBlock};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 use crate::acknowledgement::{Acknowledgement, OpenFailure};
 use crate::host::DaemonHostClient;
 use crate::token::TokenHandshake;
-use crate::{DaemonCommand, Incompatibility, UpdateRefusal};
+use crate::{DaemonCommand, DaemonStart, Incompatibility, UpdateRefusal};
 
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -36,6 +36,26 @@ pub enum ConnectFailure {
     NotDaemon { port: u16 },
     #[error("the daemon on port {port} closed the connection during shutdown")]
     Shutdown { port: u16 },
+    #[error(
+        "greybel-daemon (PID {pid}) runs but doesn't accept connections on port {port}; the doctor's stop-daemon fix \
+         stops it"
+    )]
+    ClosedPort { port: u16, pid: u32 },
+    #[error(
+        "greybel-daemon (PID {pid}) on port {port} stopped responding; the doctor's stop-daemon fix stops it"
+    )]
+    Stuck { port: u16, pid: u32 },
+    #[error("the start lock {} can't be taken: {source}", path.display())]
+    StartLock {
+        path: std::path::PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error(
+        "another start of the daemon on port {port} didn't end within {} s",
+        DaemonStart::LOCK_TIMEOUT.as_secs()
+    )]
+    StartLockTimeout { port: u16 },
     #[error("the daemon on port {port} refused the token of {}; another user's daemon may run there", token_file.display())]
     Denial {
         port: u16,
@@ -47,13 +67,59 @@ pub enum ConnectFailure {
         #[source]
         source: std::io::Error,
     },
+    #[error("greybel {version}'s programs can't be installed: {message}")]
+    Toolchain { version: String, message: String },
     #[error("the daemon couldn't start: {source}")]
     Spawn {
         #[source]
         source: std::io::Error,
     },
+    #[error("the daemon couldn't start: {0}")]
+    Block(ProgramBlock),
     #[error("the daemon stopped while starting; see {}", log.display())]
     Exit { log: std::path::PathBuf },
+    #[error(
+        "the daemon couldn't start: {} didn't respond within {} s and was stopped; see {}",
+        program.display(),
+        DaemonProcess::START_TIMEOUT.as_secs(),
+        log.display()
+    )]
+    Unresponsive {
+        program: std::path::PathBuf,
+        log: std::path::PathBuf,
+    },
+}
+
+impl ConnectFailure {
+    pub(crate) fn from_refusal(access: &DaemonAccess) -> Self {
+        match DaemonRun::find(&access.run_lock()) {
+            Ok(Some(run)) => Self::ClosedPort {
+                port: access.port,
+                pid: run.pid,
+            },
+            _ => Self::Absent { port: access.port },
+        }
+    }
+
+    pub(crate) fn from_closure(access: &DaemonAccess) -> Self {
+        match DaemonRun::find(&access.run_lock()) {
+            Ok(Some(run)) => Self::ClosedPort {
+                port: access.port,
+                pid: run.pid,
+            },
+            _ => Self::Shutdown { port: access.port },
+        }
+    }
+
+    pub(crate) fn from_timeout(access: &DaemonAccess) -> Self {
+        match DaemonRun::find(&access.run_lock()) {
+            Ok(Some(run)) => Self::Stuck {
+                port: access.port,
+                pid: run.pid,
+            },
+            _ => Self::NotDaemon { port: access.port },
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -110,7 +176,7 @@ impl DaemonClient {
                 || async move {
                     TcpStream::connect(("127.0.0.1", port))
                         .await
-                        .map_err(|_| ConnectFailure::Absent { port })
+                        .map_err(|_| ConnectFailure::from_refusal(access))
                 },
                 |stream, token| Self::open(access, stream, token),
             )
@@ -154,7 +220,7 @@ impl DaemonClient {
             Ok(Err(OpenFailure {
                 code: ErrorCode::ClosedChannel | ErrorCode::ConnectionLoss,
                 ..
-            })) => return Err(ConnectFailure::Shutdown { port }),
+            })) => return Err(ConnectFailure::from_closure(access)),
             Ok(Err(OpenFailure {
                 code: ErrorCode::Denial,
                 ..
@@ -164,6 +230,7 @@ impl DaemonClient {
                     token_file: access.token_file.clone(),
                 });
             }
+            Err(_) => return Err(ConnectFailure::from_timeout(access)),
             _ => return Err(ConnectFailure::NotDaemon { port }),
         };
 
@@ -174,26 +241,28 @@ impl DaemonClient {
         access: &DaemonAccess,
         command: &DaemonCommand,
     ) -> Result<Self, ConnectFailure> {
+        command.install_toolchain().await?;
+
         match Self::connect(access).await {
-            Err(ConnectFailure::Absent { .. } | ConnectFailure::Shutdown { .. }) => {}
+            Err(
+                ConnectFailure::Absent { .. }
+                | ConnectFailure::Shutdown { .. }
+                | ConnectFailure::ClosedPort { .. },
+            ) => {}
             Err(ConnectFailure::Incompatible(incompatibility)) => {
                 return Self::update_and_connect(access, command, incompatibility).await;
             }
             result => return result,
         }
 
-        let launch = command.start(access).await?;
+        DaemonStart::new(access, command).run().await?;
 
-        Self::connect(access)
-            .await
-            .map_err(|failure| match failure {
-                ConnectFailure::Absent { .. } => ConnectFailure::Exit { log: launch.log },
-                // The new daemon could not bind the port; the occupying program closes connections without an acknowledgement.
-                ConnectFailure::Shutdown { port } if launch.port.is_none() => {
-                    ConnectFailure::NotDaemon { port }
-                }
-                failure => failure,
-            })
+        match Self::connect(access).await {
+            Err(ConnectFailure::Incompatible(incompatibility)) => {
+                Self::update_and_connect(access, command, incompatibility).await
+            }
+            result => result,
+        }
     }
 
     async fn update_and_connect(

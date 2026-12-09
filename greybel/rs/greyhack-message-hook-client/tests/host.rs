@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use greyhack_message_hook_client::ClientError;
 use greyhack_message_hook_client::protocol::provider::{
-    CreateContextRpc, DeploySessionRpc, DisposeDeploySessionRpc,
+    CreateContextRpc, DeploySessionRpc, DisposeContextRpc, DisposeDeploySessionRpc,
 };
 use serde_json::Value;
 
@@ -33,7 +33,7 @@ async fn should_relay_a_deploy_session_through_the_proxy() {
         Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let deployment = client.start_deployment("script", None).await.unwrap();
+    let deployment = client.start_deployment("script", &[], None).await.unwrap();
     let mut progress = Vec::new();
     let end = deployment
         .run(
@@ -63,7 +63,7 @@ async fn should_dispose_the_deploy_sessions_of_a_closed_connection() {
         Arc::new(create_deploy_replies::<Value, Value>),
     )
     .await;
-    let deployment = client.start_deployment("script", None).await.unwrap();
+    let deployment = client.start_deployment("script", &[], None).await.unwrap();
     let id = deployment.id().to_owned();
 
     client.shutdown().await;
@@ -87,6 +87,79 @@ async fn should_dispose_the_deploy_sessions_of_a_closed_connection() {
 }
 
 #[tokio::test]
+async fn should_dispose_the_contexts_a_closed_connection_left() {
+    let (_host, client, mut rx) = Host::connect(
+        env!("CARGO_TARGET_TMPDIR"),
+        Arc::new(create_context_replies::<Value, Value>),
+    )
+    .await;
+    let first_context = client
+        .create_context(create_context_options())
+        .await
+        .unwrap();
+    let second_context = client
+        .create_context(create_context_options())
+        .await
+        .unwrap();
+
+    first_context.dispose().await.unwrap();
+    client.shutdown().await;
+
+    let mut disposals = Vec::new();
+
+    let _ = tokio::time::timeout(Duration::from_secs(3), async {
+        while let Some(message) = rx.recv().await {
+            if is::<DisposeContextRpc>(&message) {
+                disposals.push(
+                    extract_values::<DisposeContextRpc>(&message)["context_id"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
+            }
+        }
+    })
+    .await;
+
+    assert_eq!(disposals, [first_context.id(), second_context.id()]);
+}
+
+#[tokio::test]
+async fn should_keep_the_contexts_of_another_connection_when_one_closes() {
+    let (host, client, mut rx) = Host::connect(
+        env!("CARGO_TARGET_TMPDIR"),
+        Arc::new(create_context_replies::<Value, Value>),
+    )
+    .await;
+    let other_client = host.connect_client().await;
+    let other = other_client
+        .create_context(create_context_options())
+        .await
+        .unwrap();
+
+    client.shutdown().await;
+
+    let disposal = tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            let message = rx.recv().await?;
+
+            if is::<DisposeContextRpc>(&message) {
+                return Some(message);
+            }
+        }
+    })
+    .await;
+
+    other_client.shutdown().await;
+
+    assert!(
+        !matches!(disposal, Ok(Some(_))),
+        "{} was disposed: {disposal:?}",
+        other.id()
+    );
+}
+
+#[tokio::test]
 async fn should_end_the_wait_for_a_deploy_session_when_the_game_closes_the_connection() {
     let (host, client, _rx) = Host::connect(
         env!("CARGO_TARGET_TMPDIR"),
@@ -99,7 +172,7 @@ async fn should_end_the_wait_for_a_deploy_session_when_the_game_closes_the_conne
         }),
     )
     .await;
-    let deployment = client.start_deployment("script", None).await.unwrap();
+    let deployment = client.start_deployment("script", &[], None).await.unwrap();
     let wait = tokio::spawn(async move {
         deployment
             .run(

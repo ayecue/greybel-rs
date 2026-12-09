@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Typecast.Binary.Errors;
 
 namespace Typecast.Termbase.Write;
 
@@ -26,6 +27,12 @@ public sealed class TermbaseWriter
     public string Values => values.ToString();
 
     public string Buffer => buffer.ToString();
+
+    public EncodeException CreateUnavailableException(string item, ushort since) =>
+        new EncodeException(
+            EncodeFailure.Unavailable,
+            $"a value couldn't be encoded: `{item}` needs minor {since}, but the writer writes minor {Minor}"
+        );
 
     public void WriteBool(bool value) => WriteI64(value ? 1 : 0);
 
@@ -75,8 +82,9 @@ public sealed class TermbaseWriter
     public void WriteString(string value)
     {
         Utf8.GetByteCount(value);
-        WriteLength(value.Length);
-        buffer.Append(value);
+        var start = buffer.Length;
+        Escape.Write(value, buffer);
+        WriteLength(buffer.Length - start);
     }
 
     public void WriteUnits(IReadOnlyList<byte> values) => WriteUnits(values, value => value);

@@ -85,6 +85,19 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_type_meta(&mut self, depth: usize) -> Result<TypeMeta, TypeParseError> {
+        let mut variants = vec![self.parse_alternative(depth)?];
+
+        while self.consume('|') {
+            variants.push(self.parse_alternative(depth)?);
+        }
+
+        Ok(match variants.len() {
+            1 => variants.pop().expect("one variant"),
+            _ => TypeMeta::Union(variants),
+        })
+    }
+
+    fn parse_alternative(&mut self, depth: usize) -> Result<TypeMeta, TypeParseError> {
         let name = self.parse_name()?;
         let base = BaseType::from_name(name);
         let takes_type_arguments =

@@ -67,7 +67,7 @@ impl std::fmt::Debug for RuleIndex {
 impl RuleIndex {
     pub(crate) fn new(rules: &RuleTable, precedence: PrecedenceTable) -> Self {
         let rank =
-            |level: Option<Precedence>| level.map_or(0, |level| resolve_rank(&precedence, level));
+            |level: Option<Precedence>| level.map_or(0, |level| precedence.resolve_rank(level));
 
         Self {
             statements: RuleMap::new(
@@ -94,12 +94,6 @@ impl RuleIndex {
             precedence,
         }
     }
-}
-
-fn resolve_rank(table: &PrecedenceTable, level: Precedence) -> u8 {
-    table
-        .rank(level)
-        .unwrap_or_else(|| panic!("precedence level `{level}` is not in the dialect's table"))
 }
 
 impl Parser<'_> {
@@ -133,6 +127,6 @@ impl Parser<'_> {
 
     #[must_use]
     pub fn rank(&self, level: Precedence) -> u8 {
-        resolve_rank(&self.grammar.rules.precedence, level)
+        self.grammar.rules.precedence.resolve_rank(level)
     }
 }

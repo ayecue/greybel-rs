@@ -143,6 +143,31 @@ fn should_poll_session_keys_during_execution() {
 }
 
 #[test]
+fn should_report_session_keys_that_never_start() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (reply, _) = client
+            .call(
+                "session_start",
+                json!({
+                    "code": "wait(0.3)",
+                    "keys": [{ "key": "w" }],
+                    "keys_from": "first_output",
+                    "wait_seconds": 3,
+                }),
+            )
+            .await;
+
+        assert!(
+            reply.starts_with(
+                "Session 1 has ended. The program completed.\nNo key was sent: the program never produced a first frame (keys_from: first_output)."
+            ),
+            "{reply}"
+        );
+    });
+}
+
+#[test]
 fn should_report_session_breakpoint_resolutions() {
     run(async {
         let mut client = Client::connect(create_options()).await;

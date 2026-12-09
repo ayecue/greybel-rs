@@ -13,6 +13,7 @@ GreyScript editing, building, execution, and debugging for [Grey Hack](https://g
 - A persistent mock Grey Hack world or execution in the game through its message hook.
 - Breakpoints, stepping, variable inspection, paused evaluation, terminal input/output, and TextMesh Pro output preview.
 - Integrated API documentation, comment-based type documentation, snippets, and sharing.
+- The Greybel sidebar's Overview: the project's entry and actions, jobs, profiles, Grey Hack's setup, the simulated world and Greybel's checks.
 
 ## Install
 
@@ -33,7 +34,7 @@ Install from the [Visual Studio Marketplace](https://marketplace.visualstudio.co
    }
    ```
 
-In-game imports and execution require the desktop extension and the message-hook setup described in the integration guide.
+In-game imports and execution require the desktop extension, its native programs, and the message-hook setup described in the integration guide. The extension prompts to install the native programs; run **Greybel: Install Greybel's programs** to install them later.
 
 ## Documentation
 

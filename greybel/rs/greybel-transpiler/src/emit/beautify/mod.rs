@@ -99,9 +99,11 @@ impl BeautifyEmitter {
         (open_delim, close_delim): (&str, &str),
         sort_deferred: bool,
     ) -> Result<()> {
+        let has_comments = Self::has_collection_comments(state, id, fields);
+
         match fields {
-            [] => state.push_fmt(format_args!("{open_delim}{close_delim}")),
-            &[field] => {
+            [] if !has_comments => state.push_fmt(format_args!("{open_delim}{close_delim}")),
+            &[field] if !has_comments => {
                 let deferred_function = state.deferred_function(field, id);
 
                 state.push_fmt(format_args!("{open_delim} "));
@@ -113,7 +115,6 @@ impl BeautifyEmitter {
 
                 self.emit(state, field, flags)?;
                 state.push_fmt(format_args!(" {close_delim}"));
-                Self::emit_trailing_comments(state, field, None);
                 if let Some(function) = deferred_function {
                     self.emit_function_tail(state, function)?;
                 }
@@ -121,6 +122,7 @@ impl BeautifyEmitter {
             _ if !self.single_line => {
                 self.with_indent(state, |this, state| {
                     state.push(open_delim);
+                    Self::emit_open_bracket_comments(state, id);
                     state.push_eol();
                     for &field in fields {
                         if state.is_noop(field) {
@@ -136,9 +138,15 @@ impl BeautifyEmitter {
                         state.push_eol();
                     }
 
+                    this.emit_close_bracket_comments(state, id);
+
                     Ok(())
                 })?;
                 state.push_fmt(format_args!("{}{close_delim}", self.indentation()));
+            }
+            [] => {
+                state.push_fmt(format_args!("{open_delim}{close_delim}"));
+                Self::append_collection_comments(state, id, fields);
             }
             _ => {
                 state.push_fmt(format_args!("{open_delim} "));
@@ -168,6 +176,10 @@ impl BeautifyEmitter {
                 }
 
                 state.push_fmt(format_args!(" {close_delim}"));
+                if has_comments {
+                    Self::append_collection_comments(state, id, fields);
+                }
+
                 if sort_deferred {
                     deferred_functions.sort_by_key(|&function| state.end_line(function));
                 }

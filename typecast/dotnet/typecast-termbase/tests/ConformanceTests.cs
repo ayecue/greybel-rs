@@ -18,6 +18,7 @@ public class ConformanceTest
             (ulong.MaxValue, (sbyte)-128, -9_007_199_254_740_993L, Side.Bottom, -20),
             (value.Id, value.Small, value.Offset, value.Side, value.Path[1].Y)
         );
+        Assert.Equal("a;b\u001b\u0007\n\r~t\U0001F600", value.Title);
         Assert.Equal("hi", Assert.IsType<Shape.Label>(value.Shapes[2]).Text);
         Assert.Equal(new ushort[] { 3, 255, 4095, 16383 }, value.Pixels);
         Assert.Equal(
@@ -28,6 +29,9 @@ public class ConformanceTest
             (-0.00390625, 1e-7, 0.1 + 0.2),
             (value.Turns[1].X, value.Turns[1].Angle, value.Turns[1].Scale)
         );
+        Assert.Equal("caption", value.Caption?.Lines[0]);
+        Assert.Null(value.Anchor);
+        Assert.Equal(new uint?[] { 9, null }, value.Limits);
         Assert.Equal(text, Encode(writer => SceneCodec.Write(writer, value)));
     }
 

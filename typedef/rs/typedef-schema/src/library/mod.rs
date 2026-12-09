@@ -137,14 +137,16 @@ impl SchemaLibrary {
             })
     }
 
+    /// Skips folders without a `model.schema`, such as a protocol folder of the same name.
     #[must_use]
     pub fn find_folder(&self, name: &str) -> Option<PathBuf> {
         let folder_name = Name::from_snake(name).to_kebab();
+        let model_name = format!("{MODEL_NAME}.{}", Schema::EXTENSION);
 
         self.roots
             .iter()
             .map(|root| root.join(&folder_name))
-            .find(|folder| folder.is_dir())
+            .find(|folder| folder.join(&model_name).is_file())
     }
 
     pub fn folders(&self) -> impl Iterator<Item = &Path> {

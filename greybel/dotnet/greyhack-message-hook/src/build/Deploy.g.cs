@@ -87,6 +87,7 @@ public abstract class Progress
 
     /// <summary>
     /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
+    /// `command` is `arguments` when the script's program arguments are invalid; the script then ends.
     /// </summary>
     public sealed class Failure : Progress
     {

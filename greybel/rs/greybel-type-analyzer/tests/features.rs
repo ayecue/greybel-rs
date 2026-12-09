@@ -695,6 +695,114 @@ fn should_list_classes_with_their_members_as_document_symbols() {
 }
 
 #[test]
+fn should_list_exported_and_anonymous_classes_as_document_symbols() {
+    let source = "export class Dog\n  bark()\n    return 1\n  end function\nend class\nItem = class extends Dog\n  size = 1\nend class\nexport Box = class\nend class";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let symbols = Analyzer::new(&workspace).document_symbols(&uri(PATH));
+
+    let symbol_tree: Vec<(String, SymbolKind, Vec<String>)> = symbols
+        .iter()
+        .map(|symbol| {
+            let children = symbol
+                .children
+                .iter()
+                .map(|child| child.name.clone())
+                .collect();
+
+            (symbol.name.clone(), symbol.kind, children)
+        })
+        .collect();
+
+    assert_eq!(
+        symbol_tree,
+        [
+            ("Dog".to_owned(), SymbolKind::Class, vec!["bark".to_owned()]),
+            (
+                "Item".to_owned(),
+                SymbolKind::Class,
+                vec!["size".to_owned()]
+            ),
+            ("Box".to_owned(), SymbolKind::Class, Vec::new()),
+        ]
+    );
+}
+
+#[test]
+fn should_find_the_references_of_an_exported_class_like_an_exported_variable() {
+    let references = |lib: &str, at: Position| {
+        let provider = MemoryProvider::from_iter([
+            ("/lib.src", lib),
+            (
+                PATH,
+                "#import {Dog} from \"lib.src\"\nd = Dog.create\n#import lib from \"lib.src\"\ne = lib.Dog",
+            ),
+        ]);
+        let workspace = load(Dialect::Greybel, &provider, &[PATH]);
+        let mut places: Vec<(String, u32, u32)> = Analyzer::new(&workspace)
+            .references(&uri("/lib.src"), at)
+            .into_iter()
+            .map(|location| {
+                (
+                    location.uri.path().to_owned(),
+                    location.range.start.line,
+                    location.range.start.character,
+                )
+            })
+            .collect();
+
+        places.sort();
+        places.dedup();
+
+        places
+    };
+
+    let variable = references("export Dog = {}\nx = Dog", Position::new(1, 9));
+    let class = references("export class Dog\nend class\nx = Dog", Position::new(1, 15));
+
+    let in_main = |places: &[(String, u32, u32)]| {
+        places
+            .iter()
+            .filter(|(path, ..)| path == PATH)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        class[..2],
+        [
+            ("/lib.src".to_owned(), 1, 14),
+            ("/lib.src".to_owned(), 3, 5)
+        ]
+    );
+    assert_eq!(in_main(&class), in_main(&variable));
+    assert_eq!(
+        in_main(&class),
+        [
+            (PATH.to_owned(), 1, 10),
+            (PATH.to_owned(), 2, 5),
+            (PATH.to_owned(), 4, 9)
+        ]
+    );
+}
+
+#[test]
+fn should_complete_the_class_id_but_not_its_static_field() {
+    let (source, positions) = parse_markers(
+        "class Dog\n  bark()\n    return 1\n  end function\nend class\nd = Dog.create\nd.|\nDog.|",
+    );
+    let workspace = with_document(Dialect::Greybel, &source);
+
+    let instance = completion_labels(&workspace, PATH, positions[0]);
+    let class = completion_labels(&workspace, PATH, positions[1]);
+
+    assert!(instance.iter().any(|label| label == "classID"));
+    assert!(!instance.iter().any(|label| label == "__classID"));
+    assert!(!class.iter().any(|label| label == "__classID"));
+    assert!(class.iter().any(|label| label == "bark"));
+}
+
+#[test]
 fn should_rename_a_class_at_its_name_and_uses_only() {
     let source = "class Dog\n  sound = \"woof\"\n  bark()\n    return 1\n  end function\nend class\nd = Dog.create\nx = Dog.sound";
     let workspace = with_document(Dialect::Greybel, source);
@@ -797,6 +905,39 @@ fn should_hover_type_names_in_code_and_comments() {
         Some("type Id = list<number>")
     );
     assert_eq!(text(positions[5]).as_deref(), Some(repo));
+}
+
+#[test]
+fn should_hover_an_api_type_name_with_what_typeof_returns() {
+    let (source, positions) =
+        parse_markers("f = function(m: metax|ploit, s: sh|ell, n: num|ber)\nend function");
+    let workspace = with_document(Dialect::Greybel, &source);
+    let analyzer = Analyzer::new(&workspace);
+    let hover = |position| {
+        analyzer.hover(&uri(PATH), position).map(|hover| {
+            let description = hover
+                .documentation
+                .and_then(|documentation| documentation.description);
+
+            (hover.text, description)
+        })
+    };
+
+    assert_eq!(
+        hover(positions[0]),
+        Some((
+            "type metaxploit".to_owned(),
+            Some("`typeof` returns `\"MetaxploitLib\"` for `metaxploit` objects.".to_owned())
+        ))
+    );
+    assert_eq!(
+        hover(positions[1]),
+        Some((
+            "type shell".to_owned(),
+            Some("`typeof` returns `\"shell\"` for `shell` objects.".to_owned())
+        ))
+    );
+    assert_eq!(hover(positions[2]), Some(("type number".to_owned(), None)));
 }
 
 #[test]

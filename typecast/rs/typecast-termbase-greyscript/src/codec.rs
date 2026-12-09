@@ -1,12 +1,16 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, TypePlan};
+use typecast_termbase_layout::{
+    FieldPlan, FieldsPlan, MemberPlan, TermbaseLayout, TypeContent, TypePlan, VariantPlan,
+};
 use typedef_schema::{Name, TypeShape};
 
 use crate::code::GreyScriptCode;
 
-/// Generated functions never read `self`, so callers may bind them.
+/// The codec of one minor, `MINOR` in the generated code: it encodes and decodes the fields, members and variants of
+/// that minor and decodes only lines of that minor, at which Greybel's terminals respond to a program. Generated functions
+/// never read `self`, so callers may bind them.
 pub struct GreyScriptCodec<'a> {
     pub(crate) layout: &'a TermbaseLayout<'a>,
     minor: u16,
@@ -24,7 +28,14 @@ impl fmt::Display for UnsupportedItem {
 impl std::error::Error for UnsupportedItem {}
 
 impl<'a> GreyScriptCodec<'a> {
-    const HELPERS: &[&str] = &["units"];
+    pub(crate) const ESCAPE: char = '~';
+    const HELPERS: &[&str] = &[
+        "units",
+        "escape",
+        "escape_list",
+        "unescape",
+        "ESCAPE_PATTERN",
+    ];
     pub(crate) const MODULE: &str = "termbase";
     const RESERVED_NAMES: &[&str] = &[
         "and", "break", "continue", "else", "end", "false", "for", "function", "globals", "if",
@@ -99,7 +110,7 @@ impl<'a> GreyScriptCodec<'a> {
                 unreachable!("find_union returns unions");
             };
 
-            for variant in variants {
+            for variant in self.select_variants(variants) {
                 if !names.insert(variant.variant.name.clone()) {
                     duplicates.insert(variant.variant.name.clone());
                 }
@@ -118,6 +129,36 @@ impl<'a> GreyScriptCodec<'a> {
 
     pub(crate) fn find_struct_fields(&self, name: &str) -> &'a FieldsPlan<'a> {
         self.layout.find_struct_fields(name)
+    }
+
+    /// The fields of the codec's minor: those a later minor adds are neither written nor read.
+    pub(crate) fn select_fields<'p>(
+        &self,
+        fields: &'p FieldsPlan<'a>,
+    ) -> impl Iterator<Item = &'p FieldPlan<'a>> + use<'p, 'a> {
+        let minor = self.minor;
+
+        fields.fields().filter(move |field| field.since <= minor)
+    }
+
+    pub(crate) fn select_variants<'p>(
+        &self,
+        variants: &'p [VariantPlan<'a>],
+    ) -> impl Iterator<Item = &'p VariantPlan<'a>> + use<'p, 'a> {
+        let minor = self.minor;
+
+        variants
+            .iter()
+            .filter(move |variant| variant.since <= minor)
+    }
+
+    fn select_members<'p>(
+        &self,
+        members: &'p [MemberPlan<'a>],
+    ) -> impl Iterator<Item = &'p MemberPlan<'a>> + use<'p, 'a> {
+        let minor = self.minor;
+
+        members.iter().filter(move |member| member.since <= minor)
     }
 
     pub(crate) fn to_snake(name: &str) -> Result<String, UnsupportedItem> {
@@ -150,7 +191,7 @@ impl<'a> GreyScriptCodec<'a> {
             }
             TypeShape::Struct(name) => {
                 if names.insert((*name).to_owned()) {
-                    for field in self.find_struct_fields(name).fields() {
+                    for field in self.select_fields(self.find_struct_fields(name)) {
                         self.collect_declarations(&field.ty, names);
                     }
                 }
@@ -162,7 +203,10 @@ impl<'a> GreyScriptCodec<'a> {
                     return;
                 };
 
-                for field in variants.iter().flat_map(|variant| variant.fields.fields()) {
+                for field in self
+                    .select_variants(variants)
+                    .flat_map(|variant| self.select_fields(&variant.fields))
+                {
                     self.collect_declarations(&field.ty, names);
                 }
             }
@@ -185,7 +229,7 @@ impl<'a> GreyScriptCodec<'a> {
             code.write_line("");
             code.write_comment(plan.declaration.docs.lines());
             code.write_block(&format!("enum {name}"), "end enum", |code| {
-                for member in members {
+                for member in self.select_members(members) {
                     code.write_comment(member.member.docs.lines());
                     code.write_line(&format!("{} = {}", member.member.name, member.value));
                 }
@@ -194,8 +238,8 @@ impl<'a> GreyScriptCodec<'a> {
             code.write_line(&format!("export {name} = {name}"));
 
             if decoder_declarations.contains(name) {
-                let names: Vec<String> = members
-                    .iter()
+                let names: Vec<String> = self
+                    .select_members(members)
                     .map(|member| format!("{}: \"{}\"", member.value, member.member.name))
                     .collect();
 

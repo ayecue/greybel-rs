@@ -27,3 +27,24 @@ fn should_name_grey_hacks_api_without_miniscript_intrinsics() {
         assert!(!greyscript_meta::is_api_function(name), "{name}");
     }
 }
+
+#[test]
+fn should_name_the_script_window_api() {
+    for name in [
+        "create_window",
+        "add_label",
+        "add_column",
+        "set_text",
+        "get_value",
+        "show_window",
+        "close_window",
+        "remove_widget",
+        "wait_event",
+        "poll_event",
+        "close",
+    ] {
+        assert!(greyscript_meta::is_api_function(name), "{name}");
+    }
+
+    assert!(!greyscript_meta::is_api_function("window"));
+}

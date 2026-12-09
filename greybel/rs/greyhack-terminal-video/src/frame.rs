@@ -17,26 +17,11 @@ pub struct Frame {
     pub show_count: usize,
     /// Interpreter time since the previous frame without awaited calls; absent when the runtime doesn't report it.
     pub work_time: Option<Duration>,
+    /// Only an in-game terminal capture reports this.
+    pub layout_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
     pub image: Option<RgbaImage>,
     pub region_layout: RegionLayout,
-}
-
-impl Frame {
-    pub fn from_png(time: Duration, units: usize, png: &[u8]) -> Result<Self, png::DecodingError> {
-        Ok(Self {
-            time,
-            rich_lines: Vec::new(),
-            units,
-            prints: 0,
-            has_replace: false,
-            replace_count: 0,
-            show_count: 0,
-            work_time: None,
-            image: Some(RgbaImage::decode_png(png)?),
-            region_layout: RegionLayout::default(),
-        })
-    }
 }
 
 #[derive(Debug, Default)]
@@ -93,14 +78,15 @@ impl FrameLog {
     pub const FRAME_LIMIT: usize = 2000;
     /// Program frames per terminal update above which most of them are never seen.
     const FRAME_PER_UPDATE_LIMIT: usize = 2;
+    const GAME_FRAME_UNIT: &str = "game frame";
     /// Tag characters below Grey Hack's per-line limit at which a printed line counts as close to it.
     const TAG_MARGIN: usize = 32;
 
-    /// Each terminal update displays only its latest frame.
-    pub fn describe_unseen_frames(
+    /// Each terminal update, or each game frame of an in-game run, displays only its latest frame.
+    fn describe_unseen_frames(
         frame_count: usize,
         kind: &str,
-        update_count: usize,
+        (update_count, unit): (usize, &str),
         duration: Duration,
     ) -> Option<String> {
         if update_count < 2 || frame_count <= Self::FRAME_PER_UPDATE_LIMIT * update_count {
@@ -108,11 +94,16 @@ impl FrameLog {
         }
 
         let seconds = duration.as_secs_f64();
+        let rate = f64::from(u32::try_from(update_count).unwrap_or(u32::MAX)) / seconds.max(0.001);
+        let updates = if unit == Self::GAME_FRAME_UNIT {
+            format!("Grey Hack drew {update_count} game frames")
+        } else {
+            format!("the terminal updated {update_count} times")
+        };
 
         Some(format!(
-            "The program drew {frame_count} {kind} in {seconds:.2} s, but the terminal updated {update_count} times \
-             ({:.1} a second), so most frames are never seen; wait for the next tic before drawing the next frame.",
-            f64::from(u32::try_from(update_count).unwrap_or(u32::MAX)) / seconds.max(0.001)
+            "The program drew {frame_count} {kind} in {seconds:.2} s, but {updates} ({rate:.1} a second), so most \
+             frames are never seen; wait for the next tic before drawing the next frame."
         ))
     }
 
@@ -129,27 +120,8 @@ impl FrameLog {
         &self.frames
     }
 
-    pub fn attach_image(&mut self, number: usize, image: RgbaImage) {
-        if let Some(frame) = number
-            .checked_sub(self.drop_count + 1)
-            .and_then(|index| self.frames.get_mut(index))
-        {
-            frame.image = Some(image);
-        }
-    }
-
-    /// Grey Hack may omit some program frames between its image captures.
-    pub fn list_images_from(&self, first: usize) -> Vec<(usize, &Frame)> {
-        let frames = self.list_from(first);
-
-        if frames.iter().any(|(_, frame)| frame.image.is_some()) {
-            frames
-                .into_iter()
-                .filter(|(_, frame)| frame.image.is_some())
-                .collect()
-        } else {
-            frames
-        }
+    pub fn has_images(&self) -> bool {
+        self.frames.iter().any(|frame| frame.image.is_some())
     }
 
     pub fn describe_image_coverage(&self) -> Option<String> {
@@ -159,16 +131,65 @@ impl FrameLog {
             .filter(|frame| frame.image.is_some())
             .count();
 
-        (image_count > 0 && image_count < self.frames.len()).then(|| {
-            format!(
-                "Grey Hack's screenshots cover {image_count} of {} frames, which is not a frame rate: the terminal \
-                 draws once per game frame, and the program printed {} frames while it was still drawing the previous \
-                 one, so only the later frame was drawn and captured. Large frames lengthen Grey Hack's drawing. Frame \
-                 times and output cover every frame.",
-                self.frames.len(),
-                self.frames.len() - image_count
-            )
-        })
+        if image_count == 0 || image_count == self.frames.len() {
+            return None;
+        }
+
+        let (from, to) = self.find_longest_capture_gap();
+        let frames = match self.frames.len() - image_count {
+            1 => "1 other frame".to_owned(),
+            count => format!("{count} other frames"),
+        };
+
+        Some(format!(
+            "Grey Hack's screenshots cover {image_count} of {} frames. Grey Hack captured no screenshot of {frames} \
+             (the longest time without one from {:.2} s to {:.2} s), so they have no image. Frame times and output \
+             cover every frame.",
+            self.frames.len(),
+            from.as_secs_f64(),
+            to.as_secs_f64()
+        ))
+    }
+
+    /// The longest stretch of frames without an image, from the frame before it to the frame after it.
+    fn find_longest_capture_gap(&self) -> (Duration, Duration) {
+        let mut longest = (Duration::ZERO, Duration::ZERO);
+        let mut index = 0;
+
+        while index < self.frames.len() {
+            if self.frames[index].image.is_some() {
+                index += 1;
+
+                continue;
+            }
+
+            let start = index;
+
+            while self
+                .frames
+                .get(index)
+                .is_some_and(|frame| frame.image.is_none())
+            {
+                index += 1;
+            }
+
+            let from = self.frames[start.saturating_sub(1)].time;
+            let to = self.frames[index.min(self.frames.len() - 1)].time;
+
+            if to.saturating_sub(from) > longest.1.saturating_sub(longest.0) {
+                longest = (from, to);
+            }
+        }
+
+        longest
+    }
+
+    pub fn find_retention_start(&self, first: usize) -> Option<Duration> {
+        if first > self.drop_count {
+            return None;
+        }
+
+        self.frames.first().map(|frame| frame.time)
     }
 
     pub const fn next_number(&self) -> usize {
@@ -244,7 +265,7 @@ impl FrameLog {
         text
     }
 
-    fn describe_frame_excess(&self) -> Option<String> {
+    fn describe_frame_excess(&self, unit: &str) -> Option<String> {
         let duration = self.frames.last()?.time;
         let show_count: usize = self.frames.iter().map(|frame| frame.show_count).sum();
         let replace_count: usize = self.frames.iter().map(|frame| frame.replace_count).sum();
@@ -254,15 +275,32 @@ impl FrameLog {
             (replace_count, "replacing prints")
         };
 
-        Self::describe_unseen_frames(count, kind, self.frames.len(), duration)
+        Self::describe_unseen_frames(count, kind, (self.frames.len(), unit), duration)
     }
 
     pub fn format_statistics(&self) -> String {
         self.format_statistics_with("Frames", "frame")
     }
 
-    pub fn format_terminal_update_statistics(&self) -> String {
-        self.format_statistics_with("Terminal updates", "terminal update")
+    pub fn format_game_frame_statistics(&self) -> String {
+        let mut text = self.format_statistics_with("Game frames", Self::GAME_FRAME_UNIT);
+        let print_counts: Vec<usize> = self
+            .frames
+            .iter()
+            .map(|frame| frame.prints)
+            .filter(|&prints| prints > 1)
+            .collect();
+
+        if let Some(max) = print_counts.iter().max() {
+            let _ = write!(
+                text,
+                "\n{} of {} game frames showed several prints at once, up to {max} in one.",
+                print_counts.len(),
+                self.frames.len()
+            );
+        }
+
+        text
     }
 
     fn format_statistics_with(&self, title: &str, unit: &str) -> String {
@@ -324,7 +362,7 @@ impl FrameLog {
             .map(|frame| frame.prints)
             .collect();
 
-        if let Some(note) = self.describe_frame_excess() {
+        if let Some(note) = self.describe_frame_excess(unit) {
             text.push('\n');
             text.push_str(&note);
         }
@@ -363,24 +401,18 @@ impl FrameSelection {
     pub const FRAME_LIMIT: usize = 24;
     const MIN_INTERVAL: Duration = Duration::from_millis(10);
 
-    pub fn select<'a>(&self, frames: &[(usize, &'a Frame)]) -> Vec<(usize, &'a Frame)> {
+    pub fn select<'a>(
+        &self,
+        frames: &[(usize, &'a Frame)],
+        has_images: bool,
+    ) -> Vec<(usize, &'a Frame)> {
         if frames.is_empty() {
             return Vec::new();
         }
 
         let mut indexes: Vec<usize> = match self {
-            Self::Count(count) => {
-                let count = (*count).clamp(1, Self::FRAME_LIMIT).min(frames.len());
-
-                if count == 1 {
-                    vec![frames.len() - 1]
-                } else {
-                    (0..count)
-                        .map(|step| step * (frames.len() - 1) / (count - 1))
-                        .collect()
-                }
-            }
-            Self::Interval(interval) => Self::select_by_interval(frames, *interval),
+            Self::Count(count) => Self::select_by_count(frames, *count, has_images),
+            Self::Interval(interval) => Self::select_by_interval(frames, *interval, has_images),
             Self::Times(times) => Self::select_by_times(frames, times),
         };
 
@@ -391,13 +423,23 @@ impl FrameSelection {
         indexes[skip..].iter().map(|&index| frames[index]).collect()
     }
 
-    pub fn describe_time_matches(&self, frames: &[(usize, &Frame)]) -> Vec<String> {
+    /// `frames` must come from `log.list_from(first)`, filtered by the frame window.
+    pub fn describe_time_matches(
+        &self,
+        frames: &[(usize, &Frame)],
+        log: &FrameLog,
+        first: usize,
+    ) -> Vec<String> {
         let Self::Times(times) = self else {
             return Vec::new();
         };
-        let Some(&(_, first)) = frames.first() else {
+        let Some(&(first_id, first_selectable)) = frames.first() else {
             return Vec::new();
         };
+        let log_frames = log.list_from(first);
+        let &(oldest_id, oldest) = log_frames.first().unwrap_or(&frames[0]);
+        let has_drop = log.find_retention_start(first).is_some();
+        let has_images = log.has_images();
         let mut times = times.clone();
         let mut notes = Vec::new();
         let mut frame_groups: Vec<(usize, Vec<Duration>)> = Vec::new();
@@ -409,17 +451,21 @@ impl FrameSelection {
             let index = frames.partition_point(|(_, frame)| frame.time <= time);
 
             match index.checked_sub(1) {
-                None if frames[0].0 > 1 => notes.push(format!(
-                    "{:.2} s is in frames outside retention: only the last {} frames are available, the oldest (#{}) at {:.2} s.",
+                None if time < oldest.time && has_drop => notes.push(format!(
+                    "{:.2} s is in frames outside retention: only the last {} frames are available, the oldest (#{oldest_id}) at {:.2} s.",
                     time.as_secs_f64(),
                     FrameLog::FRAME_LIMIT,
-                    frames[0].0,
-                    first.time.as_secs_f64()
+                    oldest.time.as_secs_f64()
                 )),
-                None => notes.push(format!(
+                None if time < oldest.time => notes.push(format!(
                     "{:.2} s is before the first frame, at {:.2} s.",
                     time.as_secs_f64(),
-                    first.time.as_secs_f64()
+                    oldest.time.as_secs_f64()
+                )),
+                None => notes.push(format!(
+                    "{:.2} s is before the first frame in the window, #{first_id} at {:.2} s.",
+                    time.as_secs_f64(),
+                    first_selectable.time.as_secs_f64()
                 )),
                 Some(index) => match frame_groups.last_mut() {
                     Some((last, group)) if *last == index => group.push(time),
@@ -428,23 +474,41 @@ impl FrameSelection {
             }
         }
 
-        for (index, group) in frame_groups
-            .into_iter()
-            .filter(|(_, group)| group.len() > 1)
-        {
+        for (index, group) in frame_groups {
+            let (number, frame) = frames[index];
             let labels: Vec<String> = group
                 .iter()
                 .map(|time| format!("{:.2} s", time.as_secs_f64()))
                 .collect();
 
-            notes.push(format!(
-                "{} show the same frame #{}.",
-                labels.join(", "),
-                frames[index].0
-            ));
+            // Frames without images have no cells to label.
+            if group.len() > 1 {
+                notes.push(format!(
+                    "{} show the same frame #{number}.",
+                    labels.join(", ")
+                ));
+            } else if has_images && frame.image.is_none() {
+                notes.push(format!("{} shows frame #{number}.", labels[0]));
+            }
         }
 
         notes
+    }
+
+    fn select_by_count(frames: &[(usize, &Frame)], count: usize, has_images: bool) -> Vec<usize> {
+        let last = frames.len() - 1;
+        let candidates: Vec<usize> = (0..frames.len())
+            .filter(|&index| !has_images || index == last || frames[index].1.image.is_some())
+            .collect();
+        let count = count.clamp(1, Self::FRAME_LIMIT).min(candidates.len());
+
+        if count == 1 {
+            return vec![last];
+        }
+
+        (0..count)
+            .map(|step| candidates[step * (candidates.len() - 1) / (count - 1)])
+            .collect()
     }
 
     fn select_by_times(frames: &[(usize, &Frame)], times: &[Duration]) -> Vec<usize> {
@@ -455,19 +519,25 @@ impl FrameSelection {
         times
             .into_iter()
             .filter_map(|time| {
-                let index = frames.partition_point(|(_, frame)| frame.time <= time);
-
-                (index > 0).then_some(index - 1)
+                frames
+                    .partition_point(|(_, frame)| frame.time <= time)
+                    .checked_sub(1)
             })
             .collect()
     }
 
-    fn select_by_interval(frames: &[(usize, &Frame)], interval: Duration) -> Vec<usize> {
+    fn select_by_interval(
+        frames: &[(usize, &Frame)],
+        interval: Duration,
+        has_images: bool,
+    ) -> Vec<usize> {
         let interval = interval.max(Self::MIN_INTERVAL);
         let end = frames[frames.len() - 1].1.time;
+        let has_image = |index: usize| frames[index].1.image.is_some();
         let mut indexes = Vec::new();
         let mut tick = frames[0].1.time;
         let mut index = 0;
+        let mut interval_start = 0;
 
         while tick <= end {
             while frames
@@ -477,7 +547,15 @@ impl FrameSelection {
                 index += 1;
             }
 
-            indexes.push(index);
+            indexes.push(if has_images && !has_image(index) {
+                (interval_start..=index)
+                    .rev()
+                    .find(|&candidate| has_image(candidate))
+                    .unwrap_or(index)
+            } else {
+                index
+            });
+            interval_start = index + 1;
             tick += interval;
         }
 

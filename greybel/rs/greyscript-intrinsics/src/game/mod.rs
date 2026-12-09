@@ -3,12 +3,14 @@ mod client;
 
 pub(crate) use classes::shell::{CachedCode, LaunchCache, create_launch_key};
 use classes::{
-    apt_client, blockchain, coin, computer, crypto, ctf, debug_library, file, meta_lib, meta_mail,
-    metaxploit, net_session, player, port, router, service, shell, smart_appliance, sub_wallet,
-    traffic, wallet,
+    apt_client, blockchain, coin, computer, crypto, ctf, debug_library, file, gui, meta_lib,
+    meta_mail, metaxploit, net_session, player, port, router, service, shell, smart_appliance,
+    sub_wallet, traffic, wallet,
 };
+pub(crate) use client::crash_report::CrashReport;
 pub(crate) use client::failure::format_failure;
 pub use client::game::Game;
+pub use client::gui::GuiError;
 pub(crate) use client::login_encryption::LoginEncryption;
 pub(crate) use client::print::print_line;
 pub use client::session::Session;
@@ -48,6 +50,7 @@ const PLAYER_GLOBALS: &[NativeWithName] = natives![
     player::poll_input,
     player::clear_screen::clear_screen,
     player::exit::exit,
+    gui::create_window::create_window,
 ];
 
 type ClassDefinition = (
@@ -85,6 +88,12 @@ const CLASSES: &[ClassDefinition] = &[
     (smart_appliance::METHODS, &[]),
     (traffic::METHODS, &[]),
     (debug_library::METHODS, &[("scan", "scan_debuglib")]),
+    (
+        gui::WINDOW_METHODS,
+        &[("show", "show_window"), ("close", "close_window")],
+    ),
+    (gui::CONTAINER_METHODS, &[("remove", "remove_widget")]),
+    (gui::WIDGET_METHODS, &[("remove", "remove_widget")]),
 ];
 
 fn resolve_global_name(

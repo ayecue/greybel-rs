@@ -65,6 +65,13 @@ impl Container {
     }
 
     #[must_use]
+    pub fn signature_by_class_id(&self, class_id: &str) -> Option<&Signature> {
+        self.signatures
+            .values()
+            .find(|signature| signature.class_id() == Some(class_id))
+    }
+
+    #[must_use]
     pub fn lookup_type(&self, name: &str) -> TypeLookup<'_> {
         if let Some(base) = BaseType::from_name(name) {
             TypeLookup::Base(base)

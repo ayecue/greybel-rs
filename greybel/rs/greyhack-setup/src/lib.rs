@@ -14,4 +14,4 @@ pub use self::download::Downloader;
 pub use self::error::{SetupError, SetupResult};
 pub use self::platform::Platform;
 pub use self::setup::{BepInExSource, HookSource, Setup};
-pub use self::status::{GameStatus, Readiness, SetupEvent, StatusReport};
+pub use self::status::{GameStatus, Readiness, SetupEvent, StatusReport, types as schema};

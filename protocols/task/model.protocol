@@ -30,5 +30,9 @@ protocol Task = "greybel-task" {
     client Program {
         /// Requests the program to end; the daemon terminates it when it hasn't ended a few seconds later.
         message Stop {}
+        /// Sent to a service before a task that uses it starts: the service doesn't stop for its idle timeout until
+        /// the matching `Release`. `false` when the service is already stopping.
+        message Retain {} -> bool
+        message Release {}
     }
 }

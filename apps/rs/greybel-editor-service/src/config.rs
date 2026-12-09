@@ -30,7 +30,7 @@ pub struct ConfigError {
 
 impl Config {
     const DEFAULT_CLIENT_IP_HEADER: &str = "do-connecting-ip";
-    const DEFAULT_ORIGIN: &str = "https://editor.greyscript.org";
+    const DEFAULT_ORIGIN: &str = crate::endpoints::EDITOR_SITE;
 
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::read(|name| std::env::var(name).ok())

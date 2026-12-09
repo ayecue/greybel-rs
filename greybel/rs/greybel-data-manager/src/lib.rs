@@ -7,6 +7,8 @@ pub struct DataManager {
 
 impl DataManager {
     pub const DAEMON_FOLDER_VARIABLE: &str = "GREYBEL_DAEMON_FOLDER";
+    pub const TOOLCHAINS_VARIABLE: &str = "GREYBEL_TOOLCHAINS";
+    pub const WORLDS_VARIABLE: &str = "GREYBEL_WORLDS";
 
     #[must_use]
     pub fn locate() -> Option<Self> {
@@ -51,11 +53,15 @@ impl DataManager {
 
     #[must_use]
     pub fn toolchains_folder(&self) -> PathBuf {
-        self.root.join("toolchains")
+        std::env::var_os(Self::TOOLCHAINS_VARIABLE)
+            .filter(|folder| !folder.is_empty())
+            .map_or_else(|| self.root.join("toolchains"), PathBuf::from)
     }
 
     #[must_use]
     pub fn worlds_folder(&self) -> PathBuf {
-        self.root.join("worlds")
+        std::env::var_os(Self::WORLDS_VARIABLE)
+            .filter(|folder| !folder.is_empty())
+            .map_or_else(|| self.root.join("worlds"), PathBuf::from)
     }
 }

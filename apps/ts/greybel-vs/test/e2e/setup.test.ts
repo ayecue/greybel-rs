@@ -2,8 +2,9 @@ import * as assert from 'assert';
 import { existsSync, readFileSync } from 'fs';
 import * as vscode from 'vscode';
 
-import type { ControlCenterRequest } from '../../src/control-center/messages';
-import { createControlCenterPage } from '../../src/control-center/page';
+import { createOverviewPage } from '../../src/overview/host/page';
+import { createSetupPage } from '../../src/setup/page';
+import { SetupPanel } from '../../src/setup/panel';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
 import { ErrorMessageStub, FakeGame, SessionRecorder } from './support/setup';
 import { extensionUnderTest } from './support/webview';
@@ -12,23 +13,53 @@ import { TIMEOUT, waitFor } from './support/workspace';
 describe('setting up Grey Hack', function () {
   this.timeout(TIMEOUT);
 
-  it('should load the control center with Preact from jsDelivr', async function () {
-    if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
-
+  async function loadPage(createPage: (webview: vscode.Webview, extensionUri: vscode.Uri) => string): Promise<void> {
     const { extensionUri } = extensionUnderTest();
-    const panel = vscode.window.createWebviewPanel('greybelControlCenterTest', 'Greybel', vscode.ViewColumn.Active, {
+    const panel = vscode.window.createWebviewPanel('greybelPageTest', 'Greybel', vscode.ViewColumn.Active, {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist')]
     });
-    const requests: ControlCenterRequest[] = [];
+    const requests: { readonly type: string }[] = [];
 
-    panel.webview.onDidReceiveMessage((request: ControlCenterRequest) => requests.push(request));
-    panel.webview.html = createControlCenterPage(panel.webview, extensionUri);
+    panel.webview.onDidReceiveMessage((request: { readonly type: string }) => requests.push(request));
+    panel.webview.html = createPage(panel.webview, extensionUri);
 
     try {
       await waitFor('the page to load', () => requests.some((request) => request.type === 'ready'));
     } finally {
       panel.dispose();
+    }
+  }
+
+  it('should load the Overview with Preact from jsDelivr', async function () {
+    if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
+
+    await loadPage(createOverviewPage);
+  });
+
+  it('should load the setup page with Preact from jsDelivr', async function () {
+    if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
+
+    await loadPage(createSetupPage);
+  });
+
+  it('should open the setup page in one editor tab', async function () {
+    if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
+
+    const findSetupTabs = () =>
+      vscode.window.tabGroups.all
+        .flatMap((group) => group.tabs)
+        .filter((tab) => tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith(SetupPanel.VIEW));
+
+    try {
+      await vscode.commands.executeCommand('greybel.setupGame');
+      await waitFor('the setup tab', () => findSetupTabs().length === 1);
+      await vscode.commands.executeCommand('greybel.setupGame');
+
+      assert.strictEqual(findSetupTabs().length, 1);
+      assert.ok(findSetupTabs()[0]!.isActive);
+    } finally {
+      await vscode.window.tabGroups.close(findSetupTabs());
     }
   });
 
@@ -155,7 +186,7 @@ describe('setting up Grey Hack', function () {
     }
   });
 
-  it("should show why it is unavailable where greybel can't run", async function () {
+  it("should show why it is unavailable where the native programs can't run", async function () {
     if (!RUNS_WEB_ASSEMBLY) this.skip();
 
     const window = new ErrorMessageStub();
@@ -165,7 +196,9 @@ describe('setting up Grey Hack', function () {
       await waitFor('the error message', () => window.errors.length === 1);
 
       assert.ok(
-        /^Setting up Grey Hack needs greybel, which can't run on this system \(.+\)\.$/.test(window.errors[0]!),
+        /^Setting up Grey Hack needs the native programs, which can't run on this system \(.+\)\.$/.test(
+          window.errors[0]!
+        ),
         window.errors[0]
       );
     } finally {

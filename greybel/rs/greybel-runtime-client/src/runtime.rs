@@ -9,13 +9,14 @@ use greybel_daemon_server::protocol::client::ChannelRole;
 use greybel_documents_fs_provider::{DocumentServer, FsProvider};
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io::Io;
+use greybel_io_web::PageGuiServer;
 use greybel_io_web::protocol::{Page, ProgramStart};
 use greybel_runtime::protocol::{
     Breakpoint, BreakpointReport, BreakpointResolution, CaptureGameTerminal, Continue, Editor,
-    Evaluate, Evaluation, EvaluationFailure, Exit, GameCaptureFailure, GameFrame, GameImage,
-    GameLayout, HookVersionNotice, InspectionFailure, Launch, LaunchFailure, LogMessage, Pause,
-    ProfileReport, Scope, Scopes, SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame,
-    StackTrace, Step, StepMode, StopNotice, Terminate, Variable, Variables,
+    Evaluate, Evaluation, EvaluationFailure, Exit, GameCaptureFailure, GameImage, GameWindowCover,
+    HookVersionNotice, InspectionFailure, Launch, LaunchFailure, LogMessage, Pause, ProfileReport,
+    Scope, Scopes, SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame, StackTrace, Step,
+    StepMode, StopNotice, Terminate, Variable, Variables,
 };
 
 use crate::{TerminalServer, WorldService};
@@ -40,9 +41,7 @@ pub trait RuntimeReport: 'static {
 
     fn report_breakpoints(&self, _report: BreakpointReport<'static>) {}
 
-    fn report_game_frame(&self, _frame: &GameFrame) {}
-
-    fn report_game_layout(&self, _layout: &GameLayout) {}
+    fn report_game_window_cover(&self, _cover: &GameWindowCover) {}
 
     fn report_program_start(&self) {}
 }
@@ -51,6 +50,7 @@ pub struct RuntimeClient {
     runner: Channel<Editor, StreamDriver>,
     _page: Channel<Page, StreamDriver>,
     _documents: Channel<DocumentsEditor, StreamDriver>,
+    _gui: PageGuiServer,
     connection: ProgramConnection,
 }
 
@@ -72,6 +72,8 @@ impl RuntimeClient {
         let documents_channel =
             Channel::<DocumentsEditor, _>::new(&transport, ChannelOptions::default());
 
+        let gui = PageGuiServer::serve(&page, io.gui);
+
         TerminalServer::serve(&page, &io.stdout, io.stdin);
         DocumentServer::serve(&documents_channel, documents);
         Self::attach_report(&runner, &report);
@@ -81,6 +83,7 @@ impl RuntimeClient {
             runner,
             _page: page,
             _documents: documents_channel,
+            _gui: gui,
             connection,
         })
     }
@@ -90,18 +93,19 @@ impl RuntimeClient {
         launch: &Launch<'_>,
     ) -> impl Future<Output = Result<Exit, LaunchFailure>> + 'static {
         let request = self.runner.send(launch);
+        let runner = self.runner.clone();
         let connection = self.connection.clone();
 
         async move {
-            let error = match request {
-                Ok(response) => match response.await {
-                    Ok(exit) => return Ok(exit),
-                    Err(duplex_core::Error::Failure(failure)) => return Err(failure),
-                    Err(error) => error,
+            let mut message = match request {
+                Ok(response) => match connection.await_startup(&runner, response).await {
+                    Some(Ok(exit)) => return Ok(exit),
+                    Some(Err(duplex_core::Error::Failure(failure))) => return Err(failure),
+                    Some(Err(error)) => format!("the runtime ended: {error}"),
+                    None => "the runtime ended during its start".to_owned(),
                 },
-                Err(error) => error.cast_failure(),
+                Err(error) => format!("the runtime ended: {error}"),
             };
-            let mut message = format!("the runtime ended: {error}");
 
             if let Some(details) = connection.describe_failure().await {
                 message.push('\n');
@@ -145,7 +149,12 @@ impl RuntimeClient {
         });
 
         match request {
-            Ok(response) => response.await.unwrap_or_default(),
+            Ok(response) => self
+                .connection
+                .await_startup(&self.runner, response)
+                .await
+                .and_then(Result::ok)
+                .unwrap_or_default(),
             Err(_) => Vec::new(),
         }
     }
@@ -265,15 +274,10 @@ impl RuntimeClient {
 
             move |counts, _next| report.report_breakpoints(counts.into_owned())
         });
-        runner.subscribe::<GameFrame>({
+        runner.subscribe::<GameWindowCover>({
             let report = Rc::clone(report);
 
-            move |frame, _next| report.report_game_frame(&frame.into_owned())
-        });
-        runner.subscribe::<GameLayout>({
-            let report = Rc::clone(report);
-
-            move |layout, _next| report.report_game_layout(&layout)
+            move |cover, _next| report.report_game_window_cover(&cover)
         });
     }
 

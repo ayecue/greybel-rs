@@ -324,6 +324,19 @@ textarea {
   outline: 1px solid var(--accent);
 }
 
+.script-window-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.script-window-frame {
+  position: absolute;
+  touch-action: none;
+  pointer-events: auto;
+}
+
 .profile-report {
   flex: none;
   max-height: 220px;

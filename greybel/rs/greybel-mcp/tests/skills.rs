@@ -5,9 +5,9 @@ use greybel_mcp::skills::{BundledSkill, SkillLibrary};
 use serde_json::{Value, json};
 
 use crate::support::skills::{
-    SKILL_WORD_ALLOWLIST, collect_manifest_words, collect_schema_words, extract_backticked_words,
-    extract_game_queries, extract_json_examples, fetch_guide_chapter_ids, iter_texts,
-    list_every_tool,
+    SKILL_WORD_ALLOWLIST, collect_schema_model_words, collect_schema_words,
+    extract_backticked_words, extract_game_queries, extract_json_examples, fetch_guide_chapter_ids,
+    iter_texts, list_every_tool,
 };
 use crate::support::{Client, create_options, run};
 
@@ -91,7 +91,7 @@ fn should_cover_every_tool_and_name_only_known_words() {
             collect_schema_words(&tool["inputSchema"], &mut known_words);
         }
 
-        collect_manifest_words(&mut known_words);
+        collect_schema_model_words(&mut known_words);
         known_words.extend(SKILL_WORD_ALLOWLIST.iter().map(|word| (*word).to_owned()));
         known_words.extend(fetch_guide_chapter_ids().await);
 
@@ -139,7 +139,7 @@ fn should_use_valid_and_mandatory_fields_in_examples() {
 }
 
 #[test]
-fn should_offer_the_skills_through_mcp() {
+fn should_list_the_skills_through_mcp() {
     run(async {
         let mut client = Client::connect(create_options()).await;
         let listed_response = client.request("skills/list", json!({})).await;

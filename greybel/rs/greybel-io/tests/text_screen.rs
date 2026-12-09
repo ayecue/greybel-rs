@@ -1,5 +1,7 @@
 use greybel_io::{LineChange, Output, OutputLineTable, PrintOptions, TextScreen};
-use greybel_terminal_extension::{Command, CommandBatch, SceneKind, SceneRectangle, TerminalSize};
+use greybel_terminal_extension::{
+    Command, CommandBatch, Point, SceneKind, SceneRectangle, TerminalSize,
+};
 
 use crate::support::text_screen::print;
 
@@ -42,6 +44,7 @@ fn should_only_print_when_replacing_on_a_blank_screen() {
         Output::Print {
             text: "a".into(),
             options,
+            original: None,
         },
         Output::Clear,
         Output::Print {
@@ -50,6 +53,7 @@ fn should_only_print_when_replacing_on_a_blank_screen() {
                 replace: true,
                 ..options
             },
+            original: None,
         },
     ];
 
@@ -126,6 +130,24 @@ fn should_execute_extension_commands_in_order_with_the_text() {
 }
 
 #[test]
+fn should_count_a_replacement_with_line_breaks_as_one_line() {
+    let mut screen = TextScreen::default();
+    let replace = |index, text: &str| {
+        CommandBatch::write_commands(&[Command::ReplaceLine {
+            index,
+            text: text.to_owned(),
+        }])
+    };
+
+    print(&mut screen, "one\ntwo", false);
+    print(&mut screen, &replace(0, "TWO\n2"), false);
+    print(&mut screen, &replace(1, "ONE"), false);
+
+    assert_eq!(screen.lines(), ["ONE", "TWO\n2", ""]);
+    assert_eq!(screen.text(), "ONE\nTWO\n2\n");
+}
+
+#[test]
 fn should_change_prior_lines_from_the_same_print() {
     let mut screen = TextScreen::default();
 
@@ -169,7 +191,7 @@ fn should_display_command_failure_as_a_line() {
         &CommandBatch::write_commands(&[Command::Show]),
         false,
     );
-    print(&mut screen, "\u{1b}]gb;0,0,1|99|\u{7}", false);
+    print(&mut screen, "\u{1b}]gb;0,0,0,1|99|\u{7}", false);
 
     assert_eq!(
         screen.lines(),
@@ -189,6 +211,7 @@ fn should_retain_scene_model_and_size_request_after_clear() {
         &mut screen,
         &CommandBatch::write_commands(&[
             Command::Palette {
+                first: 0,
                 colors: vec![0xffff_ffff],
             },
             Command::Scene {
@@ -224,7 +247,7 @@ fn should_report_line_changes_of_a_print_in_order() {
 
     let changes = screen.print(
         &format!(
-            "{}\nfour\n{}\n\u{1b}]gb;0,0,1|99|\u{7}",
+            "{}\nfour\n{}\n\u{1b}]gb;0,0,0,1|99|\u{7}",
             CommandBatch::write_commands(&[Command::RemoveLines { count: 2 }]),
             CommandBatch::write_commands(&[Command::ReplaceLine {
                 index: 1,
@@ -297,4 +320,61 @@ fn should_print_command_lines_as_text_without_the_extension() {
 
     assert_eq!(screen.lines(), ["a", command_line.as_str(), "b", ""]);
     assert!(!screen.is_scroll_lock_active());
+}
+
+#[test]
+fn should_shift_the_image_ids_of_the_command_line_after_an_image_offset() {
+    let mut screen = TextScreen::default();
+    let image = Command::Image {
+        image: 3,
+        width: 1,
+        height: 1,
+        has_pivot: false,
+        pivot: Point { x: 0.0, y: 0.0 },
+        pixels: vec![0],
+    };
+
+    print(
+        &mut screen,
+        &CommandBatch::write_commands(&[Command::ImageOffset { first: 10 }]),
+        false,
+    );
+    print(
+        &mut screen,
+        &format!(
+            "a\n{}",
+            CommandBatch::write_commands(std::slice::from_ref(&image))
+        ),
+        false,
+    );
+    print(&mut screen, &CommandBatch::write_commands(&[image]), false);
+
+    assert_eq!(screen.lines(), ["a", ""]);
+    assert!(screen.scene_model().image(13).is_some());
+    assert!(screen.scene_model().image(3).is_some());
+}
+
+#[test]
+fn should_keep_its_failures_out_of_the_text_once_they_are_hidden() {
+    let mut screen = TextScreen::default();
+
+    screen.set_failure_visible(false);
+    print(
+        &mut screen,
+        &format!(
+            "a\n{}\n\u{1b}]gb;0,0,0,1|99|\u{7}",
+            CommandBatch::write_commands(&[Command::Show])
+        ),
+        false,
+    );
+
+    assert_eq!(screen.lines(), ["a", ""]);
+    assert_eq!(
+        screen.take_hidden_failures(),
+        [
+            "terminal extension: command 0 (show): there is no scene",
+            "terminal extension: command 0: the line isn't valid termbase text: no variant 99 of `Command`",
+        ]
+    );
+    assert!(screen.take_hidden_failures().is_empty());
 }

@@ -81,7 +81,7 @@ impl NpcSwitch {
 
     pub(crate) fn next_action(npc: &Npc, now: u64) -> u64 {
         npc.schedule
-            .find_next_switch(npc.forced_login_until, npc.wake_up_time, npc.day_alarm, now)
+            .find_next_switch(npc.forced_login_until, npc.late_until, now)
     }
 }
 
@@ -98,7 +98,7 @@ impl ScheduleService {
         // Completed lateness resets before the login decision; the third strike fires the NPC
         // (Grey Hack `Persona.NextCita`).
         let Lateness {
-            late,
+            is_late,
             is_complete: should_reset,
         } = npc.is_late_to_work(self.world.time_seconds());
 
@@ -113,7 +113,7 @@ impl ScheduleService {
 
         // Grey Hack `Persona.Login`.
         if online
-            && !late
+            && !is_late
             && (!npc.online || should_reset)
             && self.npcs.is_network_admin(id).await?
         {

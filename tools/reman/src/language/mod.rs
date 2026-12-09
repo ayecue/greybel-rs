@@ -45,6 +45,16 @@ pub trait Language: Sync {
 
     fn write_version(&self, change: &VersionChange<'_>, edits: &mut EditTable) -> Result<()>;
 
+    /// Whether the package's newest version can still change, so that a release must lock it.
+    fn has_open_version(&self, _root: &Path, _package: &Package) -> Result<bool> {
+        Ok(false)
+    }
+
+    /// The names of the packages whose definitions the package's definition imports.
+    fn read_imports(&self, _root: &Path, _package: &Package) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+
     fn lock_files(&self, _workspace: &Path) -> Vec<PathBuf> {
         Vec::new()
     }

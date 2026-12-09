@@ -59,8 +59,33 @@ fn should_draw_pixels_whose_centers_are_inside_a_shape() {
 }
 
 #[test]
+fn should_draw_each_line_of_a_text_one_line_height_below_the_previous_one() {
+    let line = TextRaster::draw("FIRST", 100, false).expect("a text coverage");
+    let lines = TextRaster::draw("FIRST\nSECOND\nTHIRD", 100, false).expect("a text coverage");
+    let first_rows = &lines.coverage[..(line.height * lines.width) as usize];
+
+    assert!(
+        lines.height.abs_diff(3 * line.height) <= 2,
+        "{} high, a line {}",
+        lines.height,
+        line.height
+    );
+
+    let largest = first_rows
+        .chunks(lines.width as usize)
+        .zip(line.coverage.chunks(line.width as usize))
+        .flat_map(|(two, one)| two.iter().zip(one).map(|(two, one)| two.abs_diff(*one)))
+        .max();
+
+    assert!(
+        largest <= Some(2),
+        "the first line is drawn as alone, up to rounding: {largest:?}"
+    );
+}
+
+#[test]
 fn should_draw_texts_in_the_terminal_font() {
-    let image = TextRaster::draw("HP 100", 16).expect("a text coverage");
+    let image = TextRaster::draw("HP 100", 16, false).expect("a text coverage");
     let frame = ReferenceScene::show(
         64,
         24,
@@ -69,6 +94,7 @@ fn should_draw_texts_in_the_terminal_font() {
             text: "HP 100".to_owned(),
             size: 16,
             color: ReferenceScene::WHITE,
+            is_sharp: false,
             placement: ReferenceScene::create_placement(2.0, 2.0, 0.0, 1.0, 1.0),
             order: 0,
         }],
@@ -214,4 +240,194 @@ fn should_draw_a_sprite_following_its_image_pivot_as_one_with_that_pivot() {
         SceneRender::render(&image_pivot_view),
         SceneRender::render(&own)
     );
+}
+
+#[test]
+fn should_draw_the_screen_layer_over_the_flash_without_the_camera() {
+    let frame = ReferenceScene::show(
+        8,
+        4,
+        &[
+            Command::Camera {
+                x: 5.0,
+                y: 2.0,
+                zoom: 2.0,
+            },
+            create_square(1, 4.0, 1.0, ReferenceScene::WHITE),
+            create_square(2, 0.0, 3.0, ReferenceScene::GREEN),
+            Command::Layer {
+                object: 2,
+                is_screen: true,
+            },
+            Command::Flash { color: 0xff00_0080 },
+        ],
+    );
+    let pixels = SceneRender::render(&frame);
+    let at = |x: usize, y: usize| pixels[y * 8 + x];
+
+    assert_eq!(at(0, 3), Rgba::from_rgba(ReferenceScene::GREEN));
+    assert_eq!(
+        [at(2, 0), at(3, 1)],
+        [Rgba::from_rgba(0xff7f_7fff); 2],
+        "the camera layer is zoomed around the view's center, then flashed"
+    );
+    assert_eq!(at(7, 3), Rgba::from_rgba(0x8810_18ff));
+}
+
+#[test]
+fn should_move_camera_layer_objects_by_their_scroll_factors_and_zoom_them_around_the_center() {
+    let frame = ReferenceScene::show(
+        8,
+        4,
+        &[
+            Command::Camera {
+                x: 6.0,
+                y: 2.0,
+                zoom: 2.0,
+            },
+            create_square(1, 4.0, 2.0, ReferenceScene::RED),
+            Command::Scroll {
+                object: 1,
+                x: 0.0,
+                y: 0.0,
+            },
+            create_square(2, 4.0, 1.0, ReferenceScene::BLUE),
+            Command::Scroll {
+                object: 2,
+                x: 0.5,
+                y: 0.5,
+            },
+        ],
+    );
+    let pixels = SceneRender::render(&frame);
+    let colors: Vec<u32> = pixels.iter().map(|color| color.to_rgba()).collect();
+    let find = |color: u32| -> Vec<usize> {
+        (0..colors.len())
+            .filter(|&index| colors[index] == color)
+            .collect()
+    };
+
+    assert_eq!(find(ReferenceScene::RED), [20, 21, 28, 29]);
+    assert_eq!(find(ReferenceScene::BLUE), [2, 3, 10, 11]);
+}
+
+#[test]
+fn should_draw_each_pixel_of_a_sharp_text_in_full_or_not_at_all() {
+    let draw = |is_sharp: bool| {
+        let frame = ReferenceScene::show(
+            48,
+            16,
+            &[Command::Text {
+                object: 1,
+                text: "TIME 1:23".to_owned(),
+                size: 12,
+                color: ReferenceScene::WHITE,
+                is_sharp,
+                placement: ReferenceScene::create_placement(1.0, 1.0, 0.0, 1.0, 1.0),
+                order: 0,
+            }],
+        );
+
+        SceneRender::render(&frame)
+    };
+    let background = Rgba::from_rgba(0x1020_30ff);
+    let white = Rgba::from_rgba(ReferenceScene::WHITE);
+    let sharp = draw(true);
+    let smooth = draw(false);
+
+    assert!(sharp.contains(&white));
+    assert!(
+        sharp
+            .iter()
+            .all(|&color| color == background || color == white)
+    );
+    assert!(
+        smooth
+            .iter()
+            .any(|&color| color != background && color != white)
+    );
+}
+
+/// A stroke is omitted when a row or column that the smoothed text covers by 30% or more has no sharp pixel within one
+/// pixel. The font is monospaced, so preceding spaces move a glyph across the pixel columns.
+#[test]
+fn should_keep_every_stroke_of_a_sharp_text_from_18_scene_pixels() {
+    const WIDTH: usize = 160;
+    const HEIGHT: usize = 32;
+
+    let draw = |text: &str, size: u32, is_sharp: bool| {
+        let frame = ReferenceScene::show(
+            u32::try_from(WIDTH).expect("a small scene"),
+            u32::try_from(HEIGHT).expect("a small scene"),
+            &[Command::Text {
+                object: 1,
+                text: text.to_owned(),
+                size,
+                color: ReferenceScene::WHITE,
+                is_sharp,
+                placement: ReferenceScene::create_placement(2.0, 2.0, 0.0, 1.0, 1.0),
+                order: 0,
+            }],
+        );
+
+        SceneRender::render(&frame)
+    };
+    let find_lost_strokes = |size: u32, glyphs: &str| -> Vec<String> {
+        let mut lost = Vec::new();
+
+        for position in 0..10 {
+            for glyph in glyphs.chars() {
+                let text = format!("{}{glyph}", " ".repeat(position));
+                let sharp = draw(&text, size, true);
+                let smooth = draw(&text, size, false);
+                let coverage = |x: usize, y: usize| {
+                    f64::from(smooth[y * WIDTH + x].r - 0x10) / f64::from(0xff - 0x10)
+                };
+                let is_drawn = |x: usize, y: usize| sharp[y * WIDTH + x].r == 0xff;
+                let is_row_lost = |y: usize| {
+                    (0..WIDTH).any(|x| coverage(x, y) >= 0.3)
+                        && !(y.saturating_sub(1)..=(y + 1).min(HEIGHT - 1))
+                            .any(|row| (0..WIDTH).any(|x| is_drawn(x, row)))
+                };
+                let is_column_lost = |x: usize| {
+                    (0..HEIGHT).any(|y| coverage(x, y) >= 0.3)
+                        && !(x.saturating_sub(1)..=(x + 1).min(WIDTH - 1))
+                            .any(|column| (0..HEIGHT).any(|y| is_drawn(column, y)))
+                };
+
+                if (0..HEIGHT).any(is_row_lost) || (0..WIDTH).any(is_column_lost) {
+                    lost.push(format!("{glyph} after {position} spaces"));
+                }
+            }
+        }
+
+        lost
+    };
+
+    assert!(find_lost_strokes(12, "=").contains(&"= after 0 spaces".to_owned()));
+    assert!(!find_lost_strokes(14, "+").is_empty());
+    assert!(!find_lost_strokes(16, "!*").is_empty());
+
+    for size in [18, 20, 24] {
+        assert_eq!(
+            find_lost_strokes(
+                size,
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-=*/\\|!?:;.,'\"#$%&()[]{}<>^~_@"
+            ),
+            Vec::<String>::new(),
+            "size {size}"
+        );
+    }
+}
+
+fn create_square(object: u32, x: f64, y: f64, fill: u32) -> Command {
+    Command::Rectangle {
+        object,
+        area: ReferenceScene::create_shape_area(x, y, 1.0, 1.0),
+        fill,
+        outline: 0,
+        outline_width: 0.0,
+        placement: ReferenceScene::create_placement(0.0, 0.0, 0.0, 1.0, 1.0),
+        order: 0,
+    }
 }

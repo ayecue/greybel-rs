@@ -99,7 +99,8 @@ struct ServiceInfo {
 struct DaemonInfo {
     version: string,
     pid: u32,
-    program_folder: string,
+    /// The daemon's own program file.
+    program_path: string,
     /// Absent when the daemon installs none.
     toolchain_folder?: string,
 }
@@ -107,8 +108,9 @@ struct DaemonInfo {
 struct TaskDescription {
     /// Without the platform's executable suffix.
     program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
+    /// The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
+    /// absent. A web-worker daemon has no store and refuses it.
     toolchain?: ToolchainRequest,
-    program_folder?: string(..=4KiB),
     arguments: list<string(..=4KiB)>(..=64),
     /// The daemon's folder when absent.
     folder?: string(..=4KiB),

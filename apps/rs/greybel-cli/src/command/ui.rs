@@ -4,12 +4,10 @@ use clap::Args;
 
 use crate::report::Failure;
 
-const EDITOR_URL: &str = "https://editor.greyscript.org";
-
 #[derive(Debug, Args)]
 pub struct UiCommand {
     /// Address of the web editor to open.
-    #[arg(long, default_value = EDITOR_URL)]
+    #[arg(long, default_value = greybel_endpoints::EDITOR_SITE)]
     url: String,
 }
 
@@ -24,7 +22,7 @@ impl UiCommand {
         }
     }
 
-    fn create_browser_command(url: &str) -> Command {
+    pub fn create_browser_command(url: &str) -> Command {
         if cfg!(target_os = "macos") {
             let mut command = Command::new("open");
 

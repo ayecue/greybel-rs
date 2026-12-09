@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use greybel_documents::{AsyncResourceProvider, FilePattern, PathResolution, Uri};
 
+use crate::destination::Destination;
 use crate::game_text::GameText;
 use crate::output::BuildOutput;
 
@@ -22,6 +23,8 @@ pub struct AssetFile {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetBundle {
     pub ingame_folder: String,
+    /// Prevents projects sharing `ingame_folder` from overwriting each other's asset records and bundle parts.
+    pub project_key: String,
     pub files: Vec<AssetFile>,
 }
 
@@ -39,11 +42,14 @@ pub enum AssetError {
     )]
     SizeOverLimit { path: String, characters: usize },
     #[error(
-        "{} names Greybel's record of uploaded assets; rename the asset.",
-        AssetBundle::RECORD_NAME
+        "The asset {0} has the name of a Greybel asset record ({prefix}…); rename the asset.",
+        prefix = AssetBundle::RECORD_PREFIX
     )]
-    ReservedName,
-    #[error("The asset {0} has the name of a build.assets.bundle file; rename the asset.")]
+    ReservedName(String),
+    #[error(
+        "The asset {0} has the name of a build.assets.bundle file ({prefix}…); rename the asset.",
+        prefix = AssetBundle::PART_PREFIX
+    )]
     ReservedBundleName(String),
     #[error(
         "{0} doesn't start with the mark of a module that build.assets.bundle generated; move the file or change `module`."
@@ -101,8 +107,12 @@ impl AssetSelection {
                     continue;
                 }
 
-                if path == AssetBundle::RECORD_NAME {
-                    return Err(AssetError::ReservedName);
+                if path.starts_with(AssetBundle::RECORD_PREFIX) {
+                    return Err(AssetError::ReservedName(path));
+                }
+
+                if path.starts_with(AssetBundle::PART_PREFIX) {
+                    return Err(AssetError::ReservedBundleName(path));
                 }
 
                 has_match = true;
@@ -139,13 +149,31 @@ impl AssetSelection {
 
         Ok(AssetBundle {
             ingame_folder: self.ingame_folder.trim_end_matches('/').to_owned(),
+            project_key: AssetBundle::create_project_key(root),
             files,
         })
     }
 }
 
 impl AssetBundle {
-    pub const RECORD_NAME: &str = ".greybel-assets";
+    pub const PART_PREFIX: &str = ".greybel-bundle-";
+    pub const RECORD_PREFIX: &str = ".greybel-assets-";
+
+    #[must_use]
+    pub fn create_project_key(project_folder: &Uri) -> String {
+        Destination::hash_folder(project_folder)
+    }
+
+    #[must_use]
+    pub fn record_name(&self) -> String {
+        format!("{}{}", Self::RECORD_PREFIX, self.project_key)
+    }
+
+    /// The bundle part `number`, counted from 1, of `build.assets.bundle`.
+    #[must_use]
+    pub fn part_name(&self, number: usize) -> String {
+        format!("{}{}.{number}", Self::PART_PREFIX, self.project_key)
+    }
 
     #[must_use]
     pub fn ingame_path(&self, file: &AssetFile) -> String {

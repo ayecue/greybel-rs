@@ -1,0 +1,85 @@
+use std::path::Path;
+
+use greybel_daemon_server::{DaemonAccess, DaemonControl, DaemonProcess};
+use tokio::task::LocalSet;
+
+use crate::{DaemonCommand, DaemonHostClient, DaemonStart};
+
+pub struct HostControl;
+
+impl HostControl {
+    fn block_on<F: Future>(future: F) -> F::Output {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("Tokio's runtime builds");
+
+        LocalSet::new().block_on(&runtime, future)
+    }
+
+    fn list_access(folder: &Path) -> Vec<DaemonAccess> {
+        std::fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| DaemonAccess::from_token_file(entry.path()))
+            .collect()
+    }
+
+    /// Windows compares paths without case.
+    fn is_same_folder(left: &Path, right: &Path) -> bool {
+        let canonicalize = |path: &Path| {
+            let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+
+            if cfg!(windows) {
+                path.to_string_lossy().to_lowercase().into()
+            } else {
+                path
+            }
+        };
+
+        canonicalize(left) == canonicalize(right)
+    }
+}
+
+impl DaemonControl for HostControl {
+    fn start(&self, access: &DaemonAccess, process: DaemonProcess) -> Result<(u32, bool), String> {
+        let command = DaemonCommand::from_process(process);
+
+        Self::block_on(DaemonStart::new(access, &command).run())
+            .map_err(|failure| failure.to_string())
+    }
+
+    fn stop(&self, access: &DaemonAccess) -> Result<bool, String> {
+        Self::block_on(DaemonHostClient::stop(access)).map_err(|failure| failure.to_string())
+    }
+
+    /// A token file can remain after its daemon is killed, and another program can reuse its port.
+    fn stop_version(&self, folder: &Path, version: &str, toolchain_folder: &Path) -> Vec<u16> {
+        Self::block_on(async {
+            let mut ports = Vec::new();
+
+            for access in Self::list_access(folder) {
+                let Ok(host) = DaemonHostClient::connect(&access).await else {
+                    continue;
+                };
+
+                let description = host.description();
+                let is_target = description.version == version
+                    && description
+                        .toolchain_folder
+                        .as_deref()
+                        .is_some_and(|folder| {
+                            Self::is_same_folder(Path::new(folder), toolchain_folder)
+                        });
+
+                if is_target {
+                    host.shutdown().await;
+                    ports.push(access.port);
+                }
+            }
+
+            ports
+        })
+    }
+}

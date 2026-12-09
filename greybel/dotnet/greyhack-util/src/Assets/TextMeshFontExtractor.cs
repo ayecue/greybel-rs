@@ -148,7 +148,7 @@ internal sealed class TextMeshFontExtractor(
         return ranges;
     }
 
-    private JsonObject ExtractFontSpec(GameAsset font)
+    internal JsonObject ExtractFontSpec(GameAsset font, bool hasAtlases = true)
     {
         AssetTypeValueField tree = font.Fields;
         AssetTypeValueField face = tree["m_FaceInfo"];
@@ -272,7 +272,7 @@ internal sealed class TextMeshFontExtractor(
             ),
             ["characters"] = characters,
             ["kerning"] = kerning,
-            ["atlases"] = ExtractAtlases(font),
+            ["atlases"] = hasAtlases ? ExtractAtlases(font) : new JsonArray(),
         };
     }
 

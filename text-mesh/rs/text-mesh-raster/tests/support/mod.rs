@@ -46,6 +46,20 @@ const SHEET: [u8; 16] = [
 
 pub fn draw(width: f32, height: f32, sample_count: u8, meshes: &[Mesh]) -> RgbaImage {
     let fonts = &text_mesh_test_support::setup().fonts;
+    let textures = create_textures();
+
+    Rasterizer::new(fonts, &textures).draw(&create_frame(width, height, sample_count), meshes)
+}
+
+pub fn draw_over(image: &RgbaImage, sample_count: u8, meshes: &[Mesh]) -> RgbaImage {
+    let fonts = &text_mesh_test_support::setup().fonts;
+    let textures = create_textures();
+    let frame = create_frame(image.width as f32, image.height as f32, sample_count);
+
+    Rasterizer::new(fonts, &textures).draw_over(&frame, meshes, image)
+}
+
+fn create_textures() -> TextureTable<'static> {
     let mut textures = TextureTable::default();
 
     textures.set_sprite_sheet(Texture {
@@ -54,7 +68,11 @@ pub fn draw(width: f32, height: f32, sample_count: u8, meshes: &[Mesh]) -> RgbaI
         pixels: &SHEET,
     });
 
-    let frame = RasterFrame {
+    textures
+}
+
+fn create_frame(width: f32, height: f32, sample_count: u8) -> RasterFrame {
+    RasterFrame {
         projection: Projection {
             width,
             height,
@@ -63,9 +81,7 @@ pub fn draw(width: f32, height: f32, sample_count: u8, meshes: &[Mesh]) -> RgbaI
         sample_count,
         anisotropy: 1,
         background: BACKGROUND,
-    };
-
-    Rasterizer::new(fonts, &textures).draw(&frame, meshes)
+    }
 }
 
 pub fn pixel(image: &RgbaImage, x: u32, y: u32) -> [u8; 4] {

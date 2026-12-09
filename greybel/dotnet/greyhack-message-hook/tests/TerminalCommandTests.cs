@@ -28,11 +28,17 @@ public class CommandBatchTest
                     $"{fixture.Value<string>("name")}: command {index}"
                 );
             }
+            uint sequence = fixture.Value<uint?>("sequence") ?? 0;
+            Assert.True(CommandBatch.TryReadSequence(line, out uint lineSequence));
+            Assert.Equal(sequence, lineSequence);
             if (fixture["compression"] == null)
             {
                 Assert.Equal(
                     line,
-                    CommandBatch.WriteCommands(results.Select(result => result.Command!).ToArray())
+                    CommandBatch.WriteCommands(
+                        results.Select(result => result.Command!).ToArray(),
+                        sequence
+                    )
                 );
             }
         }
@@ -43,9 +49,12 @@ public class CommandBatchTest
     {
         foreach (JObject fixture in ReadFixture()["valid_lines"]!.Cast<JObject>())
         {
-            List<CommandBatch.Result> results = CommandBatch.ReadCommands(CreateLine(fixture))!;
+            string line = CreateLine(fixture);
+            List<CommandBatch.Result> results = CommandBatch.ReadCommands(line)!;
             JArray fixtureCommands = (JArray)fixture["commands"]!;
 
+            Assert.True(CommandBatch.TryReadSequence(line, out uint sequence));
+            Assert.Equal(fixture.Value<uint>("sequence"), sequence);
             Assert.Equal(fixtureCommands.Count, results.Count);
             for (int index = 0; index < results.Count; index++)
             {
@@ -58,6 +67,52 @@ public class CommandBatchTest
                     $"{fixture.Value<string>("name")}: command {index}"
                 );
             }
+        }
+    }
+
+    [Fact]
+    public void ShouldCountTheSharedMissingLines()
+    {
+        foreach (JObject fixture in ReadFixture()["sequences"]!.Cast<JObject>())
+        {
+            var sequence = new LineSequence();
+            var counts = new List<uint>();
+            foreach (JToken step in fixture["events"]!)
+            {
+                switch (step.Type == JTokenType.String ? step.Value<string>() : null)
+                {
+                    case "hello":
+                        sequence.Start();
+                        break;
+                    case "end":
+                        sequence.End();
+                        break;
+                    case null:
+                        counts.Add(sequence.Read(step.Value<uint>()));
+                        break;
+                    default:
+                        throw new InvalidOperationException($"unknown event {step}");
+                }
+            }
+
+            Assert.Equal(fixture["missing"]!.Values<uint>(), counts);
+        }
+    }
+
+    [Fact]
+    public void ShouldReadNoSequenceNumberFromOtherHeaders()
+    {
+        foreach (
+            string line in new[]
+            {
+                CommandBatch.WriteResponse(new Response.Error("a")),
+                CommandBatch.Prefix + "0,0,1|27|" + CommandBatch.Suffix,
+                CommandBatch.Prefix + "0,1,0,1,2,3||" + CommandBatch.Suffix,
+                "text",
+            }
+        )
+        {
+            Assert.False(CommandBatch.TryReadSequence(line, out _), line);
         }
     }
 
@@ -127,7 +182,7 @@ public class CommandBatchTest
         )
         {
             string line = CommandBatch.WriteCommands(new[] { result.Command! });
-            string index = line.Split('|', ',')[3];
+            string index = line.Split('|', ',')[4];
 
             Assert.Equal(index, CommandBatch.GetIndex(result.Command!).ToString());
             Assert.Equal(
@@ -152,7 +207,7 @@ public class CommandBatchTest
     public void ShouldSplitUpdatesAtEveryCommandAndShowFailures()
     {
         string show = CommandBatch.WriteCommands(new Command[] { new Command.Show() });
-        string unknown = CommandBatch.Prefix + "0,0,1|99|" + CommandBatch.Suffix;
+        string unknown = CommandBatch.Prefix + "0,0,0,1|99|" + CommandBatch.Suffix;
 
         TerminalOutput output = TerminalOutput.Split(
             "a\nb\n" + show + "\n" + unknown + "\nc",
@@ -175,6 +230,52 @@ public class CommandBatchTest
     }
 
     [Fact]
+    public void ShouldReadAPrintedLineWithLineBreaksInItsStringsAsOneCommandLine()
+    {
+        const string text = "FIRST\nSECOND\r\u0007\u001b~";
+        string line = CommandBatch.WriteCommands(
+            new Command[] { new Command.SetText(3, text), new Command.Show() }
+        );
+
+        TerminalOutput output = TerminalOutput.Split("a\n" + line + "\nb", true);
+
+        Assert.Equal(4, output.Segments.Count);
+        Assert.Equal(text, Assert.IsType<Command.SetText>(output.Segments[1].Command).Text);
+        Assert.IsType<Command.Show>(output.Segments[2].Command);
+        Assert.Equal("b", output.Segments[3].Text);
+        Assert.Equal(line.Length, output.CommandCharacterCount);
+    }
+
+    [Fact]
+    public void ShouldJoinTheLinesOfAOneLineField()
+    {
+        Assert.Equal(
+            "Ring Runner level 2 of 3",
+            TerminalOutput.ToSingleLine("Ring Runner\nlevel 2\r\nof\r3")
+        );
+    }
+
+    [Fact]
+    public void ShouldStartABatchForEveryCommandLine()
+    {
+        string offset = CommandBatch.WriteCommands(
+            new Command[] { new Command.ImageOffset(10) },
+            4
+        );
+        string empty = CommandBatch.WriteCommands(Array.Empty<Command>(), 5);
+        string show = CommandBatch.WriteCommands(new Command[] { new Command.Show() }, 6);
+
+        TerminalOutput output = TerminalOutput.Split(
+            "a\n" + offset + "\n" + empty + "\n" + show + "\n" + empty,
+            false
+        );
+
+        Assert.Equal(3, output.Segments.Count);
+        Assert.Equal(new[] { 1, 2, 2, 3 }, output.BatchStarts);
+        Assert.Equal(new uint[] { 4, 5, 6, 5 }, output.BatchSequences);
+    }
+
+    [Fact]
     public void ShouldRetainEmptyLinesAroundCommandLines()
     {
         string show = CommandBatch.WriteCommands(new Command[] { new Command.Show() });
@@ -190,7 +291,7 @@ public class CommandBatchTest
     [Fact]
     public void ShouldDescribeMinorAndCommandFailures()
     {
-        string future = CommandBatch.Prefix + "1,0,0||" + CommandBatch.Suffix;
+        string future = CommandBatch.Prefix + "1,0,0,0||" + CommandBatch.Suffix;
         List<CommandBatch.Result> results = CommandBatch.ReadCommands(future)!;
 
         Assert.Equal(

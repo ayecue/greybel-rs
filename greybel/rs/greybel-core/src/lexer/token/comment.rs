@@ -4,9 +4,7 @@ use greybel_symbols::delimiters::{BLOCK_COMMENT_END, BLOCK_COMMENT_START, LINE_C
 
 use super::{AnyToken, PendingToken, Token, TokenKind};
 use crate::diagnostics::LexerDiagnostic;
-use crate::lexer::{
-    Keyword, LexResult, Lexer, TokenStream, is_end_of_line, is_windows_newline, to_offset,
-};
+use crate::lexer::{Keyword, LexResult, Lexer, TokenStream};
 use crate::position::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,8 +33,8 @@ impl Comment {
         };
 
         Span::new(
-            self.span.start + to_offset(open),
-            self.span.end - to_offset(close),
+            self.span.start + Span::to_offset(open),
+            self.span.end - Span::to_offset(close),
         )
     }
 }
@@ -107,11 +105,11 @@ impl<'src> Lexer<'src> {
         stream: &mut TokenStream,
         token_start: PendingToken,
     ) -> LexResult {
-        while !self.is_at_end(stream) && !is_end_of_line(self.code_at(stream, 0)) {
+        while !self.is_at_end(stream) && !Lexer::is_end_of_line(self.code_at(stream, 0)) {
             stream.cursor.advance(1);
         }
 
-        if is_windows_newline(self.code_at(stream, 0), self.code_at(stream, 1)) {
+        if Lexer::is_windows_newline(self.code_at(stream, 0), self.code_at(stream, 1)) {
             stream.cursor.advance(1);
         }
 

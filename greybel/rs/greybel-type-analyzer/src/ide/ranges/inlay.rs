@@ -362,7 +362,10 @@ impl<'a> InlayHintCollector<'a> {
     fn push_label(&mut self, offset: u32, ty: TypeId) {
         let label = InlayHint::truncate(format!(
             ": {}",
-            self.analysis.notation_in(self.analysis.types()).display(ty)
+            self.analysis
+                .notation_in(self.analysis.types())
+                .qualify_for_document(self.document)
+                .display(ty)
         ));
 
         self.hints.push(InlayHint {

@@ -1,5 +1,5 @@
 use super::AnyToken;
-use crate::lexer::{Lexer, TokenStream, to_offset};
+use crate::lexer::{Lexer, TokenStream};
 use crate::position::Span;
 
 #[derive(Debug)]
@@ -28,7 +28,10 @@ impl PendingToken {
 
     #[must_use]
     pub fn span(&self, stream: &TokenStream) -> Span {
-        Span::new(to_offset(self.start), to_offset(stream.cursor.index()))
+        Span::new(
+            Span::to_offset(self.start),
+            Span::to_offset(stream.cursor.index()),
+        )
     }
 
     #[must_use]

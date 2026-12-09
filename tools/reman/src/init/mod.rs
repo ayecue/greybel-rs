@@ -118,6 +118,7 @@ impl<'a> Initializer<'a> {
                 if !self.present.contains(&folder) && !self.rules.is_dev_folder(&folder) {
                     let workspace = WorkspaceTable {
                         language,
+                        prefix: None,
                         development: false,
                         project: None,
                     };

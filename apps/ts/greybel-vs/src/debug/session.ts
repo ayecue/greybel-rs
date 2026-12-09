@@ -12,7 +12,7 @@ import {
 } from '@vscode/debugadapter';
 import { DebugProtocol } from '@vscode/debugprotocol';
 import { ChannelError } from 'duplex-core';
-import type { DaemonSession } from 'greybel-daemon-client/web';
+import type { ControlledTask } from 'greybel-daemon-client/web';
 import type { Project } from 'greybel-project';
 import {
   Continue,
@@ -20,7 +20,6 @@ import {
   Evaluate,
   EvaluationFailure,
   Exit,
-  GameFrame,
   LaunchFailure,
   HookVersionNotice,
   LogMessage,
@@ -51,11 +50,12 @@ import type { Preview } from '../preview/panel';
 import { PreviewSource } from '../preview/source-list';
 import type { ProjectReader } from '../project/reader';
 import { RuntimeConnection } from '../runtime/connection';
+import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { ErrorReporter } from '../runtime/error-message';
 import { Configuration } from '../settings/configuration';
 import { Environment } from '../settings/extension-settings.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
-import { GameSetupOffer } from '../setup/offer';
+import { GameSetupPrompt } from '../setup/prompt';
 import { LibraryUri } from '../language-server/library-uri';
 
 const THREAD = 1;
@@ -92,14 +92,14 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   #completeConfiguration!: () => void;
   #isOver = false;
   #job: JobHandle | undefined;
-  #frameCount = 0;
 
   constructor(
-    runtime: DaemonSession,
+    task: ControlledTask,
     projects: ProjectReader,
     preview: Preview,
     warning: HookVersionWarning,
-    jobs: JobList
+    jobs: JobList,
+    windows: RunWindowFactory
   ) {
     super();
     this.#projects = projects;
@@ -108,9 +108,12 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
 
-    this.#connection = new RuntimeConnection(runtime, new RuntimeEventReporter(this, warning), {
-      show: (entries) => this.#previewSource?.show(entries)
-    });
+    this.#connection = new RuntimeConnection(
+      task,
+      new RuntimeEventReporter(this, warning),
+      { show: (entries) => this.#previewSource?.show(entries) },
+      windows
+    );
     this.#configurationDonePromise = new Promise((resolve) => {
       this.#completeConfiguration = resolve;
     });
@@ -215,9 +218,11 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const stopListener = job.cancellation.onCancellationRequested(
       () => void this.#connection.runtime.send(new Terminate())
     );
-    const previewSize = await this.#preview.awaitTerminalSize();
-    // A program lays out for the terminal size it starts with, so one that starts without a measured preview retains
-    // the default size, which a preview opened later centers.
+    const isGameRun = settings.interpreter.environmentType === Environment.InGame;
+    // Grey Hack sizes an in-game run's terminal, so its preview follows the page's terminal.
+    const previewSize = isGameRun ? undefined : await this.#preview.awaitTerminalSize();
+    // A simulated program lays out for the terminal size it starts with, so one that starts without a measured preview
+    // retains the default size, which a preview opened later centers.
     const terminalSize = previewSize ?? PreviewSource.DEFAULT_TERMINAL_SIZE;
     const resizeListener =
       previewSize === undefined
@@ -226,21 +231,23 @@ export class RuntimeDebugSession extends LoggingDebugSession {
             (size) => void this.#connection.runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
           );
 
-    this.#previewSource.setTerminalSize(previewSize === undefined ? terminalSize : undefined);
+    this.#previewSource.setTerminalSize(previewSize === undefined && !isGameRun ? terminalSize : undefined);
 
     try {
-      const exit = await this.#connection.runtime.send(
-        project.createLaunch(URI.from(entry), environment, {
-          debug: !args.noDebug,
-          stopOnEntry: args.stopOnEntry ?? false,
-          profileFlags: args.profile ? PROFILE_FUNCTIONS : undefined,
-          params,
-          terminalSize: { ...terminalSize }
-        })
+      const exit = await this.#connection.awaitStartup(
+        this.#connection.runtime.send(
+          project.createLaunch(URI.from(entry), environment, {
+            debug: !args.noDebug,
+            stopOnEntry: args.stopOnEntry ?? false,
+            profileFlags: args.profile ? PROFILE_FUNCTIONS : undefined,
+            params,
+            terminalSize: { ...terminalSize }
+          })
+        )
       );
 
       this.#report(exit, config);
-      job.addDetail({ label: 'Frames', value: String(this.#frameCount) });
+      job.addDetail({ label: 'Frames', value: String(this.#connection.page.updateCount) });
       await this.#previewSource.readScreen();
       job.setOutput(this.#previewSource.store());
       if (exit instanceof Exit.Crash) {
@@ -297,8 +304,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
 
     try {
-      const breakpoints = await this.#connection.runtime.send(
-        new SetBreakpoints({ uri, breakpoints: sourceBreakpoints })
+      const breakpoints = await this.#connection.awaitStartup(
+        this.#connection.runtime.send(new SetBreakpoints({ uri, breakpoints: sourceBreakpoints }))
       );
 
       response.body = {
@@ -494,10 +501,6 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     });
   }
 
-  reportGameFrame(_message: GameFrame): void {
-    this.#frameCount++;
-  }
-
   reportLog(message: LogMessage): void {
     const event = new OutputEvent(`${message.text}\n`, 'console') as DebugProtocol.OutputEvent;
 
@@ -567,7 +570,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     this.#connection.page.printError(`Could not start the program: ${message}`);
     if (config.getSettings().interpreter.silenceErrorPopups) return message;
     if (failure instanceof LaunchFailure.Unreachable) {
-      void GameSetupOffer.show(message);
+      void GameSetupPrompt.show(message);
 
       return message;
     }
@@ -614,10 +617,6 @@ class RuntimeEventReporter extends EditorRouter {
 
   override handleProfileReport(message: ProfileReport): void {
     this.#session.reportProfile(message);
-  }
-
-  override handleGameFrame(message: GameFrame): void {
-    this.#session.reportGameFrame(message);
   }
 
   override handleHookVersionNotice(notice: HookVersionNotice): void {

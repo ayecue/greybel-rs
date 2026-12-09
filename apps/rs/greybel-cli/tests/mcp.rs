@@ -67,6 +67,34 @@ fn should_accept_server_options_before_and_after_call() {
 }
 
 #[test]
+fn should_check_the_worlds_folder_of_the_worlds_option_in_the_doctor() {
+    let project = Project::new(&[]);
+    let variable_worlds = project.path("variable-worlds");
+    let option_worlds = project.path("option-worlds");
+    let result = project.run_in_machine_world(
+        &[
+            "mcp",
+            "--worlds",
+            &option_worlds.display().to_string(),
+            "call",
+            "doctor",
+            &serde_json::json!({ "game": project.path("game") }).to_string(),
+        ],
+        &variable_worlds,
+    );
+
+    assert!(result.success(), "{}", result.stderr());
+    assert!(
+        result.stdout().contains(&format!(
+            "the worlds folder {} (--worlds).",
+            option_worlds.display()
+        )),
+        "{}",
+        result.stdout()
+    );
+}
+
+#[test]
 fn should_save_images_from_a_direct_tool_call() {
     let project = Project::new(&[]);
     let images = project.folder.join("images");

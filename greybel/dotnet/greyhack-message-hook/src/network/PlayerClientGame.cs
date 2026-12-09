@@ -179,6 +179,7 @@ namespace GreyHackMessageHook
                     DeployRegistry.Start(
                         request.SessionId,
                         StringCompressor.Unzip(request.Script),
+                        request.Arguments,
                         request.Title ?? "",
                         Current
                     );
@@ -204,6 +205,9 @@ namespace GreyHackMessageHook
 
                     PlayerClientEx.SendData(Proxy.Converter.Encode(message), Current);
                     break;
+                case TerminalKeysRpc keys:
+                    SendKeys(keys);
+                    break;
                 case InputUserServerRpc input
                     when TerminalExtension.TerminalExtensionHost.ProcessInputKey(
                         input.TerminalPid,
@@ -221,6 +225,22 @@ namespace GreyHackMessageHook
                     );
                     break;
             }
+        }
+
+        private static void SendKeys(TerminalKeysRpc keys)
+        {
+            int pid = ContextRegistry.GetContext(keys.ContextId)?.Pid ?? -1;
+            bool hasKeyCapture =
+                pid != -1 && TerminalExtension.TerminalExtensionHost.ProcessInputKeys(pid, keys);
+
+            if (!hasKeyCapture && pid != -1 && keys.HasPollInput)
+            {
+                var input = new InputUserServerRpc(StringCompressor.Zip(keys.PollInput), pid);
+
+                Current.SendData(Proxy.Converter.Encode(input).ToGameMessage<MessageServer>());
+            }
+
+            Proxy.Publish(new TerminalKeyCaptureRpc(keys.ContextId, hasKeyCapture));
         }
 
         public void Send(Message message)

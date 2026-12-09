@@ -28,7 +28,10 @@ pub fn find_consistency_errors(container: &Container) -> Vec<String> {
             let mut pending_metas = vec![meta];
 
             while let Some(meta) = pending_metas.pop() {
-                let name = meta.name();
+                let Some(name) = meta.name() else {
+                    pending_metas.extend(meta.variants());
+                    continue;
+                };
                 let local =
                     name == SELF || signature.type_parameters().iter().any(|own| own == name);
 
@@ -82,7 +85,7 @@ pub fn find_consistency_errors(container: &Container) -> Vec<String> {
                 }
 
                 for argument in function.arguments() {
-                    let names = argument.types().iter().map(TypeMeta::name);
+                    let names = argument.types().iter().filter_map(TypeMeta::name);
 
                     for type_name in find_duplicates(names) {
                         errors.push(format!(
@@ -96,7 +99,9 @@ pub fn find_consistency_errors(container: &Container) -> Vec<String> {
                     }
                 }
 
-                for type_name in find_duplicates(function.returns().iter().map(TypeMeta::name)) {
+                let return_names = function.returns().iter().filter_map(TypeMeta::name);
+
+                for type_name in find_duplicates(return_names) {
                     errors.push(format!(
                         "{place}: return type `{type_name}` appears more than once"
                     ));
@@ -290,14 +295,20 @@ fn serialize_signature(container: &Container, signature: &Signature) -> Value {
         })
         .collect();
 
-    json!({
+    let mut signature_json = json!({
         "extends": signature.extends(),
         "hidden": signature.is_hidden(),
         "descriptionOrder": description_order,
         "descriptions": descriptions,
         "definitionOrder": signature.definitions().keys().collect::<Vec<_>>(),
         "definitions": definitions,
-    })
+    });
+
+    if let Some(class_id) = signature.class_id() {
+        signature_json["classID"] = json!(class_id);
+    }
+
+    signature_json
 }
 
 fn serialize_definition(

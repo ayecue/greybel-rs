@@ -4,7 +4,7 @@ use super::Inference;
 use crate::annotation::{PropertyDoc, TypeDoc, TypeExpr};
 use crate::model::{
     CustomType, DeclaredFunction, DeclaredId, DeclaredParameter, DocumentIndex, GenericInstance,
-    GenericInstanceId, Key, KeyRef, MapId, MapOrigin,
+    GenericInstanceId, Key, KeyRef, MapId, MapOrigin, TypeNameKind,
 };
 use crate::types::{FunctionRef, Type, TypeId};
 
@@ -19,39 +19,48 @@ pub(super) struct TypeDeclaration {
 impl Inference<'_> {
     pub(super) fn declare_types(&mut self) {
         for document in 0..self.program.documents.len() {
-            let docs: Vec<(Span, TypeDoc)> = self.program.documents[document]
+            let index =
+                DocumentIndex::try_from(document).expect("value fits the target integer type");
+            let docs: Vec<(Span, Span, TypeDoc)> = self.program.documents[document]
                 .comments
                 .blocks
                 .iter()
                 .flat_map(|block| {
-                    block
-                        .doc
-                        .types
-                        .iter()
-                        .map(|doc| (block.spans[doc.line], doc.clone()))
+                    block.doc.types.iter().map(|doc| {
+                        let span = block.spans[doc.line];
+
+                        (span, span, doc.clone())
+                    })
                 })
                 .collect();
-            let docs: Vec<(Span, TypeDoc)> = docs
+            let docs: Vec<(Span, Span, TypeDoc)> = docs
                 .into_iter()
-                .chain(self.type_statement_docs(document))
+                .chain(self.collect_type_statement_docs(document))
                 .collect();
 
-            for (span, doc) in docs {
+            for (span, name_span, doc) in docs {
                 if !doc.virtual_type && self.program.api.class_name(&doc.name).is_some() {
                     continue;
                 }
 
-                let map = match self.model.custom_type(&doc.name) {
-                    Some(ty) => ty.map,
+                let custom_map = self
+                    .model
+                    .custom_types()
+                    .find(|ty| ty.document == index && ty.name == doc.name)
+                    .map(|ty| ty.map);
+                let map = match custom_map {
+                    Some(map) => map,
                     None => {
                         let name = self.model.insert_name(&doc.name);
-                        let map = self.model.insert_map(MapOrigin::Custom(name));
+                        let map = self.model.insert_map(MapOrigin::Custom {
+                            name,
+                            document: index,
+                        });
 
                         self.model.add_custom_type(CustomType {
                             name: doc.name.clone(),
                             map,
-                            document: DocumentIndex::try_from(document)
-                                .expect("value fits the target integer type"),
+                            document: index,
                             span,
                             type_parameters: doc.type_parameters.clone(),
                             description: doc.description.clone(),
@@ -60,6 +69,11 @@ impl Inference<'_> {
                         map
                     }
                 };
+                let id =
+                    self.insert_type_name(index, doc.name.clone(), TypeNameKind::Custom, name_span);
+
+                self.model.type_scope_mut().get_mut(id).map = Some(map);
+
                 let functions = doc
                     .functions
                     .iter()
@@ -77,8 +91,7 @@ impl Inference<'_> {
                     .collect();
 
                 self.declarations.custom_types.push(TypeDeclaration {
-                    document: DocumentIndex::try_from(document)
-                        .expect("value fits the target integer type"),
+                    document: index,
                     span,
                     map,
                     doc,
@@ -204,14 +217,12 @@ impl Inference<'_> {
         self.model.insert_map(MapOrigin::NestedKey { owner, name })
     }
 
-    pub(super) fn custom_type(&mut self, name: &str, arguments: Vec<TypeId>) -> Option<TypeId> {
-        let map = self.model.custom_type(name)?.map;
-
+    pub(super) fn custom_type(&mut self, map: MapId, arguments: Vec<TypeId>) -> TypeId {
         if arguments.is_empty() {
-            return Some(self.object_type(map));
+            return self.object_type(map);
         }
 
-        Some(self.instantiate(map, arguments))
+        self.instantiate(map, arguments)
     }
 
     pub(super) fn instantiate(&mut self, generic: MapId, arguments: Vec<TypeId>) -> TypeId {
@@ -274,7 +285,7 @@ impl Inference<'_> {
             .name
             .clone();
 
-        if let Some(ty) = self.model.custom_type(&name) {
+        if let Some(ty) = self.model.custom_type(self.position.document, &name) {
             let map = ty.map;
 
             return Some(self.object_type(map));

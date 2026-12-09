@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `crypto` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). The `classID` used for this object is `\"cryptoLib\"`."
+    "description": "A `crypto` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB)."
   },
   "aircrack": {
     "description": "Returns the password recovered from an aireplay capture, or `null` when recovery fails. An empty path returns `\"aircrack: Invalid arguments\"`.",

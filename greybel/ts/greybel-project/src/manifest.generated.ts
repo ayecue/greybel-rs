@@ -1299,7 +1299,7 @@ export class PackSettings {
         kind: "list",
         item: { kind: "string" }
       },
-      docs: "Project-relative glob patterns of PNG files; image ids follow their sorted paths.",
+      docs: "Project-relative glob patterns of PNG files; the images follow their sorted paths.",
       tags: []
     },
     {
@@ -1320,14 +1320,7 @@ export class PackSettings {
       name: "module",
       property: "module",
       type: { kind: "string" },
-      docs: "Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as\n`scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the\nmark is never replaced.",
-      tags: []
-    },
-    {
-      name: "first_image",
-      property: "firstImage",
-      type: { kind: "number" },
-      docs: "The id of the first image; the ids of two entries may not overlap.",
+      docs: "Project-relative GreyScript file listing the upload files (`FILES`), the palette's colors as `scene.palette`\ntakes them (`PALETTE`), the `scene.ImagePack` that takes free image ids when the module loads (`PACK`) and its\nimages by path (`IMAGES`). Its first line marks it as generated; a file without the mark is never replaced.",
       tags: []
     },
     {
@@ -1342,11 +1335,10 @@ export class PackSettings {
   constructor(body: PackSettings.Init) {
     this[BODY] = {
       ...body,
-      firstImage: body.firstImage ?? 0,
       level: body.level ?? 6
     };
   }
-  /** Project-relative glob patterns of PNG files; image ids follow their sorted paths. */
+  /** Project-relative glob patterns of PNG files; the images follow their sorted paths. */
   get files(): string[] {
     return this[BODY].files;
   }
@@ -1366,16 +1358,12 @@ export class PackSettings {
     return this[BODY].output;
   }
   /**
-  * Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as
-  * `scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the
-  * mark is never replaced.
+  * Project-relative GreyScript file listing the upload files (`FILES`), the palette's colors as `scene.palette`
+  * takes them (`PALETTE`), the `scene.ImagePack` that takes free image ids when the module loads (`PACK`) and its
+  * images by path (`IMAGES`). Its first line marks it as generated; a file without the mark is never replaced.
   */
   get module(): string {
     return this[BODY].module;
-  }
-  /** The id of the first image; the ids of two entries may not overlap. */
-  get firstImage(): number {
-    return this[BODY].firstImage;
   }
   /** DEFLATE level, 0 (stored) to 9 (smallest). */
   get level(): number {
@@ -1403,10 +1391,6 @@ export class PackSettings {
       mandatory: true
     },
     {
-      property: "firstImage",
-      codec: JsonValue.u32
-    },
-    {
       property: "level",
       codec: JsonValue.createRangeCheck(JsonValue.u8, 0, 9)
     }
@@ -1425,7 +1409,6 @@ export namespace PackSettings {
     palette: string;
     output: string;
     module: string;
-    firstImage: number;
     level: number;
   }
   export interface Init {
@@ -1433,7 +1416,6 @@ export namespace PackSettings {
     palette: string;
     output: string;
     module: string;
-    firstImage?: number;
     level?: number;
   }
 }
@@ -1573,9 +1555,12 @@ export namespace DeploySettings {
     allowImport?: boolean;
   }
 }
-/** Values for `#envar`, from `NAME=value` lines in `files` and then `values`; later entries override earlier ones. */
+/**
+* Values for `#envar` and `#if`, from `NAME=value` lines in `files` and then `values`; later entries override earlier
+* ones. Names go inside `values`: `{"files": [".env"], "values": {"RENDERER": "scene"}}`.
+*/
 export class VariableSettings {
-  static readonly docs: string = "Values for `#envar`, from `NAME=value` lines in `files` and then `values`; later entries override earlier ones.";
+  static readonly docs: string = "Values for `#envar` and `#if`, from `NAME=value` lines in `files` and then `values`; later entries override earlier\nones. Names go inside `values`: `{\"files\": [\".env\"], \"values\": {\"RENDERER\": \"scene\"}}`.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [{
     name: "files",
@@ -1600,6 +1585,7 @@ export class VariableSettings {
       key: { kind: "string" },
       value: { kind: "string" }
     },
+    docs: "Values by name, such as `{\"RENDERER\": \"scene\"}`; they override those of `files`.",
     tags: [{
       name: "vscode_setting",
       value: "environmentVariables"
@@ -1617,6 +1603,7 @@ export class VariableSettings {
   get files(): string[] {
     return this[BODY].files;
   }
+  /** Values by name, such as `{"RENDERER": "scene"}`; they override those of `files`. */
   get values(): Record<string, string> {
     return this[BODY].values;
   }
@@ -1751,6 +1738,19 @@ export class RunSettings {
         name: "vscode_section",
         value: "greybel.interpreter"
       }]
+    },
+    {
+      name: "streaming",
+      property: "streaming",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => StreamingMode
+        }
+      },
+      docs: "Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of\nits kind in window text and items, as the game's `CensorAddress` does; empty censors nothing.",
+      tags: []
     }
   ];
   protected readonly [BODY]: RunSettings.Fields;
@@ -1764,7 +1764,8 @@ export class RunSettings {
       user: body.user ?? RunUser.User,
       features: body.features ?? [Feature.TerminalExtension],
       lineLimits: body.lineLimits === undefined ? null : body.lineLimits,
-      variables: body.variables ?? new VariableSettings({})
+      variables: body.variables ?? new VariableSettings({}),
+      streaming: body.streaming ?? []
     };
   }
   /** Values for the program's `params`. */
@@ -1812,6 +1813,13 @@ export class RunSettings {
   get variables(): VariableSettings {
     return this[BODY].variables;
   }
+  /**
+  * Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of
+  * its kind in window text and items, as the game's `CensorAddress` does; empty censors nothing.
+  */
+  get streaming(): StreamingMode[] {
+    return this[BODY].streaming;
+  }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
     {
       property: "params",
@@ -1844,6 +1852,10 @@ export class RunSettings {
     {
       property: "variables",
       codec: JsonValue.createDeclaredCodec(() => VariableSettings)
+    },
+    {
+      property: "streaming",
+      codec: JsonValue.createList(JsonValue.createEnumeration("StreamingMode", () => StreamingMode))
     }
   ];
   static readonly jsonStruct: JsonStruct<RunSettings> = new JsonStruct(this, "RunSettings");
@@ -1864,6 +1876,7 @@ export namespace RunSettings {
     features: Feature[];
     lineLimits: LineLimits | null;
     variables: VariableSettings;
+    streaming: StreamingMode[];
   }
   export interface Init {
     params?: string[];
@@ -1874,6 +1887,7 @@ export namespace RunSettings {
     features?: Feature[];
     lineLimits?: LineLimits | null;
     variables?: VariableSettings;
+    streaming?: StreamingMode[];
   }
 }
 /** Account a simulated program runs as. */
@@ -1897,6 +1911,53 @@ export namespace RunUser {
     docs: "`root`, with its home folder `/root`.",
     tags: []
   }];
+}
+/** A streaming mode of Grey Hack's settings. */
+export enum StreamingMode {
+  /** Public IP addresses. */
+  Ip = 0,
+  /** Web addresses such as `www.example.com`. */
+  Url = 1,
+  /** Mail addresses. */
+  Email = 2,
+  /** Bank account addresses. */
+  Bank = 3
+}
+export namespace StreamingMode {
+  export const jsonTexts: ReadonlyMap<number, string> = new Map([
+    [0, "ip"],
+    [1, "url"],
+    [2, "email"],
+    [3, "bank"]
+  ]);
+  export const docs: string = "A streaming mode of Grey Hack's settings.";
+  export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
+  export const members: ReadonlyArray<MemberMetadata> = [
+    {
+      name: "Ip",
+      value: 0,
+      docs: "Public IP addresses.",
+      tags: []
+    },
+    {
+      name: "Url",
+      value: 1,
+      docs: "Web addresses such as `www.example.com`.",
+      tags: []
+    },
+    {
+      name: "Email",
+      value: 2,
+      docs: "Mail addresses.",
+      tags: []
+    },
+    {
+      name: "Bank",
+      value: 3,
+      docs: "Bank account addresses.",
+      tags: []
+    }
+  ];
 }
 /** A Greybel feature a simulated run enables. */
 export enum Feature {
@@ -2181,7 +2242,9 @@ export enum DiagnosticCode {
   ShadowingAcrossFiles = 42,
   UnreachableLocal = 43,
   ModuleTopLevelRead = 44,
-  ModuleGlobalRead = 45
+  ModuleGlobalRead = 45,
+  AmbiguousTypeof = 46,
+  ImpossibleTypeof = 47
 }
 export namespace DiagnosticCode {
   export const jsonTexts: ReadonlyMap<number, string> = new Map([
@@ -2230,7 +2293,9 @@ export namespace DiagnosticCode {
     [42, "shadowing-across-files"],
     [43, "unreachable-local"],
     [44, "module-top-level-read"],
-    [45, "module-global-read"]
+    [45, "module-global-read"],
+    [46, "ambiguous-typeof"],
+    [47, "impossible-typeof"]
   ]);
   export const docs: string = "The code of a type-analyzer diagnostic.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
@@ -2463,6 +2528,16 @@ export namespace DiagnosticCode {
     {
       name: "ModuleGlobalRead",
       value: 45,
+      tags: []
+    },
+    {
+      name: "AmbiguousTypeof",
+      value: 46,
+      tags: []
+    },
+    {
+      name: "ImpossibleTypeof",
+      value: 47,
       tags: []
     }
   ];
@@ -3773,6 +3848,7 @@ export class VariableSettingsOverlay {
       key: { kind: "string" },
       value: { kind: "string" }
     },
+    docs: "Values by name, such as `{\"RENDERER\": \"scene\"}`; they override those of `files`.",
     tags: [{
       name: "vscode_setting",
       value: "environmentVariables"
@@ -3786,6 +3862,7 @@ export class VariableSettingsOverlay {
   get files(): string[] | undefined {
     return this[BODY].files;
   }
+  /** Values by name, such as `{"RENDERER": "scene"}`; they override those of `files`. */
   get values(): Record<string, string> | undefined {
     return this[BODY].values;
   }
@@ -3925,6 +4002,19 @@ export class RunSettingsOverlay {
         name: "vscode_section",
         value: "greybel.interpreter"
       }]
+    },
+    {
+      name: "streaming",
+      property: "streaming",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => StreamingMode
+        }
+      },
+      docs: "Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of\nits kind in window text and items, as the game's `CensorAddress` does; empty censors nothing.",
+      tags: []
     }
   ];
   protected readonly [BODY]: RunSettingsOverlay.Fields;
@@ -3976,6 +4066,13 @@ export class RunSettingsOverlay {
   get variables(): VariableSettingsOverlay | undefined {
     return this[BODY].variables;
   }
+  /**
+  * Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of
+  * its kind in window text and items, as the game's `CensorAddress` does; empty censors nothing.
+  */
+  get streaming(): StreamingMode[] | undefined {
+    return this[BODY].streaming;
+  }
   apply(original: RunSettings): RunSettings {
     return new RunSettings({
       params: this.params === undefined ? original.params : this.params,
@@ -3985,7 +4082,8 @@ export class RunSettingsOverlay {
       user: this.user === undefined ? original.user : this.user,
       features: this.features === undefined ? original.features : this.features,
       lineLimits: this.lineLimits === undefined ? original.lineLimits : this.lineLimits === null ? null : this.lineLimits.apply(original.lineLimits ?? new LineLimits({})),
-      variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables)
+      variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables),
+      streaming: this.streaming === undefined ? original.streaming : this.streaming
     });
   }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
@@ -4020,6 +4118,10 @@ export class RunSettingsOverlay {
     {
       property: "variables",
       codec: JsonValue.createDeclaredCodec(() => VariableSettingsOverlay)
+    },
+    {
+      property: "streaming",
+      codec: JsonValue.createList(JsonValue.createEnumeration("StreamingMode", () => StreamingMode))
     }
   ];
   static readonly jsonStruct: JsonStruct<RunSettingsOverlay> = new JsonStruct(this, "RunSettings");
@@ -4040,6 +4142,7 @@ export namespace RunSettingsOverlay {
     features?: Feature[];
     lineLimits?: LineLimitsOverlay | null;
     variables?: VariableSettingsOverlay;
+    streaming?: StreamingMode[];
   }
 }
 export class LineLimitsOverlay {

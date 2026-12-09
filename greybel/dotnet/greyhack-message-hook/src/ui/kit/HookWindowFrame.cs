@@ -14,6 +14,9 @@ namespace GreyHackMessageHook
         public Text Title;
         public RectTransform Viewport;
         public Action End;
+
+        /// <summary>Empty before the first animation.</summary>
+        public string Animation = "";
         private float nextTick;
         private float endTime = float.MaxValue;
 

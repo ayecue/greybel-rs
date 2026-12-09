@@ -4,7 +4,7 @@ Greybel is a toolchain for [MiniScript](https://miniscript.org/) and GreyScript,
 
 This repository contains the Rust implementation and its TypeScript and .NET applications. The main tools are:
 
-- **`greybel` CLI:** build, transform, import, execute, and debug scripts; start a REPL, web editor, or MCP server.
+- **`greybel` CLI:** build, import, execute, and debug scripts; start a REPL, web editor, or MCP server.
 - **VS Code extension:** syntax highlighting, diagnostics, completion, hover documentation, formatting, builds, and debugging.
 - **Language server:** GreyScript and MiniScript editing features for LSP-compatible editors.
 - **Web tools:** a browser editor and searchable API reference.
@@ -12,10 +12,12 @@ This repository contains the Rust implementation and its TypeScript and .NET app
 
 ## Install the CLI
 
-Download a platform binary from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or install from source with Rust:
+Download a platform binary from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or install all seven programs from the repository root with Rust:
 
 ```sh
-cargo install --path apps/rs/greybel-cli --locked
+for package in greybel-cli greybel-daemon greybel-runtime-stdio greybel-builder-stdio greybel-doctor-stdio greyhack-world-server greybel-lsp-stdio; do
+  cargo install --path apps/rs/$package --locked
+done
 ```
 
 Run `greybel --help` for the complete command list and `greybel <command> --help` for command options.
@@ -87,11 +89,11 @@ Each language workspace builds independently. Path dependencies connect the work
 | [`mono/`](mono) | Grey Hack-compatible Mono number, string, collection, random, and regex behavior. |
 | [`common/`](common) | Shared utilities. |
 | [`tools/`](tools) | Repository tooling, including the reman release and task manager. |
-| [`typedef/`](typedef) | The type language and its schema, history, and code generators. |
+| [`typedef/`](typedef) | The type language and its schema, history, code generators, and [developer VS Code highlighter](typedef/vscode/README.md#install). |
 | [`typecast/`](typecast) | Codecs that encode typedef values as binary, JSON, or termbase text. |
 | [`schemas/`](schemas) | Shared typedef schemas for project settings and protocol payloads. |
 
-Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and offers to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
+Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and prompts to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
 
 ## Documentation
 

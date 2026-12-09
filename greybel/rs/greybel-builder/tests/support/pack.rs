@@ -44,7 +44,6 @@ pub fn pack_build() -> Build<'static> {
                 palette: "palette.txt".to_owned(),
                 output: "art.pak".to_owned(),
                 module: "art.src".to_owned(),
-                first_image: 40,
                 level: 9,
             }],
         }),

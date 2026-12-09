@@ -36,8 +36,6 @@ pub const VIEWPORT_PIXEL: (u32, i32) = (120, -8);
 
 /// Successful installers close automatically; the close animation lasts 500 ms.
 pub const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
-/// The animations last 25 frames at 60 fps; the delay is short because parallel game copies render slowly.
-pub const ANIMATION_DELAY_MS: u32 = 50;
 
 pub const REQUEST_TIME: Duration = Duration::from_secs(90);
 
@@ -100,6 +98,9 @@ pub fn create_asset_plan(folder: &str) -> DeployPlan {
     DeployPlan {
         assets: Some(AssetBundle {
             ingame_folder: folder.to_owned(),
+            project_key: AssetBundle::create_project_key(
+                &Uri::parse("file:///project").expect("a folder URI"),
+            ),
             files: ["maps/e1m1.txt", "maps/e1m2.txt", "sounds/door.txt"]
                 .iter()
                 .map(|path| AssetFile {

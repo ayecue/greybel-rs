@@ -10,7 +10,9 @@ use greybel_test_support::greyhack::{
     run_in_server, run_on_host_at, run_on_host_at_async, run_on_host_at_with_loaded_options,
 };
 use greybel_test_support::interpreter::{create_constant_clock, create_constant_clock_options};
-use greyhack_behaviour::{AlarmConfig, CompanyAlign, JobRole, NpcSchedule, WorkPerformance};
+use greyhack_behaviour::{
+    AlarmConfig, CompanyAlign, JobRole, NpcSchedule, WorkPerformance, parse_date,
+};
 use greyhack_test_support_client::protocol::test_support::{MailSnapshot, NetworkSnapshot};
 use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
@@ -478,8 +480,7 @@ pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> Worl
                 is_modified: npc.is_alarm_modified,
                 is_deleted: npc.is_alarm_deleted,
             },
-            npc.wake_up_time,
-            npc.day_alarm,
+            npc.late_until.as_deref().map(parse_date),
             npc.late_strikes,
             npc.is_fired,
         ))

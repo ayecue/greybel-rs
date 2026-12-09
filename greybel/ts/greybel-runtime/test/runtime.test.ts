@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 
 import { afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
 
+import { GuiEventKind, GuiOp, PageGui, type GuiBatch } from 'greybel-io-web';
+
 import {
   Continue,
   Exit,
@@ -92,4 +94,27 @@ describe('the Rust runtime over standard input and output', () => {
     },
     IDLE_TIME + TIMEOUT_MARGIN
   );
+
+  it("should show the program's window on the page and take the page's events", async () => {
+    const batches: GuiBatch[] = [];
+    const program = 'w = create_window("T")\nw.add_button("b")\nw.show\ne = w.wait_event\nprint([e.type, e.id])';
+    const { editor, screen } = start([[MAIN, program]], (page) => {
+      const gui = new PageGui(page, (batch) => {
+        batches.push(batch);
+        if (!batch.ops.some((op) => op instanceof GuiOp.ShowWindow)) return;
+        gui.sendEvent({ window: 1, id: 'b', kind: GuiEventKind.Click, values: {} });
+      });
+
+      return [gui];
+    });
+
+    const exit = await launch(editor, false);
+    const ops = batches.flatMap((batch) => batch.ops);
+
+    expect(exit).toBeInstanceOf(Exit.Completion);
+    expect(screen.printedTexts).toEqual(['["click", "b"]']);
+    expect(ops[0]).toBeInstanceOf(GuiOp.CreateWindow);
+    expect(ops.at(-1)).toBeInstanceOf(GuiOp.CloseWindow);
+    expect(batches.every((batch) => batch.censor.length === 0)).toBe(true);
+  });
 });

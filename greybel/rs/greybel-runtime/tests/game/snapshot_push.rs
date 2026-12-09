@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use greyhack_test_support_client::TestClient;
 
-use super::key_capture::{close, connect, run, send_key, wait_for_title};
+use super::key_capture::{PROGRAM_NAME, close, connect, run, send_key, wait_for_title};
 use super::player_window::WindowProgram;
 use crate::support::game::{run_game_capture_test, run_game_feature_test};
 use crate::support::window_image::WindowImage;
@@ -10,6 +10,7 @@ use crate::support::window_image::WindowImage;
 // Prompt, caret and scroll changes exceed this blinking-cursor tolerance.
 const CURSOR_PIXELS: usize = 400;
 const REQUEST_SECONDS: u32 = 5;
+const CTRL_C_ROUNDS: usize = 10;
 const MEDIAN_SOURCE: &str = r#"median = function(samples)
 	values = samples[:]
 	values.sort
@@ -272,6 +273,52 @@ end while
             run_plain_program(&client, pid, &home).await,
             "plain;1:97,1:97,1:97"
         );
+        close(&client, pid).await;
+        client.shutdown();
+    });
+}
+
+/// Grey Hack clears a Ctrl+C that reaches the server while the program runs between requests at the program's next
+/// `user_input`, so the program ends only if that request gets no response.
+#[test]
+fn should_end_the_program_at_every_ctrl_c_during_requests() {
+    run_game_capture_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let client = connect(port).await;
+        let pid = run(
+            &client,
+            r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+greybel.init
+transaction = greybel.Transaction.create
+term.title("requests;" + home_dir + ";" + params.join(" "))
+while true
+	transaction.begin
+	scene.palette(["ff0000"])
+	transaction.commit
+	term.resize(640, 360)
+	term.size
+end while
+"#,
+        )
+        .await;
+        let home = read_home(&wait_for_title(&client, pid, "requests;").await.title);
+
+        send_key(&client, pid, "focus:on").await;
+        for round in 1..=CTRL_C_ROUNDS {
+            send_key(&client, pid, "keydown:ctrl+C").await;
+            send_key(&client, pid, "keyup:C").await;
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            client
+                .press_player_terminal_key(pid, &format!("{home}/{PROGRAM_NAME} {round}"))
+                .await
+                .expect("the program's command is typed");
+
+            let title = format!("requests;{home};{round}");
+
+            assert_eq!(wait_for_title(&client, pid, &title).await.title, title);
+        }
+
         close(&client, pid).await;
         client.shutdown();
     });

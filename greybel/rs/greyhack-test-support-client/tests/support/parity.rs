@@ -33,10 +33,20 @@ pub fn extract_game_error(output: &str) -> Option<String> {
     Some(message.trim_end().to_owned())
 }
 
-/// Normalize random `aireplay` packet counts before comparing output.
-pub fn without_ack_counts(output: &str) -> String {
+/// `ScriptRunner` disables the call stack that Greybel's hook prints.
+pub fn normalize_output(output: &str) -> String {
+    let mut is_call_stack = false;
+
     output
         .split('\n')
+        .filter(|line| {
+            let is_frame =
+                is_call_stack && line.starts_with("<color=red>  ") && line.ends_with("</color>");
+
+            is_call_stack = is_frame || line.starts_with("<color=red>Runtime Error: ");
+
+            !is_frame
+        })
         .map(|line| {
             let counts = line
                 .strip_prefix("Read ")
@@ -75,7 +85,7 @@ pub async fn collect_game_outcomes(client: &TestClient, scripts: &[&str]) -> Vec
                 .is_failed
                 .then(|| extract_game_error(&output))
                 .flatten(),
-            output: (!result.is_failed).then(|| without_ack_counts(&output)),
+            output: (!result.is_failed).then(|| normalize_output(&output)),
         });
     }
 
@@ -98,7 +108,7 @@ pub async fn compare_interactive(
     let expected_outcome = Outcome {
         script: script.to_owned(),
         is_failure: error.is_some(),
-        output: error.is_none().then(|| without_ack_counts(&output)),
+        output: error.is_none().then(|| normalize_output(&output)),
         error: error.filter(|error| *error != RuntimeErrorKind::GameCrash.to_string()),
     };
     let result = client
@@ -119,7 +129,7 @@ pub async fn compare_interactive(
             .is_failed
             .then(|| extract_game_error(&output))
             .flatten(),
-        output: (!result.is_failed).then(|| without_ack_counts(&output)),
+        output: (!result.is_failed).then(|| normalize_output(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);
@@ -147,7 +157,7 @@ pub async fn compare_interactive_action<F>(
     let expected_outcome = Outcome {
         script: script.to_owned(),
         is_failure: error.is_some(),
-        output: error.is_none().then(|| without_ack_counts(&output)),
+        output: error.is_none().then(|| normalize_output(&output)),
         error: error.filter(|error| *error != RuntimeErrorKind::GameCrash.to_string()),
     };
     let mut step = client
@@ -175,7 +185,7 @@ pub async fn compare_interactive_action<F>(
             .is_failed
             .then(|| extract_game_error(&output))
             .flatten(),
-        output: (!result.is_failed).then(|| without_ack_counts(&output)),
+        output: (!result.is_failed).then(|| normalize_output(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);
@@ -207,7 +217,7 @@ pub async fn collect_game_pair_outcomes(client: &TestClient, scripts: [&str; 2])
                 script: scripts[index].to_owned(),
                 is_failure,
                 error: is_failure.then(|| extract_game_error(&output)).flatten(),
-                output: (!is_failure).then(|| without_ack_counts(&output)),
+                output: (!is_failure).then(|| normalize_output(&output)),
             }
         })
         .collect::<Vec<_>>()
@@ -255,7 +265,7 @@ pub fn build_outcomes_from_runs(
         .map(|(script, (output, error))| Outcome {
             script: (*script).to_owned(),
             is_failure: error.is_some(),
-            output: error.is_none().then(|| without_ack_counts(&output)),
+            output: error.is_none().then(|| normalize_output(&output)),
             error: error.filter(|error| *error != RuntimeErrorKind::GameCrash.to_string()),
         })
         .collect()
@@ -378,7 +388,7 @@ pub async fn compare_pair_with_label(
             .map(|(index, (output, error))| Outcome {
                 script: scripts[index].to_owned(),
                 is_failure: error.is_some(),
-                output: error.is_none().then(|| without_ack_counts(&output)),
+                output: error.is_none().then(|| normalize_output(&output)),
                 error: error.filter(|error| *error != RuntimeErrorKind::GameCrash.to_string()),
             });
     let actual_outcomes = collect_game_pair_outcomes(client, scripts).await;

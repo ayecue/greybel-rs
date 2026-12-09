@@ -13,14 +13,14 @@ use crate::server::program::FrameSheetConfig;
 #[serde(deny_unknown_fields)]
 pub struct FramesRequest {
     /// Number of frames spread evenly, the first and the last included: default 6, at most 24. In `in_game` runs
-    /// only frames Grey Hack drew have images (it draws one at a time), so a short run can yield fewer distinct
-    /// images than printed frames.
+    /// they spread over the frames Grey Hack drew an image of, and the last frame.
     pub count: Option<usize>,
     /// Instead of `count`: the latest frame at every interval of this many seconds, and the last frame; at most the
-    /// last 24.
+    /// last 24. In `in_game` runs the latest frame of the interval that Grey Hack drew an image of, if any.
     pub every_seconds: Option<f64>,
-    /// Instead of `count` or `every_seconds`: frames shown at these times in seconds since the program started; at
-    /// most the last 24.
+    /// Instead of `count` or `every_seconds`: the frames on screen at these times in seconds since the program
+    /// started; at most the last 24. In `in_game` runs the result names a selected frame without an image from
+    /// Grey Hack, or shows Grey Hack's screenshot taken while that frame was still on screen.
     pub at_seconds: Option<Vec<f64>>,
     /// Only frames recorded at or after this many seconds since the program started are selected; combine with any
     /// selection mode to spend the 24-frame limit on one moment of a long run.
@@ -39,9 +39,13 @@ pub struct FramesRequest {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub sheet_path: Option<String>,
     /// Lists how many pixels and which pixel rows change between each selected frame and the next. Consecutive
-    /// frames that printed the same text but differ in Grey Hack's images are marked as flicker.
+    /// frames that printed the same text and showed the same scene frame but differ in Grey Hack's images are marked
+    /// as flicker.
     #[serde(default)]
     pub changes: bool,
+    /// Draws the program's script window to the right of the terminal in each frame, as it was on screen then.
+    #[serde(default)]
+    pub windows: bool,
 }
 
 impl FramesRequest {
@@ -61,6 +65,7 @@ impl FramesRequest {
             window: self.resolve_window()?,
             is_separate: self.separate,
             is_change_report: self.changes,
+            has_windows: self.windows,
             folder: self.folder.clone().map(Into::into),
             sheet_path: self.sheet_path.clone().map(Into::into),
         })

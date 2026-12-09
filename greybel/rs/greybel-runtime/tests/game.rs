@@ -1,20 +1,28 @@
 mod block_scale;
+mod class_ids;
 mod clear_screen;
 mod hook_desktop;
 mod images;
 mod key_capture;
 mod missing_member;
+mod module_exports;
 mod number_text;
 mod parity;
 mod player_window;
 mod probe;
 mod rich_text_mark;
+mod runtime_keys;
 mod scene_level;
 mod scene_memory;
 mod scene_screen;
+mod script_gui;
+mod script_window;
 mod snapshot_push;
+mod snapshot_section;
 mod terminal_extension;
 mod transaction;
+
+use std::time::Duration;
 
 use greybel_test_support::game::headless::RUN_TIME;
 
@@ -143,6 +151,102 @@ fn should_report_the_error_and_source_location_of_a_game_failure() {
         );
         assert_eq!(locations, [(LIBRARY, 3)]);
     });
+}
+
+#[test]
+fn should_print_the_runtime_error_of_the_program_in_the_terminal_as_the_game() {
+    const LIBRARY_SOURCE: &str =
+        "// helpers\nlook = function(value)\n  return value.missing\nend function";
+    const LAUNCH_SOURCE: &str = "pc = get_shell.host_computer
+pc.touch(home_dir, \"crash.src\")
+code = [\"f = function(value)\", \"  return value.missing\", \"end function\", \"print f(null)\"]
+pc.File(home_dir + \"/crash.src\").set_content(code.join(char(10)))
+get_shell.build(home_dir + \"/crash.src\", home_dir)
+print home_dir
+get_shell.launch(home_dir + \"/crash\")
+print \"after\"";
+    // Greybel's hook prints the call stack after the game's line, innermost frame first.
+    let runs = [
+        (
+            "peek = function(value)\n  return value.missing\nend function\nwrap = function(value)\n  return peek(value)\nend function\nprint \"before\"\nprint wrap(null)",
+            LIBRARY_SOURCE,
+            "before\n<color=red>Runtime Error: Type Error (while attempting to look up missing) [/project/main.src line 2]</color>\n<color=red>  /project/main.src:2</color>\n<color=red>  /project/main.src:5</color>\n<color=red>  /project/main.src:8</color>",
+        ),
+        (
+            "import_code(\"/lib.src\")\nprint \"before\"\nlook(null)",
+            LIBRARY_SOURCE,
+            "before\n<color=red>Runtime Error: Type Error (while attempting to look up missing) [/project/lib.src line 3]</color>\n<color=red>  /project/lib.src:3</color>\n<color=red>  /project/main.src:3</color>",
+        ),
+        (
+            "print \"before\"\nimport_code(\"/lib.src\")\nprint \"after\"",
+            "// top\nvalue = null\nprint value.missing",
+            "before\n<color=red>Runtime Error: Type Error (while attempting to look up missing) [/project/lib.src line 3]</color>\n<color=red>  /project/lib.src:3</color>",
+        ),
+        (
+            "peek = function(value)\n  return value.missing\nend function\nx = peek(null)\nprint \"z\"",
+            LIBRARY_SOURCE,
+            "<color=red>Runtime Error: Type Error (while attempting to look up missing) [/project/main.src line 2]</color>\n<color=red>  /project/main.src:2</color>\n<color=red>  /project/main.src:4</color>",
+        ),
+        (
+            "x = null\nx.y = 1\nprint \"z\"",
+            LIBRARY_SOURCE,
+            "<color=red>Runtime Error: can't set indexed element of null [/project/main.src line 2]</color>\n<color=red>  /project/main.src:2</color>",
+        ),
+        (
+            LAUNCH_SOURCE,
+            LIBRARY_SOURCE,
+            "~\n<color=red>Runtime Error: Type Error (while attempting to look up missing) [~/crash line 2]</color>\n<color=red>  ~/crash:2</color>\n<color=red>  ~/crash:4</color>\nafter",
+        ),
+    ];
+    let normalize_home = |log: &[String]| {
+        let terminal = log.join("\n");
+        let home = terminal
+            .split('\n')
+            .next()
+            .filter(|line| line.starts_with('/'))
+            .map(str::to_owned);
+
+        match home {
+            Some(home) => terminal.replace(&home, "~"),
+            None => terminal,
+        }
+    };
+    let simulator: Vec<String> = runs
+        .iter()
+        .map(|(main, library, _)| {
+            let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library)]);
+            let launch = harness.launch(false, false);
+            let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+
+            assert!(
+                matches!(exit, Ok(Exit::Crash { .. } | Exit::Completion)),
+                "{exit:?}"
+            );
+
+            normalize_home(&harness.terminal.print_log.borrow())
+        })
+        .collect();
+    let mut game = Vec::new();
+    let game_ref = &mut game;
+
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        for (main, library, _) in runs {
+            let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library)]);
+            let launch = harness.launch_in_game(port, false);
+            let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+            assert!(
+                matches!(exit, Ok(Exit::Crash { .. } | Exit::Completion)),
+                "{exit:?}"
+            );
+            game_ref.push(normalize_home(&harness.terminal.print_log.borrow()));
+        }
+    });
+
+    for ((_, _, terminal), (simulator, game)) in runs.iter().zip(simulator.iter().zip(&game)) {
+        assert_eq!(simulator, terminal);
+        assert_eq!(game, terminal);
+    }
 }
 
 #[test]
@@ -290,6 +394,54 @@ fn should_stop_on_debugger_statements_in_the_game_and_a_final_one() {
         assert_eq!(lines, [Some(2), Some(4)]);
         assert_eq!(exit, Ok(Exit::Completion));
         assert_eq!(harness.terminal.print_log.borrow().join("\n"), "41");
+    });
+}
+
+#[test]
+fn should_evaluate_code_at_debugger_statements_in_the_game_until_the_program_continues() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, "x = 41\ndebugger\nprint(x)\ndebugger")]);
+        let mut launch = Box::pin(harness.launch_in_game(port, true));
+
+        harness.stops_on_io(1, RUN_TIME).await;
+
+        let middle_value = harness
+            .request_on_io(&Evaluate { code: "x".into() })
+            .await
+            .expect("evaluated")
+            .expect("a value")
+            .value;
+
+        harness.editor.send(&Continue {}).expect("sent");
+        harness.stops_on_io(2, RUN_TIME).await;
+
+        let assignment = harness
+            .request_on_io(&Evaluate {
+                code: "y = x + 1".into(),
+            })
+            .await
+            .expect("evaluated");
+        let final_value = harness
+            .request_on_io(&Evaluate { code: "y".into() })
+            .await
+            .expect("evaluated")
+            .expect("a value")
+            .value;
+
+        harness.editor.send(&Continue {}).expect("sent");
+
+        let exit = harness.wait_on_io(launch.as_mut(), RUN_TIME).await;
+
+        assert_eq!(
+            (
+                middle_value.as_str(),
+                assignment.is_none(),
+                final_value.as_str()
+            ),
+            ("41", true, "42")
+        );
+        assert_eq!(harness.stops.borrow().len(), 2);
+        assert_eq!(exit, Ok(Exit::Completion));
     });
 }
 

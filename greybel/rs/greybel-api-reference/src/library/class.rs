@@ -7,6 +7,7 @@ use crate::protocol::TypeText;
 
 pub(crate) struct LibraryClass {
     pub(crate) name: String,
+    pub(crate) extends: Option<String>,
     pub(crate) description: Option<String>,
     pub(crate) examples: Vec<String>,
     pub(crate) fields: Vec<LibraryField>,
@@ -98,6 +99,10 @@ impl LibraryClass {
 
         Some(Self {
             name: name.to_owned(),
+            extends: class
+                .base
+                .and_then(|base| ast.text(base))
+                .map(ToOwned::to_owned),
             description: doc.as_ref().and_then(|doc| doc.description.clone()),
             examples: doc.map(|doc| doc.examples).unwrap_or_default(),
             fields,

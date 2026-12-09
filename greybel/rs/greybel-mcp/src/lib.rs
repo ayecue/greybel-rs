@@ -2,7 +2,7 @@ mod server;
 pub mod skills;
 
 use rmcp::ServiceExt as _;
-pub use server::{ReleaseCheck, ReleaseStatus, RuntimeEnvironment, Server, ServerOptions};
+pub use server::{RuntimeEnvironment, Server, ServerOptions};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ServeError {

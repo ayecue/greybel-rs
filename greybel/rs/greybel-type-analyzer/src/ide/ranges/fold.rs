@@ -35,8 +35,8 @@ impl Fold {
         let span = ast.span(node);
         let body = match ast.kind(node) {
             NodeKind::Function(function) => Some(function.body),
-            NodeKind::IfClause(clause) if !clause.shortcut => Some(clause.body),
-            NodeKind::ElseClause(clause) if !clause.shortcut => Some(clause.body),
+            NodeKind::IfClause(clause) if !clause.shorthand => Some(clause.body),
+            NodeKind::ElseClause(clause) if !clause.shorthand => Some(clause.body),
             NodeKind::While(statement) => Some(statement.body),
             NodeKind::For(statement) => Some(statement.body),
             _ => None,

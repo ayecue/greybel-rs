@@ -102,9 +102,50 @@ impl UserService {
 
         user.deletable = true;
         self.user_rows.insert_user(computer, &user).await?;
+        self.add_home(computer, name).await?;
+        self.write_passwd(computer, false).await?;
 
+        Ok(Ok(()))
+    }
+
+    /// Grey Hack `NetworkLan.HireNpc`.
+    pub async fn replace_user(
+        &self,
+        computer: ComputerId,
+        previous: &str,
+        name: &str,
+        password: &str,
+    ) -> Result<Result<(), UserFailure>> {
+        if let Err(refusal) = check_account_name(name) {
+            return Ok(Err(refusal.into()));
+        }
+
+        if self.find_user(computer, name).await?.is_some() {
+            return Ok(Err(UserFailure::ExistingUser(name.to_owned())));
+        }
+
+        let mut user = User::new(name, password);
+
+        user.deletable = true;
+
+        if !self
+            .user_rows
+            .replace_user(computer, previous, &user)
+            .await?
+        {
+            return self.add_user(computer, name, password).await;
+        }
+
+        self.remove_home(computer, previous).await?;
+        self.add_home(computer, name).await?;
+        self.write_passwd(computer, false).await?;
+
+        Ok(Ok(()))
+    }
+
+    async fn add_home(&self, computer: ComputerId, name: &str) -> Result<()> {
         let Some(root) = self.files.lookup.find_root(computer).await? else {
-            return Ok(Ok(()));
+            return Ok(());
         };
         let home = match self
             .files
@@ -140,9 +181,31 @@ impl UserService {
             self.files.changes.add_node(&folder, &child).await?;
         }
 
-        self.write_passwd(computer, false).await?;
+        Ok(())
+    }
 
-        Ok(Ok(()))
+    async fn remove_home(&self, computer: ComputerId, name: &str) -> Result<()> {
+        let Some(home) = self
+            .files
+            .lookup
+            .find_folder(computer, "/home", true)
+            .await?
+        else {
+            return Ok(());
+        };
+        let folder = self
+            .files
+            .lookup
+            .list_folders(&home)
+            .await?
+            .into_iter()
+            .find(|folder| folder.name() == name);
+
+        if let Some(folder) = folder {
+            self.files.changes.remove_node(&folder).await?;
+        }
+
+        Ok(())
     }
 
     /// Grey Hack `DeleteUser`.
@@ -156,24 +219,8 @@ impl UserService {
             return Ok(false);
         }
 
-        if remove_home
-            && let Some(home) = self
-                .files
-                .lookup
-                .find_folder(computer, "/home", true)
-                .await?
-        {
-            let folder = self
-                .files
-                .lookup
-                .list_folders(&home)
-                .await?
-                .into_iter()
-                .find(|folder| folder.name() == name);
-
-            if let Some(folder) = folder {
-                self.files.changes.remove_node(&folder).await?;
-            }
+        if remove_home {
+            self.remove_home(computer, name).await?;
         }
 
         self.write_passwd(computer, false).await?;

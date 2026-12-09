@@ -22,28 +22,40 @@ executable and its data folder.
 
 ## Set up
 
-All three use the same steps (the `greyhack-setup` crate) and change nothing
-before you confirm:
+`greybel doctor` checks the game's setup together with Greybel's programs and
+daemon, and `greybel doctor --fix` installs what is missing with the defaults:
+BepInEx 5, the message hook of this release, the `terminal-extension` feature
+and the default port when none is set (see [the CLI](cli.md#doctor)). VS Code's
+Overview shows the same checks in its **Health** pane, and the MCP
+server has them as the `doctor` and `doctor_fix` tools.
 
-- **VS Code:** run **Greybel: Set up Grey Hack**. It opens a page laid out
+For other choices, all three below use the same steps (the `greyhack-setup`
+crate) and change nothing before you confirm:
+
+- **VS Code:** run **Greybel: Set up Grey Hack**. It opens a tab laid out
   like the window below: the game's setup, with BepInEx, the message hook and
   the port preselected to complete it (the port from
   `greybel.createIngame.port`), then **Apply...** and review the changes. A port
   change also updates `greybel.createIngame.port`. The page loads Preact from
-  `cdn.jsdelivr.net`. An import, build or run that can't reach the game offers
+  `cdn.jsdelivr.net`. An import, build or run that can't reach the game shows
   the same command.
 - **Window:** open `greyhack-setup` (`Grey Hack Setup.app` on macOS) from a
   `greyhack-setup-wizard` release, or run `make setup-wizard` in this
-  repository. Choose BepInEx, the message hook and the port, then **Apply...**
-  and review the changes.
-- **Command line:** `greybel setup`, or `greyhack-setup` with a command:
+  repository. Choose BepInEx, the message hook, the port and the terminal
+  extension, then **Apply...** and review the changes. Its **Greybel** card
+  shows the doctor's checks of the toolchain store and the daemon; their fixes,
+  such as installing the newest greybel in the toolchain store for VS Code and
+  `greybel`,
+  join the same review.
+- **Command line:** `greybel game`, or `greyhack-setup` with a command:
 
 ```sh
-greybel setup status
-greybel setup bepinex install --bepinex 5
-greybel setup bepinex install --zip BepInEx_macos_universal_5.4.23.6.zip
-greybel setup hook install
-greybel setup configure --port 7777
+greybel game status
+greybel game bepinex install --bepinex 5
+greybel game bepinex install --zip BepInEx_macos_universal_5.4.23.6.zip
+greybel game hook install
+greybel game configure --port 7777
+greybel game configure --features terminal-extension
 ```
 
 `hook install` installs the message hook of the release built from the same
@@ -59,7 +71,7 @@ JSON object per line, named after the event: `{"progress":{"message":...}}`, the
 `{"status":{...}}` or `{"done":{...}}` with the status report, or
 `{"error":{"message":...}}`. The format is the typedef schema
 [schemas/greyhack-setup/model.schema](../schemas/greyhack-setup/model.schema).
-`greybel setup remove-duplicate-steam-api` removes a `libsteam_api.dylib` in the
+`greybel game remove-duplicate-steam-api` removes a `libsteam_api.dylib` in the
 macOS game folder, which crashes the game under BepInEx.
 
 BepInEx archives are checked against pinned SHA-256 hashes, and release plugin
@@ -79,7 +91,7 @@ make message-hook-bepinex6   # Only GreyHackMessageHook.dll
 make message-hook-debug      # Debug builds of both
 ```
 
-Install the resulting DLL with `greybel setup hook install --assembly`, or copy only that
+Install the resulting DLL with `greybel game hook install --assembly`, or copy only that
 DLL into `BepInEx/plugins`. Do not add another `Newtonsoft.Json.dll`: the game
 already supplies it. The output paths and test commands are in the
 [message-hook README](../greybel/dotnet/greyhack-message-hook/README.md).
@@ -93,7 +105,7 @@ game under Rosetta.
 
 Start Grey Hack with BepInEx enabled and enter single player. On macOS and
 Linux, set the game's Steam launch option (Properties, Launch Options) to the
-one `greybel setup status` shows, `"<game folder>/run_bepinex.sh" %command%`,
+one `greybel game status` and `greybel doctor` show, `"<game folder>/run_bepinex.sh" %command%`,
 or run `run_bepinex.sh` with the game executable as its argument from the game
 folder. On Apple Silicon with BepInEx 5 the option is
 `/usr/bin/arch -arm64 /bin/sh "<game folder>/run_bepinex.sh" %command%`.
@@ -152,6 +164,31 @@ when the compiled program needs runtime `import_code`. `greybel execute`
 creates a script context through the hook and supports output, input,
 breakpoints, stepping and evaluation. Project defaults in `greybel.json` and
 `--profile` apply to these commands as they do to local builds and runs.
+
+## Script windows in in-game runs
+
+A program that Greybel runs in the game can open a script window
+(`create_window`, Grey Hack 0.9.7442). The window doesn't appear on the game's
+desktop: the game's changes to it reach Greybel through the hook, as the run's
+prints do, and Greybel shows the window where it shows the run: a VS Code tab,
+the CLI's browser page or the MCP result, drawn in the game's default theme.
+The player's clicks, typing and close there go back to the game, whose own
+script window code takes or drops each event, so the program sees what it
+would see with the game's window. Addresses in the window are censored by the
+player's Streaming Mode settings, which the hook reports when the run starts.
+Programs the player starts in the game use the game's own window.
+
+The hook's part:
+
+- It closes a launched program's window when that program returns to its
+  launcher, as the game's terminal does, so the launcher can open a window
+  again.
+- It closes the run's window when the run ends or crashes, so Greybel's window
+  closes with it.
+- A run waiting in `wait_event` shows as waiting for input in its run monitor
+  and the tray panel, and in-game profiles count `wait_event` as waiting.
+- On a game without script windows, the hook skips these steps and logs the
+  game members it didn't find.
 
 ## Greybel's windows in the game
 

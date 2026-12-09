@@ -13,6 +13,7 @@ doctest = false
 
 [dependencies]
 flate2.workspace = true
+greybel-endpoints.workspace = true
 greyhack-setup.workspace = true
 semver.workspace = true
 tar.workspace = true

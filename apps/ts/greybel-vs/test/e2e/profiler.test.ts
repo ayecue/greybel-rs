@@ -47,7 +47,7 @@ describe('function profiling', function () {
     const job = extension.jobs.records.find((record) => record.profile !== undefined);
 
     assert.ok(job?.profile, JSON.stringify(extension.jobs.records));
-    assert.strictEqual(extension.controlCenter.state.jobs.find((record) => record.id === job.id)?.profile, job.profile);
+    assert.strictEqual(extension.overview.state.jobs.find((record) => record.id === job.id)?.profile, job.profile);
     assert.ok(
       job.profile.functions.some((item) => item.location === undefined),
       'native functions are in the report'

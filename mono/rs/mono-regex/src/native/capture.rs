@@ -14,6 +14,14 @@ impl CaptureSet {
         self.spans[index] = Some((start, end));
     }
 
+    pub fn restore(&mut self, index: usize, span: Option<(usize, usize)>) {
+        self.spans[index] = span;
+    }
+
+    pub fn clear(&mut self) {
+        self.spans.fill(None);
+    }
+
     pub fn span(&self, index: usize) -> Option<(usize, usize)> {
         self.spans.get(index).copied().flatten()
     }

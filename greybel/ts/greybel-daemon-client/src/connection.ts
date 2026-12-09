@@ -1,19 +1,20 @@
-import { spawn } from 'node:child_process';
+import { type ExecFileException, execFile } from 'node:child_process';
 import { connect, type Socket } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
-import { createInterface } from 'node:readline';
 
 import { Transport } from 'duplex-core';
 import { StreamDriver } from 'duplex-driver-stdio';
 
 import { DaemonHost } from './host.js';
+import { ProgramBlock } from './program-block.js';
 import { DEFAULT_PORT } from './protocol.generated.js';
 import { DaemonFailure, DaemonSession } from './session.js';
 import { TokenHandshake } from './token-handshake.js';
 
-const RESPONSE_TIMEOUT = 10_000;
+/** The daemon start command can wait 40 s for its lock, 30 s for startup and 10 s for a response. */
+const START_COMMAND_TIMEOUT_MS = 120_000;
 
 export class DaemonAccess {
   static readonly DEFAULT_PORT = DEFAULT_PORT;
@@ -50,6 +51,7 @@ export class DaemonAccess {
 
 export class DataManager {
   static readonly DAEMON_FOLDER_VARIABLE = 'GREYBEL_DAEMON_FOLDER';
+  static readonly TOOLCHAINS_VARIABLE = 'GREYBEL_TOOLCHAINS';
 
   constructor(readonly root: string) {}
 
@@ -70,7 +72,7 @@ export class DataManager {
   }
 
   get toolchainsFolder(): string {
-    return join(this.root, 'toolchains');
+    return process.env[DataManager.TOOLCHAINS_VARIABLE] || join(this.root, 'toolchains');
   }
 
   /** One database per seed. */
@@ -79,7 +81,7 @@ export class DataManager {
   }
 }
 
-/** `--port`, `--token-file` and `--idle-timeout` are appended to args. */
+/** Runs as `program start <args> --port <port> --token-file <file> --idle-timeout <seconds>`. */
 export interface DaemonCommand {
   readonly program: string;
   readonly args: readonly string[];
@@ -118,30 +120,31 @@ export class DaemonConnection {
 
   static async openOrStart(access: DaemonAccess, command: DaemonCommand): Promise<DaemonSession> {
     try {
-      return await DaemonConnection.open(access);
+      return await DaemonConnection.#openOrUpdate(access, command);
     } catch (error) {
-      if (!(error instanceof DaemonFailure)) throw error;
-
-      if (error.versionRefusal?.isProviderUpdate && command.automaticUpdate !== undefined) {
-        await DaemonConnection.#update(access, command.automaticUpdate);
-
-        return DaemonConnection.open(access);
-      }
-
-      if (!error.isAbsent) throw error;
+      if (!(error instanceof DaemonFailure) || !error.isAbsent) throw error;
     }
 
-    const hasPort = await DaemonConnection.#start(access, command);
+    await DaemonConnection.#start(access, command);
 
+    return DaemonConnection.#openOrUpdate(access, command);
+  }
+
+  static async #openOrUpdate(access: DaemonAccess, command: DaemonCommand): Promise<DaemonSession> {
     try {
       return await DaemonConnection.open(access);
     } catch (error) {
-      // Without a port report, a listener that closes connections without an acknowledgement is a port conflict.
-      if (!hasPort && error instanceof DaemonFailure && error.isAbsent && (await access.canConnect())) {
-        throw DaemonFailure.createPortConflict(access.port);
+      if (
+        !(error instanceof DaemonFailure) ||
+        !error.versionRefusal?.isProviderUpdate ||
+        command.automaticUpdate === undefined
+      ) {
+        throw error;
       }
 
-      throw error;
+      await DaemonConnection.#update(access, command.automaticUpdate);
+
+      return DaemonConnection.open(access);
     }
   }
 
@@ -157,38 +160,71 @@ export class DaemonConnection {
     }
   }
 
-  /** The detached child outlives this process; the result reports whether it printed its port before exit or timeout. */
-  static #start(access: DaemonAccess, command: DaemonCommand): Promise<boolean> {
-    const child = spawn(
-      command.program,
-      [
-        ...command.args,
-        '--port',
-        String(access.port),
-        '--token-file',
-        access.tokenFile,
-        '--idle-timeout',
-        String(command.idleTimeout)
-      ],
-      { detached: true, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }
-    );
-
-    child.unref();
-
-    return new Promise((resolve) => {
-      const lines = createInterface({ input: child.stdout });
-      const timer = setTimeout(() => finish(false), RESPONSE_TIMEOUT);
-
-      function finish(hasPort: boolean): void {
-        clearTimeout(timer);
-        lines.close();
-        child.stdout.destroy();
-        resolve(hasPort);
+  /**
+   * `greybel-daemon start` takes the start lock, which Node cannot take directly; concurrent commands start one daemon
+   * and report an unresponsive daemon.
+   */
+  static async #start(access: DaemonAccess, command: DaemonCommand): Promise<void> {
+    const startTime = Date.now();
+    const { error, stderr } = await new Promise<StartCommandResult>((resolve) => {
+      try {
+        execFile(
+          command.program,
+          [
+            'start',
+            ...command.args,
+            '--port',
+            String(access.port),
+            '--token-file',
+            access.tokenFile,
+            '--idle-timeout',
+            String(command.idleTimeout)
+          ],
+          { timeout: START_COMMAND_TIMEOUT_MS, killSignal: 'SIGKILL', windowsHide: true },
+          (error, _stdout, stderr) => resolve({ error, stderr })
+        );
+      } catch (error) {
+        // Node throws the spawn errors it can't name, such as Windows refusing to start the program.
+        resolve({ error: error as ExecFileException, stderr: '' });
       }
-
-      lines.once('line', () => finish(true));
-      child.once('error', () => finish(false));
-      child.once('exit', () => finish(false));
     });
+
+    if (error === null) return;
+
+    throw new DaemonFailure(await DaemonConnection.#describeStartFailure(command.program, error, stderr, startTime));
   }
+
+  static async #describeStartFailure(
+    program: string,
+    error: ExecFileException,
+    stderr: string,
+    startTime: number
+  ): Promise<string> {
+    if (typeof error.code === 'string') {
+      return `the daemon couldn't start: ${await ProgramBlock.explainSpawnError(program, error)}`;
+    }
+
+    if (error.killed) {
+      const explanation =
+        (await ProgramBlock.explainUnresponsiveness(program, START_COMMAND_TIMEOUT_MS)) ??
+        `${program} start didn't end within ${START_COMMAND_TIMEOUT_MS / 1000} s and was stopped`;
+
+      return `the daemon couldn't start: ${explanation}`;
+    }
+
+    if (error.signal !== undefined && error.signal !== null) {
+      const explanation =
+        (await ProgramBlock.explainEnd(program, error.signal, Date.now() - startTime)) ??
+        `${program} start ended by ${error.signal}`;
+
+      return `the daemon couldn't start: ${explanation}`;
+    }
+
+    return stderr.trim() || `the daemon couldn't start: ${program} start exited with code ${String(error.code)}`;
+  }
+}
+
+interface StartCommandResult {
+  readonly error: ExecFileException | null;
+  readonly stderr: string;
 }

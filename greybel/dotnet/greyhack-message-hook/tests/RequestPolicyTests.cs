@@ -51,7 +51,7 @@ public class RequestPolicyTests
     [Fact]
     public void ShouldAllowDeploySessionsInMultiplayerButNotWithoutAGame()
     {
-        var session = new DeploySessionRpc("session-1", [], null);
+        var session = new DeploySessionRpc("session-1", [], [], null);
         var input = new DeployInputRpc("session-1", []);
 
         Assert.Null(RequestPolicy.FindRefusalReason(session, true, GameMode.Multiplayer));

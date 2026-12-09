@@ -145,6 +145,14 @@ pub const CASES: &[(&str, &str, RegexOptions)] = &[
     ("ab", "(?(1)b)(a)", RegexOptions::empty()),
     ("ab", "(?<a-", RegexOptions::empty()),
     ("a{L}", r"(\p{L})", RegexOptions::empty()),
+    ("aab", r"(?<=\1(a))b", RegexOptions::empty()),
+    ("abab", r"(?<=(ab)\1)", RegexOptions::empty()),
+    ("AaB", r"(?<=\1(a))b", RegexOptions::IGNORE_CASE),
+    (
+        "<#f00>█<#f00>█<#0f0>█<#0f0>█<#f00>█",
+        r"(<#\w\w\w>)(?<=\1█+\1)",
+        RegexOptions::empty(),
+    ),
 ];
 
 pub const REPLACEMENTS: &[(&str, &str, &str)] = &[
@@ -164,6 +172,16 @@ pub const REPLACEMENTS: &[(&str, &str, &str)] = &[
     ("ab", "(?<x>a)(b)", "$1$2"),
     ("ab", "(?<x>a)(b)", "${2}"),
     ("ab", "a", "${0}"),
+    ("aaaab", r"(?<=(a+)(a+))b", "[$1|$2]"),
+    ("abc!", r"(?<=(\w)+)!", "[$1]"),
+    ("abc!", r"(?<=(\w){2})!", "[$1]"),
+    ("abc!", r"(?<=(?:(\w)|(\d)){2})!", "[$1|$2]"),
+    ("xaab", r"(?<=(a|aa)(a*))b", "[$1|$2]"),
+    (
+        "<#f00>█<#f00>█<#0f0>█<#0f0>█<#f00>█",
+        r"(<#\w\w\w>)(?<=\1█+\1)",
+        "",
+    ),
 ];
 
 pub fn describe<T: std::fmt::Debug>(result: &Result<T, RegexError>) -> String {

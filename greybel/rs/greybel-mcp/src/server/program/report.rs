@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use greybel_runtime::protocol::{
-    BreakpointReport, BreakpointResolution, GameFrame, GameLayout, HookVersionNotice, LogMessage,
+    BreakpointReport, BreakpointResolution, GameWindowCover, HookVersionNotice, LogMessage,
     ProfileReport, StopNotice,
 };
 use greybel_runtime_client::RuntimeReport;
@@ -12,7 +12,7 @@ use super::input::ProgramInput;
 use super::notices::NoticeContainer;
 use super::pack_notes::PackNoteLog;
 use super::screen::ScreenCapture;
-use super::{FunctionProfileTable, LineProfileTable};
+use super::{FunctionProfileTable, LineProfileTable, WindowPage};
 use crate::server::request::HookVersionWarning;
 
 pub struct ProgramReport {
@@ -21,6 +21,7 @@ pub struct ProgramReport {
     pub(super) stops: UnboundedSender<StopNotice>,
     pub(super) notices: Rc<RefCell<NoticeContainer>>,
     pub(super) pack_notes: Rc<PackNoteLog>,
+    pub(super) window: Rc<WindowPage>,
 }
 
 impl RuntimeReport for ProgramReport {
@@ -74,16 +75,13 @@ impl RuntimeReport for ProgramReport {
         self.notices.borrow_mut().breakpoint_reports.push(report);
     }
 
-    fn report_game_frame(&self, frame: &GameFrame) {
-        self.screen.borrow_mut().record_game_frame(frame);
-    }
-
-    fn report_game_layout(&self, layout: &GameLayout) {
-        self.notices.borrow_mut().layout_times.add(*layout);
+    fn report_game_window_cover(&self, cover: &GameWindowCover) {
+        self.notices.borrow_mut().window_cover = Some(*cover);
     }
 
     fn report_program_start(&self) {
         self.input.report_program_start();
-        self.screen.borrow_mut().start_clock();
+        self.window.start();
+        self.screen.borrow_mut().frames.start_clock();
     }
 }

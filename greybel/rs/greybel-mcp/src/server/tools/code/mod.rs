@@ -340,7 +340,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists the quick fixes the analyzer offers for a GreyScript file's problems, or one line's, as the editor does: such as renaming a misspelled name, adding `self.`, prefixing an unused name with `_`, removing unreachable code or adding an `@ignore` comment. Apply one with apply_fix."
+        description = "Lists the quick fixes the analyzer has for a GreyScript file's problems, or one line's, as the editor does: such as renaming a misspelled name, adding `self.`, prefixing an unused name with `_`, removing unreachable code or adding an `@ignore` comment. Apply one with apply_fix."
     )]
     async fn quick_fixes(
         &self,

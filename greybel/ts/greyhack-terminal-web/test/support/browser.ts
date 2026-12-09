@@ -70,3 +70,12 @@ export async function openPage(width: number, height: number, { webgl = true, pi
 export async function takeScreenshot(page: Page): Promise<string> {
   return (await page.locator('#terminal').screenshot()).toString('base64');
 }
+
+export async function resizeCanvas(page: Page, width: number, height: number): Promise<void> {
+  await page.evaluate(() => terminalPage.expectDraw());
+  await page.setViewportSize({ width, height });
+  await page
+    .locator('#terminal')
+    .evaluate((element, size) => Object.assign(element.style, size), { width: `${width}px`, height: `${height}px` });
+  await page.evaluate(() => terminalPage.awaitDraw());
+}

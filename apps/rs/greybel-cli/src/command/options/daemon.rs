@@ -4,12 +4,15 @@ use std::time::Duration;
 
 use clap::Args;
 use greybel_builder_client::{BuilderClient, DeployReport};
-use greybel_daemon_client::{DaemonCommand, ProgramLauncher};
+use greybel_daemon_client::{ClientToolchain, DaemonCommand, ProgramLauncher};
 use greybel_daemon_server::{DAEMON_IDLE_TIMEOUT, DaemonAccess};
+use greybel_doctor::DoctorOptions;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
+use greybel_toolchain::{ReleaseFeed, ToolchainName, ToolchainStore};
 
 use crate::report::Failure;
+use crate::update::CurrentRelease;
 
 #[derive(Debug, Clone, Args)]
 pub struct DaemonOptions {
@@ -30,11 +33,7 @@ impl DaemonOptions {
     pub fn launcher(&self) -> Result<ProgramLauncher, Failure> {
         let (access, command) = self.access()?;
 
-        Ok(ProgramLauncher::new(
-            access,
-            command,
-            Self::find_program_folder()?,
-        ))
+        Ok(ProgramLauncher::new(access, command))
     }
 
     pub async fn start_builder(
@@ -51,22 +50,30 @@ impl DaemonOptions {
     }
 
     pub fn access(&self) -> Result<(DaemonAccess, DaemonCommand), Failure> {
-        let daemon = Self::find_program_folder()?
-            .join(format!("greybel-daemon{}", std::env::consts::EXE_SUFFIX));
-
-        let command = DaemonCommand::new(
-            daemon,
-            Vec::<String>::new(),
+        let command = DaemonCommand::from_toolchain(
+            Self::create_toolchain()?,
             Duration::from_secs(self.daemon_idle_timeout),
         );
 
         Ok((
             DaemonAccess::from_port(self.daemon_port),
-            if self.daemon_auto_update {
-                command.with_automatic_update(env!("CARGO_PKG_VERSION"))
+            if self.daemon_auto_update && !ToolchainName::is_development(ToolchainName::current()) {
+                command.with_automatic_update(ToolchainName::current())
             } else {
                 command
             },
+        ))
+    }
+
+    pub fn create_toolchain() -> Result<ClientToolchain, Failure> {
+        Ok(ClientToolchain::new(
+            ToolchainStore::new(
+                DoctorOptions::find_toolchain_folder(),
+                ReleaseFeed::new(),
+                CurrentRelease::USER_AGENT,
+            ),
+            ToolchainName::current(),
+            Some(Self::find_program_folder()?),
         ))
     }
 

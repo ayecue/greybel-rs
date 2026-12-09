@@ -176,7 +176,7 @@ impl Server {
         params: lsp::CallHierarchyIncomingCallsParams,
     ) -> Result<Option<Vec<lsp::CallHierarchyIncomingCall>>> {
         let item = params.item;
-        let Some(document) = AnalyzedDocument::resolve(self, &item.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve_with_analysis(self, &item.uri)? else {
             return Ok(None);
         };
         let position = Position::from_lsp(item.selection_range.start);
@@ -196,7 +196,7 @@ impl Server {
         params: lsp::CallHierarchyOutgoingCallsParams,
     ) -> Result<Option<Vec<lsp::CallHierarchyOutgoingCall>>> {
         let item = params.item;
-        let Some(document) = AnalyzedDocument::resolve(self, &item.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve_with_analysis(self, &item.uri)? else {
             return Ok(None);
         };
         let position = Position::from_lsp(item.selection_range.start);

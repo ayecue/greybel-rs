@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 
 import type { ProjectEditor } from '../editor/view.js';
 import type { ProjectFileManager } from '../project-file-manager.js';
@@ -9,6 +9,7 @@ import { ProgramTerminal } from '../runtime/program-terminal.js';
 import { WorldService } from '../runtime/world.js';
 import { DebugPanel } from './debug/panel.js';
 import { ProfileReportView } from './profile-table.js';
+import { ScriptWindowLayer, ScriptWindowLayerView } from './script-window.js';
 import { useServices } from './services.js';
 import { usePartChanges } from './wasm-status.js';
 import { Splitter } from './splitter.js';
@@ -37,6 +38,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
   const currentTerminalRef = useRef<ProgramTerminal | undefined>(undefined);
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   const { wasm, daemon } = useServices();
+  const windows = useMemo(() => new ScriptWindowLayer(wasm), [wasm]);
   const isRuntimeReady = wasm.isReady('language server', 'daemon', 'runtime', 'world', 'terminal');
 
   usePartChanges();
@@ -72,7 +74,8 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         },
         wasm,
         daemon,
-        files.paths
+        files.paths,
+        windows
       );
     } catch (error) {
       onFailure(`The terminal can't be drawn: ${error instanceof Error ? error.message : String(error)}`);
@@ -186,6 +189,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
     } finally {
       if (session === terminal.session) {
         terminal.terminal.cancelRead();
+        terminal.terminal.closeWindow();
         terminal.setState('idle');
       }
     }
@@ -426,6 +430,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         {currentTerminal?.output ?? ''}
       </pre>
       <div class="terminals" ref={containerRef} />
+      <ScriptWindowLayerView layer={windows} anchor={containerRef} />
       {currentTerminal?.profileReport !== undefined && (
         <ProfileReportView
           report={currentTerminal.profileReport}

@@ -85,7 +85,7 @@ impl Inference<'_> {
     fn report_cycle(&mut self, cycle: &[MapId]) {
         let custom = cycle
             .iter()
-            .all(|&map| matches!(self.model.map(map).origin, MapOrigin::Custom(_)));
+            .all(|&map| matches!(self.model.map(map).origin, MapOrigin::Custom { .. }));
         let Some((document, span)) = cycle.iter().find_map(|&map| self.isa_span(map)) else {
             return;
         };
@@ -112,7 +112,7 @@ impl Inference<'_> {
     }
 
     fn isa_span(&self, map: MapId) -> Option<(DocumentIndex, Span)> {
-        if let MapOrigin::Custom(_) = self.model.map(map).origin {
+        if let MapOrigin::Custom { .. } = self.model.map(map).origin {
             return self
                 .declarations
                 .custom_types

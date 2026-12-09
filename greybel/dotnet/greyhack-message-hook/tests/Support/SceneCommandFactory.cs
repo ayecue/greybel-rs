@@ -11,7 +11,7 @@ internal static class SceneCommandFactory
     public static SceneModel ShowOnePixel()
     {
         return SceneFixture.Apply(
-            new Command.Palette(new uint[] { 0xff0000ff, 0x00ff00ff }),
+            new Command.Palette(0, new uint[] { 0xff0000ff, 0x00ff00ff }),
             new Command.Image(1, 1, 1, false, NoPivot, new ushort[] { 0 }),
             new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 4, 4), 1, 255),
             new Command.Sprite(1, 1, new Area(0, 0, 1, 1), true, NoPivot, Identity, 0),
@@ -23,7 +23,7 @@ internal static class SceneCommandFactory
     {
         uint[] colors = new uint[300];
         Array.Fill(colors, 0xff0000ffu);
-        return new Command.Palette(colors);
+        return new Command.Palette(0, colors);
     }
 
     public static Command CreateImage(uint image, uint width, uint height, ushort index)
@@ -46,7 +46,7 @@ internal static class SceneCommandFactory
         new Command.Segment(id, 0, 0, 1, 0, 0xffffffff, 1, Identity, 0);
 
     public static Command CreateText(uint id) =>
-        new Command.Text(id, "a", 8, 0xffffffff, Identity, 0);
+        new Command.Text(id, "a", 8, 0xffffffff, false, Identity, 0);
 
     /// <summary>Doom R_DrawColumn stepping: advance by dv per row and wrap the 16.16 position at the source height.</summary>
     public static IEnumerable<(int Y, int SourceY)> StepReferenceColumn(

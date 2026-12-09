@@ -2,6 +2,7 @@ mod class;
 mod function;
 mod page;
 
+use std::collections::HashSet;
 use std::fmt::Write as _;
 
 pub(crate) use class::{LibraryClass, LibraryField};
@@ -10,11 +11,12 @@ use greybel_documents::{SourceFile, Workspace};
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_library::Library;
 use greybel_type_analyzer::{
-    Analysis, Analyzer, Database, Dialect, Query, ScopeId, Site, Type, TypeDefinition, TypeId,
+    Analysis, Analyzer, Database, Dialect, DocumentIndex, Query, ScopeId, Site, Type,
+    TypeDefinition, TypeDefinitionBody, TypeId,
 };
 pub(crate) use page::LibraryPage;
 
-use crate::protocol::TypeText;
+use crate::protocol::{TypePart, TypeText};
 
 pub(crate) struct LibraryModule {
     pub(crate) name: String,
@@ -28,6 +30,67 @@ pub(crate) struct LibraryModule {
     /// Type of a module without exported functions or values, such as `admin | null`.
     pub(crate) exports: Vec<TypeText>,
     pub(crate) types: Vec<TypeDefinition>,
+    document: DocumentIndex,
+}
+
+impl LibraryModule {
+    fn type_names(&self) -> HashSet<String> {
+        let functions = self
+            .functions
+            .iter()
+            .chain(self.classes.iter().flat_map(|class| class.methods.iter()));
+        let fields = self
+            .values
+            .iter()
+            .chain(self.classes.iter().flat_map(|class| class.fields.iter()));
+        let texts = functions
+            .flat_map(|function| {
+                function
+                    .arguments
+                    .iter()
+                    .flat_map(|argument| argument.types.iter())
+                    .chain(&function.returns)
+            })
+            .chain(fields.flat_map(|field| field.types.iter()))
+            .chain(&self.exports)
+            .cloned()
+            .chain(self.types.iter().flat_map(Self::describe_definition));
+        let mut names: HashSet<String> = self
+            .classes
+            .iter()
+            .filter_map(|class| class.extends.clone())
+            .collect();
+
+        for text in texts {
+            names.extend(text.parts.into_iter().filter_map(|part| match part {
+                TypePart::Name { name } => Some(name),
+                TypePart::Text { .. } => None,
+            }));
+        }
+
+        names
+    }
+
+    fn describe_definition(definition: &TypeDefinition) -> Vec<TypeText> {
+        let doc = match &definition.body {
+            TypeDefinitionBody::Alias(expr) => return vec![TypeText::from_type_expr(expr)],
+            TypeDefinitionBody::Members(doc) => doc,
+        };
+        let functions = doc.functions.iter().flat_map(|function| {
+            function
+                .params
+                .iter()
+                .filter_map(|param| param.ty.as_ref())
+                .chain(&function.returns)
+        });
+
+        doc.extends
+            .iter()
+            .chain(doc.properties.iter().map(|property| &property.ty))
+            .chain(functions)
+            .map(TypeText::from_type_expr)
+            .collect()
+    }
 }
 
 pub(crate) struct LibraryCatalog {
@@ -69,7 +132,7 @@ impl LibraryCatalog {
 
         let analyzer = Analyzer::new(&workspace);
         let modules = analyzer.analysis(&entry).map_or_else(Vec::new, |analysis| {
-            names
+            let mut modules: Vec<LibraryModule> = names
                 .iter()
                 .enumerate()
                 .filter_map(|(index, name)| {
@@ -80,10 +143,42 @@ impl LibraryCatalog {
                     }
                     .read(name, &Self::format_import_name(index))
                 })
-                .collect()
+                .collect();
+
+            Self::add_internal_types(&mut modules, analysis.model().type_definitions());
+
+            modules
         });
 
         Self { modules }
+    }
+
+    /// Assigns each internal type to the first public module that references it, recursively.
+    fn add_internal_types(modules: &mut [LibraryModule], definitions: &[TypeDefinition]) {
+        let mut internal_types: Vec<&TypeDefinition> = definitions
+            .iter()
+            .filter(|definition| {
+                !modules
+                    .iter()
+                    .any(|module| module.document == definition.document)
+            })
+            .collect();
+        let mut has_change = true;
+
+        while has_change {
+            has_change = false;
+
+            for module in modules.iter_mut() {
+                let names = module.type_names();
+                let (module_types, remainder): (Vec<_>, Vec<_>) = internal_types
+                    .into_iter()
+                    .partition(|definition| names.contains(&definition.name));
+
+                internal_types = remainder;
+                has_change |= !module_types.is_empty();
+                module.types.extend(module_types.into_iter().cloned());
+            }
+        }
     }
 
     pub(crate) fn modules(&self) -> &[LibraryModule] {
@@ -174,6 +269,7 @@ impl ModuleReader<'_> {
             values,
             classes,
             name: target,
+            document,
         })
     }
 

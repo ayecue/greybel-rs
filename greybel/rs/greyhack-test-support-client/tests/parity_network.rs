@@ -1,9 +1,10 @@
 use greybel_test_support::game::headless::Game;
-use greyhack_behaviour::{Reward, WorldSeed};
+use greyhack_behaviour::{PASSWD_PATH, Reward, WorldSeed};
 use greyhack_test_support_client::GuildSetup;
 use greyhack_test_support_client::protocol::test_support::{
     FixtureService, FixtureTarget, LanNodeKind,
 };
+use greyhack_world_core::User;
 use greyhack_world_creation::WifiGenerator;
 
 use crate::support::game::{
@@ -672,6 +673,54 @@ async fn should_match_intrinsics_for_a_routers_file_system() {
 }
 
 #[tokio::test]
+async fn should_write_the_users_of_new_routers_and_computers_to_their_passwords_files() {
+    let game = Game::start(env!("CARGO_TARGET_TMPDIR"));
+    let client = connect_test_client(&game).await;
+
+    setup_player(&client).await;
+
+    let network = create_router_ssh_network(&client, false).await;
+    let snapshot = join_fixture(&client, &network).await;
+    let mut router_count = 0;
+    let mut mismatches = Vec::new();
+
+    for node in &snapshot.nodes {
+        let (users, files) = match &node.node {
+            LanNodeKind::Router(router) => {
+                router_count += 1;
+
+                (&router.users, &router.files)
+            }
+            LanNodeKind::Computer(computer) if !computer.player => {
+                (&computer.users, &computer.files)
+            }
+            _ => continue,
+        };
+        let users: Vec<User> = users
+            .iter()
+            .map(|user| User::new(&user.name, &user.password))
+            .collect();
+        let passwd = files
+            .iter()
+            .find(|file| file.path == PASSWD_PATH)
+            .unwrap_or_else(|| panic!("{} has {PASSWD_PATH}", node.local_ip));
+
+        let reference = User::format_initial_passwd(&users);
+
+        if passwd.content != reference {
+            mismatches.push(format!(
+                "{}: {:?} instead of {reference:?}",
+                node.local_ip, passwd.content
+            ));
+        }
+    }
+
+    assert!(router_count > 1, "{snapshot:?}");
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+    client.shutdown();
+}
+
+#[tokio::test]
 async fn should_match_intrinsics_for_port_info() {
     let game = Game::start(env!("CARGO_TARGET_TMPDIR"));
     let client = connect_test_client(&game).await;
@@ -816,6 +865,9 @@ async fn should_match_intrinsics_for_router_kernel_and_device_port_edges() {
     for fixture in [
         "missing_kernel",
         "invalid_kernel",
+        "linked_kernel",
+        "linked_foreign_kernel",
+        "renamed_kernel",
         "portless",
         "out_of_network",
     ] {
@@ -843,7 +895,7 @@ async fn should_match_intrinsics_for_router_kernel_and_device_port_edges() {
 
         join_fixture(&client, &network).await;
 
-        if fixture == "missing_kernel" || fixture == "invalid_kernel" {
+        if fixture.ends_with("_kernel") {
             client
                 .configure_computer(&network.main_local_ip, fixture)
                 .await
@@ -858,13 +910,12 @@ async fn should_match_intrinsics_for_router_kernel_and_device_port_edges() {
         let snapshot = client.network_state().await.unwrap();
         let local_ip = network.targets[0].local_ip.clone();
         let script = match fixture {
-            "missing_kernel" | "invalid_kernel" => "print get_router.kernel_version".to_owned(),
             "portless" => format!("print get_router.device_ports(\"{local_ip}\")"),
             "out_of_network" => format!(
                 "r = get_router(\"{}\"); print r.device_ports(\"{local_ip}\")",
                 other_network.unwrap().public_ip
             ),
-            _ => unreachable!(),
+            _ => "print get_router.kernel_version".to_owned(),
         };
 
         compare_with_label(
@@ -1109,5 +1160,82 @@ print router.port_info(router.ping_port({port}))"#
 
     assert_success(&after_outcomes);
     assert_port_info_lines(after_outcomes[0].output.as_deref());
+    client.shutdown();
+}
+
+#[tokio::test]
+async fn should_match_intrinsics_for_linked_and_renamed_service_libraries() {
+    let game = Game::start(env!("CARGO_TARGET_TMPDIR"));
+    let client = connect_test_client(&game).await;
+
+    for (fixture, action) in [
+        (
+            "linked_copy",
+            r#"print pc.File("/lib/libssh.so").move("/home", "libssh.so"); print pc.File("/home/libssh.so").symlink("/lib", "libssh.so")"#,
+        ),
+        (
+            "linked_renamed",
+            r#"print pc.File("/lib/libssh.so").move("/home", "ssh_copy.so"); print pc.File("/home/ssh_copy.so").symlink("/lib", "libssh.so")"#,
+        ),
+        (
+            "linked_foreign",
+            r#"print pc.File("/lib/libssh.so").delete; print pc.File("/lib/init.so").symlink("/lib", "libssh.so")"#,
+        ),
+        (
+            "renamed_foreign",
+            r#"print pc.File("/lib/libssh.so").delete; print pc.File("/lib/init.so").copy("/lib", "libssh.so")"#,
+        ),
+        (
+            "linked_startup",
+            r#"print pc.File("/lib/net.so").delete; print pc.File("/lib/init.so").symlink("/lib", "net.so")"#,
+        ),
+    ] {
+        let user = setup_player(&client).await;
+        let network = create_ssh_network_with_kind(&client, "RentServer").await;
+        let account = build_fixture_account(&network, "ssh", "ssh", true);
+        let address = account.address;
+        let port = account.port;
+        let password = format_script_string(&account.root_password);
+
+        join_fixture(&client, &network).await;
+
+        let remote = format!(
+            r#"pc = get_shell.connect_service("{address}", {port}, "root", {password}).host_computer"#
+        );
+        let change_outcomes =
+            collect_game_outcomes(&client, &[&format!("{remote}; {action}")]).await;
+
+        assert_success(&change_outcomes);
+
+        let snapshot = client.network_state().await.unwrap();
+
+        assert!(
+            snapshot.admin.is_none(),
+            "service-library:{fixture}: an NPC administrator would repair the library"
+        );
+
+        let script = format!(
+            r#"show = function(value)
+    if typeof(value) == "string" then return value
+    return typeof(value)
+end function
+print show(get_shell.connect_service("{address}", {port}, "root", {password}))
+print show(include_lib("/lib/metaxploit.so").net_use("{address}", {port}))
+router = get_router
+print router.port_info(router.ping_port({port}))"#
+        );
+
+        let outcomes = compare_with_label(
+            &client,
+            &user,
+            &snapshot,
+            &format!("service-library:{fixture}"),
+            &[script],
+        )
+        .await;
+
+        assert_success(&outcomes);
+    }
+
     client.shutdown();
 }

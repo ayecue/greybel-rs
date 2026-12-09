@@ -1,8 +1,10 @@
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, VariantPlan};
+use typecast_termbase_layout::{
+    FieldPlan, FieldsPlan, MemberPlan, TermbaseLayout, TypeContent, VariantPlan,
+};
 use typedef_rs::{RustCodec, RustIdent, RustTypeMapper};
-use typedef_schema::{Field, Payload, TypeDeclaration};
+use typedef_schema::{Field, FillSource, Payload, TypeDeclaration};
 
 pub struct TermbaseCodec<'a> {
     layout: &'a TermbaseLayout<'a>,
@@ -56,10 +58,11 @@ impl<'a> TermbaseCodec<'a> {
             let index = plan.index;
             let guard = (plan.since > 0).then(|| {
                 let since = plan.since;
+                let item = format!("{name}.{}", plan.variant.name);
 
                 quote! {
                     if writer.minor() < #since {
-                        return ::std::result::Result::Err(::typecast_termbase::Error::Encode(::typecast_termbase::EncodeFailure::Unavailable));
+                        return ::std::result::Result::Err(writer.create_unavailable_error(#item, #since));
                     }
                 }
             });
@@ -118,13 +121,28 @@ impl<'a> TermbaseCodec<'a> {
         }
     }
 
-    fn generate_enumeration(declaration: &TypeDeclaration) -> TokenStream2 {
+    fn generate_enumeration(
+        declaration: &TypeDeclaration,
+        members: &[MemberPlan<'_>],
+    ) -> TokenStream2 {
         let ident = declaration.name.to_pascal_ident();
         let failure = format!("is {{}}, not a member of `{}`", declaration.name);
+        let guards = members.iter().filter(|plan| plan.since > 0).map(|plan| {
+            let member = plan.member.name.to_pascal_ident();
+            let since = plan.since;
+            let item = format!("{}.{}", declaration.name, plan.member.name);
+
+            quote! {
+                if *self == Self::#member && writer.minor() < #since {
+                    return ::std::result::Result::Err(writer.create_unavailable_error(#item, #since));
+                }
+            }
+        });
 
         quote! {
             impl ::typecast_core::Encode<::typecast_termbase::Termbase> for #ident {
                 fn encode(&self, writer: &mut ::typecast_termbase::TermbaseWriter) -> ::std::result::Result<(), ::typecast_termbase::Error> {
+                    #(#guards)*
                     writer.write_integer(u32::from(*self));
                     ::std::result::Result::Ok(())
                 }
@@ -163,11 +181,19 @@ impl<'a> TermbaseCodec<'a> {
     ) -> TokenStream2 {
         let writes = fields.fields().map(|field| {
             let value = access(field.field);
-
-            if field.is_unit_list {
+            let write = if field.is_unit_list {
                 quote! { writer.write_units(#value)?; }
             } else {
                 quote! { ::typecast_core::Encode::<::typecast_termbase::Termbase>::encode(#value, writer)?; }
+            };
+
+            match field.since {
+                0 => write,
+                since => quote! {
+                    if writer.minor() >= #since {
+                        #write
+                    }
+                },
             }
         });
 
@@ -185,14 +211,84 @@ impl<'a> TermbaseCodec<'a> {
                 quote!(::typecast_core::Decode::<::typecast_termbase::Termbase>::decode(reader)?)
             };
 
+            if field.since == 0 {
+                return quote! {
+                    reader.enter_field(#name);
+                    let #binding: #ty = #read;
+                    reader.exit();
+                };
+            }
+
+            let since = field.since;
+            let absent = self.generate_absent_value(fields, field);
+
             quote! {
-                reader.enter_field(#name);
-                let #binding: #ty = #read;
-                reader.exit();
+                let #binding: #ty = if reader.minor() >= #since {
+                    reader.enter_field(#name);
+                    let value = #read;
+                    reader.exit();
+                    value
+                } else {
+                    #absent
+                };
             }
         });
 
         quote! { #(#reads)* }
+    }
+
+    /// The value of a field the data's minor doesn't have: its fill, else its default; the layout requires one.
+    fn generate_absent_value(
+        &self,
+        fields: &FieldsPlan<'_>,
+        field: &FieldPlan<'_>,
+    ) -> TokenStream2 {
+        let schema = self.layout.schema();
+        let map_literal = |literal| {
+            let value = schema
+                .resolve_value(literal, &field.field.ty)
+                .expect("a fill literal has the field's type");
+
+            self.rust.map_value(&value, &field.ty)
+        };
+
+        match &field.field.fill {
+            None => {
+                let default = field
+                    .default
+                    .as_ref()
+                    .expect("the layout requires a default or a fill of a later minor's field");
+
+                self.rust.map_value(default, &field.ty)
+            }
+            Some(FillSource::Constant(literal)) => map_literal(literal),
+            Some(FillSource::Copy(source)) => {
+                let source = source.to_binding_ident();
+
+                quote!(::std::clone::Clone::clone(&#source))
+            }
+            Some(FillSource::Map {
+                field: source,
+                values,
+            }) => {
+                let source_field = fields
+                    .fields()
+                    .find(|candidate| candidate.field.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let binding = source.to_binding_ident();
+                let branches = values.iter().map(|(from, to)| {
+                    let from = schema
+                        .resolve_value(from, &source_field.field.ty)
+                        .expect("a map key has the source field's type");
+                    let pattern = self.rust.map_value(&from, &source_field.ty);
+                    let value = map_literal(to);
+
+                    quote!(#pattern => #value,)
+                });
+
+                quote!(match #binding { #(#branches)* })
+            }
+        }
     }
 
     fn generate_initializers(fields: &FieldsPlan<'_>) -> TokenStream2 {
@@ -217,7 +313,7 @@ impl RustCodec for TermbaseCodec<'_> {
         match &plan.content {
             TypeContent::Struct(fields) => self.generate_struct(declaration, fields),
             TypeContent::Union(variants) => self.generate_union(declaration, variants),
-            TypeContent::Enumeration(_) => Self::generate_enumeration(declaration),
+            TypeContent::Enumeration(members) => Self::generate_enumeration(declaration, members),
         }
     }
 }

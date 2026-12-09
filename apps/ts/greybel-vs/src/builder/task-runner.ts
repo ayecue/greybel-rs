@@ -57,23 +57,28 @@ export class BuilderTaskRunner {
     return this.#run((builder) => builder.send(message), control);
   }
 
-  checkGame(port: number): Promise<GameSession> {
-    return this.#run((builder) => builder.send(new CheckGame({ port })));
+  checkGame(port: number, canStartDaemon: boolean): Promise<GameSession> {
+    return this.#run((builder) => builder.send(new CheckGame({ port })), undefined, canStartDaemon);
   }
 
   transform(message: Transform): Promise<string> {
     return this.#run((builder) => builder.send(message));
   }
 
-  async #run<T>(runTask: (builder: EditorChannel) => Promise<T>, control?: JobControl): Promise<T> {
-    const session = await this.#dispatcher.startBuilder();
+  async #run<T>(
+    runTask: (builder: EditorChannel) => Promise<T>,
+    control?: JobControl,
+    canStartDaemon = true
+  ): Promise<T> {
+    const task = await this.#dispatcher.startBuilder(canStartDaemon);
+    const { session } = task;
     const builder = new EditorChannel(session.transport).use(new BuilderEditor(this.#warning, control));
     const cancellation = control?.cancellation;
     const stopListener = cancellation?.onCancellationRequested(() => session.close());
 
     new DocumentsChannel(session.transport).use(new WorkspaceDocumentProvider());
     try {
-      return await runTask(builder);
+      return await task.awaitStartup(builder, runTask(builder));
     } catch (error) {
       if (cancellation?.isCancellationRequested) throw new CancellationError();
 

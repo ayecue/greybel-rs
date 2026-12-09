@@ -38,6 +38,10 @@ internal static class GameReader
         {
             return simple;
         }
+        if (name.Contains("Dictionary"))
+        {
+            return typeof(Dictionary<string, string>);
+        }
         if (name.Contains("List"))
         {
             return typeof(List<>).MakeGenericType(

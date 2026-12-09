@@ -132,6 +132,9 @@ impl ParseStream {
         } else {
             ValueExpansions::default()
         };
+
+        nodes.shrink_to_fit();
+
         let mut ast = Ast::new(
             nodes,
             root,

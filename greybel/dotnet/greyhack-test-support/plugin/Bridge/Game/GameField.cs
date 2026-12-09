@@ -114,6 +114,16 @@ internal static class GameField
         BindingFlags.Instance | BindingFlags.NonPublic
     );
 
+    public static readonly FieldInfo NpcLateUntil = typeof(NpcInfo).GetField(
+        "lateUntil",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
+
+    public static readonly FieldInfo NetworkTrafficCredentials = typeof(NetworkLan).GetField(
+        "trafficCredentials",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
+
     public static readonly FieldInfo NpcIntelligence = typeof(NpcInfo).GetField(
         "inteligencia",
         BindingFlags.Instance | BindingFlags.NonPublic
@@ -163,6 +173,11 @@ internal static class GameField
 
     public static readonly FieldInfo PassiveQueue = typeof(PassiveTrace).GetField(
         "nextRemoteNetID",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
+
+    public static readonly FieldInfo TerminalScriptWindow = typeof(Terminal).GetField(
+        "scriptWindow",
         BindingFlags.Instance | BindingFlags.NonPublic
     );
 }

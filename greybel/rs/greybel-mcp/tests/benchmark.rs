@@ -50,6 +50,10 @@ fn should_time_a_snippet_per_iteration() {
             "{failure}"
         );
         assert!(failure.contains("at `body` line 2"), "{failure}");
+        assert!(
+            failure.contains("[`body` line 2]\n  `body` line 2\n"),
+            "{failure}"
+        );
         assert!(!failure.contains("code.src"), "{failure}");
         assert!(is_range_error, "{range_error}");
         assert_eq!(range_error, "`iterations` takes from 1 to 10000000.");

@@ -99,6 +99,13 @@ export interface LaunchOptions {
   readonly features?: readonly RuntimeFeature[];
 }
 
+interface AssetBody {
+  readonly files: string[];
+  readonly exclude: string[];
+  readonly ingameFolder: string;
+  readonly bundleModule?: string;
+}
+
 export interface BuildOptions {
   readonly ingameDirectory?: string;
   readonly deployPort?: number;
@@ -239,14 +246,14 @@ export class Project {
     return Project.#resolveAssetFolder(this.manifest);
   }
 
-  #createAssetBody(): { files: string[]; exclude: string[]; ingameFolder: string } | undefined {
+  #createAssetBody(): AssetBody | undefined {
     const ingameFolder = this.getAssetFolder();
 
     if (ingameFolder === undefined) return undefined;
 
-    const { files, exclude } = this.manifest.build.assets;
+    const { files, exclude, bundle } = this.manifest.build.assets;
 
-    return { files: [...files], exclude: [...exclude], ingameFolder };
+    return { files: [...files], exclude: [...exclude], ingameFolder, bundleModule: bundle?.module };
   }
 
   get disabledSyntax(): string[] | undefined {
@@ -305,14 +312,7 @@ export class Project {
 
   #mapPack<S, E>(
     create: (body: { ingameFolder: string; entries: E[] }) => S,
-    createEntry: (body: {
-      files: string[];
-      palette: string;
-      output: string;
-      module: string;
-      firstImage: number;
-      level: number;
-    }) => E
+    createEntry: (body: { files: string[]; palette: string; output: string; module: string; level: number }) => E
   ): S | undefined {
     const { pack } = this.manifest.build;
     const ingameFolder = this.getAssetFolder();
@@ -327,7 +327,6 @@ export class Project {
           palette: entry.palette,
           output: entry.output,
           module: entry.module,
-          firstImage: entry.firstImage,
           level: entry.level
         })
       )
@@ -373,7 +372,7 @@ export class Project {
     });
   }
 
-  #mapAssets<T>(create: (body: { files: string[]; exclude: string[]; ingameFolder: string }) => T): T | undefined {
+  #mapAssets<T>(create: (body: AssetBody) => T): T | undefined {
     const body = this.#createAssetBody();
 
     return body === undefined ? undefined : create(body);

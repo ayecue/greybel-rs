@@ -73,7 +73,17 @@ public sealed class TermbaseReader
 
     public int ReadLength() => (int)ReadInteger(0, uint.MaxValue);
 
-    public string ReadString() => TakeText(ReadLength());
+    public string ReadString()
+    {
+        var text = Escape.Read(TakeText(ReadLength()), out var unknown);
+        if (text == null)
+        {
+            throw CreateException(
+                unknown == null ? "ends inside an escape" : $"has the unknown escape \"{unknown}\""
+            );
+        }
+        return text;
+    }
 
     public List<byte> ReadUnitsU8() => ReadUnits(byte.MaxValue, value => (byte)value);
 

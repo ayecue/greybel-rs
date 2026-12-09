@@ -119,15 +119,22 @@ impl FeedServer {
             Vec::new(),
             flate2::Compression::fast(),
         ));
-        let mut header = tar::Header::new_gnu();
-        let path = format!("greybel/{}", ReleaseArchive::PROGRAM);
 
-        header.set_size(program.len() as u64);
-        header.set_mode(0o755);
-        header.set_cksum();
-        builder
-            .append_data(&mut header, path, program.as_bytes())
-            .expect("adds the program");
+        for name in ReleaseArchive::PROGRAMS {
+            let content = if name == "greybel" { program } else { name };
+            let mut header = tar::Header::new_gnu();
+
+            header.set_size(content.len() as u64);
+            header.set_mode(0o755);
+            header.set_cksum();
+            builder
+                .append_data(
+                    &mut header,
+                    format!("greybel/{name}{}", std::env::consts::EXE_SUFFIX),
+                    content.as_bytes(),
+                )
+                .expect("adds the program");
+        }
 
         builder
             .into_inner()

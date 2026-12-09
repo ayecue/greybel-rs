@@ -50,12 +50,14 @@ impl DeployTarget for WorldTarget<'_> {
     async fn run(
         &self,
         script: &str,
+        arguments: &[String],
         _title: Option<&str>,
         input: &DeployInput,
         _on_line: impl FnMut(&str),
     ) -> Result<Option<String>, TargetFailure> {
         let options = InterpreterOptions {
             target: Self::TARGET.to_owned(),
+            params: arguments.to_vec(),
             stdout: Rc::new(SilentOutput),
             stdin: Rc::new(ScriptInput(input.clone())),
             ..InterpreterOptions::new(Rc::clone(&self.clock))

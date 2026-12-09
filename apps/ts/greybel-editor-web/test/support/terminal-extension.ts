@@ -50,9 +50,15 @@ export async function readPixel(editor: EditorPage, x: number, y: number): Promi
   );
 }
 
+/** Terminal background and region-bar colors (`REGION_BAR_COLOR` in greyhack-terminal-web). */
+const NON_TEXT_COLORS = [
+  [4, 8, 26],
+  [22, 22, 22]
+];
+
 export async function readLastTextRow(editor: EditorPage, bottom: number): Promise<number> {
   return editor.page.evaluate(
-    async ({ image, bottom }) => {
+    async ({ image, bottom, colors }) => {
       const element = document.createElement('img');
 
       element.src = `data:image/png;base64,${image}`;
@@ -68,12 +74,16 @@ export async function readLastTextRow(editor: EditorPage, bottom: number): Promi
         for (let x = 0; x < 100; x++) {
           const index = (y * 100 + x) * 4;
 
-          if (data[index] !== 4 || data[index + 1] !== 8 || data[index + 2] !== 26) return y;
+          const isText = colors.every(
+            ([r, g, b]) => data[index] !== r || data[index + 1] !== g || data[index + 2] !== b
+          );
+
+          if (isText) return y;
         }
       }
 
       return -1;
     },
-    { image: await readCanvasImage(editor), bottom }
+    { image: await readCanvasImage(editor), bottom, colors: NON_TEXT_COLORS }
   );
 }

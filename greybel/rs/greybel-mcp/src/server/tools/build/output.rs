@@ -3,6 +3,7 @@ use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use greybel_builder::StaleOutput;
 use greybel_builder::protocol::BuiltFile;
 use greybel_documents::Uri;
 
@@ -14,6 +15,8 @@ pub enum WriteError {
         #[source]
         source: io::Error,
     },
+    #[error("{0}")]
+    Cleanup(io::Error),
 }
 
 pub struct BuildOutput<'a> {
@@ -80,6 +83,15 @@ impl BuildOutput<'_> {
         }
 
         text.push_str(&self.describe_installers(folder));
+
+        let stale =
+            StaleOutput::find(folder, self.installers, self.assets).map_err(WriteError::Cleanup)?;
+
+        stale.remove().map_err(WriteError::Cleanup)?;
+
+        if let Some(line) = stale.describe(folder) {
+            let _ = writeln!(text, "{line}");
+        }
 
         Ok(text)
     }

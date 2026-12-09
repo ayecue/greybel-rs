@@ -26,12 +26,14 @@ typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [dev-dependencies]
+greybel-project = { workspace = true, features = ["builder", "runtime"] }
 greybel-test-support.workspace = true
 oxc_allocator.workspace = true
 typecast-json-ts.workspace = true
 typecast-ts.workspace = true
 typedef-schema.workspace = true
 typedef-ts.workspace = true
+typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
 typedef-core.workspace = true

@@ -6,9 +6,11 @@ use anyhow::{Result, bail};
 use super::{Language, Package, VersionChange, VersionSource};
 use crate::edits::EditTable;
 
-const EXTENSION: &str = "protocol";
+const EXTENSIONS: [&str; 2] = ["protocol", "schema"];
+const MODEL: &str = "model";
 const HISTORY_FOLDER: &str = ".history";
 const NOTES_EXTENSION: &str = "notes";
+const OPEN_MARK: &str = "(open)";
 
 pub struct Duplex;
 
@@ -31,7 +33,7 @@ impl Language for Duplex {
             .iter()
             .filter(|file| {
                 file.extension()
-                    .is_some_and(|extension| extension == EXTENSION)
+                    .is_some_and(|extension| EXTENSIONS.iter().any(|model| extension == *model))
             })
             .map(|file| parent(file))
             .collect::<BTreeSet<_>>();
@@ -100,10 +102,48 @@ impl Language for Duplex {
             change.version
         )
     }
+
+    fn has_open_version(&self, root: &Path, package: &Package) -> Result<bool> {
+        Ok(Self::read_newest_heading(root, &package.path)?
+            .is_some_and(|heading| heading.split_whitespace().nth(1) == Some(OPEN_MARK)))
+    }
+
+    fn read_imports(&self, root: &Path, package: &Package) -> Result<Vec<String>> {
+        let mut imports = Vec::new();
+
+        for extension in EXTENSIONS {
+            let path = root
+                .join(&package.path)
+                .join(MODEL)
+                .with_extension(extension);
+
+            if !path.is_file() {
+                continue;
+            }
+
+            for line in std::fs::read_to_string(&path)?.lines() {
+                if let Some(name) = line
+                    .strip_prefix("use ")
+                    .and_then(|tail| tail.split([' ', ';']).next())
+                    .filter(|name| !name.is_empty())
+                {
+                    imports.push(name.replace('_', "-"));
+                }
+            }
+        }
+
+        Ok(imports)
+    }
 }
 
 impl Duplex {
     fn read_version(root: &Path, folder: &Path) -> Result<Option<String>> {
+        Ok(Self::read_newest_heading(root, folder)?
+            .and_then(|heading| heading.split_whitespace().next().map(str::to_owned)))
+    }
+
+    /// The last heading of the newest `M.notes`, such as `1.1 (open)`.
+    fn read_newest_heading(root: &Path, folder: &Path) -> Result<Option<String>> {
         let history = root.join(folder).join(HISTORY_FOLDER);
         let mut newest_major: Option<u64> = None;
 
@@ -139,7 +179,7 @@ impl Duplex {
             .lines()
             .rev()
             .filter_map(|line| line.strip_prefix("# "))
-            .find_map(|heading| heading.split_whitespace().next())
+            .find(|heading| !heading.trim().is_empty())
             .map(str::to_owned))
     }
 }

@@ -74,6 +74,8 @@ requests in Ultralight itself:
 
 ## Tests
 
+From `greybel/rs`:
+
 ```sh
 cargo nextest run -p greyhack-browser-bridge
 # With Ultralight: .github/scripts/download-ultralight.sh extracts the pinned SDK.

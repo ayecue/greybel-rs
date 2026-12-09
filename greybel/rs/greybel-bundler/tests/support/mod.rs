@@ -75,7 +75,7 @@ pub fn paths(output: &BuildOutput) -> Vec<&str> {
 }
 
 pub fn parse_errors(code: &str) -> Option<String> {
-    greybel_core::parse(code, ParserOptions::new(Dialect::GreyScript))
+    greybel_core::Ast::parse(code, ParserOptions::new(Dialect::GreyScript))
         .err()
         .map(|error| error.to_string())
 }

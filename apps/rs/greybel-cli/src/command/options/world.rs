@@ -24,13 +24,18 @@ pub struct WorldOptions {
     /// Seconds without connections before a world server started for this command stops; 0 disables the timeout.
     #[arg(long, value_name = "SECONDS", default_value_t = DEFAULT_IDLE_TIMEOUT.as_secs(), global = true)]
     pub world_idle_timeout: u64,
-    /// Folder where a world server started for this command saves each seed's world [default: `greybel/worlds` in
-    /// the user's data folder].
-    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS", global = true)]
+    /// Folder where a world server started for this command saves each seed's world, relative to the current folder
+    /// [default: `greybel/worlds` in the user's data folder].
+    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS", global = true, value_parser = Self::parse_worlds)]
     pub worlds: Option<PathBuf>,
 }
 
 impl WorldOptions {
+    /// The daemon's world server and the doctor run in other folders, so they get the absolute path.
+    fn parse_worlds(value: &str) -> Result<PathBuf, String> {
+        std::path::absolute(value).map_err(|error| error.to_string())
+    }
+
     pub fn runtime_world(&self) -> Result<RuntimeWorld, Failure> {
         if let Some(address) = &self.world {
             return Ok(RuntimeWorld::Address(address.clone()));
@@ -50,16 +55,12 @@ impl WorldOptions {
     }
 
     pub fn world_service(&self) -> Result<WorldService, Failure> {
-        let server = DaemonOptions::find_program_folder()?.join(format!(
-            "greyhack-world-server{}",
-            std::env::consts::EXE_SUFFIX
-        ));
         let (access, daemon) = self.daemon.access()?;
 
         Ok(WorldService::new(
             access,
             daemon,
-            WorldServerCommand::new(server, Vec::<String>::new()).with_worlds(self.worlds.clone()),
+            WorldServerCommand::new(Vec::<String>::new()).with_worlds(self.worlds.clone()),
             Duration::from_secs(self.world_idle_timeout),
         ))
     }

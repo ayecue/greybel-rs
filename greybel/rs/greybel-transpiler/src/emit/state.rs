@@ -191,8 +191,8 @@ impl<'a> EmitState<'a> {
     }
 
     #[must_use]
-    pub fn is_shortcut(&self, id: NodeId, shortcut: bool) -> bool {
-        shortcut && (self.options.dev_mode || !self.ast.expansions.is_block(id))
+    pub fn is_shorthand(&self, id: NodeId, shorthand: bool) -> bool {
+        shorthand && (self.options.dev_mode || !self.ast.expansions.is_block(id))
     }
 
     #[must_use]

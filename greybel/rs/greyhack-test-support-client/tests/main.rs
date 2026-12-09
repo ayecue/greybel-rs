@@ -67,7 +67,7 @@ mod parity_npcs;
 #[cfg(feature = "game")]
 mod parity_objects;
 #[cfg(feature = "game")]
-mod parity_payment_timing;
+mod parity_payment_schedule;
 #[cfg(feature = "game")]
 mod parity_programs;
 #[cfg(feature = "game")]

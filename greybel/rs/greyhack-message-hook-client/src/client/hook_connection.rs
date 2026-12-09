@@ -1,13 +1,47 @@
+use std::fmt;
+use std::time::Duration;
+
+use duplex_core::ErrorCode;
+
 use super::{Client, ClientError, ClientOptions};
 use crate::protocol::PLUGIN_VERSION;
 use crate::protocol::greyhack::StatusRpc;
 
 #[derive(Debug, thiserror::Error)]
-#[error("Grey Hack's message hook doesn't respond on port {port}: {source}")]
 pub struct HookUnreachable {
     pub port: u16,
     #[source]
     pub source: ClientError,
+}
+
+impl HookUnreachable {
+    #[must_use]
+    pub fn is_version_refusal(&self) -> bool {
+        matches!(
+            self.source,
+            ClientError::Refusal(ErrorCode::VersionMismatch | ErrorCode::UnsupportedVersion)
+        )
+    }
+}
+
+impl fmt::Display for HookUnreachable {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let port = self.port;
+
+        if self.is_version_refusal() {
+            write!(
+                formatter,
+                "Grey Hack's message hook on port {port} speaks another protocol version than Greybel; \
+                 `greybel game hook install` updates it."
+            )
+        } else {
+            write!(
+                formatter,
+                "Grey Hack's message hook doesn't respond on port {port}: {}",
+                self.source
+            )
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -18,6 +52,17 @@ pub struct HookConnection {
 }
 
 impl HookConnection {
+    const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+    pub async fn probe(port: u16) -> Result<Self, HookUnreachable> {
+        Self::open(ClientOptions {
+            connect_attempts: 1,
+            request_timeout: Self::PROBE_TIMEOUT,
+            ..ClientOptions::with_port(port)
+        })
+        .await
+    }
+
     /// A failed health check closes the connection.
     pub async fn open(options: ClientOptions) -> Result<Self, HookUnreachable> {
         let port = options.port;

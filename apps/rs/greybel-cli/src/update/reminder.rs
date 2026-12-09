@@ -2,10 +2,10 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use greybel_toolchain::{ReleaseFeed, ReleaseVersion};
+use greybel_toolchain::{ReleaseFeed, ReleaseVersion, ToolchainName};
 use greyhack_setup::{Downloader, Platform};
 
-use super::UpdateCheck;
+use super::CurrentRelease;
 use super::check_record::UpdateCheckRecord;
 
 pub struct UpdateReminder {
@@ -19,6 +19,7 @@ impl UpdateReminder {
     pub fn new() -> Option<Self> {
         if std::env::var_os(Self::DISABLE_VARIABLE).is_some_and(|value| !value.is_empty())
             || !std::io::stderr().is_terminal()
+            || ToolchainName::is_development(ToolchainName::current())
         {
             return None;
         }
@@ -42,7 +43,7 @@ impl UpdateReminder {
 
         std::thread::spawn(move || {
             let downloader =
-                Downloader::with_user_agent(std::env::temp_dir(), UpdateCheck::USER_AGENT);
+                Downloader::with_user_agent(std::env::temp_dir(), CurrentRelease::USER_AGENT);
             let version = ReleaseFeed::new()
                 .fetch_latest(&downloader)
                 .ok()
@@ -63,11 +64,11 @@ impl UpdateReminder {
     pub fn notice(&self) -> Option<String> {
         let version = self.read().version?;
 
-        (ReleaseVersion::compare(&version, UpdateCheck::VERSION) == std::cmp::Ordering::Greater)
+        (ReleaseVersion::compare(&version, CurrentRelease::VERSION) == std::cmp::Ordering::Greater)
             .then(|| {
                 format!(
-                    "greybel {version} is available (this is {}): run `greybel update`.",
-                    UpdateCheck::VERSION
+                    "greybel {version} is available (this is {}): run `greybel doctor --fix update-greybel`.",
+                    CurrentRelease::VERSION
                 )
             })
     }

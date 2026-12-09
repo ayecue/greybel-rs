@@ -62,6 +62,7 @@ impl<'a> IdentifierRoleTable<'a> {
 impl Visitor for IdentifierRoleTable<'_> {
     fn enter(&mut self, _id: NodeId, node: &Node) -> bool {
         match &node.kind {
+            NodeKind::Identifier(_) if node.span.is_empty() => {}
             NodeKind::Identifier(identifier) => {
                 let kind = match identifier.kind {
                     IdentifierKind::Argument => HighlightKind::Parameter,

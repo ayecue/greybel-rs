@@ -22,25 +22,30 @@ use crate::protocol::server::{
 #[derive(Default)]
 pub(super) struct ServiceRegistry {
     table: ServiceTable,
-    task_services: RefCell<BTreeMap<u64, Vec<u64>>>,
+    task_services: RefCell<BTreeMap<u64, TaskServiceBinding>>,
 }
 
 #[derive(Default)]
 pub(super) struct TaskServiceBinding {
     pub(super) links: Vec<ServiceLink>,
     exclusive_tasks: Vec<u64>,
+    shared_tasks: Vec<u64>,
 }
 
 impl TaskServiceBinding {
     pub(super) fn release<P: Platform>(&self, daemon: &Rc<Daemon<P>>) {
         ServiceRegistry::stop_tasks(daemon, &self.exclusive_tasks, "its task ended");
+
+        for &task in &self.shared_tasks {
+            daemon.tasks.release_service(task);
+        }
     }
 }
 
 impl ServiceRegistry {
     const START_TIMEOUT: Duration = Duration::from_secs(60);
 
-    pub(super) async fn acquire<P: Platform>(
+    async fn acquire<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
         key: String,
@@ -74,7 +79,16 @@ impl ServiceRegistry {
 
         for service in message.services.to_vec() {
             let start_result = match service.scope {
-                ServiceScope::Shared => self.acquire(daemon, service.key, service.task).await,
+                ServiceScope::Shared => self
+                    .acquire_for_task(daemon, service.key, service.task)
+                    .await
+                    .map(|(info, is_retained)| {
+                        if is_retained {
+                            services.shared_tasks.push(info.task);
+                        }
+
+                        info
+                    }),
                 ServiceScope::Task => self
                     .start(daemon, &service.key, service.task)
                     .await
@@ -102,18 +116,16 @@ impl ServiceRegistry {
     }
 
     pub(super) fn assign(&self, task: u64, services: TaskServiceBinding) {
-        self.task_services
-            .borrow_mut()
-            .insert(task, services.exclusive_tasks);
+        self.task_services.borrow_mut().insert(task, services);
     }
 
     pub(super) fn finish_task<P: Platform>(&self, daemon: &Rc<Daemon<P>>, task: u64) {
         self.table.remove_task_service(task);
 
-        let exclusive = self.task_services.borrow_mut().remove(&task);
+        let services = self.task_services.borrow_mut().remove(&task);
 
-        if let Some(exclusive) = exclusive {
-            Self::stop_tasks(daemon, &exclusive, "its task ended");
+        if let Some(services) = services {
+            services.release(daemon);
         }
     }
 
@@ -176,7 +188,52 @@ impl ServiceRegistry {
         bridge.attach(&client, &daemon.platform.scheduler()).await;
         daemon.connections.add_service_bridge(connection, bridge);
 
+        if let Some(task) = daemon.connections.take_service_retention(connection, key) {
+            daemon.tasks.release_service(task);
+        }
+
         Ok(info)
+    }
+
+    /// The retention expires on `ConnectService` or connection closure, so a world reset can connect before the idle
+    /// timeout.
+    pub(super) async fn acquire_for_connection<P: Platform>(
+        &self,
+        daemon: &Rc<Daemon<P>>,
+        connection: u64,
+        key: String,
+        task: TaskDescription,
+    ) -> Result<ServiceInfo, StartFailure> {
+        let (info, is_retained) = self.acquire_for_task(daemon, key.clone(), task).await?;
+
+        if is_retained
+            && !daemon
+                .connections
+                .add_service_retention(connection, &key, info.task)
+        {
+            daemon.tasks.release_service(info.task);
+        }
+
+        Ok(info)
+    }
+
+    async fn acquire_for_task<P: Platform>(
+        &self,
+        daemon: &Rc<Daemon<P>>,
+        key: String,
+        task: TaskDescription,
+    ) -> Result<(ServiceInfo, bool), StartFailure> {
+        loop {
+            let info = self.acquire(daemon, key.clone(), task.clone()).await?;
+
+            match daemon.tasks.retain_service(info.task).await {
+                Some(true) => return Ok((info, true)),
+                Some(false) => {
+                    let _ = daemon.tasks.create_end_event(info.task).await;
+                }
+                None => return Ok((info, false)),
+            }
+        }
     }
 
     async fn start<P: Platform>(

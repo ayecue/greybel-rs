@@ -1,4 +1,3 @@
-use super::shortcut::is_at_clause_end;
 use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId};
 use crate::error::ParseResult;
 use crate::lexer::Keyword;
@@ -33,7 +32,7 @@ impl Return {
         let node = parser.alloc(Return { argument: None }, start.open());
 
         let is_at_end = parser.is_at_any(groups::RETURN_END)
-            || (parser.grammar().return_before_else && is_at_clause_end(parser));
+            || (parser.grammar().return_before_else && parser.is_at_clause_end());
         let argument = if is_at_end {
             None
         } else {
@@ -71,5 +70,15 @@ impl KeywordStatement for ReturnRule {
         parser.emit_statement(depth, item, is_closed);
 
         Ok(())
+    }
+
+    fn parse_shorthand(
+        &self,
+        parser: &mut Parser<'_>,
+        _keyword: Keyword,
+    ) -> ParseResult<Option<NodeId>> {
+        parser.advance()?;
+
+        Return::parse(parser).map(Some)
     }
 }

@@ -70,7 +70,11 @@ fn should_interrupt_the_objects_of_a_computer_that_rebooted() {
 
     let (output, error, _) = run_on_host(&code, world, true);
 
-    assert_eq!(output, "1", "{error:?}");
+    assert_eq!(
+        output,
+        "1\n<color=red>Runtime Error: remote connection interrupted [/unknown line 5]</color>\n<color=red>  /unknown:5</color>",
+        "{error:?}"
+    );
     assert!(
         error
             .as_deref()

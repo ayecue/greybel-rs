@@ -170,15 +170,14 @@ struct PackSettings {
 
 /// PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters.
 struct PackEntry {
-    /// Glob patterns relative to the build's root folder; image ids follow the sorted paths.
+    /// Glob patterns relative to the build's root folder; the images follow the sorted paths, numbered from 0.
     files: list<string>,
     /// Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.
     palette: string,
     /// The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.
     output: string,
-    /// GreyScript file relative to the root folder that lists the upload files and the image ids.
+    /// GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`.
     module: string,
-    first_image: u32,
     /// DEFLATE level, 0 (stored) to 9.
     level: u8,
 }

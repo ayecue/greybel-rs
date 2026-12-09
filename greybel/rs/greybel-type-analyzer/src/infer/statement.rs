@@ -1,5 +1,6 @@
 use std::{iter, mem};
 
+use greybel_core::syntax::greybel::Switch;
 use greybel_core::{NodeId, NodeKind};
 use greybel_symbols::Keyword;
 use greybel_symbols::annotations::Tag;
@@ -77,7 +78,7 @@ impl<'a> Inference<'a> {
         match ast.kind(node) {
             NodeKind::Enum(enumeration) => {
                 self.infer_statement(enumeration.assignment);
-                self.register_enum_type(enumeration);
+                self.register_enum_type(node, enumeration);
             }
             NodeKind::DestructuringAssignment(assignment) => {
                 for &statement in ast.list(assignment.statements) {
@@ -86,22 +87,31 @@ impl<'a> Inference<'a> {
             }
             NodeKind::Switch(switch) => {
                 for &statement in ast.list(switch.statements) {
-                    self.infer_statement(statement);
+                    match ast.kind(statement) {
+                        NodeKind::If(chain) => self.infer_if(ast.list(chain.clauses), Some(switch)),
+                        _ => self.infer_statement(statement),
+                    }
                 }
 
                 self.validate_switch_cases(node, switch);
             }
             NodeKind::Export(export) => {
+                self.insert_exports_map();
+
                 for &statement in ast.list(export.statements) {
                     self.infer_statement(statement);
                 }
             }
             NodeKind::Class(class) => {
+                if class.has_export {
+                    self.insert_exports_map();
+                }
+
                 for &statement in ast.list(class.statements) {
                     self.infer_statement(statement);
                 }
 
-                self.register_class(class);
+                self.register_class(node, class);
             }
             NodeKind::Assert(assert) => {
                 self.infer_value(assert.condition);
@@ -168,7 +178,7 @@ impl<'a> Inference<'a> {
 
                 self.flow.state.set_unreachable();
             }
-            NodeKind::If(statement) => self.infer_if(ast.list(statement.clauses)),
+            NodeKind::If(statement) => self.infer_if(ast.list(statement.clauses), None),
             NodeKind::While(statement) => {
                 let condition = statement.condition;
 
@@ -234,14 +244,14 @@ impl<'a> Inference<'a> {
         }
     }
 
-    fn infer_if(&mut self, clauses: &[NodeId]) {
+    fn infer_if(&mut self, clauses: &[NodeId], switch: Option<&Switch>) {
         let ast = self.ast();
         let entry = self.flow.state.clone();
         let mut previous_false = FactTable::default();
         let mut ends = Vec::new();
         let mut has_else = false;
 
-        for &clause in clauses {
+        for (index, &clause) in clauses.iter().enumerate() {
             self.flow.state = self
                 .flow
                 .clone_with_facts(&mut self.types, &entry, &previous_false);
@@ -251,7 +261,12 @@ impl<'a> Inference<'a> {
                     self.infer_value(clause.condition);
                     self.validate_condition(clause.condition);
 
-                    let guard = self.condition_guard(clause.condition);
+                    let guard = match switch {
+                        Some(switch) => {
+                            self.switch_case_guard(switch.subject, &switch.cases[index])
+                        }
+                        None => self.condition_guard(clause.condition),
+                    };
 
                     self.flow.refine(&mut self.types, &guard.true_facts);
                     self.infer_block(ast.list(clause.body));

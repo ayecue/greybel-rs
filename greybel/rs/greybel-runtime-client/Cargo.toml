@@ -34,6 +34,7 @@ typedef-core.workspace = true
 duplex-ts.workspace = true
 greybel-documents.workspace = true
 greybel-test-support = { workspace = true, features = ["programs"] }
+greybel-toolchain.workspace = true
 oxc_allocator.workspace = true
 typecast-json-ts.workspace = true
 typecast-ts.workspace = true

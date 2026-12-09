@@ -12,11 +12,11 @@ pub(crate) struct RuleTable {
     pub lexer: LexerRuleTable,
     pub relaxed_separators: bool,
     pub parameter_defaults: ParameterDefaultPolicy,
-    pub single_line_loops: bool,
+    pub shorthand_loops: bool,
     /// Grey Hack's per-function open-block check (`Parser.CheckForOpenBackpatches`).
     pub per_function_open_block_check: bool,
     pub trailing_call_comma: bool,
-    pub functions_in_single_line_if: bool,
+    pub functions_in_shorthand_if: bool,
     pub multiline_strings: MultilineStringPolicy,
     pub features: SyntaxFeatures,
 }

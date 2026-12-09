@@ -4,7 +4,7 @@ pub struct FinalExpression;
 
 impl FinalExpression {
     pub fn split(code: &str) -> Option<(&str, &str)> {
-        let ast = greybel_core::parse(code, ParserOptions::new(Dialect::Greybel)).ok()?;
+        let ast = greybel_core::Ast::parse(code, ParserOptions::new(Dialect::Greybel)).ok()?;
         let (&last, before) = ast.body().split_last()?;
 
         if before.is_empty() {

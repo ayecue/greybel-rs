@@ -791,6 +791,7 @@ export class ReadFrame extends Message<PreviewPeer.Editor, object, ValueResponse
   constructor() {
     super({});
   }
+  static override readonly limit = 16777216;
   static override readonly docs: string = "Draws the current screen and describes that drawing.";
   static override readonly tags: ReadonlyArray<Tag> = [];
   static override readonly fields: ReadonlyArray<FieldMetadata> = [];

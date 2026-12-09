@@ -1,4 +1,4 @@
-import { GameSetupOffer } from './offer';
+import { GameSetupPrompt } from './prompt';
 
 /** Shows one warning per window and message-hook version pair. */
 export class HookVersionWarning {
@@ -10,7 +10,7 @@ export class HookVersionWarning {
     if (this.#noticeKeys.has(key)) return;
     this.#noticeKeys.add(key);
 
-    void GameSetupOffer.show(
+    void GameSetupPrompt.show(
       `Grey Hack's message hook is version ${version}, and this Greybel uses ${targetVersion}. Greybel continues, but install the message hook again to update it.`,
       'warning'
     );

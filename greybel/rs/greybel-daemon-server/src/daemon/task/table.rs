@@ -124,6 +124,31 @@ impl<D: Driver> TaskTable<D> {
         receiver
     }
 
+    pub(in crate::daemon) fn retain_service(
+        &self,
+        id: u64,
+    ) -> impl Future<Output = Option<bool>> + 'static {
+        let request = self
+            .entries
+            .borrow()
+            .get(&id)
+            .and_then(|entry| entry.reports.as_ref())
+            .and_then(|reports| reports.send(&supervisor::Retain {}).ok());
+
+        async move { request?.await.ok() }
+    }
+
+    pub(in crate::daemon) fn release_service(&self, id: u64) {
+        if let Some(reports) = self
+            .entries
+            .borrow()
+            .get(&id)
+            .and_then(|entry| entry.reports.as_ref())
+        {
+            let _ = reports.send(&supervisor::Release {});
+        }
+    }
+
     pub(in crate::daemon) fn has_active_tasks(&self) -> bool {
         self.entries
             .borrow()

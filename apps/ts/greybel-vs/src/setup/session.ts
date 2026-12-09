@@ -132,7 +132,7 @@ export class SetupSession {
           continue;
         }
 
-        lastReport = await this.#tool.run(SetupPlan.createArguments(change), report.status.folder, (message) =>
+        lastReport = await this.#tool.change(SetupPlan.createMessage(change), report.status.folder, (message) =>
           this.#post({ type: 'progress', message })
         );
       }

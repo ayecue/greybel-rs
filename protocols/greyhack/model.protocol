@@ -11,7 +11,7 @@ const tag plugin_message_id: u32 on message;
 const tag pid on field;
 const tag game_field_name: string on field;
 
-@game_version("0.9.7403")
+@game_version("0.9.7445")
 protocol GreyHack = "greyhack" {
     limit 16MiB;
 
@@ -1208,6 +1208,9 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Int32") capture_width: i32 = 0,
             @game_param_type("System.Int32") capture_height: i32 = 0,
             @game_param_type("System.Boolean") capture_frames: bool = false,
+            /// The hook answers the program's terminal-extension registration and runs its commands; false makes the
+            /// terminal vanilla, as for a player without the hook.
+            @game_param_type("System.Boolean") has_terminal_extension: bool = true,
         }
         @plugin_message_id(1003)
         message ContextRuntimeStateServerRpc {
@@ -1254,6 +1257,9 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") session_id: string,
             /// The deploy script's code, gzip-compressed UTF-8.
             @game_param_type("System.Byte[]") script: bytes,
+            /// The deploy script's program arguments, which the hook types after the program's path, each after a
+            /// single space, as Grey Hack splits a command line into `params`. None is empty or contains a space.
+            @game_param_type("System.Collections.Generic.List`1[[System.String]]") arguments: list<string>,
             /// The name of the deployed project, which the installer window shows.
             @game_param_type("System.String") @game_param_optional title: string?,
         }
@@ -1291,6 +1297,39 @@ protocol GreyHack = "greyhack" {
         /// Measures the terminal's text area in the player's game; answered by `TerminalSizeReportRpc`.
         @plugin_message_id(1207)
         message TerminalSizeRpc {}
+        /// The keys Greybel sends to a context's program, as a player's keyboard would: with key capture (after
+        /// `greybel.init`) the hook records `presses` and `activeKeys` in the program's snapshots, several keys down
+        /// at once; without it the hook sends `pollInput` to Grey Hack's terminal as `InputUserServerRpc` does. Its
+        /// response is `TerminalKeyCaptureRpc`.
+        @plugin_message_id(1209)
+        message TerminalKeysRpc {
+            @game_param_type("System.String") context_id: string,
+            /// The text `poll_input` reads without key capture: the latest key down, empty when none is.
+            @game_param_type("System.String") poll_input: string,
+            /// `pollInput` changed or is due again when a key repeats; a terminal without key capture gets it only
+            /// then.
+            @game_param_type("System.Boolean") has_poll_input: bool,
+            /// `presses` and `activeKeys` describe the keys; false sends only `pollInput`, which key capture then
+            /// records as the one key down.
+            @game_param_type("System.Boolean") has_key_state: bool,
+            /// Every key that went down since the previous message, oldest first, as `poll_input` names it.
+            @game_param_type("System.Collections.Generic.List`1[[System.String]]") presses: list<string>,
+            /// Every key down now, in press order.
+            @game_param_type("System.Collections.Generic.List`1[[System.String]]") active_keys: list<string>,
+            /// Only for keys from a terminal that reports no key releases, whose `activeKeys` are derived from the
+            /// keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as
+            /// down.
+            @game_param_type("System.Collections.Generic.List`1[[System.String]]") @game_param_optional repeat_keys: list<string>?,
+        }
+        /// Handled by `GreyScriptHelperServer.GuiEventServerRpc`.
+        @game_message_id(173)
+        message GuiEventServerRpc {
+            @game_param_type("System.Int32") terminal_pid: i32,
+            @game_param_type("System.Int32") window_id: i32,
+            @game_param_type("System.String") widget_id: string,
+            @game_param_type("ScriptGui.GuiEventType") event_type: GuiEventType,
+            @game_param_type("System.Collections.Generic.Dictionary`2[[System.String],[System.String]]") values: record<string>,
+        }
     }
 
     client Greybel {
@@ -2101,11 +2140,16 @@ protocol GreyHack = "greyhack" {
         message ContextCreationRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int32") @pid terminal_pid: i32,
+            /// The player's streaming modes, as `OS.StreamingMode` names, whose `CensorAddress` the player's windows
+            /// apply; absent from older hooks.
+            @game_param_type("System.Collections.Generic.List`1[[System.String]]") @game_param_optional streaming_modes: list<string>?,
         }
         @plugin_message_id(1002)
         message ContextCompletionRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Boolean") is_failed: bool,
+            /// Time the game's window was covered during the run, as macOS reports it; absent from older hooks.
+            @game_param_type("System.Int64") @game_param_optional covered_microseconds: i64?,
         }
         @plugin_message_id(1003)
         message ContextRuntimeStateClientRpc {
@@ -2144,6 +2188,8 @@ protocol GreyHack = "greyhack" {
         @plugin_message_id(1020)
         message ContextDisposalRpc {
             @game_param_type("System.String") context_id: string,
+            /// Time the game's window was covered during the run, as macOS reports it; absent from older hooks.
+            @game_param_type("System.Int64") @game_param_optional covered_microseconds: i64?,
         }
         /// A hidden prompt of the deploy script, which waits for `DeployInputRpc`.
         @plugin_message_id(1100)
@@ -2185,13 +2231,28 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Byte[]") png: bytes,
             @game_param_type("System.String") error_message: string,
         }
+        /// Report of a game frame in which a context's terminal received output, sent after the frame's prints.
+        /// Layout, text and terminal-extension measurements require a terminal capture.
         @plugin_message_id(1202)
         message TerminalFrameRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int64") time_microseconds: i64,
-            @game_param_type("System.Byte[]") png: bytes,
-            /// Prints of the program the image shows.
-            @game_param_type("System.Int32") @game_param_optional print_count: i32?,
+            /// Time the off-screen terminal, built from Grey Hack's own terminal components, took to lay out the
+            /// printed text of the frame.
+            @game_param_type("System.Int64") @game_param_optional layout_microseconds: i64?,
+            /// Characters in the printed text laid out for the frame.
+            @game_param_type("System.Int32") @game_param_optional character_count: i32?,
+            /// Time to decode and execute the frame's terminal-extension commands.
+            @game_param_type("System.Int64") @game_param_optional extension_microseconds: i64?,
+            /// Characters in the frame's terminal-extension command lines.
+            @game_param_type("System.Int32") @game_param_optional command_character_count: i32?,
+            /// Scene `show` commands Grey Hack ran during the frame.
+            @game_param_type("System.Int32") @game_param_optional show_count: i32?,
+            /// Image of the terminal at the end of the frame, when frame images are enabled and the frame is within
+            /// the hook's time budget for images.
+            @game_param_type("System.Byte[]") @game_param_optional png: bytes?,
+            /// Time the game's main thread spent drawing and encoding `png`, which lengthens the frame.
+            @game_param_type("System.Int64") @game_param_optional capture_microseconds: i64?,
         }
         @plugin_message_id(1203)
         message TerminalImageSupportRpc {
@@ -2212,23 +2273,6 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Int32") maximum_height: i32,
             @game_param_type("System.Int32") open_width: i32,
             @game_param_type("System.Int32") open_height: i32,
-        }
-        /// Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch
-        /// of a context: the time Grey Hack's terminal spends drawing that output. An extension-only update has zero
-        /// layout time and characters.
-        @plugin_message_id(1209)
-        message TerminalLayoutRpc {
-            @game_param_type("System.String") context_id: string,
-            @game_param_type("System.Int64") time_microseconds: i64,
-            @game_param_type("System.Int64") layout_microseconds: i64,
-            @game_param_type("System.Int32") character_count: i32,
-            /// Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.
-            @game_param_type("System.Int64") @game_param_optional extension_microseconds: i64?,
-            /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
-            /// updates.
-            @game_param_type("System.Int32") @game_param_optional command_character_count: i32?,
-            /// Scene `show` commands in this terminal update, absent from older hooks.
-            @game_param_type("System.Int32") @game_param_optional show_count: i32?,
         }
         @plugin_message_id(1021)
         message ContextProfileRpc {
@@ -2262,6 +2306,19 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") key: string,
             @game_param_type("System.String") reason: string,
         }
+        /// Responds to `TerminalKeysRpc` with whether the context's terminal captures keys, so Greybel sends and lists
+        /// the keys as its program reads them.
+        @plugin_message_id(1209)
+        message TerminalKeyCaptureRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Boolean") has_key_capture: bool,
+        }
+        /// Handled by `PlayerClientMethods.GuiOpsClientRpc`.
+        @game_message_id(116)
+        message GuiOpsClientRpc {
+            @game_param_type("System.Byte[]") zip_ops: bytes,
+            @game_param_type("System.Int32") @pid window_pid: i32,
+        }
     }
 }
 
@@ -2272,6 +2329,13 @@ enum TypeWebSearch {
     New = 1,
     Popular = 2,
     Lucky = 3,
+}
+
+enum GuiEventType {
+    Click = 0,
+    Close = 1,
+    Submit = 2,
+    Change = 3,
 }
 
 enum ServicioID {

@@ -9,11 +9,11 @@ The current implementation serves protocols as their **provider**. It handles no
 Implemented behavior includes:
 
 - Binary layouts, batches, slices, and aliases.
-- Reassembling fragmented frames. The sender does not currently emit frames large enough to require fragmentation.
+- Fragmenting outgoing frames and reassembling fragmented incoming frames.
 - `Listen`, `Open`/`Ack`/`Refuse`, version and fingerprint negotiation, `Ping`/`Pong`, `Close`, and health checks.
 - Validation of client values against declared requirements and limits.
 - Rejection of messages that wait for a response as `UnhandledMessage`, or as `MalformedMessage`, `Invalid`, or `UnsupportedVersion` when they cannot be read, violate a requirement, or exceed the connection's minor.
-- A TCP provider through `TcpProvider` and `StreamDriver`, with a varuint length before each batch, matching Rust's `StreamDriver::tcp`.
+- A TCP provider through `TcpProvider` and `StreamDriver`, with a varuint length before each batch, matching Rust's `StreamDriver::from_tcp`.
 
 Responses, streams, credit, cancellation, timeouts, migrations, handshake payloads, security, and the client role are not implemented. A protocol with a handshake does not generate. A channel whose protocol requires security closes as `Insecure` when it starts.
 
@@ -62,7 +62,7 @@ The crate that owns a protocol writes its C# from a generator test. Run the list
 | Generated files | Workspace | Command |
 |---|---|---|
 | `duplex-core/src/Definition.g.cs` from `duplex/core` | `duplex/rs` | `UPDATE_CS=1 cargo test -p duplex-core --test main cs::` |
-| `duplex-core/tests/Generated/*.g.cs` for the conformance calculator and layouts | `duplex/rs` | `UPDATE_CS=1 cargo test -p duplex-core --test main cs::` |
+| `duplex-core/tests/Generated/*.g.cs` for the conformance calculator, layouts, measure/units, and sensor tags | `duplex/rs` | `UPDATE_CS=1 cargo test -p duplex-core --test main cs::` |
 | `greybel/dotnet/greyhack-message-hook-proxy/src/Protocol/Protocol.g.cs` from `protocols/greyhack` | `greybel/rs` | `UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::` |
 
 `DUPLEX_DOTNET` and `GREYBEL_DOTNET` in the root [`.cargo/config.toml`](../../.cargo/config.toml) select the output folders.
@@ -93,5 +93,6 @@ dotnet test --solution DuplexCore.slnx
 | `ScenarioTests` | Runs calculator major 1 provider scenarios from `duplex/scenarios` whose `requires` entries are supported by `Scenario.SupportedRequirements`: `health-check` and `fragments`. The suite requires at least 18 applicable scenarios and uses the same expectations as the Rust and TypeScript runners. |
 | `FixtureTests` | Reads and writes `duplex/fixtures/binary.json`, lists fixtures for omitted features such as declared failures, handshakes, and security, and checks that every fixture is accounted for. |
 | `TagTests` | Checks tags, fields, and construction using `duplex/fixtures/tags` and `Generated/Sensor.g.cs`. |
+| `FragmentTests` | Handles a notification of another channel that arrives between fragments of an earlier notification. |
 | `TcpTests` | Serves a raw TCP client. |
 | `RustClientTests` | Builds and serves duplex-driver-stdio's `tcp-user` example, a Rust core client, over TCP. |

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use clap::Args;
+use greybel_builder::StaleOutput;
 use greybel_builder::protocol::BuiltFile;
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
@@ -111,6 +112,13 @@ impl BuildCommand {
         folder.write(&result.installer)?;
         folder.write(result.source_map_index.as_slice())?;
         folder.write(result.assets.as_deref().unwrap_or_default())?;
+
+        if let Some(line) = folder.remove_stale(
+            &result.installer,
+            result.assets.as_deref().unwrap_or_default(),
+        )? {
+            self.report.print_progress(line);
+        }
 
         if let Some(project_folder) = FsProvider::path(&project.folder) {
             BuildOutputFolder(&project_folder)
@@ -249,6 +257,19 @@ impl EntryPattern<'_> {
 struct BuildOutputFolder<'a>(&'a Path);
 
 impl BuildOutputFolder<'_> {
+    fn remove_stale(
+        &self,
+        installers: &[BuiltFile],
+        assets: &[BuiltFile],
+    ) -> Result<Option<String>, Failure> {
+        let output_error = |error: std::io::Error| Failure::new("Output error", error.to_string());
+        let stale = StaleOutput::find(self.0, installers, assets).map_err(output_error)?;
+
+        stale.remove().map_err(output_error)?;
+
+        Ok(stale.describe(self.0))
+    }
+
     fn write(&self, files: &[BuiltFile]) -> Result<(), Failure> {
         for file in files {
             let path = self.0.join(&file.path);

@@ -6,6 +6,8 @@ script contexts and debugging through the generated `protocols/greyhack`
 duplex protocol. In the game it adds a tray icon with a panel, an installer
 window for each deploy and a run monitor for in-game runs
 ([Greybel's windows in the game](../../../docs/greyhack-integration.md#greybels-windows-in-the-game)).
+It also provides Greybel's terminal extension for the terminal images and
+scenes driven by `greybel:scene`.
 
 Start with the [integration guide](../../../docs/greyhack-integration.md).
 
@@ -42,7 +44,9 @@ dotnet test --solution GreyHackMessageHook.slnx
 
 Install with the [setup wizard](../../../apps/rs/greyhack-setup-wizard/README.md),
 or copy only the matching DLL to `BepInEx/plugins`. Do not ship a duplicate
-Newtonsoft.Json. The BepInEx `General.Port` setting controls the listener.
+Newtonsoft.Json. `General.Port` controls the listener, `General."File Extensions"`
+lists supported source extensions (default `src,gs,ms`), and `General.Features`
+lists enabled features (default `terminal-extension`).
 
 The game tests use the Rust client and the isolated runner:
 

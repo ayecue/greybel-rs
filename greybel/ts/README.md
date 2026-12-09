@@ -2,7 +2,8 @@
 
 These packages provide the TypeScript workers, page hosts, protocol bindings,
 and TextMate resources for GreyScript and MiniScript. The VS Code extension,
-web editor, and API reference applications live in [`apps/ts`](../../apps/ts/).
+web editor, API reference, and home site applications live in
+[`apps/ts`](../../apps/ts/).
 
 The workspace uses packages from [`common/ts`](../../common/ts/),
 [`typedef/ts`](../../typedef/ts/), [`typecast/ts`](../../typecast/ts/) and
@@ -51,7 +52,7 @@ UPDATE_TS=1 cargo test -p <crate>     # rewrite generated files
 ```
 
 From the repository root, `cargo reman generate --since HEAD` rewrites the generated files of every changed crate and
-its dependents, then rebuilds the packages that read them and greybel-vs's `dist/bin`.
+its dependents, then rebuilds the packages that read them and greybel-vs's `dist/toolchains`.
 
 For the grammars, use `greyscript-meta` or `miniscript-meta`; see
 [`greyscript-textmate`](greyscript-textmate/README.md) and

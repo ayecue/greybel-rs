@@ -8,7 +8,7 @@ use crate::{Area, Command, CommandError, Point, Rgba};
 impl SceneModel {
     pub(super) fn apply_image(&mut self, command: &Command) -> Result<(), CommandError> {
         match command {
-            Command::Palette { colors } => self.set_palette(colors),
+            Command::Palette { first, colors } => self.set_palette(*first, colors),
             Command::Image {
                 image,
                 width,
@@ -69,8 +69,10 @@ impl SceneModel {
             Command::Frame { image, pixels } => {
                 let target = Self::check_image(&self.images, *image)?;
 
-                self.palette
-                    .check_pixels(pixels, target.width() as usize * target.height() as usize)?;
+                Self::check_pixel_count(
+                    pixels,
+                    target.width() as usize * target.height() as usize,
+                )?;
                 self.prepare_image(*image, PixelIndexStorage::needs_wide(pixels), false)?
                     .replace_pixels(pixels);
 
@@ -81,15 +83,13 @@ impl SceneModel {
                 area,
                 pixels,
             } => {
-                self.palette
-                    .check_pixels(pixels, area.width as usize * area.height as usize)?;
+                Self::check_pixel_count(pixels, area.width as usize * area.height as usize)?;
                 self.prepare_image(*image, PixelIndexStorage::needs_wide(pixels), false)?
                     .patch(*area, pixels);
 
                 Ok(())
             }
             Command::Fill { image, area, color } => {
-                self.palette.find_color(*color)?;
                 self.prepare_image(*image, PixelIndexStorage::is_wide_index(*color), false)?
                     .fill(*area, *color);
 
@@ -99,10 +99,6 @@ impl SceneModel {
                 self.apply_copy(command)
             }
             Command::LineBatch { image, lines } => {
-                for line in lines {
-                    self.palette.find_color(line.color)?;
-                }
-
                 let is_wide = lines
                     .iter()
                     .any(|line| PixelIndexStorage::is_wide_index(line.color));
@@ -176,12 +172,25 @@ impl SceneModel {
         self.images.get_mut(&id).map(|image| image.resolve(palette))
     }
 
-    fn set_palette(&mut self, colors: &[u32]) -> Result<(), CommandError> {
-        if colors.len() > Self::PALETTE_LIMIT {
-            return Err(CommandError::PaletteLimit(colors.len()));
+    fn set_palette(&mut self, first: u32, colors: &[u32]) -> Result<(), CommandError> {
+        let first = first as usize;
+        let end = first.saturating_add(colors.len());
+
+        if end > Self::PALETTE_LIMIT {
+            return Err(CommandError::PaletteLimit(end));
         }
 
-        self.palette = ShadedPalette::new(colors.iter().copied().map(Rgba::from_rgba).collect());
+        let mut palette = self.palette.colors().to_vec();
+
+        if palette.len() < end {
+            palette.resize(end, Rgba::TRANSPARENT);
+        }
+
+        for (entry, &color) in palette[first..end].iter_mut().zip(colors) {
+            *entry = Rgba::from_rgba(color);
+        }
+
+        self.palette = ShadedPalette::new(palette);
 
         for image in self.images.values_mut() {
             image.clear_colors();
@@ -213,7 +222,7 @@ impl SceneModel {
         let count = width as usize * height as usize;
 
         self.check_memory(SceneImage::compute_upload_memory(upload), previous)?;
-        self.palette.check_pixels(upload.pixels, count)?;
+        Self::check_pixel_count(upload.pixels, count)?;
         upload.check_additions(count)?;
         self.images.insert(id, SceneImage::create(upload));
 
@@ -285,6 +294,17 @@ impl SceneModel {
         }
 
         self.images.insert(target, target_image);
+
+        Ok(())
+    }
+
+    const fn check_pixel_count(pixels: &[u16], count: usize) -> Result<(), CommandError> {
+        if pixels.len() != count {
+            return Err(CommandError::PixelCount {
+                target: count,
+                actual: pixels.len(),
+            });
+        }
 
         Ok(())
     }

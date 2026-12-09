@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use greyhack_behaviour::{
-    DeviceKind, FileKind, ROUTER_STARTUP_FILES, STARTUP_FILES, StartupContent, StartupRole,
+    DeviceKind, FileKind, ROUTER_STARTUP_FILES, STARTUP_FILES, StartupContent, StartupRole, path,
 };
 use greyhack_world_modules::Dep;
 
@@ -33,7 +33,9 @@ impl StartupService {
                 continue;
             };
             let intact = match StartupContent::from_path(path) {
-                StartupContent::Library => self.is_valid_library(&file).await?,
+                StartupContent::Library => {
+                    self.is_valid_library(&file, path::file_name(path)).await?
+                }
                 StartupContent::Text => !file.data().is_some_and(|data| data.is_binary()),
                 StartupContent::Binary => file.data().is_some_and(|data| data.is_binary()),
             };
@@ -46,8 +48,9 @@ impl StartupService {
         Ok(failures)
     }
 
-    /// Renaming another library does not make it valid (`Library.IsValidLibrary`).
-    pub async fn is_valid_library(&self, file: &Node) -> Result<bool> {
+    /// Both the file and its library carry `name`: a link or a renamed copy of
+    /// another library is not valid (`Library.IsValidLibrary`).
+    pub async fn is_valid_library(&self, file: &Node, name: &str) -> Result<bool> {
         if file
             .data()
             .is_none_or(|data| data.kind != FileKind::Library)
@@ -59,7 +62,7 @@ impl StartupService {
             .library_files
             .find_library_of(file)
             .await?
-            .is_some_and(|library| library.name() == file.name()))
+            .is_some_and(|library| library.name() == name && file.name() == name))
     }
 }
 

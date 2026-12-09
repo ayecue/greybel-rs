@@ -1,14 +1,20 @@
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::Exit;
+use greyhack_script_window::{WindowEventClock, WindowEventEntry};
 use greyhack_terminal_text::{ImageTransform, OverlapExemption};
+use rmcp::model::{JsonObject, Tool};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::server::program::{ImageComparisonRequest, Outcome, TerminalInspection};
+use crate::server::program::{
+    ImageComparisonRequest, Outcome, TerminalInspection, WindowEventRecord, WindowReport,
+};
 use crate::server::request::{
-    ComparisonDetail, Feature, ImageDetail, KeyClock, KeyInput, OptionalText, TerminalDetail,
+    ArgumentCheck, ComparisonDetail, Feature, ImageDetail, KeyClock, KeyInput, OptionalText,
+    TerminalDetail,
 };
 
 /// One run of `run_tests` and what its terminal and exit must be.
@@ -32,9 +38,33 @@ pub struct TestCase {
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What the `keys` times count from, as for `run`: `start` (default), `first_output` or `{"output": "text"}`.
+    /// What the `keys` times count from, as for `run`: `start` (default), `first_output` or `{"output": "text"}`. A
+    /// case with `keys` fails when that start never comes, since no key was sent.
     #[serde(default)]
     pub keys_from: KeyClock,
+    /// A player's actions in the program's script windows, as for `run`.
+    #[serde(default)]
+    pub window_events: Vec<WindowEventEntry>,
+    /// What `window_events` times count from, as for `run`: `window` (default), `{"window_text": "text"}`, `start`,
+    /// `first_output` or `{"output": "text"}`.
+    #[serde(default)]
+    pub window_events_from: WindowEventClock,
+    /// The script window at exit, the last one the program showed: its `title`, texts it `contains`, widget
+    /// `values` by id (a checkbox `1` or `0`, a dropdown's or list's index, a field's text), and whether it is
+    /// `closed`.
+    pub expected_window: Option<WindowExpectation>,
+    /// The window events the program took with `wait_event` and `poll_event`, in order, such as
+    /// `[{"type": "click", "id": "ok"}, {"type": "close"}]`. Only simulated runs report them.
+    pub expected_events: Option<Vec<EventExpectation>>,
+    /// Saves the last script window the program showed, drawn by Greybel's window core, as a PNG file.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub window_screenshot_path: Option<String>,
+    /// A PNG or JPEG picture to compare with the last script window; the result lists how close they are.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub compare_window_image: Option<String>,
+    /// With `compare_window_image`: where to save the picture beside the window as a PNG file.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub compare_window_path: Option<String>,
     /// Execution timeout for this case in seconds, overriding the global `timeout_seconds`: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
     /// Greybel features this case enables, overriding the request's `features`: `[]` runs this case in a vanilla
@@ -52,7 +82,8 @@ pub struct TestCase {
     /// `{"after": "walked ", "min": 32}` for a terminal ending with `walked 40.5`.
     #[serde(default)]
     pub numbers: Vec<NumberCheck>,
-    /// How the program must end: `completion` (default), `crash`, or `any`.
+    /// How the program must end: `completion` (default), `crash` (a runtime error), or `any` (completion or a
+    /// runtime error, not a timeout).
     #[serde(default)]
     pub expected_exit: ExitExpectation,
     /// This case's terminal text in the results, overriding the request's `terminal`: `auto`, `full`, `text` or `none`.
@@ -73,6 +104,43 @@ pub struct TestCase {
     pub window_height: Option<u16>,
 }
 
+/// What the last script window must show at exit.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WindowExpectation {
+    /// The window's title.
+    pub title: Option<String>,
+    /// Texts the window must show, matched against its visible text without rich-text tags.
+    #[serde(default)]
+    pub contains: Vec<String>,
+    /// Widget values by id.
+    #[serde(default)]
+    pub values: BTreeMap<String, String>,
+    /// Whether the window must be closed (true) or still open (false) at exit.
+    pub closed: Option<bool>,
+}
+
+/// A window event the program took.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EventExpectation {
+    /// `click`, `submit`, `change` or `close`.
+    #[serde(rename = "type")]
+    pub kind: EventKind,
+    /// The widget's id; absent for `close`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum EventKind {
+    Click,
+    Submit,
+    Change,
+    Close,
+}
+
 /// A number in the terminal at exit and the range it must be in.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -83,6 +151,63 @@ pub struct NumberCheck {
     pub min: Option<f64>,
     /// Largest value allowed, inclusive.
     pub max: Option<f64>,
+}
+
+impl WindowExpectation {
+    fn find_problems(&self, report: Option<&WindowReport>) -> Vec<String> {
+        let Some(window) = report.and_then(WindowReport::find_last_window) else {
+            return vec!["The program showed no script window.".to_owned()];
+        };
+        let mut problems = Vec::new();
+
+        if let Some(title) = &self.title
+            && window.title() != title
+        {
+            problems.push(format!(
+                "The window's title is {:?}, not {title:?}.",
+                window.title()
+            ));
+        }
+
+        let text = window.visible_text();
+
+        for part in &self.contains {
+            if !text.contains(part.as_str()) {
+                problems.push(format!("The window doesn't show {part:?}."));
+            }
+        }
+
+        for (id, target) in &self.values {
+            match window
+                .widget(id)
+                .map(|widget| (widget.kind(), widget.value()))
+            {
+                None => problems.push(format!("The window has no widget {id}.")),
+                Some((kind, None)) => {
+                    problems.push(format!("Widget {id} ({}) has no value.", kind.name()))
+                }
+                Some((_, Some(value))) if value != *target => problems.push(format!(
+                    "Widget {id} has the value {value:?}, not {target:?}."
+                )),
+                Some(_) => {}
+            }
+        }
+
+        if let Some(is_closure) = self.closed
+            && window.closure().is_some() != is_closure
+        {
+            problems.push(
+                if is_closure {
+                    "The window is still open."
+                } else {
+                    "The window was closed."
+                }
+                .to_owned(),
+            );
+        }
+
+        problems
+    }
 }
 
 impl NumberCheck {
@@ -131,6 +256,8 @@ pub struct CaseResult {
     label: String,
     problems: Vec<String>,
     pack_notes: Vec<String>,
+    key_report: Option<String>,
+    window_report: Option<String>,
     capture: String,
     screen: String,
     terminal: Option<TerminalDetail>,
@@ -154,10 +281,21 @@ impl TestCase {
     const SCREEN_LIMIT: usize = 4000;
     const SCREEN_LINE_LIMIT: usize = 20;
 
-    pub fn read_file(path: &str) -> Result<Vec<Self>, String> {
+    pub fn read_file(path: &str, tool: Option<&Tool>) -> Result<Vec<Self>, String> {
         let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
         let value: serde_json::Value =
             serde_json::from_str(&text).map_err(|error| error.to_string())?;
+        let case_entries = if value.is_array() {
+            Some(&value)
+        } else {
+            value.get("cases")
+        };
+
+        if let (Some(tool), Some(case_entries)) = (tool, case_entries) {
+            let arguments = JsonObject::from_iter([("cases".to_owned(), case_entries.clone())]);
+
+            ArgumentCheck::new(&tool.input_schema).verify(&arguments)?;
+        }
 
         let mut cases: Vec<Self> = if value.is_array() {
             serde_json::from_value(value)
@@ -175,6 +313,9 @@ impl TestCase {
                 &mut case.screenshot_path,
                 &mut case.compare_image,
                 &mut case.compare_path,
+                &mut case.window_screenshot_path,
+                &mut case.compare_window_image,
+                &mut case.compare_window_path,
             ]
             .into_iter()
             .flatten()
@@ -196,8 +337,10 @@ impl TestCase {
         let mut problems = Vec::new();
         let exit_matches = matches!(
             (self.expected_exit, &outcome.exit),
-            (ExitExpectation::Any, Ok(_))
-                | (ExitExpectation::Completion, Ok(Exit::Completion))
+            (
+                ExitExpectation::Any,
+                Ok(Exit::Completion | Exit::Crash { .. })
+            ) | (ExitExpectation::Completion, Ok(Exit::Completion))
                 | (ExitExpectation::Crash, Ok(Exit::Crash { .. }))
         );
 
@@ -207,6 +350,8 @@ impl TestCase {
                 Err(failure) => format!("The program didn't start: {failure}"),
             });
         }
+
+        problems.extend(outcome.key_clock_failure.clone());
 
         if let Some(reference) = &self.expected_output {
             problems.extend(Self::find_difference(reference, &outcome.screen));
@@ -230,6 +375,14 @@ impl TestCase {
                 .filter_map(|check| check.find_problem(&outcome.screen)),
         );
 
+        if let Some(expectation) = &self.expected_window {
+            problems.extend(expectation.find_problems(outcome.window.as_ref()));
+        }
+
+        if let Some(events) = &self.expected_events {
+            problems.extend(Self::find_event_problem(events, outcome.window.as_ref()));
+        }
+
         CaseResult {
             label,
             problems,
@@ -238,6 +391,14 @@ impl TestCase {
             } else {
                 Vec::new()
             },
+            key_report: outcome
+                .key_deliveries
+                .clone()
+                .filter(|_| !self.keys.is_empty()),
+            window_report: outcome
+                .window
+                .as_ref()
+                .map(|report| report.text().to_owned()),
             capture: String::new(),
             screen: outcome.screen.clone(),
             terminal: self.terminal,
@@ -284,6 +445,7 @@ impl TestCase {
 
     pub fn format_summary(
         results: &[CaseResult],
+        entry_note: Option<&str>,
         terminal: TerminalDetail,
         terminal_on_pass: bool,
     ) -> String {
@@ -292,6 +454,10 @@ impl TestCase {
             .filter(|result| result.problems.is_empty())
             .count();
         let mut text = format!("{pass_count} of {} cases passed.\n", results.len());
+
+        if let Some(note) = entry_note {
+            let _ = writeln!(text, "{note}");
+        }
 
         for result in results {
             let is_pass = result.problems.is_empty();
@@ -311,6 +477,14 @@ impl TestCase {
                 let _ = write!(text, "\n  {note}");
             }
 
+            if !is_pass && let Some(report) = &result.key_report {
+                let _ = write!(text, "\n  {}", report.replace('\n', "\n  "));
+            }
+
+            if !is_pass && let Some(report) = &result.window_report {
+                let _ = write!(text, "\n  {}", report.replace('\n', "\n  "));
+            }
+
             for line in result
                 .capture
                 .lines()
@@ -328,6 +502,87 @@ impl TestCase {
         }
 
         text
+    }
+
+    pub fn capture_window(&self, outcome: &Outcome) -> String {
+        if self.window_screenshot_path.is_none() && self.compare_window_image.is_none() {
+            return String::new();
+        }
+
+        let Some(window) = outcome
+            .window
+            .as_ref()
+            .and_then(WindowReport::find_last_window)
+            .filter(|window| window.show_time().is_some())
+        else {
+            return "The program showed no script window to save or compare.".to_owned();
+        };
+        let image = window.draw(1.0);
+        let mut notes = Vec::new();
+
+        if let Some(path) = &self.window_screenshot_path {
+            notes.push(TerminalInspection::save_png(
+                std::path::Path::new(path),
+                "window screenshot",
+                &image.encode_png(),
+            ));
+        }
+
+        if let Some(path) = &self.compare_window_image {
+            let request = ImageComparisonRequest {
+                path: path.into(),
+                detail: ComparisonDetail::default(),
+                region: None,
+                output_path: self.compare_window_path.clone().map(Into::into),
+            };
+
+            notes.extend(TerminalInspection::compare_images(&request, &image).0);
+        }
+
+        notes.join("\n")
+    }
+
+    fn find_event_problem(
+        events: &[EventExpectation],
+        report: Option<&WindowReport>,
+    ) -> Option<String> {
+        let program_events = report
+            .map(WindowReport::list_event_records)
+            .unwrap_or_default();
+        let case_events: Vec<WindowEventRecord> = events
+            .iter()
+            .map(|event| WindowEventRecord {
+                kind: match event.kind {
+                    EventKind::Click => "click",
+                    EventKind::Submit => "submit",
+                    EventKind::Change => "change",
+                    EventKind::Close => "close",
+                },
+                id: event.id.clone(),
+            })
+            .collect();
+        let describe = |events: &[WindowEventRecord]| {
+            if events.is_empty() {
+                return "none".to_owned();
+            }
+
+            events
+                .iter()
+                .map(|event| match &event.id {
+                    Some(id) => format!("{} {id}", event.kind),
+                    None => event.kind.to_owned(),
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+
+        (program_events != case_events).then(|| {
+            format!(
+                "The program took the window events {}, not {}.",
+                describe(&program_events),
+                describe(&case_events)
+            )
+        })
     }
 
     fn format_screen(screen: &str, terminal: TerminalDetail) -> String {

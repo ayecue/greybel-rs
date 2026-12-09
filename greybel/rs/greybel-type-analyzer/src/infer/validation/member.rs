@@ -45,7 +45,7 @@ impl Inference<'_> {
             return None;
         };
         let type_map = match self.model.map(map).origin {
-            MapOrigin::Custom(_) => map,
+            MapOrigin::Custom { .. } => map,
             MapOrigin::GenericInstance(id) => self.model.generic_instance(id).generic,
             _ => return None,
         };
@@ -212,10 +212,14 @@ impl Inference<'_> {
         let data = self.model.map(map);
         let is_declared = matches!(
             data.origin,
-            MapOrigin::Custom(_) | MapOrigin::GenericInstance(_)
+            MapOrigin::Custom { .. } | MapOrigin::GenericInstance(_)
         );
 
-        (is_declared || matches!(data.origin, MapOrigin::Literal(_) | MapOrigin::New(_)))
+        (is_declared
+            || matches!(
+                data.origin,
+                MapOrigin::Literal(_) | MapOrigin::New(_) | MapOrigin::Exports(_)
+            ))
             && self.model.known_slot_type(data.dynamic_value).is_none()
             && !self.declarations.opaque_call_maps.contains(&map)
             && self.model.known_slot_type(data.isa).is_none_or(|isa| {

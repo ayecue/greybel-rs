@@ -31,6 +31,7 @@ futures-util = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true, features = ["sync"] }
 greyhack-message-hook-client = { workspace = true, optional = true }
+greyhack-script-window = { workspace = true, optional = true }
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true
@@ -68,7 +69,7 @@ program = [
     "dep:clap",
     "dep:greybel-daemon-client",
 ]
-game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client", "tokio/time"]
+game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client", "dep:greyhack-script-window", "tokio/time"]
 # Requires GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session.
 game-tests = ["game"]
 
@@ -87,6 +88,13 @@ greyhack-test-support-client.workspace = true
 png.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
+typecast-core.workspace = true
+typecast-macros.workspace = true
+typecast-termbase.workspace = true
+typecast-termbase-greyscript.workspace = true
+typecast-termbase-layout.workspace = true
+typedef-core.workspace = true
+typedef-schema.workspace = true
 
 [[test]]
 name = "main"

@@ -1,5 +1,6 @@
 const esbuild = require('esbuild');
 const dotenv = require('dotenv');
+const { ToolchainName } = require('./toolchain-name.cjs');
 const envObj = dotenv.config().parsed;
 
 const build = async () => {
@@ -26,6 +27,8 @@ const build = async () => {
         'process.env': '{}',
         'process.env.NODE_ENV': '"production"',
         'process.platform': '"browser"',
+        // ToolchainPrompt, which the Overview imports, reads it; the web extension installs nothing.
+        'process.env.GREYBEL_TOOLCHAIN_NAME': JSON.stringify(ToolchainName.read()),
         ...Object.entries(envObj).reduce((result, [key, value]) => {
           result[`process.env.${key}`] = JSON.stringify(process.env[key] ?? value);
           return result;

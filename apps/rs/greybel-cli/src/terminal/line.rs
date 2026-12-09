@@ -1,5 +1,6 @@
 use std::io::{self, BufRead, Write};
 
+use greybel_io_terminal::KeyInput;
 use tokio::sync::oneshot;
 
 /// Reads on a separate thread so the runtime protocol connections progress while the user types.
@@ -15,6 +16,7 @@ impl TerminalLine {
     }
 
     pub async fn read(&self) -> Option<String> {
+        KeyInput::exit();
         self.print_prompt();
 
         let (sender, receiver) = oneshot::channel();
@@ -37,6 +39,7 @@ impl TerminalLine {
     }
 
     pub fn read_words(&self) -> io::Result<Vec<String>> {
+        KeyInput::exit();
         self.print_prompt();
 
         let mut line = String::new();

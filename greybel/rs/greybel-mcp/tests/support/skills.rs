@@ -1,18 +1,17 @@
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::sync::Arc;
 
 use greybel_mcp::ServerOptions;
 use greybel_mcp::skills::SkillLibrary;
 use serde_json::{Value, json};
 use typedef_schema::{Name, Payload, Schema, TypeKind, VersionHistory};
 
-use super::setup::StaticRelease;
 use super::{Client, create_options};
 
 pub const SKILL_WORD_ALLOWLIST: &[&str] = &[
     "clear_screen",
     "const",
+    "create_window",
     "debugger",
     "device_ports",
     "exit",
@@ -31,10 +30,12 @@ pub const SKILL_WORD_ALLOWLIST: &[&str] = &[
     "ms",
     "null",
     "overflow",
+    "poll_event",
     "poll_input",
     "port_info",
     "print",
     "shoot",
+    "show",
     "src",
     "switch",
     "test",
@@ -43,16 +44,13 @@ pub const SKILL_WORD_ALLOWLIST: &[&str] = &[
     "util",
     "w",
     "wait",
+    "wait_event",
     "whois",
 ];
 
 pub async fn list_every_tool() -> Vec<Value> {
     let mut client = Client::connect(ServerOptions {
         allow_game: true,
-        release_check: Some(Arc::new(StaticRelease {
-            current_version: "1.0.0",
-            newest_version: "1.0.0",
-        })),
         ..create_options()
     })
     .await;
@@ -85,9 +83,16 @@ pub fn extract_backticked_words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-pub fn collect_manifest_words(words: &mut BTreeSet<String>) {
-    let folder = Path::new(env!("SCHEMAS")).join("greybel");
-    let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
+pub fn collect_schema_model_words(words: &mut BTreeSet<String>) {
+    for name in ["greybel", "doctor"] {
+        collect_model_words(name, words);
+    }
+}
+
+fn collect_model_words(name: &str, words: &mut BTreeSet<String>) {
+    let folder = Path::new(env!("SCHEMAS")).join(name);
+    let history = VersionHistory::<Schema>::load(&folder)
+        .unwrap_or_else(|error| panic!("schemas/{name} loads: {error}"));
     let schema = &history.latest().expect("a version").definition;
     let collect_field_keys = |fields: &[typedef_schema::Field]| {
         fields

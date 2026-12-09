@@ -8,20 +8,20 @@ pub enum LexerDiagnostic {
     UnclosedBlockComment,
     #[error("invalid numeric literal: {0}")]
     InvalidNumericLiteral(String),
-    #[error("'{first}' without related keyword ({}, etc.)", quote_first_two(.related_keywords))]
+    #[error("'{first}' without related keyword ({}, etc.)", Self::quote_first_two(.related_keywords))]
     MissingRelatedKeyword {
         first: &'static str,
         related_keywords: Vec<&'static str>,
     },
 }
 
-fn quote_first_two(words: &[&str]) -> String {
-    let quoted_words: Vec<String> = words.iter().take(2).map(|w| format!("'{w}'")).collect();
-
-    quoted_words.join(", ")
-}
-
 impl LexerDiagnostic {
+    fn quote_first_two(words: &[&str]) -> String {
+        let quoted_words: Vec<String> = words.iter().take(2).map(|w| format!("'{w}'")).collect();
+
+        quoted_words.join(", ")
+    }
+
     #[must_use]
     pub fn code(&self) -> ErrorCode {
         match self {

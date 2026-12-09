@@ -14,6 +14,7 @@ impl SceneModel {
     pub const SCALE_LIMIT: f64 = 16.0;
     pub const SCALE_MINIMUM: f64 = 1.0 / 256.0;
     pub const SCENE_PIXEL_MEMORY: usize = size_of::<Rgba>();
+    pub const SCROLL_LIMIT: f64 = 64.0;
     pub const SIZE_LIMIT: u32 = 1024;
     pub const TEXT_LIMIT: usize = 256;
     pub const TEXT_SIZE_LIMIT: u32 = 128;
@@ -96,6 +97,14 @@ impl SceneModel {
     pub(super) fn check_scale(value: f64) -> Result<(), CommandError> {
         if !(Self::SCALE_MINIMUM..=Self::OBJECT_SCALE_LIMIT).contains(&value.abs()) {
             return Err(CommandError::ObjectScale(value));
+        }
+
+        Ok(())
+    }
+
+    pub(super) fn check_scroll(value: f64) -> Result<(), CommandError> {
+        if !(-Self::SCROLL_LIMIT..=Self::SCROLL_LIMIT).contains(&value) {
+            return Err(CommandError::Scroll(value));
         }
 
         Ok(())

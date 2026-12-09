@@ -3,14 +3,14 @@ mod support;
 
 use support::{create_initialized_notification, frame_with_content_type};
 
-use super::Transport;
+use super::{MessageReader, MessageWriter};
 
 #[test]
 fn should_frame_a_written_message_with_its_length() {
     let message = create_initialized_notification();
     let mut written_bytes = Vec::new();
 
-    Transport::new(&b""[..], &mut written_bytes)
+    MessageWriter::new(&mut written_bytes)
         .write(&message)
         .expect("writes");
 
@@ -23,8 +23,8 @@ fn should_frame_a_written_message_with_its_length() {
 fn should_read_a_framed_message_after_other_headers() {
     let message = create_initialized_notification();
     let input = frame_with_content_type(&message);
-    let mut transport = Transport::new(&input[..], Vec::new());
-    let received_message = transport.read().expect("reads");
+    let mut reader = MessageReader::new(&input[..]);
+    let received_message = reader.read().expect("reads");
 
     assert_eq!(received_message, Some(message));
 }
@@ -32,11 +32,11 @@ fn should_read_a_framed_message_after_other_headers() {
 #[test]
 fn should_read_nothing_after_the_last_message() {
     let input = frame_with_content_type(&create_initialized_notification());
-    let mut transport = Transport::new(&input[..], Vec::new());
+    let mut reader = MessageReader::new(&input[..]);
 
-    transport.read().expect("reads");
+    reader.read().expect("reads");
 
-    let received_message = transport.read().expect("reads");
+    let received_message = reader.read().expect("reads");
 
     assert_eq!(received_message, None);
 }

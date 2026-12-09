@@ -65,6 +65,19 @@ impl User {
         )
     }
 
+    /// Grey Hack `FileSystem.CrearPasswords` terminates every line; `Computer.GeneratePasswdFile` trims the final
+    /// line break after account changes.
+    #[must_use]
+    pub fn format_initial_passwd(users: &[User]) -> String {
+        let mut content = Self::format_passwd(users);
+
+        if !users.is_empty() {
+            content.push('\n');
+        }
+
+        content
+    }
+
     #[must_use]
     pub fn is_passwd_reusable(data: Option<&FileData>, recreate: bool) -> bool {
         !recreate && !data.is_some_and(FileData::is_binary)

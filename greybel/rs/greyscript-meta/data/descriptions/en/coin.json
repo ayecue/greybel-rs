@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `coin` object can be obtained by using [get_coin](#BLOCKCHAIN_GET_COIN). The `classID` used for this object is `\"coin\"`."
+    "description": "A `coin` object can be obtained by using [get_coin](#BLOCKCHAIN_GET_COIN)."
   },
   "set_cycle_mining": {
     "description": "Defines the interval (in-game hours) in which each user receives a coin reward when mining. The interval cannot be lower than 1 and not higher than 2160. If the provided `rateHours` is not a `number`, this method will return `null`. On success, it will return a `number` with the value one. In case of failure, the method will return a `string` with details.",

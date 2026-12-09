@@ -7,9 +7,19 @@ use crate::support::daemon::{TestDaemon, run_local};
 #[test]
 fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force() {
     run_local(async {
-        let store = TestDaemon::create_toolchain_store("update", &["0.5.0"], "task-reporter");
+        let store = TestDaemon::create_toolchain_store(
+            "update",
+            &["0.5.0", TestDaemon::VERSION],
+            "task-reporter",
+        );
 
         TestDaemon::add_example(&store, "0.5.0", "example-daemon", "greybel-daemon");
+        TestDaemon::add_example(
+            &store,
+            TestDaemon::VERSION,
+            "task-reporter",
+            "task-reporter",
+        );
 
         let daemon = TestDaemon::start_with_toolchains(None, Some(store)).await;
         let client = daemon.connect_client().await;

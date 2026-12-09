@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
+use std::fmt::Write;
 
 use greybel_documents::Uri;
-use greybel_project::{OpenOptions, Project};
+use greybel_project::{LaunchTarget, OpenOptions, Project};
 use serde_json::{Value, json};
-use typecast_core::Codec;
+use typecast_binary::Binary;
+use typecast_core::{Codec, Encode};
 use typecast_json::Json;
 
 pub const MANIFEST_HEADER: &str =
@@ -104,6 +106,21 @@ impl ProjectCase {
                 ],
                 None,
             ),
+            Self::new(
+                "asset bundle and pack",
+                &[(
+                    "greybel.json",
+                    r#"{
+  "build": {
+    "assets": { "files": ["data/*.txt"], "exclude": ["data/old.txt"], "ingameFolder": "assets/game", "bundle": { "module": "src/gen/assets.src" } },
+    "pack": [{ "files": ["art/*.png"], "palette": "art/palette.txt", "output": "game.pak", "module": "src/gen/art.src", "level": 9 }],
+    "variables": { "values": { "RENDERER": "auto" } }
+  },
+  "run": { "variables": { "values": { "RENDERER": "auto" } } }
+}"#,
+                )],
+                None,
+            ),
         ]
     }
 
@@ -124,6 +141,30 @@ impl ProjectCase {
                 &[(
                     "greybel.json",
                     r#"{ "profiles": { "a": { "build": { "assets": { "files": ["maps\\*.txt"] } } } } }"#,
+                )],
+                None,
+            ),
+            Self::new(
+                "pack module with a backslash",
+                &[(
+                    "greybel.json",
+                    r#"{ "build": { "pack": [{ "files": ["art/*.png"], "palette": "art/palette.txt", "output": "art.pak", "module": "src\\art.src" }] } }"#,
+                )],
+                None,
+            ),
+            Self::new(
+                "pack palette on a drive",
+                &[(
+                    "greybel.json",
+                    r#"{ "build": { "pack": [{ "files": ["art/*.png"], "palette": "C:/art/palette.txt", "output": "art.pak", "module": "src/art.src" }] } }"#,
+                )],
+                None,
+            ),
+            Self::new(
+                "bundle module with a backslash",
+                &[(
+                    "greybel.json",
+                    r#"{ "build": { "assets": { "bundle": { "module": "src\\bundle.src" } } } }"#,
                 )],
                 None,
             ),
@@ -243,6 +284,13 @@ pub fn read_case(case: &ProjectCase) -> Value {
     let Ok(project) = Project::open(&document, options) else {
         return json!({ "error": true });
     };
+    // Editors name their folder as the root even without greybel.json.
+    let root = Some(project.folder.to_string().into());
+    let mut build = project.build(std::slice::from_ref(&document), None);
+    let mut launch = project.launch(&document, LaunchTarget::Simulation, false);
+
+    build.root.clone_from(&root);
+    launch.root = root;
 
     json!({
         "root": project.root.as_ref().map(ToString::to_string),
@@ -252,5 +300,18 @@ pub fn read_case(case: &ProjectCase) -> Value {
         .expect("the JSON codec writes JSON"),
         "buildVariables": project.build_variables,
         "runVariables": project.run_variables,
+        "build": write_hex(&build),
+        "launch": write_hex(&launch),
     })
+}
+
+fn write_hex(message: &impl Encode<Binary>) -> String {
+    Binary::to_bytes(message)
+        .expect("a request encodes")
+        .iter()
+        .fold(String::new(), |mut text, byte| {
+            let _ = write!(text, "{byte:02x}");
+
+            text
+        })
 }

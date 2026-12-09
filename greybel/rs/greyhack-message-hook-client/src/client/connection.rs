@@ -44,15 +44,16 @@ impl Connection {
                     Err(error) => {
                         let _ = ready.send(Err(ClientError::Io(error)));
 
-                        hub.close();
+                        hub.close(None);
 
                         return;
                     }
                 };
 
-                LocalSet::new()
+                let reason = LocalSet::new()
                     .block_on(&runtime, run(options, Arc::clone(&hub), deliveries, ready));
-                hub.close();
+
+                hub.close(reason);
             })?;
         acknowledgement
             .await
@@ -100,7 +101,7 @@ async fn run(
     hub: Arc<Hub>,
     mut deliveries: mpsc::UnboundedReceiver<Delivery>,
     ready: oneshot::Sender<Result<(), ClientError>>,
-) {
+) -> Option<ErrorCode> {
     let transport = match connect(&options)
         .await
         .and_then(|stream| Ok(StreamDriver::from_tcp(stream)?))
@@ -109,7 +110,7 @@ async fn run(
         Err(error) => {
             let _ = ready.send(Err(error));
 
-            return;
+            return None;
         }
     };
     let channel = Channel::<Greybel, StreamDriver>::new(&transport, ChannelOptions::default());
@@ -154,4 +155,6 @@ async fn run(
     if let Some(ready) = ready.borrow_mut().take() {
         let _ = ready.send(Err(ClientError::Disconnect));
     }
+
+    channel.close_reason()
 }

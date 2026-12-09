@@ -199,3 +199,50 @@ fn should_reject_an_unknown_key() {
 
     assert!(load_result.is_err());
 }
+
+#[test]
+fn should_give_the_schemas_of_a_workspace_its_prefix() {
+    let fixture = Fixture::new();
+
+    fixture
+        .write_file(
+            "protocols/reman.toml",
+            "[workspace]\nlanguage = \"duplex\"\n",
+        )
+        .write_file(
+            "schemas/reman.toml",
+            "[workspace]\nlanguage = \"duplex\"\nprefix = \"schema\"\n",
+        );
+
+    for folder in ["protocols/io", "protocols/language-server"] {
+        fixture
+            .write_file(&format!("{folder}/model.protocol"), "use core 1.0;\n")
+            .write_file(&format!("{folder}/.history/1.notes"), "# 1.0\n");
+    }
+
+    fixture
+        .write_file("schemas/language-server/model.schema", "use typedef 1.0;\n")
+        .write_file(
+            "schemas/language-server/.history/1.notes",
+            "# 1.0\n\nno changes\n\n# 1.1 (open)\n",
+        );
+
+    let repository = fixture.repository();
+
+    assert_eq!(
+        repository
+            .nodes
+            .iter()
+            .map(|node| format!(
+                "{} {}",
+                node.id,
+                node.package.version.as_deref().unwrap_or_default()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            "duplex/io 1.0",
+            "duplex/language-server 1.0",
+            "schema/language-server 1.1"
+        ]
+    );
+}

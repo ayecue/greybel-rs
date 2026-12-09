@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: shell
 definitionOrder:
   - host_computer
   - start_terminal
@@ -397,7 +398,7 @@ descriptionOrder:
   - scp
 descriptions:
   $meta:
-    description: "A `shell` object can be acquired by either using [get_shell](#GENERAL_GET_SHELL), [connect_service](#SHELL_CONNECT_SERVICE) or [overflow](#METALIB_OVERFLOW). The `classID` used for this object is `\"shell\"`. In case you want to use [connect_service](#SHELL_CONNECT_SERVICE) to connect to a SSH port it will be usually at port `22`."
+    description: "A `shell` object can be acquired by either using [get_shell](#GENERAL_GET_SHELL), [connect_service](#SHELL_CONNECT_SERVICE) or [overflow](#METALIB_OVERFLOW). In case you want to use [connect_service](#SHELL_CONNECT_SERVICE) to connect to a SSH port it will be usually at port `22`."
     example: ~
   build:
     description: "Builds source into a binary and returns an empty `string` on success or an error `string` on failure. Invalid argument types return `\"build: Invalid arguments\"`; source and destination paths require execute permission on every parent folder."

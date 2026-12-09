@@ -56,7 +56,9 @@ impl Server {
         &mut self,
         params: lsp::InlayHintParams,
     ) -> Result<Option<Vec<lsp::InlayHint>>> {
-        let Some(document) = AnalyzedDocument::resolve(self, &params.text_document.uri)? else {
+        let Some(document) =
+            AnalyzedDocument::resolve_with_analysis(self, &params.text_document.uri)?
+        else {
             return Ok(None);
         };
         let range = Range::from_lsp(params.range);

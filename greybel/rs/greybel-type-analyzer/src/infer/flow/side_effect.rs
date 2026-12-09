@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::Tracker;
 use crate::infer::{Inference, Program};
-use crate::model::{DocumentIndex, NameId, ScopeId, SemanticModel, Site, SlotId};
+use crate::model::{DocumentIndex, FunctionId, NameId, ScopeId, SemanticModel, Site, SlotId};
 use crate::types::FunctionRef;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -106,6 +106,24 @@ impl Tracker {
         if let Some(frame) = self.side_effect_stack.last_mut()
             && frame.scope != Some(scope)
         {
+            frame.side_effect.outer_slots.insert(slot);
+        }
+    }
+
+    pub(crate) fn add_mutation(&mut self, model: &SemanticModel, slot: SlotId) {
+        let Some(frame) = self.side_effect_stack.last_mut() else {
+            return;
+        };
+        let is_own = match frame.scope {
+            Some(ScopeId::Function(function)) => {
+                Self::own_slots(&mut self.own_slots, model, function)
+                    .binary_search(&slot)
+                    .is_ok()
+            }
+            _ => false,
+        };
+
+        if !is_own {
             frame.side_effect.outer_slots.insert(slot);
         }
     }
@@ -218,20 +236,28 @@ impl Tracker {
             return self.state.clear_all();
         }
 
-        let count = model.variable_count(scope);
-        let own = match self.own_slots.get(&function) {
-            Some(own) if own.len() == count => own,
-            _ => {
-                let mut own: Vec<SlotId> = model.variables(scope).map(|(_, slot)| slot).collect();
-
-                own.sort_unstable();
-
-                self.own_slots.entry(function).insert_entry(own).into_mut()
-            }
-        };
+        let own = Self::own_slots(&mut self.own_slots, model, function);
 
         self.state
             .clear_all_except(|slot| own.binary_search(&slot).is_ok());
+    }
+
+    fn own_slots<'a>(
+        cache: &'a mut FxHashMap<FunctionId, Vec<SlotId>>,
+        model: &SemanticModel,
+        function: FunctionId,
+    ) -> &'a [SlotId] {
+        let scope = ScopeId::Function(function);
+        let count = model.variable_count(scope);
+
+        if cache.get(&function).is_none_or(|own| own.len() != count) {
+            let mut own: Vec<SlotId> = model.variables(scope).map(|(_, slot)| slot).collect();
+
+            own.sort_unstable();
+            cache.insert(function, own);
+        }
+
+        &cache[&function]
     }
 
     fn extend_side_effect(&mut self, side_effect: &SideEffect) {

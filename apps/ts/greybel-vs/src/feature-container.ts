@@ -3,7 +3,8 @@ import type { Memento, Uri } from 'vscode';
 import { ApiReference } from './api-reference/panel';
 import { BuildCommand } from './commands/build';
 import { BuilderTaskRunner } from './builder/task-runner';
-import { ControlCenter, type GameAccess } from './control-center/view';
+import { Overview } from './overview/host/overview-view';
+import type { NativeAccess } from './overview/host/overview-state';
 import { CreateManifestCommand } from './commands/create-manifest';
 import { DebugController } from './debug/controller';
 import { Feature } from './feature';
@@ -16,6 +17,9 @@ import { NextErrorCommand } from './commands/next-error';
 import { ResetWorldCommand } from './commands/reset-world';
 import { Preview } from './preview/panel';
 import { ProfileLensProvider } from './profiler/code-lens';
+import { ScriptWindowManager } from './script-window/manager';
+import { EntryPicker } from './project/entry-picker';
+import { EntryStore } from './project/entry-store';
 import { ProjectReader } from './project/reader';
 import { ManifestValidation } from './project/manifest-validation';
 import { ProfilePicker } from './project/profile-picker';
@@ -29,8 +33,9 @@ export class FeatureContainer extends Feature {
   readonly projects: ProjectReader;
   readonly builderTasks: BuilderTaskRunner;
   readonly jobs: JobList;
-  readonly controlCenter: ControlCenter;
+  readonly overview: Overview;
   readonly preview: Preview;
+  readonly scriptWindows: ScriptWindowManager;
 
   private constructor(
     extensionUri: Uri,
@@ -39,39 +44,46 @@ export class FeatureContainer extends Feature {
     worldStorage: WorldStorage | undefined,
     settings: SettingsSync,
     state: Memento,
-    game: GameAccess
+    native: NativeAccess
   ) {
     super();
     this.jobs = new JobList(state);
 
     const server = languageServer.start();
 
-    this.projects = new ProjectReader(server, settings);
+    const entries = new EntryStore(state);
+
+    this.projects = new ProjectReader(server, settings, entries);
 
     const hookVersionWarning = new HookVersionWarning();
 
     this.builderTasks = new BuilderTaskRunner(dispatcher, hookVersionWarning);
-    this.controlCenter = new ControlCenter(
+    this.overview = new Overview(
       extensionUri,
       this.jobs,
       dispatcher.world,
       worldStorage,
       this.builderTasks,
-      game
+      this.projects,
+      native
     );
     settings.watch();
 
     this.preview = new Preview(extensionUri, this.jobs);
+    this.scriptWindows = new ScriptWindowManager(extensionUri, state, this.preview);
 
     this.register(
       this.jobs,
-      this.controlCenter,
+      this.overview,
       new ProfileLensProvider(this.jobs),
       settings,
       new ManifestValidation(),
+      entries,
       new ProfilePicker(this.projects),
+      new EntryPicker(this.projects),
       this.preview,
-      new DebugController(dispatcher, this.projects, this.preview, hookVersionWarning, this.jobs),
+      this.scriptWindows,
+      new DebugController(dispatcher, this.projects, this.preview, hookVersionWarning, this.jobs, this.scriptWindows),
       new BuildCommand(this.builderTasks, this.projects, this.jobs),
       new TransformCommand(this.builderTasks, this.projects),
       new NextErrorCommand(),
@@ -90,7 +102,7 @@ export class FeatureContainer extends Feature {
     languageServer: LanguageServerHost,
     worldStorage: WorldStorage | undefined,
     state: Memento,
-    game: GameAccess
+    native: NativeAccess
   ): FeatureContainer {
     return new FeatureContainer(
       extensionUri,
@@ -99,7 +111,7 @@ export class FeatureContainer extends Feature {
       worldStorage,
       new SettingsSync(),
       state,
-      game
+      native
     );
   }
 }

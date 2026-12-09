@@ -59,7 +59,7 @@ describe('debugging in the runtime', function () {
 
     recorder.dispose();
     recorder = new DebugRecorder();
-    await features.controlCenter.rerun(first.id);
+    await features.overview.rerun(first.id);
     await recorder.awaitEnd();
 
     const second = features.jobs.records[0]!;

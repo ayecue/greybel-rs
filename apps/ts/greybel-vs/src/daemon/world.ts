@@ -5,15 +5,18 @@ export type WorldDescription =
   | { readonly kind: 'shared'; readonly seed: string; readonly port: number }
   | { readonly kind: 'memory'; readonly seed: string };
 
+/** Only explicit operations start the daemon; refreshes connect to a running one. */
+export type DaemonConnect = (canStartDaemon: boolean) => Promise<DaemonSession>;
+
 export class WorldService {
-  readonly #connect: () => Promise<DaemonSession>;
+  readonly #connect: DaemonConnect;
   readonly #createDescription: () => WorldServiceDescription;
   readonly #describe: (seed: string) => WorldDescription;
   #lastRun: { readonly description: WorldServiceDescription; readonly seed: string } | undefined;
   #lastWorld: WorldDescription | undefined;
 
   private constructor(
-    connect: () => Promise<DaemonSession>,
+    connect: DaemonConnect,
     createDescription: () => WorldServiceDescription,
     describe: (seed: string) => WorldDescription
   ) {
@@ -23,7 +26,7 @@ export class WorldService {
   }
 
   static createNative(
-    connect: () => Promise<DaemonSession>,
+    connect: DaemonConnect,
     createDescription: () => WorldServiceDescription,
     getPort: () => number
   ): WorldService {
@@ -31,7 +34,7 @@ export class WorldService {
   }
 
   /** The world servers run in workers of this window and aren't saved. */
-  static createWebAssembly(connect: () => Promise<DaemonSession>): WorldService {
+  static createWebAssembly(connect: DaemonConnect): WorldService {
     const description = new WorldServiceDescription({ idleTimeout: 0 });
 
     return new WorldService(
@@ -58,7 +61,7 @@ export class WorldService {
   async reset(): Promise<void> {
     if (this.#lastRun === undefined) return;
 
-    const session = await this.#connect();
+    const session = await this.#connect(true);
 
     try {
       await this.#lastRun.description.reset(session, this.#lastRun.seed);
@@ -69,16 +72,16 @@ export class WorldService {
 }
 
 export class WorldStorage {
-  readonly #connect: () => Promise<DaemonSession>;
+  readonly #connect: DaemonConnect;
   readonly #createDescription: () => WorldServiceDescription;
 
-  constructor(connect: () => Promise<DaemonSession>, createDescription: () => WorldServiceDescription) {
+  constructor(connect: DaemonConnect, createDescription: () => WorldServiceDescription) {
     this.#connect = connect;
     this.#createDescription = createDescription;
   }
 
-  async list(): Promise<WorldRecord[]> {
-    const session = await this.#connect();
+  async list(canStartDaemon: boolean): Promise<WorldRecord[]> {
+    const session = await this.#connect(canStartDaemon);
 
     try {
       return await this.#createDescription().list(session);
@@ -88,7 +91,7 @@ export class WorldStorage {
   }
 
   async delete(seed: string, stop: boolean): Promise<void> {
-    const session = await this.#connect();
+    const session = await this.#connect(true);
 
     try {
       await this.#createDescription().delete(session, seed, stop);

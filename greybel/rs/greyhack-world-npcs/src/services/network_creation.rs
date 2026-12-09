@@ -18,4 +18,7 @@ pub trait NetworkCreation {
 pub trait NetworkRestoration {
     /// Grey Hack `Router.AdminRestoreNetwork`.
     fn restore_admin_network(&self, admin_computer: ComputerId) -> BoxFuture<'_, Result<()>>;
+
+    /// Grey Hack `NetworkLan.HireNpc`.
+    fn rebuild_npc_computer(&self, computer: ComputerId) -> BoxFuture<'_, Result<()>>;
 }

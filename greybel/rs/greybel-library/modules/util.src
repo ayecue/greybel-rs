@@ -1,8 +1,7 @@
 // Detects Greybel's terminal extension in the simulator or Grey Hack with the message hook; it enables scene drawing
 // (greybel:scene) and window control (greybel:terminal). Vanilla terminals have neither, so call greybel.init once and
-// use a plain-text fallback when it returns 0. On success it replaces print, poll_input, user_input, clear_screen and
-// wait. Terminal snapshots carry key presses, active keys and state through program input; the replacements preserve
-// text/drawing order, retain unread key history and let term.state read the terminal without waiting.
+// use a plain-text fallback when it returns 0. With the extension it replaces print, poll_input, user_input,
+// clear_screen and wait, which preserve text and drawing in order and report every key down.
 // @example
 // #import greybel from "greybel:util"
 //
@@ -13,16 +12,16 @@
 // end if
 #import { extension, create_failure } from "greybel:extension"
 #import codec from "greybel:termbase/terminal-extension"
+#include type "greybel:terminal"
 
 const { encode_commit, TransactionStatus } = codec
 const MEMORY_LIMIT = 67108864
 // Cached for the hot poll_input and user_input paths; the snapshots reference never changes.
 const snapshots = extension.snapshots
 
-// Returns 1 with the extension, otherwise 0. The first call sends a user_input request: extended terminals respond
-// within one frame without showing it; vanilla terminals show "Press any key to continue" and return 0 after a key.
-// Success replaces the built-ins listed above. Later calls return the cached result; built-ins captured with @ before
-// init, such as `f = @print`, remain unchanged.
+// Returns 1 with the extension, within one frame, otherwise 0: vanilla terminals show "Press any key to continue" and
+// return 0 after a key, so call it once at start. With the extension it replaces the built-ins listed above; built-ins
+// read with @ before init, such as `f = @print`, stay unchanged. Later calls return the first result.
 // @example
 // #import greybel from "greybel:util"
 //
@@ -48,8 +47,9 @@ export version = function(): number|null
 	return extension.version
 end function
 
-// After greybel.init, returns the oldest unread key press, else the last-pressed key still down, else "". Grey Hack
-// reads program input at most every 0.25 s, so presses from that interval arrive one per call.
+// After greybel.init, returns the oldest unread key press, else the last-pressed key still down, else "". Presses that
+// arrive together are returned one per call. From a terminal without key releases, such as VS Code's, a key counts as
+// down here only while its keyboard repeats arrive, so a tap is returned once. Exits with an error while the input snapshot section is off.
 // @example
 // for frame in range(1, 20)
 // 	key = greybel.poll_input
@@ -62,12 +62,11 @@ export poll_input = function(): string
 	return snapshots.poll_key
 end function
 
-// Currently active keys as poll_input texts, oldest press first, such as ["w", "LeftArrow"], from the newest snapshot
-// after greybel.init; otherwise []. Unlike Grey Hack's poll_input, which reports only the latest key, this tracks every
-// key from press to release. In Grey Hack, snapshots are sent 20 ms after the last change and at most 100 ms after the
-// first, then read through poll_input at most every 0.25 s. Active keys therefore update in steps of up to 0.25 s and
-// releases can be 0.35 s late; shorter taps may appear only in greybel.key_history. Use key_history for discrete actions
-// such as jumping or shooting, and active_keys for continuous actions such as walking or turning.
+// The keys down as poll_input texts, oldest press first, such as ["w", "LeftArrow"], after greybel.init; otherwise
+// []. Unlike Grey Hack's poll_input, which reports only the latest key, this reports every key until its release. In
+// Grey Hack changes arrive up to about 0.35 s late, so a short tap may appear only in greybel.key_history: use
+// key_history for actions such as jumping or shooting, and active_keys for walking or turning. Exits with an error
+// while the input snapshot section is off.
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -79,8 +78,9 @@ export active_keys = function(): list<string>
 	return snapshots.read_active_keys
 end function
 
-// Returns 1 when `key`, in poll_input text form such as "w" or "LeftArrow", is down in the newest snapshot.
-// Presses and releases can be up to 0.35 s late, as for greybel.active_keys; short taps may never appear here.
+// Returns 1 when `key`, in poll_input text form such as "w" or "LeftArrow", is down. Presses and releases can be up to
+// 0.35 s late, as for greybel.active_keys; short taps may never appear here. Exits with an error while the input
+// snapshot section is off.
 // @example
 // greybel.init
 // for frame in range(1, 100)
@@ -91,15 +91,16 @@ export is_key_active = function(key: string): number
 	return snapshots.read_active_keys.indexOf(key) != null
 end function
 
-// Consumes presses not returned by poll_input, oldest first. Each has poll_input-style `key` and `age` in milliseconds
-// between the press and its snapshot. Snapshots carry only the last second, so reading less than once per second loses
-// presses; term.state counts omitted presses. Taps too short for active_keys appear here unless they expire unread. Snapshot
-// latency is the same as for greybel.active_keys.
+// Returns the presses poll_input didn't return yet, oldest first, each once, with poll_input-style `key` and `age`: the
+// milliseconds between the press and the snapshot that carried it. In Grey Hack a snapshot reaches the program up to
+// about 250 ms after it was taken, which `age` doesn't include. Presses are retained for one second, so reading less
+// often loses some, which term.state counts. Taps too short for active_keys appear here. Exits with an error while the
+// input snapshot section is off.
 // @example
 // greybel.init
 // for frame in range(1, 100)
 // 	for press in greybel.key_history
-// 		print(press.key + " " + press.age + " ms ago")
+// 		print(press.key + " pressed " + press.age + " ms before its snapshot")
 // 	end for
 // 	wait(0.05)
 // end for
@@ -107,45 +108,69 @@ export key_history = function(): list<KeyHistoryEntry>
 	return snapshots.take_presses
 end function
 
-// After greybel.init, flushes queued commands before printing to preserve program order, and counts text toward
-// Grey Hack's 160,000-character terminal update limit.
+// Turns snapshot sections on again: "terminal" (sizes and dock), "input" (keys) or "stats" (failures, transactions,
+// truncations, missing lines, memory). Every section is on by default. Key presses and failures from while a section was off are
+// skipped. An unknown name exits with an error.
+// @example
+// greybel.enable_snapshot_sections(["input"])
+export enable_snapshot_sections = function(sections: list<string>): null
+	snapshots.set_sections(sections, 1)
+end function
+
+// Turns snapshot sections off, so the terminal sends fewer and smaller snapshots. Without "input", poll_input,
+// greybel.active_keys, greybel.is_key_active and greybel.key_history exit with an error; term.state omits the
+// fields of the sections that are off, and without "terminal" term.size and term.text_size query the terminal at each
+// call. Without "stats", the "transaction" event doesn't fire; commit still returns its
+// result. An unknown name exits with an error.
+// @example
+// #import greybel from "greybel:util"
+//
+// greybel.init
+// // An animation that reads no keys.
+// greybel.disable_snapshot_sections(["input"])
+export disable_snapshot_sections = function(sections: list<string>): null
+	snapshots.set_sections(sections, 0)
+end function
+
+// After greybel.init, prints after the scene changes made before it, preserving text and drawing in order, and pauses
+// briefly before output that would pass Grey Hack's 160,000 characters per terminal update.
 // @ignore native-override
 export print = function(text: any = "", replace_text: number = 0): null
 	extension.print_text(text, replace_text)
 end function
 
-// After greybel.init, clears the screen after flushing queued commands.
+// After greybel.init, clears the screen after the scene changes made before it.
 // @ignore native-override
 export clear_screen = function(): null
 	extension.clear_screen
 end function
 
-// After greybel.init, waits for Grey Hack to send pending output so the next terminal update starts empty.
+// After greybel.init, waits as the built-in does.
 // @ignore native-override
 export wait = function(seconds: number = 1): null
 	extension.wait(seconds)
 end function
 
-// After greybel.init, suspends snapshots during the prompt so typed input reaches the program, then resumes snapshots.
+// After greybel.init, requests input as the built-in does.
 // @ignore native-override
 export user_input = function(message: string = "", is_password: number = 0, any_key: number = 0): string
 	return snapshots.user_input(message, is_password, any_key)
 end function
 
-// Prints queued commands as one line, or multiple lines with short waits when exceeding Grey Hack's terminal update
-// limit. Scene.show, Scene.destroy and terminal commands call this.
+// Sends the scene and image changes made so far without waiting for the next show, such as the images created while
+// loading. Scene.show, Scene.destroy and greybel:terminal functions send them too.
 export flush = function(): null
 	extension.flush
 end function
 
-// Reads the newest snapshot after greybel.init. poll_input, Scene.show and term.state call this; Grey Hack's poll_input
-// reads new input at most every 0.25 s.
+// Reads the newest snapshot after greybel.init; poll_input, the key functions, Scene.show and term.state do this
+// themselves.
 export update = function(): null
 	snapshots.update
 end function
 
 // The result of Transaction.commit and greybel.upload.
-type TransactionResult
+type CommitResult
 	// The transaction's id; null when it didn't start.
 	transaction: number|null
 	// 1 when every command arrived and ran.
@@ -161,7 +186,7 @@ type TransactionResult
 end type
 
 // `status` is a TransactionStatus value, or null when no result came.
-create_result = function(id: number|null, status: number|null, arrival_count: number, command_count: number, failures: list, reason: string = ""): TransactionResult
+create_result = function(id: number|null, status: number|null, arrival_count: number, command_count: number, failures: list, reason: string = ""): CommitResult
 	if reason == "" then
 		if status == TransactionStatus.Incomplete then reason = "incomplete: " + arrival_count + " of " + command_count + " commands arrived"
 		if status == TransactionStatus.OverLimit then reason = "the transaction's commands would use more than " + MEMORY_LIMIT + " bytes"
@@ -174,11 +199,10 @@ create_result = function(id: number|null, status: number|null, arrival_count: nu
 	return {"transaction": id, "is_applied": status == TransactionStatus.Success, "reason": reason, "arrival_count": arrival_count, "command_count": command_count, "failures": names}
 end function
 
-// Atomically runs scene and image commands in one frame once all arrive; if any is missing, none runs. Commands queued
-// between begin and commit count: scene.palette, scene.Scene and its objects, scene.Image, and greybel.upload. Other
-// commands and requests, including greybel:terminal commands, run immediately and do not count. Only one transaction
-// may be open. commit sends Commit as a request; the terminal responds in its arrival frame, and keys pressed meanwhile
-// reach poll_input afterwards. No automatic retry: call begin and commit again.
+// Runs scene and image commands together in one frame once all of them arrived; if any is missing, none runs. The calls
+// between begin and commit count: scene.palette, scene.Scene and its objects, scene.Image, and greybel.upload.
+// greybel:terminal functions run at once and don't count. Only one transaction may be open. commit returns within a
+// frame. No automatic retry: call begin and commit again.
 // @example
 // #import greybel from "greybel:util"
 // #import scene from "greybel:scene"
@@ -193,14 +217,14 @@ end function
 // 	if result.is_applied then break
 // end for
 // if not result.is_applied then exit("Upload failed: " + result.reason)
-class Transaction
+export class Transaction
 	// The id begin took; null without the extension.
 	id = null as number|null
-	// The commands queued since begin that count.
+	// The commands since begin that count.
 	count = 0
 	is_open = 0
 
-	// Flushes queued commands and opens the transaction; another open transaction exits with an error.
+	// Opens the transaction; another open transaction exits with an error.
 	begin(): null
 		if self.is_open or extension.queue.transaction != null then exit("Runtime error: a transaction is open; commit it before the next begin")
 		self.is_open = 1
@@ -212,62 +236,63 @@ class Transaction
 		extension.queue.transaction = self
 	end function
 
-	// Flushes queued commands, sends Commit as a request, emits "transaction" and returns the result. Calling without
-	// begin exits with an error.
-	commit(): TransactionResult
+	// Ends the transaction and returns whether every command arrived and ran; emits "transaction" while the stats
+	// snapshot section is on. Calling without begin exits with an error.
+	commit(): CommitResult
 		if not self.is_open then exit("Runtime error: Transaction.commit without begin")
 		self.is_open = 0
 		if self.id == null then return create_result(null, null, 0, 0, [], "the terminal extension is unavailable")
 		extension.flush
 		extension.queue.transaction = null
-		response = extension.requests.send(encode_commit(self.id, self.count), "transaction")
+		response = extension.requests.send(encode_commit(self.id, self.count), "transaction", "", 0, self.id)
 		if response?.kind == "transaction" then
 			result = create_result(self.id, response.result.status, response.result.arrival_count, self.count, response.result.failures)
 		else
 			result = create_result(self.id, null, 0, self.count, [], "the terminal sent " + (response?.kind == "error" ? response.message : "no response"))
 		end if
-		extension.events.emit("transaction", {"transaction": self.id, "is_applied": result.is_applied, "arrival_count": result.arrival_count, "command_count": self.count, "failures": result.failures})
+		if snapshots.sections.stats then extension.events.emit("transaction", {"transaction": self.id, "is_applied": result.is_applied, "arrival_count": result.arrival_count, "command_count": self.count, "failures": result.failures})
 		return result
 	end function
 end class
 
-// @ignore self-assignment
-export Transaction = Transaction
-
-// Uploads images from a generated build.pack module; pack.FILES names the files in the game. Reads all files, then
-// prints their command lines within Grey Hack's update limit into the open Transaction and returns null, or into its
-// own transaction and returns that result. A missing file returns a result naming it without printing anything.
-// Keys pressed during upload reach poll_input afterwards.
+// Uploads the images of a generated build.pack module, whose IMAGES then show them; call
+// scene.palette(module.PALETTE) first. Sends them into the open Transaction and returns null, or as a transaction of
+// its own and returns its result. A missing file returns a result naming it before anything is sent.
 // @example
 // #import greybel from "greybel:util"
+// #import scene from "greybel:scene"
 // #import walls from "art/walls.src"
 //
 // if not greybel.init then exit("This program needs Greybel's terminal extension.")
+// scene.palette(walls.PALETTE)
 // result = greybel.upload(walls)
 // if not result.is_applied then exit("Upload failed: " + result.reason)
-export upload = function(pack: map): TransactionResult|null
-	texts = extension.read_upload(pack)
+export upload = function(module: map): CommitResult|null
+	pack = module.PACK
+	texts = extension.read_upload(pack.files)
 	if typeof(texts) == "string" then return create_result(null, null, 0, 0, [], "the upload file " + texts + " is missing")
-	name = pack.FILES[0].split("/")[-1]
+	name = pack.files[0].split("/")[-1]
 	if extension.queue.transaction != null then
-		extension.print_upload(name, texts)
+		extension.print_upload(name, texts, pack.first)
 		return null
 	end if
 	if not extension.is_active then return create_result(null, null, 0, 0, [], "the terminal extension is unavailable")
 	transaction = Transaction.create
 	transaction.begin
-	extension.print_upload(name, texts)
+	extension.print_upload(name, texts, pack.first)
 	return transaction.commit
 end function
 
 // Calls `callback` with an event map until greybel.off removes it. Events:
-// "upload" after each printed upload line: `name` (first file's base name), `part`, `part_count`, `progress`, `total`
-// (characters);
-// "transaction" when a result is read: `transaction`, `is_applied`, `arrival_count`, `command_count`, `failures`;
-// "wait" when pausing to limit a terminal update to 160,000 characters: `characters` (printed since the last pause),
-// `seconds`.
+// "upload" as greybel.upload sends its files: `name` (first file's base name), `part`, `part_count`, `progress`,
+// `total` (characters);
+// "transaction" when a result is read, while the stats snapshot section is on: `transaction`, `is_applied`,
+// `arrival_count`, `command_count`, `failures`;
+// "wait" when the library pauses briefly so Grey Hack doesn't cut a large output: `characters` (sent since the last
+// pause), `seconds`.
 // @example
 // #import greybel from "greybel:util"
+// #import scene from "greybel:scene"
 // #import term from "greybel:terminal"
 // #import walls from "art/walls.src"
 //
@@ -276,6 +301,7 @@ end function
 // 	term.replace_line(0, "Loading " + event.name + ": " + floor(event.progress * 100 / event.total) + "%")
 // end function
 // print("Loading")
+// scene.palette(walls.PALETTE)
 // greybel.on("upload", @show_progress)
 // greybel.upload(walls)
 // greybel.off("upload", @show_progress)

@@ -1,14 +1,16 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use greybel_io::Echo;
 use rmcp::model::ContentBlock;
 
 use super::super::command::SessionReply;
 use super::{ProgramSession, ProgramState};
 use crate::server::program::{
-    FrameSheet, FrameSheetConfig, InputKind, InputRequest, ScreenCapture, StopReport,
-    TerminalInspection,
+    FrameScreenshot, FrameSheet, FrameSheetConfig, InputKind, InputRequest, StopReport,
+    TerminalInspection, TerminalText,
 };
 use crate::server::request::{LaunchFailureText, Location, TerminalDetail};
 
@@ -42,9 +44,13 @@ impl ProgramSession {
                 )
             }
             ProgramState::Exit(outcome) => {
-                let summary = outcome
+                let mut summary = outcome
                     .format_summary(Duration::ZERO)
                     .unwrap_or_else(|failure| LaunchFailureText(failure).to_string());
+
+                if let Some(note) = outcome.describe_window_cover() {
+                    let _ = write!(summary, "\n{note}");
+                }
 
                 format!("has ended. {summary}")
             }
@@ -101,6 +107,10 @@ impl ProgramSession {
         }
 
         if let ProgramState::Exit(outcome) = &self.state {
+            if let Some(note) = &outcome.key_clock_failure {
+                let _ = write!(text, "\n{note}");
+            }
+
             if let Some(screen) = terminal.select_text(&outcome.screen) {
                 let _ = write!(text, "\n\nTerminal:\n{screen}");
             }
@@ -111,7 +121,7 @@ impl ProgramSession {
             };
         }
 
-        let output = self.output.take_new_output(&self.program_run.screen());
+        let output = self.output.take_new_output(&self.program_run.screen().text);
 
         if let Some(output) = terminal.select_text(&output) {
             text.push_str(&output);
@@ -123,7 +133,7 @@ impl ProgramSession {
     pub(super) fn report_status(&self, until_output: Option<&str>) -> SessionReply {
         let has_output_match = until_output.is_some_and(|text| {
             self.output
-                .has_new_output_match(&self.program_run.screen(), text)
+                .has_new_output_match(&self.program_run.screen().text, text)
         });
 
         SessionReply {
@@ -139,28 +149,28 @@ impl ProgramSession {
         frame_config: Option<FrameSheetConfig>,
     ) -> SessionReply {
         let (width, height) = inspection.pixel_size();
-        let game_image = if inspection.screenshot || frame_config.is_some() {
-            self.program_run.capture_game_image(width, height).await
+        let (game_image, screenshot_frame) = if inspection.screenshot || frame_config.is_some() {
+            self.program_run.capture_game_screen(width, height).await
         } else {
-            None
+            (None, None)
         };
         let (text, image, choice) = {
             let screen = self.program_run.screen();
             let (sections, image) = inspection.create_contents(
-                screen.rich.lines(),
-                &screen.rich.scene_model().region_layout(),
+                screen.text.rich.lines(),
+                &screen.text.rich.scene_model().region_layout(),
                 self.split_rule,
                 screen.excess_units,
                 game_image.as_ref(),
             );
-            let offset = match screen.line_offset {
+            let offset = match screen.text.line_offset() {
                 0 => String::new(),
                 count => format!(
                     " (the latest {} lines; {count} earlier lines were removed)",
-                    ScreenCapture::LINE_LIMIT
+                    TerminalText::LINE_LIMIT
                 ),
             };
-            let choice = frame_config.zip(screen.frames()).map(|(config, log)| {
+            let choice = frame_config.zip(screen.frames.log()).map(|(config, log)| {
                 let sheet = FrameSheet::new(
                     config,
                     self.split_rule,
@@ -168,7 +178,11 @@ impl ProgramSession {
                     inspection.height,
                     inspection.image_transform,
                 );
-                let choice = sheet.select(&log.list_images_from(self.next_frame_number));
+                let choice = sheet.select_from(
+                    log,
+                    self.next_frame_number,
+                    FrameScreenshot::new(screenshot_frame, game_image.as_ref()),
+                );
 
                 self.next_frame_number = log.next_number();
 
@@ -176,7 +190,7 @@ impl ProgramSession {
             });
 
             (
-                match inspection.terminal.select_text(&screen.text()) {
+                match inspection.terminal.select_text(&screen.text.text()) {
                     Some(screen) => format!("Terminal{offset}:\n{screen}{sections}"),
                     None => sections,
                 },
@@ -187,7 +201,10 @@ impl ProgramSession {
         let (mut frame_text, frame_images, has_game_images) = match choice {
             Some((sheet, choice)) => {
                 let has_game_images = choice.has_game_images();
-                let (text, images) = sheet.create_contents(choice, inspection.images).await;
+                let windows = self.program_run.window().create_report();
+                let (text, images) = sheet
+                    .create_contents(choice, inspection.images, windows.as_ref())
+                    .await;
 
                 (text, images, has_game_images)
             }
@@ -210,6 +227,33 @@ impl ProgramSession {
             contents,
             ..self.compose_reply(String::new(), false)
         }
+    }
+
+    pub(super) fn report_window(&self) -> SessionReply {
+        let report = match &self.state {
+            ProgramState::Exit(outcome) => outcome
+                .window
+                .as_ref()
+                .map(|report| (report.text().to_owned(), report.draw_last_window())),
+            _ => self
+                .program_run
+                .window()
+                .create_report()
+                .map(|report| (report.text().to_owned(), report.draw_last_window())),
+        };
+        let Some((text, image)) = report else {
+            return self.compose_reply(
+                format!("Session {}: the program showed no script window.", self.id),
+                false,
+            );
+        };
+        let mut reply = self.compose_reply(format!("Session {}:\n{text}", self.id), false);
+
+        reply
+            .contents
+            .extend(image.map(|png| ContentBlock::image(STANDARD.encode(png), "image/png")));
+
+        reply
     }
 
     pub(super) fn refuse(&self, text: &str) -> SessionReply {

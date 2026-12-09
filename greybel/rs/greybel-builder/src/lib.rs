@@ -12,6 +12,7 @@ mod import;
 mod observer;
 pub mod protocol;
 mod source_map_index;
+mod stale_output;
 
 #[cfg(feature = "program")]
 pub use build::BuildRun;
@@ -26,3 +27,4 @@ pub use import::ImportRun;
 #[cfg(feature = "program")]
 pub use observer::DeployObserver;
 pub use source_map_index::SourceMapIndex;
+pub use stale_output::StaleOutput;

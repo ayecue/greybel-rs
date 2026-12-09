@@ -83,6 +83,18 @@ impl SceneModel {
             Command::Visibility { object, is_visible } => {
                 self.change_object(*object, |change| change.is_visible = *is_visible)
             }
+            Command::Layer { object, is_screen } => {
+                self.check_flat(*object)?;
+
+                self.change_object(*object, |change| change.is_screen = *is_screen)
+            }
+            Command::Scroll { object, x, y } => {
+                Self::check_scroll(*x)?;
+                Self::check_scroll(*y)?;
+                self.check_flat(*object)?;
+
+                self.change_object(*object, |change| change.scroll = Point { x: *x, y: *y })
+            }
             Command::SetSprite {
                 object,
                 image,
@@ -144,6 +156,7 @@ impl SceneModel {
                 text,
                 size,
                 color,
+                is_sharp,
                 placement,
                 order,
             } => {
@@ -159,6 +172,7 @@ impl SceneModel {
                         text: text.clone(),
                         size: *size,
                         color: Rgba::from_rgba(*color),
+                        is_sharp: *is_sharp,
                     },
                     placement,
                     *order,

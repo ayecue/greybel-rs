@@ -4,9 +4,10 @@ use std::sync::{Arc, OnceLock};
 
 use super::{
     Atom, Comment, DescendantIter, EnvConditionSite, Node, NodeCommentContainer, NodeId, NodeKind,
-    NodeList, NodeStore, OperatorChain, ScopeData, TextSpan, Visitor, dump, walk,
+    NodeList, NodeStore, OperatorChain, ScopeData, TextSpan, Visitor,
 };
-use crate::parser::ChunkData;
+use crate::error::ParseError;
+use crate::parser::{ChunkData, Parser, ParserOptions};
 use crate::position::{ColumnSettings, LineIndex, Span};
 use crate::syntax::Chunk;
 use crate::syntax::greybel::{TypeSyntax, ValueExpansions};
@@ -32,6 +33,10 @@ pub struct Ast {
 }
 
 impl Ast {
+    pub fn parse(source: &str, options: ParserOptions) -> Result<Self, ParseError> {
+        Parser::new(source, options).parse()
+    }
+
     pub(crate) fn new(
         nodes: NodeStore,
         root: NodeId,
@@ -239,7 +244,7 @@ impl Ast {
                 extents: vec![Span::default(); self.nodes.len()],
             };
 
-            walk(&self.nodes, self.root, &mut collector);
+            self.nodes.walk(self.root, &mut collector);
 
             collector.extents
         });
@@ -248,7 +253,7 @@ impl Ast {
     }
 
     pub fn walk(&self, id: NodeId, visitor: &mut impl Visitor) {
-        walk(&self.nodes, id, visitor);
+        self.nodes.walk(id, visitor);
     }
 
     #[must_use]
@@ -257,7 +262,7 @@ impl Ast {
     }
 
     pub fn dump(&self, id: NodeId, columns: ColumnSettings) -> String {
-        dump::render(&self.nodes, &self.source, self.lines(), columns, id)
+        self.nodes.render(&self.source, self.lines(), columns, id)
     }
 }
 

@@ -28,7 +28,13 @@
           "default": 0
         },
         { "name": "captureHeight", "fieldType": "System.Int32", "default": 0 },
-        { "name": "captureFrames", "fieldType": "System.Boolean", "default": false }
+        { "name": "captureFrames", "fieldType": "System.Boolean", "default": false },
+        {
+          "name": "hasTerminalExtension",
+          "fieldType": "System.Boolean",
+          "doc": "The hook answers the program's terminal-extension registration and runs its commands; false makes the terminal vanilla, as for a player without the hook.",
+          "default": true
+        }
       ]
     },
     {
@@ -104,6 +110,11 @@
           "doc": "The deploy script's code, gzip-compressed UTF-8."
         },
         {
+          "name": "arguments",
+          "fieldType": "System.Collections.Generic.List`1[[System.String]]",
+          "doc": "The deploy script's program arguments, which the hook types after the program's path, each after a\nsingle space, as Grey Hack splits a command line into `params`. None is empty or contains a space."
+        },
+        {
           "name": "title",
           "fieldType": "System.String",
           "optional": true,
@@ -155,6 +166,45 @@
       "id": 1207,
       "doc": "Measures the terminal's text area in the player's game; answered by `TerminalSizeReportRpc`.",
       "fields": []
+    },
+    {
+      "name": "TerminalKeysRpc",
+      "id": 1209,
+      "doc": "The keys Greybel sends to a context's program, as a player's keyboard would: with key capture (after `greybel.init`) the hook records `presses` and `activeKeys` in the program's snapshots, several keys down at once; without it the hook sends `pollInput` to Grey Hack's terminal as `InputUserServerRpc` does. Its response is `TerminalKeyCaptureRpc`.",
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        {
+          "name": "pollInput",
+          "fieldType": "System.String",
+          "doc": "The text `poll_input` reads without key capture: the latest key down, empty when none is."
+        },
+        {
+          "name": "hasPollInput",
+          "fieldType": "System.Boolean",
+          "doc": "`pollInput` changed or is due again when a key repeats; a terminal without key capture gets it only then."
+        },
+        {
+          "name": "hasKeyState",
+          "fieldType": "System.Boolean",
+          "doc": "`presses` and `activeKeys` describe the keys; false sends only `pollInput`, which key capture then records as the one key down."
+        },
+        {
+          "name": "presses",
+          "fieldType": "System.Collections.Generic.List`1[[System.String]]",
+          "doc": "Every key that went down since the previous message, oldest first, as `poll_input` names it."
+        },
+        {
+          "name": "activeKeys",
+          "fieldType": "System.Collections.Generic.List`1[[System.String]]",
+          "doc": "Every key down now, in press order."
+        },
+        {
+          "name": "repeatKeys",
+          "fieldType": "System.Collections.Generic.List`1[[System.String]]",
+          "optional": true,
+          "doc": "Only for keys from a terminal that reports no key releases, whose `activeKeys` are derived from the keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as down."
+        }
+      ]
     }
   ],
   "client": [
@@ -164,7 +214,13 @@
       "window": "terminalPID",
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
-        { "name": "terminalPID", "fieldType": "System.Int32" }
+        { "name": "terminalPID", "fieldType": "System.Int32" },
+        {
+          "name": "streamingModes",
+          "fieldType": "System.Collections.Generic.List`1[[System.String]]",
+          "optional": true,
+          "doc": "The player's streaming modes, as `OS.StreamingMode` names, whose `CensorAddress` the player's windows apply; absent from older hooks."
+        }
       ]
     },
     {
@@ -172,7 +228,13 @@
       "id": 1002,
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
-        { "name": "isFailed", "fieldType": "System.Boolean" }
+        { "name": "isFailed", "fieldType": "System.Boolean" },
+        {
+          "name": "coveredMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time the game's window was covered during the run, as macOS reports it; absent from older hooks."
+        }
       ]
     },
     {
@@ -228,7 +290,13 @@
       "name": "ContextDisposalRpc",
       "id": 1020,
       "fields": [
-        { "name": "contextID", "fieldType": "System.String" }
+        { "name": "contextID", "fieldType": "System.String" },
+        {
+          "name": "coveredMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time the game's window was covered during the run, as macOS reports it; absent from older hooks."
+        }
       ]
     },
     {
@@ -300,15 +368,51 @@
     {
       "name": "TerminalFrameRpc",
       "id": 1202,
+      "doc": "Report of a game frame in which a context's terminal received output, sent after the frame's prints. Layout, text and terminal-extension measurements require a terminal capture.",
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
         { "name": "timeMicroseconds", "fieldType": "System.Int64" },
-        { "name": "png", "fieldType": "System.Byte[]" },
         {
-          "name": "printCount",
+          "name": "layoutMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time the off-screen terminal, built from Grey Hack's own terminal components, took to lay out the printed text of the frame."
+        },
+        {
+          "name": "characterCount",
           "fieldType": "System.Int32",
           "optional": true,
-          "doc": "Prints of the program the image shows."
+          "doc": "Characters in the printed text laid out for the frame."
+        },
+        {
+          "name": "extensionMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time to decode and execute the frame's terminal-extension commands."
+        },
+        {
+          "name": "commandCharacterCount",
+          "fieldType": "System.Int32",
+          "optional": true,
+          "doc": "Characters in the frame's terminal-extension command lines."
+        },
+        {
+          "name": "showCount",
+          "fieldType": "System.Int32",
+          "optional": true,
+          "doc": "Scene `show` commands Grey Hack ran during the frame."
+        },
+        {
+          "name": "png",
+          "fieldType": "System.Byte[]",
+          "optional": true,
+          "doc": "Image of the terminal at the end of the frame, when frame images are enabled and the frame is within the hook's time budget for images."
+        },
+        {
+          "name": "captureMicroseconds",
+          "fieldType": "System.Int64",
+          "optional": true,
+          "doc": "Time the game's main thread spent drawing and encoding `png`, which lengthens the frame."
         }
       ]
     },
@@ -338,35 +442,6 @@
         { "name": "maximumHeight", "fieldType": "System.Int32" },
         { "name": "openWidth", "fieldType": "System.Int32" },
         { "name": "openHeight", "fieldType": "System.Int32" }
-      ]
-    },
-    {
-      "name": "TerminalLayoutRpc",
-      "id": 1209,
-      "doc": "Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch of a context: the time Grey Hack's terminal spends drawing that output. An extension-only update has zero layout time and characters.",
-      "fields": [
-        { "name": "contextID", "fieldType": "System.String" },
-        { "name": "timeMicroseconds", "fieldType": "System.Int64" },
-        { "name": "layoutMicroseconds", "fieldType": "System.Int64" },
-        { "name": "characterCount", "fieldType": "System.Int32" },
-        {
-          "name": "extensionMicroseconds",
-          "fieldType": "System.Int64",
-          "optional": true,
-          "doc": "Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates."
-        },
-        {
-          "name": "commandCharacterCount",
-          "fieldType": "System.Int32",
-          "optional": true,
-          "doc": "Characters in the update's terminal-extension command lines, absent from older hooks and text-only updates."
-        },
-        {
-          "name": "showCount",
-          "fieldType": "System.Int32",
-          "optional": true,
-          "doc": "Scene `show` commands in this terminal update, absent from older hooks."
-        }
       ]
     },
     {
@@ -419,6 +494,15 @@
           "doc": "The request's context id or session id; empty when it has none."
         },
         { "name": "reason", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "TerminalKeyCaptureRpc",
+      "id": 1209,
+      "doc": "Responds to `TerminalKeysRpc` with whether the context's terminal captures keys, so Greybel sends and lists the keys as its program reads them.",
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "hasKeyCapture", "fieldType": "System.Boolean" }
       ]
     }
   ]

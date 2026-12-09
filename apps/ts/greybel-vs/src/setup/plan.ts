@@ -1,3 +1,6 @@
+import { GITHUB_REPOSITORY } from 'greybel-endpoints';
+
+import * as doctor from '../doctor/protocol.generated';
 import { BepInExMajor, Readiness, type StatusReport } from './setup.generated';
 
 export type BepInExChoice =
@@ -39,7 +42,7 @@ export type SetupPlanResult =
 
 /** Orders the changes as greyhack-setup's window runs them. */
 export class SetupPlan {
-  static readonly REPOSITORY = 'ayecue/greybel-rs';
+  static readonly REPOSITORY = GITHUB_REPOSITORY;
   static readonly TERMINAL_EXTENSION = 'terminal-extension';
 
   readonly #report: StatusReport;
@@ -54,28 +57,26 @@ export class SetupPlan {
     return major === BepInExMajor.Stable ? 'GreyHackMessageHook5' : 'GreyHackMessageHook';
   }
 
-  static createArguments(change: GameChange): string[] {
-    const createBepInExArguments = (major: BepInExMajor | null) => (major === null ? [] : ['--bepinex', String(major)]);
-
+  static createMessage(change: GameChange): doctor.GameChange {
     switch (change.kind) {
       case 'installBepInEx':
-        return ['bepinex', 'install', ...createBepInExArguments(change.major)];
+        return new doctor.GameChange.InstallBepInEx({ major: change.major });
       case 'installBepInExZip':
-        return ['bepinex', 'install', '--zip', change.file];
+        return new doctor.GameChange.InstallBepInExArchive({ path: change.file });
       case 'removeBepInEx':
-        return ['bepinex', 'remove'];
+        return new doctor.GameChange.RemoveBepInEx();
       case 'installHookRelease':
-        return ['hook', 'install', ...createBepInExArguments(change.major)];
+        return new doctor.GameChange.InstallHook({ bepinex: change.major ?? undefined });
       case 'installHookFile':
-        return ['hook', 'install', '--assembly', change.file, ...createBepInExArguments(change.major)];
+        return new doctor.GameChange.InstallHookAssembly({ path: change.file, bepinex: change.major ?? undefined });
       case 'removeHook':
-        return ['hook', 'remove'];
+        return new doctor.GameChange.RemoveHook();
       case 'setPort':
-        return ['configure', '--port', String(change.port)];
+        return new doctor.GameChange.SetPort({ port: change.port });
       case 'setFeatures':
-        return ['configure', '--features', change.features];
+        return new doctor.GameChange.SetFeatures({ features: change.features });
       case 'removeSteamApi':
-        return ['remove-duplicate-steam-api'];
+        return new doctor.GameChange.RemoveDuplicateSteamApi();
     }
   }
 

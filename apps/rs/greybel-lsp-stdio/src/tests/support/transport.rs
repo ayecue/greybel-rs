@@ -1,7 +1,7 @@
 use greybel_lsp::{Message, Notification};
 use serde_json::json;
 
-use super::super::Transport;
+use super::super::MessageWriter;
 
 pub(super) fn create_initialized_notification() -> Message {
     Message::Notification(Notification {
@@ -13,7 +13,7 @@ pub(super) fn create_initialized_notification() -> Message {
 pub(super) fn frame_with_content_type(message: &Message) -> Vec<u8> {
     let mut written_bytes = Vec::new();
 
-    Transport::new(&b""[..], &mut written_bytes)
+    MessageWriter::new(&mut written_bytes)
         .write(message)
         .expect("writes");
 

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use clap::{Args, ValueEnum};
@@ -15,8 +16,8 @@ use greyhack_terminal_text::LineSplitRule;
 
 use super::CommandRuntime;
 use super::options::{
-    MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions, StreamOptions,
-    VariableOptions, WorldOptions,
+    GuiOptions, MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions,
+    StreamOptions, VariableOptions, WorldOptions,
 };
 use crate::report::{Failure, Report};
 use crate::terminal::{Debugger, RichTextScreen, TerminalLine, TerminalRuntime};
@@ -70,6 +71,8 @@ pub struct ExecuteCommand {
     screenshot: ScreenshotOptions,
     #[command(flatten)]
     stream: StreamOptions,
+    #[command(flatten)]
+    gui: GuiOptions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -101,6 +104,12 @@ impl ExecuteCommand {
             });
         }
 
+        let (windows, has_reads) = self.gui.create_windows(self.target())?;
+
+        if has_reads {
+            launch.gui_reads = Some(true);
+        }
+
         let breakpoints = self.breakpoints().map_err(Failure::from_input)?;
         let capture = self.screenshot.capture();
         let (server, feed) = self.stream.start(runtime, split_rule)?.unzip();
@@ -113,6 +122,7 @@ impl ExecuteCommand {
             capture: capture.clone(),
             feed,
             is_extension_active: launch.has_terminal_extension(),
+            windows: Rc::clone(&windows),
         };
         let ExecutionOutcome {
             exit,
@@ -120,6 +130,7 @@ impl ExecuteCommand {
             has_game_frame,
         } = Self::run_program(runtime, launch, &breakpoints, terminal);
 
+        runtime.block_on(windows.finish());
         StreamOptions::finish(runtime, server);
         if self.stream.stream.is_some() {
             if has_game_frame {
@@ -136,6 +147,7 @@ impl ExecuteCommand {
 
         self.screenshot
             .write(capture.as_ref(), split_rule, game_image.as_ref())?;
+        self.gui.write_screenshot(&windows)?;
 
         Failure::check_exit(exit)
     }
@@ -159,12 +171,7 @@ impl ExecuteCommand {
             manifest.run.params.clone_from(params);
         }
 
-        let place = match self.env_type {
-            EnvironmentType::Mock => LaunchTarget::Simulation,
-            EnvironmentType::InGame => LaunchTarget::Game {
-                port: self.message_hook.port,
-            },
-        };
+        let place = self.target();
 
         self.variables.apply(&mut project.run_variables)?;
 
@@ -181,6 +188,15 @@ impl ExecuteCommand {
             root,
             RichTextScreen::create_split_rule(project.manifest.run.line_limits.as_ref()),
         ))
+    }
+
+    const fn target(&self) -> LaunchTarget {
+        match self.env_type {
+            EnvironmentType::Mock => LaunchTarget::Simulation,
+            EnvironmentType::InGame => LaunchTarget::Game {
+                port: self.message_hook.port,
+            },
+        }
     }
 
     fn entry(&self) -> Result<(Project, Uri), Failure> {

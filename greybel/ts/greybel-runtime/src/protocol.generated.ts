@@ -52,9 +52,12 @@ export namespace TerminalArea {
     height: number;
   }
 }
-/** Capture size and whether each output batch produces a frame notification. */
+/**
+* Capture size and whether the report of each game frame that drew output carries Grey Hack's image of the terminal
+* (greybel-io `GameFrame.png`).
+*/
 export class GameCapture {
-  static readonly docs: string = "Capture size and whether each output batch produces a frame notification.";
+  static readonly docs: string = "Capture size and whether the report of each game frame that drew output carries Grey Hack's image of the terminal\n(greybel-io `GameFrame.png`).";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -1145,7 +1148,7 @@ export class PackEntry {
         kind: "list",
         item: { kind: "string" }
       },
-      docs: "Glob patterns relative to the launch's root folder; image ids follow the sorted paths.",
+      docs: "Glob patterns relative to the launch's root folder; the images follow the sorted paths, numbered from 0.",
       tags: []
     },
     {
@@ -1166,13 +1169,7 @@ export class PackEntry {
       name: "module",
       property: "module",
       type: { kind: "string" },
-      docs: "GreyScript file relative to the root folder that lists the upload files and the image ids.",
-      tags: []
-    },
-    {
-      name: "first_image",
-      property: "firstImage",
-      type: { kind: "number" },
+      docs: "GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`.",
       tags: []
     },
     {
@@ -1187,7 +1184,7 @@ export class PackEntry {
   constructor(body: PackEntry.Fields) {
     this[BODY] = body;
   }
-  /** Glob patterns relative to the launch's root folder; image ids follow the sorted paths. */
+  /** Glob patterns relative to the launch's root folder; the images follow the sorted paths, numbered from 0. */
   get files(): string[] {
     return this[BODY].files;
   }
@@ -1199,12 +1196,9 @@ export class PackEntry {
   get output(): string {
     return this[BODY].output;
   }
-  /** GreyScript file relative to the root folder that lists the upload files and the image ids. */
+  /** GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`. */
   get module(): string {
     return this[BODY].module;
-  }
-  get firstImage(): number {
-    return this[BODY].firstImage;
   }
   /** DEFLATE level, 0 (stored) to 9. */
   get level(): number {
@@ -1220,7 +1214,6 @@ export class PackEntry {
     writer.writeString(body.palette);
     writer.writeString(body.output);
     writer.writeString(body.module);
-    writer.writeU32(body.firstImage);
     writer.writeU8(body.level);
   }
   static read(reader: BinaryReader): PackEntry {
@@ -1231,14 +1224,12 @@ export class PackEntry {
     const fieldPalette = reader.readString();
     const fieldOutput = reader.readString();
     const fieldModule = reader.readString();
-    const fieldFirstImage = reader.readU32();
     const fieldLevel = reader.readU8();
     return new PackEntry({
       files: fieldFiles,
       palette: fieldPalette,
       output: fieldOutput,
       module: fieldModule,
-      firstImage: fieldFirstImage,
       level: fieldLevel
     });
   }
@@ -1249,7 +1240,6 @@ export namespace PackEntry {
     palette: string;
     output: string;
     module: string;
-    firstImage: number;
     level: number;
   }
 }
@@ -1986,6 +1976,49 @@ export namespace Feature {
     tags: []
   }];
 }
+/** A streaming mode of Grey Hack's settings, which censors part of each address of its kind. */
+export enum StreamingMode {
+  Ip = 0,
+  Url = 1,
+  Email = 2,
+  Bank = 3
+}
+export namespace StreamingMode {
+  export function write(writer: BinaryWriter, value: StreamingMode): void {
+    writer.writeU32(value);
+  }
+  export function read(reader: BinaryReader): StreamingMode {
+    const value = reader.readU32();
+    if (value >= 4) {
+      throw new RangeError(`no member ${value} of \`StreamingMode\``);
+    }
+    return value;
+  }
+  export const docs: string = "A streaming mode of Grey Hack's settings, which censors part of each address of its kind.";
+  export const tags: ReadonlyArray<Tag> = [];
+  export const members: ReadonlyArray<MemberMetadata> = [
+    {
+      name: "Ip",
+      value: 0,
+      tags: []
+    },
+    {
+      name: "Url",
+      value: 1,
+      tags: []
+    },
+    {
+      name: "Email",
+      value: 2,
+      tags: []
+    },
+    {
+      name: "Bank",
+      value: 3,
+      tags: []
+    }
+  ];
+}
 export enum RuntimePeer {
   Editor = 0,
   Runner = 1
@@ -2123,6 +2156,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       tags: []
     },
     {
+      name: "gui_reads",
+      property: "guiReads",
+      type: { kind: "bool" },
+      docs: "The page responds to the IO protocol's `ReadGuiEvents` before each read of window events, for events\nscheduled by reads. Simulated runs only; absent sends none.",
+      tags: []
+    },
+    {
       name: "assets",
       property: "assets",
       type: {
@@ -2163,6 +2203,19 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
         resolve: () => PackSettings
       },
       docs: "Images packed into upload files that go with the assets, as a build packs them; the program reads the\nmodules the entries generate now instead of the project's copies.",
+      tags: []
+    },
+    {
+      name: "streaming",
+      property: "streaming",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => StreamingMode
+        }
+      },
+      docs: "Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in\na simulated run; absent censors nothing.",
       tags: []
     }
   ];
@@ -2220,6 +2273,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get pausable(): boolean | undefined {
     return this[BODY].pausable;
   }
+  /**
+  * The page responds to the IO protocol's `ReadGuiEvents` before each read of window events, for events
+  * scheduled by reads. Simulated runs only; absent sends none.
+  */
+  get guiReads(): boolean | undefined {
+    return this[BODY].guiReads;
+  }
   /** Project files written into the world, or imported into the game, before the program starts. */
   get assets(): AssetSettings | undefined {
     return this[BODY].assets;
@@ -2244,6 +2304,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   */
   get pack(): PackSettings | undefined {
     return this[BODY].pack;
+  }
+  /**
+  * Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in
+  * a simulated run; absent censors nothing.
+  */
+  get streaming(): StreamingMode[] | undefined {
+    return this[BODY].streaming;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -2283,7 +2350,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0) | (body.features !== undefined ? 64 : 0) | (body.pack !== undefined ? 128 : 0));
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.guiReads !== undefined ? 16 : 0) | (body.guiReads === true ? 32 : 0) | (body.assets !== undefined ? 64 : 0) | (body.terminalSize !== undefined ? 128 : 0));
+      writer.writeByte((body.features !== undefined ? 1 : 0) | (body.pack !== undefined ? 2 : 0) | (body.streaming !== undefined ? 4 : 0));
       if (body.profile !== undefined) {
         writer.writeU8(body.profile);
       }
@@ -2305,6 +2373,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       }
       if (body.pack !== undefined) {
         body.pack.write(writer);
+      }
+      if (body.streaming !== undefined) {
+        const items12 = body.streaming;
+        writer.writeLength(items12.length);
+        for (const item13 of items12) {
+          StreamingMode.write(writer, item13);
+        }
       }
     }
   }
@@ -2343,33 +2418,47 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     let fieldProfile: number | undefined = undefined;
     let fieldGameCapture: GameCapture | undefined = undefined;
     let fieldPausable: boolean | undefined = undefined;
+    let fieldGuiReads: boolean | undefined = undefined;
     let fieldAssets: AssetSettings | undefined = undefined;
     let fieldTerminalSize: TerminalArea | undefined = undefined;
     let fieldFeatures: Feature[] | undefined = undefined;
     let fieldPack: PackSettings | undefined = undefined;
+    let fieldStreaming: StreamingMode[] | undefined = undefined;
     if (reader.minor >= 1) {
       const flags8 = reader.readFlags(255);
-      const value9 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
-      fieldProfile = value9;
-      const value10 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
-      fieldGameCapture = value10;
-      const value11 = (flags8 & 4) !== 0 ? (flags8 & 8) !== 0 : undefined;
-      fieldPausable = value11;
-      const value12 = (flags8 & 16) !== 0 ? AssetSettings.read(reader) : undefined;
-      fieldAssets = value12;
-      const value13 = (flags8 & 32) !== 0 ? TerminalArea.read(reader) : undefined;
-      fieldTerminalSize = value13;
-      let value14: Feature[] | undefined = undefined;
-      if ((flags8 & 64) !== 0) {
-        const value15: Feature[] = [];
-        for (let count16 = reader.readLength(); count16 > 0; count16--) {
-          value15.push(Feature.read(reader));
+      const flags9 = reader.readFlags(7);
+      const value10 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
+      fieldProfile = value10;
+      const value11 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
+      fieldGameCapture = value11;
+      const value12 = (flags8 & 4) !== 0 ? (flags8 & 8) !== 0 : undefined;
+      fieldPausable = value12;
+      const value13 = (flags8 & 16) !== 0 ? (flags8 & 32) !== 0 : undefined;
+      fieldGuiReads = value13;
+      const value14 = (flags8 & 64) !== 0 ? AssetSettings.read(reader) : undefined;
+      fieldAssets = value14;
+      const value15 = (flags8 & 128) !== 0 ? TerminalArea.read(reader) : undefined;
+      fieldTerminalSize = value15;
+      let value16: Feature[] | undefined = undefined;
+      if ((flags9 & 1) !== 0) {
+        const value17: Feature[] = [];
+        for (let count18 = reader.readLength(); count18 > 0; count18--) {
+          value17.push(Feature.read(reader));
         }
-        value14 = value15;
+        value16 = value17;
       }
-      fieldFeatures = value14;
-      const value17 = (flags8 & 128) !== 0 ? PackSettings.read(reader) : undefined;
-      fieldPack = value17;
+      fieldFeatures = value16;
+      const value19 = (flags9 & 2) !== 0 ? PackSettings.read(reader) : undefined;
+      fieldPack = value19;
+      let value20: StreamingMode[] | undefined = undefined;
+      if ((flags9 & 4) !== 0) {
+        const value21: StreamingMode[] = [];
+        for (let count22 = reader.readLength(); count22 > 0; count22--) {
+          value21.push(StreamingMode.read(reader));
+        }
+        value20 = value21;
+      }
+      fieldStreaming = value20;
     }
     return new Launch({
       entry: fieldEntry,
@@ -2387,10 +2476,12 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       profile: fieldProfile,
       gameCapture: fieldGameCapture,
       pausable: fieldPausable,
+      guiReads: fieldGuiReads,
       assets: fieldAssets,
       terminalSize: fieldTerminalSize,
       features: fieldFeatures,
-      pack: fieldPack
+      pack: fieldPack,
+      streaming: fieldStreaming
     });
   }
   static override readonly hasResponse = true;
@@ -2426,10 +2517,12 @@ export namespace Launch {
     profile?: number;
     gameCapture?: GameCapture;
     pausable?: boolean;
+    guiReads?: boolean;
     assets?: AssetSettings;
     terminalSize?: TerminalArea;
     features?: Feature[];
     pack?: PackSettings;
+    streaming?: StreamingMode[];
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -3291,200 +3384,59 @@ export namespace BreakpointResolution {
     breakpoints: Breakpoint[];
   }
 }
-/** Grey Hack drew this frame after one output batch. */
-export class GameFrame extends Message<RuntimePeer.Runner, GameFrame.Fields> {
+/**
+* The game's window was covered, as macOS reports it, for `covered_microseconds` of an in-game run's
+* `run_microseconds`; sent before the launch response when the message hook reports it.
+*/
+export class GameWindowCover extends Message<RuntimePeer.Runner, GameWindowCover.Fields> {
   static readonly id = 5;
   static readonly since = 1;
   static readonly sender = RuntimePeer.Runner;
-  constructor(body: GameFrame.Fields) {
+  constructor(body: GameWindowCover.Fields) {
     super(body);
   }
-  static override readonly docs: string = "Grey Hack drew this frame after one output batch.";
+  static override readonly docs: string = "The game's window was covered, as macOS reports it, for `covered_microseconds` of an in-game run's\n`run_microseconds`; sent before the launch response when the message hook reports it.";
   static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [
-    {
-      name: "time_microseconds",
-      property: "timeMicroseconds",
-      type: { kind: "number" },
-      tags: []
-    },
-    {
-      name: "png",
-      property: "png",
-      type: { kind: "bytes" },
-      tags: []
-    },
-    {
-      name: "print_count",
-      property: "printCount",
-      type: { kind: "number" },
-      docs: "Prints of the program the image shows; absent from older message hooks.",
-      tags: []
-    }
-  ];
-  get timeMicroseconds(): bigint {
-    return this[BODY].timeMicroseconds;
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "covered_microseconds",
+    property: "coveredMicroseconds",
+    type: { kind: "number" },
+    tags: []
+  }, {
+    name: "run_microseconds",
+    property: "runMicroseconds",
+    type: { kind: "number" },
+    tags: []
+  }];
+  get coveredMicroseconds(): bigint {
+    return this[BODY].coveredMicroseconds;
   }
-  get png(): Uint8Array {
-    return this[BODY].png;
-  }
-  /** Prints of the program the image shows; absent from older message hooks. */
-  get printCount(): number | undefined {
-    return this[BODY].printCount;
+  get runMicroseconds(): bigint {
+    return this[BODY].runMicroseconds;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte(body.printCount !== undefined ? 1 : 0);
-    writer.writeU64(body.timeMicroseconds);
-    writer.writeBytes(body.png);
-    if (body.printCount !== undefined) {
-      writer.writeU32(body.printCount);
-    }
+    writer.writeU64(body.coveredMicroseconds);
+    writer.writeU64(body.runMicroseconds);
   }
-  static read(reader: BinaryReader): GameFrame {
-    const flags0 = reader.readFlags(1);
-    const fieldTimeMicroseconds = reader.readU64();
-    const fieldPng = reader.readBytes();
-    const fieldPrintCount = (flags0 & 1) !== 0 ? reader.readU32() : undefined;
-    return new GameFrame({
-      timeMicroseconds: fieldTimeMicroseconds,
-      png: fieldPng,
-      printCount: fieldPrintCount
+  static read(reader: BinaryReader): GameWindowCover {
+    const fieldCoveredMicroseconds = reader.readU64();
+    const fieldRunMicroseconds = reader.readU64();
+    return new GameWindowCover({
+      coveredMicroseconds: fieldCoveredMicroseconds,
+      runMicroseconds: fieldRunMicroseconds
     });
   }
 }
-export namespace GameFrame {
+export namespace GameWindowCover {
   export interface Fields {
-    timeMicroseconds: bigint;
-    png: Uint8Array;
-    printCount?: number;
-  }
-}
-/**
-* Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.
-* An extension-only update has zero layout time and characters.
-*/
-export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
-  static readonly id = 6;
-  static readonly since = 1;
-  static readonly sender = RuntimePeer.Runner;
-  constructor(body: GameLayout.Fields) {
-    super(body);
-  }
-  static override readonly docs: string = "Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.\nAn extension-only update has zero layout time and characters.";
-  static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [
-    {
-      name: "time_microseconds",
-      property: "timeMicroseconds",
-      type: { kind: "number" },
-      tags: []
-    },
-    {
-      name: "layout_microseconds",
-      property: "layoutMicroseconds",
-      type: { kind: "number" },
-      tags: []
-    },
-    {
-      name: "character_count",
-      property: "characterCount",
-      type: { kind: "number" },
-      tags: []
-    },
-    {
-      name: "extension_microseconds",
-      property: "extensionMicroseconds",
-      type: { kind: "number" },
-      docs: "Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.",
-      tags: []
-    },
-    {
-      name: "command_character_count",
-      property: "commandCharacterCount",
-      type: { kind: "number" },
-      docs: "Characters in the update's terminal-extension command lines, absent from older hooks and text-only\nupdates.",
-      tags: []
-    },
-    {
-      name: "show_count",
-      property: "showCount",
-      type: { kind: "number" },
-      docs: "Scene `Show` commands in this terminal update, absent from older hooks.",
-      tags: []
-    }
-  ];
-  get timeMicroseconds(): bigint {
-    return this[BODY].timeMicroseconds;
-  }
-  get layoutMicroseconds(): bigint {
-    return this[BODY].layoutMicroseconds;
-  }
-  get characterCount(): number {
-    return this[BODY].characterCount;
-  }
-  /** Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates. */
-  get extensionMicroseconds(): bigint | undefined {
-    return this[BODY].extensionMicroseconds;
-  }
-  /**
-  * Characters in the update's terminal-extension command lines, absent from older hooks and text-only
-  * updates.
-  */
-  get commandCharacterCount(): number | undefined {
-    return this[BODY].commandCharacterCount;
-  }
-  /** Scene `Show` commands in this terminal update, absent from older hooks. */
-  get showCount(): number | undefined {
-    return this[BODY].showCount;
-  }
-  write(writer: BinaryWriter): void {
-    const body = this[BODY];
-    writer.writeByte((body.extensionMicroseconds !== undefined ? 1 : 0) | (body.commandCharacterCount !== undefined ? 2 : 0) | (body.showCount !== undefined ? 4 : 0));
-    writer.writeU64(body.timeMicroseconds);
-    writer.writeU64(body.layoutMicroseconds);
-    writer.writeU32(body.characterCount);
-    if (body.extensionMicroseconds !== undefined) {
-      writer.writeU64(body.extensionMicroseconds);
-    }
-    if (body.commandCharacterCount !== undefined) {
-      writer.writeU32(body.commandCharacterCount);
-    }
-    if (body.showCount !== undefined) {
-      writer.writeU32(body.showCount);
-    }
-  }
-  static read(reader: BinaryReader): GameLayout {
-    const flags0 = reader.readFlags(7);
-    const fieldTimeMicroseconds = reader.readU64();
-    const fieldLayoutMicroseconds = reader.readU64();
-    const fieldCharacterCount = reader.readU32();
-    const fieldExtensionMicroseconds = (flags0 & 1) !== 0 ? reader.readU64() : undefined;
-    const fieldCommandCharacterCount = (flags0 & 2) !== 0 ? reader.readU32() : undefined;
-    const fieldShowCount = (flags0 & 4) !== 0 ? reader.readU32() : undefined;
-    return new GameLayout({
-      timeMicroseconds: fieldTimeMicroseconds,
-      layoutMicroseconds: fieldLayoutMicroseconds,
-      characterCount: fieldCharacterCount,
-      extensionMicroseconds: fieldExtensionMicroseconds,
-      commandCharacterCount: fieldCommandCharacterCount,
-      showCount: fieldShowCount
-    });
-  }
-}
-export namespace GameLayout {
-  export interface Fields {
-    timeMicroseconds: bigint;
-    layoutMicroseconds: bigint;
-    characterCount: number;
-    extensionMicroseconds?: bigint;
-    commandCharacterCount?: number;
-    showCount?: number;
+    coveredMicroseconds: bigint;
+    runMicroseconds: bigint;
   }
 }
 /** How often the breakpoints of one file were reached, sent before the launch response of a debug run. */
 export class BreakpointReport extends Message<RuntimePeer.Runner, BreakpointReport.Fields> {
-  static readonly id = 7;
+  static readonly id = 6;
   static readonly since = 1;
   static readonly sender = RuntimePeer.Runner;
   constructor(body: BreakpointReport.Fields) {
@@ -3554,7 +3506,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1783516798 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 682008733 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,
@@ -3562,8 +3514,7 @@ export const Runtime = {
     HookVersionNotice,
     ProfileReport,
     BreakpointResolution,
-    GameFrame,
-    GameLayout,
+    GameWindowCover,
     BreakpointReport
   ], [
     Launch,

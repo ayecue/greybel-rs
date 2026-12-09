@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use greybel_documents::DocumentError;
 use greybel_project::ProjectError;
+use greyhack_script_window::ScheduleError;
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum RequestError {
@@ -71,6 +72,18 @@ pub(crate) enum RequestError {
         "Key \"{key}\" uses `at_poll`, which only simulated runs count; give an in-game run `at_seconds` instead."
     )]
     GameKeyPoll { key: String },
+    #[error("In `window_events`, {0}.")]
+    WindowSchedule(#[from] ScheduleError),
+    #[error(
+        "`at_wait` counts the program's reads of its window events, which only simulated runs report; give an in-game \
+         run's window events `at_seconds` with `window_events_from` instead."
+    )]
+    GameWindowRead,
+    #[error(
+        "`expected_events` lists the events the program took, which only simulated runs report; check an in-game \
+         case's terminal or `expected_window` instead."
+    )]
+    GameWindowEvents,
     #[error(
         "`images: \"saved\"` returns no frame images, so `frames` needs `folder` or `sheet_path` to save them to, or `changes: true` for only the change figures."
     )]

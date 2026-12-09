@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: adminNetwork
 definitionOrder:
   - computer
   - add_computer
@@ -344,7 +345,7 @@ definitions:
           opt: false
           types:
             - string
-      description: "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`."
+      description: "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. Each computer applies a report once: a file replaced after it retains its library, also when another library is reported later. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`."
       example:
         - "#import admin from \"greybel:admin\""
         - "network = admin.network(\"82.110.42.17\")"
@@ -433,7 +434,7 @@ definitions:
           opt: false
           types:
             - number
-      description: "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`."
+      description: "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares; fewer shares that end its control turn the guild's Admin Restore for the company back on. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`."
       example:
         - "#import admin from \"greybel:admin\""
         - "network = admin.network(\"82.110.42.17\")"
@@ -607,7 +608,7 @@ descriptionOrder:
   - unlock_debug_library
 descriptions:
   $meta:
-    description: "An `adminNetwork` belongs to Greybel's interpreter, not to the game: `admin.network` returns one for a network's public address, in Greybel's simulated world only. Its methods change that network, including what the game only does from its websites, such as firing and hiring its NPCs. The `classID` used for this object is `\"adminNetwork\"`."
+    description: "An `adminNetwork` belongs to Greybel's interpreter, not to the game: `admin.network` returns one for a network's public address, in Greybel's simulated world only. Its methods change that network, including what the game only does from its websites, such as firing and hiring its NPCs."
     example: ~
   add_computer:
     description: "Adds a computer to this network and returns root access to it as a `computer`. Every key of `options` is optional: `name`, `lan_ip`, `root_password`, `users` (a map of user names to passwords), `services` (a list of service names such as `\"ssh\"`), `switch` (truthy to add a switch instead of a computer), and the mining hardware `cpuSpeed`, `cpuCores`, `ramModel` and `gpuHashrate`. An unknown service returns `\"Error: unknown service <name>\"`; other failures return an error `string`. Options that aren't a map, or keys of the wrong type, raise `add_computer: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`."
@@ -666,7 +667,7 @@ descriptions:
       - "network = admin.network(\"82.110.42.17\")"
       - print(network.remove)
   report_library_update:
-    description: "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`."
+    description: "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. Each computer applies a report once: a file replaced after it retains its library, also when another library is reported later. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`."
     example:
       - "#import admin from \"greybel:admin\""
       - "network = admin.network(\"82.110.42.17\")"
@@ -678,7 +679,7 @@ descriptions:
       - "network = admin.network(\"82.110.42.17\")"
       - "print(network.set_admin_restore(\"Owls\", 0))"
   set_company_shares:
-    description: "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`."
+    description: "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares; fewer shares that end its control turn the guild's Admin Restore for the company back on. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`."
     example:
       - "#import admin from \"greybel:admin\""
       - "network = admin.network(\"82.110.42.17\")"

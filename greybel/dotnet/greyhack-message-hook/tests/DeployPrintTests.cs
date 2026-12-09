@@ -48,6 +48,7 @@ public class DeployPrintTests
     [InlineData("written /root/a.txt")]
     [InlineData("\u001b]gb;0,1,1|7,25|\u0007")]
     [InlineData("\u001b]gb;0,0,1|99|\u0007")]
+    [InlineData("\u001b]gb;1,0,1|7,25,2|\u0007")]
     public void ShouldReadNothingOfALineThatDoesntDecode(string line)
     {
         Assert.Empty(DeployPrint.ReadProgress(line));

@@ -1,22 +1,26 @@
+use std::cell::RefCell;
 use std::ffi::OsString;
 use std::io::{self, Write as _};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use duplex_core::Transport;
 use duplex_driver_stdio::StreamDriver;
 use futures_util::future::LocalBoxFuture;
 use greybel_data_manager::DataManager;
-use greybel_toolchain::{ReleaseFeed, ToolchainStore};
+use greybel_toolchain::{ReleaseFeed, ReleaseVersion, ToolchainStore};
 use scheduler::TokioScheduler;
 use tokio::net::TcpSocket;
 
+use super::block::ProgramBlock;
 use super::launch::{DaemonLaunch, DaemonProcess};
 use super::locator::ProgramLocator;
+use super::lock::LockGuard;
 use super::port_listener::PortListener;
 use super::process::ProgramProcess;
+use super::run::DaemonRun;
 use crate::protocol::host::UpdateFailure;
 use crate::protocol::server::{
     DaemonInfo, StartFailure, TaskDescription, ToolchainFailure, ToolchainInfo,
@@ -32,7 +36,6 @@ use crate::{
 pub struct NativeOptions {
     pub access: DaemonAccess,
     pub idle_timeout: Option<Duration>,
-    pub program_folder: PathBuf,
     pub toolchains: Option<ToolchainStore>,
     pub version: String,
 }
@@ -42,21 +45,24 @@ impl NativeOptions {
     pub fn new(
         access: DaemonAccess,
         idle_timeout: Option<Duration>,
-        program_folder: PathBuf,
         toolchain_folder: Option<PathBuf>,
         version: &str,
     ) -> Self {
-        let user_agent = format!("greybel/{version}");
-
         Self {
             access,
             idle_timeout,
-            program_folder,
-            toolchains: toolchain_folder
-                .or_else(|| DataManager::locate().map(|manager| manager.toolchains_folder()))
-                .map(|folder| ToolchainStore::new(folder, ReleaseFeed::new(), &user_agent)),
+            toolchains: Self::create_store(toolchain_folder),
             version: version.to_owned(),
         }
+    }
+
+    #[must_use]
+    pub fn create_store(folder: Option<PathBuf>) -> Option<ToolchainStore> {
+        let user_agent = format!("greybel/{}", ReleaseVersion::CURRENT);
+
+        folder
+            .or_else(|| DataManager::locate().map(|manager| manager.toolchains_folder()))
+            .map(|folder| ToolchainStore::new(folder, ReleaseFeed::new(), &user_agent))
     }
 }
 
@@ -70,6 +76,23 @@ pub enum ServeError {
     },
     #[error("{0}")]
     Output(#[source] io::Error),
+    #[error("the run lock {} can't be taken: {source}", path.display())]
+    RunLock {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error("the run lock {} can't be removed: {source}", path.display())]
+    RunLockRemoval {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error(
+        "another greybel-daemon{} already runs on port {port}",
+        .pid.map(|pid| format!(" (PID {pid})")).unwrap_or_default()
+    )]
+    Duplicate { port: u16, pid: Option<u32> },
     #[error("the token file {} can't be written: {source}", path.display())]
     Token {
         path: PathBuf,
@@ -86,13 +109,41 @@ pub struct NativeDaemon {
     access: DaemonAccess,
     idle_timeout: Option<Duration>,
     port: PortListener,
+    run_lock: RefCell<Option<LockGuard>>,
+    run: DaemonRun,
 }
 
 impl NativeDaemon {
     /// Tokio's default for [`tokio::net::TcpListener::bind`].
     const BACKLOG: u32 = 1024;
+    const RUN_LOCK_INTERVAL: Duration = Duration::from_millis(20);
+    /// Lock readers acquire the run lock briefly.
+    const RUN_LOCK_TIMEOUT: Duration = Duration::from_millis(500);
+    /// `start` blocks the daemon after it takes the run lock, `loop` after it listens; release builds ignore it.
+    #[cfg(debug_assertions)]
+    const TEST_BLOCK_VARIABLE: &str = "GREYBEL_TEST_DAEMON_BLOCK";
 
     pub async fn serve(options: NativeOptions) -> Result<(), ServeError> {
+        // Daemons of a port take turns with the run lock: on Linux, sockets with SO_REUSEADDR bind the same port until
+        // one listens, and a daemon that then can't listen would have replaced the token of the one that does.
+        let mut run_lock = Self::lock_run(&options.access)?;
+        let run = DaemonRun {
+            pid: std::process::id(),
+            port: options.access.port,
+            toolchain: options.version.clone(),
+            toolchain_folder: options
+                .toolchains
+                .as_ref()
+                .map(|store| store.folder().to_owned()),
+            start_unix_millis: Self::read_unix_millis(),
+        };
+
+        if let Some(run_lock) = &mut run_lock {
+            Self::write_run(run_lock, &options.access, &run)?;
+        }
+
+        Self::block_for_test("start");
+
         let socket = Self::bind(options.access.port)?;
         let port = socket.local_addr().map_err(ServeError::Output)?.port();
         // The token file exists before the port accepts connections, so a client that connects can read it.
@@ -106,8 +157,9 @@ impl NativeDaemon {
         let listener = socket
             .listen(Self::BACKLOG)
             .map_err(|source| ServeError::Bind { port, source })?;
+
         let (port_listener, accept_loop) = PortListener::new(listener, port);
-        let locator = ProgramLocator::new(options.program_folder, options.toolchains);
+        let locator = ProgramLocator::new(options.toolchains);
         // Locks the version the daemon is from against removal by other daemons while it serves.
         let _version_lease = locator.acquire_lease(&options.version);
         let daemon = Daemon::new(
@@ -122,6 +174,8 @@ impl NativeDaemon {
                 },
                 idle_timeout: options.idle_timeout,
                 port: port_listener,
+                run_lock: RefCell::new(run_lock),
+                run,
             },
             options.idle_timeout,
         );
@@ -133,12 +187,100 @@ impl NativeDaemon {
             .and_then(|()| stdout.flush())
             .map_err(ServeError::Output)?;
 
+        Self::block_for_test("loop");
+
         tokio::select! {
             () = accept_loop.run(Rc::clone(&daemon)) => {}
             () = daemon.run() => {}
         }
 
+        let platform = daemon.platform();
+        let token_result = platform.access.remove_own_token(&platform.token);
+        let run_lock = platform.run_lock.borrow_mut().take();
+        let lock_result = run_lock.map_or(Ok(()), LockGuard::remove);
+
+        token_result.map_err(|source| ServeError::Token {
+            path: platform.access.token_file.clone(),
+            source,
+        })?;
+
+        lock_result.map_err(|source| ServeError::RunLockRemoval {
+            path: platform.access.run_lock().path().to_owned(),
+            source,
+        })
+    }
+
+    fn relock_run(&self) -> Result<(), ServeError> {
+        let mut run_lock = Self::lock_run(&self.access)?;
+
+        if let Some(run_lock) = &mut run_lock {
+            Self::write_run(run_lock, &self.access, &self.run)?;
+        }
+
+        *self.run_lock.borrow_mut() = run_lock;
+
         Ok(())
+    }
+
+    fn write_run(
+        run_lock: &mut LockGuard,
+        access: &DaemonAccess,
+        run: &DaemonRun,
+    ) -> Result<(), ServeError> {
+        run_lock
+            .write(&run.to_text())
+            .map_err(|source| ServeError::RunLock {
+                path: access.run_lock().path().to_owned(),
+                source,
+            })
+    }
+
+    fn lock_run(access: &DaemonAccess) -> Result<Option<LockGuard>, ServeError> {
+        if access.port == 0 {
+            return Ok(None);
+        }
+
+        let lock = access.run_lock();
+        let deadline = Instant::now() + Self::RUN_LOCK_TIMEOUT;
+
+        loop {
+            match lock.try_acquire() {
+                Ok(Some(guard)) => return Ok(Some(guard)),
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Self::RUN_LOCK_INTERVAL);
+                }
+                Ok(None) => {
+                    return Err(ServeError::Duplicate {
+                        port: access.port,
+                        pid: DaemonRun::find(&lock).ok().flatten().map(|run| run.pid),
+                    });
+                }
+                Err(source) => {
+                    return Err(ServeError::RunLock {
+                        path: lock.path().to_owned(),
+                        source,
+                    });
+                }
+            }
+        }
+    }
+
+    #[cfg_attr(not(debug_assertions), expect(unused_variables))]
+    fn block_for_test(stage: &str) {
+        #[cfg(debug_assertions)]
+        if std::env::var_os(Self::TEST_BLOCK_VARIABLE).is_some_and(|value| value == stage) {
+            loop {
+                std::thread::park();
+            }
+        }
+    }
+
+    fn read_unix_millis() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |time| {
+                u64::try_from(time.as_millis()).unwrap_or(u64::MAX)
+            })
     }
 
     /// Matches `TcpListener::bind`'s socket setup, but defers `listen`.
@@ -164,11 +306,7 @@ impl Platform for NativeDaemon {
     }
 
     fn now(&self) -> u64 {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |time| {
-                u64::try_from(time.as_millis()).unwrap_or(u64::MAX)
-            })
+        Self::read_unix_millis()
     }
 
     fn connection_policy(&self) -> &dyn ConnectionPolicy {
@@ -201,7 +339,9 @@ impl ConnectionPolicy for NativeDaemon {
         DaemonInfo {
             version: self.version.clone(),
             pid: std::process::id(),
-            program_folder: self.locator.program_folder().display().to_string(),
+            program_path: std::env::current_exe()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default(),
             toolchain_folder: self
                 .locator
                 .toolchain_folder()
@@ -218,12 +358,16 @@ impl ProgramLauncher for NativeDaemon {
         task: &'a TaskDescription,
     ) -> LocalBoxFuture<'a, Result<ProgramLocation, StartFailure>> {
         Box::pin(async move {
+            let own_version = ToolchainRequest {
+                version: self.version.clone(),
+                requirement: None,
+            };
+
             Ok(self
                 .locator
                 .locate(
                     &task.program,
-                    task.toolchain.as_ref(),
-                    task.program_folder.as_deref(),
+                    task.toolchain.as_ref().unwrap_or(&own_version),
                     ToolchainInstallMode::Install,
                 )
                 .await?)
@@ -259,7 +403,7 @@ impl ProgramLauncher for NativeDaemon {
             task,
         )
         .map_err(|error| StartFailure::Spawn {
-            message: error.to_string(),
+            message: ProgramBlock::describe_spawn_error(&program.path, &error),
         })?;
         let end = instance.end;
 
@@ -304,7 +448,7 @@ impl ToolchainProvider for NativeDaemon {
         Box::pin(async move {
             let location = self
                 .locator
-                .locate(program, Some(toolchain), None, install_mode)
+                .locate(program, toolchain, install_mode)
                 .await?;
 
             Ok(ToolchainInfo {
@@ -376,18 +520,32 @@ impl DaemonReplacement for NativeDaemon {
                 self.idle_timeout.unwrap_or(Duration::ZERO),
             );
 
-            self.port.release().await;
+            // Clients wait for the start lock and then connect to the replacement, which takes the run lock.
+            let start_lock = self.access.start_lock().try_acquire().ok().flatten();
 
-            let failure = match process.start(&self.access).await {
+            self.port.release().await;
+            drop(self.run_lock.borrow_mut().take());
+
+            let launch = process.start(&self.access).await;
+
+            if let Some(start_lock) = start_lock {
+                let _ = start_lock.remove();
+            }
+
+            let failure = match launch {
                 Ok(DaemonLaunch {
                     port: Some(_),
                     pid: Some(pid),
                     ..
                 }) => return Ok(pid),
                 Ok(DaemonLaunch {
+                    block: Some(block), ..
+                }) => block.to_string(),
+                Ok(DaemonLaunch {
                     port: Some(_),
                     pid: None,
                     log,
+                    ..
                 }) => format!(
                     "greybel {} exited immediately after listening; see {}",
                     target.version,
@@ -400,12 +558,19 @@ impl DaemonReplacement for NativeDaemon {
                         log.display()
                     )
                 }
-                Err(error) => format!("{} can't start: {error}", target.program.display()),
+                Err(error) => format!(
+                    "{} can't start: {}",
+                    target.program.display(),
+                    ProgramBlock::describe_spawn_error(&target.program, &error)
+                ),
             };
 
-            let rebind_result = match self.access.store_token(&self.token) {
-                Ok(()) => self.port.bind().await,
-                Err(error) => Err(error),
+            let rebind_result = match self.relock_run() {
+                Ok(()) => match self.access.store_token(&self.token) {
+                    Ok(()) => self.port.bind().await,
+                    Err(error) => Err(error),
+                },
+                Err(error) => Err(io::Error::other(error.to_string())),
             };
 
             match rebind_result {

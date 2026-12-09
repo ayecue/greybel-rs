@@ -108,6 +108,15 @@ impl TypeText {
                 Self::write(value, parts);
                 Self::text(">", parts);
             }
+            TypeMeta::Union(variants) => {
+                for (position, variant) in variants.iter().enumerate() {
+                    if position > 0 {
+                        Self::text(" | ", parts);
+                    }
+
+                    Self::write(variant, parts);
+                }
+            }
         }
     }
 

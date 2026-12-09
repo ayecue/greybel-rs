@@ -115,6 +115,42 @@ fn should_resolve_the_groups_of_return_variations() {
 }
 
 #[test]
+fn should_say_what_typeof_returns_for_the_objects_of_a_type() {
+    let mut harness = Harness::new();
+
+    let (_, sections) = harness.fetch_reference();
+
+    let descriptions = ["metaxploit", "aptClient", "shell", "general"]
+        .map(|name| format_text(&find_section(&sections, name).description));
+
+    assert!(
+        descriptions[0]
+            .ends_with("include_lib.\ntypeof returns \"MetaxploitLib\" for metaxploit objects."),
+        "{}",
+        descriptions[0]
+    );
+    assert!(
+        descriptions[1].ends_with("\ntypeof returns \"aptclientLib\" for aptClient objects."),
+        "{}",
+        descriptions[1]
+    );
+    assert!(
+        descriptions[2].contains("\ntypeof returns \"shell\" for shell objects."),
+        "{}",
+        descriptions[2]
+    );
+    assert!(
+        !descriptions.iter().any(|text| text.contains("classID")),
+        "{descriptions:?}"
+    );
+    assert!(
+        !descriptions[3].contains("typeof returns"),
+        "{}",
+        descriptions[3]
+    );
+}
+
+#[test]
 fn should_parse_descriptions_with_code_and_links_to_sections() {
     let mut harness = Harness::new();
 

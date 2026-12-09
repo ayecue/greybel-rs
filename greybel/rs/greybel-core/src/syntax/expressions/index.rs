@@ -107,7 +107,7 @@ impl Index {
         parser.consume_noop()?;
 
         let left = if parser.token().kind() == TokenKind::SliceOperator {
-            alloc_empty_at_prev(parser)
+            EmptyExpression::alloc_at_prev(parser)
         } else {
             let index = parser.parse_expr(None)?;
 
@@ -135,7 +135,7 @@ impl Index {
         parser.consume_noop()?;
 
         let right = if parser.token().is_punct(Punct::RBracket) {
-            alloc_empty_at_prev(parser)
+            EmptyExpression::alloc_at_prev(parser)
         } else {
             parser.parse_expr(None)?
         };
@@ -154,10 +154,4 @@ impl Index {
 
         Ok(node)
     }
-}
-
-fn alloc_empty_at_prev(parser: &mut Parser<'_>) -> NodeId {
-    let span = parser.prev().span();
-
-    parser.alloc(EmptyExpression, span)
 }

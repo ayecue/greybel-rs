@@ -24,13 +24,14 @@ impl DeployTarget for HookTarget<'_> {
     async fn run(
         &self,
         script: &str,
+        arguments: &[String],
         title: Option<&str>,
         input: &DeployInput,
         on_line: impl FnMut(&str),
     ) -> Result<Option<String>, TargetFailure> {
         let deployment = self
             .client
-            .start_deployment(script, title)
+            .start_deployment(script, arguments, title)
             .await
             .map_err(|source| TargetFailure::Connection(Box::new(source)))?;
         let end = deployment

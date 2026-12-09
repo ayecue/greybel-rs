@@ -93,6 +93,13 @@ export class DaemonDescription {
       },
       docs: "An update stops them only with `force`.",
       tags: []
+    },
+    {
+      name: "toolchain_folder",
+      property: "toolchainFolder",
+      type: { kind: "string" },
+      docs: "Folder of the toolchain store the daemon starts programs from; absent when the daemon installs none.",
+      tags: []
     }
   ];
   protected readonly [BODY]: DaemonDescription.Fields;
@@ -113,8 +120,13 @@ export class DaemonDescription {
   get tasks(): TaskSummary[] {
     return this[BODY].tasks;
   }
+  /** Folder of the toolchain store the daemon starts programs from; absent when the daemon installs none. */
+  get toolchainFolder(): string | undefined {
+    return this[BODY].toolchainFolder;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte(body.toolchainFolder !== undefined ? 1 : 0);
     writer.writeString(body.version);
     writer.writeU32(body.pid);
     const items0 = body.daemonMajors;
@@ -127,23 +139,29 @@ export class DaemonDescription {
     for (const item3 of items2) {
       item3.write(writer);
     }
+    if (body.toolchainFolder !== undefined) {
+      writer.writeString(body.toolchainFolder);
+    }
   }
   static read(reader: BinaryReader): DaemonDescription {
+    const flags0 = reader.readFlags(1);
     const fieldVersion = reader.readString();
     const fieldPid = reader.readU32();
     const fieldDaemonMajors: number[] = [];
-    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
       fieldDaemonMajors.push(reader.readU16());
     }
     const fieldTasks: TaskSummary[] = [];
-    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+    for (let count2 = reader.readLength(); count2 > 0; count2--) {
       fieldTasks.push(TaskSummary.read(reader));
     }
+    const fieldToolchainFolder = (flags0 & 1) !== 0 ? reader.readString() : undefined;
     return new DaemonDescription({
       version: fieldVersion,
       pid: fieldPid,
       daemonMajors: fieldDaemonMajors,
-      tasks: fieldTasks
+      tasks: fieldTasks,
+      toolchainFolder: fieldToolchainFolder
     });
   }
 }
@@ -153,6 +171,7 @@ export namespace DaemonDescription {
     pid: number;
     daemonMajors: number[];
     tasks: TaskSummary[];
+    toolchainFolder?: string;
   }
 }
 export class TaskSummary {
@@ -563,7 +582,7 @@ export const DaemonHost = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 85031594 }],
+  versions: [{ fingerprint: 374550450 }],
   peers: [DaemonHostPeer.Admin, DaemonHostPeer.Host],
   messages: [[], [Update, Shutdown]],
   handshake: DaemonHostHandshake,

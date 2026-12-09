@@ -6,25 +6,37 @@ use super::declarations::TypeAlias;
 use crate::annotation::{
     AliasDoc, CommentTable, FunctionDoc, ParamDoc, PropertyDoc, TextPosition, TypeDoc, TypeExpr,
 };
-use crate::model::{DocumentIndex, TypeDefinition, TypeDefinitionBody};
+use crate::model::{DocumentIndex, TypeDefinition, TypeDefinitionBody, TypeNameId, TypeNameKind};
 use crate::types::TypeId;
 
 impl Inference<'_> {
-    pub(super) fn type_statement_docs(&mut self, document: usize) -> Vec<(Span, TypeDoc)> {
+    /// Also registers aliases.
+    pub(super) fn collect_type_statement_docs(
+        &mut self,
+        document: usize,
+    ) -> Vec<(Span, Span, TypeDoc)> {
         let ast = self.program.documents[document].ast;
         let comments = self.program.documents[document].comments;
         let index = DocumentIndex::try_from(document).expect("value fits the target integer type");
         let mut docs = Vec::new();
-        let comment_aliases: Vec<AliasDoc> = self.program.documents[document]
+        let comment_aliases: Vec<(Span, AliasDoc)> = self.program.documents[document]
             .comments
             .blocks
             .iter()
-            .flat_map(|block| block.doc.aliases.iter().cloned())
+            .flat_map(|block| {
+                block
+                    .doc
+                    .aliases
+                    .iter()
+                    .map(|alias| (block.spans[alias.line], alias.clone()))
+            })
             .collect();
 
-        for alias in comment_aliases {
+        for (span, alias) in comment_aliases {
+            let id = self.insert_type_name(index, alias.name, TypeNameKind::Alias, span);
+
             self.declarations.insert_alias(
-                alias.name,
+                id,
                 TypeAlias {
                     parameters: alias.type_parameters,
                     ty: alias.ty,
@@ -42,7 +54,7 @@ impl Inference<'_> {
                 .iter()
                 .map(|&parameter| ast.slice(parameter).to_owned())
                 .collect();
-            let description = Self::describe_line(ast, comments, ast.span(node));
+            let (description, examples) = Self::read_doc(ast, comments, ast.span(node));
 
             match &statement.body {
                 TypeBody::Alias(ty) => {
@@ -51,10 +63,15 @@ impl Inference<'_> {
                             name: name.clone(),
                             document: index,
                             description,
+                            examples,
                             body: TypeDefinitionBody::Alias(ty.clone()),
                         });
+
+                        let id =
+                            self.insert_type_name(index, name, TypeNameKind::Alias, statement.name);
+
                         self.declarations
-                            .insert_alias(name, TypeAlias { parameters, ty });
+                            .insert_alias(id, TypeAlias { parameters, ty });
                     }
                 }
                 TypeBody::Members { base, members } => {
@@ -65,9 +82,10 @@ impl Inference<'_> {
                         name: doc.name.clone(),
                         document: index,
                         description: doc.description.clone(),
+                        examples,
                         body: TypeDefinitionBody::Members(doc.clone()),
                     });
-                    docs.push((ast.span(node), doc));
+                    docs.push((ast.span(node), statement.name, doc));
                 }
             }
         }
@@ -75,10 +93,11 @@ impl Inference<'_> {
         docs
     }
 
-    fn describe_line(ast: &Ast, comments: &CommentTable, span: Span) -> Option<String> {
+    fn read_doc(ast: &Ast, comments: &CommentTable, span: Span) -> (Option<String>, Vec<String>) {
         comments
             .doc_at(ast.lines().line(span.start))
-            .and_then(|doc| doc.description.clone())
+            .map(|doc| (doc.description.clone(), doc.examples.clone()))
+            .unwrap_or_default()
     }
 
     fn type_doc(
@@ -103,7 +122,7 @@ impl Inference<'_> {
 
         for member in members {
             let member_name = ast.slice(member.name).to_owned();
-            let description = Self::describe_line(ast, comments, member.name);
+            let (description, examples) = Self::read_doc(ast, comments, member.name);
 
             match &member.parameters {
                 Some(parameters) => doc.functions.push(FunctionDoc {
@@ -122,7 +141,7 @@ impl Inference<'_> {
                     returns: parse(member.ty),
                     mutated_parameter: None,
                     description,
-                    examples: Vec::new(),
+                    examples,
                 }),
                 None => {
                     if let Some(ty) = parse(member.ty) {
@@ -142,11 +161,13 @@ impl Inference<'_> {
         doc
     }
 
-    pub(super) fn alias_type(&mut self, name: &str, arguments: &[TypeId]) -> Option<TypeId> {
-        let alias = self.declarations.alias(name)?.clone();
+    pub(super) fn alias_type(&mut self, id: TypeNameId, arguments: &[TypeId]) -> TypeId {
+        let Some(alias) = self.declarations.alias(id).cloned() else {
+            return TypeId::UNKNOWN;
+        };
 
-        if self.declarations.is_in_alias(name) {
-            return Some(TypeId::UNKNOWN);
+        if self.declarations.is_in_alias(id) {
+            return TypeId::UNKNOWN;
         }
 
         let depth = self.position.type_parameters.len();
@@ -159,13 +180,20 @@ impl Inference<'_> {
                 .push((parameter.clone(), argument));
         }
 
-        self.declarations.enter_alias(name);
+        self.declarations.enter_alias(id);
+
+        let document = self.model.type_scope().get(id).document;
+        let previous = (self.position.document, self.position.scope);
+
+        self.position.document = document;
+        self.position.scope = self.program.top_level_scope(document);
 
         let ty = self.resolve_type(&alias.ty);
 
+        (self.position.document, self.position.scope) = previous;
         self.declarations.exit_alias();
         self.position.type_parameters.truncate(depth);
 
-        Some(ty)
+        ty
     }
 }

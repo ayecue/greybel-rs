@@ -3,19 +3,27 @@ mod edit;
 use std::sync::Arc;
 
 pub use edit::{TextEdit, WorkspaceEdit};
-use greybel_core::syntax::IdentifierKind;
-use greybel_core::{Ast, Lexer, NodeKind, Position, Range, Span};
+use greybel_core::{Ast, Lexer, NodeId, NodeKind, Position, Range, Span};
 use greybel_documents::{SourceFile, Uri};
 use greybel_symbols::contextual_keywords::AS;
 
 use crate::analyzer::Analyzer;
+use crate::annotation::type_name_at;
 use crate::database::CommentSource;
+use crate::ide::navigation::{ImportFlow, ReferenceSet};
 use crate::ide::{Context, Location};
 
 #[derive(Clone, Copy)]
 enum Shorthand {
     MapLiteral,
     DestructuringTarget,
+}
+
+struct SharedName<'a> {
+    shorthand: Shorthand,
+    old: &'a str,
+    is_key_rename: bool,
+    is_variable_rename: bool,
 }
 
 impl<'w> Analyzer<'w> {
@@ -27,6 +35,17 @@ impl<'w> Analyzer<'w> {
             return Some(Self::range(ast, name));
         }
 
+        if let Some(span) = type_name_at(ast, offset) {
+            let is_class = self
+                .analyses_of(file)
+                .into_iter()
+                .any(|(analysis, document)| {
+                    self.start_slots(analysis, document, ast, offset).is_some()
+                });
+
+            return is_class.then(|| Self::range(ast, span));
+        }
+
         self.analyses_of(file)
             .into_iter()
             .find_map(|(analysis, document)| {
@@ -36,6 +55,9 @@ impl<'w> Analyzer<'w> {
             })
     }
 
+    /// Renames the name and every reference to it. Renaming an export also renames the `#import {name}`
+    /// bindings that repeat its name and their uses, and only the imported name of `#import {name as alias}`.
+    /// Renaming an imported name in the importing file renames the local name only, as `#import {name as new}`.
     #[must_use]
     pub fn rename(&self, uri: &Uri, position: Position, name: &str) -> Option<WorkspaceEdit> {
         self.prepare_rename(uri, position)?;
@@ -48,24 +70,33 @@ impl<'w> Analyzer<'w> {
             Some((_, parameter)) => Self::range(ast, Span::empty(parameter)).start,
             None => position,
         };
-        let is_variable_rename = self.is_variable_rename(file, ast, offset);
-        let mut locations = self.references(uri, position);
+        let mut set = self.reference_set(uri, position, ImportFlow::Name);
 
-        locations.extend(self.param_tag_locations(uri, position));
+        set.locations
+            .extend(self.param_tag_locations(uri, position));
 
         let mut edit = WorkspaceEdit::default();
 
-        for location in Self::sort_locations(locations) {
-            let text = match self.shared_name_at(&location) {
-                Some((Shorthand::MapLiteral, old)) if is_variable_rename => {
-                    format!("\"{old}\": {name}")
+        for location in Self::sort_locations(std::mem::take(&mut set.locations)) {
+            let text = match self.shared_name_at(&location, &set) {
+                Some(SharedName {
+                    shorthand,
+                    old,
+                    is_key_rename,
+                    is_variable_rename,
+                }) if is_key_rename != is_variable_rename => {
+                    let (key, variable) = if is_key_rename {
+                        (name, old)
+                    } else {
+                        (old, name)
+                    };
+
+                    match shorthand {
+                        Shorthand::MapLiteral => format!("\"{key}\": {variable}"),
+                        Shorthand::DestructuringTarget => format!("{key} {AS} {variable}"),
+                    }
                 }
-                Some((Shorthand::MapLiteral, old)) => format!("\"{name}\": {old}"),
-                Some((Shorthand::DestructuringTarget, old)) if is_variable_rename => {
-                    format!("{old} {AS} {name}")
-                }
-                Some((Shorthand::DestructuringTarget, old)) => format!("{name} {AS} {old}"),
-                None => name.to_owned(),
+                _ => name.to_owned(),
             };
 
             edit.add(location, text);
@@ -74,28 +105,15 @@ impl<'w> Analyzer<'w> {
         Some(edit)
     }
 
-    fn is_variable_rename(self, file: SourceFile, ast: &Ast, offset: u32) -> bool {
-        self.analyses_of(file)
-            .into_iter()
-            .find_map(|(analysis, document)| {
-                let (node, _) = Context::new(ast, analysis, document, offset).referenced_slots()?;
-
-                Some(match ast.kind(node) {
-                    NodeKind::Identifier(identifier) => identifier.kind != IdentifierKind::Property,
-                    _ => false,
-                })
-            })
-            .unwrap_or(false)
-    }
-
-    fn shared_name_at(self, location: &Location) -> Option<(Shorthand, &'w str)> {
+    fn shared_name_at(self, location: &Location, set: &ReferenceSet) -> Option<SharedName<'w>> {
         let file = self.workspace().file(&location.uri)?;
         let ast = file.parse(self.workspace().db()).ast()?;
+        let is_rename_target = |node: NodeId| set.sites.contains(&(file, node));
 
         ast.nodes().iter().find_map(|(_, node)| {
-            let (key, variable, shorthand) = match &node.kind {
+            let (keys, variable, shorthand) = match &node.kind {
                 NodeKind::MapEntry(entry) if entry.shorthand => {
-                    (entry.key, entry.value, Shorthand::MapLiteral)
+                    ([entry.key, entry.key], entry.value, Shorthand::MapLiteral)
                 }
                 NodeKind::Assignment(assignment) => {
                     let NodeKind::Unary(unary) = ast.kind(assignment.init) else {
@@ -107,14 +125,25 @@ impl<'w> Analyzer<'w> {
                         _ => return None,
                     };
 
-                    (key, assignment.variable, Shorthand::DestructuringTarget)
+                    (
+                        [unary.argument, key],
+                        assignment.variable,
+                        Shorthand::DestructuringTarget,
+                    )
                 }
                 _ => return None,
             };
             let span = ast.span(variable);
+            let is_shared = ast.span(keys[1]) == span
+                && !span.is_empty()
+                && Self::range(ast, span) == location.range;
 
-            (ast.span(key) == span && !span.is_empty() && Self::range(ast, span) == location.range)
-                .then(|| (shorthand, ast.slice(span)))
+            is_shared.then(|| SharedName {
+                shorthand,
+                old: ast.slice(span),
+                is_key_rename: keys.into_iter().any(is_rename_target),
+                is_variable_rename: is_rename_target(variable),
+            })
         })
     }
 

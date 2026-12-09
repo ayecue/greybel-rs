@@ -241,7 +241,12 @@ pub fn build_filesystem(computer: &mut ComputerDraft) {
         add_first_install(fs, &player);
     }
 
-    computer.write_passwd(false);
+    if computer.is_player {
+        computer.write_passwd(false);
+    } else {
+        computer.write_initial_passwd();
+    }
+
     if let Some(passwd) = computer.filesystem.find_file(PASSWD_PATH, true) {
         computer.filesystem.node_mut(passwd).permissions = PermissionSet::GROUP_READ_FILE;
     }

@@ -41,17 +41,17 @@ impl<'a> GreyScriptCodec<'a> {
                 && decoder_declarations.contains(struct_plan.name())
             {
                 code.write_comment(struct_plan.declaration.docs.lines());
-                Self::write_type(code, struct_plan.name(), None, fields)?;
+                self.write_type(code, struct_plan.name(), None, fields)?;
                 code.write_line("");
             }
         }
 
-        for variant in variants {
+        for variant in self.select_variants(variants) {
             let snake = Self::to_snake(&variant.variant.name)?;
             let type_name = format!("{}{union_name}", variant.variant.name);
 
             code.write_comment(variant.variant.docs.lines());
-            Self::write_type(code, &type_name, Some(&snake), &variant.fields)?;
+            self.write_type(code, &type_name, Some(&snake), &variant.fields)?;
             code.write_line("");
             code.write_block(
                 &format!(
@@ -115,7 +115,7 @@ impl<'a> GreyScriptCodec<'a> {
             |code| {
                 Self::write_body_split(code);
                 code.write_line(
-                    "if _header.len != 3 or val(_header[0]) > MINOR or _header[1] != \"0\" then return null",
+                    "if _header.len != 3 or val(_header[0]) != MINOR or _header[1] != \"0\" then return null",
                 );
                 code.write_line("_count = val(_header[2])");
                 code.write_block("if _count == 0 then", "end if", |code| {
@@ -151,6 +151,7 @@ impl<'a> GreyScriptCodec<'a> {
     }
 
     fn write_type(
+        &self,
         code: &mut GreyScriptCode,
         name: &str,
         kind: Option<&str>,
@@ -161,7 +162,7 @@ impl<'a> GreyScriptCodec<'a> {
                 code.write_line(&format!("kind: \"{kind}\""));
             }
 
-            for field in fields.fields() {
+            for field in self.select_fields(fields) {
                 code.write_comment(field.field.docs.lines());
                 code.write_line(&format!(
                     "{}: {}",
@@ -180,6 +181,7 @@ impl<'a> GreyScriptCodec<'a> {
             TypeShape::String(_) => Ok("string".to_owned()),
             TypeShape::Enumeration(name) | TypeShape::Struct(name) => Ok((*name).to_owned()),
             TypeShape::List(item, _) => Ok(format!("list<{}>", Self::write_value_type(item)?)),
+            TypeShape::Nullable(inner) => Ok(format!("{}|null", Self::write_value_type(inner)?)),
             shape => Err(UnsupportedItem(format!("decoding the shape {shape:?}"))),
         }
     }
@@ -191,11 +193,11 @@ impl<'a> GreyScriptCodec<'a> {
         owner: &str,
         depth: usize,
     ) -> Result<(), UnsupportedItem> {
-        if fields.fields().any(|field| field.is_unit_list) {
+        if self.select_fields(fields).any(|field| field.is_unit_list) {
             return Err(UnsupportedItem("decoding unit lists".to_owned()));
         }
 
-        let fields: Vec<_> = fields.fields().collect();
+        let fields: Vec<_> = self.select_fields(fields).collect();
         let mut offset = 0;
         let mut has_count_check = false;
 
@@ -243,20 +245,19 @@ impl<'a> GreyScriptCodec<'a> {
     fn count_values(&self, shape: &TypeShape<'a>) -> usize {
         match shape {
             TypeShape::Struct(name) => self
-                .find_struct_fields(name)
-                .fields()
+                .select_fields(self.find_struct_fields(name))
                 .map(|field| self.count_values(&field.ty))
                 .sum(),
             _ => 1,
         }
     }
 
+    /// Lists and nullable values make the count of the values that follow unknown.
     fn has_items(&self, shape: &TypeShape<'a>) -> bool {
         match shape {
-            TypeShape::List(..) => true,
+            TypeShape::List(..) | TypeShape::Nullable(_) => true,
             TypeShape::Struct(name) => self
-                .find_struct_fields(name)
-                .fields()
+                .select_fields(self.find_struct_fields(name))
                 .any(|field| self.has_items(&field.ty)),
             _ => false,
         }
@@ -292,7 +293,12 @@ impl<'a> GreyScriptCodec<'a> {
                 code.write_line(
                     "if _length < 0 or _position + _length > _texts.len then return null",
                 );
-                code.write_line(&target.assign("_texts[_position : _position + _length]"));
+                code.write_line("_text = _texts[_position : _position + _length]");
+                code.write_line(&format!(
+                    "if _text.indexOf(\"{}\") != null then _text = _unescape(_text)",
+                    Self::ESCAPE
+                ));
+                code.write_line(&target.assign("_text"));
                 code.write_line("_position = _position + _length");
             }
             TypeShape::Struct(name) if self.has_items(shape) => {
@@ -310,7 +316,7 @@ impl<'a> GreyScriptCodec<'a> {
 
                 code.write_line(&format!("{owner} = {{}}"));
 
-                for field in self.find_struct_fields(name).fields() {
+                for field in self.select_fields(self.find_struct_fields(name)) {
                     let key = Self::to_snake(&field.field.name)?;
 
                     self.write_value_read(
@@ -397,6 +403,33 @@ impl<'a> GreyScriptCodec<'a> {
                     },
                 )?;
                 code.write_line(&target.assign(&items));
+
+                return Ok(());
+            }
+            TypeShape::Nullable(inner) => {
+                code.write_line(&format!("_present = val({number})"));
+                *offset += 1;
+                Self::write_offset(code, offset);
+                code.write_block("if _present == 1 then", "else", |code| {
+                    let mut inner_offset = 0;
+
+                    if !matches!(**inner, TypeShape::Struct(_)) || !self.has_items(inner) {
+                        code.write_line(&format!(
+                            "if _i + {} > _values.len then return null",
+                            self.count_values(inner)
+                        ));
+                    }
+
+                    self.write_value_read(code, inner, target, depth, &mut inner_offset)?;
+                    Self::write_offset(code, &mut inner_offset);
+
+                    Ok::<_, UnsupportedItem>(())
+                })?;
+                code.write_inner_lines(|code| {
+                    code.write_line("if _present != 0 then return null");
+                    code.write_line(&target.assign("null"));
+                });
+                code.write_line("end if");
 
                 return Ok(());
             }

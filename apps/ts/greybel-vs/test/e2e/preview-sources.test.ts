@@ -53,6 +53,17 @@ describe('the output preview sources', () => {
     assert.deepStrictEqual(describe(readOnlySource.entries), ['d']);
   });
 
+  it('should store a print that the terminal extension regrouped with the text the program printed', () => {
+    const source = createList().create('main.src', undefined);
+
+    source.show([new Output.Print({ text: 'commands', newLine: true, replace: false, original: 'request' })]);
+
+    const [entry] = createList().restore(42, source.store()).entries;
+
+    assert.ok(entry instanceof Output.Print);
+    assert.deepStrictEqual([entry.text, entry.original], ['commands', 'request']);
+  });
+
   it('should read the screen once its printed text outgrows the state and retain the output shown since', async () => {
     const list = createList();
     const source = list.create('main.src', undefined);

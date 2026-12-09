@@ -14,6 +14,17 @@ impl CollectionLiteral {
         &self,
         parser: &mut Parser<'_>,
         container: NodeId,
+        parse_item: impl FnMut(&mut Parser<'_>, NodeId) -> ParseResult<K>,
+    ) -> ParseResult<NodeList> {
+        parser.parse_collection_comments(container, |parser| {
+            self.parse_items(parser, container, parse_item)
+        })
+    }
+
+    fn parse_items<K: Into<NodeKind>>(
+        &self,
+        parser: &mut Parser<'_>,
+        container: NodeId,
         mut parse_item: impl FnMut(&mut Parser<'_>, NodeId) -> ParseResult<K>,
     ) -> ParseResult<NodeList> {
         let start = parser.token().span();
@@ -24,6 +35,7 @@ impl CollectionLiteral {
             parser.advance()?;
         } else {
             parser.consume_noop()?;
+            parser.attach_open_bracket_comments(container);
             while !parser.token().is_eof() {
                 if parser.token().is_punct(self.closing_punct) {
                     parser.advance()?;
@@ -31,6 +43,9 @@ impl CollectionLiteral {
                 }
 
                 let item = parser.alloc(InvalidCodeExpression, parser.token().span().open());
+
+                parser.attach_pending_comments(item);
+
                 let kind = parse_item(parser, item)?;
                 let end = parser.prev().span();
 

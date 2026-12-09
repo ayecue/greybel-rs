@@ -1,5 +1,6 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio as ProcessStdio;
+use std::time::Instant;
 
 use duplex_driver_stdio::StreamDriver;
 use futures_channel::mpsc::{self, UnboundedSender};
@@ -7,6 +8,7 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::oneshot;
 
+use super::block::ProgramBlock;
 use super::process_group::ProcessGroup;
 use crate::protocol::server::Stdio;
 use crate::{ProgramEnd, ProgramInstance, TASK_VARIABLE, TextLine, TextStream};
@@ -51,6 +53,7 @@ impl ProgramProcess {
             command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
         }
 
+        let start = Instant::now();
         let mut child = command.spawn()?;
         let pid = child.id();
         let group = ProcessGroup::from_child(&child);
@@ -80,7 +83,13 @@ impl ProgramProcess {
             pid,
             transport,
             text,
-            end: Box::pin(Self::supervise(child, group, kill_request)),
+            end: Box::pin(Self::supervise(
+                child,
+                group,
+                kill_request,
+                program.to_owned(),
+                start,
+            )),
             kill_callback: Box::new(move || {
                 let _ = kill_sender.send(());
             }),
@@ -91,10 +100,14 @@ impl ProgramProcess {
         mut child: Child,
         group: ProcessGroup,
         kill_request: oneshot::Receiver<()>,
+        program: PathBuf,
+        start: Instant,
     ) -> ProgramEnd {
+        let mut has_kill_request = false;
         let status = tokio::select! {
             status = child.wait() => status,
             Ok(()) = kill_request => {
+                has_kill_request = true;
                 group.kill();
                 let _ = child.start_kill();
 
@@ -103,8 +116,16 @@ impl ProgramProcess {
         };
 
         match status {
-            Ok(status) => ProgramEnd::Exit {
+            Ok(status) if has_kill_request => ProgramEnd::Exit {
                 code: status.code(),
+            },
+            Ok(status) => match ProgramBlock::from_exit(&program, status, start.elapsed()) {
+                Some(block) => ProgramEnd::Failure {
+                    message: block.to_string(),
+                },
+                None => ProgramEnd::Exit {
+                    code: status.code(),
+                },
             },
             Err(error) => ProgramEnd::Failure {
                 message: error.to_string(),

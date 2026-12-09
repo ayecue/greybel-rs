@@ -1,4 +1,3 @@
-use std::fmt::Write as _;
 use std::path::Path;
 
 use greyhack_setup::bepinex::BepInExMajor;
@@ -10,8 +9,7 @@ use greyhack_setup::{
 use typecast_core::Codec;
 use typecast_json::Json;
 
-use super::game_probe::GameProbeReport;
-use super::{GameSetupRequest, SetupAction, SetupToolError};
+use super::{GameRequest, SetupAction, SetupToolError};
 
 pub struct GameTarget {
     platform: Platform,
@@ -19,51 +17,11 @@ pub struct GameTarget {
 }
 
 impl GameTarget {
-    const NO_GAME_ACCESS: &str = "This MCP server runs programs only in the simulated world: `run` with `in_game` and `import` need a server started with `greybel mcp --allow-game`.";
-
     pub fn locate(game: Option<&str>) -> Result<Self, SetupError> {
         let platform = Platform::detect()?;
         let layout = GameLocator::new(platform).require(game.map(Path::new))?;
 
         Ok(Self { platform, layout })
-    }
-
-    pub fn report(&self, probe: Option<GameProbeReport>) -> String {
-        let mut value = self.read_status();
-
-        if let Some(fields) = value.as_object_mut() {
-            match probe {
-                None => {
-                    fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
-                }
-                Some(probe) => {
-                    let installed_port = fields
-                        .get("status")
-                        .and_then(|status| status.get("port"))
-                        .and_then(serde_json::Value::as_u64);
-                    let mut text = probe.connection_text;
-
-                    if let Some(installed_port) =
-                        installed_port.filter(|port| *port != u64::from(probe.port))
-                    {
-                        let _ = write!(
-                            text,
-                            " The installation above listens on port {installed_port}; in-game runs of this server use \
-                             the game on port {} instead, such as a test copy started with its own port.",
-                            probe.port
-                        );
-                    }
-
-                    fields.insert("mcpGameText".to_owned(), text.into());
-
-                    if let Some(text) = probe.terminal_area_text {
-                        fields.insert("terminalAreaText".to_owned(), text.into());
-                    }
-                }
-            }
-        }
-
-        serde_json::to_string_pretty(&value).unwrap_or_default()
     }
 
     fn read_status(&self) -> serde_json::Value {
@@ -73,7 +31,7 @@ impl GameTarget {
         serde_json::from_slice(&text).unwrap_or_default()
     }
 
-    pub fn apply(&self, request: &GameSetupRequest) -> Result<String, SetupToolError> {
+    pub fn apply(&self, request: &GameRequest) -> Result<String, SetupToolError> {
         let downloader = Downloader::new(Downloader::resolve_default_cache_folder(self.platform));
         let setup = Setup::new(self.layout.clone(), self.platform, &downloader);
         let major = Self::parse_bepinex_major(request.bepinex)?;
@@ -106,6 +64,14 @@ impl GameTarget {
                     .ok_or(SetupToolError::MissingPort)?;
 
                 setup.configure_port(u32::from(port), &mut record_progress)?;
+            }
+            SetupAction::SetFeatures => {
+                let features = request
+                    .features
+                    .as_deref()
+                    .ok_or(SetupToolError::MissingFeatures)?;
+
+                setup.configure_features(features, &mut record_progress)?;
             }
             SetupAction::RemoveDuplicateSteamApi => {
                 setup.remove_duplicate_steam_api(&mut record_progress)?

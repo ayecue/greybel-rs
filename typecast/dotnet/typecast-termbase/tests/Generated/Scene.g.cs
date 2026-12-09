@@ -340,10 +340,10 @@ public sealed class Scene
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Scene",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Id), new global::Typedef.Core.Tags.FieldType("small", typeof(sbyte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Small), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Count), new global::Typedef.Core.Tags.FieldType("offset", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Offset), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).IsVisible), new global::Typedef.Core.Tags.FieldType("side", typeof(Side), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Side), new global::Typedef.Core.Tags.FieldType("origin", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Origin), new global::Typedef.Core.Tags.FieldType("path", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Path), new global::Typedef.Core.Tags.FieldType("grid", typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Grid), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Title), new global::Typedef.Core.Tags.FieldType("notes", typeof(global::System.Collections.Generic.IReadOnlyList<Note>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Notes), new global::Typedef.Core.Tags.FieldType("shapes", typeof(global::System.Collections.Generic.IReadOnlyList<Shape>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Shapes), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Scene)instance).Pixels), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Scene)instance).Levels), new global::Typedef.Core.Tags.FieldType("turns", typeof(global::System.Collections.Generic.IReadOnlyList<Turn>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Turns) },
-        values => new Scene((ulong)values[0]!, (sbyte)values[1]!, (ushort)values[2]!, (long)values[3]!, (bool)values[4]!, (Side)values[5]!, (Point)values[6]!, (global::System.Collections.Generic.IReadOnlyList<Point>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>>)values[8]!, (string)values[9]!, (global::System.Collections.Generic.IReadOnlyList<Note>)values[10]!, (global::System.Collections.Generic.IReadOnlyList<Shape>)values[11]!, (global::System.Collections.Generic.IReadOnlyList<ushort>)values[12]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[13]!, (global::System.Collections.Generic.IReadOnlyList<Turn>)values[14]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Id), new global::Typedef.Core.Tags.FieldType("small", typeof(sbyte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Small), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Count), new global::Typedef.Core.Tags.FieldType("offset", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Offset), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).IsVisible), new global::Typedef.Core.Tags.FieldType("side", typeof(Side), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Side), new global::Typedef.Core.Tags.FieldType("origin", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Origin), new global::Typedef.Core.Tags.FieldType("path", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Path), new global::Typedef.Core.Tags.FieldType("grid", typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Grid), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Title), new global::Typedef.Core.Tags.FieldType("notes", typeof(global::System.Collections.Generic.IReadOnlyList<Note>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Notes), new global::Typedef.Core.Tags.FieldType("shapes", typeof(global::System.Collections.Generic.IReadOnlyList<Shape>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Shapes), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Scene)instance).Pixels), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Scene)instance).Levels), new global::Typedef.Core.Tags.FieldType("turns", typeof(global::System.Collections.Generic.IReadOnlyList<Turn>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Turns), new global::Typedef.Core.Tags.FieldType("caption", typeof(Note), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Caption), new global::Typedef.Core.Tags.FieldType("anchor", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Anchor), new global::Typedef.Core.Tags.FieldType("limits", typeof(global::System.Collections.Generic.IReadOnlyList<uint?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Limits) },
+        values => new Scene((ulong)values[0]!, (sbyte)values[1]!, (ushort)values[2]!, (long)values[3]!, (bool)values[4]!, (Side)values[5]!, (Point)values[6]!, (global::System.Collections.Generic.IReadOnlyList<Point>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>>)values[8]!, (string)values[9]!, (global::System.Collections.Generic.IReadOnlyList<Note>)values[10]!, (global::System.Collections.Generic.IReadOnlyList<Shape>)values[11]!, (global::System.Collections.Generic.IReadOnlyList<ushort>)values[12]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[13]!, (global::System.Collections.Generic.IReadOnlyList<Turn>)values[14]!, (Note?)values[15], (Point?)values[16], (global::System.Collections.Generic.IReadOnlyList<uint?>)values[17]!));
 
-    public Scene(ulong id, sbyte small, ushort count, long offset, bool isVisible, Side side, Point origin, global::System.Collections.Generic.IReadOnlyList<Point> path, global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>> grid, string title, global::System.Collections.Generic.IReadOnlyList<Note> notes, global::System.Collections.Generic.IReadOnlyList<Shape> shapes, global::System.Collections.Generic.IReadOnlyList<ushort> pixels, global::System.Collections.Generic.IReadOnlyList<byte> levels, global::System.Collections.Generic.IReadOnlyList<Turn> turns)
+    public Scene(ulong id, sbyte small, ushort count, long offset, bool isVisible, Side side, Point origin, global::System.Collections.Generic.IReadOnlyList<Point> path, global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<short>> grid, string title, global::System.Collections.Generic.IReadOnlyList<Note> notes, global::System.Collections.Generic.IReadOnlyList<Shape> shapes, global::System.Collections.Generic.IReadOnlyList<ushort> pixels, global::System.Collections.Generic.IReadOnlyList<byte> levels, global::System.Collections.Generic.IReadOnlyList<Turn> turns, Note? caption, Point? anchor, global::System.Collections.Generic.IReadOnlyList<uint?> limits)
     {
         Id = id;
         Small = small;
@@ -360,6 +360,9 @@ public sealed class Scene
         Pixels = pixels;
         Levels = levels;
         Turns = turns;
+        Caption = caption;
+        Anchor = anchor;
+        Limits = limits;
     }
 
     public ulong Id { get; }
@@ -391,6 +394,12 @@ public sealed class Scene
     public global::System.Collections.Generic.IReadOnlyList<byte> Levels { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<Turn> Turns { get; }
+
+    public Note? Caption { get; }
+
+    public Point? Anchor { get; }
+
+    public global::System.Collections.Generic.IReadOnlyList<uint?> Limits { get; }
 }
 
 public static class SceneCodec
@@ -441,6 +450,38 @@ public static class SceneCodec
         foreach (var item11 in items10)
         {
             TurnCodec.Write(writer, item11);
+        }
+        if (value.Caption is Note value12)
+        {
+            writer.WriteBool(true);
+            NoteCodec.Write(writer, value12);
+        }
+        else
+        {
+            writer.WriteBool(false);
+        }
+        if (value.Anchor is Point value13)
+        {
+            writer.WriteBool(true);
+            PointCodec.Write(writer, value13);
+        }
+        else
+        {
+            writer.WriteBool(false);
+        }
+        var items14 = value.Limits;
+        writer.WriteLength(items14.Count);
+        foreach (var item15 in items14)
+        {
+            if (item15 is uint value16)
+            {
+                writer.WriteBool(true);
+                writer.WriteU32(value16);
+            }
+            else
+            {
+                writer.WriteBool(false);
+            }
         }
     }
 
@@ -539,6 +580,38 @@ public static class SceneCodec
         }
         global::System.Collections.Generic.IReadOnlyList<Turn> fieldTurns = items15;
         reader.Exit();
-        return new Scene(fieldId, fieldSmall, fieldCount, fieldOffset, fieldIsVisible, fieldSide, fieldOrigin, fieldPath, fieldGrid, fieldTitle, fieldNotes, fieldShapes, fieldPixels, fieldLevels, fieldTurns);
+        reader.EnterField("caption");
+        Note? value18 = null;
+        if (reader.ReadBool())
+        {
+            value18 = NoteCodec.Read(reader);
+        }
+        Note? fieldCaption = value18;
+        reader.Exit();
+        reader.EnterField("anchor");
+        Point? value19 = null;
+        if (reader.ReadBool())
+        {
+            value19 = PointCodec.Read(reader);
+        }
+        Point? fieldAnchor = value19;
+        reader.Exit();
+        reader.EnterField("limits");
+        var count21 = reader.ReadLength();
+        var items20 = new global::System.Collections.Generic.List<uint?>(global::System.Math.Min(count21, reader.UnreadValues));
+        for (var index22 = 0; index22 < count21; index22++)
+        {
+            reader.EnterItem(index22);
+            uint? value23 = null;
+            if (reader.ReadBool())
+            {
+                value23 = reader.ReadU32();
+            }
+            items20.Add(value23);
+            reader.Exit();
+        }
+        global::System.Collections.Generic.IReadOnlyList<uint?> fieldLimits = items20;
+        reader.Exit();
+        return new Scene(fieldId, fieldSmall, fieldCount, fieldOffset, fieldIsVisible, fieldSide, fieldOrigin, fieldPath, fieldGrid, fieldTitle, fieldNotes, fieldShapes, fieldPixels, fieldLevels, fieldTurns, fieldCaption, fieldAnchor, fieldLimits);
     }
 }

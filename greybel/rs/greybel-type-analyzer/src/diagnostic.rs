@@ -121,6 +121,8 @@ diagnostic_kinds! {
     UnreachableLocal => "unreachable-local", Error;
     ModuleTopLevelRead => "module-top-level-read", Error;
     ModuleGlobalRead => "module-global-read", Warning;
+    AmbiguousTypeof => "ambiguous-typeof", Warning;
+    ImpossibleTypeof => "impossible-typeof", Warning;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

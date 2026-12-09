@@ -25,11 +25,18 @@ namespace GreyHackMessageHook
 
         private static long sequence;
 
-        public static void Start(string id, string script, string title, PlayerClient client)
+        public static void Start(
+            string id,
+            string script,
+            IReadOnlyList<string> arguments,
+            string title,
+            PlayerClient client
+        )
         {
             var session = new DeploySession(
                 id,
                 script,
+                arguments,
                 title,
                 Interlocked.Increment(ref sequence),
                 client

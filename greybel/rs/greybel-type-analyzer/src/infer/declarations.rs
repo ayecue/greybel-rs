@@ -4,17 +4,23 @@ use super::constant::ConstantTable;
 use super::custom::TypeDeclaration;
 use super::validation::{ClassTable, LiteralTable};
 use crate::annotation::TypeExpr;
-use crate::model::{MapId, SemanticModel};
+use crate::model::{MapId, SemanticModel, Site, TypeNameId};
 use crate::types::{TypeId, TypeTable};
 
 #[derive(Default)]
 pub(crate) struct DeclarationTable {
     pub custom_types: Vec<TypeDeclaration>,
-    type_aliases: FxHashMap<String, TypeAlias>,
-    alias_stack: Vec<String>,
+    type_aliases: FxHashMap<TypeNameId, TypeAlias>,
+    alias_stack: Vec<TypeNameId>,
     readonly_members: FxHashSet<(MapId, Box<str>)>,
     optional_members: FxHashSet<(MapId, Box<str>)>,
-    pub enum_types: FxHashMap<String, TypeId>,
+    pub enum_types: FxHashMap<TypeNameId, TypeId>,
+    /// Statement type IDs by syntax site.
+    pub statement_types: FxHashMap<Site, TypeNameId>,
+    pub class_maps: FxHashMap<TypeNameId, Vec<MapId>>,
+    /// The `new self` of each class's generated `create`, whose instance gets the class's `classID`.
+    pub class_create_sites: FxHashSet<Site>,
+    pub anonymous_classes: FxHashSet<MapId>,
     pub literals: LiteralTable,
     pub constants: ConstantTable,
     pub class_statements: ClassTable,
@@ -29,24 +35,20 @@ pub(crate) struct TypeAlias {
 }
 
 impl DeclarationTable {
-    pub(crate) fn insert_alias(&mut self, name: String, alias: TypeAlias) {
-        self.type_aliases.insert(name, alias);
+    pub(crate) fn insert_alias(&mut self, id: TypeNameId, alias: TypeAlias) {
+        self.type_aliases.insert(id, alias);
     }
 
-    pub(crate) fn alias(&self, name: &str) -> Option<&TypeAlias> {
-        self.type_aliases.get(name)
+    pub(crate) fn alias(&self, id: TypeNameId) -> Option<&TypeAlias> {
+        self.type_aliases.get(&id)
     }
 
-    pub(crate) fn alias_names(&self) -> impl Iterator<Item = &String> {
-        self.type_aliases.keys()
+    pub(crate) fn is_in_alias(&self, id: TypeNameId) -> bool {
+        self.alias_stack.contains(&id)
     }
 
-    pub(crate) fn is_in_alias(&self, name: &str) -> bool {
-        self.alias_stack.iter().any(|alias| alias == name)
-    }
-
-    pub(crate) fn enter_alias(&mut self, name: &str) {
-        self.alias_stack.push(name.to_owned());
+    pub(crate) fn enter_alias(&mut self, id: TypeNameId) {
+        self.alias_stack.push(id);
     }
 
     pub(crate) fn exit_alias(&mut self) {

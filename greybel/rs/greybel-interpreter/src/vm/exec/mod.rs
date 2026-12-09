@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use super::implementation::{GreyHack, MiniScript};
 use super::native::Completion;
-use super::scheduler::Scheduler;
+use super::scheduler::{AWAIT_OPS, Scheduler};
 use super::{ContextExit, RunResult, State, Vm};
 use crate::bytecode::{CodeId, Op, Program};
 use crate::error::RuntimeError;
@@ -75,10 +75,18 @@ impl Vm {
                 }
             };
 
-            if self.state == State::Yield {
-                self.state = State::Active;
-                self.yield_to(scheduler).await;
-            } else if self.state == State::Active && scheduler.check_yield(op_count) {
+            let is_due = match self.state {
+                State::Yield => {
+                    self.state = State::Active;
+
+                    true
+                }
+                State::Active => scheduler.check_yield(op_count),
+                State::Await { .. } => scheduler.check_yield(op_count + AWAIT_OPS),
+                _ => false,
+            };
+
+            if is_due {
                 self.yield_to(scheduler).await;
             }
         }
@@ -86,6 +94,12 @@ impl Vm {
 
     pub(super) async fn yield_to(&self, scheduler: &mut impl Scheduler) {
         self.host.stdout.flush_if_due();
+
+        if let Some(pause) = self.host.stdout.pause() {
+            self.host.clock.sleep(pause).await;
+            self.host.stdout.flush_if_due();
+        }
+
         self.host.stdout.start_wait();
         scheduler.yield_now().await;
         self.host.stdout.finish_wait();
@@ -112,6 +126,11 @@ impl Vm {
 
         let has_native_profile = std::mem::take(&mut self.is_native_profile_active);
         let result = output.finish(self);
+
+        if let Some(pause) = self.host.stdout.pause() {
+            self.host.clock.sleep(pause).await;
+            self.host.stdout.flush_if_due();
+        }
 
         if has_native_profile {
             self.pop_native_profile();

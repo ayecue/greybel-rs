@@ -109,7 +109,7 @@ impl ConnectionPolicy for WebDaemon {
         DaemonInfo {
             version: self.version.clone(),
             pid: 0,
-            program_folder: String::new(),
+            program_path: String::new(),
             toolchain_folder: None,
         }
     }

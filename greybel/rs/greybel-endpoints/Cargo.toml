@@ -1,0 +1,29 @@
+[package]
+name = "greybel-endpoints"
+description = "The addresses of Greybel's repository, sites, release feed and downloads, generated from schemas/endpoints"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[lib]
+doctest = false
+
+[dependencies]
+typedef-macros.workspace = true
+
+[dev-dependencies]
+greybel-test-support.workspace = true
+oxc_allocator.workspace = true
+serde_json.workspace = true
+typedef-schema.workspace = true
+typedef-ts.workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

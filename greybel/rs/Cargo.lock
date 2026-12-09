@@ -1572,6 +1572,7 @@ dependencies = [
  "duplex-test-support",
  "futures-channel",
  "greybel-daemon-server",
+ "greybel-toolchain",
  "js-sys",
  "thiserror",
  "tokio",
@@ -1591,6 +1592,7 @@ dependencies = [
  "duplex-test-support",
  "duplex-tokio",
  "duplex-ts",
+ "flate2",
  "futures-channel",
  "futures-util",
  "greybel-builder",
@@ -1601,6 +1603,8 @@ dependencies = [
  "js-sys",
  "rustix 1.1.5",
  "scheduler",
+ "sha2 0.10.9",
+ "tar",
  "thiserror",
  "tokio",
  "typecast-binary",
@@ -1654,6 +1658,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "greybel-doctor"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "duplex-core",
+ "duplex-driver-stdio",
+ "duplex-test-support",
+ "duplex-ts",
+ "flate2",
+ "greybel-daemon-client",
+ "greybel-daemon-server",
+ "greybel-data-manager",
+ "greybel-endpoints",
+ "greybel-test-support",
+ "greybel-toolchain",
+ "greyhack-message-hook-client",
+ "greyhack-setup",
+ "oxc_allocator",
+ "rustix 1.1.5",
+ "self-replace",
+ "sha2 0.10.9",
+ "tar",
+ "thiserror",
+ "tokio",
+ "typecast-binary",
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
+ "typecast-binary-ts",
+ "typecast-core",
+ "typecast-json",
+ "typecast-json-ts",
+ "typecast-macros",
+ "typecast-ts",
+ "typedef-core",
+ "typedef-schema",
+ "typedef-ts",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
 name = "greybel-documents"
 version = "0.1.1"
 dependencies = [
@@ -1700,6 +1745,18 @@ version = "0.1.1"
 dependencies = [
  "greybel-documents",
  "vscode-uri",
+]
+
+[[package]]
+name = "greybel-endpoints"
+version = "0.1.0"
+dependencies = [
+ "greybel-test-support",
+ "oxc_allocator",
+ "serde_json",
+ "typedef-macros",
+ "typedef-schema",
+ "typedef-ts",
 ]
 
 [[package]]
@@ -1759,7 +1816,9 @@ dependencies = [
  "crossterm",
  "greybel-io",
  "greybel-test-support",
+ "rustix 1.1.5",
  "scheduler",
+ "signal-hook",
  "tokio",
 ]
 
@@ -1774,6 +1833,7 @@ dependencies = [
  "greybel-io",
  "greybel-terminal-extension",
  "greybel-test-support",
+ "scheduler",
  "serde_json",
  "typecast-binary",
  "typecast-core",
@@ -1808,6 +1868,7 @@ dependencies = [
  "greyscript-meta",
  "oxc_allocator",
  "rustc-hash 2.1.3",
+ "salsa",
  "serde",
  "serde_json",
  "thiserror",
@@ -1848,6 +1909,7 @@ dependencies = [
  "greybel-builder-client",
  "greybel-core",
  "greybel-daemon-client",
+ "greybel-doctor",
  "greybel-documents",
  "greybel-documents-fs-provider",
  "greybel-io",
@@ -1857,12 +1919,15 @@ dependencies = [
  "greybel-runtime-client",
  "greybel-terminal-extension",
  "greybel-test-support",
+ "greybel-toolchain",
  "greybel-type-analyzer",
  "greyhack-behaviour",
  "greyhack-message-hook-client",
+ "greyhack-script-window",
  "greyhack-setup",
  "greyhack-terminal-text",
  "greyhack-terminal-video",
+ "greyhack-test-support-client",
  "path-slash",
  "png",
  "rmcp",
@@ -1899,12 +1964,14 @@ dependencies = [
  "greybel-bundler",
  "greybel-core",
  "greybel-documents",
+ "greybel-project",
  "greybel-runtime",
  "greybel-test-support",
  "greybel-type-analyzer",
  "oxc_allocator",
  "serde_json",
  "thiserror",
+ "typecast-binary",
  "typecast-core",
  "typecast-json",
  "typecast-json-ts",
@@ -1943,6 +2010,7 @@ dependencies = [
  "greybel-transpiler",
  "greyhack-behaviour",
  "greyhack-message-hook-client",
+ "greyhack-script-window",
  "greyhack-terminal-text",
  "greyhack-test-support-client",
  "greyscript-intrinsics",
@@ -1953,7 +2021,12 @@ dependencies = [
  "tokio",
  "typecast-binary",
  "typecast-core",
+ "typecast-macros",
+ "typecast-termbase",
+ "typecast-termbase-greyscript",
+ "typecast-termbase-layout",
  "typedef-core",
+ "typedef-schema",
 ]
 
 [[package]]
@@ -1973,6 +2046,7 @@ dependencies = [
  "greybel-runtime",
  "greybel-terminal-extension",
  "greybel-test-support",
+ "greybel-toolchain",
  "greyhack-world-host",
  "oxc_allocator",
  "serde_json",
@@ -1993,12 +2067,24 @@ version = "0.1.1"
 dependencies = [
  "duplex-core",
  "duplex-driver-web",
+ "duplex-test-support",
  "greybel-daemon-client",
+ "greybel-documents-host-provider",
+ "greybel-io",
+ "greybel-io-web",
  "greybel-runtime",
+ "greybel-test-support",
  "greyhack-terminal-text",
+ "greyhack-world",
+ "greyhack-world-operations",
  "greyscript-intrinsics",
+ "scheduler",
+ "typecast-binary",
+ "typecast-core",
+ "typedef-core",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -2067,6 +2153,7 @@ dependencies = [
  "greybel-io",
  "greybel-io-web",
  "greybel-runtime",
+ "greybel-toolchain",
  "greyhack-message-hook-client",
  "greyhack-world",
  "greyhack-world-core",
@@ -2090,6 +2177,7 @@ name = "greybel-toolchain"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "greybel-endpoints",
  "greybel-test-support",
  "greyhack-setup",
  "oxc_allocator",
@@ -2222,10 +2310,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "greyhack-script-window"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "greybel-io",
+ "greyhack-text-mesh-assets",
+ "mono-dictionary",
+ "mono-number",
+ "mono-regex",
+ "rustc-hash 2.1.3",
+ "schemars",
+ "serde",
+ "serde_json",
+ "text-mesh-core",
+ "text-mesh-font",
+ "text-mesh-font-builder",
+ "text-mesh-layout",
+ "text-mesh-raster",
+ "text-mesh-webgl",
+ "tiny-skia",
+]
+
+[[package]]
+name = "greyhack-script-window-web"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "greybel-io",
+ "greybel-io-web",
+ "greyhack-script-window",
+ "serde_json",
+ "typecast-binary",
+ "typecast-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "greyhack-setup"
 version = "0.2.0"
 dependencies = [
  "clap",
+ "greybel-endpoints",
  "greybel-test-support",
  "greyhack-message-hook-client",
  "oxc_allocator",
@@ -2234,6 +2360,10 @@ dependencies = [
  "sha2 0.10.9",
  "sysinfo",
  "thiserror",
+ "typecast-binary",
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
+ "typecast-binary-ts",
  "typecast-core",
  "typecast-cs",
  "typecast-json",
@@ -2797,6 +2927,7 @@ dependencies = [
  "greybel-documents",
  "greybel-documents-memory-provider",
  "greybel-interpreter",
+ "greybel-io",
  "greybel-ms-intrinsics",
  "greybel-source-map",
  "greybel-symbols",
@@ -2818,6 +2949,7 @@ dependencies = [
  "greyscript-meta",
  "insta",
  "meta-utils",
+ "mono-dictionary",
  "mono-number",
  "mono-random",
  "mono-regex",
@@ -4681,6 +4813,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "self-replace"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "609c5606d9d357b26e4ee1a7a01beac396628d0fa01ebbade2a09cefb88e65af"
+dependencies = [
+ "fastrand",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "self_cell"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5954,6 +6097,17 @@ dependencies = [
 name = "typedef-cs"
 version = "0.1.0"
 dependencies = [
+ "typedef-schema",
+]
+
+[[package]]
+name = "typedef-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typedef-rs",
  "typedef-schema",
 ]
 

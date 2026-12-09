@@ -217,7 +217,7 @@ impl TerminalInspection {
         ))
     }
 
-    fn compare_images(
+    pub(crate) fn compare_images(
         comparison: &ImageComparisonRequest,
         screenshot: &RgbaImage,
     ) -> (Vec<String>, Option<ContentBlock>) {
@@ -260,8 +260,10 @@ impl TerminalInspection {
         let (note, image) = match comparison.detail {
             ComparisonDetail::Side => (
                 format!(
-                    "Comparison image: {path} on the left, the screenshot on the right, both {} px high.",
-                    screenshot.height
+                    "Comparison image: {path} on the left, the screenshot on the right, both {} px high. Mean \
+                     difference {:.1}% at the screenshot's size.",
+                    screenshot.height,
+                    images.compose_difference().mean * 100.0
                 ),
                 images.compose_side_by_side(),
             ),
@@ -349,7 +351,7 @@ impl TerminalInspection {
         })
     }
 
-    fn save_png(path: &std::path::Path, label: &str, png: &[u8]) -> String {
+    pub(crate) fn save_png(path: &std::path::Path, label: &str, png: &[u8]) -> String {
         let path = std::path::absolute(path).unwrap_or_else(|_| path.to_owned());
         let result = path
             .parent()

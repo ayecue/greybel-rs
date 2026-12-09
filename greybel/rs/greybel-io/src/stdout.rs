@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use greybel_terminal_extension::TransactionResult;
 
-use crate::batch_summary::BatchSummary;
-use crate::types::PrintOptions;
+use crate::types::{PrintOptions, TerminalUpdate};
 
 impl PrintOptions {
     pub const OPEN_LINE: Self = Self {
@@ -24,12 +23,22 @@ impl Default for PrintOptions {
 pub trait Stdout {
     fn print(&self, text: &str, options: PrintOptions);
 
-    fn print_batch(&self, lines: &[String], is_replacement: bool) {
+    fn print_revision(&self, text: &str, _original: &str, options: PrintOptions) {
+        self.print(text, options);
+    }
+
+    fn print_batch(&self, lines: &[String], original: Option<&str>, is_replacement: bool) {
         if is_replacement {
             self.clear();
         }
 
-        self.print(&lines.join("\n"), PrintOptions::default());
+        let text = lines.join("\n");
+
+        match original {
+            Some(original) => self.print_revision(&text, original, PrintOptions::default()),
+            None => self.print(&text, PrintOptions::default()),
+        }
+
         self.flush();
     }
 
@@ -37,25 +46,31 @@ pub trait Stdout {
 
     fn flush(&self) {}
 
+    fn end_update(&self, _update: TerminalUpdate) {
+        self.flush();
+    }
+
     fn flush_if_due(&self) {}
+
+    /// Grey Hack spaces script-window updates 200 ms apart.
+    fn pause(&self) -> Option<Duration> {
+        None
+    }
 
     fn has_output_batch(&self) -> bool {
         false
     }
 
-    fn report_output_batch(&self, _summary: BatchSummary) {}
-
     fn start_wait(&self) {}
 
     fn finish_wait(&self) {}
 
-    fn use_external_work(&self) {}
+    /// The message hook reports work and ends terminal updates with game frames.
+    fn use_game_frames(&self) {}
 
     fn report_work(&self, _work: Duration) {}
 
     fn report_output_limit(&self, _discarded_units: usize) {}
-
-    fn report_text_revision(&self, _original: &str) {}
 
     fn report_transaction(&self, _result: &TransactionResult) {}
 }

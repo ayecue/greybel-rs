@@ -2,6 +2,7 @@ import { MessageTargetDriver } from 'duplex-driver-worker';
 import { openApiReference } from 'greybel-api-reference-web';
 import { EditorChannel, EditorRouter, type OpenDocument } from 'greybel-api-reference-web/editor';
 import referenceWasm from 'greybel-api-reference-web/greybel-api-reference-web.wasm?url';
+import { DOCUMENTATION_SITE } from 'greybel-endpoints';
 import { useEffect, useRef } from 'preact/hooks';
 
 import type { ProjectEditor } from '../editor/view.js';
@@ -36,7 +37,7 @@ export function ReferencePanel({ editor }: ReferencePanelConfiguration) {
       const reference = openApiReference(root, {
         wasm: module,
         editor: port2,
-        documentationUrl: 'https://documentation.greyscript.org'
+        documentationUrl: DOCUMENTATION_SITE
       });
 
       return () => {

@@ -1,14 +1,16 @@
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 
-import { WIDTH, openPage, readRecordedCase, takeScreenshot } from './support/browser.js';
+import { WIDTH, openPage, readRecordedCase, resizeCanvas, takeScreenshot } from './support/browser.js';
 import {
   SCENE_COMMANDS,
   CASE_INDICES,
   DOCK_AT_BOTTOM,
+  GAME_SCENE_COMMANDS,
   LARGE_SCENE_COMMANDS,
   MEAN,
   OVER_LIMIT,
+  SMALLER_SCENE_AREA,
   TINT_AND_SHOW
 } from './support/terminal.js';
 
@@ -173,7 +175,7 @@ describe('the terminal', () => {
     expect(await canvas.evaluate((element) => ({ width: element.clientWidth, height: element.clientHeight }))).toEqual(
       size
     );
-    expect(await readTerminalPixel(page, 6, 8)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([22, 22, 22, 255]);
 
     const collapseTextRows = await readTerminalTextRows(page);
 
@@ -205,7 +207,7 @@ describe('the terminal', () => {
     await page.evaluate(() => terminalPage.awaitDraw());
     expect((await bottomBar.boundingBox())?.y).toBe(80);
     expect(await bottomBar.locator('.codicon-chevron-up').count()).toBe(1);
-    expect(await readTerminalPixel(page, 6, 80)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 6, 80)).toEqual([22, 22, 22, 255]);
   });
 
   it.each([true, false])(
@@ -248,7 +250,7 @@ describe('the terminal', () => {
     await page.evaluate(() => terminalPage.setRegionCollapse(true));
     await page.evaluate(() => terminalPage.awaitDraw());
     expect(await bar.getByRole('button', { name: 'Expand region' }).getAttribute('aria-expanded')).toBe('false');
-    expect(await readTerminalPixel(page, 6, 8)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 6, 8)).toEqual([22, 22, 22, 255]);
     await bar.getByRole('button', { name: 'Expand region' }).click();
     await bar.getByRole('button', { name: 'Collapse region' }).click();
     expect(await page.evaluate(() => terminalPage.getRegionCollapseEvents())).toEqual([false, true]);
@@ -310,6 +312,84 @@ describe('the terminal', () => {
     expect(await readTerminalPixel(page, 2, 2)).toEqual([255, 0, 0, 255]);
     expect(await readTerminalPixel(page, 12, 2)).toEqual([0, 255, 0, 255]);
   });
+
+  it.each([true, false])(
+    'should fit a scene larger than the canvas into it at its aspect ratio (WebGL: %s)',
+    async (webgl) => {
+      const page = await openPage(200, 150, { webgl });
+
+      await page.evaluate((source) => terminalPage.drawOutput(source), GAME_SCENE_COMMANDS);
+      expect((await page.evaluate(() => terminalPage.getPlacementDescription()))?.scale).toBeCloseTo((15 * 100) / 304);
+      expect((await page.evaluate(() => terminalPage.getRegionDescription()))?.height).toBeCloseTo(100);
+      expect(await readTerminalPixel(page, 3, 3)).toEqual([255, 0, 0, 255]);
+      expect(await readTerminalPixel(page, 8, 3)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 195, 95)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 195, 140)).toEqual([4, 8, 26, 255]);
+    }
+  );
+
+  it.each([true, false])('should center a fitted scene across a wider canvas (WebGL: %s)', async (webgl) => {
+    const page = await openPage(400, 150, { webgl });
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), GAME_SCENE_COMMANDS);
+    expect(await page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ x: 101, y: 1 });
+    expect(await readTerminalPixel(page, 50, 50)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 103, 3)).toEqual([255, 0, 0, 255]);
+    expect(await readTerminalPixel(page, 108, 3)).toEqual([0, 255, 0, 255]);
+    expect(await readTerminalPixel(page, 295, 95)).toEqual([0, 255, 0, 255]);
+    expect(await readTerminalPixel(page, 350, 50)).toEqual([4, 8, 26, 255]);
+  });
+
+  it.each([true, false])(
+    "should draw the region bar's background in the canvas under a transparent bar element (WebGL: %s)",
+    async (webgl) => {
+      const page = await openPage(400, 150, { webgl });
+      const bar = page.locator('.region-bar');
+
+      await page.evaluate((source) => terminalPage.drawOutput(source), GAME_SCENE_COMMANDS);
+      expect(await bar.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+      expect(await readTerminalPixel(page, 200, 99)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 200, 101)).toEqual([22, 22, 22, 255]);
+      expect(await readTerminalPixel(page, 200, 115)).toEqual([22, 22, 22, 255]);
+      expect(await readTerminalPixel(page, 200, 117)).toEqual([4, 8, 26, 255]);
+      await page.evaluate(() => terminalPage.expectDraw());
+      await bar.getByRole('button', { name: 'Collapse region' }).click();
+      await page.evaluate(() => terminalPage.awaitDraw());
+      expect(await readTerminalPixel(page, 200, 8)).toEqual([22, 22, 22, 255]);
+      expect(await readTerminalPixel(page, 200, 20)).toEqual([4, 8, 26, 255]);
+    }
+  );
+
+  it.each([true, false])('should fit the scene again when the canvas resizes (WebGL: %s)', async (webgl) => {
+    const page = await openPage(200, 150, { webgl });
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), GAME_SCENE_COMMANDS);
+    await resizeCanvas(page, 100, 300);
+    expect(await page.evaluate(() => terminalPage.getRegionDescription())).toMatchObject({ height: 250 });
+    expect(await page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ y: 100 });
+    expect(await readTerminalPixel(page, 97, 60)).toEqual([4, 8, 26, 255]);
+    expect(await readTerminalPixel(page, 97, 140)).toEqual([0, 255, 0, 255]);
+    expect(await readTerminalPixel(page, 97, 200)).toEqual([4, 8, 26, 255]);
+    await resizeCanvas(page, 800, 500);
+    expect(await page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ x: 3, y: 4, scale: 15 });
+    expect(await page.evaluate(() => terminalPage.getRegionDescription())).toMatchObject({ height: 304 });
+    expect(await readTerminalPixel(page, 20, 10)).toEqual([0, 255, 0, 255]);
+    expect(await readTerminalPixel(page, 700, 100)).toEqual([4, 8, 26, 255]);
+  });
+
+  it.each([true, false])(
+    'should fit the scene again when the program sizes it for another terminal (WebGL: %s)',
+    async (webgl) => {
+      const page = await openPage(200, 150, { webgl });
+
+      await page.evaluate((source) => terminalPage.drawOutput(source), GAME_SCENE_COMMANDS);
+      await page.evaluate((source) => terminalPage.drawOutput(source), SMALLER_SCENE_AREA);
+      expect(await page.evaluate(() => terminalPage.getPlacementDescription())).toMatchObject({ version: 2 });
+      expect((await page.evaluate(() => terminalPage.getRegionDescription()))?.height).toBeCloseTo(100);
+      expect(await readTerminalPixel(page, 190, 50)).toEqual([0, 255, 0, 255]);
+      expect(await readTerminalPixel(page, 198, 50)).toEqual([4, 8, 26, 255]);
+    }
+  );
 
   it('should replace the screen with a new one that shows the output of a screen', async () => {
     const page = await openPage(100, 96);

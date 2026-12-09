@@ -22,7 +22,8 @@ native_clear_screen = @clear_screen
 greybel.init
 before = term.size
 command = codec.encode_resize(800, 400)
-native_print(create_line([command[0]], [command[1]]))
+// Numbered as the library numbers its lines, so the terminal counts it missing.
+native_print(create_line(extension.queue.take_sequence, [command[0]], [command[1]]))
 native_clear_screen
 // A raw command line isn't a window change of the library, so the next term.size requests it from the terminal.
 extension.window_change += 1
@@ -33,6 +34,12 @@ term.resize(800, 400)
 clear_screen
 size = term.size
 print("library " + size.width + "x" + size.height)
+for attempt in range(1, 40)
+	state = term.state
+	if state.missing_line_count > 0 then break
+	wait(0.05)
+end for
+print("missing " + state.missing_line_count + " failures " + state.failure_count)
 wait(0.2)
 "#;
 /// The terminal applies a commit's commands when it reads the prompt, so they are no output `clear_screen` discards.
@@ -127,6 +134,10 @@ impl ClearScreenRecord {
         assert!(entries.iter().any(|line| line == "raw 1"), "{entries:?}");
         assert!(
             entries.iter().any(|line| line == "library 800x400"),
+            "{entries:?}"
+        );
+        assert!(
+            entries.iter().any(|line| line == "missing 1 failures 0"),
             "{entries:?}"
         );
     }

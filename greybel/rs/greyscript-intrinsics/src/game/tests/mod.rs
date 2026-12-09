@@ -5,10 +5,7 @@ use std::ptr;
 mod support;
 
 use greybel_interpreter::{Native, ValueType};
-use support::{
-    GREYBEL_TAG, container, find_differences, is_greybel_only, to_reference_type,
-    to_value_type_name,
-};
+use support::{GREYBEL_TAG, container, find_differences, is_greybel_only, to_value_type_name};
 
 use super::client::object::Kind;
 use super::{CLASSES, PLAYER_GLOBALS, resolve_global_name};
@@ -120,11 +117,14 @@ fn should_describe_every_class_method_in_the_api_reference() {
     let mut problems = Vec::new();
 
     for kind in Kind::ALL {
-        let owner = to_reference_type(kind);
-        let Some(signature) = container().signature(owner) else {
-            problems.push(format!("{owner}: no signature"));
+        let Some(signature) = container().signature_by_class_id(kind.class_id()) else {
+            problems.push(format!(
+                "{}: no signature with this classID",
+                kind.class_id()
+            ));
             continue;
         };
+        let owner = signature.type_name();
         let definitions = signature.definitions();
 
         for &(name, native) in kind.methods() {
@@ -151,6 +151,18 @@ fn should_describe_every_class_method_in_the_api_reference() {
     }
 
     assert_eq!(problems, Vec::<String>::new());
+}
+
+#[test]
+fn should_give_every_api_class_id_to_a_game_class() {
+    let class_ids: Vec<&str> = Kind::ALL.into_iter().map(Kind::class_id).collect();
+    let unknown: Vec<&str> = container()
+        .signatures()
+        .filter_map(|signature| signature.class_id())
+        .filter(|class_id| !class_ids.contains(class_id))
+        .collect();
+
+    assert_eq!(unknown, Vec::<&str>::new());
 }
 
 #[test]

@@ -1,6 +1,7 @@
 use text_mesh_core::Color;
+use text_mesh_raster::RgbaImage;
 
-use crate::support::{create_solid_quads, create_sprite_quads, draw, pixel};
+use crate::support::{create_solid_quads, create_sprite_quads, draw, draw_over, pixel};
 
 #[test]
 fn should_clear_to_the_background() {
@@ -73,5 +74,26 @@ fn should_average_the_samples_of_an_edge_pixel() {
     assert_eq!(
         (pixel(&image, 0, 0), pixel(&image, 1, 0)),
         ([255, 255, 255, 255], [128, 128, 128, 255])
+    );
+}
+
+#[test]
+fn should_blend_over_the_given_image() {
+    let half_white = Color::new(255, 255, 255, 128);
+    let red = RgbaImage {
+        width: 2,
+        height: 1,
+        rgba: vec![255, 0, 0, 255, 0, 0, 255, 255],
+    };
+
+    let image = draw_over(
+        &red,
+        1,
+        &[create_solid_quads(&[[0.0, 0.0, 1.0, 1.0]], half_white)],
+    );
+
+    assert_eq!(
+        (pixel(&image, 0, 0), pixel(&image, 1, 0)),
+        ([255, 128, 128, 255], [0, 0, 255, 255])
     );
 }

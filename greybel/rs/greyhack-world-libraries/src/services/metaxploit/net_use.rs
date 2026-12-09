@@ -1,5 +1,5 @@
 use greyhack_behaviour::{
-    FileKind, LanFailure, is_device, is_lan_ip, is_valid_ip, to_library_path,
+    FileKind, KERNEL_ROUTER, LanFailure, is_device, is_lan_ip, is_valid_ip, to_library_path,
 };
 use greyhack_world_core::systems::network::reach::is_closed;
 use greyhack_world_core::{ComputerId, Result, RouterId, WorldError};
@@ -33,15 +33,23 @@ impl Metaxploit {
             router.id
         };
 
-        return Ok(self
-            .networks
-            .routers
-            .find_kernel_library(kernel)
+        let Some(file) = self.networks.routers.find_kernel_file(kernel).await? else {
+            return Ok(None);
+        };
+
+        if !self
+            .computers
+            .startup
+            .is_valid_library(&file, KERNEL_ROUTER)
             .await?
-            .map(|_| NetUseSession::Router {
-                router: kernel,
-                address: address.to_owned(),
-            }));
+        {
+            return Ok(None);
+        }
+
+        Ok(Some(NetUseSession::Router {
+            router: kernel,
+            address: address.to_owned(),
+        }))
     }
 
     pub async fn net_use(
@@ -195,10 +203,15 @@ impl Metaxploit {
                 .map_err(|error| WorldError::MalformedLibrary(error.to_string()))?;
         }
 
-        if !self.computers.startup.is_valid_library(&file).await? {
-            return Ok(Err(NetUseFailure::UnexpectedLibrary(
-                file.name().to_owned(),
-            )));
+        let library = service.library();
+
+        if !self
+            .computers
+            .startup
+            .is_valid_library(&file, &library)
+            .await?
+        {
+            return Ok(Err(NetUseFailure::UnexpectedLibrary(library)));
         }
 
         let origin = self.networks.topology.read_public_ip(from).await?;

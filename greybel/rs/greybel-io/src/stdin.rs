@@ -12,6 +12,8 @@ pub struct KeyPoll {
     pub key: Option<Key>,
     pub presses: Vec<Key>,
     pub active_keys: Vec<Key>,
+    /// `None` when the terminal reports key releases.
+    pub repeat_keys: Option<Vec<Key>>,
 }
 
 pub trait Stdin {
@@ -34,7 +36,7 @@ pub trait Stdin {
             Ok(KeyPoll {
                 key,
                 presses: key.into_iter().collect(),
-                active_keys: Vec::new(),
+                ..KeyPoll::default()
             })
         })
     }

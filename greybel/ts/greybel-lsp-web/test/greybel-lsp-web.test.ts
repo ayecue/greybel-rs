@@ -38,6 +38,16 @@ describe('greybel-lsp-web', () => {
     expect(hover?.contents).toStrictEqual({ kind: 'markdown', value: '```greyscript-signature\nhelper: number\n```' });
   });
 
+  it('should respond to a hover cancelled before the worker reaches it with a cancellation error', async () => {
+    const result = await session.page.evaluate(
+      (project) => lspPage.cancelHover(project, 'main.src', 1, 7),
+      LIBRARY_PROJECT
+    );
+
+    expect(result.errorCode).toBe(-32800);
+    expect(result.hover?.contents.value).toContain('helper: number');
+  });
+
   it.each(['{"jsonrpc":"2.0"}', 'not json'])(
     'should respond to %s, which is not a JSON-RPC message, with an invalid request error',
     async (json) => {

@@ -2,10 +2,11 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use greybel_runtime::{RuntimeProgram, RuntimeServices};
+use greybel_toolchain::ToolchainName;
 use greyhack_terminal_text::Renderer;
 
 #[derive(Parser)]
-#[command(name = "greybel-runtime")]
+#[command(name = "greybel-runtime", version = ToolchainName::current())]
 struct GreybelRuntime {
     #[command(flatten)]
     program: RuntimeProgram,

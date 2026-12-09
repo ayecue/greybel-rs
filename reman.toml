@@ -19,7 +19,7 @@ after = ["rustfmt"]
 
 [tasks.dependency-versions]
 suite = "lint"
-run = "cargo reman dependencies check"
+run = "\"$REMAN\" dependencies check"
 
 [tasks.histories]
 suite = "lint"
@@ -74,6 +74,10 @@ suite = "generate"
 run = "cargo nextest run {packages} --no-tests=pass --test '*' -E 'test(/^(rs|ts|cs|textmate|greyscript)::/)'"
 env = { UPDATE_RS = "1", UPDATE_TS = "1", UPDATE_CS = "1", UPDATE_GREYSCRIPT = "1" }
 
+# `release prepare` locks the open version of each planned definition and of the schemas it imports.
+[languages.duplex]
+lock = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- lock --with-imports --root schemas --root duplex {folders}"
+
 [languages.typescript]
 select = { all = "-r", each = "--filter {name}" }
 
@@ -104,3 +108,8 @@ after = ["bindings", "assets", "generate"]
 suite = "unit"
 run = "pnpm {packages} run --if-present test"
 after = ["browsers"]
+
+[languages.typescript.tasks.typecheck]
+suite = "unit"
+run = "pnpm {packages} run --if-present typecheck"
+after = ["build"]

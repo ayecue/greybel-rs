@@ -3,7 +3,8 @@ import { Transport } from 'duplex-core';
 import { MessageTargetDriver } from 'duplex-driver-worker';
 import { openTerminal, type Image, type Scene } from 'greyhack-terminal-web';
 
-import { ExtensionApi, ExtensionTarget } from '../webview/extension-target';
+import { ExtensionTarget } from '../webview/extension-target';
+import { getVsCodeApi } from '../webview/vscode-api';
 import { loadPageWasm } from '../webview/wasm';
 import {
   ScenePlacement,
@@ -25,7 +26,7 @@ const canvas = document.getElementById('terminal') as HTMLCanvasElement;
 const titleText = document.getElementById('window-title-text')!;
 const sourcePicker = document.getElementById('source-picker')!;
 const sourceSelect = document.getElementById('window-source') as HTMLSelectElement;
-const transport = new Transport(new MessageTargetDriver(new ExtensionTarget(new ExtensionApi())));
+const transport = new Transport(new MessageTargetDriver(new ExtensionTarget(getVsCodeApi())));
 
 let page: ReturnType<typeof openTerminal> | undefined;
 let shownText = '';

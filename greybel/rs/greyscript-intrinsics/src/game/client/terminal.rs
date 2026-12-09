@@ -1,18 +1,24 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_interpreter::{Clock, FromVm, PrintOptions, Stdout, Vm};
 
 use super::game::Game;
+use super::gui::Gui;
 
 const SEND_INTERVAL: Duration = Duration::from_millis(200);
+/// Grey Hack runs the script thread in `RunUntilDone(0.01, ...)` slices.
+const SLICE_TIME: Duration = Duration::from_millis(10);
 const MAX_CHARACTERS: usize = 160_000;
 
 pub struct TerminalOutput {
     stdout: Rc<dyn Stdout>,
     clock: Rc<dyn Clock>,
     batch: RefCell<Batch>,
+    gui: Gui,
+    has_output_backlog: Cell<bool>,
+    slice_start: Cell<Duration>,
 }
 
 struct Batch {
@@ -34,10 +40,44 @@ impl TerminalOutput {
                 is_replacement: false,
                 last_send,
             }),
+            gui: Gui::new(),
+            has_output_backlog: Cell::new(false),
+            slice_start: Cell::new(last_send),
         }
     }
 
+    pub(crate) fn gui(&self) -> &Gui {
+        &self.gui
+    }
+
+    /// Grey Hack `SendPendingPrint`: flush GUI ops before lines; the 200 ms rate limit delays both.
     pub fn send(&self) {
+        let has_backlog = self.gui.flush(self.clock.now());
+
+        self.has_output_backlog.set(has_backlog);
+
+        if !has_backlog {
+            self.send_lines();
+        }
+    }
+
+    /// Debugger stops bypass the GUI rate limit.
+    pub fn send_now(&self) {
+        self.gui.flush_now(self.clock.now());
+        self.has_output_backlog.set(false);
+        self.send_lines();
+    }
+
+    /// Replacing output flushes prior lines after the GUI rate limit.
+    pub(crate) fn find_replacement_pause(&self) -> Option<Duration> {
+        if self.batch.borrow().is_replacement {
+            return None;
+        }
+
+        self.gui.find_flush_pause(self.clock.now())
+    }
+
+    fn send_lines(&self) {
         let mut batch = self.batch.borrow_mut();
 
         if batch.lines.is_empty() {
@@ -50,12 +90,32 @@ impl TerminalOutput {
         batch.is_replacement = false;
         drop(batch);
 
-        self.stdout.print_batch(&lines, is_replacement);
+        self.stdout.print_batch(&lines, None, is_replacement);
+    }
+
+    /// Grey Hack's script thread spaces GUI updates before sending output.
+    pub async fn send_after_pause(&self) {
+        if let Some(pause) = self.gui.find_flush_pause(self.clock.now()) {
+            self.clock.sleep(pause).await;
+        }
+
+        self.send();
+    }
+
+    /// Grey Hack sends output between slices.
+    pub(crate) fn end_slice_if_due(&self) {
+        let now = self.clock.now();
+
+        if now.saturating_sub(self.slice_start.get()) >= SLICE_TIME {
+            self.send_on_time();
+            self.slice_start.set(now);
+        }
     }
 
     fn send_on_time(&self) {
         let now = self.clock.now();
-        let is_due = now.saturating_sub(self.batch.borrow().last_send) > SEND_INTERVAL;
+        let is_due = self.has_output_backlog.get()
+            || now.saturating_sub(self.batch.borrow().last_send) > SEND_INTERVAL;
 
         if is_due {
             self.send();
@@ -65,8 +125,9 @@ impl TerminalOutput {
 }
 
 impl Stdout for TerminalOutput {
+    /// Grey Hack `HelperScript.AddOutput` only queues the line.
     fn print(&self, text: &str, options: PrintOptions) {
-        self.send_on_time();
+        self.end_slice_if_due();
 
         if options.replace && !self.batch.borrow().is_replacement {
             self.send();
@@ -133,6 +194,14 @@ impl Stdout for TerminalOutput {
         self.stdout.flush_if_due();
     }
 
+    fn pause(&self) -> Option<Duration> {
+        if !self.has_output_backlog.get() {
+            return None;
+        }
+
+        self.gui.find_flush_pause(self.clock.now())
+    }
+
     fn has_output_batch(&self) -> bool {
         self.stdout.has_output_batch()
     }
@@ -142,11 +211,12 @@ impl Stdout for TerminalOutput {
     }
 
     fn finish_wait(&self) {
+        self.end_slice_if_due();
         self.stdout.finish_wait();
     }
 
-    fn use_external_work(&self) {
-        self.stdout.use_external_work();
+    fn use_game_frames(&self) {
+        self.stdout.use_game_frames();
     }
 
     fn report_work(&self, work: std::time::Duration) {
@@ -163,6 +233,12 @@ impl Terminal {
     pub(crate) fn send(&self) {
         if let Some(output) = &self.output {
             output.send();
+        }
+    }
+
+    pub(crate) async fn send_after_pause(&self) {
+        if let Some(output) = &self.output {
+            output.send_after_pause().await;
         }
     }
 

@@ -13,17 +13,14 @@ namespace GreyHackMessageHook.TerminalExtension
     /// depth, alpha forced opaque), then the same triangles in black with <c>Sprites/Default</c> and vertex alpha
     /// 1 - light, which pass the depth test on their equal depth. The walls and planes of one image are one mesh, so a
     /// level costs two draws per image rather than two per object; billboards from the farthest to the nearest with
-    /// <c>Sprites/Default</c>, depth-tested without writing depth; the flash with <c>UI/Default</c> and its depth test
-    /// off. Map point x, y at height z is Unity's (x, z, -y).
+    /// <c>Sprites/Default</c>, depth-tested without writing depth; the flash with <see cref="FlashView"/>. Map point
+    /// x, y at height z is Unity's (x, z, -y).
     /// </summary>
     public sealed class LevelView : IDisposable
     {
         /// <summary>World units ahead of the camera it starts and stops seeing.</summary>
         public const float Near = 1f;
         public const float Far = 131072f;
-
-        /// <summary><c>CompareFunction.Always</c>, for <c>UI/Default</c>'s <c>unity_GUIZTestMode</c>.</summary>
-        private const int AlwaysTest = 8;
 
         private static readonly int MainTexture = Shader.PropertyToID("_MainTex");
         private static readonly int TintColor = Shader.PropertyToID("_Color");
@@ -32,7 +29,6 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly CommandBuffer buffer = new CommandBuffer { name = "GreybelLevel" };
         private readonly Material surfaceMaterial;
         private readonly Material spriteMaterial;
-        private readonly Material flashMaterial;
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
 
         /// <summary>The walls and planes of each image, merged into one mesh per image.</summary>
@@ -47,14 +43,12 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly List<uint> removals = new List<uint>();
         private readonly List<(float Depth, int Index, FrameObject Entry)> billboards =
             new List<(float, int, FrameObject)>();
-        private readonly QuadEntry flash = new QuadEntry();
+        private readonly FlashView flash = new FlashView();
 
         public LevelView()
         {
             surfaceMaterial = new Material(Shader.Find("Unlit/Texture"));
             spriteMaterial = new Material(Shader.Find("Sprites/Default"));
-            flashMaterial = new Material(Shader.Find("UI/Default"));
-            flashMaterial.SetInt("unity_GUIZTestMode", AlwaysTest);
         }
 
         /// <summary>Draws <paramref name="frame"/> into <paramref name="target"/>, whose textures <paramref name="findTexture"/> finds by image id.</summary>
@@ -132,18 +126,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 DrawBillboard(entry, depth, frame, view, findTexture);
             }
-            if (frame.Level.Flash.A > 0)
-            {
-                buffer.SetViewProjectionMatrices(
-                    Matrix4x4.identity,
-                    Matrix4x4.Ortho(0f, frame.Area.Width, frame.Area.Height, 0f, -1f, 1f)
-                );
-                flash.SetRectangle(0f, 0f, frame.Area.Width, frame.Area.Height, 0f, 1f);
-                properties.Clear();
-                properties.SetTexture(MainTexture, Texture2D.whiteTexture);
-                properties.SetColor(TintColor, ToColor(frame.Level.Flash));
-                buffer.DrawMesh(flash.Mesh, Matrix4x4.identity, flashMaterial, 0, 0, properties);
-            }
+            flash.Draw(buffer, frame);
             RemoveAbsent();
             Vector4 fog = Shader.GetGlobalVector(FogParameters);
             // Factor 1 in every fog mode, so a scene's fog settings never reach the level.
@@ -173,7 +156,6 @@ namespace GreyHackMessageHook.TerminalExtension
             buffer.Release();
             Object.Destroy(surfaceMaterial);
             Object.Destroy(spriteMaterial);
-            Object.Destroy(flashMaterial);
         }
 
         private void DrawBackground(
@@ -608,7 +590,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        /// <summary>A quad: a billboard in the world, or a background or the flash in scene pixels.</summary>
         private sealed class QuadEntry
         {
             public readonly Mesh Mesh = new Mesh();

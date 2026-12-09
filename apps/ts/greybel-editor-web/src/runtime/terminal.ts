@@ -7,7 +7,9 @@ import {
   KeyPoll,
   type KeyPollResult,
   Output,
+  PageGui,
   PageRouter,
+  type PageChannel,
   ReadFailure,
   type OutputBatch as PageOutputBatch,
   type PollKey,
@@ -19,6 +21,7 @@ import { openTerminal, type TerminalPage } from 'greyhack-terminal-web';
 import type { TerminalArea } from 'greybel-runtime';
 import terminalWasm from 'greyhack-terminal-web/greyhack-terminal-web.wasm?url';
 
+import type { ScriptWindowFrame, ScriptWindowLayer } from '../components/script-window.js';
 import type { TerminalLineLimits } from '../project/manifest.js';
 import type { WasmLoader } from '../wasm.js';
 
@@ -29,9 +32,11 @@ interface PendingRead {
 
 export class Terminal extends PageRouter {
   readonly #canvas: HTMLCanvasElement;
+  readonly #windows: ScriptWindowLayer;
   readonly #screen: Promise<{ readonly page: TerminalPage; readonly channel: ProgramChannel }>;
 
   #pendingRead: PendingRead | undefined;
+  #window: ScriptWindowFrame | undefined;
   #isPollActive = false;
   readonly #keyPoll = new KeyPoll();
 
@@ -59,12 +64,13 @@ export class Terminal extends PageRouter {
     this.#keyPoll.release();
   };
 
-  constructor(canvas: HTMLCanvasElement, onText: (text: string) => void, wasm: WasmLoader) {
+  constructor(canvas: HTMLCanvasElement, onText: (text: string) => void, wasm: WasmLoader, windows: ScriptWindowLayer) {
     super();
 
     const { port1, port2 } = new MessageChannel();
 
     this.#canvas = canvas;
+    this.#windows = windows;
     this.#screen = wasm.load('terminal', terminalWasm).then((module) => {
       const page = openTerminal(canvas, port1, module);
 
@@ -149,6 +155,22 @@ export class Terminal extends PageRouter {
     return this.#keyPoll.createResult();
   }
 
+  createGui(page: PageChannel): PageGui {
+    const gui: PageGui = new PageGui(page, (batch) => {
+      this.#window ??= this.#windows.open(({ window, id, kind, values }) =>
+        gui.sendEvent({ window, id, kind, values })
+      );
+      this.#window.apply(batch);
+    });
+
+    return gui;
+  }
+
+  closeWindow(): void {
+    this.#window?.close();
+    this.#window = undefined;
+  }
+
   printLine(text: string): void {
     this.#print(text, { newLine: true, replace: false });
   }
@@ -175,6 +197,7 @@ export class Terminal extends PageRouter {
 
   close(): void {
     this.cancelRead();
+    this.closeWindow();
     this.#canvas.removeEventListener('keydown', this.#onKeyDown);
     this.#canvas.removeEventListener('keyup', this.#onKeyUp);
     this.#canvas.removeEventListener('blur', this.#onBlur);

@@ -51,7 +51,7 @@ export class TransformCommand extends Feature {
         })
       );
     } catch (error) {
-      this.#failureReporter.show(error);
+      this.#failureReporter.show("Couldn't transform", error);
 
       return;
     }

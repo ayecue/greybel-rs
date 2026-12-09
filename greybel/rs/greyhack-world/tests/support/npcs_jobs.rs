@@ -1,7 +1,8 @@
 use greyhack_behaviour::{NetworkKind, Rng, derive_kind_for_ip};
 use greyhack_world::{PlayerOptions, World};
-use greyhack_world_core::NetworkId;
+use greyhack_world_core::{ComputerId, NetworkId};
 use greyhack_world_creation::NetworkOptions;
+use greyhack_world_npcs::Npc;
 
 pub async fn create_world_with_network(kind: NetworkKind) -> (World, NetworkId) {
     let world = World::new(&PlayerOptions::default()).await.unwrap();
@@ -46,6 +47,19 @@ pub async fn create_world_with_network(kind: NetworkKind) -> (World, NetworkId) 
     (world, network)
 }
 
+pub async fn find_admin(world: &World, network: NetworkId) -> Npc {
+    let admin = world
+        .modules
+        .npcs
+        .npcs
+        .network_admin_person(network)
+        .await
+        .unwrap()
+        .unwrap();
+
+    world.modules.npcs.npcs.npc(admin).await.unwrap().unwrap()
+}
+
 pub async fn public_ip(world: &World, network: NetworkId) -> String {
     world
         .modules
@@ -57,4 +71,41 @@ pub async fn public_ip(world: &World, network: NetworkId) -> String {
         .unwrap()
         .unwrap()
         .public_ip
+}
+
+pub async fn list_accounts(world: &World, computer: ComputerId) -> Vec<(String, String)> {
+    world
+        .modules
+        .core
+        .computers
+        .list_users(computer)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|user| (user.name, user.password))
+        .collect()
+}
+
+pub async fn list_homes(world: &World, computer: ComputerId) -> Vec<String> {
+    let home = world
+        .modules
+        .core
+        .files
+        .lookup
+        .find_folder(computer, "/home", false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    world
+        .modules
+        .core
+        .files
+        .lookup
+        .list_folders(&home)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|folder| folder.name().to_owned())
+        .collect()
 }

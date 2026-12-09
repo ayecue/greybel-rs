@@ -36,6 +36,12 @@ impl<'a> SectionWriter<'a> {
         MarkdownReader::new(self.links, self.highlighter).read(text)
     }
 
+    pub(super) fn parse_blocks_with_names(&self, text: &str, owner: &str) -> Vec<Block> {
+        MarkdownReader::new(self.links, self.highlighter)
+            .enable_name_links(owner)
+            .read(text)
+    }
+
     pub(super) fn write_section(&self, signature: &Signature) -> Section {
         let type_description = signature
             .descriptions(DEFAULT_LANGUAGE)
@@ -52,7 +58,15 @@ impl<'a> SectionWriter<'a> {
             extends: signature.extends().map(str::to_owned),
             description: type_description
                 .map(|description| self.parse_blocks(description.text()))
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                .into_iter()
+                .chain(
+                    signature
+                        .class_id_description()
+                        .map(|text| self.parse_blocks(&text))
+                        .unwrap_or_default(),
+                )
+                .collect(),
             example: type_description
                 .and_then(|description| description.example())
                 .map(|lines| self.highlighter.highlight_lines(lines))

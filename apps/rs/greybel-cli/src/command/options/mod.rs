@@ -1,4 +1,5 @@
 mod daemon;
+mod gui;
 mod screenshot;
 mod stream;
 mod transpilation;
@@ -13,6 +14,7 @@ use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{LineLimits, Manifest, OpenOptions, Project, RunUser};
 use greyhack_message_hook_client::protocol::DEFAULT_PORT;
+pub use gui::{GuiModeOptions, GuiOptions};
 pub use screenshot::ScreenshotOptions;
 pub use stream::StreamOptions;
 pub use transpilation::Transpilation;

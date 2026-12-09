@@ -82,6 +82,22 @@ impl BuildSettings {
             &self.assets.exclude,
         )?;
 
+        if let Some(bundle) = &self.assets.bundle {
+            Manifest::validate_path(
+                &format!("{prefix}build.assets.bundle.module"),
+                &bundle.module,
+            )?;
+        }
+
+        for (index, pack) in self.pack.iter().enumerate() {
+            let field = format!("{prefix}build.pack[{index}]");
+
+            Manifest::validate_path_entries(&format!("{field}.files"), &pack.files)?;
+            Manifest::validate_path(&format!("{field}.palette"), &pack.palette)?;
+            Manifest::validate_path(&format!("{field}.output"), &pack.output)?;
+            Manifest::validate_path(&format!("{field}.module"), &pack.module)?;
+        }
+
         self.variables
             .validate_paths(&format!("{prefix}build.variables"))
     }

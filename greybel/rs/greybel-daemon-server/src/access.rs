@@ -12,6 +12,7 @@ pub struct DaemonAccess {
 
 impl DaemonAccess {
     pub const DEFAULT_PORT: u16 = crate::protocol::client::DEFAULT_PORT;
+    const TOKEN_EXTENSION: &str = "token";
 
     #[must_use]
     pub fn from_port(port: u16) -> Self {
@@ -19,8 +20,19 @@ impl DaemonAccess {
             port,
             token_file: DataManager::locate_or_temporary()
                 .daemon_folder()
-                .join(format!("{port}.token")),
+                .join(format!("{port}.{}", Self::TOKEN_EXTENSION)),
         }
+    }
+
+    #[must_use]
+    pub fn from_token_file(token_file: PathBuf) -> Option<Self> {
+        if token_file.extension()? != Self::TOKEN_EXTENSION {
+            return None;
+        }
+
+        let port = token_file.file_stem()?.to_str()?.parse().ok()?;
+
+        Some(Self { port, token_file })
     }
 
     pub fn read_token(&self) -> io::Result<String> {
@@ -63,6 +75,28 @@ impl DaemonAccess {
         Self::write_private_token(&temporary_path, token)?;
 
         std::fs::rename(&temporary_path, &self.token_file)
+    }
+
+    #[cfg(all(feature = "launch", not(target_family = "wasm")))]
+    #[must_use]
+    pub fn start_lock(&self) -> crate::LockFile {
+        crate::LockFile::new(self.token_file.with_extension("start.lock"))
+    }
+
+    #[cfg(all(feature = "launch", not(target_family = "wasm")))]
+    #[must_use]
+    pub fn run_lock(&self) -> crate::LockFile {
+        crate::LockFile::new(self.token_file.with_extension("run.lock"))
+    }
+
+    #[cfg(all(feature = "program", not(target_family = "wasm")))]
+    pub fn remove_own_token(&self, token: &str) -> io::Result<()> {
+        match self.read_token() {
+            Ok(file_token) if file_token == token => std::fs::remove_file(&self.token_file),
+            Ok(_) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
     }
 
     #[cfg(all(feature = "program", unix))]

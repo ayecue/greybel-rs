@@ -1,5 +1,7 @@
 use greyhack_terminal_text::RgbaImage;
 
+use crate::Frame;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FrameChange {
     pub pixel_count: u64,
@@ -48,6 +50,15 @@ impl FrameChange {
             total_count: u64::from(previous.width) * u64::from(previous.height),
             rows,
         })
+    }
+
+    /// `Show` of a changed scene changes `region_layout`.
+    pub fn is_flicker(&self, previous: &Frame, next: &Frame) -> bool {
+        self.pixel_count > 0
+            && previous.image.is_some()
+            && next.image.is_some()
+            && previous.rich_lines == next.rich_lines
+            && previous.region_layout == next.region_layout
     }
 
     pub fn share(&self) -> f64 {

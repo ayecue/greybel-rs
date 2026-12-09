@@ -13,6 +13,7 @@ repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
 oxc_allocator = "0.155"
+typecast-binary = { path = "../../typecast/rs/typecast-binary" }
 typecast-core = { path = "../../typecast/rs/typecast-core" }
 typecast-json = { path = "../../typecast/rs/typecast-json" }
 typecast-macros = { path = "../../typecast/rs/typecast-macros" }
@@ -24,14 +25,17 @@ typecast-ts = { path = "../../typecast/rs/typecast-ts" }
 greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
 greybel-documents = { path = "../../greybel/rs/greybel-documents" }
+greybel-endpoints = { path = "../../greybel/rs/greybel-endpoints" }
 greybel-documents-fs-provider = { path = "../../greybel/rs/greybel-documents-fs-provider" }
 greybel-io = { path = "../../greybel/rs/greybel-io" }
+greybel-io-web = { path = "../../greybel/rs/greybel-io-web", default-features = false }
 greybel-io-terminal = { path = "../../greybel/rs/greybel-io-terminal" }
 greybel-lsp = { path = "../../greybel/rs/greybel-lsp" }
 greybel-mcp = { path = "../../greybel/rs/greybel-mcp" }
 greybel-daemon-client = { path = "../../greybel/rs/greybel-daemon-client" }
 greybel-daemon-server = { path = "../../greybel/rs/greybel-daemon-server", default-features = false }
 greybel-toolchain = { path = "../../greybel/rs/greybel-toolchain" }
+greybel-doctor = { path = "../../greybel/rs/greybel-doctor" }
 greyhack-setup = { path = "../../greybel/rs/greyhack-setup" }
 greybel-project = { path = "../../greybel/rs/greybel-project" }
 greybel-runtime = { path = "../../greybel/rs/greybel-runtime", default-features = false }
@@ -39,6 +43,7 @@ greybel-runtime-client = { path = "../../greybel/rs/greybel-runtime-client" }
 greybel-builder-client = { path = "../../greybel/rs/greybel-builder-client" }
 greybel-test-support = { path = "../../greybel/rs/greybel-test-support" }
 greyhack-message-hook-client = { path = "../../greybel/rs/greyhack-message-hook-client" }
+greyhack-script-window = { path = "../../greybel/rs/greyhack-script-window" }
 greyhack-terminal-text = { path = "../../greybel/rs/greyhack-terminal-text" }
 greyhack-terminal-video = { path = "../../greybel/rs/greyhack-terminal-video" }
 greyhack-world = { path = "../../greybel/rs/greyhack-world" }
@@ -59,7 +64,7 @@ clap = { version = "4.6", features = ["derive", "env"] }
 rmcp = { version = "3.11", default-features = false, features = ["client"] }
 crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 flate2 = "1"
-self-replace = "1"
+getrandom = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

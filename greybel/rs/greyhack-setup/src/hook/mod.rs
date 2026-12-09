@@ -14,7 +14,7 @@ pub struct MessageHook;
 impl MessageHook {
     pub const DEFAULT_FEATURES: &'static str = "terminal-extension";
     pub const DEFAULT_PORT: u16 = greyhack_message_hook_client::protocol::DEFAULT_PORT;
-    pub const DEFAULT_REPOSITORY: &'static str = "ayecue/greybel-rs";
+    pub const DEFAULT_REPOSITORY: &'static str = greybel_endpoints::GITHUB_REPOSITORY;
     pub const GUID: &'static str = "GreyHackMessageHook";
     pub const TERMINAL_EXTENSION: &'static str = "terminal-extension";
     pub const VERSION: &'static str = env!("MESSAGE_HOOK_VERSION");

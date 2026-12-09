@@ -78,6 +78,7 @@ receivers! {
     DebugLibrary  => Handle,           GameObject::DebugLibrary(library) => library;
     SmartAppliance => Handle,          GameObject::SmartAppliance(appliance) => appliance;
     TrafficNet    => Handle,           GameObject::TrafficNet(traffic) => traffic;
+    Gui           => u64,              GameObject::Gui(serial) => serial;
     AdminNetwork  => String,           GameObject::AdminNetwork(public_ip) => public_ip;
     AdminComputer => object::ComputerAddress, GameObject::AdminComputer(address) => address;
 }

@@ -235,6 +235,19 @@ impl ProgramSession {
                 inspection,
                 frame_config,
             } => self.report_screen(&inspection, frame_config).await,
+            SessionCommand::WindowEvent { event } => {
+                if matches!(self.state, ProgramState::Exit(_)) {
+                    return self.refuse("The program has ended.");
+                }
+
+                self.user_note = Some(match self.program_run.window().perform(&event.action) {
+                    Ok(()) => format!("Window event: {event} → performed."),
+                    Err(refusal) => format!("Window event: {event} → refused: {refusal}."),
+                });
+
+                self.report_status(None)
+            }
+            SessionCommand::Window => self.report_window(),
             SessionCommand::End { terminal } => {
                 if !matches!(self.state, ProgramState::Exit(_)) {
                     let exit = self.program_run.terminate().await;

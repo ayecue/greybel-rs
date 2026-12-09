@@ -64,6 +64,8 @@ internal sealed class CanvasRender : IDisposable
         camera.Render();
     }
 
+    public int ScreenHeight => target.height;
+
     /// <summary>
     /// Unity screen space starts at the bottom left. Round sizes independently because windows can sit at half pixels.
     /// </summary>

@@ -14,7 +14,7 @@ From this folder:
 
 ```sh
 dotnet run --project src -- extract <Assembly-CSharp.dll> --output <contracts-folder>
-dotnet run --project src -- generate --contracts <contracts-folder> --output <major>.<minor>.protocol
+dotnet run --project src -- generate --contracts <contracts-folder> --output <protocol-folder>/model.protocol
 dotnet run --project src -- assets <data-folder> --world <world-assets-folder> --text-mesh <text-mesh-assets-folder> --cache <download-folder>
 dotnet test --solution GreyHackUtil.slnx
 ```
@@ -121,6 +121,15 @@ version requires a matching pinned dump and hash.
 - **Text-mesh bundle:** terminal TextMesh Pro layout/theme settings, fallback
   fonts, font atlases as alpha bytes, sprite RGBA data and original font files.
   Publisher font downloads are cached and checked against pinned SHA-256 hashes.
+- **Script window (`script-window.json`, in the text-mesh bundle):** the
+  `ScriptWindow` dialog and its 11 widget prefabs (`GuiWidgetType` order) as a
+  node tree of rect transforms and the layout, text, input, selectable, scroll
+  and widget settings, with enum names read from the `Managed` assemblies and
+  references as paths from the prefab root (`Text Area/Text#TextMeshProUGUI`);
+  the canvas scaler; every default-theme colour and the element each colours;
+  numbers measured from the sprites (size, slicing border, edge colours, corner
+  insets) and the fonts' face and glyph metrics. No sprite, texture or game font
+  is copied; Rubik comes from its publisher.
 
 The [asset-bundle library](../../../assets/dotnet/README.md) defines the bundle
 and fingerprint format. Review fingerprints after game updates to see content

@@ -86,6 +86,10 @@ impl NpcModule {
             ],
         )
         .with_dependencies(&["core"])
+        .with_migrations(
+            storage::schema::migrations::VERSION,
+            storage::schema::migrations::MIGRATIONS,
+        )
     }
 }
 

@@ -394,7 +394,7 @@ impl<'p, 'src> DestructuringExpansion<'p, 'src> {
         let clause = self.parser.alloc(
             IfClause {
                 kind: IfClauseKind::If,
-                shortcut: true,
+                shorthand: true,
                 condition,
                 body: then_body,
             },
@@ -402,7 +402,7 @@ impl<'p, 'src> DestructuringExpansion<'p, 'src> {
         );
         let fallback = self.parser.alloc(
             ElseClause {
-                shortcut: true,
+                shorthand: true,
                 body: else_body,
             },
             span,
@@ -410,7 +410,7 @@ impl<'p, 'src> DestructuringExpansion<'p, 'src> {
         let clauses = self.parser.stream.nodes.push_list(&[clause, fallback]);
         let statement = self.parser.alloc(
             If {
-                shortcut: true,
+                shorthand: true,
                 clauses,
             },
             span,

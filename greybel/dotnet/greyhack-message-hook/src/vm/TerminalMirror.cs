@@ -139,7 +139,7 @@ namespace GreyHackMessageHook
 
         public byte[] Capture(RegionLayout regionLayout)
         {
-            return Draw(regionLayout).EncodeToPNG();
+            return Read(regionLayout).EncodeToPNG();
         }
 
         public void ApplyTheme()
@@ -157,21 +157,7 @@ namespace GreyHackMessageHook
         /// <summary>The returned texture is reused by subsequent draws.</summary>
         public Texture2D Draw(RegionLayout regionLayout)
         {
-            PlaceRegion(regionLayout);
-            ApplyTextColor(adapter, defaultTheme);
-            Canvas.ForceUpdateCanvases();
-            camera.Render();
-            RenderTexture previous = RenderTexture.active;
-            try
-            {
-                RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-                pixels.Apply(false, false);
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-            }
+            Read(regionLayout).Apply(false, false);
             return pixels;
         }
 
@@ -197,6 +183,26 @@ namespace GreyHackMessageHook
                 MirrorPositions.Remove(positionIndex);
                 positionIndex = -1;
             }
+        }
+
+        /// <summary>Reads pixels without uploading them to the graphics card.</summary>
+        private Texture2D Read(RegionLayout regionLayout)
+        {
+            PlaceRegion(regionLayout);
+            ApplyTextColor(adapter, defaultTheme);
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+            }
+            return pixels;
         }
 
         private static int TakePositionIndex()

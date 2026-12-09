@@ -31,6 +31,14 @@ impl SampleBuffer {
         }
     }
 
+    pub(crate) fn from_image(image: &RgbaImage, samples: usize) -> Self {
+        Self {
+            width: image.width,
+            height: image.height,
+            layers: vec![image.rgba.clone(); samples],
+        }
+    }
+
     pub(crate) const fn width(&self) -> u32 {
         self.width
     }

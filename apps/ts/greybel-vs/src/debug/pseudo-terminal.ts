@@ -31,6 +31,10 @@ export default class PseudoTerminal {
     return this.#input.event;
   }
 
+  get isDisposed(): boolean {
+    return !this.#isActive;
+  }
+
   static getActiveTerminal(): PseudoTerminal {
     return this.activeTerminal;
   }

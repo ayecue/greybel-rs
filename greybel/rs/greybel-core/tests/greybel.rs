@@ -58,7 +58,7 @@ fn should_record_each_if_directive_with_the_branch_it_drops() {
         ..ParserOptions::new(Dialect::Greybel)
     };
 
-    let ast = greybel_core::parse_unsafe(source, options).ast;
+    let ast = greybel_core::ParseOutput::parse_unsafe(source, options).ast;
     let sites: Vec<(&str, bool, Option<&str>)> = ast
         .env_conditions
         .iter()

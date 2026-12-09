@@ -53,4 +53,8 @@ impl greyhack_world_npcs::NetworkRestoration for RestoreService {
     fn restore_admin_network(&self, admin_computer: ComputerId) -> BoxFuture<'_, Result<()>> {
         Box::pin(async move { RestoreService::restore_admin_network(self, admin_computer).await })
     }
+
+    fn rebuild_npc_computer(&self, computer: ComputerId) -> BoxFuture<'_, Result<()>> {
+        Box::pin(async move { RestoreService::rebuild_npc_computer(self, computer).await })
+    }
 }

@@ -20,6 +20,7 @@ typedef-core.workspace = true
 
 [dev-dependencies]
 typecast-macros.workspace = true
+typedef-schema.workspace = true
 typedef-test-support.workspace = true
 
 [lints]

@@ -6,7 +6,7 @@ use futures_util::future::{Either, select};
 use greybel_core::Dialect;
 use greybel_documents::AsyncResourceProvider;
 use greybel_interpreter::{
-    Clock, Interpreter, InterpreterError, InterpreterOptions, RunResult, Stdout, Vm,
+    Clock, Interpreter, InterpreterError, InterpreterOptions, PrintOptions, RunResult, Stdout, Vm,
 };
 use greybel_source_map::SourceMap;
 use greyhack_behaviour::path;
@@ -14,7 +14,9 @@ use greyhack_behaviour::path;
 use super::child::ChildRunner;
 use super::{ServerConnection, register_game};
 use crate::Game;
-use crate::game::{CachedCode, LaunchCache, TerminalOutput, create_launch_key, format_failure};
+use crate::game::{
+    CachedCode, CrashReport, LaunchCache, TerminalOutput, create_launch_key, format_failure,
+};
 use crate::protocol::{
     ClientEnd, EndProgram, Failure, Outcome, ProgramId, ScriptFailure, ShellWriteBinary,
     StartProgram,
@@ -113,6 +115,9 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
             Rc::clone(&options.stdout),
             Rc::clone(&clock),
         ));
+
+        output.gui().set_host(Rc::clone(&options.gui));
+
         let options = InterpreterOptions {
             stdout: Rc::clone(&output) as Rc<dyn Stdout>,
             ..options
@@ -205,7 +210,7 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
     }
 
     pub fn send_output(&self) {
-        self.output.send();
+        self.output.send_now();
     }
 
     #[must_use]
@@ -241,7 +246,27 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
             let run = pin!(self.interpreter.resume());
 
             if let Either::Left((result, _)) = select(run, notice).await {
-                self.output.send();
+                if let Err(InterpreterError::Runtime(error)) = &result
+                    && !self.server.has_ended(self.program)
+                {
+                    let report = CrashReport {
+                        error,
+                        source_map: &SourceMap::default(),
+                        launcher_frame_count: 0,
+                    };
+
+                    for line in report.create_lines() {
+                        self.output.print(&line, PrintOptions::default());
+                    }
+                }
+
+                // Greybel's context loop sends the last slice's changes, then closes the window and sends again.
+                if !matches!(result, Ok(RunResult::Breakpoint(_))) {
+                    self.output.send_after_pause().await;
+                    self.output.gui().state().close_window_above(None);
+                }
+
+                self.output.send_after_pause().await;
 
                 return result;
             }

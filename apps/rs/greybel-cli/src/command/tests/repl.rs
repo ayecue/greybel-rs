@@ -8,7 +8,7 @@ fn should_go_on_with_unclosed_blocks_and_expressions() {
         "x = 1 +",
         "while true\nprint(1)",
     ] {
-        let error = greybel_core::parse(code, ParserOptions::new(Dialect::GreyScript)).err();
+        let error = greybel_core::Ast::parse(code, ParserOptions::new(Dialect::GreyScript)).err();
 
         assert!(
             ReplInput::new(ParserOptions::new(Dialect::GreyScript)).is_incomplete(code),

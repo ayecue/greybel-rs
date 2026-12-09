@@ -19,7 +19,7 @@ mod client;
 pub use client::{
     CaptureOptions, Client, ClientError, ClientOptions, Context, ContextOptions, DeployEnd,
     DeployEvent, Deployment, Evaluation, Filter, HookConnection, HookUnreachable, RuntimeState,
-    Subscription,
+    Subscription, TerminalKeyState,
 };
 pub use protocol::{
     Breakpoint, DebugEntry, DebugFrame, DebugValue, GreybelNotification, LineProfileEntry, Payload,

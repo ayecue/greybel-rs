@@ -1,13 +1,14 @@
 use greyhack_behaviour::{
     DOWNLOADS_PATH, DeviceKind, FileData, FileKind, LIBRARY_FOLDER, NetworkKind, PASSWD_PATH,
-    SYSTEM_LOG_PATH, ServiceId, WEBSITE_PATH, bank_config_path, is_device, mail_config_path, path,
-    to_library_path,
+    PermissionSet, ROOT_USER, SYSTEM_LOG_PATH, ServiceId, WEBSITE_PATH, bank_config_path,
+    is_device, mail_config_path, path, to_library_path,
 };
 use greyhack_world_core::storage::nodes::NodeSpec;
-use greyhack_world_core::{ComputerId, Node, Result, Router, User};
-use greyhack_world_libraries::ComputerDraft;
+use greyhack_world_core::{ComputerId, Network, Node, PersonId, Result, Router, User};
+use greyhack_world_libraries::{ComputerDraft, NodeDraft};
 use greyhack_world_missions::MissionPlacement;
 
+use super::mission_drafts::rename_account;
 use crate::generation::ComputerOptions;
 use crate::generation::lan::{ComputerPlan, LanPlan};
 
@@ -121,40 +122,37 @@ impl RestoreService {
             return Ok(());
         }
 
-        let zero_day_open = self
-            .networks
-            .find_mission_contact(network.id)
-            .await?
-            .is_some();
-        let (_, plan) = self.network_generation.generate_lan_plan(
-            &main.public_ip,
-            network.kind,
-            network.has_plan,
-            zero_day_open,
-        );
+        let plan = self.find_lan_plan(&main, &network).await?;
         let main_computers = self.computers.list_computer_ids_of(main.id).await?;
         let primary_computer = main_computers.first().copied();
 
         for row in self.computers.list_computers_in(network.id).await? {
+            if row.kind == DeviceKind::Smartphone {
+                if let Some(owner) = row.npc_owner {
+                    self.restore_npc_computer(
+                        &main,
+                        row.id,
+                        &OriginalSource::Phone { owner },
+                        Regeneration::Restore,
+                    )
+                    .await?;
+                }
+
+                continue;
+            }
+
             if is_device(row.kind) || self.npcs.npcs_on(row.id).await?.is_empty() {
                 continue;
             }
 
-            let original = match &plan {
-                Some(plan) => match computer_at(plan, &row.local_ip) {
-                    Some(computer_plan) => OriginalSource::Plan(Box::new((
-                        computer_plan.clone(),
-                        plan.mission.clone(),
-                        plan.kind,
-                    ))),
-                    None => continue,
-                },
-                None => OriginalSource::Draw {
-                    primary: primary_computer == Some(row.id),
-                },
+            let Some(original) =
+                Self::find_original_source(plan.as_ref(), primary_computer == Some(row.id), &row)
+            else {
+                continue;
             };
 
-            self.restore_npc_computer(&main, row.id, &original).await?;
+            self.restore_npc_computer(&main, row.id, &original, Regeneration::Restore)
+                .await?;
         }
 
         self.restore_routers(&main, plan.as_ref(), network.id)
@@ -164,6 +162,34 @@ impl RestoreService {
             .await?;
 
         Ok(())
+    }
+
+    /// Grey Hack `NetworkLan.HireNpc`: `Database.DeleteComputer` and `Router.GeneraLanPc` discard computer changes.
+    pub async fn rebuild_npc_computer(&self, computer: ComputerId) -> Result<()> {
+        let Some(row) = self.computers.find_computer(computer).await? else {
+            return Ok(());
+        };
+        let Some(main) = self.networks.topology.find_main_router(row.network).await? else {
+            return Ok(());
+        };
+        let Some(network) = self.networks.find_network(row.network).await? else {
+            return Ok(());
+        };
+        let plan = self.find_lan_plan(&main, &network).await?;
+        let primary_computer = self
+            .computers
+            .list_computer_ids_of(main.id)
+            .await?
+            .first()
+            .copied();
+        let Some(original) =
+            Self::find_original_source(plan.as_ref(), primary_computer == Some(row.id), &row)
+        else {
+            return Ok(());
+        };
+
+        self.restore_npc_computer(&main, row.id, &original, Regeneration::Hire)
+            .await
     }
 }
 
@@ -247,44 +273,109 @@ impl RestoreService {
         Ok(())
     }
 
-    pub(crate) async fn restore_npc_computer(
-        &self,
-        main: &Router,
-        computer_id: ComputerId,
-        original: &OriginalSource,
-    ) -> Result<()> {
-        let Some(mut row) = self.computers.find_computer(computer_id).await? else {
-            return Ok(());
-        };
-        let old_users = self.computers.list_users(computer_id).await?;
-        let npcs = self.npcs.npcs_on(computer_id).await?;
-        let mut nodes_to_retain = Vec::new();
-        let mut nodes_to_retain_paths: Vec<String> = [
-            ServiceId::Employees,
-            ServiceId::Students,
-            ServiceId::Criminals,
-        ]
-        .map(|service| service.config_path().to_owned())
-        .into();
+    async fn find_lan_plan(&self, main: &Router, network: &Network) -> Result<Option<LanPlan>> {
+        let zero_day_open = self
+            .networks
+            .find_mission_contact(network.id)
+            .await?
+            .is_some();
+        let (_, plan) = self.network_generation.generate_lan_plan(
+            &main.public_ip,
+            network.kind,
+            network.has_plan,
+            zero_day_open,
+        );
 
-        nodes_to_retain_paths.push(SYSTEM_LOG_PATH.to_owned());
-        for npc in &npcs {
-            nodes_to_retain_paths.push(mail_config_path(&npc.user));
-            nodes_to_retain_paths.push(bank_config_path(&npc.user));
+        Ok(plan)
+    }
+
+    fn find_original_source(
+        plan: Option<&LanPlan>,
+        is_primary: bool,
+        row: &greyhack_world_core::Computer,
+    ) -> Option<OriginalSource> {
+        match plan {
+            Some(plan) => computer_at(plan, &row.local_ip).map(|computer_plan| {
+                OriginalSource::Plan(Box::new((
+                    computer_plan.clone(),
+                    plan.mission.clone(),
+                    plan.kind,
+                )))
+            }),
+            None => Some(OriginalSource::Draw {
+                primary: is_primary,
+            }),
         }
+    }
 
-        for path in nodes_to_retain_paths {
-            if let Some(node) = self.files.find_node_at(computer_id, &path).await? {
-                nodes_to_retain.push(node);
+    /// Grey Hack `NpcComputer` draws passwords in `NetworkLan.npcUserNames` order (`Computer.AddUser`).
+    /// Hires reuse the passwords of vacant generated accounts.
+    fn place_hires(
+        draft: &mut ComputerDraft,
+        accounts: &[User],
+        npcs: &[greyhack_world_npcs::Npc],
+    ) {
+        let draft_names: Vec<String> = draft
+            .users
+            .iter()
+            .filter(|user| user.name != ROOT_USER)
+            .map(|user| user.name.clone())
+            .collect();
+        let mut vacant_names = draft_names
+            .iter()
+            .filter(|name| !accounts.iter().any(|account| account.name == **name))
+            .cloned()
+            .collect::<Vec<_>>()
+            .into_iter();
+        let hires = accounts.iter().filter(|account| {
+            !draft_names.contains(&account.name) && npcs.iter().any(|npc| npc.user == account.name)
+        });
+
+        for hire in hires {
+            match vacant_names.next() {
+                Some(previous) => rename_account(draft, &previous, &hire.name, None),
+                None => Self::append_account(draft, hire),
             }
         }
+    }
 
+    fn append_account(draft: &mut ComputerDraft, account: &User) {
+        let mut user = User::new(&account.name, &account.password);
+
+        user.deletable = true;
+        draft.users.push(user);
+
+        if let Some(home) = draft.filesystem.find_folder("/home", false) {
+            let folder = draft.filesystem.add(
+                home,
+                NodeDraft::new_folder(&account.name, &account.name, PermissionSet::HOME_FOLDER),
+            );
+
+            User::add_home_folders(
+                &mut draft.filesystem,
+                folder,
+                &account.name,
+                PermissionSet::GROUP_FOLDER,
+            );
+        }
+
+        draft.write_passwd(true);
+    }
+
+    async fn create_original_computer_draft(
+        &self,
+        main: &Router,
+        row: &greyhack_world_core::Computer,
+        original: &OriginalSource,
+        old_users: &[User],
+    ) -> Result<ComputerDraft> {
         let kind = self
             .networks
             .find_network(row.network)
             .await?
             .map_or(NetworkKind::Unknown, |network| network.kind);
-        let mut draft = match original {
+
+        Ok(match original {
             OriginalSource::Plan(entry) => {
                 let (computer_plan, mission, planned_kind) = &**entry;
 
@@ -308,22 +399,98 @@ impl RestoreService {
                     )
                     .0
             }
+            OriginalSource::Phone { owner } => {
+                let users = old_users
+                    .iter()
+                    .filter(|user| user.name != ROOT_USER)
+                    .map(|user| (user.name.clone(), user.password.clone()))
+                    .collect();
+                let mut draft = self.network_generation.generate_phone(
+                    &main.public_ip,
+                    &row.local_ip,
+                    &ComputerOptions {
+                        users: Some(users),
+                        ..ComputerOptions::default()
+                    },
+                );
+
+                draft.npc_owner = Some(*owner);
+
+                draft
+            }
+        })
+    }
+
+    pub(crate) async fn restore_npc_computer(
+        &self,
+        main: &Router,
+        computer_id: ComputerId,
+        original: &OriginalSource,
+        regeneration: Regeneration,
+    ) -> Result<()> {
+        let Some(mut row) = self.computers.find_computer(computer_id).await? else {
+            return Ok(());
         };
+        let old_users = self.computers.list_users(computer_id).await?;
+        let npcs = match original {
+            OriginalSource::Phone { owner } => self.npcs.npc(*owner).await?.into_iter().collect(),
+            _ => self.npcs.npcs_on(computer_id).await?,
+        };
+        let mut nodes_to_retain = Vec::new();
+        let mut nodes_to_retain_paths: Vec<String> = Vec::new();
+
+        // Grey Hack `RedGlobal.AdminRevertComputer` carries the record databases and the system log over.
+        if regeneration == Regeneration::Restore {
+            nodes_to_retain_paths.extend(
+                [
+                    ServiceId::Employees,
+                    ServiceId::Students,
+                    ServiceId::Criminals,
+                ]
+                .map(|service| service.config_path().to_owned()),
+            );
+            nodes_to_retain_paths.push(SYSTEM_LOG_PATH.to_owned());
+        }
+
+        for npc in &npcs {
+            nodes_to_retain_paths.push(mail_config_path(&npc.user));
+            nodes_to_retain_paths.push(bank_config_path(&npc.user));
+        }
+
+        for path in nodes_to_retain_paths {
+            if let Some(node) = self.files.find_node_at(computer_id, &path).await? {
+                nodes_to_retain.push(node);
+            }
+        }
+
+        let mut draft = self
+            .create_original_computer_draft(main, &row, original, &old_users)
+            .await?;
+
+        if !matches!(original, OriginalSource::Phone { .. }) {
+            Self::place_hires(&mut draft, &old_users, &npcs);
+        }
 
         self.updates
             .start_with_reported_libraries(row.network, &mut draft)
             .await?;
 
-        if !self.has_npc_computer_changes(&row, &draft, &npcs).await? {
-            return Ok(());
+        if regeneration == Regeneration::Restore {
+            if !self.has_npc_computer_changes(&row, &draft, &npcs).await? {
+                return Ok(());
+            }
+
+            draft.reboot_end = row.reboot_end;
         }
 
-        draft.reboot_end = row.reboot_end;
-        draft.active_users = npcs
-            .iter()
-            .filter(|npc| npc.online)
-            .map(|npc| npc.user.clone())
-            .collect();
+        draft.active_users = match original {
+            OriginalSource::Phone { .. } => self.computers.list_sessions(computer_id).await?,
+            _ => npcs
+                .iter()
+                .filter(|npc| npc.online)
+                .map(|npc| npc.user.clone())
+                .collect(),
+        };
         for user in &mut draft.users {
             user.person = old_users
                 .iter()
@@ -362,6 +529,12 @@ impl RestoreService {
             &nodes_to_retain,
         )
         .await?;
+
+        if let OriginalSource::Phone { .. } = original {
+            self.network_generation
+                .add_clock_program(computer_id)
+                .await?;
+        }
 
         Ok(())
     }
@@ -469,7 +642,11 @@ impl RestoreService {
             .find_node_at(row.id, PASSWD_PATH)
             .await?
             .and_then(|node| node.data().cloned())
-            .is_some_and(|data| data.content == expected_passwd && !data.is_binary());
+            .is_some_and(|data| {
+                let content = data.content.strip_suffix('\n').unwrap_or(&data.content);
+
+                content == expected_passwd && !data.is_binary()
+            });
 
         Ok(!has_matching_passwd)
     }
@@ -499,9 +676,18 @@ impl RestoreService {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Regeneration {
+    /// Grey Hack `RedGlobal.AdminRevertComputer`.
+    Restore,
+    /// Grey Hack `NetworkLan.HireNpc`.
+    Hire,
+}
+
 pub(crate) enum OriginalSource {
     Plan(Box<(ComputerPlan, Option<MissionPlacement>, NetworkKind)>),
     Draw { primary: bool },
+    Phone { owner: PersonId },
 }
 
 fn computer_at<'p>(plan: &'p LanPlan, local_ip: &str) -> Option<&'p ComputerPlan> {

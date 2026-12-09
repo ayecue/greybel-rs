@@ -9,13 +9,16 @@ use crate::support::game::run_game_image_test;
 #[test]
 fn should_discard_the_unsent_output_at_clear_screen_as_the_simulator() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
-        let (harness, exit) = ClearScreenRecord::run_in_game(port, DISCARD_PROGRAM).await;
-
-        ClearScreenRecord::assert_discard(&harness, &exit);
-
+        // The hook sends pending prints after each 10 ms slice of the program. A fresh game's first `print` can take
+        // longer than a slice (Windows on ARM emulates the game), which sends "one" before `clear_screen`; the
+        // delivery program runs `print` and `clear_screen` first.
         let (harness, exit) = ClearScreenRecord::run_in_game(port, DELIVERY_PROGRAM).await;
 
         ClearScreenRecord::assert_delivery(&harness, &exit);
+
+        let (harness, exit) = ClearScreenRecord::run_in_game(port, DISCARD_PROGRAM).await;
+
+        ClearScreenRecord::assert_discard(&harness, &exit);
 
         let (harness, exit) = ClearScreenRecord::run_in_game(port, COMMAND_PROGRAM).await;
 

@@ -23,7 +23,7 @@ impl WorkSpread {
 
     pub fn format(&self) -> String {
         let (measure, unit) = if self.is_game {
-            ("Work per terminal update measured in Grey Hack", "updates")
+            ("Work per game frame measured in Grey Hack", "game frames")
         } else {
             ("Work per frame", "frames")
         };

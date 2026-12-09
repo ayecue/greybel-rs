@@ -128,8 +128,8 @@ impl Context<'_> {
                 NodeKind::Function(_) => Some(Keyword::EndFunction),
                 NodeKind::While(_) => Some(Keyword::EndWhile),
                 NodeKind::For(_) => Some(Keyword::EndFor),
-                NodeKind::IfClause(clause) if !clause.shortcut => Some(Keyword::EndIf),
-                NodeKind::ElseClause(clause) if !clause.shortcut => Some(Keyword::EndIf),
+                NodeKind::IfClause(clause) if !clause.shorthand => Some(Keyword::EndIf),
+                NodeKind::ElseClause(clause) if !clause.shorthand => Some(Keyword::EndIf),
                 _ => None,
             })
     }

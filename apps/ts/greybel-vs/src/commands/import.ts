@@ -68,7 +68,7 @@ export class ImportCommand extends Feature {
 
       vscode.window.showInformationMessage(`Imported ${count} ${count === 1 ? 'file' : 'files'} into Grey Hack.`);
     } catch (error) {
-      this.#failureReporter.show(error);
+      this.#failureReporter.show("Couldn't import", error);
     }
   }
 

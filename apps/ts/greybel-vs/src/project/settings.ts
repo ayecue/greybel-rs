@@ -1,11 +1,14 @@
-import { type Manifest, ManifestText, VsCodeSettingTable } from 'greybel-project';
+import { type Manifest, ManifestError, ManifestText, ProjectError, VsCodeSettingTable } from 'greybel-project';
 import { isEqual, isPlainObject } from 'lodash-es';
+import { JsonDecodeError, JsonReader } from 'typecast-json';
 import type { JsonObject, JsonValue } from 'type-fest';
 import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
 import { SECTION } from '../settings/configuration';
 import { BindingTable, type SettingBinding } from '../settings/binding';
+import { AtomicFile } from '../workspace/atomic-file';
+import { DistinctFailureReporter } from './failure-reporter';
 
 export const FILE_NAME = 'greybel.json';
 
@@ -23,16 +26,18 @@ export class ExtensionManifest {
   }
 }
 
-/** Synchronizes folder settings and `greybel.json` both ways; `greybel.json` takes precedence at startup. */
+/** `greybel.json` takes precedence over folder settings at startup. */
 export class SettingsSync extends Feature {
   readonly #bindings: BindingTable;
-  /** Queued synchronization operations, serialized to prevent stale reads from overwriting newer writes. */
+  /** Prevents stale reads from overwriting newer writes. */
   #syncQueue: Promise<void> = Promise.resolve();
-  readonly #lastSyncedValues = new Map<string, JsonObject>();
-  /** The text each folder's file got from this sync's last write; its file events carry no change. */
-  readonly #writtenTexts = new Map<string, string>();
+  readonly #lastManifests = new Map<string, JsonObject>();
+  readonly #lastOutputTexts = new Map<string, string>();
+  readonly #fileSettingValues = new Map<string, JsonValue>();
 
   readonly #manifest = new ExtensionManifest();
+  readonly #file = new AtomicFile(vscode.workspace.fs);
+  readonly #failureReporter = new DistinctFailureReporter('Settings sync skipped');
 
   constructor() {
     super();
@@ -86,15 +91,15 @@ export class SettingsSync extends Feature {
     const folderKey = folder.uri.toString();
 
     // A file event of this sync's own write can arrive after the settings changed again, and would revert them.
-    if (text !== undefined && text === this.#writtenTexts.get(folderKey)) return;
-    this.#writtenTexts.delete(folderKey);
+    if (text !== undefined && text === this.#lastOutputTexts.get(folderKey)) return;
+    this.#lastOutputTexts.delete(folderKey);
 
     const readResult = this.#parseManifest(folder, text);
 
     if (readResult === INVALID) return;
 
     const manifest = readResult ?? {};
-    const lastSyncedValues = this.#lastSyncedValues.get(folder.uri.toString()) ?? {};
+    const previousManifest = this.#lastManifests.get(folder.uri.toString()) ?? {};
     const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
 
     for (const binding of this.#bindings.values) {
@@ -102,15 +107,21 @@ export class SettingsSync extends Feature {
       const setting = value === undefined ? undefined : binding.convertToSetting(value);
       const current = this.#getFolderValue(configuration, binding.key);
 
-      if (value === undefined && (binding.read(lastSyncedValues) === undefined || current === undefined)) continue;
+      if (value === undefined && (binding.read(previousManifest) === undefined || current === undefined)) continue;
+      this.#fileSettingValues.set(this.#getSettingKey(folder, binding), setting ?? null);
       if (value !== undefined && this.#equals(current, setting)) continue;
       await configuration.update(binding.key, setting, ConfigurationTarget.WorkspaceFolder);
     }
 
-    this.#lastSyncedValues.set(folder.uri.toString(), manifest);
+    this.#lastManifests.set(folder.uri.toString(), manifest);
   }
 
-  async #toFile(folder: WorkspaceFolder, changes: readonly SettingBinding[]): Promise<void> {
+  async #toFile(folder: WorkspaceFolder, settingChanges: readonly SettingBinding[]): Promise<void> {
+    // Late change events from this sync's own updates would revert a newer file.
+    const changes = settingChanges.filter((binding) => !this.#matchesFileSetting(folder, binding));
+
+    if (changes.length === 0) return;
+
     for (let attempt = 1; ; attempt++) {
       const text = await this.#readText(folder);
       const readResult = this.#parseManifest(folder, text);
@@ -119,22 +130,26 @@ export class SettingsSync extends Feature {
 
       const manifest = readResult ?? {};
 
-      if (!this.#mergeSettings(folder, changes, manifest)) return;
+      if (!this.#mergeSettings(folder, changes, manifest)) {
+        this.#recordFileSettingValues(folder, changes);
+
+        return;
+      }
 
       // Another program can write the file while this merges into it: merge into its newest text instead.
       if (attempt < WRITE_ATTEMPTS && (await this.#readText(folder)) !== text) continue;
 
       const newText = `${JSON.stringify(manifest, null, 2)}\n`;
 
-      this.#lastSyncedValues.set(folder.uri.toString(), manifest);
-      this.#writtenTexts.set(folder.uri.toString(), newText);
-      await vscode.workspace.fs.writeFile(this.#getFile(folder), new TextEncoder().encode(newText));
+      this.#lastManifests.set(folder.uri.toString(), manifest);
+      this.#lastOutputTexts.set(folder.uri.toString(), newText);
+      await this.#file.write(this.#getFile(folder), new TextEncoder().encode(newText));
+      this.#recordFileSettingValues(folder, changes);
 
       return;
     }
   }
 
-  /** Merges the settings of `changes` into `manifest` and returns whether it changed. */
   #mergeSettings(folder: WorkspaceFolder, changes: readonly SettingBinding[], manifest: JsonObject): boolean {
     const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
     let isChanged = false;
@@ -162,6 +177,28 @@ export class SettingsSync extends Feature {
     return isChanged;
   }
 
+  #matchesFileSetting(folder: WorkspaceFolder, binding: SettingBinding): boolean {
+    const value = this.#fileSettingValues.get(this.#getSettingKey(folder, binding));
+    const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
+
+    return value !== undefined && this.#equals(this.#getFolderValue(configuration, binding.key), value);
+  }
+
+  #recordFileSettingValues(folder: WorkspaceFolder, bindings: readonly SettingBinding[]): void {
+    const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
+
+    for (const binding of bindings) {
+      this.#fileSettingValues.set(
+        this.#getSettingKey(folder, binding),
+        this.#getFolderValue(configuration, binding.key) ?? null
+      );
+    }
+  }
+
+  #getSettingKey(folder: WorkspaceFolder, binding: SettingBinding): string {
+    return `${folder.uri.toString()} ${binding.key}`;
+  }
+
   #getFile(folder: WorkspaceFolder): Uri {
     return Uri.joinPath(folder.uri, FILE_NAME);
   }
@@ -177,20 +214,34 @@ export class SettingsSync extends Feature {
   }
 
   #parseManifest(folder: WorkspaceFolder, text: string | undefined): JsonObject | typeof INVALID | undefined {
-    if (text === undefined) return undefined;
-
-    let manifest: JsonValue;
+    const file = this.#getFile(folder).toString();
+    let manifest: JsonObject | undefined;
 
     try {
-      manifest = JSON.parse(text) as JsonValue;
-    } catch {
-      manifest = null;
+      manifest = text === undefined ? undefined : SettingsSync.#readObject(text);
+    } catch (error) {
+      if (!(error instanceof JsonDecodeError)) throw error;
+
+      const { line, column } = error.location;
+
+      this.#failureReporter.show(new ProjectError(file, new ManifestError(error.message, line, column)));
+
+      return INVALID;
     }
 
-    if (isPlainObject(manifest)) return manifest as JsonObject;
-    vscode.window.showWarningMessage(`${FILE_NAME} of ${folder.name} isn't a JSON object: its settings aren't synced.`);
+    this.#failureReporter.clear(file);
 
-    return INVALID;
+    return manifest;
+  }
+
+  static #readObject(text: string): JsonObject {
+    const reader = JsonReader.parse(text);
+    // `isNull` throws the syntax error at its position.
+    const value: unknown = reader.isNull() ? null : JSON.parse(text);
+
+    if (isPlainObject(value)) return value as JsonObject;
+
+    throw reader.fail("the file isn't a JSON object");
   }
 
   #getFolderValue(configuration: vscode.WorkspaceConfiguration, key: string): JsonValue | undefined {

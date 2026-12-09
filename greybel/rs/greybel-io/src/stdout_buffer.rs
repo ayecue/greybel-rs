@@ -5,10 +5,9 @@ use std::time::Duration;
 use greybel_terminal_extension::TransactionResult;
 use scheduler::Clock;
 
-use crate::batch_summary::BatchSummary;
 use crate::screen::Screen;
 use crate::stdout::Stdout;
-use crate::types::{Output, PrintOptions};
+use crate::types::{Output, PrintOptions, TerminalUpdate};
 
 pub const DEFAULT_INTERVAL: Duration = Duration::from_millis(16);
 pub const DEFAULT_CAPACITY: usize = 64 * 1024;
@@ -16,7 +15,7 @@ pub const DEFAULT_CAPACITY: usize = 64 * 1024;
 #[derive(Debug, Clone, Copy)]
 enum WorkSource {
     Clock,
-    External(Option<Duration>),
+    Game(Option<Duration>),
 }
 
 pub struct BufferedStdout<S: Screen, W: Clock> {
@@ -29,6 +28,7 @@ pub struct BufferedStdout<S: Screen, W: Clock> {
     work_time: Cell<Duration>,
     work_start: Cell<Option<Duration>>,
     work_source: Cell<WorkSource>,
+    has_open_update: Cell<bool>,
     interval: Duration,
     capacity: usize,
 }
@@ -47,6 +47,7 @@ impl<S: Screen, W: Clock> BufferedStdout<S, W> {
             work_time: Cell::new(Duration::ZERO),
             work_start: Cell::new(Some(work_start)),
             work_source: Cell::new(WorkSource::Clock),
+            has_open_update: Cell::new(false),
             interval: DEFAULT_INTERVAL,
             capacity: DEFAULT_CAPACITY,
         }
@@ -81,7 +82,13 @@ impl<S: Screen, W: Clock> BufferedStdout<S, W> {
         }
     }
 
-    fn take_work_time(&self) -> Duration {
+    fn take_work_time(&self) -> Option<Duration> {
+        if let WorkSource::Game(work) = self.work_source.get() {
+            self.work_source.set(WorkSource::Game(None));
+
+            return work;
+        }
+
         let now = self.clock.now();
         let open_work_time = self
             .work_start
@@ -92,7 +99,47 @@ impl<S: Screen, W: Clock> BufferedStdout<S, W> {
             self.work_start.set(Some(now));
         }
 
-        self.work_time.take() + open_work_time
+        Some(self.work_time.take() + open_work_time)
+    }
+
+    /// Without `update`, the batch continues the open terminal update.
+    fn send(&self, update: Option<TerminalUpdate>) {
+        let batch = mem::take(&mut *self.queue.borrow_mut());
+
+        let Some(mut update) = update else {
+            if !batch.is_empty() {
+                self.queued_bytes.set(0);
+                self.screen.show_batch(&batch, None);
+                self.has_open_update.set(true);
+                self.last_batch.set(Some(self.clock.now()));
+            }
+
+            return;
+        };
+
+        if batch.is_empty() && update.game_frame.is_none() && !self.has_open_update.get() {
+            return;
+        }
+
+        self.queued_bytes.set(0);
+
+        if let Some((prints, is_replacement)) = self.print_batch_info.take()
+            && update.prints.is_none()
+        {
+            update.prints = Some(u32::try_from(prints).unwrap_or(u32::MAX));
+            update.replacement = Some(is_replacement);
+        }
+
+        let work_time = self.take_work_time();
+
+        if update.work_microseconds.is_none() {
+            update.work_microseconds =
+                work_time.map(|time| u64::try_from(time.as_micros()).unwrap_or(u64::MAX));
+        }
+
+        self.screen.show_batch(&batch, Some(&update));
+        self.has_open_update.set(false);
+        self.last_batch.set(Some(self.clock.now()));
     }
 
     fn is_due(&self) -> bool {
@@ -113,10 +160,19 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.push(Output::Print {
             text: text.to_owned(),
             options,
+            original: None,
         });
     }
 
-    fn print_batch(&self, lines: &[String], is_replacement: bool) {
+    fn print_revision(&self, text: &str, original: &str, options: PrintOptions) {
+        self.push(Output::Print {
+            text: text.to_owned(),
+            options,
+            original: Some(original.to_owned()),
+        });
+    }
+
+    fn print_batch(&self, lines: &[String], original: Option<&str>, is_replacement: bool) {
         if is_replacement {
             self.clear();
         }
@@ -126,6 +182,7 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.push(Output::Print {
             text: lines.join("\n"),
             options: PrintOptions::default(),
+            original: original.map(str::to_owned),
         });
         self.flush();
     }
@@ -140,37 +197,14 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
     }
 
     fn flush(&self) {
-        let batch = mem::take(&mut *self.queue.borrow_mut());
-
-        if batch.is_empty() {
-            return;
+        match self.work_source.get() {
+            WorkSource::Clock => self.send(Some(TerminalUpdate::default())),
+            WorkSource::Game(_) => self.send(None),
         }
+    }
 
-        self.queued_bytes.set(0);
-
-        let (prints, is_replacement) = self
-            .print_batch_info
-            .take()
-            .map_or((None, None), |(prints, is_replacement)| {
-                (Some(prints), Some(is_replacement))
-            });
-
-        self.screen.show_batch(
-            &batch,
-            BatchSummary {
-                prints,
-                is_replacement,
-                work_time: match self.work_source.get() {
-                    WorkSource::Clock => Some(self.take_work_time()),
-                    WorkSource::External(work) => {
-                        self.work_source.set(WorkSource::External(None));
-
-                        work
-                    }
-                },
-            },
-        );
-        self.last_batch.set(Some(self.clock.now()));
+    fn end_update(&self, update: TerminalUpdate) {
+        self.send(Some(update));
     }
 
     fn flush_if_due(&self) {
@@ -181,11 +215,6 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
 
     fn report_output_limit(&self, excess_units: usize) {
         self.screen.report_output_limit(excess_units);
-    }
-
-    fn report_text_revision(&self, original: &str) {
-        self.flush();
-        self.screen.report_text_revision(original);
     }
 
     fn report_transaction(&self, result: &TransactionResult) {
@@ -209,14 +238,14 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         }
     }
 
-    fn use_external_work(&self) {
-        self.work_source.set(WorkSource::External(None));
+    fn use_game_frames(&self) {
+        self.work_source.set(WorkSource::Game(None));
     }
 
     fn report_work(&self, work: Duration) {
-        if let WorkSource::External(total) = self.work_source.get() {
+        if let WorkSource::Game(total) = self.work_source.get() {
             self.work_source
-                .set(WorkSource::External(Some(total.unwrap_or_default() + work)));
+                .set(WorkSource::Game(Some(total.unwrap_or_default() + work)));
         }
     }
 }

@@ -61,7 +61,7 @@ impl<W: Write> TerminalScreen<W> {
 
         for output in batch {
             let _ = match output {
-                Output::Print { text, options } => self.print(&mut out, text, *options),
+                Output::Print { text, options, .. } => self.print(&mut out, text, *options),
                 Output::Clear => self.clear(&mut out),
             };
         }

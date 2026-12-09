@@ -165,6 +165,8 @@ namespace GreyHackMessageHook.Greybel
                     if (lastVm != null)
                     {
                         Interpreter.SetVmState(lastVm);
+                        // MainClass closes a launched program's window on return, but not its launcher's window.
+                        CloseWindowAbove(Interpreter.hostData.GetContStack());
                     }
                     // MainClass: ending a terminal's bash (exit, interrupt, reboot) closes the remote's programs
                     // (`flag4`).
@@ -234,10 +236,16 @@ namespace GreyHackMessageHook.Greybel
                         }
                     }
                 }
-            } while (Interpreter.Running());
+            } while (Interpreter.Running() || IsStoppedAtEnd(process));
 
             process?.RunRequests();
+            RuntimeMetadataRegistry
+                .GetMetadata(Interpreter)
+                ?.CancelEvaluation(process?.AppController.Player);
 
+            // MainClass closes the window on a crash (CloseWindowAbove(-1)) and when the program returns to bash. A
+            // context runs the program at depth 0 with no bash to return to, so the window closes whenever it ends.
+            CloseWindowAbove(-1);
             Interpreter.SendPendingPrint();
             Interpreter
                 .GetHostComputer(checkConnection: false)
@@ -251,6 +259,30 @@ namespace GreyHackMessageHook.Greybel
             // End the context only after the client receives the program's final print.
             (launcher as AppController)?.MessagesEnd.Wait(ListenTime);
             process?.Finish(Interpreter.hostData.scriptCrash);
+        }
+
+        private void CloseWindowAbove(int depth)
+        {
+            object gui = RelevantGameMemberTable.InterpreterGui?.GetValue(Interpreter);
+            if (gui != null)
+            {
+                RelevantGameMemberTable.GuiStateCloseWindowAbove?.Invoke(
+                    gui,
+                    new object[] { depth }
+                );
+            }
+        }
+
+        /// <summary>At a final <c>debugger</c>, no code remains, but evaluation continues until resume or exit.</summary>
+        private bool IsStoppedAtEnd(ContextRegistry.ContextProcess process)
+        {
+            RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(Interpreter);
+
+            return process != null
+                && metadata != null
+                && metadata.activeBreakpoint
+                && !Interpreter.hostData.canceled
+                && process.GetPhase() == RunPhase.Pause;
         }
     }
 }

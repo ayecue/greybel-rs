@@ -171,7 +171,10 @@ namespace GreyHackMessageHook
 
             root.anchoredPosition = Vector2.zero;
             root.SetAsLastSibling();
-            animator?.Play(skin.ShowAnimation);
+            if (animator != null)
+            {
+                Play(skin.ShowAnimation);
+            }
         }
 
         public RectTransform GetContent()
@@ -267,8 +270,14 @@ namespace GreyHackMessageHook
             }
             group.interactable = false;
             group.blocksRaycasts = false;
-            animator.Play(GameSkin.Find().CloseAnimation);
+            Play(GameSkin.Find().CloseAnimation);
             frame.EndAfter(GameSkin.CloseSeconds);
+        }
+
+        private void Play(string animation)
+        {
+            animator.Play(animation);
+            frame.Animation = animation;
         }
 
         /// <summary>The parent of the game's windows, as <c>ProgramWindow.Procesar</c> places them.</summary>

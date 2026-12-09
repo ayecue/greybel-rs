@@ -9,6 +9,7 @@ namespace GreyHackMessageHook.TerminalExtension
         public const int MemoryLimit = 64 * 1024 * 1024;
         public const int ObjectLimit = 4096;
         public const double ObjectScaleLimit = 64;
+        public const double ScrollLimit = 64;
         public const int PaletteLimit = 4096;
         public const int PointLimit = 64;
 
@@ -97,9 +98,10 @@ namespace GreyHackMessageHook.TerminalExtension
             switch (command)
             {
                 case Command.Camera _:
+                case Command.Layer _:
+                case Command.Scroll _:
                     return FlatKinds;
                 case Command.Fade _:
-                case Command.Flash _:
                 case Command.LevelCamera _:
                 case Command.Wall _:
                 case Command.Plane _:
@@ -125,7 +127,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     dock = change.Side;
                     return hasDockChange && frame != null;
                 case Command.Palette set:
-                    SetPalette(set.Colors);
+                    SetPalette(set.First, set.Colors);
                     return false;
                 case Command.Image image:
                     if (image.HasPivot)
@@ -166,7 +168,7 @@ namespace GreyHackMessageHook.TerminalExtension
                     return false;
                 case Command.Frame replacement:
                     SceneImage target = FindImage(replacement.Image);
-                    ushort[] replacementPixels = palette.ReadPixels(
+                    ushort[] replacementPixels = ReadPixels(
                         replacement.Pixels,
                         (long)target.Width * target.Height
                     );
@@ -174,7 +176,7 @@ namespace GreyHackMessageHook.TerminalExtension
                         .Replace(replacementPixels);
                     return false;
                 case Command.Patch patch:
-                    ushort[] pixels = palette.ReadPixels(
+                    ushort[] pixels = ReadPixels(
                         patch.Pixels,
                         (long)patch.Area.Width * patch.Area.Height
                     );
@@ -182,7 +184,6 @@ namespace GreyHackMessageHook.TerminalExtension
                         .Patch(patch.Area, pixels);
                     return false;
                 case Command.Fill fill:
-                    palette.FindColor(fill.Color);
                     PrepareImage(fill.Image, SceneImage.IsWideIndex(fill.Color), false)
                         .Fill(fill.Area, fill.Color);
                     return false;
@@ -215,7 +216,6 @@ namespace GreyHackMessageHook.TerminalExtension
                     bool isWide = false;
                     foreach (Line line in batch.Lines)
                     {
-                        palette.FindColor(line.Color);
                         isWide |= SceneImage.IsWideIndex(line.Color);
                     }
                     PrepareImage(batch.Image, isWide, false).DrawLines(batch.Lines);
@@ -428,6 +428,23 @@ namespace GreyHackMessageHook.TerminalExtension
                         change => change.IsVisible = visibility.IsVisible
                     );
                     break;
+                case Command.Layer layer:
+                    CheckFlat(layer.Object);
+                    ChangeObject(layer.Object, change => change.IsScreen = layer.IsScreen);
+                    break;
+                case Command.Scroll scroll:
+                    CheckScroll(scroll.X);
+                    CheckScroll(scroll.Y);
+                    CheckFlat(scroll.Object);
+                    ChangeObject(
+                        scroll.Object,
+                        change =>
+                        {
+                            change.ScrollX = scroll.X;
+                            change.ScrollY = scroll.Y;
+                        }
+                    );
+                    break;
                 case Command.SetSprite set:
                     SetSprite(set.Object, set.Image, set.Source);
                     break;
@@ -436,7 +453,13 @@ namespace GreyHackMessageHook.TerminalExtension
                     var text = (TextContent)FindContent(set.Object, "text", typeof(TextContent));
                     ChangeObject(
                         set.Object,
-                        change => change.Content = new TextContent(set.Text, text.Size, text.Color)
+                        change =>
+                            change.Content = new TextContent(
+                                set.Text,
+                                text.Size,
+                                text.Color,
+                                text.IsSharp
+                            )
                     );
                     break;
                 case Command.SetTiles set:
@@ -457,18 +480,22 @@ namespace GreyHackMessageHook.TerminalExtension
             }
         }
 
-        private void SetPalette(IReadOnlyList<uint> colors)
+        /// <summary>A palette never shrinks; the indices it skips become transparent.</summary>
+        private void SetPalette(uint first, IReadOnlyList<uint> colors)
         {
-            if (colors.Count > PaletteLimit)
+            long end = (long)first + colors.Count;
+            if (end > PaletteLimit)
             {
                 throw new TerminalCommandException(
-                    $"a palette has at most {PaletteLimit} colors, not {colors.Count}"
+                    $"a palette has at most {PaletteLimit} colors, not {end}"
                 );
             }
-            var result = new Rgba[colors.Count];
-            for (int index = 0; index < result.Length; index++)
+            Rgba[] current = palette.Colors;
+            var result = new Rgba[Math.Max(current.Length, end)];
+            Array.Copy(current, result, current.Length);
+            for (int index = 0; index < colors.Count; index++)
             {
-                result[index] = Rgba.FromRgba(colors[index]);
+                result[first + index] = Rgba.FromRgba(colors[index]);
             }
             palette = new PaletteShadeTable(result);
             foreach (SceneImage image in images.Values)
@@ -505,12 +532,28 @@ namespace GreyHackMessageHook.TerminalExtension
                 SceneImage.GetUploadMemory(count, pixels, isWide, shades.Count > 0, blends.Count),
                 previous?.GetMemory() ?? 0
             );
-            ushort[] indices = palette.ReadPixels(pixels, count);
+            ushort[] indices = ReadPixels(pixels, count);
             SceneImage.CheckAdditions(count, shades, blends);
             images[id] = new SceneImage((int)width, (int)height, indices, isWide, shades, blends)
             {
                 Pivot = pivot,
             };
+        }
+
+        private static ushort[] ReadPixels(IReadOnlyList<ushort> pixels, long count)
+        {
+            if (pixels.Count != count)
+            {
+                throw new TerminalCommandException(
+                    $"the command has {pixels.Count} pixels; {count} are needed"
+                );
+            }
+            var indices = new ushort[pixels.Count];
+            for (int index = 0; index < pixels.Count; index++)
+            {
+                indices[index] = pixels[index];
+            }
+            return indices;
         }
 
         private void DestroyImage(uint id)
@@ -700,7 +743,12 @@ namespace GreyHackMessageHook.TerminalExtension
                     }
                     (id, content, placement, order) = (
                         text.Object,
-                        new TextContent(text.TextField, text.Size, Rgba.FromRgba(text.Color)),
+                        new TextContent(
+                            text.TextField,
+                            text.Size,
+                            Rgba.FromRgba(text.Color),
+                            text.IsSharp
+                        ),
                         text.Placement,
                         text.Order
                     );
@@ -1036,6 +1084,16 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 throw new TerminalCommandException(
                     $"scale {FormatNumber(value)} is outside 0.00390625 to 64 (a negative scale mirrors)"
+                );
+            }
+        }
+
+        private static void CheckScroll(double value)
+        {
+            if (!(value >= -ScrollLimit && value <= ScrollLimit))
+            {
+                throw new TerminalCommandException(
+                    $"scroll factor {FormatNumber(value)} is outside -64 to 64"
                 );
             }
         }

@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use duplex_ts::{Module, Role};
-use greybel_daemon_client::DaemonCommand;
+use greybel_daemon_client::{ClientToolchain, DaemonCommand};
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{ServiceScope, ServiceUse};
 use greybel_runtime_client::{WorldServerCommand, WorldService};
 use greybel_test_support::definition::protocols::{create_typescript, load_major};
+use greybel_toolchain::{ReleaseFeed, ToolchainStore};
 use oxc_allocator::Allocator;
 use typecast_json_ts::JsonCodec;
 use typecast_ts::TsRequirementBuilder;
@@ -71,9 +72,19 @@ fn should_describe_the_world_services_of_the_typescript_package() {
                 port: 1,
                 token_file: PathBuf::from("token"),
             },
-            DaemonCommand::new("greybel-daemon", Vec::<String>::new(), Duration::ZERO),
-            WorldServerCommand::new("/programs/greyhack-world-server", Vec::<String>::new())
-                .with_worlds(worlds.map(PathBuf::from)),
+            DaemonCommand::from_toolchain(
+                ClientToolchain::new(
+                    ToolchainStore::new(
+                        PathBuf::from("/toolchains"),
+                        ReleaseFeed::from_url("http://127.0.0.1:9"),
+                        "greybel-runtime-client-test",
+                    ),
+                    "1.2.3",
+                    None,
+                ),
+                Duration::ZERO,
+            ),
+            WorldServerCommand::new(Vec::<String>::new()).with_worlds(worlds.map(PathBuf::from)),
             Duration::from_secs(idle_timeout),
         )
     };
@@ -86,7 +97,7 @@ fn should_describe_the_world_services_of_the_typescript_package() {
                 "idleTimeout": idle_timeout,
                 "key": service.key,
                 "program": service.task.program,
-                "programFolder": service.task.program_folder,
+                "toolchain": service.task.toolchain.map(|toolchain| toolchain.version),
                 "arguments": service.task.arguments,
                 "title": service.task.title,
                 "endpointArgument": service.endpoint_argument,

@@ -138,6 +138,7 @@ impl Terminal {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
         let region_layout = self.screen.scene_model().region_layout();
         let place = self.place(&region_layout, width, height);
+        let region_layout = region_layout.fit_to(place.width, place.height);
         let region = self.find_region(&region_layout, place.width, place.height);
 
         self.view.resize_region(place.width, place.height, &region);
@@ -253,6 +254,7 @@ impl Terminal {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
         let region_layout = self.screen.scene_model().region_layout();
         let place = self.place(&region_layout, width, height);
+        let region_layout = region_layout.fit_to(place.width, place.height);
         let region = self.find_region(&region_layout, place.width, place.height);
 
         self.view.resize_region(place.width, place.height, &region);

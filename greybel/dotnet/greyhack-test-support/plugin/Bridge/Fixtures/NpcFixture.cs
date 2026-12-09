@@ -128,7 +128,7 @@ internal sealed class NpcFixture : IFixture
                 new Dictionary<string, NpcInfo> { { npc.GetSurname(), npc } }
             )
             .GetValue();
-        Traverse.Create(network).Method("UpdateNpcsLocalIps").GetValue();
+        GameMethod.NetworkUpdateNpcsLocalIps.Invoke(network, null);
         npc.SetLocalIP(workstation.localIp);
 
         return npc;

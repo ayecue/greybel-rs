@@ -1,8 +1,8 @@
 use std::cell::Cell;
 
-use typecast_termbase_layout::{FieldsPlan, TermbaseLayout, TypeContent, VariantPlan};
+use typecast_termbase_layout::{FieldPlan, FieldsPlan, TermbaseLayout, TypeContent, VariantPlan};
 use typedef_cs::{CsCode, CsCodec, CsNumber, CsOwner, CsProperty, CsText, CsType};
-use typedef_schema::{TypeDeclaration, TypeShape, Variant};
+use typedef_schema::{FillSource, TypeDeclaration, TypeShape, Value, Variant};
 
 pub struct TermbaseCodec<'a> {
     layout: &'a TermbaseLayout<'a>,
@@ -63,10 +63,18 @@ impl<'a> TermbaseCodec<'a> {
                 CsProperty::new(self.layout.schema(), field.field, owner).name
             );
 
-            if field.is_unit_list {
-                code.write_line(format!("writer.WriteUnits({value});"));
+            let write = |code: &mut CsCode| {
+                if field.is_unit_list {
+                    code.write_line(format!("writer.WriteUnits({value});"));
+                } else {
+                    self.write_value(code, &field.ty, &value);
+                }
+            };
+
+            if field.since == 0 {
+                write(code);
             } else {
-                self.write_value(code, &field.ty, &value);
+                code.write_block(format!("if (writer.Minor >= {})", field.since), write);
             }
         }
     }
@@ -80,30 +88,132 @@ impl<'a> TermbaseCodec<'a> {
         fields
             .fields()
             .map(|field| {
-                let local = format!(
-                    "field{}",
-                    CsProperty::new(self.layout.schema(), field.field, owner).name
-                );
+                let property = CsProperty::new(self.layout.schema(), field.field, owner);
+                let local = Self::to_local(&property);
+                let read = |code: &mut CsCode| {
+                    code.write_line(format!("reader.EnterField(\"{}\");", field.field.name));
 
-                code.write_line(format!("reader.EnterField(\"{}\");", field.field.name));
+                    let value = match (&field.ty, field.is_unit_list) {
+                        (TypeShape::List(item, _), true) => {
+                            let TypeShape::Number(kind, _) = **item else {
+                                unreachable!("the layout checks unit lists");
+                            };
 
-                let value = match (&field.ty, field.is_unit_list) {
-                    (TypeShape::List(item, _), true) => {
-                        let TypeShape::Number(kind, _) = **item else {
-                            unreachable!("the layout checks unit lists");
-                        };
+                            format!("reader.ReadUnits{}()", kind.to_method_suffix())
+                        }
+                        (shape, _) => self.read_value(code, shape),
+                    };
 
-                        format!("reader.ReadUnits{}()", kind.to_method_suffix())
-                    }
-                    (shape, _) => self.read_value(code, shape),
+                    code.write_line(if field.since == 0 {
+                        format!("{} {local} = {value};", field.ty.to_cs_type())
+                    } else {
+                        format!("{local} = {value};")
+                    });
+                    code.write_line("reader.Exit();");
                 };
 
-                code.write_line(format!("{} {local} = {value};", field.ty.to_cs_type()));
-                code.write_line("reader.Exit();");
+                if field.since == 0 {
+                    read(code);
+                } else {
+                    let absent = self.format_absent_value(fields, field, &property, owner);
+
+                    code.write_line(format!("{} {local};", field.ty.to_cs_type()));
+                    code.write_block(format!("if (reader.Minor >= {})", field.since), read);
+                    code.write_block("else", |code| {
+                        code.write_line(format!("{local} = {absent};"));
+                    });
+                }
 
                 local
             })
             .collect()
+    }
+
+    fn to_local(property: &CsProperty<'_>) -> String {
+        format!("field{}", property.name)
+    }
+
+    /// The value of a field the data's minor doesn't have: its fill, else its default; the layout requires one.
+    fn format_absent_value(
+        &self,
+        fields: &FieldsPlan<'_>,
+        field: &FieldPlan<'_>,
+        property: &CsProperty<'_>,
+        owner: &CsOwner,
+    ) -> String {
+        let schema = self.layout.schema();
+        let map_literal = |literal| {
+            let value = schema
+                .resolve_value(literal, &field.field.ty)
+                .expect("a fill literal has the field's type");
+
+            property.format_value(&value)
+        };
+        let find_source = |source: &str| {
+            let source = fields
+                .fields()
+                .find(|candidate| candidate.field.name == source)
+                .expect("a fill source is a field of the same struct");
+
+            CsProperty::new(schema, source.field, owner)
+        };
+
+        match &field.field.fill {
+            None => {
+                assert!(
+                    field.default.is_some(),
+                    "the layout requires a default or a fill of a later minor's field"
+                );
+
+                property.format_absent()
+            }
+            Some(FillSource::Constant(literal)) => map_literal(literal),
+            Some(FillSource::Copy(source)) => Self::to_local(&find_source(source)),
+            Some(FillSource::Map {
+                field: source,
+                values,
+            }) => {
+                let source = find_source(source);
+
+                if source.shape == TypeShape::Bool {
+                    let find_value = |key: bool| {
+                        values
+                            .iter()
+                            .find(|(from, _)| {
+                                schema.resolve_value(from, &source.field.ty).ok()
+                                    == Some(Value::Bool(key))
+                            })
+                            .map(|(_, to)| map_literal(to))
+                            .expect("a map of a bool field maps both values")
+                    };
+
+                    return format!(
+                        "({})({} ? {} : {})",
+                        field.ty.to_cs_type(),
+                        Self::to_local(&source),
+                        find_value(true),
+                        find_value(false)
+                    );
+                }
+
+                let cases = values
+                    .iter()
+                    .map(|(from, to)| {
+                        let from = schema
+                            .resolve_value(from, &source.field.ty)
+                            .expect("a map key has the source field's type");
+
+                        format!("{} => {}", source.format_value(&from), map_literal(to))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+
+                format!(
+                    "{} switch {{ {cases}, _ => throw new global::System.InvalidOperationException(\"the fill map is not exhaustive\") }}",
+                    Self::to_local(&source)
+                )
+            }
+        }
     }
 
     fn write_value(&self, code: &mut CsCode, shape: &TypeShape<'_>, value: &str) {
@@ -128,6 +238,18 @@ impl<'a> TermbaseCodec<'a> {
                 code.write_block(format!("foreach (var {local} in {items})"), |code| {
                     self.write_value(code, item, &local);
                 });
+            }
+            TypeShape::Nullable(inner) => {
+                let local = self.create_local("value");
+
+                code.write_block(
+                    format!("if ({value} is {} {local})", inner.to_cs_type()),
+                    |code| {
+                        code.write_line("writer.WriteBool(true);");
+                        self.write_value(code, inner, &local);
+                    },
+                );
+                code.write_block("else", |code| code.write_line("writer.WriteBool(false);"));
             }
             _ => unreachable!("the layout checks the field types"),
         }
@@ -164,6 +286,18 @@ impl<'a> TermbaseCodec<'a> {
                 );
 
                 items
+            }
+            TypeShape::Nullable(inner) => {
+                let local = self.create_local("value");
+
+                code.write_line(format!("{} {local} = null;", shape.to_cs_type()));
+                code.write_block("if (reader.ReadBool())", |code| {
+                    let value = self.read_value(code, inner);
+
+                    code.write_line(format!("{local} = {value};"));
+                });
+
+                local
             }
             _ => unreachable!("the layout checks the field types"),
         }
@@ -268,7 +402,6 @@ impl CsCodec for TermbaseCodec<'_> {
             union.name.to_pascal_name(),
             variant.name.to_pascal_name()
         );
-        let errors = Self::ERRORS;
 
         code.write_line("");
         code.write_block(
@@ -282,7 +415,8 @@ impl CsCodec for TermbaseCodec<'_> {
                 if plan.since > 0 {
                     code.write_block(format!("if (writer.Minor < {})", plan.since), |code| {
                         code.write_line(format!(
-                            "throw new {errors}.EncodeException({errors}.EncodeFailure.Unavailable);"
+                            "throw writer.CreateUnavailableException(\"{}.{}\", {});",
+                            union.name, variant.name, plan.since
                         ));
                     });
                 }
@@ -320,7 +454,25 @@ impl CsCodec for TermbaseCodec<'_> {
                 "public static void Write({} writer, {name} value)",
                 Self::WRITER
             ),
-            |code| code.write_line("writer.WriteU32((uint)value);"),
+            |code| {
+                for member in members.iter().filter(|member| member.since > 0) {
+                    code.write_block(
+                        format!(
+                            "if (value == {name}.{} && writer.Minor < {})",
+                            member.member.name.to_pascal_name(),
+                            member.since
+                        ),
+                        |code| {
+                            code.write_line(format!(
+                                "throw writer.CreateUnavailableException(\"{}.{}\", {});",
+                                declaration.name, member.member.name, member.since
+                            ));
+                        },
+                    );
+                }
+
+                code.write_line("writer.WriteU32((uint)value);");
+            },
         );
         code.write_line("");
         code.write_block(

@@ -9,7 +9,7 @@ input_file: greybel-core/tests/fixtures/greyscript/errors/single-line-else-if.sr
 --- tree
 Chunk[1:1-2:1][
 	IfStatement[1:1-1:24][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][b] = Literal[1:15-1:16][1]]
 		]
 	]

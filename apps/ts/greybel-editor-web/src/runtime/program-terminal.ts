@@ -1,5 +1,6 @@
 import type { ProfileReport, SourceLocation, StopNotice } from 'greybel-runtime';
 
+import type { ScriptWindowLayer } from '../components/script-window.js';
 import type { PageDaemon } from '../daemon.js';
 import type { PathResolver } from '../project/paths.js';
 import { DebugState } from './debug-state.js';
@@ -50,7 +51,8 @@ export class ProgramTerminal {
     listener: ProgramTerminalListener,
     wasm: WasmLoader,
     daemon: PageDaemon,
-    paths: PathResolver
+    paths: PathResolver,
+    windows: ScriptWindowLayer
   ) {
     this.name = name;
     this.#listener = listener;
@@ -65,7 +67,8 @@ export class ProgramTerminal {
         this.output = text;
         listener.onChange(this);
       },
-      wasm
+      wasm,
+      windows
     );
     this.#session = this.#open(world);
   }
@@ -76,6 +79,7 @@ export class ProgramTerminal {
 
   reconnect(world: WorldService): void {
     this.terminal.cancelRead();
+    this.terminal.closeWindow();
     this.#session.close();
     this.#session = this.#open(world);
     this.setState('idle');

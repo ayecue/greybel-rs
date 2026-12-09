@@ -63,3 +63,110 @@ fn should_list_and_delete_worlds_through_the_daemon() {
     assert!(empty.success(), "{empty:?}");
     assert_eq!(empty.stdout().trim(), "[]");
 }
+
+#[test]
+fn should_save_worlds_in_a_relative_folder_of_the_commands_folder() {
+    let project = Project::new(&[]);
+    let client = project.path("client");
+    let count_worlds = |folder: &str| {
+        std::fs::read_dir(client.join(folder)).map_or(0, |entries| {
+            entries
+                .filter_map(Result::ok)
+                .filter(|entry| {
+                    entry
+                        .path()
+                        .extension()
+                        .is_some_and(|extension| extension == "db")
+                })
+                .count()
+        })
+    };
+
+    std::fs::create_dir_all(&client).expect("the client folder");
+
+    let start = project.run_in_machine_world_from(
+        &project.folder,
+        &["world", "list", "--json"],
+        Some(&project.path("worlds").display().to_string()),
+    );
+
+    assert!(start.success(), "{start:?}");
+
+    let option = project.run_in_machine_world_from(
+        &client,
+        &[
+            "world",
+            "locate",
+            "--seed",
+            "alpha",
+            "--worlds",
+            "option-worlds",
+        ],
+        None,
+    );
+    let variable = project.run_in_machine_world_from(
+        &client,
+        &["world", "locate", "--seed", "beta"],
+        Some("variable-worlds"),
+    );
+    let doctor = project.run_in_machine_world_from(
+        &client,
+        &[
+            "mcp",
+            "--worlds",
+            "option-worlds",
+            "call",
+            "doctor",
+            &serde_json::json!({ "game": project.path("game") }).to_string(),
+        ],
+        None,
+    );
+
+    assert!(option.success(), "{option:?}");
+    assert!(variable.success(), "{variable:?}");
+    assert_eq!(
+        (
+            count_worlds("option-worlds"),
+            count_worlds("variable-worlds")
+        ),
+        (1, 1)
+    );
+    assert!(
+        doctor.stdout().contains(&format!(
+            "the worlds folder {} (--worlds).",
+            client
+                .canonicalize()
+                .expect("the client folder")
+                .join("option-worlds")
+                .display()
+        )),
+        "{doctor:?}"
+    );
+
+    let _ = project.run_in_machine_world_from(
+        &project.folder,
+        &[
+            "world",
+            "delete",
+            "--seed",
+            "alpha",
+            "--stop",
+            "--worlds",
+            "client/option-worlds",
+        ],
+        None,
+    );
+    let _ = project.run_in_machine_world_from(
+        &project.folder,
+        &[
+            "world",
+            "delete",
+            "--seed",
+            "beta",
+            "--stop",
+            "--worlds",
+            "client/variable-worlds",
+        ],
+        None,
+    );
+}

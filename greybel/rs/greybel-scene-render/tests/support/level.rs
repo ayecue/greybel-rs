@@ -126,6 +126,7 @@ impl ReferenceScene {
                 text: "HP".to_owned(),
                 size: 8,
                 color: 0xffff_00ff,
+                is_sharp: false,
                 placement: Self::create_placement(3.0, 31.0, 0.0, 1.0, 1.0),
                 order: 1,
             },
@@ -239,6 +240,7 @@ impl ReferenceScene {
 
         vec![
             Command::Palette {
+                first: 0,
                 colors: vec![
                     Self::RED,
                     Self::WHITE,

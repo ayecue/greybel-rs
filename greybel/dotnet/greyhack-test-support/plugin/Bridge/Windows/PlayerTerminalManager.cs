@@ -66,6 +66,46 @@ internal sealed class PlayerTerminalManager(MainThread main)
         );
     }
 
+    public void CaptureScriptWindow(Requester requester, CaptureScriptWindowRpc request)
+    {
+        main.Post(
+            requester,
+            async () =>
+            {
+                Terminal terminal = FindTerminal(request.Pid);
+                ScriptWindow window = null;
+                uDialog dialog = null;
+                await WaitUntil(
+                    () =>
+                    {
+                        window = (ScriptWindow)GameField.TerminalScriptWindow.GetValue(terminal);
+                        dialog = window == null ? null : window.GetComponentInParent<uDialog>();
+                        return dialog != null
+                            && dialog.isVisible
+                            && dialog.TitleText.StartsWith(request.Title, StringComparison.Ordinal);
+                    },
+                    TitleTimeout,
+                    () =>
+                        dialog == null
+                            ? "Terminal " + request.Pid + " shows no script window"
+                            : "The script window's title stayed \""
+                                + dialog.TitleText
+                                + "\", not one starting with \""
+                                + request.Title
+                                + "\""
+                );
+                if (request.Focus.Length != 0)
+                {
+                    ScriptWindowRender.SetFocus(window, request.Focus);
+                }
+                await Task.Delay(LayoutDelay);
+                requester.Reply(
+                    new Reply.ScriptWindowImage(ScriptWindowRender.Render(window, dialog))
+                );
+            }
+        );
+    }
+
     /// <summary>
     /// <c>keydown:W</c> and <c>keyup:W</c> send a Unity key event to the terminal's <c>OnGUI</c>, as the keyboard does,
     /// so a key stays down until its key-up; the other forms call the terminal's poll-input methods directly.

@@ -8711,9 +8711,9 @@ export namespace NetUseFailure {
       value: string;
     }
   }
-  /** The symlink-resolved file does not match the library named by the file; contains that filename. */
+  /** The symlink-resolved file or its library is not named after the service library; contains that library name. */
   export class UnexpectedLibrary extends NetUseFailure {
-    static readonly docs: string = "The symlink-resolved file does not match the library named by the file; contains that filename.";
+    static readonly docs: string = "The symlink-resolved file or its library is not named after the service library; contains that library name.";
     static readonly tags: ReadonlyArray<Tag> = [];
     static readonly fields: ReadonlyArray<FieldMetadata> = [{
       name: "value",
@@ -15136,9 +15136,9 @@ export namespace ServiceFailure {
       return new ServiceFailure.MainRouterDown();
     }
   }
-  /** The symlink-resolved file does not match the library named by the file; contains that filename. */
+  /** The symlink-resolved file or its library is not named after the service library; contains that library name. */
   export class UnexpectedLibrary extends ServiceFailure {
-    static readonly docs: string = "The symlink-resolved file does not match the library named by the file; contains that filename.";
+    static readonly docs: string = "The symlink-resolved file or its library is not named after the service library; contains that library name.";
     static readonly tags: ReadonlyArray<Tag> = [];
     static readonly fields: ReadonlyArray<FieldMetadata> = [{
       name: "value",

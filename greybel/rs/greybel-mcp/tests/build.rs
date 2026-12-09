@@ -308,6 +308,44 @@ fn should_summarize_assets_and_installers_without_a_file_list() {
 }
 
 #[test]
+fn should_name_the_setting_of_a_rewritten_bundle_module() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-bundle-note-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    for (path, text) in [
+        ("main.src", "print(1)"),
+        ("data/a.txt", "aaa"),
+        (
+            "greybel.json",
+            r#"{ "entries": ["main.src"], "build": { "assets": { "files": ["data/*.txt"], "bundle": { "module": "src/assets.src" } } } }"#,
+        ),
+    ] {
+        let file = folder.join(path);
+
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("creates the folder");
+        std::fs::write(file, text).expect("writes");
+    }
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let output = folder.join("out").display().to_string();
+        let (summary, _) = client
+            .call(
+                "build",
+                json!({ "project": folder.display().to_string(), "output": output }),
+            )
+            .await;
+
+        assert!(
+            summary.contains("Rewrote the build.assets.bundle module src/assets.src."),
+            "{summary}"
+        );
+        assert!(!summary.contains("build.pack module"), "{summary}");
+    });
+}
+
+#[test]
 fn should_build_the_project_of_the_current_folder_without_a_source() {
     let folder = crate::support::code::create_project_from_files(
         "current-folder",
@@ -324,4 +362,73 @@ fn should_build_the_project_of_the_current_folder_without_a_source() {
         assert!(!is_error, "{text}");
         assert!(text.contains("print(\"current\")"), "{text}");
     });
+}
+
+#[test]
+fn should_remove_the_installers_and_bundle_parts_of_a_larger_earlier_build() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-stale-output-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let asset = "a".repeat(100_000);
+
+    for (path, text) in [
+        (
+            "main.src",
+            "#import assets from \"assets.src\"\nprint(assets.read(\"data/0.txt\"))",
+        ),
+        ("data/0.txt", asset.as_str()),
+        ("data/1.txt", asset.as_str()),
+        ("data/2.txt", asset.as_str()),
+        ("data/3.txt", asset.as_str()),
+        (
+            "greybel.json",
+            r#"{ "entries": ["main.src"], "build": { "assets": { "files": ["data/*.txt"], "bundle": { "module": "assets.src" } } } }"#,
+        ),
+    ] {
+        let file = folder.join(path);
+
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("creates the folder");
+        std::fs::write(file, text).expect("writes");
+    }
+
+    let output = folder.join("out");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let request = json!({ "project": folder.display().to_string(), "output": output.display().to_string() });
+        let (first, _) = client.call("build", request.clone()).await;
+
+        std::fs::remove_file(folder.join("data/1.txt")).expect("removes");
+        std::fs::remove_file(folder.join("data/2.txt")).expect("removes");
+        std::fs::remove_file(folder.join("data/3.txt")).expect("removes");
+        std::fs::write(output.join("installer9.src"), "print(\"mine\")").expect("writes");
+
+        let (second, is_error) = client.call("build", request).await;
+        let installers: Vec<String> = std::fs::read_dir(&output)
+            .expect("lists the output")
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .filter(|name| name.starts_with("installer"))
+            .collect();
+        let parts = std::fs::read_dir(output.join("assets"))
+            .expect("lists the assets")
+            .count();
+
+        assert!(
+            first.contains("installer0.src to installer2.src"),
+            "{first}"
+        );
+        assert!(!is_error, "{second}");
+        assert!(
+            second.contains(&format!(
+                "Removed 2 installer script(s) and 3 bundle part(s) of earlier builds from {}.",
+                output.display()
+            )),
+            "{second}"
+        );
+        assert_eq!(installers.len(), 2, "{installers:?}");
+        assert!(installers.contains(&"installer9.src".to_owned()));
+        assert_eq!(parts, 1);
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
 }

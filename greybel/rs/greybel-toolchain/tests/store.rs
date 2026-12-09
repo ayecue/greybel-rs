@@ -1,9 +1,10 @@
 use std::time::Duration;
 
-use greybel_toolchain::ToolchainError;
+use greybel_toolchain::{ReleaseArchive, ToolchainError};
 
 use crate::support::feed::{FeedRelease, FeedServer};
 use crate::support::index::ToolchainIndexFile;
+use crate::support::programs::ProgramFolder;
 
 #[test]
 fn should_install_versions_side_by_side_and_list_them_newest_first() {
@@ -198,7 +199,17 @@ fn should_record_the_use_of_a_version_another_program_installed() {
     store.install("0.4.1").expect("installs the newest version");
     std::fs::create_dir_all(program.parent().expect("the version's folder"))
         .expect("creates the folder");
-    std::fs::write(&program, "greybel 0.3.0").expect("writes the program");
+
+    for name in greybel_toolchain::ReleaseArchive::PROGRAMS {
+        std::fs::write(
+            greybel_toolchain::ReleaseArchive::resolve_program_path(
+                program.parent().expect("the version's folder"),
+                name,
+            ),
+            format!("{name} 0.3.0"),
+        )
+        .expect("writes the program");
+    }
 
     let before = std::fs::metadata(program.parent().expect("the version's folder"))
         .and_then(|metadata| metadata.modified())
@@ -223,4 +234,298 @@ fn should_record_the_use_of_a_version_another_program_installed() {
         last_use.is_some_and(|last_use| last_use > folder_date),
         "{last_use:?}"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn should_copy_the_programs_of_its_version_without_downloading() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("copy");
+    let programs = ProgramFolder::create("copy", "0.4.1");
+    let toolchain = store
+        .find_or_install_from("0.4.1", Some(programs.path()))
+        .expect("installs 0.4.1");
+    let runtime = std::fs::read_to_string(store.folder().join("0.4.1/greybel-runtime"))
+        .expect("reads the runtime");
+
+    assert_eq!(toolchain.program, store.folder().join("0.4.1/greybel"));
+    assert_eq!(
+        runtime,
+        ProgramFolder::create_script("greybel-runtime", "0.4.1")
+    );
+    assert!(store.find_absent_programs("0.4.1").is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn should_download_the_version_when_a_program_beside_it_is_another_version() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("stale");
+    let programs = ProgramFolder::create("stale", "0.4.1");
+
+    programs.write("greybel-builder", "0.3.0");
+
+    let installation = store.find_or_install_from("0.4.1", Some(programs.path()));
+    let program = std::fs::read_to_string(FeedServer::resolve_program_path(&store, "0.4.1"))
+        .expect("reads the downloaded program");
+
+    assert!(installation.is_ok(), "{installation:?}");
+    assert_eq!(program, "greybel 0.4.1");
+}
+
+#[cfg(unix)]
+#[test]
+fn should_replace_a_version_that_lacks_a_program() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("incomplete");
+    let programs = ProgramFolder::create("incomplete", "0.4.1");
+
+    store
+        .install_programs("0.4.1", programs.path())
+        .expect("installs 0.4.1");
+    std::fs::remove_file(store.folder().join("0.4.1/greybel-lsp")).expect("removes a program");
+
+    store
+        .find_or_install_from("0.4.1", Some(programs.path()))
+        .expect("installs 0.4.1 again");
+
+    assert!(store.find_absent_programs("0.4.1").is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn should_keep_a_version_that_lacks_a_program_while_a_program_of_it_runs() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("incomplete-lease");
+    let programs = ProgramFolder::create("incomplete-lease", "0.4.1");
+
+    store
+        .install_programs("0.4.1", programs.path())
+        .expect("installs 0.4.1");
+    std::fs::remove_file(store.folder().join("0.4.1/greybel-lsp")).expect("removes a program");
+
+    let lease = store.acquire_lease("0.4.1").expect("leases the version");
+    let failure = store.find_or_install_from("0.4.1", Some(programs.path()));
+
+    drop(lease);
+
+    assert!(
+        matches!(&failure, Err(ToolchainError::Incomplete { programs, .. }) if programs == "greybel-lsp"),
+        "{failure:?}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn should_copy_a_version_once_when_threads_request_it_at_the_same_time() {
+    let feed = FeedServer::start(&[]);
+    let store = feed.create_store("concurrent-copy");
+    let programs = ProgramFolder::create("concurrent-copy", "0.4.1");
+    let installs: Vec<_> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..4)
+            .map(|_| scope.spawn(|| store.find_or_install_from("0.4.1", Some(programs.path()))))
+            .collect();
+
+        threads
+            .into_iter()
+            .map(|thread| thread.join().expect("the thread ends"))
+            .collect()
+    });
+    let downloads = std::fs::read_dir(store.folder().join(".downloads"))
+        .map(Iterator::count)
+        .unwrap_or_default();
+
+    assert!(installs.iter().all(Result::is_ok), "{installs:?}");
+    assert_eq!((store.list().len(), downloads), (1, 0));
+    assert!(store.find_absent_programs("0.4.1").is_empty());
+}
+
+#[test]
+fn should_not_count_a_folder_that_lacks_a_program_as_installed() {
+    let feed = FeedServer::start(&[]);
+    let store = feed.create_store("partial");
+    let folder = store.folder().join("0.4.1");
+
+    std::fs::create_dir_all(&folder).expect("creates the version's folder");
+    std::fs::write(folder.join(ReleaseArchive::PROGRAM), "greybel 0.4.1").expect("writes greybel");
+
+    assert_eq!(
+        store.find("0.4.1", Some("^0.4")).expect("looks up 0.4.1"),
+        None
+    );
+    assert!(store.list().is_empty());
+}
+
+#[test]
+fn should_refuse_to_download_a_development_build() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("development-download");
+    let installation = store.install("dev/main");
+    let client_installation = store.find_or_install_from("dev/main", None);
+
+    assert!(
+        matches!(&installation, Err(ToolchainError::Unbuilt { version, .. }) if version == "dev/main"),
+        "{installation:?}"
+    );
+    assert!(
+        installation
+            .as_ref()
+            .is_err_and(|error| error.to_string().contains("make install-toolchain")),
+        "{installation:?}"
+    );
+    assert!(
+        matches!(client_installation, Err(ToolchainError::Unbuilt { .. })),
+        "{client_installation:?}"
+    );
+    assert!(!store.folder().join("dev").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn should_install_find_and_lease_a_development_build_in_its_branch_folder() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("development");
+    let programs = ProgramFolder::create("development", "dev/feature-x");
+
+    store.install("0.4.1").expect("installs 0.4.1");
+
+    let toolchain = store
+        .replace_programs("dev/feature-x", programs.path())
+        .expect("installs the build");
+    let lease = store
+        .acquire_lease("dev/feature-x")
+        .expect("leases the build");
+    let removal = store.remove("dev/feature-x");
+    let versions: Vec<String> = store
+        .list()
+        .into_iter()
+        .map(|toolchain| toolchain.version)
+        .collect();
+
+    drop(lease);
+
+    assert_eq!(
+        toolchain.program,
+        store
+            .folder()
+            .join("dev")
+            .join("feature-x")
+            .join(ReleaseArchive::PROGRAM)
+    );
+    assert_eq!(
+        store
+            .find("dev/feature-x", None)
+            .expect("looks the build up"),
+        store
+            .list()
+            .into_iter()
+            .find(|toolchain| toolchain.version == "dev/feature-x")
+    );
+    assert_eq!(
+        versions,
+        vec!["0.4.1".to_owned(), "dev/feature-x".to_owned()]
+    );
+    assert!(
+        matches!(removal, Err(ToolchainError::InUse { .. })),
+        "{removal:?}"
+    );
+    assert!(
+        store
+            .folder()
+            .join(".locks")
+            .join("dev-feature-x.lock")
+            .is_file()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn should_replace_a_development_build_with_a_new_one_unless_a_program_of_it_runs() {
+    let feed = FeedServer::start(&[]);
+    let store = feed.create_store("development-replacement");
+    let programs = ProgramFolder::create("development-replacement", "dev/main");
+    let runtime = store.folder().join("dev/main/greybel-runtime");
+
+    store
+        .replace_programs("dev/main", programs.path())
+        .expect("installs the build");
+    programs.write_script(
+        "greybel-runtime",
+        &format!(
+            "{}# rebuilt\n",
+            ProgramFolder::create_script("greybel-runtime", "dev/main")
+        ),
+    );
+    store
+        .replace_programs("dev/main", programs.path())
+        .expect("replaces the build");
+
+    let replacement_runtime = std::fs::read_to_string(&runtime).expect("reads the runtime");
+    let lease = store.acquire_lease("dev/main").expect("leases the build");
+    let replacement_with_lease = store.replace_programs("dev/main", programs.path());
+
+    drop(lease);
+    programs.write("greybel-builder", "dev/other");
+
+    let mismatch = store.replace_programs("dev/main", programs.path());
+
+    assert!(
+        replacement_runtime.contains("rebuilt"),
+        "{replacement_runtime}"
+    );
+    assert!(
+        matches!(replacement_with_lease, Err(ToolchainError::InUse { .. })),
+        "{replacement_with_lease:?}"
+    );
+    assert!(
+        matches!(mismatch, Err(ToolchainError::Mismatch { .. })),
+        "{mismatch:?}"
+    );
+    assert!(store.find_absent_programs("dev/main").is_empty());
+    assert_eq!(
+        std::fs::read_dir(store.folder().join(".downloads"))
+            .map(Iterator::count)
+            .unwrap_or_default(),
+        0
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn should_prune_an_idle_development_build_unless_a_program_of_it_runs() {
+    let feed = FeedServer::start(&[FeedRelease::NEW]);
+    let store = feed.create_store("development-prune");
+    let programs = ProgramFolder::create("development-prune", "dev/main");
+
+    store.install("0.4.1").expect("installs 0.4.1");
+    store
+        .replace_programs("dev/main", programs.path())
+        .expect("installs the build");
+    ToolchainIndexFile::from_store(&store).write_hour_old_index(&["0.4.1", "dev/main"]);
+
+    let lease = store.acquire_lease("dev/main").expect("leases the build");
+    let removals_with_lease = store.prune(Duration::from_secs(60), &[]);
+
+    drop(lease);
+
+    let removals = store.prune(Duration::from_secs(60), &[]);
+
+    assert!(removals_with_lease.is_empty(), "{removals_with_lease:?}");
+    assert_eq!(removals, vec!["dev/main".to_owned()]);
+    assert!(!store.folder().join("dev/main").exists());
+}
+
+#[test]
+fn should_refuse_a_development_name_outside_its_folder() {
+    let feed = FeedServer::start(&[]);
+    let store = feed.create_store("development-name");
+
+    for version in ["dev/..", "dev/", "dev/a/b", "dev/a b"] {
+        let failure = store.install(version);
+
+        assert!(
+            matches!(failure, Err(ToolchainError::InvalidVersion { .. })),
+            "{version}: {failure:?}"
+        );
+    }
 }

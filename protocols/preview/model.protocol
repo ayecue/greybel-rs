@@ -40,7 +40,7 @@ protocol Preview = "greybel-preview" {
             size?: TerminalSize,
         }
         /// Draws the current screen and describes that drawing.
-        message ReadFrame {} -> FrameDescription
+        message ReadFrame {} -> FrameDescription limit 16MiB
     }
 }
 

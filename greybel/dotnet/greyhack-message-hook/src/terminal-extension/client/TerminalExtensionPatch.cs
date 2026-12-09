@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using GreyHackMessageHook.Game;
 using HarmonyLib;
@@ -123,6 +124,29 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             session.Keyboard.ReadInputKey("", TerminalClock.Milliseconds);
             notifyServer = false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(Terminal), "CancelCommand")]
+        /// <summary>The game sends <c>CancelScriptServerRpc</c> unless the cancel stops a download, decipher or capture.</summary>
+        private static void CancelCommand(
+            Terminal __instance,
+            bool onlyClient,
+            IEnumerator ___downloadProgress,
+            Coroutine ___decipherRoutine,
+            Coroutine ___aireplayRoutine
+        )
+        {
+            if (
+                onlyClient
+                || ___downloadProgress != null
+                || ___decipherRoutine != null
+                || ___aireplayRoutine != null
+            )
+            {
+                return;
+            }
+            TerminalExtensionHost.FindSession(__instance.GetPID())?.CancelScript();
         }
 
         [HarmonyPostfix]

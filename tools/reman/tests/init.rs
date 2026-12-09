@@ -261,3 +261,25 @@ fn should_leave_out_the_packages_of_a_development_workspace() {
         0
     );
 }
+
+#[test]
+fn should_write_a_workspace_file_for_a_folder_of_schemas() {
+    let fixture = Fixture::new();
+
+    fixture
+        .write_file("schemas/greybel/model.schema", "use typedef 1.0;\n")
+        .write_file("schemas/greybel/.history/1.notes", "# 1.0 (open)\n")
+        .write_file("schemas/deploy/model.schema", "use typedef 1.0;\n")
+        .write_file("schemas/deploy/.history/1.notes", "# 1.0 (open)\n");
+
+    let outcome = Initializer::run(fixture.root(), &create_options(&[], &[])).unwrap();
+
+    assert_eq!(
+        outcome
+            .edits
+            .read(Path::new("schemas/reman.toml"))
+            .unwrap()
+            .unwrap(),
+        "[workspace]\nlanguage = \"duplex\"\n"
+    );
+}

@@ -12,9 +12,13 @@ use std::collections::VecDeque;
 use std::path::Path;
 
 use current_directory::CurrentDirectory;
+use greybel_doctor::{DoctorOptions, HookPort};
 use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
 use greybel_runtime_client::{RuntimeWorld, WorldServerCommand, WorldService};
 use greybel_test_support::daemon::programs::TestProgramFolder;
+use greybel_test_support::port::PortProbe;
+use greybel_toolchain::ReleaseFeed;
+use greyhack_setup::Platform;
 use rmcp::ServiceExt as _;
 use serde_json::{Value, json};
 use tokio::io::{
@@ -31,13 +35,25 @@ pub fn create_options() -> ServerOptions {
     let world = WorldService::new(
         launcher.access().clone(),
         launcher.command().clone(),
-        WorldServerCommand::new(
-            programs.program("greyhack-world-server"),
-            Vec::<String>::new(),
-        )
-        .with_worlds(Some(worlds)),
+        WorldServerCommand::new(Vec::<String>::new()).with_worlds(Some(worlds)),
         TestProgramFolder::IDLE_TIMEOUT,
     );
+
+    let doctor_folder = programs
+        .folder()
+        .join(format!("doctor-{}", launcher.access().port));
+    let doctor = DoctorOptions {
+        toolchain_folder: doctor_folder.join("toolchains"),
+        feed: ReleaseFeed::from_url(&format!("http://127.0.0.1:{}", PortProbe::find())),
+        daemon_port: launcher.access().port,
+        game: Some(doctor_folder.join("no-game")),
+        hook_port: Some(HookPort {
+            port: PortProbe::find(),
+            origin: "the test's port".to_owned(),
+        }),
+        cache_folder: doctor_folder.join("cache"),
+        ..DoctorOptions::new(Some("test-version"), Platform::MacOS)
+    };
 
     ServerOptions {
         allow_game: false,
@@ -47,7 +63,7 @@ pub fn create_options() -> ServerOptions {
             launcher,
             world: RuntimeWorld::Service(world),
         },
-        release_check: None,
+        doctor,
     }
 }
 

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use greybel_source_map::{LineMap, SourceMap};
 use typedef_core::Bytes;
@@ -9,10 +10,25 @@ use super::{Client, ClientError, Subscription};
 use crate::protocol::greyhack::{
     CaptureTerminalRpc, ContextDebugModeRpc, ContextEvaluateRpc, ContextInjectCodeRpc,
     ContextPassBreakpointRpc, ContextRuntimeStateServerRpc, ContextSetBreakpointsRpc,
-    ContextStepRpc, CreateContextRpc, DisposeContextRpc, InputUserServerRpc,
-    TerminalFrameConfigRpc, TerminalImageRpc,
+    ContextStepRpc, CreateContextRpc, DisposeContextRpc, GuiEventServerRpc, GuiEventType,
+    InputUserServerRpc, TerminalFrameConfigRpc, TerminalImageRpc, TerminalKeysRpc,
 };
 use crate::protocol::{Breakpoint, DebugValue, GreybelNotification, Payload, StackItem, StepMode};
+
+/// The keys of a context's program, as `TerminalKeysRpc` sends them: the hook records `presses` and `active_keys` for
+/// a terminal that captures keys, and sends `poll_input` to Grey Hack's terminal for one that doesn't.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TerminalKeyState {
+    pub poll_input: String,
+    /// `poll_input` changed or is due again, as a key that stays down repeats.
+    pub has_poll_input: bool,
+    /// `presses` and `active_keys` describe the keys; false sends only `poll_input`.
+    pub has_key_state: bool,
+    pub presses: Vec<String>,
+    pub active_keys: Vec<String>,
+    /// `None` when the terminal reports key releases.
+    pub repeat_keys: Option<Vec<String>>,
+}
 
 /// Placeholder terminal PID before `ContextCreationRpc`; actual game PIDs are positive.
 const UNKNOWN_PID: i32 = i32::MIN;
@@ -33,6 +49,8 @@ pub struct ContextOptions {
     pub is_line_profile_enabled: bool,
     /// Terminal images to draw from the program's first output, so a program that ends at once still has one.
     pub capture: Option<CaptureOptions>,
+    /// False disables registration responses and command-line execution.
+    pub has_terminal_extension: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +80,7 @@ impl ContextOptions {
             is_profile_enabled: false,
             is_line_profile_enabled: false,
             capture: None,
+            has_terminal_extension: true,
         }
     }
 }
@@ -84,6 +103,7 @@ pub struct Context {
     client: Client,
     id: String,
     terminal_pid: i32,
+    streaming_modes: Vec<String>,
     initial_events: Arc<Mutex<Option<Subscription>>>,
 }
 
@@ -125,6 +145,7 @@ impl Context {
             capture_frames: options
                 .capture
                 .is_some_and(|capture| capture.is_frame_enabled),
+            has_terminal_extension: options.has_terminal_extension,
         };
 
         let initial_events = {
@@ -161,6 +182,10 @@ impl Context {
             client,
             id: reply.context_id.into_owned(),
             terminal_pid: reply.terminal_pid,
+            streaming_modes: reply
+                .streaming_modes
+                .map(|modes| modes.iter().map(ToString::to_string).collect())
+                .unwrap_or_default(),
             initial_events: Arc::new(Mutex::new(Some(initial_events))),
         })
     }
@@ -173,6 +198,12 @@ impl Context {
     #[must_use]
     pub fn terminal_pid(&self) -> i32 {
         self.terminal_pid
+    }
+
+    /// Empty from hooks that predate `OS.StreamingMode` reports.
+    #[must_use]
+    pub fn streaming_modes(&self) -> &[String] {
+        &self.streaming_modes
     }
 
     #[must_use]
@@ -272,6 +303,40 @@ impl Context {
         self.client.send(&request).await
     }
 
+    /// The game encodes `close`'s absent widget as an empty id.
+    pub async fn send_gui_event(
+        &self,
+        window_id: i32,
+        widget_id: Option<&str>,
+        event_type: GuiEventType,
+        values: &BTreeMap<String, String>,
+    ) -> Result<(), ClientError> {
+        let request = GuiEventServerRpc {
+            terminal_pid: self.terminal_pid,
+            window_id,
+            widget_id: widget_id.unwrap_or_default().to_owned().into(),
+            event_type,
+            values: values.clone(),
+        };
+
+        self.client.send(&request).await
+    }
+
+    /// The hook responds with `TerminalKeyCaptureRpc` among the context's events.
+    pub async fn send_keys(&self, keys: &TerminalKeyState) -> Result<(), ClientError> {
+        let request = TerminalKeysRpc {
+            context_id: self.id.clone().into(),
+            poll_input: keys.poll_input.clone().into(),
+            has_poll_input: keys.has_poll_input,
+            has_key_state: keys.has_key_state,
+            presses: keys.presses.clone().into(),
+            active_keys: keys.active_keys.clone().into(),
+            repeat_keys: keys.repeat_keys.clone().map(Into::into),
+        };
+
+        self.client.send(&request).await
+    }
+
     pub async fn request_runtime_state(&self) -> Result<RuntimeState, ClientError> {
         let id = self.id.clone();
         let request = ContextRuntimeStateServerRpc {
@@ -359,5 +424,33 @@ impl Context {
                 context_id: self.id.clone().into(),
             })
             .await
+    }
+
+    /// Waits for the hook's end report after disposal: its disposal, or its completion when the program ended
+    /// before the hook received the request. Returns the time other windows covered the game's window, when reported.
+    pub async fn stop(&self, timeout: Duration) -> Result<Option<i64>, ClientError> {
+        let id = self.id.clone();
+        let notification = self
+            .client
+            .request(
+                &DisposeContextRpc {
+                    context_id: self.id.clone().into(),
+                },
+                move |n| match n {
+                    GreybelNotification::ContextDisposalRpc(m) => m.context_id == id,
+                    GreybelNotification::ContextCompletionRpc(m) => m.context_id == id,
+                    _ => false,
+                },
+                Some(timeout),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::ContextDisposalRpc(disposal) => Ok(disposal.covered_microseconds),
+            GreybelNotification::ContextCompletionRpc(completion) => {
+                Ok(completion.covered_microseconds)
+            }
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
     }
 }

@@ -1,9 +1,10 @@
 use greybel_api_reference::ApiReference;
 
 use crate::support::Harness;
-use crate::support::reader::{MemberKind, TypePart};
+use crate::support::library::{collect_member_spans, find_link};
+use crate::support::reader::{Link, MemberKind, Style, TypePart};
 use crate::support::reference::{
-    find_member, find_section, format_code, format_text, format_type_text,
+    collect_spans, find_member, find_section, format_code, format_text, format_type_text,
 };
 
 #[test]
@@ -36,8 +37,9 @@ fn should_list_each_module_with_the_types_it_declares_in_the_libraries_tab() {
         ("TerminalSize", Some("greybel:terminal")),
         ("greybel:util", None),
         ("Transaction", Some("greybel:util")),
-        ("TransactionResult", Some("greybel:util")),
+        ("CommitResult", Some("greybel:util")),
         ("TerminalState", Some("greybel:terminal")),
+        ("CommandFailure", Some("greybel:terminal")),
     ] {
         assert!(libraries.contains(&(name, module)), "{name}: {libraries:?}");
     }
@@ -55,6 +57,7 @@ fn should_list_each_module_with_the_types_it_declares_in_the_libraries_tab() {
             "Billboard",
             "Camera",
             "Image",
+            "ImagePack",
             "Level",
             "LevelCamera",
             "LevelObject",
@@ -136,11 +139,70 @@ fn should_write_the_declared_types_of_a_module() {
         Some("[number, number, number, number, number, number, number]")
     );
     assert!(format_text(&column.description).starts_with("Image.columns entry"));
+    assert!(
+        format_code(&column.example).contains("clipped = [41, 0, 30, 7, 16 * 65536, 32768, 200]")
+    );
     assert!(matches!(
         &width.kind,
         MemberKind::Value { r#type } if format_type_text(r#type) == "number"
     ));
     assert_eq!(format_text(&width.description), "Pixels.");
+
+    let failure = find_section(&sections, "CommandFailure");
+    let kind = find_member(failure, "kind");
+    let failures = find_member(find_section(&sections, "TerminalState"), "failures");
+
+    assert!(matches!(
+        &kind.kind,
+        MemberKind::Value { r#type } if format_type_text(r#type) == "string"
+    ));
+    assert!(format_text(&kind.description).contains("\"span_batch\""));
+    assert!(format_text(&failure.description).contains("only the command's kind"));
+    assert!(matches!(
+        &failures.kind,
+        MemberKind::Value { r#type } if format_type_text(r#type) == "list<CommandFailure>"
+    ));
+    assert!(!format_text(&failures.description).contains("failure's message"));
+}
+
+#[test]
+fn should_write_the_internal_types_that_public_signatures_name() {
+    let mut harness = Harness::new();
+
+    let (overview, sections) = harness.fetch_reference();
+
+    let entry = find_section(&sections, "KeyHistoryEntry");
+    let key = find_member(entry, "key");
+    let age = find_member(entry, "age");
+    let search = harness.search("KeyHistory", &[]);
+    let internal_types: Vec<&str> = overview
+        .libraries
+        .iter()
+        .filter(|entry| ["OpenTransaction", "KeyPress", "Response"].contains(&entry.name.as_str()))
+        .map(|entry| entry.name.as_str())
+        .collect();
+
+    assert!(
+        overview
+            .libraries
+            .iter()
+            .any(|entry| entry.name == "KeyHistoryEntry"
+                && entry.module.as_deref() == Some("greybel:util")),
+        "{:?}",
+        overview.libraries
+    );
+    assert!(format_text(&entry.description).starts_with("A key press of a snapshot"));
+    assert!(matches!(
+        &key.kind,
+        MemberKind::Value { r#type } if format_type_text(r#type) == "string"
+    ));
+    assert!(format_text(&key.description).contains("\"LeftArrow\""));
+    assert!(matches!(
+        &age.kind,
+        MemberKind::Value { r#type } if format_type_text(r#type) == "number"
+    ));
+    assert_eq!(search.types, ["KeyHistoryEntry"]);
+    assert!(internal_types.is_empty(), "{internal_types:?}");
 }
 
 #[test]
@@ -194,6 +256,96 @@ fn should_find_library_functions_types_and_bindings() {
 }
 
 #[test]
+fn should_document_the_snapshot_section_functions_of_greybel_util() {
+    let mut harness = Harness::new();
+
+    let search = harness.search("snapshot_sections", &[]);
+    let (_, sections) = harness.fetch_reference();
+    let util = find_section(&sections, "greybel:util");
+    let disable = find_member(util, "disable_snapshot_sections");
+    let enable = find_member(util, "enable_snapshot_sections");
+    let names: Vec<&str> = search
+        .members
+        .iter()
+        .map(|path| path.name.as_str())
+        .collect();
+
+    assert_eq!(
+        names,
+        ["disable_snapshot_sections", "enable_snapshot_sections"]
+    );
+    assert!(format_text(&disable.description).contains("\"transaction\" event doesn't fire"));
+    assert!(format_text(&enable.description).contains("\"terminal\" (sizes and dock)"));
+}
+
+#[test]
+fn should_link_the_types_and_members_that_library_descriptions_name() {
+    let mut harness = Harness::new();
+
+    let (_, sections) = harness.fetch_reference();
+    let image = find_section(&sections, "Image");
+    let columns = collect_member_spans(image, "columns");
+    let text = collect_spans(&find_section(&sections, "Text").description);
+    let text_size = collect_member_spans(find_section(&sections, "greybel:terminal"), "text_size");
+    let level_links: Vec<&Link> = sections
+        .iter()
+        .flat_map(|section| &section.members)
+        .flat_map(|member| collect_spans(&member.description))
+        .filter(|span| span.text == "Level.place")
+        .filter_map(|span| span.link.as_ref())
+        .collect();
+    let markdown = ApiReference::instance()
+        .sections()
+        .iter()
+        .find(|section| section.name == "Image")
+        .expect("an Image section")
+        .to_markdown("greyscript");
+
+    assert_eq!(
+        find_link(&columns, "ImageColumn"),
+        Some(&Link::Type {
+            name: "ImageColumn".to_owned()
+        })
+    );
+    assert!(
+        columns
+            .iter()
+            .any(|span| span.text == "source" && span.style == Style::Code && span.link.is_none()),
+        "{columns:?}"
+    );
+    assert_eq!(
+        find_link(&text, "Screen.add_text"),
+        Some(&Link::Member {
+            owner: "Screen".to_owned(),
+            name: "add_text".to_owned()
+        })
+    );
+    assert!(
+        text.iter().all(|span| span.link
+            != Some(Link::Type {
+                name: "Text".to_owned()
+            })),
+        "{text:?}"
+    );
+    assert!(
+        text_size
+            .iter()
+            .all(|span| span.link.is_none() || span.text != "Text"),
+        "{text_size:?}"
+    );
+    assert!(
+        level_links.iter().all(|link| **link
+            == Link::Member {
+                owner: "World".to_owned(),
+                name: "place".to_owned()
+            }),
+        "{level_links:?}"
+    );
+    assert!(!level_links.is_empty());
+    assert!(markdown.contains("(see ImageColumn)"), "{markdown}");
+}
+
+#[test]
 fn should_write_a_module_page_as_markdown_with_its_binding() {
     let reference = ApiReference::instance();
     let scene = reference
@@ -215,7 +367,7 @@ fn should_write_a_module_page_as_markdown_with_its_binding() {
 
     assert!(markdown.starts_with("# greybel:scene\n"), "{markdown}");
     assert!(
-        markdown.contains("## `scene.palette(colors: list<string>): null`"),
+        markdown.contains("## `scene.palette(colors: list<string>, first: number = 0): null`"),
         "{markdown}"
     );
     assert!(
@@ -230,6 +382,7 @@ fn should_write_a_module_page_as_markdown_with_its_binding() {
             "Billboard",
             "Camera",
             "Image",
+            "ImagePack",
             "Level",
             "LevelCamera",
             "LevelObject",
@@ -270,7 +423,7 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
         .collect();
     let create = find_member(scene, "create");
     let width = find_member(scene, "width");
-    let reserve = find_member(image, "reserve");
+    let pack_create = find_member(find_section(&sections, "ImagePack"), "create");
     let MemberKind::Function {
         arguments, returns, ..
     } = &create.kind
@@ -292,7 +445,7 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
     );
     assert!(!names.contains(&"constructor"), "{names:?}");
     assert_eq!(create.tags, ["static"]);
-    assert_eq!(reserve.tags, ["static"]);
+    assert_eq!(pack_create.tags, ["static"]);
     assert!(find_member(scene, "show").tags.is_empty());
     assert_eq!(
         argument_names,
@@ -312,6 +465,17 @@ fn should_write_a_class_page_with_its_fields_and_methods() {
             .starts_with("Terminal 2D scene with integer width × height scene pixels")
     );
     assert!(format_code(&scene.example).contains("scene.Scene.create(0, 0, 320, 200, 2)"));
+
+    for class in ["Scene", "Level", "Space"] {
+        let create = find_member(find_section(&sections, class), "create");
+
+        assert!(
+            format_text(&create.description).contains("1 to 1024 per side before scale"),
+            "{class}: {:?}",
+            create.description
+        );
+    }
+
     assert!(
         format_text(&find_member(image, "id").description).starts_with("Images take ids from 1 up"),
         "{:?}",

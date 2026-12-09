@@ -139,6 +139,35 @@ describe('the code grammar', () => {
     expect(tokenize('class = 1')[0]).not.toEqual(['class', 'keyword.control.block.greybel.greyscript']);
   });
 
+  it('should highlight exported and anonymous class headers', () => {
+    expect(tokenize('export class Dog extends Animal')).toEqual(
+      expect.arrayContaining([
+        ['export', 'storage.modifier.greybel.greyscript'],
+        ['class', 'keyword.control.block.greybel.greyscript'],
+        ['Dog', 'entity.name.type.class.greybel.greyscript'],
+        ['Animal', 'entity.other.inherited-class.greybel.greyscript']
+      ])
+    );
+    expect(tokenize('lib.Item = class extends Dog')).toEqual(
+      expect.arrayContaining([
+        ['lib.Item', 'entity.name.type.class.greybel.greyscript'],
+        ['class', 'keyword.control.block.greybel.greyscript'],
+        ['extends', 'storage.modifier.greybel.greyscript']
+      ])
+    );
+    expect(tokenize('export Box = class')).toEqual(
+      expect.arrayContaining([
+        ['export', 'storage.modifier.greybel.greyscript'],
+        ['class', 'keyword.control.block.greybel.greyscript']
+      ])
+    );
+    expect(tokenize('x = class + 1')).not.toContainEqual(['class', 'keyword.control.block.greybel.greyscript']);
+    expect(tokenize('Item = class\n  run()\n  end function\nend class')).toContainEqual([
+      'end class',
+      'keyword.control.block.greybel.greyscript'
+    ]);
+  });
+
   it('should highlight types written in code', () => {
     expect(tokenize('f = function<T>(ip: string, port: number = 22): map|null')).toEqual(
       expect.arrayContaining([

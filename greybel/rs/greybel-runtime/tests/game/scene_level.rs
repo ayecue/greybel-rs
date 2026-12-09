@@ -268,14 +268,15 @@ fn should_draw_only_after_a_show_that_changed_the_level_in_the_game() {
         assert_eq!(exit, Ok(Exit::Completion), "{output}");
 
         let times: Vec<(u32, u64)> = harness
-            .game_layouts
+            .terminal
+            .game_frames
             .borrow()
             .iter()
-            .filter(|layout| layout.show_count == Some(1))
-            .filter_map(|layout| {
+            .filter(|frame| frame.show_count == Some(1))
+            .filter_map(|frame| {
                 Some((
-                    layout.command_character_count?,
-                    layout.extension_microseconds?,
+                    frame.command_character_count?,
+                    frame.extension_microseconds?,
                 ))
             })
             .collect();
@@ -324,12 +325,13 @@ fn measure_level_and_place_batch_costs() {
         assert_eq!(exit, Ok(Exit::Completion), "{output}");
 
         let mut times: Vec<u64> = harness
-            .game_layouts
+            .terminal
+            .game_frames
             .borrow()
             .iter()
-            .filter(|layout| layout.show_count == Some(1))
-            .filter_map(|layout| {
-                (layout.command_character_count? > 100).then_some(layout.extension_microseconds?)
+            .filter(|frame| frame.show_count == Some(1))
+            .filter_map(|frame| {
+                (frame.command_character_count? > 100).then_some(frame.extension_microseconds?)
             })
             .skip(1)
             .take(60)

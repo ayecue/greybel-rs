@@ -180,6 +180,7 @@ public static partial class ProtocolWriter
             ValueKind.Bytes => "bytes",
             ValueKind.Int32Array => "list<i32>",
             ValueKind.StringList => "list<string>",
+            ValueKind.StringRecord => "record<string>",
             ValueKind.Enum when fieldType.Members!.Values.Any(value => value < 0) => "i32",
             ValueKind.Enum or ValueKind.Struct => ProtocolNameTable.ToTypeName(fieldType),
             ValueKind kind => throw new ContractException(

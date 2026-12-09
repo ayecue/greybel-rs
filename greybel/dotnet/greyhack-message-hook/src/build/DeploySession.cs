@@ -24,6 +24,7 @@ namespace GreyHackMessageHook
 
         private readonly string id;
         private readonly string script;
+        private readonly IReadOnlyList<string> arguments;
         private readonly string title;
         private readonly long sequence;
         private readonly PlayerClient client;
@@ -43,6 +44,7 @@ namespace GreyHackMessageHook
         public DeploySession(
             string id,
             string script,
+            IReadOnlyList<string> arguments,
             string title,
             long sequence,
             PlayerClient client
@@ -50,6 +52,7 @@ namespace GreyHackMessageHook
         {
             this.id = id;
             this.script = script;
+            this.arguments = arguments;
             this.title = title;
             this.sequence = sequence;
             this.client = client;
@@ -98,6 +101,7 @@ namespace GreyHackMessageHook
         {
             string errorMessage = "";
             string output = "";
+            Task preparation = Task.CompletedTask;
             Logger.Log($"[Deploy {id}] Starting");
             ThreadingHelper.Instance.StartSyncInvoke(OpenInstaller);
 
@@ -106,8 +110,11 @@ namespace GreyHackMessageHook
                 string fileName = TemporaryFileNameGenerator.GenerateRandomString(
                     TemporaryFileNameGenerator.TemporaryFileNameLength
                 );
-                if (!await FrameWatchdog.Game.Run(Prepare(fileName)))
+                string commandLine = CreateCommandLine(PosixPath.Join("/", fileName), arguments);
+                preparation = Prepare(fileName);
+                if (!await FrameWatchdog.Game.Run(preparation))
                 {
+                    hasStopRequest = true;
                     throw new System.Exception(FrameWatchdog.Game.StallMessage);
                 }
                 if (hasStopRequest)
@@ -120,7 +127,7 @@ namespace GreyHackMessageHook
                 HiddenPromptTable.Register(terminalPid, Relay);
 
                 ScriptExecutionResult result = await terminalWindow.RunScriptInTerminal(
-                    PosixPath.Join("/", fileName)
+                    commandLine
                 );
                 output = result.Output;
                 if (hasStopRequest)
@@ -140,6 +147,8 @@ namespace GreyHackMessageHook
                     HiddenPromptTable.Remove(terminalPid);
                     DeployRegistry.RemoveTerminal(terminalPid);
                 }
+                // After a stall, Prepare may still move /bin/bash back through the code editor.
+                await Task.WhenAny(preparation);
                 await CloseWindows();
             }
 
@@ -148,6 +157,23 @@ namespace GreyHackMessageHook
             );
             ThreadingHelper.Instance.StartSyncInvoke(() => installer?.End(errorMessage));
             Proxy.Publish(new DeployCompletionRpc(id, errorMessage, StringCompressor.Zip(output)));
+        }
+
+        /// <summary>Grey Hack splits the line on spaces; arguments cannot be empty or contain spaces.</summary>
+        public static string CreateCommandLine(string path, IReadOnlyList<string> arguments)
+        {
+            var line = new System.Text.StringBuilder(path);
+            foreach (string argument in arguments)
+            {
+                if (argument.Length == 0 || argument.IndexOf(' ') >= 0)
+                {
+                    throw new System.ArgumentException(
+                        $"The deploy script argument \"{argument}\" is empty or contains a space"
+                    );
+                }
+                line.Append(' ').Append(argument);
+            }
+            return line.ToString();
         }
 
         public void SendInput(string input)
@@ -172,8 +198,8 @@ namespace GreyHackMessageHook
                 // (Ctrl+C) sends this.
                 client.SendData(new MessageServer(IdServer.CancelScriptServerRpc, pid));
             }
+            // The code editor stays open: Prepare moves /bin/bash back through it, and Run closes it after that.
             terminalWindow?.Close();
-            codeEditorWindow?.Close();
         }
 
         /// <summary>On the network reader thread; routes progress to Greybel and other output to the game.</summary>
@@ -232,7 +258,8 @@ namespace GreyHackMessageHook
         /// <summary>
         /// Opens the code editor, compiles the script at <c>/<paramref name="fileName"/></c> through it, then opens the
         /// terminal with a custom /bin/bash moved away: Grey Hack's terminal runs a script at /bin/bash instead of its
-        /// own shell. The script deletes its program when it starts.
+        /// own shell. The script deletes its program when it starts. After a stop request, it ends before moving
+        /// /bin/bash.
         /// </summary>
         private async Task Prepare(string fileName)
         {
@@ -262,22 +289,33 @@ namespace GreyHackMessageHook
                 $"[Deploy {id}] Compiled the deploy script in {clock.ElapsedMilliseconds - compileStart} ms"
             );
 
-            FileSystem.Carpeta folder = await codeEditorWindow.GetFolder("/bin");
-            FileSystem.Archivo bashFile = folder.files.Find(f => f.GetNombre() == "bash");
-            string tempBashFileName = TemporaryFileNameGenerator.GenerateRandomString(
-                TemporaryFileNameGenerator.TemporaryFileNameLength
-            );
+            FileSystem.Carpeta folder = await codeEditorWindow.GetFolder(BashMove.Folder);
+            bool hasBash = folder.files.Exists(f => f.GetNombre() == BashMove.Name);
 
-            if (bashFile != null)
+            if (hasStopRequest)
             {
-                await codeEditorWindow.MoveFile("/bin/bash", "/bin", tempBashFileName);
+                throw new System.Exception(StopMessage);
             }
 
-            terminalWindow = await WindowHandler.OpenWindow(client, "Terminal.exe", isHidden: true);
+            System.Func<Task<WindowHandler>> openTerminal = () =>
+                WindowHandler.OpenWindow(client, "Terminal.exe", isHidden: true);
 
-            if (bashFile != null)
+            if (hasBash)
             {
-                await codeEditorWindow.MoveFile($"/bin/{tempBashFileName}", "/bin", "bash");
+                var move = new BashMove(
+                    codeEditorWindow.MoveFile,
+                    failure => Logger.LogError($"[Deploy {id}] {failure}")
+                );
+                terminalWindow = await move.Run(
+                    TemporaryFileNameGenerator.GenerateRandomString(
+                        TemporaryFileNameGenerator.TemporaryFileNameLength
+                    ),
+                    openTerminal
+                );
+            }
+            else
+            {
+                terminalWindow = await openTerminal();
             }
 
             Logger.Log($"[Deploy {id}] Opened the windows after {clock.ElapsedMilliseconds} ms");

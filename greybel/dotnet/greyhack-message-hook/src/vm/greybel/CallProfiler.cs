@@ -204,7 +204,7 @@ namespace GreyHackMessageHook.Greybel
             }
         }
 
-        internal void StartIntrinsic(string name, int lineNum)
+        public void StartIntrinsic(string name, int lineNum)
         {
             IntrinsicLineNum = lineNum;
             bool hasWait = waitStart.HasValue;
@@ -218,14 +218,16 @@ namespace GreyHackMessageHook.Greybel
             }
 
             // gh-src/Miniscript/Intrinsics.cs, Intrinsics.InitIfNeeded: wait uses
-            // Task.Delay(...).GetAwaiter().GetResult() and returns Intrinsic.Result.Null.
-            if (name == "wait" && !hasWait)
+            // Task.Delay(...).GetAwaiter().GetResult() and returns Intrinsic.Result.Null;
+            // gh-src/PlayerIntrinsics.cs: user_input blocks in GreyInterpreter.WaitInput;
+            // gh-src/GuiIntrinsics.cs: wait_event blocks in GreyInterpreter.WaitGuiEvent.
+            if ((name == "wait" || name == "user_input" || name == "wait_event") && !hasWait)
             {
                 StartWait();
             }
         }
 
-        internal void FinishIntrinsic(bool partial)
+        public void FinishIntrinsic(bool partial)
         {
             if (partial)
             {

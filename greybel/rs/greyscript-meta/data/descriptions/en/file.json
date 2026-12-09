@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `file` object can be acquired by either using [File](#COMPUTER_FILE) or [overflow](#METALIB_OVERFLOW). The `classID` used for this object is `\"file\"`. Game objects compare and hash by identity, and repeated retrieval of the same underlying file returns the same object. Path operations require execute permission on each parent folder."
+    "description": "A `file` object can be acquired by either using [File](#COMPUTER_FILE) or [overflow](#METALIB_OVERFLOW). Game objects compare and hash by identity, and repeated retrieval of the same underlying file returns the same object. Path operations require execute permission on each parent folder."
   },
   "chmod": {
     "description": "Changes file permissions and returns an empty `string` on success or an error `string` on failure. A non-number `isRecursive` returns `\"chmod: Invalid arguments\"`; inaccessible files can return `\"permission denied\"`.",

@@ -47,7 +47,7 @@ pub async fn user_input(
         (true, false) => Echo::Visible,
     };
 
-    terminal.send();
+    terminal.send_after_pause().await;
 
     if let Some(response) = stdin.respond_to_prompt(message) {
         return Ok(response);

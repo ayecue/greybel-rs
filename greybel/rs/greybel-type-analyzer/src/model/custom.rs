@@ -25,6 +25,7 @@ pub struct TypeDefinition {
     pub name: String,
     pub document: DocumentIndex,
     pub description: Option<String>,
+    pub examples: Vec<String>,
     pub body: TypeDefinitionBody,
 }
 

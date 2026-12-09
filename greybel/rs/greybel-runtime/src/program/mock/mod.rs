@@ -16,7 +16,7 @@ use greybel_interpreter::{
     InterpreterError, InterpreterOptions, Param, Pin, ProfileFlags, RunResult, StopLineIndex,
     Value, Vm,
 };
-use greybel_io::{Io, TerminalExtension};
+use greybel_io::{GuiCensor, Io, TerminalExtension};
 use greybel_terminal_extension::TerminalSize;
 use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
@@ -214,7 +214,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         } else {
             self.state.host.io()
         };
-        let Io { stdout, stdin } = io;
+        let Io { stdout, stdin, gui } = io;
 
         self.state.host.report_program_start();
 
@@ -239,6 +239,10 @@ impl<'r, H: Host> MockProgram<'r, H> {
             memory_limit: self.memory_limit,
             stdout,
             stdin,
+            gui: Rc::new(
+                GuiCensor::new(gui, launch.find_censor_modes())
+                    .with_reads(launch.gui_reads.unwrap_or(false)),
+            ),
             ..InterpreterOptions::new(self.state.host.clock())
         };
         let program_path = path::join(&path::home(user), &launch.program_name);

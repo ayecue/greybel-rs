@@ -158,6 +158,7 @@ fn should_read_the_screen_as_output_that_recreates_the_scene_of_output_before_a_
             } => screen.apply(&[Output::Print {
                 text,
                 options: PrintOptions { new_line, replace },
+                original: None,
             }]),
             ScreenOutput::Clear => screen.clear(),
         }

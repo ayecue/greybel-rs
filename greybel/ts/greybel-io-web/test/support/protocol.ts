@@ -15,6 +15,8 @@ interface FixtureSet {
   readLine: string;
   readKey: string;
   line: string;
+  applyGuiOps: string;
+  guiEvent: string;
   keys: Record<string, string>;
 }
 

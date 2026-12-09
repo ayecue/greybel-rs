@@ -130,7 +130,7 @@ impl RendererRouter for RenderHandler {
             .to_output()
             .into_iter()
             .map(|output| match output {
-                Output::Print { text, options } => ScreenOutput::Print {
+                Output::Print { text, options, .. } => ScreenOutput::Print {
                     text,
                     new_line: options.new_line,
                     replace: options.replace,

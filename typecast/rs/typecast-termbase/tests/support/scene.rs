@@ -15,7 +15,7 @@ pub fn create_scene() -> Scene {
         origin: Point { x: -3, y: 4 },
         path: vec![Point { x: 0, y: 0 }, Point { x: 10, y: -20 }],
         grid: vec![vec![1, -2], vec![]],
-        title: "a;b\u{1b}\u{7}\u{1f600}".to_owned(),
+        title: "a;b\u{1b}\u{7}\n\r~t\u{1f600}".to_owned(),
         notes: vec![Note {
             author: "root".to_owned(),
             lines: vec!["one".to_owned(), String::new()],
@@ -49,5 +49,11 @@ pub fn create_scene() -> Scene {
                 scale: 0.1 + 0.2,
             },
         ],
+        caption: Some(Note {
+            author: "~".to_owned(),
+            lines: vec!["caption".to_owned()],
+        }),
+        anchor: None,
+        limits: vec![Some(9), None],
     }
 }

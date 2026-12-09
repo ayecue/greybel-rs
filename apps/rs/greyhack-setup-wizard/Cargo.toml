@@ -19,11 +19,13 @@ window = ["dep:eframe", "dep:rfd"]
 [dependencies]
 clap.workspace = true
 eframe = { version = "0.37", optional = true }
+greybel-doctor.workspace = true
 greyhack-setup = { workspace = true, features = ["cli"] }
 rfd = { version = "0.18", optional = true }
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["eframe"] }
+greybel-toolchain.workspace = true
 
 [[test]]
 name = "main"

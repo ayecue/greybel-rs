@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "An `adminNetwork` belongs to Greybel's interpreter, not to the game: `admin.network` returns one for a network's public address, in Greybel's simulated world only. Its methods change that network, including what the game only does from its websites, such as firing and hiring its NPCs. The `classID` used for this object is `\"adminNetwork\"`."
+    "description": "An `adminNetwork` belongs to Greybel's interpreter, not to the game: `admin.network` returns one for a network's public address, in Greybel's simulated world only. Its methods change that network, including what the game only does from its websites, such as firing and hiring its NPCs."
   },
   "computer": {
     "description": "Returns the `adminComputer` for the computer at `lanIp` in this network. The address isn't checked: the methods of an `adminComputer` whose computer doesn't exist fail as they would for any missing computer. A non-string `lanIp` raises `computer: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`.",
@@ -86,7 +86,7 @@
     ]
   },
   "report_library_update": {
-    "description": "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Reports the newest library file named `library` as this network's update, as its administrator does when replying to the update-libraries mail. Each library file of that name in the network's computers and routers that is older than the newest is replaced by it, which the game does when it restores them, and computers made for the network after the report start with it. Each computer applies a report once: a file replaced after it retains its library, also when another library is reported later. The administrator does not update when the guild that owns the company turned its Admin Restore off, and the reply is `\"Thanks for the warning, but I am not going to update them for now.\"`. Returns `1`, or `0` when the world has no library of that name. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",
@@ -94,7 +94,7 @@
     ]
   },
   "set_company_shares": {
-    "description": "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`.",
+    "description": "Sets the shares the bank account `bank_account` owns in this network's company, as buying them on the stock market does: the guild that owns the account invests in the company with its first shares and stops with its last. No payment is made. The account controls the company when it owns more than half of the shares; fewer shares that end its control turn the guild's Admin Restore for the company back on. Returns `1`. Arguments of the wrong type raise `set_company_shares: Invalid arguments`. Returns `null` when called on anything but an `adminNetwork`.",
     "example": [
       "#import admin from \"greybel:admin\"",
       "network = admin.network(\"82.110.42.17\")",

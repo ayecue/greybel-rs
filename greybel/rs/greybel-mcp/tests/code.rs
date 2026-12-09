@@ -91,7 +91,7 @@ fn should_find_and_list_the_symbols_of_greybel_library_modules_with_their_code()
         assert!(symbol_text.contains("scene.palette"), "{symbol_text}");
         assert!(symbol_text.contains("greybel:scene:"), "{symbol_text}");
         assert!(
-            symbol_text.contains("queue.add(encode_palette(values))"),
+            symbol_text.contains("queue.add(encode_palette(first, values))"),
             "{symbol_text}"
         );
         assert!(!is_symbols_error, "{symbols}");
@@ -274,6 +274,51 @@ fn should_rename_a_symbol_in_every_file() {
                 .contains("return App.utils.wrap(\"hi \" + name)")
         );
         assert!(is_invalid_name, "{error}");
+    });
+}
+
+#[test]
+fn should_rename_an_exported_class_with_its_named_imports_uses_and_annotations() {
+    let folder = create_project_from_files(
+        "rename-import",
+        &[
+            ("greybel.json", r#"{ "entries": ["src/main.src"] }"#),
+            ("src/lib/level.src", "export class Level\nend class\n"),
+            (
+                "src/main.src",
+                "#import {Level} from \"lib/level.src\"\nstep = function(level: Level)\nend function\nlevel = Level.create\n",
+            ),
+        ],
+    );
+    let main = format_path(&folder, "src/main.src");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (references, _) = client
+            .call(
+                "find_references",
+                json!({ "path": main, "line": 4, "column": 9 }),
+            )
+            .await;
+        let (renamed_text, is_error) = client
+            .call(
+                "rename",
+                json!({ "path": format_path(&folder, "src/lib/level.src"), "line": 1, "column": 14, "new_name": "Zone" }),
+            )
+            .await;
+
+        assert!(references.starts_with("4 references:"), "{references}");
+        assert!(references.contains("level.src:1:14"), "{references}");
+        assert!(references.contains("main.src:2:24"), "{references}");
+        assert!(!is_error, "{renamed_text}");
+        assert!(
+            renamed_text.starts_with("Renamed 4 occurrences in 2 files"),
+            "{renamed_text}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&main).expect("reads"),
+            "#import {Zone} from \"lib/level.src\"\nstep = function(level: Zone)\nend function\nlevel = Zone.create\n"
+        );
     });
 }
 

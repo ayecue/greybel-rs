@@ -22,10 +22,12 @@ overrides:
   greybel-runtime-client: link:../../greybel/ts/greybel-runtime-client
   greybel-daemon-web: link:../../greybel/ts/greybel-daemon-web
   greybel-editor-service-client: link:../../greybel/ts/greybel-editor-service-client
+  greybel-endpoints: link:../../greybel/ts/greybel-endpoints
   greybel-project: link:../../greybel/ts/greybel-project
   greybel-runtime: link:../../greybel/ts/greybel-runtime
   greybel-runtime-web: link:../../greybel/ts/greybel-runtime-web
   greyhack-terminal-text: link:../../greybel/ts/greyhack-terminal-text
+  greyhack-script-window-web: link:../../greybel/ts/greyhack-script-window-web
   greyhack-terminal-web: link:../../greybel/ts/greyhack-terminal-web
   greyhack-world-operations: link:../../greybel/ts/greyhack-world-operations
   greyhack-world-operations-web: link:../../greybel/ts/greyhack-world-operations-web
@@ -68,6 +70,9 @@ importers:
       greybel-api-reference-web:
         specifier: link:../../../greybel/ts/greybel-api-reference-web
         version: link:../../../greybel/ts/greybel-api-reference-web
+      greybel-endpoints:
+        specifier: link:../../../greybel/ts/greybel-endpoints
+        version: link:../../../greybel/ts/greybel-endpoints
     devDependencies:
       playwright:
         specifier: 1.64.1
@@ -141,6 +146,9 @@ importers:
       greybel-editor-service-client:
         specifier: link:../../../greybel/ts/greybel-editor-service-client
         version: link:../../../greybel/ts/greybel-editor-service-client
+      greybel-endpoints:
+        specifier: link:../../../greybel/ts/greybel-endpoints
+        version: link:../../../greybel/ts/greybel-endpoints
       greybel-io-web:
         specifier: link:../../../greybel/ts/greybel-io-web
         version: link:../../../greybel/ts/greybel-io-web
@@ -159,6 +167,9 @@ importers:
       greybel-runtime-web:
         specifier: link:../../../greybel/ts/greybel-runtime-web
         version: link:../../../greybel/ts/greybel-runtime-web
+      greyhack-script-window-web:
+        specifier: link:../../../greybel/ts/greyhack-script-window-web
+        version: link:../../../greybel/ts/greyhack-script-window-web
       greyhack-terminal-text:
         specifier: link:../../../greybel/ts/greyhack-terminal-text
         version: link:../../../greybel/ts/greyhack-terminal-text
@@ -208,6 +219,9 @@ importers:
 
   greybel-home-site:
     dependencies:
+      greybel-endpoints:
+        specifier: link:../../../greybel/ts/greybel-endpoints
+        version: link:../../../greybel/ts/greybel-endpoints
       preact:
         specifier: ^11.1.1
         version: 11.2.0
@@ -260,6 +274,9 @@ importers:
       greybel-editor-service-client:
         specifier: link:../../../greybel/ts/greybel-editor-service-client
         version: link:../../../greybel/ts/greybel-editor-service-client
+      greybel-endpoints:
+        specifier: link:../../../greybel/ts/greybel-endpoints
+        version: link:../../../greybel/ts/greybel-endpoints
       greybel-io-web:
         specifier: link:../../../greybel/ts/greybel-io-web
         version: link:../../../greybel/ts/greybel-io-web
@@ -278,6 +295,9 @@ importers:
       greybel-runtime-web:
         specifier: link:../../../greybel/ts/greybel-runtime-web
         version: link:../../../greybel/ts/greybel-runtime-web
+      greyhack-script-window-web:
+        specifier: link:../../../greybel/ts/greyhack-script-window-web
+        version: link:../../../greybel/ts/greyhack-script-window-web
       greyhack-terminal-text:
         specifier: link:../../../greybel/ts/greyhack-terminal-text
         version: link:../../../greybel/ts/greyhack-terminal-text

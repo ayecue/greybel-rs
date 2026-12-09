@@ -2,50 +2,113 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_io::{Key, Side, Stdin};
-use greyhack_message_hook_client::Context;
+use greyhack_message_hook_client::{Context, TerminalKeyState};
 
 pub(super) trait GameKey {
     fn to_game_name(self) -> String;
 }
 
-/// Sends the keys of the runtime's input to a game program's `poll_input` as Grey Hack's terminal does
-/// (`Terminal.UpdatePollInput` and `ResetPollInput`): the key's name when a key goes down or changes, "" when it
-/// goes up. A key that stays down is sent again every `REPEAT_INTERVAL`, as the keyboard's repeat does for a player,
-/// since the game drops input that arrives before the program's terminal is registered.
+/// Grey Hack's `poll_input` receives the latest key name on a change and "" on release (`Terminal.UpdatePollInput`
+/// and `ResetPollInput`). Repeat a key every `REPEAT_INTERVAL` because the game drops input before terminal
+/// registration. With key capture, send every press and all active keys. Until capture starts, send an empty probe
+/// every `PROBE_INTERVAL`.
 pub(super) struct PollKeyRelay {
     current: String,
+    active_keys: Vec<String>,
+    repeat_keys: Option<Vec<String>>,
     time_since_send: Duration,
+    time_since_probe: Duration,
+    can_capture_keys: bool,
+    has_key_capture: bool,
 }
 
 impl PollKeyRelay {
     pub const INTERVAL: Duration = Duration::from_millis(20);
+    const PROBE_INTERVAL: Duration = Duration::from_millis(100);
     const REPEAT_INTERVAL: Duration = Duration::from_millis(250);
 
-    pub const fn new() -> Self {
+    pub const fn new(can_capture_keys: bool) -> Self {
         Self {
             current: String::new(),
+            active_keys: Vec::new(),
+            repeat_keys: None,
             time_since_send: Duration::ZERO,
+            time_since_probe: Duration::ZERO,
+            can_capture_keys,
+            has_key_capture: false,
         }
     }
 
+    pub const fn set_key_capture(&mut self, has_key_capture: bool) {
+        self.has_key_capture = has_key_capture;
+    }
+
     pub async fn relay(&mut self, stdin: &Rc<dyn Stdin>, context: &Context) {
-        let name = stdin
-            .try_read_key("")
-            .await
-            .ok()
-            .flatten()
-            .and_then(Self::create_poll_name)
-            .unwrap_or_default();
+        let mut keys = if self.has_key_capture {
+            let poll = stdin.try_read_keys("").await.unwrap_or_default();
+            let names = |keys: Vec<Key>| {
+                keys.into_iter()
+                    .filter_map(Self::create_poll_name)
+                    .collect()
+            };
+
+            TerminalKeyState {
+                poll_input: poll
+                    .key
+                    .and_then(Self::create_poll_name)
+                    .unwrap_or_default(),
+                has_key_state: true,
+                presses: names(poll.presses),
+                active_keys: names(poll.active_keys),
+                repeat_keys: poll.repeat_keys.map(names),
+                ..TerminalKeyState::default()
+            }
+        } else {
+            TerminalKeyState {
+                poll_input: stdin
+                    .try_read_key("")
+                    .await
+                    .ok()
+                    .flatten()
+                    .and_then(Self::create_poll_name)
+                    .unwrap_or_default(),
+                ..TerminalKeyState::default()
+            }
+        };
 
         self.time_since_send += Self::INTERVAL;
+        self.time_since_probe += Self::INTERVAL;
 
-        let is_repeat = !name.is_empty() && self.time_since_send >= Self::REPEAT_INTERVAL;
+        let is_repeat =
+            !keys.poll_input.is_empty() && self.time_since_send >= Self::REPEAT_INTERVAL;
 
-        if name != self.current || is_repeat {
-            let _ = context.send_input(&name).await;
+        keys.has_poll_input = keys.poll_input != self.current || is_repeat;
 
-            self.current = name;
+        let is_key_change = keys.has_key_state
+            && (!keys.presses.is_empty()
+                || keys.active_keys != self.active_keys
+                || keys.repeat_keys != self.repeat_keys);
+
+        let is_probe = self.can_capture_keys
+            && !self.has_key_capture
+            && self.time_since_probe >= Self::PROBE_INTERVAL;
+
+        if !keys.has_poll_input && !is_key_change && !is_probe {
+            return;
+        }
+
+        let _ = context.send_keys(&keys).await;
+
+        self.time_since_probe = Duration::ZERO;
+
+        if keys.has_poll_input {
+            self.current = std::mem::take(&mut keys.poll_input);
             self.time_since_send = Duration::ZERO;
+        }
+
+        if keys.has_key_state {
+            self.active_keys = keys.active_keys;
+            self.repeat_keys = keys.repeat_keys;
         }
     }
 

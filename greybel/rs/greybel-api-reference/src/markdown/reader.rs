@@ -1,4 +1,6 @@
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use std::ops::Range;
+
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, TextMergeStream};
 
 use super::code_block::CodeBlock;
 use super::link_table::LinkTable;
@@ -11,6 +13,7 @@ use crate::protocol::{Block, Link, ListItem, Span, Style, TableCell, TableRow};
 /// flatten into the outer list, and list-item headings, code blocks, and tables remain text. HTML is plain text.
 pub(crate) struct MarkdownReader<'a> {
     links: &'a LinkTable,
+    owner: Option<&'a str>,
     highlighter: &'a CodeHighlighter,
     blocks: Vec<Block>,
     items: Option<Vec<ListItem>>,
@@ -28,6 +31,7 @@ impl<'a> MarkdownReader<'a> {
     pub(crate) const fn new(links: &'a LinkTable, highlighter: &'a CodeHighlighter) -> Self {
         Self {
             links,
+            owner: None,
             highlighter,
             blocks: Vec::new(),
             items: None,
@@ -42,8 +46,15 @@ impl<'a> MarkdownReader<'a> {
         }
     }
 
+    /// Enables links for type and member names, except `owner` itself.
+    pub(crate) const fn enable_name_links(mut self, owner: &'a str) -> Self {
+        self.owner = Some(owner);
+
+        self
+    }
+
     pub(crate) fn read(mut self, markdown: &str) -> Vec<Block> {
-        for event in Parser::new_ext(markdown, Options::ENABLE_TABLES) {
+        for event in TextMergeStream::new(Parser::new_ext(markdown, Options::ENABLE_TABLES)) {
             self.take(event);
         }
 
@@ -131,10 +142,9 @@ impl<'a> MarkdownReader<'a> {
             Event::End(TagEnd::Strong) => self.strong = self.strong.saturating_sub(1),
             Event::Start(Tag::Link { dest_url, .. }) => self.link = self.links.resolve(&dest_url),
             Event::End(TagEnd::Link) => self.link = None,
-            Event::Text(text) | Event::Html(text) | Event::InlineHtml(text) => {
-                self.push(&text, self.style());
-            }
-            Event::Code(code) => self.push(&code, Style::Code),
+            Event::Text(text) => self.push_text(&text, self.style()),
+            Event::Html(text) | Event::InlineHtml(text) => self.push(&text, self.style()),
+            Event::Code(code) => self.push_code(&code),
             Event::SoftBreak => self.push(" ", self.style()),
             Event::HardBreak => self.push("\n", self.style()),
             _ => {}
@@ -152,9 +162,17 @@ impl<'a> MarkdownReader<'a> {
     }
 
     fn push(&mut self, text: &str, style: Style) {
+        self.push_span(text, style, self.link.clone());
+    }
+
+    fn push_span(&mut self, text: &str, style: Style, link: Option<Link>) {
+        if text.is_empty() {
+            return;
+        }
+
         if let Some(last) = self.spans.last_mut()
             && last.style == style
-            && last.link == self.link
+            && last.link == link
         {
             last.text.push_str(text);
 
@@ -164,8 +182,98 @@ impl<'a> MarkdownReader<'a> {
         self.spans.push(Span {
             text: text.to_owned(),
             style,
-            link: self.link.clone(),
+            link,
         });
+    }
+
+    fn push_text(&mut self, text: &str, style: Style) {
+        let mut end = 0;
+
+        for (range, link) in self.find_names(text) {
+            self.push(&text[end..range.start], style);
+            self.push_span(&text[range.clone()], style, Some(link));
+            end = range.end;
+        }
+
+        self.push(&text[end..], style);
+    }
+
+    fn push_code(&mut self, code: &str) {
+        let link = self.link.clone().or_else(|| {
+            self.resolve_name(code, true)
+                .filter(|&(length, _)| length == code.len())
+                .map(|(_, link)| link)
+        });
+
+        self.push_span(code, Style::Code, link);
+    }
+
+    fn find_names(&self, text: &str) -> Vec<(Range<usize>, Link)> {
+        if self.owner.is_none() || self.link.is_some() {
+            return Vec::new();
+        }
+
+        let mut names = Vec::new();
+        let mut index = 0;
+
+        while let Some(offset) = text[index..].find(Self::is_name_char) {
+            let start = index + offset;
+            let end = Self::find_name_end(text, start);
+            let is_word = !text[..start].ends_with(['-', '.', ':', '@', '#'])
+                && !text[end..].starts_with('-');
+
+            if is_word && let Some((length, link)) = self.resolve_name(&text[start..end], false) {
+                names.push((start..start + length, link));
+            }
+
+            index = end;
+        }
+
+        names
+    }
+
+    /// Allows single `.` or `:` separators between name characters.
+    fn find_name_end(text: &str, start: usize) -> usize {
+        let mut end = start;
+        let mut characters = text[start..].char_indices().peekable();
+
+        while let Some((offset, character)) = characters.next() {
+            if Self::is_name_char(character) {
+                end = start + offset + character.len_utf8();
+            } else if !matches!(character, '.' | ':')
+                || !characters
+                    .peek()
+                    .is_some_and(|&(_, next)| Self::is_name_char(next))
+            {
+                break;
+            }
+        }
+
+        end
+    }
+
+    /// Resolves the longest linked prefix; outside code, single words require an uppercase letter.
+    fn resolve_name(&self, name: &str, is_code: bool) -> Option<(usize, Link)> {
+        let owner = self.owner?;
+        let (length, link) = if let Some(separator) = name.rfind(['.', ':']) {
+            self.links
+                .resolve_name(name)
+                .map(|link| (name.len(), link))
+                .or_else(|| self.resolve_name(&name[..separator], is_code))?
+        } else if is_code || name.contains(|character: char| character.is_ascii_uppercase()) {
+            (name.len(), self.links.resolve_name(name)?)
+        } else {
+            return None;
+        };
+
+        match &link {
+            Link::Type { name } if name == owner => None,
+            _ => Some((length, link)),
+        }
+    }
+
+    const fn is_name_char(character: char) -> bool {
+        character.is_ascii_alphanumeric() || character == '_'
     }
 
     fn end_paragraph(&mut self) {

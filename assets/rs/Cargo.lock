@@ -98,6 +98,7 @@ name = "greyhack-text-mesh-assets"
 version = "0.1.0"
 dependencies = [
  "asset-bundle",
+ "serde_json",
  "text-mesh-core",
  "text-mesh-font",
  "text-mesh-layout",

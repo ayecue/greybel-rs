@@ -6,6 +6,7 @@ use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{TaskEnd, TaskOverview};
 
 use super::CommandRuntime;
+use super::toolchain::ToolchainCommand;
 use crate::report::Failure;
 
 #[derive(Debug, Args)]
@@ -16,6 +17,12 @@ pub struct DaemonCommand {
 
 #[derive(Debug, Subcommand)]
 enum DaemonAction {
+    /// Lists the tasks of the daemon: builds, runs and other programs of Greybel's apps.
+    Tasks(TaskListCommand),
+    /// Ends a task of the daemon and the programs it started.
+    Kill(TaskKillCommand),
+    /// Lists, installs and removes the versions of greybel that the daemon starts programs from.
+    Toolchain(ToolchainCommand),
     /// Ends every task and stops the daemon.
     Stop {
         #[arg(long, value_name = "PORT", default_value_t = DaemonAccess::DEFAULT_PORT)]
@@ -36,7 +43,7 @@ enum DaemonAction {
 }
 
 #[derive(Debug, Args)]
-pub struct TaskListCommand {
+struct TaskListCommand {
     /// Port of the daemon.
     #[arg(long, value_name = "PORT", default_value_t = DaemonAccess::DEFAULT_PORT)]
     port: u16,
@@ -46,8 +53,8 @@ pub struct TaskListCommand {
 }
 
 #[derive(Debug, Args)]
-pub struct TaskStopCommand {
-    /// Id of the task, as `greybel ps` lists it.
+struct TaskKillCommand {
+    /// ID of the task, as `greybel daemon tasks` lists it.
     task: u64,
     /// Port of the daemon.
     #[arg(long, value_name = "PORT", default_value_t = DaemonAccess::DEFAULT_PORT)]
@@ -57,6 +64,9 @@ pub struct TaskStopCommand {
 impl DaemonCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         match self.action {
+            DaemonAction::Tasks(command) => command.run(runtime),
+            DaemonAction::Kill(command) => command.run(runtime),
+            DaemonAction::Toolchain(command) => command.run(runtime),
             DaemonAction::Stop { port } => runtime.block_on(async {
                 Self::connect_host(port).await?.shutdown().await;
                 println!("The daemon on port {port} stopped.");
@@ -176,7 +186,7 @@ impl TaskListCommand {
     }
 }
 
-impl TaskStopCommand {
+impl TaskKillCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         runtime.block_on(async {
             let client = DaemonCommand::connect(self.port).await?;

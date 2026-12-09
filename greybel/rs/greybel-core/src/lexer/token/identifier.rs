@@ -3,8 +3,8 @@ use std::borrow::Cow;
 use greybel_symbols::literals::NULL;
 
 use super::{BooleanLiteral, NilLiteral, PendingToken, Token, TokenKind};
-use crate::ast::atom_hash;
-use crate::lexer::{LexResult, Lexer, TokenStream, identifier_end};
+use crate::ast::AtomTable;
+use crate::lexer::{LexResult, Lexer, TokenStream};
 use crate::position::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +62,7 @@ impl<'src> Lexer<'src> {
 
         stream
             .cursor
-            .set(identifier_end(self.source.as_bytes(), from));
+            .set(Lexer::identifier_end(self.source.as_bytes(), from));
 
         let word = token_start.text(self, stream);
 
@@ -89,7 +89,7 @@ impl<'src> Lexer<'src> {
             token_start.finish(stream, |span, has_whitespace_before| Identifier {
                 span,
                 has_whitespace_before,
-                hash: atom_hash(word),
+                hash: AtomTable::hash(word),
             })
         };
 

@@ -4,7 +4,9 @@ import { Feature } from '../feature';
 import type { JobList } from '../jobs/job-list';
 import type { ProgramDispatcher } from '../daemon/dispatcher';
 import type { Preview } from '../preview/panel';
+import { ProjectFailureReporter } from '../project/failure-reporter';
 import type { ProjectReader } from '../project/reader';
+import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { Configuration } from '../settings/configuration';
 import { Environment } from '../settings/extension-settings.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
@@ -18,7 +20,8 @@ export class DebugController extends Feature {
     projects: ProjectReader,
     preview: Preview,
     warning: HookVersionWarning,
-    jobs: JobList
+    jobs: JobList,
+    windows: RunWindowFactory
   ) {
     super();
     this.#projects = projects;
@@ -32,9 +35,10 @@ export class DebugController extends Feature {
       vscode.commands.registerCommand('greybel.debug.debugRootFile', (uri?: Uri) => this.#debugRootFile(uri)),
       vscode.commands.registerCommand('greybel.debug.runWithProfiling', (uri?: Uri) => this.#profileFile(uri)),
       vscode.commands.registerCommand('greybel.debug.getProgramName', () => this.#getProgramName()),
+      vscode.debug.registerDebugConfigurationProvider('greyscript', new ProjectCheck(projects)),
       vscode.debug.registerDebugAdapterDescriptorFactory(
         'greyscript',
-        new InlineDebugAdapterFactory(dispatcher, projects, preview, warning, jobs)
+        new InlineDebugAdapterFactory(dispatcher, projects, preview, warning, jobs, windows)
       )
     );
   }
@@ -72,20 +76,28 @@ export class DebugController extends Feature {
     return this.#runFile(sourceUri, false, true);
   }
 
-  async #getEntry(sourceUri: Uri | undefined): Promise<Uri | undefined> {
-    if (!sourceUri) return undefined;
-
-    const [entry] = (await this.#projects.read(sourceUri)).getEntries();
-
-    return entry === undefined ? sourceUri : Uri.from(entry);
-  }
-
   async #runRootFile(sourceUri: Uri = vscode.window.activeTextEditor?.document.uri): Promise<boolean> {
-    return this.#runFile(await this.#getEntry(sourceUri), false);
+    return this.#runEntry(sourceUri, false);
   }
 
   async #debugRootFile(sourceUri: Uri = vscode.window.activeTextEditor?.document.uri): Promise<boolean> {
-    return this.#runFile(await this.#getEntry(sourceUri), true);
+    return this.#runEntry(sourceUri, true);
+  }
+
+  async #runEntry(sourceUri: Uri | undefined, isDebug: boolean): Promise<boolean> {
+    if (!sourceUri) return this.#runFile(undefined, isDebug);
+
+    let entry: Uri;
+
+    try {
+      entry = await this.#projects.getEntry(sourceUri);
+    } catch (error) {
+      ProjectFailureReporter.show(ProjectCheck.getFailurePrefix(isDebug), error);
+
+      return false;
+    }
+
+    return this.#runFile(entry, isDebug);
   }
 
   async #getProgramName(): Promise<string | undefined> {
@@ -117,25 +129,60 @@ export class DebugController extends Feature {
   }
 }
 
+class ProjectCheck implements vscode.DebugConfigurationProvider {
+  readonly #projects: ProjectReader;
+
+  constructor(projects: ProjectReader) {
+    this.#projects = projects;
+  }
+
+  static getFailurePrefix(isDebug: boolean): string {
+    return isDebug ? "Couldn't debug" : "Couldn't run";
+  }
+
+  /** `undefined` cancels the launch without the dialog VS Code shows for a failing debug adapter. */
+  async resolveDebugConfigurationWithSubstitutedVariables(
+    _folder: vscode.WorkspaceFolder | undefined,
+    configuration: vscode.DebugConfiguration
+  ): Promise<vscode.DebugConfiguration | undefined> {
+    const program: unknown = configuration.program;
+
+    if (typeof program !== 'string') return configuration;
+
+    try {
+      await this.#projects.read(parseUri(program));
+    } catch (error) {
+      ProjectFailureReporter.show(ProjectCheck.getFailurePrefix(configuration.noDebug !== true), error);
+
+      return undefined;
+    }
+
+    return configuration;
+  }
+}
+
 class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
   readonly #dispatcher: ProgramDispatcher;
   readonly #projects: ProjectReader;
   readonly #preview: Preview;
   readonly #warning: HookVersionWarning;
   readonly #jobs: JobList;
+  readonly #windows: RunWindowFactory;
 
   constructor(
     dispatcher: ProgramDispatcher,
     projects: ProjectReader,
     preview: Preview,
     warning: HookVersionWarning,
-    jobs: JobList
+    jobs: JobList,
+    windows: RunWindowFactory
   ) {
     this.#dispatcher = dispatcher;
     this.#projects = projects;
     this.#preview = preview;
     this.#warning = warning;
     this.#jobs = jobs;
+    this.#windows = windows;
   }
 
   async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor> {
@@ -156,7 +203,8 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
         this.#projects,
         this.#preview,
         this.#warning,
-        this.#jobs
+        this.#jobs,
+        this.#windows
       )
     );
   }

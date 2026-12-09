@@ -16,34 +16,42 @@ path = "src/main.rs"
 base64.workspace = true
 clap.workspace = true
 crossterm.workspace = true
+getrandom.workspace = true
 greybel-builder = { workspace = true, features = ["protocol"] }
 greybel-builder-client.workspace = true
 greybel-core.workspace = true
 greybel-daemon-client.workspace = true
-greybel-daemon-server = { workspace = true, features = ["protocol"] }
+greybel-daemon-server = { workspace = true, features = ["protocol", "launch"] }
+greybel-doctor.workspace = true
 greybel-documents-fs-provider.workspace = true
 greybel-documents.workspace = true
+greybel-endpoints.workspace = true
 greybel-io-terminal.workspace = true
 greybel-io.workspace = true
+greybel-io-web = { workspace = true, features = ["protocol"] }
 greybel-mcp.workspace = true
 greybel-project = { workspace = true, features = ["builder", "runtime"] }
 greybel-runtime = { workspace = true, features = ["protocol"] }
 greybel-runtime-client.workspace = true
 greybel-toolchain.workspace = true
 greyhack-message-hook-client.workspace = true
+greyhack-script-window.workspace = true
 greyhack-setup = { workspace = true, features = ["cli"] }
 greyhack-terminal-text = { workspace = true, features = ["image"] }
 greyhack-terminal-video.workspace = true
 rmcp.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
 serde_json.workspace = true
-self-replace.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["rt", "macros", "sync"] }
+tokio = { workspace = true, features = ["rt", "macros", "sync", "net", "time", "io-util"] }
+typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
 typecast-macros.workspace = true
 typedef-core.workspace = true
+
+[build-dependencies]
+flate2.workspace = true
 
 [dev-dependencies]
 flate2.workspace = true

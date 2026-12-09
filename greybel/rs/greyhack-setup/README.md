@@ -3,7 +3,9 @@
 Sets up Grey Hack for the message hook: finds the game, installs BepInEx 5 or 6
 from pinned archives, installs the message hook from its GitHub release or a
 file, and sets the hook's port. greyhack-setup-wizard's window and command
-line, `greybel setup` and the VS Code extension use it.
+line, `greybel game`, `greybel-doctor` and the VS Code extension use it. On macOS,
+`greyhack-setup remove-duplicate-steam-api` removes the game folder's duplicate
+`libsteam_api.dylib`, which crashes Grey Hack under BepInEx.
 
 | Module | Contents |
 |---|---|

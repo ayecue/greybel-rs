@@ -7,6 +7,7 @@ mod inheritance;
 mod literal;
 mod member;
 mod operation;
+mod type_test;
 
 use greybel_core::ast::{NodeFieldContainer, NodeList};
 use greybel_core::{Ast, NodeId, NodeKind};

@@ -1,6 +1,8 @@
-use greyhack_behaviour::ServiceId;
+use greyhack_behaviour::{DeviceKind, LibraryKind, NetworkKind, ServiceId};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_assets::{ssh_decode, ssh_encode};
+
+use crate::support::npcs_jobs::create_world_with_network;
 
 #[tokio::test]
 async fn should_install_ssh_with_its_config_and_port() {
@@ -208,4 +210,72 @@ async fn should_not_add_a_second_port_when_installing_again() {
             .count(),
         1
     );
+}
+
+#[tokio::test]
+async fn should_install_a_smartphones_adb_with_the_library_of_its_network() {
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
+    let phone = world
+        .modules
+        .core
+        .computers
+        .list_computers_in(network)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|computer| computer.kind == DeviceKind::Smartphone)
+        .unwrap();
+    let network_version = world
+        .modules
+        .libraries
+        .updates
+        .network_library_versions(network)
+        .await
+        .unwrap()
+        .into_iter()
+        .find_map(|(kind, version)| (kind == LibraryKind::Adb).then_some(version))
+        .unwrap();
+
+    let install_success = world
+        .modules
+        .services
+        .installer
+        .install_smartphone_adb(phone.id)
+        .await
+        .unwrap();
+    let port = world
+        .modules
+        .core
+        .computers
+        .processes
+        .list_ports(phone.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|port| port.service == ServiceId::Adb)
+        .unwrap();
+    let library_file = world
+        .modules
+        .core
+        .files
+        .lookup
+        .find_file(phone.id, "/lib/libadb.so", false)
+        .await
+        .unwrap()
+        .unwrap();
+    let library = world
+        .modules
+        .libraries
+        .generator
+        .full_library_of(&library_file)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(install_success);
+    assert_eq!(port.number, 5555);
+    assert_eq!(port.version, network_version);
+    assert_eq!(library.version, network_version);
+    assert_eq!(library_file.owner, "root");
+    assert_eq!(library_file.permissions.as_str(), "-rw-r-----");
 }

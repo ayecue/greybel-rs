@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use greyhack_script_window::{WindowEventClock, WindowEventEntry};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -61,11 +62,18 @@ pub struct SessionStartRequest {
     /// Timed key presses for `poll_input` and any-key `user_input`, as for `run`.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, or
-    /// `{"output": "text"}`, the first output after which the terminal shows that text, matched against the visible
-    /// text without rich-text tags.
+    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame: visible text or a
+    /// scene shown by `Show`, or `{"output": "text"}`, the first output after which the terminal shows that text,
+    /// matched against the visible text without rich-text tags. When it never comes, the ended session says no key was
+    /// sent.
     #[serde(default)]
     pub keys_from: KeyClock,
+    /// A player's scripted actions in the program's script windows, as for `run`; session_window_event acts at once.
+    #[serde(default)]
+    pub window_events: Vec<WindowEventEntry>,
+    /// What `window_events` times count from, as for `run`.
+    #[serde(default)]
+    pub window_events_from: WindowEventClock,
     /// Where a `debug` session stops; a breakpoint without `path` is in the session's program file. It also stops
     /// at `debugger` statements.
     #[serde(default)]
@@ -237,6 +245,27 @@ pub struct SessionScreenRequest {
     /// Adds images of the frames since the previous session_screen with `frames` (or since the start): a contact
     /// sheet, or `separate` images.
     pub frames: Option<FramesRequest>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SessionWindowEventRequest {
+    /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
+    pub session: u32,
+    /// The player's action, as one of `run`'s `window_events` without `at_seconds`, `at_wait` and `window`: it
+    /// happens now in the open window.
+    pub event: WindowEventEntry,
+    /// Seconds to let the program run afterwards before replying: default 3, maximum 120.
+    pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SessionWindowRequest {
+    /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
+    pub session: u32,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

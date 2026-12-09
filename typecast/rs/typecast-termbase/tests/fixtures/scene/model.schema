@@ -46,4 +46,7 @@ struct Scene {
     @unit_list pixels: list<u16>,
     @unit_list levels: list<u8>,
     turns: list<Turn>,
+    caption: Note?,
+    anchor: Point?,
+    limits: list<u32?>,
 }

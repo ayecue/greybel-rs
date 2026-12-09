@@ -112,6 +112,6 @@ describe('the debugger', () => {
     await page.locator('button.debug-stop').click();
 
     await expect.poll(() => page.locator('.debug-panel').count()).toBe(0);
-    expect(await editor.getTerminalText()).toContain('The program was stopped.');
+    await expect.poll(() => editor.getTerminalText()).toContain('The program was stopped.');
   });
 });

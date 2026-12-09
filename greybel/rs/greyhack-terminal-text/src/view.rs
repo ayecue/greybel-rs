@@ -2,7 +2,7 @@
 use greybel_terminal_extension::Region;
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
 use text_mesh_core::LineSplitRule;
-use text_mesh_layout::{Layout, LayoutGeometry, TerminalLayout, TextLayout};
+use text_mesh_layout::{Element, Layout, LayoutGeometry, TerminalLayout, TextLayout};
 use text_mesh_webgl::{Mesh, MeshBuilder, SpriteSheet};
 
 #[derive(Debug, Clone)]
@@ -239,12 +239,34 @@ impl ViewLine {
     }
 
     #[must_use]
-    pub fn glyph_height(&self) -> f32 {
+    pub fn content_height(&self) -> f32 {
         self.layout
             .elements
             .iter()
-            .filter(|element| element.visible)
-            .map(|element| element.bottom)
+            .filter_map(Self::find_content_extent)
+            .map(|(_, bottom)| bottom)
             .fold(0.0, f32::max)
+    }
+
+    /// A `<mark>` spans the ascender to the descender, including spaces, as in Grey Hack.
+    pub(crate) fn find_content_extent(element: &Element) -> Option<(f32, f32)> {
+        let glyph = element.visible.then_some((element.top, element.bottom));
+        let mark = element
+            .style
+            .highlight
+            .filter(|highlight| highlight.a > 0)
+            .map(|_| {
+                (
+                    element.ascender.min(element.descender),
+                    element.ascender.max(element.descender),
+                )
+            });
+
+        match (glyph, mark) {
+            (Some((top, bottom)), Some((mark_top, mark_bottom))) => {
+                Some((top.min(mark_top), bottom.max(mark_bottom)))
+            }
+            (extent, None) | (None, extent) => extent,
+        }
     }
 }

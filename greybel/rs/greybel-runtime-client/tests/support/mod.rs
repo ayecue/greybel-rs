@@ -12,8 +12,7 @@ pub fn create_world_service(worlds: Option<&str>) -> WorldService {
             token_file: PathBuf::from("token"),
         },
         DaemonCommand::new("greybel-daemon", Vec::<String>::new(), Duration::ZERO),
-        WorldServerCommand::new("greyhack-world-server", Vec::<String>::new())
-            .with_worlds(worlds.map(PathBuf::from)),
+        WorldServerCommand::new(Vec::<String>::new()).with_worlds(worlds.map(PathBuf::from)),
         Duration::ZERO,
     )
 }

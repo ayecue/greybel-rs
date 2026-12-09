@@ -14,6 +14,11 @@ internal sealed class TestConnection(Hub hub)
         channel.OnClose += _ => isCloseComplete = true;
     }
 
+    public void AddCloseListener(System.Action listener)
+    {
+        channel.OnClose += _ => listener();
+    }
+
     public void Send(ReplyRpc reply)
     {
         hub.Post(() =>

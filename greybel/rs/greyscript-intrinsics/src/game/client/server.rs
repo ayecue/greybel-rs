@@ -30,6 +30,18 @@ where
     R: 'static,
     T: IntoNativeResult + 'static,
 {
+    respond_later(request, finish)
+}
+
+/// `respond` for a request sent after the call returned its future.
+pub(in crate::game) fn respond_later<R, T>(
+    request: Result<Operation<R>, Error>,
+    finish: impl FnOnce(&mut Vm, R) -> T + 'static,
+) -> NativeFuture
+where
+    R: 'static,
+    T: IntoNativeResult + 'static,
+{
     settle(request, move |vm, result| match result {
         Ok(response) => Ok(finish(vm, response)),
         Err(ScriptFailure::ConnectionInterrupted) => Err(INTERRUPTION),

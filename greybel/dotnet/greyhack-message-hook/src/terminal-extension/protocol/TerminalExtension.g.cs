@@ -2467,6 +2467,658 @@ public static class DockSideCodec
 }
 
 /// <summary>
+/// A part of a snapshot that `SetSnapshotSections` turns on or off.
+/// </summary>
+public enum SnapshotSection : uint
+{
+    /// <summary>
+    /// `terminal`: the window and text sizes and the dock side.
+    /// </summary>
+    Terminal = 0,
+    /// <summary>
+    /// `input`: the keys down and the key presses.
+    /// </summary>
+    Input = 1,
+    /// <summary>
+    /// `stats`: failed commands, ended transactions, truncated updates, missing lines and memory.
+    /// </summary>
+    Stats = 2,
+}
+
+public static class SnapshotSectionCodec
+{
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
+        "SnapshotSection",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Terminal", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Input", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Stats", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
+
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, SnapshotSection value)
+    {
+        writer.WriteU32((uint)value);
+    }
+
+    public static SnapshotSection Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var value = reader.ReadU32();
+        switch (value)
+        {
+            case 0: case 1: case 2: return (SnapshotSection)value;
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `SnapshotSection`");
+        }
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, SnapshotSection value)
+    {
+        writer.WriteU32((uint)value);
+    }
+
+    public static SnapshotSection Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        var value = reader.ReadU32();
+        switch (value)
+        {
+            case 0: case 1: case 2: return (SnapshotSection)value;
+            default: throw reader.CreateException($"is {value}, not a member of `SnapshotSection`");
+        }
+    }
+
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<SnapshotSection> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<SnapshotSection>(EnumType, value => (uint)value, value => (SnapshotSection)value);
+}
+
+/// <summary>
+/// The window and text sizes of a snapshot.
+/// </summary>
+public sealed class TerminalSection
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "TerminalSection",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TerminalSection)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TerminalSection)instance).Height), new global::Typedef.Core.Tags.FieldType("text_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TerminalSection)instance).TextWidth), new global::Typedef.Core.Tags.FieldType("text_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TerminalSection)instance).TextHeight), new global::Typedef.Core.Tags.FieldType("dock", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TerminalSection)instance).Dock) },
+        values => new TerminalSection((uint)values[0]!, (uint)values[1]!, (uint)values[2]!, (uint)values[3]!, (DockSide)values[4]!));
+
+    public TerminalSection(uint width, uint height, uint textWidth, uint textHeight, DockSide dock)
+    {
+        Width = width;
+        Height = height;
+        TextWidth = textWidth;
+        TextHeight = textHeight;
+        Dock = dock;
+    }
+
+    public uint Width { get; }
+
+    public uint Height { get; }
+
+    public uint TextWidth { get; }
+
+    public uint TextHeight { get; }
+
+    public DockSide Dock { get; }
+}
+
+public static class TerminalSectionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TerminalSection value)
+    {
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
+        writer.WriteU32(value.TextWidth);
+        writer.WriteU32(value.TextHeight);
+        DockSideCodec.Write(writer, value.Dock);
+    }
+
+    public static TerminalSection Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldWidth = reader.ReadU32();
+        uint fieldHeight = reader.ReadU32();
+        uint fieldTextWidth = reader.ReadU32();
+        uint fieldTextHeight = reader.ReadU32();
+        DockSide fieldDock = DockSideCodec.Read(reader);
+        return new TerminalSection(fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock);
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, TerminalSection value)
+    {
+        writer.WriteU32(value.Width);
+        writer.WriteU32(value.Height);
+        writer.WriteU32(value.TextWidth);
+        writer.WriteU32(value.TextHeight);
+        DockSideCodec.Write(writer, value.Dock);
+    }
+
+    public static TerminalSection Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        reader.EnterField("width");
+        uint fieldWidth = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("height");
+        uint fieldHeight = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("text_width");
+        uint fieldTextWidth = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("text_height");
+        uint fieldTextHeight = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("dock");
+        DockSide fieldDock = DockSideCodec.Read(reader);
+        reader.Exit();
+        return new TerminalSection(fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock);
+    }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<DockSide> JsonDockCodec = DockSideCodec.Json;
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, TerminalSection value)
+    {
+        writer.BeginObject();
+        writer.WriteKey("width");
+        JsonWidthCodec.Write(writer, value.Width);
+        writer.WriteKey("height");
+        JsonHeightCodec.Write(writer, value.Height);
+        writer.WriteKey("textWidth");
+        JsonTextWidthCodec.Write(writer, value.TextWidth);
+        writer.WriteKey("textHeight");
+        JsonTextHeightCodec.Write(writer, value.TextHeight);
+        writer.WriteKey("dock");
+        JsonDockCodec.Write(writer, value.Dock);
+        writer.EndObject();
+    }
+
+    public static TerminalSection Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        uint fieldWidth = default!;
+        var hasfieldWidth = false;
+        uint fieldHeight = default!;
+        var hasfieldHeight = false;
+        uint fieldTextWidth = default!;
+        var hasfieldTextWidth = false;
+        uint fieldTextHeight = default!;
+        var hasfieldTextHeight = false;
+        DockSide fieldDock = default!;
+        var hasfieldDock = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "width":
+                {
+                    fieldWidth = JsonWidthCodec.Read(reader);
+                    hasfieldWidth = true;
+                    break;
+                }
+                case "height":
+                {
+                    fieldHeight = JsonHeightCodec.Read(reader);
+                    hasfieldHeight = true;
+                    break;
+                }
+                case "textWidth":
+                {
+                    fieldTextWidth = JsonTextWidthCodec.Read(reader);
+                    hasfieldTextWidth = true;
+                    break;
+                }
+                case "textHeight":
+                {
+                    fieldTextHeight = JsonTextHeightCodec.Read(reader);
+                    hasfieldTextHeight = true;
+                    break;
+                }
+                case "dock":
+                {
+                    fieldDock = JsonDockCodec.Read(reader);
+                    hasfieldDock = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "TerminalSection");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldWidth)
+        {
+            throw reader.FailMissingField(scope.Offset, "width");
+        }
+        if (!hasfieldHeight)
+        {
+            throw reader.FailMissingField(scope.Offset, "height");
+        }
+        if (!hasfieldTextWidth)
+        {
+            throw reader.FailMissingField(scope.Offset, "textWidth");
+        }
+        if (!hasfieldTextHeight)
+        {
+            throw reader.FailMissingField(scope.Offset, "textHeight");
+        }
+        if (!hasfieldDock)
+        {
+            throw reader.FailMissingField(scope.Offset, "dock");
+        }
+        return new TerminalSection(fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock);
+    }
+}
+
+/// <summary>
+/// The keys of a snapshot.
+/// </summary>
+public sealed class InputSection
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "InputSection",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).ActiveKeys), new global::Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).KeyHistory), new global::Typedef.Core.Tags.FieldType("repeat_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).RepeatKeys) },
+        values => new InputSection((global::System.Collections.Generic.IReadOnlyList<ushort>)values[0]!, (KeyHistory)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ushort>?)values[2]));
+
+    public InputSection(global::System.Collections.Generic.IReadOnlyList<ushort> activeKeys, KeyHistory keyHistory, global::System.Collections.Generic.IReadOnlyList<ushort>? repeatKeys)
+    {
+        ActiveKeys = activeKeys;
+        KeyHistory = keyHistory;
+        RepeatKeys = repeatKeys;
+    }
+
+    /// <summary>
+    /// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<ushort> ActiveKeys { get; }
+
+    public KeyHistory KeyHistory { get; }
+
+    /// <summary>
+    /// Only for keys from a terminal that reports no key releases, whose `active_keys` are derived from the
+    /// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<ushort>? RepeatKeys { get; }
+}
+
+public static class InputSectionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, InputSection value)
+    {
+        writer.WriteByte((byte)((value.RepeatKeys != null ? 1 : 0)));
+        var items0 = value.ActiveKeys;
+        writer.WriteLength(items0.Count);
+        foreach (var item1 in items0)
+        {
+            writer.WriteU16(item1);
+        }
+        KeyHistoryCodec.Write(writer, value.KeyHistory);
+        if (value.RepeatKeys != null)
+        {
+            var items2 = value.RepeatKeys!;
+            writer.WriteLength(items2.Count);
+            foreach (var item3 in items2)
+            {
+                writer.WriteU16(item3);
+            }
+        }
+    }
+
+    public static InputSection Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var flags0 = reader.ReadFlags(1);
+        var value1 = new global::System.Collections.Generic.List<ushort>();
+        var count2 = reader.ReadLength();
+        for (var index3 = 0; index3 < count2; index3++)
+        {
+            value1.Add(reader.ReadU16());
+        }
+        global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = value1;
+        KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
+        global::System.Collections.Generic.IReadOnlyList<ushort>? fieldRepeatKeys = null;
+        if ((flags0 & 1) != 0)
+        {
+            var value4 = new global::System.Collections.Generic.List<ushort>();
+            var count5 = reader.ReadLength();
+            for (var index6 = 0; index6 < count5; index6++)
+            {
+                value4.Add(reader.ReadU16());
+            }
+            fieldRepeatKeys = value4;
+        }
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, InputSection value)
+    {
+        var items0 = value.ActiveKeys;
+        writer.WriteLength(items0.Count);
+        foreach (var item1 in items0)
+        {
+            writer.WriteU16(item1);
+        }
+        KeyHistoryCodec.Write(writer, value.KeyHistory);
+        if (value.RepeatKeys is global::System.Collections.Generic.IReadOnlyList<ushort> value2)
+        {
+            writer.WriteBool(true);
+            var items3 = value2;
+            writer.WriteLength(items3.Count);
+            foreach (var item4 in items3)
+            {
+                writer.WriteU16(item4);
+            }
+        }
+        else
+        {
+            writer.WriteBool(false);
+        }
+    }
+
+    public static InputSection Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        reader.EnterField("active_keys");
+        var count1 = reader.ReadLength();
+        var items0 = new global::System.Collections.Generic.List<ushort>(global::System.Math.Min(count1, reader.UnreadValues));
+        for (var index2 = 0; index2 < count1; index2++)
+        {
+            reader.EnterItem(index2);
+            items0.Add(reader.ReadU16());
+            reader.Exit();
+        }
+        global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = items0;
+        reader.Exit();
+        reader.EnterField("key_history");
+        KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
+        reader.Exit();
+        reader.EnterField("repeat_keys");
+        global::System.Collections.Generic.IReadOnlyList<ushort>? value3 = null;
+        if (reader.ReadBool())
+        {
+            var count5 = reader.ReadLength();
+            var items4 = new global::System.Collections.Generic.List<ushort>(global::System.Math.Min(count5, reader.UnreadValues));
+            for (var index6 = 0; index6 < count5; index6++)
+            {
+                reader.EnterItem(index6);
+                items4.Add(reader.ReadU16());
+                reader.Exit();
+            }
+            value3 = items4;
+        }
+        global::System.Collections.Generic.IReadOnlyList<ushort>? fieldRepeatKeys = value3;
+        reader.Exit();
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+    }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonActiveKeysCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<KeyHistory> JsonKeyHistoryCodec = new global::Typecast.Json.Values.JsonCodec<KeyHistory>(KeyHistoryCodec.Write, KeyHistoryCodec.Read);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>?> JsonRepeatKeysCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16));
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, InputSection value)
+    {
+        writer.BeginObject();
+        writer.WriteKey("activeKeys");
+        JsonActiveKeysCodec.Write(writer, value.ActiveKeys);
+        writer.WriteKey("keyHistory");
+        JsonKeyHistoryCodec.Write(writer, value.KeyHistory);
+        writer.WriteKey("repeatKeys");
+        JsonRepeatKeysCodec.Write(writer, value.RepeatKeys);
+        writer.EndObject();
+    }
+
+    public static InputSection Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = default!;
+        var hasfieldActiveKeys = false;
+        KeyHistory fieldKeyHistory = default!;
+        var hasfieldKeyHistory = false;
+        global::System.Collections.Generic.IReadOnlyList<ushort>? fieldRepeatKeys = default!;
+        var hasfieldRepeatKeys = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "activeKeys":
+                {
+                    fieldActiveKeys = JsonActiveKeysCodec.Read(reader);
+                    hasfieldActiveKeys = true;
+                    break;
+                }
+                case "keyHistory":
+                {
+                    fieldKeyHistory = JsonKeyHistoryCodec.Read(reader);
+                    hasfieldKeyHistory = true;
+                    break;
+                }
+                case "repeatKeys":
+                {
+                    fieldRepeatKeys = JsonRepeatKeysCodec.Read(reader);
+                    hasfieldRepeatKeys = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "InputSection");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldActiveKeys)
+        {
+            throw reader.FailMissingField(scope.Offset, "activeKeys");
+        }
+        if (!hasfieldKeyHistory)
+        {
+            throw reader.FailMissingField(scope.Offset, "keyHistory");
+        }
+        if (!hasfieldRepeatKeys)
+        {
+            throw reader.FailMissingField(scope.Offset, "repeatKeys");
+        }
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+    }
+}
+
+/// <summary>
+/// The failures, transactions, truncations, missing lines and memory of a snapshot.
+/// </summary>
+public sealed class StatsSection
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "StatsSection",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("failures", typeof(FailureHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatsSection)instance).Failures), new global::Typedef.Core.Tags.FieldType("transactions", typeof(TransactionHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatsSection)instance).Transactions), new global::Typedef.Core.Tags.FieldType("truncation_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatsSection)instance).TruncationCount), new global::Typedef.Core.Tags.FieldType("missing_line_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatsSection)instance).MissingLineCount), new global::Typedef.Core.Tags.FieldType("memory", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatsSection)instance).Memory) },
+        values => new StatsSection((FailureHistory)values[0]!, (TransactionHistory)values[1]!, (uint)values[2]!, (uint)values[3]!, (uint)values[4]!));
+
+    public StatsSection(FailureHistory failures, TransactionHistory transactions, uint truncationCount, uint missingLineCount, uint memory)
+    {
+        Failures = failures;
+        Transactions = transactions;
+        TruncationCount = truncationCount;
+        MissingLineCount = missingLineCount;
+        Memory = memory;
+    }
+
+    public FailureHistory Failures { get; }
+
+    public TransactionHistory Transactions { get; }
+
+    /// <summary>
+    /// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
+    /// </summary>
+    public uint TruncationCount { get; }
+
+    /// <summary>
+    /// Count of the program's printed command lines since `Hello` that never arrived, by their sequence numbers.
+    /// </summary>
+    public uint MissingLineCount { get; }
+
+    /// <summary>
+    /// Image and scene memory usage in bytes.
+    /// </summary>
+    public uint Memory { get; }
+}
+
+public static class StatsSectionCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, StatsSection value)
+    {
+        FailureHistoryCodec.Write(writer, value.Failures);
+        TransactionHistoryCodec.Write(writer, value.Transactions);
+        writer.WriteU32(value.TruncationCount);
+        writer.WriteU32(value.MissingLineCount);
+        writer.WriteU32(value.Memory);
+    }
+
+    public static StatsSection Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
+        TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
+        uint fieldTruncationCount = reader.ReadU32();
+        uint fieldMissingLineCount = reader.ReadU32();
+        uint fieldMemory = reader.ReadU32();
+        return new StatsSection(fieldFailures, fieldTransactions, fieldTruncationCount, fieldMissingLineCount, fieldMemory);
+    }
+
+    public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, StatsSection value)
+    {
+        FailureHistoryCodec.Write(writer, value.Failures);
+        TransactionHistoryCodec.Write(writer, value.Transactions);
+        writer.WriteU32(value.TruncationCount);
+        writer.WriteU32(value.MissingLineCount);
+        writer.WriteU32(value.Memory);
+    }
+
+    public static StatsSection Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        reader.EnterField("failures");
+        FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
+        reader.Exit();
+        reader.EnterField("transactions");
+        TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
+        reader.Exit();
+        reader.EnterField("truncation_count");
+        uint fieldTruncationCount = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("missing_line_count");
+        uint fieldMissingLineCount = reader.ReadU32();
+        reader.Exit();
+        reader.EnterField("memory");
+        uint fieldMemory = reader.ReadU32();
+        reader.Exit();
+        return new StatsSection(fieldFailures, fieldTransactions, fieldTruncationCount, fieldMissingLineCount, fieldMemory);
+    }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<FailureHistory> JsonFailuresCodec = new global::Typecast.Json.Values.JsonCodec<FailureHistory>(FailureHistoryCodec.Write, FailureHistoryCodec.Read);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionHistory> JsonTransactionsCodec = new global::Typecast.Json.Values.JsonCodec<TransactionHistory>(TransactionHistoryCodec.Write, TransactionHistoryCodec.Read);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTruncationCountCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMissingLineCountCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMemoryCodec = global::Typecast.Json.Values.JsonValue.U32;
+
+    public static void Write(global::Typecast.Json.Write.JsonWriter writer, StatsSection value)
+    {
+        writer.BeginObject();
+        writer.WriteKey("failures");
+        JsonFailuresCodec.Write(writer, value.Failures);
+        writer.WriteKey("transactions");
+        JsonTransactionsCodec.Write(writer, value.Transactions);
+        writer.WriteKey("truncationCount");
+        JsonTruncationCountCodec.Write(writer, value.TruncationCount);
+        writer.WriteKey("missingLineCount");
+        JsonMissingLineCountCodec.Write(writer, value.MissingLineCount);
+        writer.WriteKey("memory");
+        JsonMemoryCodec.Write(writer, value.Memory);
+        writer.EndObject();
+    }
+
+    public static StatsSection Read(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        FailureHistory fieldFailures = default!;
+        var hasfieldFailures = false;
+        TransactionHistory fieldTransactions = default!;
+        var hasfieldTransactions = false;
+        uint fieldTruncationCount = default!;
+        var hasfieldTruncationCount = false;
+        uint fieldMissingLineCount = default!;
+        var hasfieldMissingLineCount = false;
+        uint fieldMemory = default!;
+        var hasfieldMemory = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "failures":
+                {
+                    fieldFailures = JsonFailuresCodec.Read(reader);
+                    hasfieldFailures = true;
+                    break;
+                }
+                case "transactions":
+                {
+                    fieldTransactions = JsonTransactionsCodec.Read(reader);
+                    hasfieldTransactions = true;
+                    break;
+                }
+                case "truncationCount":
+                {
+                    fieldTruncationCount = JsonTruncationCountCodec.Read(reader);
+                    hasfieldTruncationCount = true;
+                    break;
+                }
+                case "missingLineCount":
+                {
+                    fieldMissingLineCount = JsonMissingLineCountCodec.Read(reader);
+                    hasfieldMissingLineCount = true;
+                    break;
+                }
+                case "memory":
+                {
+                    fieldMemory = JsonMemoryCodec.Read(reader);
+                    hasfieldMemory = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "StatsSection");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldFailures)
+        {
+            throw reader.FailMissingField(scope.Offset, "failures");
+        }
+        if (!hasfieldTransactions)
+        {
+            throw reader.FailMissingField(scope.Offset, "transactions");
+        }
+        if (!hasfieldTruncationCount)
+        {
+            throw reader.FailMissingField(scope.Offset, "truncationCount");
+        }
+        if (!hasfieldMissingLineCount)
+        {
+            throw reader.FailMissingField(scope.Offset, "missingLineCount");
+        }
+        if (!hasfieldMemory)
+        {
+            throw reader.FailMissingField(scope.Offset, "memory");
+        }
+        return new StatsSection(fieldFailures, fieldTransactions, fieldTruncationCount, fieldMissingLineCount, fieldMemory);
+    }
+}
+
+/// <summary>
 /// The objects a scene takes, chosen when it is created; objects and commands of another kind fail while it exists.
 /// </summary>
 public enum SceneKind : uint
@@ -2476,7 +3128,7 @@ public enum SceneKind : uint
     /// </summary>
     Flat = 0,
     /// <summary>
-    /// 2.5D, as Doom: walls, planes, billboards and backgrounds seen through a perspective camera, lit by their light
+    /// 2.5D: walls, planes, billboards and backgrounds on a 2D map seen through a perspective camera, lit by their light
     /// level and the scene's fade, under a screen layer of 2D objects.
     /// </summary>
     Level = 1,
@@ -3657,9 +4309,20 @@ public static class TransactionStatusCodec
 
 /// <summary>
 /// A terminal extension command. A batch is one line: `ESC ] gb ;`, header, `|`, numbers, `|`, strings, BEL.
-/// The decimal header contains schema minor, compression and command count; compression 1 adds a byte count. `f64`
-/// uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands. Compression 1
-/// uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit.
+/// The decimal header contains schema minor, sequence number, compression and command count; compression 1 adds a
+/// byte count. `f64` uses Grey Hack's `str` format and nearest-double parsing. Compression 0 uses termbase commands.
+/// Compression 1 uses empty numbers and DEFLATE-compressed binary commands packed 15 bits per termbase unit. The
+/// terminal reads a line at its header's minor, refuses a newer minor than it knows, and writes responses and
+/// snapshots at the minor of the program's last request line.
+/// 
+/// The sequence number detects printed lines that never arrive, such as the unsent prints `clear_screen` discards.
+/// A program numbers its printed lines 1, 2, 3 and so on from each `Hello`; 0 is an unnumbered line, as request
+/// lines and generated upload files are, which the terminal doesn't check. From `Hello` until the program's prompt
+/// without a request or its end, a printed line whose number is above the next expected one counts the numbers
+/// between as missing lines; a lower number, which Grey Hack's ordered delivery can't cause, counts as one missing
+/// line. Either way the terminal runs the line, expects the numbers after it and adds the count to the stats
+/// section's `missing_line_count`; a missing line is no failed command. Response and snapshot lines the terminal
+/// writes have no sequence number: their header is the minor, compression 0 and count 1.
 /// 
 /// A request (`Hello`, `Size`, `TextSize`, `Commit`) is the last command of a batch in a `user_input` prompt.
 /// The terminal executes it without showing the prompt and returns the response as the input text. Prompt markup
@@ -3670,7 +4333,8 @@ public static class TransactionStatusCodec
 /// `Flat` objects persist until destroyed; frames send changes and `Show` renders current state. Images contain
 /// palette indices and support pixel updates and drawing commands. An image pivot positions dependent sprites and
 /// billboards. Unlit 2D rendering uses pixel centers for coverage and point sampling, no anti-aliasing, tint
-/// multiplication, alpha blending, then `order` and id ordering.
+/// multiplication, alpha blending, then `order` and id ordering. A `Flat` scene draws its camera layer through the
+/// camera, then the flash, then its screen layer without the camera, each by `order` and id.
 /// 
 /// `Level` and `Space` use perspective world coordinates: +x/+y on the map, +y down, +z up, clockwise angles from
 /// +x. `Space` adds meshes. Walls, planes, billboards and backgrounds use repeated textures; one texel spans one
@@ -3700,7 +4364,7 @@ public abstract class Command
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Command",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Hello", typeof(Hello), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Request), new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Version) }), new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request) }), new global::Typedef.Core.Tags.VariantType("TextSize", typeof(TextSize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TextSize)instance).Request) }), new global::Typedef.Core.Tags.VariantType("Resize", typeof(Resize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Maximize", typeof(Maximize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Restore", typeof(Restore), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Move", typeof(Move), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Title", typeof(Title), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Title)instance).Text) }), new global::Typedef.Core.Tags.VariantType("Dock", typeof(Dock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("side", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Dock)instance).Side) }), new global::Typedef.Core.Tags.VariantType("RemoveLines", typeof(RemoveLines), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RemoveLines)instance).Count) }), new global::Typedef.Core.Tags.VariantType("ReplaceLine", typeof(ReplaceLine), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Index), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Text) }), new global::Typedef.Core.Tags.VariantType("ScrollLock", typeof(ScrollLock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_locked", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScrollLock)instance).IsLocked) }), new global::Typedef.Core.Tags.VariantType("Begin", typeof(Begin), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Begin)instance).Transaction) }), new global::Typedef.Core.Tags.VariantType("Commit", typeof(Commit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).Transaction), new global::Typedef.Core.Tags.FieldType("command_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).CommandCount) }), new global::Typedef.Core.Tags.VariantType("Palette", typeof(Palette), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("colors", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Palette)instance).Colors) }), new global::Typedef.Core.Tags.VariantType("Image", typeof(Image), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).ImageField), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Pivot), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Image)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Frame", typeof(Frame), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Frame)instance).Image), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Frame)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Patch", typeof(Patch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Area), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Patch)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Fill", typeof(Fill), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Area), new global::Typedef.Core.Tags.FieldType("color", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Blit", typeof(Blit), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Source), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Area), new global::Typedef.Core.Tags.FieldType("source_area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).SourceArea), new global::Typedef.Core.Tags.FieldType("shade", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Shade) }), new global::Typedef.Core.Tags.VariantType("ColumnBatch", typeof(ColumnBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("columns", typeof(global::System.Collections.Generic.IReadOnlyList<Column>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Columns) }), new global::Typedef.Core.Tags.VariantType("SpanBatch", typeof(SpanBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("spans", typeof(global::System.Collections.Generic.IReadOnlyList<Span>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Spans) }), new global::Typedef.Core.Tags.VariantType("LineBatch", typeof(LineBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<Line>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Lines) }), new global::Typedef.Core.Tags.VariantType("DestroyImage", typeof(DestroyImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyImage)instance).Image) }), new global::Typedef.Core.Tags.VariantType("Scene", typeof(Scene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(SceneKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Kind), new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Scale), new global::Typedef.Core.Tags.FieldType("background", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Background) }), new global::Typedef.Core.Tags.VariantType("SceneArea", typeof(SceneArea), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Scale) }), new global::Typedef.Core.Tags.VariantType("Camera", typeof(Camera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Y), new global::Typedef.Core.Tags.FieldType("zoom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Zoom) }), new global::Typedef.Core.Tags.VariantType("Show", typeof(Show), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("DestroyScene", typeof(DestroyScene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Sprite", typeof(Sprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Pivot), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(ShapeArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Area), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Object), new global::Typedef.Core.Tags.FieldType("center", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Center), new global::Typedef.Core.Tags.FieldType("radius", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Radius), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Polygon", typeof(Polygon), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Object), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Points), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Segment", typeof(Segment), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Object), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y1), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Color), new global::Typedef.Core.Tags.FieldType("width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Width), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).TextField), new global::Typedef.Core.Tags.FieldType("size", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Size), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Color), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Tilemap", typeof(Tilemap), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Image), new global::Typedef.Core.Tags.FieldType("tile_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileWidth), new global::Typedef.Core.Tags.FieldType("tile_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileHeight), new global::Typedef.Core.Tags.FieldType("columns", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Columns), new global::Typedef.Core.Tags.FieldType("rows", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Rows), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Tilemap)instance).Tiles), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Place", typeof(Place), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Object), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Rotate", typeof(Rotate), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Object), new global::Typedef.Core.Tags.FieldType("rotation", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Rotation) }), new global::Typedef.Core.Tags.VariantType("Scale", typeof(Scale), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Object), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleY) }), new global::Typedef.Core.Tags.VariantType("Order", typeof(Order), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).Object), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).OrderField) }), new global::Typedef.Core.Tags.VariantType("Tint", typeof(Tint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Object), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Visibility", typeof(Visibility), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).Object), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).IsVisible) }), new global::Typedef.Core.Tags.VariantType("SetSprite", typeof(SetSprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Source) }), new global::Typedef.Core.Tags.VariantType("SetText", typeof(SetText), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Text) }), new global::Typedef.Core.Tags.VariantType("SetTiles", typeof(SetTiles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Area), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((SetTiles)instance).Tiles) }), new global::Typedef.Core.Tags.VariantType("DestroyObject", typeof(DestroyObject), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyObject)instance).Object) }), new global::Typedef.Core.Tags.VariantType("Fade", typeof(Fade), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("distance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Distance), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Level) }), new global::Typedef.Core.Tags.VariantType("Flash", typeof(Flash), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flash)instance).Color) }), new global::Typedef.Core.Tags.VariantType("LevelCamera", typeof(LevelCamera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Z), new global::Typedef.Core.Tags.FieldType("angle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Angle), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Pitch), new global::Typedef.Core.Tags.FieldType("field_of_view", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).FieldOfView), new global::Typedef.Core.Tags.FieldType("shift", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Shift) }), new global::Typedef.Core.Tags.VariantType("Wall", typeof(Wall), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Image), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y1), new global::Typedef.Core.Tags.FieldType("bottom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Bottom), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Top), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Plane", typeof(Plane), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Image), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Points), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Z), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Billboard", typeof(Billboard), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Pivot), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Z), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleY), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Background", typeof(Background), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Image), new global::Typedef.Core.Tags.FieldType("turn_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).TurnWidth), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Top) }), new global::Typedef.Core.Tags.VariantType("Light", typeof(Light), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Object), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Level) }), new global::Typedef.Core.Tags.VariantType("PlaceBatch", typeof(PlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<FlatPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("LevelPlaceBatch", typeof(LevelPlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<LevelPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelPlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Mesh", typeof(Mesh), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Image), new global::Typedef.Core.Tags.FieldType("vertices", typeof(global::System.Collections.Generic.IReadOnlyList<MeshVertex>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Vertices), new global::Typedef.Core.Tags.FieldType("triangles", typeof(global::System.Collections.Generic.IReadOnlyList<MeshTriangle>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Triangles), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Z), new global::Typedef.Core.Tags.FieldType("yaw", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Yaw), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Pitch), new global::Typedef.Core.Tags.FieldType("roll", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Roll), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Scale), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Light) }), new global::Typedef.Core.Tags.VariantType("SpacePlaceBatch", typeof(SpacePlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<SpacePlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpacePlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Pivot", typeof(Pivot), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Image), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Y) }), new global::Typedef.Core.Tags.VariantType("ShadedImage", typeof(ShadedImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Image), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Pivot), new global::Typedef.Core.Tags.FieldType("is_wide", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).IsWide), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Pixels), new global::Typedef.Core.Tags.FieldType("shades", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Shades), new global::Typedef.Core.Tags.FieldType("blends", typeof(global::System.Collections.Generic.IReadOnlyList<BlendPixel>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Blends) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Hello", typeof(Hello), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Request), new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Hello)instance).Version) }), new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request) }), new global::Typedef.Core.Tags.VariantType("TextSize", typeof(TextSize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TextSize)instance).Request) }), new global::Typedef.Core.Tags.VariantType("Resize", typeof(Resize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Resize)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Maximize", typeof(Maximize), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Restore", typeof(Restore), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Move", typeof(Move), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Move)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Title", typeof(Title), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Title)instance).Text) }), new global::Typedef.Core.Tags.VariantType("Dock", typeof(Dock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("side", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Dock)instance).Side) }), new global::Typedef.Core.Tags.VariantType("RemoveLines", typeof(RemoveLines), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RemoveLines)instance).Count) }), new global::Typedef.Core.Tags.VariantType("ReplaceLine", typeof(ReplaceLine), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Index), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplaceLine)instance).Text) }), new global::Typedef.Core.Tags.VariantType("ScrollLock", typeof(ScrollLock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_locked", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScrollLock)instance).IsLocked) }), new global::Typedef.Core.Tags.VariantType("Begin", typeof(Begin), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Begin)instance).Transaction) }), new global::Typedef.Core.Tags.VariantType("Commit", typeof(Commit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("transaction", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).Transaction), new global::Typedef.Core.Tags.FieldType("command_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Commit)instance).CommandCount) }), new global::Typedef.Core.Tags.VariantType("Palette", typeof(Palette), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Palette)instance).First), new global::Typedef.Core.Tags.FieldType("colors", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Palette)instance).Colors) }), new global::Typedef.Core.Tags.VariantType("Image", typeof(Image), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).ImageField), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Image)instance).Pivot), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Image)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Frame", typeof(Frame), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Frame)instance).Image), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Frame)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Patch", typeof(Patch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Patch)instance).Area), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Patch)instance).Pixels) }), new global::Typedef.Core.Tags.VariantType("Fill", typeof(Fill), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Image), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Area), new global::Typedef.Core.Tags.FieldType("color", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fill)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Blit", typeof(Blit), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Source), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Area), new global::Typedef.Core.Tags.FieldType("source_area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).SourceArea), new global::Typedef.Core.Tags.FieldType("shade", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Blit)instance).Shade) }), new global::Typedef.Core.Tags.VariantType("ColumnBatch", typeof(ColumnBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("columns", typeof(global::System.Collections.Generic.IReadOnlyList<Column>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ColumnBatch)instance).Columns) }), new global::Typedef.Core.Tags.VariantType("SpanBatch", typeof(SpanBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Source), new global::Typedef.Core.Tags.FieldType("spans", typeof(global::System.Collections.Generic.IReadOnlyList<Span>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpanBatch)instance).Spans) }), new global::Typedef.Core.Tags.VariantType("LineBatch", typeof(LineBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Image), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<Line>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineBatch)instance).Lines) }), new global::Typedef.Core.Tags.VariantType("DestroyImage", typeof(DestroyImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyImage)instance).Image) }), new global::Typedef.Core.Tags.VariantType("Scene", typeof(Scene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(SceneKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Kind), new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Scale), new global::Typedef.Core.Tags.FieldType("background", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scene)instance).Background) }), new global::Typedef.Core.Tags.VariantType("SceneArea", typeof(SceneArea), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("area", typeof(SceneRectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Area), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SceneArea)instance).Scale) }), new global::Typedef.Core.Tags.VariantType("Camera", typeof(Camera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Y), new global::Typedef.Core.Tags.FieldType("zoom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Camera)instance).Zoom) }), new global::Typedef.Core.Tags.VariantType("Show", typeof(Show), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("DestroyScene", typeof(DestroyScene), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Sprite", typeof(Sprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Pivot), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Sprite)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(ShapeArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Area), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Object), new global::Typedef.Core.Tags.FieldType("center", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Center), new global::Typedef.Core.Tags.FieldType("radius", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Radius), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Polygon", typeof(Polygon), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Object), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Points), new global::Typedef.Core.Tags.FieldType("fill", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Fill), new global::Typedef.Core.Tags.FieldType("outline", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Outline), new global::Typedef.Core.Tags.FieldType("outline_width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).OutlineWidth), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Polygon)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Segment", typeof(Segment), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Object), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Y1), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Color), new global::Typedef.Core.Tags.FieldType("width", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Width), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Segment)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).TextField), new global::Typedef.Core.Tags.FieldType("size", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Size), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Color), new global::Typedef.Core.Tags.FieldType("is_sharp", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).IsSharp), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Tilemap", typeof(Tilemap), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Image), new global::Typedef.Core.Tags.FieldType("tile_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileWidth), new global::Typedef.Core.Tags.FieldType("tile_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).TileHeight), new global::Typedef.Core.Tags.FieldType("columns", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Columns), new global::Typedef.Core.Tags.FieldType("rows", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Rows), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((Tilemap)instance).Tiles), new global::Typedef.Core.Tags.FieldType("placement", typeof(Placement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Placement), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tilemap)instance).Order) }), new global::Typedef.Core.Tags.VariantType("Place", typeof(Place), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Object), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Place)instance).Y) }), new global::Typedef.Core.Tags.VariantType("Rotate", typeof(Rotate), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Object), new global::Typedef.Core.Tags.FieldType("rotation", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rotate)instance).Rotation) }), new global::Typedef.Core.Tags.VariantType("Scale", typeof(Scale), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).Object), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scale)instance).ScaleY) }), new global::Typedef.Core.Tags.VariantType("Order", typeof(Order), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).Object), new global::Typedef.Core.Tags.FieldType("order", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Order)instance).OrderField) }), new global::Typedef.Core.Tags.VariantType("Tint", typeof(Tint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Object), new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tint)instance).Color) }), new global::Typedef.Core.Tags.VariantType("Visibility", typeof(Visibility), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).Object), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Visibility)instance).IsVisible) }), new global::Typedef.Core.Tags.VariantType("SetSprite", typeof(SetSprite), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSprite)instance).Source) }), new global::Typedef.Core.Tags.VariantType("SetText", typeof(SetText), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Object), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetText)instance).Text) }), new global::Typedef.Core.Tags.VariantType("SetTiles", typeof(SetTiles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Object), new global::Typedef.Core.Tags.FieldType("area", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetTiles)instance).Area), new global::Typedef.Core.Tags.FieldType("tiles", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((SetTiles)instance).Tiles) }), new global::Typedef.Core.Tags.VariantType("DestroyObject", typeof(DestroyObject), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DestroyObject)instance).Object) }), new global::Typedef.Core.Tags.VariantType("Fade", typeof(Fade), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("distance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Distance), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Fade)instance).Level) }), new global::Typedef.Core.Tags.VariantType("Flash", typeof(Flash), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("color", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flash)instance).Color) }), new global::Typedef.Core.Tags.VariantType("LevelCamera", typeof(LevelCamera), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Z), new global::Typedef.Core.Tags.FieldType("angle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Angle), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Pitch), new global::Typedef.Core.Tags.FieldType("field_of_view", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).FieldOfView), new global::Typedef.Core.Tags.FieldType("shift", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelCamera)instance).Shift) }), new global::Typedef.Core.Tags.VariantType("Wall", typeof(Wall), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Image), new global::Typedef.Core.Tags.FieldType("x0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X0), new global::Typedef.Core.Tags.FieldType("y0", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y0), new global::Typedef.Core.Tags.FieldType("x1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).X1), new global::Typedef.Core.Tags.FieldType("y1", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Y1), new global::Typedef.Core.Tags.FieldType("bottom", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Bottom), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Top), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Wall)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Plane", typeof(Plane), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Image), new global::Typedef.Core.Tags.FieldType("points", typeof(global::System.Collections.Generic.IReadOnlyList<Point>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Points), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Z), new global::Typedef.Core.Tags.FieldType("u", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).U), new global::Typedef.Core.Tags.FieldType("v", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).V), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Plane)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Billboard", typeof(Billboard), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Image), new global::Typedef.Core.Tags.FieldType("source", typeof(Area), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Source), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Pivot), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Z), new global::Typedef.Core.Tags.FieldType("scale_x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleX), new global::Typedef.Core.Tags.FieldType("scale_y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).ScaleY), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Billboard)instance).Light) }), new global::Typedef.Core.Tags.VariantType("Background", typeof(Background), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Image), new global::Typedef.Core.Tags.FieldType("turn_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).TurnWidth), new global::Typedef.Core.Tags.FieldType("top", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Background)instance).Top) }), new global::Typedef.Core.Tags.VariantType("Light", typeof(Light), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Object), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Light)instance).Level) }), new global::Typedef.Core.Tags.VariantType("PlaceBatch", typeof(PlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<FlatPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("LevelPlaceBatch", typeof(LevelPlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<LevelPlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LevelPlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Mesh", typeof(Mesh), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Object), new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Image), new global::Typedef.Core.Tags.FieldType("vertices", typeof(global::System.Collections.Generic.IReadOnlyList<MeshVertex>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Vertices), new global::Typedef.Core.Tags.FieldType("triangles", typeof(global::System.Collections.Generic.IReadOnlyList<MeshTriangle>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Triangles), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Y), new global::Typedef.Core.Tags.FieldType("z", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Z), new global::Typedef.Core.Tags.FieldType("yaw", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Yaw), new global::Typedef.Core.Tags.FieldType("pitch", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Pitch), new global::Typedef.Core.Tags.FieldType("roll", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Roll), new global::Typedef.Core.Tags.FieldType("scale", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Scale), new global::Typedef.Core.Tags.FieldType("light", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mesh)instance).Light) }), new global::Typedef.Core.Tags.VariantType("SpacePlaceBatch", typeof(SpacePlaceBatch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("places", typeof(global::System.Collections.Generic.IReadOnlyList<SpacePlace>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpacePlaceBatch)instance).Places) }), new global::Typedef.Core.Tags.VariantType("Pivot", typeof(Pivot), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Image), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Pivot)instance).Y) }), new global::Typedef.Core.Tags.VariantType("ShadedImage", typeof(ShadedImage), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("image", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Image), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Height), new global::Typedef.Core.Tags.FieldType("has_pivot", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).HasPivot), new global::Typedef.Core.Tags.FieldType("pivot", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Pivot), new global::Typedef.Core.Tags.FieldType("is_wide", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).IsWide), new global::Typedef.Core.Tags.FieldType("pixels", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Pixels), new global::Typedef.Core.Tags.FieldType("shades", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("unit_list") }, instance => ((ShadedImage)instance).Shades), new global::Typedef.Core.Tags.FieldType("blends", typeof(global::System.Collections.Generic.IReadOnlyList<BlendPixel>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShadedImage)instance).Blends) }), new global::Typedef.Core.Tags.VariantType("ImageOffset", typeof(ImageOffset), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ImageOffset)instance).First) }), new global::Typedef.Core.Tags.VariantType("Layer", typeof(Layer), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Layer)instance).Object), new global::Typedef.Core.Tags.FieldType("is_screen", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Layer)instance).IsScreen) }), new global::Typedef.Core.Tags.VariantType("Scroll", typeof(Scroll), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("drawing") }, new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("object", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scroll)instance).Object), new global::Typedef.Core.Tags.FieldType("x", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scroll)instance).X), new global::Typedef.Core.Tags.FieldType("y", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Scroll)instance).Y) }), new global::Typedef.Core.Tags.VariantType("SetSnapshotSections", typeof(SetSnapshotSections), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("sections", typeof(global::System.Collections.Generic.IReadOnlyList<SnapshotSection>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetSnapshotSections)instance).Sections) }) });
 
     private protected Command() { }
 
@@ -3789,6 +4453,9 @@ public abstract class Command
         public int Y { get; }
     }
 
+    /// <summary>
+    /// The terminal window's title, one line: the terminal shows each line break as a space.
+    /// </summary>
     public sealed class Title : Command
     {
         public Title(string text)
@@ -3826,7 +4493,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Replaces printed line `index`, counted from the end: 0 is the last line.
+    /// Replaces printed line `index`, counted from the end: 0 is the last line. Line breaks in `text` show as more
+    /// rows of that line, which later indexes count as one line.
     /// </summary>
     public sealed class ReplaceLine : Command
     {
@@ -3856,7 +4524,7 @@ public abstract class Command
 
     /// <summary>
     /// Collects subsequent `@drawing` commands until `Commit`; other commands execute immediately. Each transaction
-    /// line starts with `Begin` to recover from lost lines. Repeating its id continues the transaction; another id,
+    /// line starts with `Begin` to recover from missing lines. Repeating its id continues the transaction; another id,
     /// 30 seconds without `Commit`, or program exit discards it.
     /// </summary>
     public sealed class Begin : Command
@@ -3887,14 +4555,19 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Sets up to 4096 `0xRRGGBBAA` palette colors. The next `Show` applies them to existing image indices.
+    /// Sets the `0xRRGGBBAA` palette colors from index `first` on, at most 4,096 colors in all. The palette grows to
+    /// `first` plus the count of `colors` and never shrinks; indices it skips become transparent `0x00000000`. The
+    /// next `Show` applies them to existing image indices.
     /// </summary>
     public sealed class Palette : Command
     {
-        public Palette(global::System.Collections.Generic.IReadOnlyList<uint> colors)
+        public Palette(uint first, global::System.Collections.Generic.IReadOnlyList<uint> colors)
         {
+            First = first;
             Colors = colors;
         }
+
+        public uint First { get; }
 
         public global::System.Collections.Generic.IReadOnlyList<uint> Colors { get; }
     }
@@ -4103,7 +4776,8 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1.
+    /// Centers the `Flat` camera on scene point `x`, `y` at `zoom`. New cameras are centered at zoom 1. Zoom scales
+    /// the camera layer around the view's center; `Scroll` factors scale only the camera's movement.
     /// </summary>
     public sealed class Camera : Command
     {
@@ -4304,16 +4978,19 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Creates or replaces text in the terminal font. The object position is the first line's top left; markup is literal.
+    /// Creates or replaces text in the terminal font. The object position is the first line's top left; each line feed
+    /// starts a line one line height of the font lower; markup is literal. Smoothed text covers edge pixels partly;
+    /// with `is_sharp` a pixel is drawn in full where smoothed text covers at least half of it, else not at all.
     /// </summary>
     public sealed class Text : Command
     {
-        public Text(uint @object, string text, uint size, uint color, Placement placement, int order)
+        public Text(uint @object, string text, uint size, uint color, bool isSharp, Placement placement, int order)
         {
             Object = @object;
             TextField = text;
             Size = size;
             Color = color;
+            IsSharp = isSharp;
             Placement = placement;
             Order = order;
         }
@@ -4325,6 +5002,8 @@ public abstract class Command
         public uint Size { get; }
 
         public uint Color { get; }
+
+        public bool IsSharp { get; }
 
         public Placement Placement { get; }
 
@@ -4547,7 +5226,7 @@ public abstract class Command
     }
 
     /// <summary>
-    /// Blends `0xRRGGBBAA` over a `Level`/`Space` scene; alpha 0 disables the flash.
+    /// Blends `0xRRGGBBAA` over the scene's view, below the screen layer; alpha 0 disables the flash.
     /// </summary>
     public sealed class Flash : Command
     {
@@ -4902,6 +5581,74 @@ public abstract class Command
 
         public global::System.Collections.Generic.IReadOnlyList<BlendPixel> Blends { get; }
     }
+
+    /// <summary>
+    /// Adds `first` to the ids of the `Image` commands in the next command line the program prints; that line ends
+    /// the offset, with or without `Image` commands, and a later `ImageOffset` replaces it. The terminal applies it
+    /// as it reads the lines, before a transaction collects commands, so it doesn't count toward `Commit`. An `Image`
+    /// whose id would pass 4,294,967,295 fails.
+    /// </summary>
+    public sealed class ImageOffset : Command
+    {
+        public ImageOffset(uint first)
+        {
+            First = first;
+        }
+
+        public uint First { get; }
+    }
+
+    /// <summary>
+    /// Moves a `Flat` scene's 2D object to its screen layer, drawn over the flash in scene pixels from the scene's top
+    /// left without the camera, or back to its camera layer. New and replaced objects are in the camera layer.
+    /// </summary>
+    public sealed class Layer : Command
+    {
+        public Layer(uint @object, bool isScreen)
+        {
+            Object = @object;
+            IsScreen = isScreen;
+        }
+
+        public uint Object { get; }
+
+        public bool IsScreen { get; }
+    }
+
+    /// <summary>
+    /// Scroll factors of a `Flat` scene's 2D object in the camera layer (-64 to 64): it moves `x` and `y` times the
+    /// camera's movement from the scene's center, so 1, 1 (the default, also of replaced objects) follows the camera
+    /// and 0, 0 stays in place. Zoom still scales it around the view's center; the screen layer ignores the factors.
+    /// </summary>
+    public sealed class Scroll : Command
+    {
+        public Scroll(uint @object, double x, double y)
+        {
+            Object = @object;
+            X = x;
+            Y = y;
+        }
+
+        public uint Object { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+    }
+
+    /// <summary>
+    /// The sections that snapshots carry; `Hello` turns every section on. A change pushes a snapshot. It isn't
+    /// `@drawing`: an open transaction doesn't collect it.
+    /// </summary>
+    public sealed class SetSnapshotSections : Command
+    {
+        public SetSnapshotSections(global::System.Collections.Generic.IReadOnlyList<SnapshotSection> sections)
+        {
+            Sections = sections;
+        }
+
+        public global::System.Collections.Generic.IReadOnlyList<SnapshotSection> Sections { get; }
+    }
 }
 
 public static class CommandCodec
@@ -4970,6 +5717,10 @@ public static class CommandCodec
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
             case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
+            case Command.ImageOffset variant: ImageOffsetCodec.Write(writer, variant); return;
+            case Command.Layer variant: LayerCodec.Write(writer, variant); return;
+            case Command.Scroll variant: ScrollCodec.Write(writer, variant); return;
+            case Command.SetSnapshotSections variant: SetSnapshotSectionsCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -5039,6 +5790,10 @@ public static class CommandCodec
             case 57: return SpacePlaceBatchCodec.Read(reader);
             case 58: return PivotCodec.Read(reader);
             case 59: return ShadedImageCodec.Read(reader);
+            case 60: return ImageOffsetCodec.Read(reader);
+            case 61: return LayerCodec.Read(reader);
+            case 62: return ScrollCodec.Read(reader);
+            case 63: return SetSnapshotSectionsCodec.Read(reader);
             default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
         }
     }
@@ -5107,6 +5862,10 @@ public static class CommandCodec
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
             case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
+            case Command.ImageOffset variant: ImageOffsetCodec.Write(writer, variant); return;
+            case Command.Layer variant: LayerCodec.Write(writer, variant); return;
+            case Command.Scroll variant: ScrollCodec.Write(writer, variant); return;
+            case Command.SetSnapshotSections variant: SetSnapshotSectionsCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -5178,6 +5937,10 @@ public static class CommandCodec
                 case 57: return SpacePlaceBatchCodec.Read(reader);
                 case 58: return PivotCodec.Read(reader);
                 case 59: return ShadedImageCodec.Read(reader);
+                case 60: return ImageOffsetCodec.Read(reader);
+                case 61: return LayerCodec.Read(reader);
+                case 62: return ScrollCodec.Read(reader);
+                case 63: return SetSnapshotSectionsCodec.Read(reader);
                 default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Command`");
             }
         }
@@ -5251,6 +6014,10 @@ public static class CommandCodec
             case Command.SpacePlaceBatch variant: SpacePlaceBatchCodec.Write(writer, variant); return;
             case Command.Pivot variant: PivotCodec.Write(writer, variant); return;
             case Command.ShadedImage variant: ShadedImageCodec.Write(writer, variant); return;
+            case Command.ImageOffset variant: ImageOffsetCodec.Write(writer, variant); return;
+            case Command.Layer variant: LayerCodec.Write(writer, variant); return;
+            case Command.Scroll variant: ScrollCodec.Write(writer, variant); return;
+            case Command.SetSnapshotSections variant: SetSnapshotSectionsCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
         }
     }
@@ -5328,6 +6095,10 @@ public static class CommandCodec
                 case "SpacePlaceBatch": value = SpacePlaceBatchCodec.Read(reader); break;
                 case "Pivot": value = PivotCodec.Read(reader); break;
                 case "ShadedImage": value = ShadedImageCodec.Read(reader); break;
+                case "ImageOffset": value = ImageOffsetCodec.Read(reader); break;
+                case "Layer": value = LayerCodec.Read(reader); break;
+                case "Scroll": value = ScrollCodec.Read(reader); break;
+                case "SetSnapshotSections": value = SetSnapshotSectionsCodec.Read(reader); break;
                 default: throw reader.FailUnknownVariant(key, "Command");
             }
         }
@@ -6451,6 +7222,7 @@ public static class CommandCodec
         public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Palette value)
         {
             writer.WriteU32(14);
+            writer.WriteU32(value.First);
             var items0 = value.Colors;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
@@ -6461,6 +7233,7 @@ public static class CommandCodec
 
         public static Command.Palette Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
+            uint fieldFirst = reader.ReadU32();
             var value0 = new global::System.Collections.Generic.List<uint>();
             var count1 = reader.ReadLength();
             for (var index2 = 0; index2 < count1; index2++)
@@ -6468,12 +7241,13 @@ public static class CommandCodec
                 value0.Add(reader.ReadU32());
             }
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = value0;
-            return new Command.Palette(fieldColors);
+            return new Command.Palette(fieldFirst, fieldColors);
         }
 
         public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Palette value)
         {
             writer.WriteU32(14);
+            writer.WriteU32(value.First);
             var items0 = value.Colors;
             writer.WriteLength(items0.Count);
             foreach (var item1 in items0)
@@ -6484,6 +7258,9 @@ public static class CommandCodec
 
         public static Command.Palette Read(global::Typecast.Termbase.Read.TermbaseReader reader)
         {
+            reader.EnterField("first");
+            uint fieldFirst = reader.ReadU32();
+            reader.Exit();
             reader.EnterField("colors");
             var count1 = reader.ReadLength();
             var items0 = new global::System.Collections.Generic.List<uint>(global::System.Math.Min(count1, reader.UnreadValues));
@@ -6495,9 +7272,10 @@ public static class CommandCodec
             }
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = items0;
             reader.Exit();
-            return new Command.Palette(fieldColors);
+            return new Command.Palette(fieldFirst, fieldColors);
         }
 
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonFirstCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<uint>> JsonColorsCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U32);
 
         public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Palette value)
@@ -6505,6 +7283,8 @@ public static class CommandCodec
             writer.BeginObject();
             writer.WriteKey("Palette");
             writer.BeginObject();
+            writer.WriteKey("first");
+            JsonFirstCodec.Write(writer, value.First);
             writer.WriteKey("colors");
             JsonColorsCodec.Write(writer, value.Colors);
             writer.EndObject();
@@ -6514,12 +7294,20 @@ public static class CommandCodec
         public static Command.Palette Read(global::Typecast.Json.Read.JsonReader reader)
         {
             var scope = reader.BeginObject();
+            uint fieldFirst = default!;
+            var hasfieldFirst = false;
             global::System.Collections.Generic.IReadOnlyList<uint> fieldColors = default!;
             var hasfieldColors = false;
             while (reader.ReadNextKey(ref scope, out var key))
             {
                 switch (key)
                 {
+                    case "first":
+                    {
+                        fieldFirst = JsonFirstCodec.Read(reader);
+                        hasfieldFirst = true;
+                        break;
+                    }
                     case "colors":
                     {
                         fieldColors = JsonColorsCodec.Read(reader);
@@ -6537,11 +7325,15 @@ public static class CommandCodec
                     }
                 }
             }
+            if (!hasfieldFirst)
+            {
+                throw reader.FailMissingField(scope.Offset, "first");
+            }
             if (!hasfieldColors)
             {
                 throw reader.FailMissingField(scope.Offset, "colors");
             }
-            return new Command.Palette(fieldColors);
+            return new Command.Palette(fieldFirst, fieldColors);
         }
     }
 
@@ -9280,6 +10072,7 @@ public static class CommandCodec
         public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Text value)
         {
             writer.WriteU32(34);
+            writer.WriteByte((byte)((value.IsSharp ? 1 : 0)));
             writer.WriteU32(value.Object);
             writer.WriteString(value.TextField);
             writer.WriteU32(value.Size);
@@ -9290,13 +10083,15 @@ public static class CommandCodec
 
         public static Command.Text Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
+            var flags0 = reader.ReadFlags(1);
             uint fieldObject = reader.ReadU32();
             string fieldTextField = reader.ReadString();
             uint fieldSize = reader.ReadU32();
             uint fieldColor = reader.ReadU32();
+            bool fieldIsSharp = (flags0 & 1) != 0;
             Placement fieldPlacement = PlacementCodec.Read(reader);
             int fieldOrder = reader.ReadI32();
-            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldIsSharp, fieldPlacement, fieldOrder);
         }
 
         public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Text value)
@@ -9306,6 +10101,7 @@ public static class CommandCodec
             writer.WriteString(value.TextField);
             writer.WriteU32(value.Size);
             writer.WriteU32(value.Color);
+            writer.WriteBool(value.IsSharp);
             PlacementCodec.Write(writer, value.Placement);
             writer.WriteI32(value.Order);
         }
@@ -9324,19 +10120,23 @@ public static class CommandCodec
             reader.EnterField("color");
             uint fieldColor = reader.ReadU32();
             reader.Exit();
+            reader.EnterField("is_sharp");
+            bool fieldIsSharp = reader.ReadBool();
+            reader.Exit();
             reader.EnterField("placement");
             Placement fieldPlacement = PlacementCodec.Read(reader);
             reader.Exit();
             reader.EnterField("order");
             int fieldOrder = reader.ReadI32();
             reader.Exit();
-            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldTextField, fieldSize, fieldColor, fieldIsSharp, fieldPlacement, fieldOrder);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonTextFieldCodec = global::Typecast.Json.Values.JsonValue.String;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonSizeCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonColorCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsSharpCodec = global::Typecast.Json.Values.JsonValue.Bool;
         private static readonly global::Typecast.Json.Values.IJsonCodec<Placement> JsonPlacementCodec = new global::Typecast.Json.Values.JsonCodec<Placement>(PlacementCodec.Write, PlacementCodec.Read);
         private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonOrderCodec = global::Typecast.Json.Values.JsonValue.I32;
 
@@ -9353,6 +10153,8 @@ public static class CommandCodec
             JsonSizeCodec.Write(writer, value.Size);
             writer.WriteKey("color");
             JsonColorCodec.Write(writer, value.Color);
+            writer.WriteKey("isSharp");
+            JsonIsSharpCodec.Write(writer, value.IsSharp);
             writer.WriteKey("placement");
             JsonPlacementCodec.Write(writer, value.Placement);
             writer.WriteKey("order");
@@ -9372,6 +10174,8 @@ public static class CommandCodec
             var hasfieldSize = false;
             uint fieldColor = default!;
             var hasfieldColor = false;
+            bool fieldIsSharp = default!;
+            var hasfieldIsSharp = false;
             Placement fieldPlacement = default!;
             var hasfieldPlacement = false;
             int fieldOrder = default!;
@@ -9402,6 +10206,12 @@ public static class CommandCodec
                     {
                         fieldColor = JsonColorCodec.Read(reader);
                         hasfieldColor = true;
+                        break;
+                    }
+                    case "isSharp":
+                    {
+                        fieldIsSharp = JsonIsSharpCodec.Read(reader);
+                        hasfieldIsSharp = true;
                         break;
                     }
                     case "placement":
@@ -9443,6 +10253,10 @@ public static class CommandCodec
             {
                 throw reader.FailMissingField(scope.Offset, "color");
             }
+            if (!hasfieldIsSharp)
+            {
+                throw reader.FailMissingField(scope.Offset, "isSharp");
+            }
             if (!hasfieldPlacement)
             {
                 throw reader.FailMissingField(scope.Offset, "placement");
@@ -9451,7 +10265,7 @@ public static class CommandCodec
             {
                 throw reader.FailMissingField(scope.Offset, "order");
             }
-            return new Command.Text(fieldObject, fieldText, fieldSize, fieldColor, fieldPlacement, fieldOrder);
+            return new Command.Text(fieldObject, fieldText, fieldSize, fieldColor, fieldIsSharp, fieldPlacement, fieldOrder);
         }
     }
 
@@ -13202,6 +14016,394 @@ public static class CommandCodec
             return new Command.ShadedImage(fieldImage, fieldWidth, fieldHeight, fieldHasPivot, fieldPivot, fieldIsWide, fieldPixels, fieldShades, fieldBlends);
         }
     }
+
+    private static class ImageOffsetCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.ImageOffset value)
+        {
+            writer.WriteU32(60);
+            writer.WriteU32(value.First);
+        }
+
+        public static Command.ImageOffset Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            uint fieldFirst = reader.ReadU32();
+            return new Command.ImageOffset(fieldFirst);
+        }
+
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.ImageOffset value)
+        {
+            writer.WriteU32(60);
+            writer.WriteU32(value.First);
+        }
+
+        public static Command.ImageOffset Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("first");
+            uint fieldFirst = reader.ReadU32();
+            reader.Exit();
+            return new Command.ImageOffset(fieldFirst);
+        }
+
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonFirstCodec = global::Typecast.Json.Values.JsonValue.U32;
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.ImageOffset value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("ImageOffset");
+            writer.BeginObject();
+            writer.WriteKey("first");
+            JsonFirstCodec.Write(writer, value.First);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Command.ImageOffset Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            uint fieldFirst = default!;
+            var hasfieldFirst = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "first":
+                    {
+                        fieldFirst = JsonFirstCodec.Read(reader);
+                        hasfieldFirst = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Command.ImageOffset");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldFirst)
+            {
+                throw reader.FailMissingField(scope.Offset, "first");
+            }
+            return new Command.ImageOffset(fieldFirst);
+        }
+    }
+
+    private static class LayerCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Layer value)
+        {
+            writer.WriteU32(61);
+            writer.WriteByte((byte)((value.IsScreen ? 1 : 0)));
+            writer.WriteU32(value.Object);
+        }
+
+        public static Command.Layer Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var flags0 = reader.ReadFlags(1);
+            uint fieldObject = reader.ReadU32();
+            bool fieldIsScreen = (flags0 & 1) != 0;
+            return new Command.Layer(fieldObject, fieldIsScreen);
+        }
+
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Layer value)
+        {
+            writer.WriteU32(61);
+            writer.WriteU32(value.Object);
+            writer.WriteBool(value.IsScreen);
+        }
+
+        public static Command.Layer Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("object");
+            uint fieldObject = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("is_screen");
+            bool fieldIsScreen = reader.ReadBool();
+            reader.Exit();
+            return new Command.Layer(fieldObject, fieldIsScreen);
+        }
+
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<bool> JsonIsScreenCodec = global::Typecast.Json.Values.JsonValue.Bool;
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Layer value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("Layer");
+            writer.BeginObject();
+            writer.WriteKey("object");
+            JsonObjectCodec.Write(writer, value.Object);
+            writer.WriteKey("isScreen");
+            JsonIsScreenCodec.Write(writer, value.IsScreen);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Command.Layer Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            uint fieldObject = default!;
+            var hasfieldObject = false;
+            bool fieldIsScreen = default!;
+            var hasfieldIsScreen = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "object":
+                    {
+                        fieldObject = JsonObjectCodec.Read(reader);
+                        hasfieldObject = true;
+                        break;
+                    }
+                    case "isScreen":
+                    {
+                        fieldIsScreen = JsonIsScreenCodec.Read(reader);
+                        hasfieldIsScreen = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Command.Layer");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldObject)
+            {
+                throw reader.FailMissingField(scope.Offset, "object");
+            }
+            if (!hasfieldIsScreen)
+            {
+                throw reader.FailMissingField(scope.Offset, "isScreen");
+            }
+            return new Command.Layer(fieldObject, fieldIsScreen);
+        }
+    }
+
+    private static class ScrollCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.Scroll value)
+        {
+            writer.WriteU32(62);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+        }
+
+        public static Command.Scroll Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            uint fieldObject = reader.ReadU32();
+            double fieldX = reader.ReadF64();
+            double fieldY = reader.ReadF64();
+            return new Command.Scroll(fieldObject, fieldX, fieldY);
+        }
+
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.Scroll value)
+        {
+            writer.WriteU32(62);
+            writer.WriteU32(value.Object);
+            writer.WriteF64(value.X);
+            writer.WriteF64(value.Y);
+        }
+
+        public static Command.Scroll Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("object");
+            uint fieldObject = reader.ReadU32();
+            reader.Exit();
+            reader.EnterField("x");
+            double fieldX = reader.ReadF64();
+            reader.Exit();
+            reader.EnterField("y");
+            double fieldY = reader.ReadF64();
+            reader.Exit();
+            return new Command.Scroll(fieldObject, fieldX, fieldY);
+        }
+
+        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonObjectCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonXCodec = global::Typecast.Json.Values.JsonValue.F64;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonYCodec = global::Typecast.Json.Values.JsonValue.F64;
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.Scroll value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("Scroll");
+            writer.BeginObject();
+            writer.WriteKey("object");
+            JsonObjectCodec.Write(writer, value.Object);
+            writer.WriteKey("x");
+            JsonXCodec.Write(writer, value.X);
+            writer.WriteKey("y");
+            JsonYCodec.Write(writer, value.Y);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Command.Scroll Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            uint fieldObject = default!;
+            var hasfieldObject = false;
+            double fieldX = default!;
+            var hasfieldX = false;
+            double fieldY = default!;
+            var hasfieldY = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "object":
+                    {
+                        fieldObject = JsonObjectCodec.Read(reader);
+                        hasfieldObject = true;
+                        break;
+                    }
+                    case "x":
+                    {
+                        fieldX = JsonXCodec.Read(reader);
+                        hasfieldX = true;
+                        break;
+                    }
+                    case "y":
+                    {
+                        fieldY = JsonYCodec.Read(reader);
+                        hasfieldY = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Command.Scroll");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldObject)
+            {
+                throw reader.FailMissingField(scope.Offset, "object");
+            }
+            if (!hasfieldX)
+            {
+                throw reader.FailMissingField(scope.Offset, "x");
+            }
+            if (!hasfieldY)
+            {
+                throw reader.FailMissingField(scope.Offset, "y");
+            }
+            return new Command.Scroll(fieldObject, fieldX, fieldY);
+        }
+    }
+
+    private static class SetSnapshotSectionsCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Command.SetSnapshotSections value)
+        {
+            writer.WriteU32(63);
+            var items0 = value.Sections;
+            writer.WriteLength(items0.Count);
+            foreach (var item1 in items0)
+            {
+                SnapshotSectionCodec.Write(writer, item1);
+            }
+        }
+
+        public static Command.SetSnapshotSections Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value0 = new global::System.Collections.Generic.List<SnapshotSection>();
+            var count1 = reader.ReadLength();
+            for (var index2 = 0; index2 < count1; index2++)
+            {
+                value0.Add(SnapshotSectionCodec.Read(reader));
+            }
+            global::System.Collections.Generic.IReadOnlyList<SnapshotSection> fieldSections = value0;
+            return new Command.SetSnapshotSections(fieldSections);
+        }
+
+        public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Command.SetSnapshotSections value)
+        {
+            writer.WriteU32(63);
+            var items0 = value.Sections;
+            writer.WriteLength(items0.Count);
+            foreach (var item1 in items0)
+            {
+                SnapshotSectionCodec.Write(writer, item1);
+            }
+        }
+
+        public static Command.SetSnapshotSections Read(global::Typecast.Termbase.Read.TermbaseReader reader)
+        {
+            reader.EnterField("sections");
+            var count1 = reader.ReadLength();
+            var items0 = new global::System.Collections.Generic.List<SnapshotSection>(global::System.Math.Min(count1, reader.UnreadValues));
+            for (var index2 = 0; index2 < count1; index2++)
+            {
+                reader.EnterItem(index2);
+                items0.Add(SnapshotSectionCodec.Read(reader));
+                reader.Exit();
+            }
+            global::System.Collections.Generic.IReadOnlyList<SnapshotSection> fieldSections = items0;
+            reader.Exit();
+            return new Command.SetSnapshotSections(fieldSections);
+        }
+
+        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<SnapshotSection>> JsonSectionsCodec = global::Typecast.Json.Values.JsonValue.CreateList(SnapshotSectionCodec.Json);
+
+        public static void Write(global::Typecast.Json.Write.JsonWriter writer, Command.SetSnapshotSections value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("SetSnapshotSections");
+            writer.BeginObject();
+            writer.WriteKey("sections");
+            JsonSectionsCodec.Write(writer, value.Sections);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static Command.SetSnapshotSections Read(global::Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            global::System.Collections.Generic.IReadOnlyList<SnapshotSection> fieldSections = default!;
+            var hasfieldSections = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "sections":
+                    {
+                        fieldSections = JsonSectionsCodec.Read(reader);
+                        hasfieldSections = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "Command.SetSnapshotSections");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldSections)
+            {
+                throw reader.FailMissingField(scope.Offset, "sections");
+            }
+            return new Command.SetSnapshotSections(fieldSections);
+        }
+    }
 }
 
 /// <summary>
@@ -13213,7 +14415,7 @@ public abstract class Response
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Response",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Snapshot", typeof(Snapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("time", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Time), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Height), new global::Typedef.Core.Tags.FieldType("text_width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextWidth), new global::Typedef.Core.Tags.FieldType("text_height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TextHeight), new global::Typedef.Core.Tags.FieldType("dock", typeof(DockSide), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Dock), new global::Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).ActiveKeys), new global::Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).KeyHistory), new global::Typedef.Core.Tags.FieldType("failures", typeof(FailureHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Failures), new global::Typedef.Core.Tags.FieldType("transactions", typeof(TransactionHistory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Transactions), new global::Typedef.Core.Tags.FieldType("truncation_count", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).TruncationCount), new global::Typedef.Core.Tags.FieldType("memory", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Memory) }), new global::Typedef.Core.Tags.VariantType("Transaction", typeof(Transaction), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("result", typeof(TransactionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Transaction)instance).Result) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Error)instance).Message) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Size", typeof(Size), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Request), new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Size)instance).Height) }), new global::Typedef.Core.Tags.VariantType("Snapshot", typeof(Snapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("time", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Time), new global::Typedef.Core.Tags.FieldType("terminal", typeof(TerminalSection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Terminal), new global::Typedef.Core.Tags.FieldType("input", typeof(InputSection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Input), new global::Typedef.Core.Tags.FieldType("stats", typeof(StatsSection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Snapshot)instance).Stats) }), new global::Typedef.Core.Tags.VariantType("Transaction", typeof(Transaction), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("result", typeof(TransactionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Transaction)instance).Result) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Error)instance).Message) }) });
 
     private protected Response() { }
 
@@ -13239,24 +14441,18 @@ public abstract class Response
     /// <summary>
     /// Terminal state returned by `Hello` and updated through program input between prompts. The next `poll_input`
     /// returns the newest snapshot. Entries expire after one second; consumers process ids above their last read id.
+    /// It carries the sections `SetSnapshotSections` turned on, every section from `Hello` on; `version` and `time` are
+    /// always present.
     /// </summary>
     public sealed class Snapshot : Response
     {
-        public Snapshot(uint version, uint time, uint width, uint height, uint textWidth, uint textHeight, DockSide dock, global::System.Collections.Generic.IReadOnlyList<ushort> activeKeys, KeyHistory keyHistory, FailureHistory failures, TransactionHistory transactions, uint truncationCount, uint memory)
+        public Snapshot(uint version, uint time, TerminalSection? terminal, InputSection? input, StatsSection? stats)
         {
             Version = version;
             Time = time;
-            Width = width;
-            Height = height;
-            TextWidth = textWidth;
-            TextHeight = textHeight;
-            Dock = dock;
-            ActiveKeys = activeKeys;
-            KeyHistory = keyHistory;
-            Failures = failures;
-            Transactions = transactions;
-            TruncationCount = truncationCount;
-            Memory = memory;
+            Terminal = terminal;
+            Input = input;
+            Stats = stats;
         }
 
         public uint Version { get; }
@@ -13266,36 +14462,11 @@ public abstract class Response
         /// </summary>
         public uint Time { get; }
 
-        public uint Width { get; }
+        public TerminalSection? Terminal { get; }
 
-        public uint Height { get; }
+        public InputSection? Input { get; }
 
-        public uint TextWidth { get; }
-
-        public uint TextHeight { get; }
-
-        public DockSide Dock { get; }
-
-        /// <summary>
-        /// Currently pressed keys, oldest first. Values 0 to 28 are `Key` codes; values 32+ are UTF-16 code units.
-        /// </summary>
-        public global::System.Collections.Generic.IReadOnlyList<ushort> ActiveKeys { get; }
-
-        public KeyHistory KeyHistory { get; }
-
-        public FailureHistory Failures { get; }
-
-        public TransactionHistory Transactions { get; }
-
-        /// <summary>
-        /// Count of terminal updates since `Hello` truncated at 160,000 characters; dropped output may include commands.
-        /// </summary>
-        public uint TruncationCount { get; }
-
-        /// <summary>
-        /// Image and scene memory usage in bytes.
-        /// </summary>
-        public uint Memory { get; }
+        public StatsSection? Stats { get; }
     }
 
     public sealed class Transaction : Response
@@ -13538,48 +14709,47 @@ public static class ResponseCodec
         public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Response.Snapshot value)
         {
             writer.WriteU32(1);
+            writer.WriteByte((byte)((value.Terminal != null ? 1 : 0) | (value.Input != null ? 2 : 0) | (value.Stats != null ? 4 : 0)));
             writer.WriteU32(value.Version);
             writer.WriteU32(value.Time);
-            writer.WriteU32(value.Width);
-            writer.WriteU32(value.Height);
-            writer.WriteU32(value.TextWidth);
-            writer.WriteU32(value.TextHeight);
-            DockSideCodec.Write(writer, value.Dock);
-            var items0 = value.ActiveKeys;
-            writer.WriteLength(items0.Count);
-            foreach (var item1 in items0)
+            if (value.Terminal != null)
             {
-                writer.WriteU16(item1);
+                TerminalSectionCodec.Write(writer, value.Terminal!);
             }
-            KeyHistoryCodec.Write(writer, value.KeyHistory);
-            FailureHistoryCodec.Write(writer, value.Failures);
-            TransactionHistoryCodec.Write(writer, value.Transactions);
-            writer.WriteU32(value.TruncationCount);
-            writer.WriteU32(value.Memory);
+            if (value.Input != null)
+            {
+                InputSectionCodec.Write(writer, value.Input!);
+            }
+            if (value.Stats != null)
+            {
+                StatsSectionCodec.Write(writer, value.Stats!);
+            }
         }
 
         public static Response.Snapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
+            var flags0 = reader.ReadFlags(7);
             uint fieldVersion = reader.ReadU32();
             uint fieldTime = reader.ReadU32();
-            uint fieldWidth = reader.ReadU32();
-            uint fieldHeight = reader.ReadU32();
-            uint fieldTextWidth = reader.ReadU32();
-            uint fieldTextHeight = reader.ReadU32();
-            DockSide fieldDock = DockSideCodec.Read(reader);
-            var value0 = new global::System.Collections.Generic.List<ushort>();
-            var count1 = reader.ReadLength();
-            for (var index2 = 0; index2 < count1; index2++)
+            TerminalSection? fieldTerminal = null;
+            if ((flags0 & 1) != 0)
             {
-                value0.Add(reader.ReadU16());
+                var value1 = TerminalSectionCodec.Read(reader);
+                fieldTerminal = value1;
             }
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = value0;
-            KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
-            FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
-            TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
-            uint fieldTruncationCount = reader.ReadU32();
-            uint fieldMemory = reader.ReadU32();
-            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            InputSection? fieldInput = null;
+            if ((flags0 & 2) != 0)
+            {
+                var value2 = InputSectionCodec.Read(reader);
+                fieldInput = value2;
+            }
+            StatsSection? fieldStats = null;
+            if ((flags0 & 4) != 0)
+            {
+                var value3 = StatsSectionCodec.Read(reader);
+                fieldStats = value3;
+            }
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldTerminal, fieldInput, fieldStats);
         }
 
         public static void Write(global::Typecast.Termbase.Write.TermbaseWriter writer, Response.Snapshot value)
@@ -13587,22 +14757,33 @@ public static class ResponseCodec
             writer.WriteU32(1);
             writer.WriteU32(value.Version);
             writer.WriteU32(value.Time);
-            writer.WriteU32(value.Width);
-            writer.WriteU32(value.Height);
-            writer.WriteU32(value.TextWidth);
-            writer.WriteU32(value.TextHeight);
-            DockSideCodec.Write(writer, value.Dock);
-            var items0 = value.ActiveKeys;
-            writer.WriteLength(items0.Count);
-            foreach (var item1 in items0)
+            if (value.Terminal is TerminalSection value0)
             {
-                writer.WriteU16(item1);
+                writer.WriteBool(true);
+                TerminalSectionCodec.Write(writer, value0);
             }
-            KeyHistoryCodec.Write(writer, value.KeyHistory);
-            FailureHistoryCodec.Write(writer, value.Failures);
-            TransactionHistoryCodec.Write(writer, value.Transactions);
-            writer.WriteU32(value.TruncationCount);
-            writer.WriteU32(value.Memory);
+            else
+            {
+                writer.WriteBool(false);
+            }
+            if (value.Input is InputSection value1)
+            {
+                writer.WriteBool(true);
+                InputSectionCodec.Write(writer, value1);
+            }
+            else
+            {
+                writer.WriteBool(false);
+            }
+            if (value.Stats is StatsSection value2)
+            {
+                writer.WriteBool(true);
+                StatsSectionCodec.Write(writer, value2);
+            }
+            else
+            {
+                writer.WriteBool(false);
+            }
         }
 
         public static Response.Snapshot Read(global::Typecast.Termbase.Read.TermbaseReader reader)
@@ -13613,63 +14794,38 @@ public static class ResponseCodec
             reader.EnterField("time");
             uint fieldTime = reader.ReadU32();
             reader.Exit();
-            reader.EnterField("width");
-            uint fieldWidth = reader.ReadU32();
-            reader.Exit();
-            reader.EnterField("height");
-            uint fieldHeight = reader.ReadU32();
-            reader.Exit();
-            reader.EnterField("text_width");
-            uint fieldTextWidth = reader.ReadU32();
-            reader.Exit();
-            reader.EnterField("text_height");
-            uint fieldTextHeight = reader.ReadU32();
-            reader.Exit();
-            reader.EnterField("dock");
-            DockSide fieldDock = DockSideCodec.Read(reader);
-            reader.Exit();
-            reader.EnterField("active_keys");
-            var count1 = reader.ReadLength();
-            var items0 = new global::System.Collections.Generic.List<ushort>(global::System.Math.Min(count1, reader.UnreadValues));
-            for (var index2 = 0; index2 < count1; index2++)
+            reader.EnterField("terminal");
+            TerminalSection? value0 = null;
+            if (reader.ReadBool())
             {
-                reader.EnterItem(index2);
-                items0.Add(reader.ReadU16());
-                reader.Exit();
+                value0 = TerminalSectionCodec.Read(reader);
             }
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = items0;
+            TerminalSection? fieldTerminal = value0;
             reader.Exit();
-            reader.EnterField("key_history");
-            KeyHistory fieldKeyHistory = KeyHistoryCodec.Read(reader);
+            reader.EnterField("input");
+            InputSection? value1 = null;
+            if (reader.ReadBool())
+            {
+                value1 = InputSectionCodec.Read(reader);
+            }
+            InputSection? fieldInput = value1;
             reader.Exit();
-            reader.EnterField("failures");
-            FailureHistory fieldFailures = FailureHistoryCodec.Read(reader);
+            reader.EnterField("stats");
+            StatsSection? value2 = null;
+            if (reader.ReadBool())
+            {
+                value2 = StatsSectionCodec.Read(reader);
+            }
+            StatsSection? fieldStats = value2;
             reader.Exit();
-            reader.EnterField("transactions");
-            TransactionHistory fieldTransactions = TransactionHistoryCodec.Read(reader);
-            reader.Exit();
-            reader.EnterField("truncation_count");
-            uint fieldTruncationCount = reader.ReadU32();
-            reader.Exit();
-            reader.EnterField("memory");
-            uint fieldMemory = reader.ReadU32();
-            reader.Exit();
-            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldTerminal, fieldInput, fieldStats);
         }
 
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonVersionCodec = global::Typecast.Json.Values.JsonValue.U32;
         private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTimeCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextWidthCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTextHeightCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<DockSide> JsonDockCodec = DockSideCodec.Json;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonActiveKeysCodec = global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.U16);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<KeyHistory> JsonKeyHistoryCodec = new global::Typecast.Json.Values.JsonCodec<KeyHistory>(KeyHistoryCodec.Write, KeyHistoryCodec.Read);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<FailureHistory> JsonFailuresCodec = new global::Typecast.Json.Values.JsonCodec<FailureHistory>(FailureHistoryCodec.Write, FailureHistoryCodec.Read);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<TransactionHistory> JsonTransactionsCodec = new global::Typecast.Json.Values.JsonCodec<TransactionHistory>(TransactionHistoryCodec.Write, TransactionHistoryCodec.Read);
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonTruncationCountCodec = global::Typecast.Json.Values.JsonValue.U32;
-        private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonMemoryCodec = global::Typecast.Json.Values.JsonValue.U32;
+        private static readonly global::Typecast.Json.Values.IJsonCodec<TerminalSection?> JsonTerminalCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<TerminalSection>(TerminalSectionCodec.Write, TerminalSectionCodec.Read));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<InputSection?> JsonInputCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<InputSection>(InputSectionCodec.Write, InputSectionCodec.Read));
+        private static readonly global::Typecast.Json.Values.IJsonCodec<StatsSection?> JsonStatsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<StatsSection>(StatsSectionCodec.Write, StatsSectionCodec.Read));
 
         public static void Write(global::Typecast.Json.Write.JsonWriter writer, Response.Snapshot value)
         {
@@ -13680,28 +14836,12 @@ public static class ResponseCodec
             JsonVersionCodec.Write(writer, value.Version);
             writer.WriteKey("time");
             JsonTimeCodec.Write(writer, value.Time);
-            writer.WriteKey("width");
-            JsonWidthCodec.Write(writer, value.Width);
-            writer.WriteKey("height");
-            JsonHeightCodec.Write(writer, value.Height);
-            writer.WriteKey("textWidth");
-            JsonTextWidthCodec.Write(writer, value.TextWidth);
-            writer.WriteKey("textHeight");
-            JsonTextHeightCodec.Write(writer, value.TextHeight);
-            writer.WriteKey("dock");
-            JsonDockCodec.Write(writer, value.Dock);
-            writer.WriteKey("activeKeys");
-            JsonActiveKeysCodec.Write(writer, value.ActiveKeys);
-            writer.WriteKey("keyHistory");
-            JsonKeyHistoryCodec.Write(writer, value.KeyHistory);
-            writer.WriteKey("failures");
-            JsonFailuresCodec.Write(writer, value.Failures);
-            writer.WriteKey("transactions");
-            JsonTransactionsCodec.Write(writer, value.Transactions);
-            writer.WriteKey("truncationCount");
-            JsonTruncationCountCodec.Write(writer, value.TruncationCount);
-            writer.WriteKey("memory");
-            JsonMemoryCodec.Write(writer, value.Memory);
+            writer.WriteKey("terminal");
+            JsonTerminalCodec.Write(writer, value.Terminal);
+            writer.WriteKey("input");
+            JsonInputCodec.Write(writer, value.Input);
+            writer.WriteKey("stats");
+            JsonStatsCodec.Write(writer, value.Stats);
             writer.EndObject();
             writer.EndObject();
         }
@@ -13713,28 +14853,12 @@ public static class ResponseCodec
             var hasfieldVersion = false;
             uint fieldTime = default!;
             var hasfieldTime = false;
-            uint fieldWidth = default!;
-            var hasfieldWidth = false;
-            uint fieldHeight = default!;
-            var hasfieldHeight = false;
-            uint fieldTextWidth = default!;
-            var hasfieldTextWidth = false;
-            uint fieldTextHeight = default!;
-            var hasfieldTextHeight = false;
-            DockSide fieldDock = default!;
-            var hasfieldDock = false;
-            global::System.Collections.Generic.IReadOnlyList<ushort> fieldActiveKeys = default!;
-            var hasfieldActiveKeys = false;
-            KeyHistory fieldKeyHistory = default!;
-            var hasfieldKeyHistory = false;
-            FailureHistory fieldFailures = default!;
-            var hasfieldFailures = false;
-            TransactionHistory fieldTransactions = default!;
-            var hasfieldTransactions = false;
-            uint fieldTruncationCount = default!;
-            var hasfieldTruncationCount = false;
-            uint fieldMemory = default!;
-            var hasfieldMemory = false;
+            TerminalSection? fieldTerminal = default!;
+            var hasfieldTerminal = false;
+            InputSection? fieldInput = default!;
+            var hasfieldInput = false;
+            StatsSection? fieldStats = default!;
+            var hasfieldStats = false;
             while (reader.ReadNextKey(ref scope, out var key))
             {
                 switch (key)
@@ -13751,70 +14875,22 @@ public static class ResponseCodec
                         hasfieldTime = true;
                         break;
                     }
-                    case "width":
+                    case "terminal":
                     {
-                        fieldWidth = JsonWidthCodec.Read(reader);
-                        hasfieldWidth = true;
+                        fieldTerminal = JsonTerminalCodec.Read(reader);
+                        hasfieldTerminal = true;
                         break;
                     }
-                    case "height":
+                    case "input":
                     {
-                        fieldHeight = JsonHeightCodec.Read(reader);
-                        hasfieldHeight = true;
+                        fieldInput = JsonInputCodec.Read(reader);
+                        hasfieldInput = true;
                         break;
                     }
-                    case "textWidth":
+                    case "stats":
                     {
-                        fieldTextWidth = JsonTextWidthCodec.Read(reader);
-                        hasfieldTextWidth = true;
-                        break;
-                    }
-                    case "textHeight":
-                    {
-                        fieldTextHeight = JsonTextHeightCodec.Read(reader);
-                        hasfieldTextHeight = true;
-                        break;
-                    }
-                    case "dock":
-                    {
-                        fieldDock = JsonDockCodec.Read(reader);
-                        hasfieldDock = true;
-                        break;
-                    }
-                    case "activeKeys":
-                    {
-                        fieldActiveKeys = JsonActiveKeysCodec.Read(reader);
-                        hasfieldActiveKeys = true;
-                        break;
-                    }
-                    case "keyHistory":
-                    {
-                        fieldKeyHistory = JsonKeyHistoryCodec.Read(reader);
-                        hasfieldKeyHistory = true;
-                        break;
-                    }
-                    case "failures":
-                    {
-                        fieldFailures = JsonFailuresCodec.Read(reader);
-                        hasfieldFailures = true;
-                        break;
-                    }
-                    case "transactions":
-                    {
-                        fieldTransactions = JsonTransactionsCodec.Read(reader);
-                        hasfieldTransactions = true;
-                        break;
-                    }
-                    case "truncationCount":
-                    {
-                        fieldTruncationCount = JsonTruncationCountCodec.Read(reader);
-                        hasfieldTruncationCount = true;
-                        break;
-                    }
-                    case "memory":
-                    {
-                        fieldMemory = JsonMemoryCodec.Read(reader);
-                        hasfieldMemory = true;
+                        fieldStats = JsonStatsCodec.Read(reader);
+                        hasfieldStats = true;
                         break;
                     }
                     default:
@@ -13836,51 +14912,19 @@ public static class ResponseCodec
             {
                 throw reader.FailMissingField(scope.Offset, "time");
             }
-            if (!hasfieldWidth)
+            if (!hasfieldTerminal)
             {
-                throw reader.FailMissingField(scope.Offset, "width");
+                throw reader.FailMissingField(scope.Offset, "terminal");
             }
-            if (!hasfieldHeight)
+            if (!hasfieldInput)
             {
-                throw reader.FailMissingField(scope.Offset, "height");
+                throw reader.FailMissingField(scope.Offset, "input");
             }
-            if (!hasfieldTextWidth)
+            if (!hasfieldStats)
             {
-                throw reader.FailMissingField(scope.Offset, "textWidth");
+                throw reader.FailMissingField(scope.Offset, "stats");
             }
-            if (!hasfieldTextHeight)
-            {
-                throw reader.FailMissingField(scope.Offset, "textHeight");
-            }
-            if (!hasfieldDock)
-            {
-                throw reader.FailMissingField(scope.Offset, "dock");
-            }
-            if (!hasfieldActiveKeys)
-            {
-                throw reader.FailMissingField(scope.Offset, "activeKeys");
-            }
-            if (!hasfieldKeyHistory)
-            {
-                throw reader.FailMissingField(scope.Offset, "keyHistory");
-            }
-            if (!hasfieldFailures)
-            {
-                throw reader.FailMissingField(scope.Offset, "failures");
-            }
-            if (!hasfieldTransactions)
-            {
-                throw reader.FailMissingField(scope.Offset, "transactions");
-            }
-            if (!hasfieldTruncationCount)
-            {
-                throw reader.FailMissingField(scope.Offset, "truncationCount");
-            }
-            if (!hasfieldMemory)
-            {
-                throw reader.FailMissingField(scope.Offset, "memory");
-            }
-            return new Response.Snapshot(fieldVersion, fieldTime, fieldWidth, fieldHeight, fieldTextWidth, fieldTextHeight, fieldDock, fieldActiveKeys, fieldKeyHistory, fieldFailures, fieldTransactions, fieldTruncationCount, fieldMemory);
+            return new Response.Snapshot(fieldVersion, fieldTime, fieldTerminal, fieldInput, fieldStats);
         }
     }
 
@@ -14084,6 +15128,8 @@ public static class DrawingCommandList
             || command is Command.Mesh
             || command is Command.SpacePlaceBatch
             || command is Command.Pivot
-            || command is Command.ShadedImage;
+            || command is Command.ShadedImage
+            || command is Command.Layer
+            || command is Command.Scroll;
     }
 }

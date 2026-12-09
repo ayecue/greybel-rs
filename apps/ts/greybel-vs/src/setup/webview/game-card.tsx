@@ -1,7 +1,8 @@
-import type { SetupState } from '../messages';
+import type { SetupChannel, SetupState } from '../messages';
 import { Readiness, type StatusReport } from '../setup.generated';
-import { Icon, IconButton, Pane, PathLabel } from './controls';
-import type { SetupChannel } from './channel';
+import { Icon, IconButton } from '../../webview/ui/icon';
+import { Pane } from '../../webview/ui/pane';
+import { PathLabel } from '../../webview/ui/path-label';
 
 export function GameCard({
   state,

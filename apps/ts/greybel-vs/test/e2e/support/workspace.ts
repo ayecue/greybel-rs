@@ -8,13 +8,14 @@ const WAIT = 45_000;
 export async function waitFor(
   description: string,
   condition: () => Promise<boolean> | boolean,
-  detail?: () => Promise<string> | string
+  detail?: () => Promise<string> | string,
+  wait = WAIT
 ): Promise<void> {
-  const end = Date.now() + WAIT;
+  const end = Date.now() + wait;
 
   while (!(await condition())) {
     if (Date.now() > end) {
-      throw new Error(`waited ${WAIT / 1000} s for ${description}${detail ? `; ${await detail()}` : ''}`);
+      throw new Error(`waited ${wait / 1000} s for ${description}${detail ? `; ${await detail()}` : ''}`);
     }
 
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -39,14 +40,14 @@ export async function openFixture(path: string): Promise<vscode.TextDocument> {
   return document;
 }
 
-/** Closes an untitled document without saving it; `revertAndCloseActiveEditor` alone closes whatever is active. */
-export async function discardUntitled(document: vscode.TextDocument): Promise<void> {
+/** `revertAndCloseActiveEditor` alone closes whichever editor is active. */
+export async function discardNewDocument(document: vscode.TextDocument): Promise<void> {
   await vscode.window.showTextDocument(document);
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
-  await waitFor(`${document.uri.toString()} to close`, () => !findUnsavedUntitled().includes(document));
+  await waitFor(`${document.uri.toString()} to close`, () => !findDirtyNewDocuments().includes(document));
 }
 
-export function findUnsavedUntitled(): vscode.TextDocument[] {
+export function findDirtyNewDocuments(): vscode.TextDocument[] {
   return vscode.workspace.textDocuments.filter(
     (document) => document.isUntitled && document.isDirty && !document.isClosed
   );
@@ -63,7 +64,7 @@ export function diagnosticsOf(uri: vscode.Uri): Promise<vscode.Diagnostic[]> {
     }
 
     const listener = vscode.languages.onDidChangeDiagnostics(({ uris }) => {
-      if (!uris.some((changed) => changed.toString() === uri.toString())) return;
+      if (!uris.some((other) => other.toString() === uri.toString())) return;
       listener.dispose();
       resolve(vscode.languages.getDiagnostics(uri));
     });

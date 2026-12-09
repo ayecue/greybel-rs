@@ -3,26 +3,30 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_terminal_extension::{
-    Command, CommandBatch, Failure, Response, SceneModel, SnapshotRecorder, TerminalKey,
-    TerminalSize, TerminalState, TransactionBuffer, TransactionResult, TransactionStep,
+    Command, CommandBatch, Failure, ImageOffsetReader, LineSequence, Response, ResponseMinor,
+    SceneModel, SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalSize, TerminalState,
+    TransactionBuffer, TransactionResult, TransactionStep,
 };
 use scheduler::Clock;
 
-use crate::{BatchSummary, Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout};
+use crate::{Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout, TerminalUpdate};
 
 pub struct TerminalExtension {
     size: Cell<TerminalSize>,
     scene: RefCell<SceneModel>,
     transactions: RefCell<TransactionBuffer>,
+    image_offsets: RefCell<ImageOffsetReader>,
     transaction_results: RefCell<Vec<TransactionResult>>,
     recorder: RefCell<SnapshotRecorder>,
     is_active: Cell<bool>,
+    minor: Cell<ResponseMinor>,
+    sequence: Cell<LineSequence>,
     snapshot: RefCell<String>,
     screen: RefCell<Option<Rc<dyn Stdout>>>,
     clock: Rc<dyn Clock>,
 }
 
-struct TextRevision {
+struct RegroupResult {
     text: String,
     is_dirty: bool,
 }
@@ -47,13 +51,21 @@ impl TerminalExtension {
 
     #[must_use]
     pub fn new(size: TerminalSize, clock: Rc<dyn Clock>) -> Rc<Self> {
+        Self::with_newest_minor(size, clock, CommandBatch::MINOR)
+    }
+
+    #[must_use]
+    pub fn with_newest_minor(size: TerminalSize, clock: Rc<dyn Clock>, newest: u16) -> Rc<Self> {
         Rc::new(Self {
             size: Cell::new(size),
             scene: RefCell::default(),
             transactions: RefCell::default(),
+            image_offsets: RefCell::default(),
             transaction_results: RefCell::default(),
             recorder: RefCell::default(),
             is_active: Cell::new(false),
+            minor: Cell::new(ResponseMinor::new(newest)),
+            sequence: Cell::new(LineSequence::new()),
             snapshot: RefCell::default(),
             screen: RefCell::default(),
             clock,
@@ -75,6 +87,7 @@ impl TerminalExtension {
                 inner: io.stdin,
                 extension,
             }),
+            gui: io.gui,
         }
     }
 
@@ -82,24 +95,28 @@ impl TerminalExtension {
         self.size.set(size);
     }
 
-    fn regroup(&self, text: &str) -> TextRevision {
+    fn regroup(&self, text: &str) -> RegroupResult {
         let mut lines = Vec::new();
         let mut is_dirty = false;
 
         for line in text.split('\n') {
-            match CommandBatch::read_commands(line) {
-                Some(commands) => match self.regroup_line(commands) {
-                    Some(replacement) => {
-                        lines.extend(replacement);
-                        is_dirty = true;
+            match CommandBatch::read_commands_up_to(line, self.minor.get().newest()) {
+                Some(commands) => {
+                    self.read_sequence(line);
+
+                    match self.regroup_line(commands) {
+                        Some(replacement) => {
+                            lines.extend(replacement);
+                            is_dirty = true;
+                        }
+                        None => lines.push(line.to_owned()),
                     }
-                    None => lines.push(line.to_owned()),
-                },
+                }
                 None => lines.push(line.to_owned()),
             }
         }
 
-        TextRevision {
+        RegroupResult {
             text: if is_dirty {
                 lines.join("\n")
             } else {
@@ -109,17 +126,36 @@ impl TerminalExtension {
         }
     }
 
+    fn read_sequence(&self, line: &str) {
+        let Some(sequence) = CommandBatch::read_sequence(line) else {
+            return;
+        };
+        let mut line_sequence = self.sequence.get();
+        let count = line_sequence.read(sequence);
+
+        self.sequence.set(line_sequence);
+
+        if count > 0 {
+            self.recorder.borrow_mut().record_missing_lines(count);
+        }
+    }
+
     fn regroup_line(
         &self,
         commands: Vec<Result<Command, greybel_terminal_extension::BatchError>>,
     ) -> Option<Vec<String>> {
-        let has_transaction = self.transactions.borrow().is_open()
-            || commands
-                .iter()
-                .flatten()
-                .any(|command| matches!(command, Command::Begin { .. } | Command::Commit { .. }));
+        self.image_offsets.borrow_mut().start_batch();
 
-        if !has_transaction {
+        let is_rewrite = self.transactions.borrow().is_open()
+            || self.image_offsets.borrow().has_offset()
+            || commands.iter().flatten().any(|command| {
+                matches!(
+                    command,
+                    Command::Begin { .. } | Command::Commit { .. } | Command::ImageOffset { .. }
+                )
+            });
+
+        if !is_rewrite {
             for command in commands.iter().flatten() {
                 self.run(command);
             }
@@ -132,8 +168,25 @@ impl TerminalExtension {
 
         for (index, command) in commands.into_iter().enumerate() {
             match command {
-                Ok(command) => {
-                    self.receive(command, &mut output_commands);
+                Ok(mut command) => {
+                    let offset = self.image_offsets.borrow_mut().read(&mut command);
+
+                    match offset {
+                        Ok(true) => {
+                            self.receive(command, &mut output_commands);
+                        }
+                        Ok(false) => {}
+                        Err(error) => {
+                            self.recorder
+                                .borrow_mut()
+                                .record_failure(command.index(), self.read_time());
+                            failures.push(CommandBatch::describe_failure(
+                                index,
+                                Some(&command),
+                                &error,
+                            ));
+                        }
+                    }
                 }
                 Err(error) => failures.push(CommandBatch::describe_read_failure(index, &error)),
             }
@@ -226,6 +279,14 @@ impl TerminalExtension {
             return true;
         }
 
+        if let Command::SetSnapshotSections { sections } = command {
+            self.recorder
+                .borrow_mut()
+                .set_sections(SnapshotSectionSet::new(sections));
+
+            return true;
+        }
+
         if command.is_request() {
             // Printed requests do not receive responses.
             return true;
@@ -243,7 +304,12 @@ impl TerminalExtension {
     }
 
     fn respond(&self, line: &str) -> String {
-        let commands = CommandBatch::read_commands(line).unwrap_or_default();
+        let mut minor = self.minor.get();
+
+        minor.read_line(line);
+        self.minor.set(minor);
+
+        let commands = CommandBatch::read_commands_up_to(line, minor.newest()).unwrap_or_default();
         let mut response = None;
         let mut output_commands = Vec::new();
 
@@ -261,12 +327,14 @@ impl TerminalExtension {
 
             match command {
                 Command::Hello { .. } => {
+                    let mut recorder = self.recorder.borrow_mut();
+                    let mut sequence = self.sequence.get();
+
+                    sequence.start();
+                    self.sequence.set(sequence);
                     self.is_active.set(true);
-                    response = Some(
-                        self.recorder
-                            .borrow_mut()
-                            .create_snapshot(self.read_state(), self.read_time()),
-                    );
+                    recorder.set_sections(SnapshotSectionSet::ALL);
+                    response = Some(recorder.create_snapshot(self.read_state(), self.read_time()));
                 }
                 Command::Size { request } => {
                     let size = self.size.get();
@@ -299,8 +367,10 @@ impl TerminalExtension {
 
         if let Some(screen) = self.screen.borrow().as_ref() {
             if !output_commands.is_empty() {
-                screen.print(
+                // The program sent only the request line; earlier lines carried the commands a commit applies.
+                screen.print_revision(
                     &CommandBatch::write_commands(&output_commands),
+                    line,
                     PrintOptions::default(),
                 );
             }
@@ -310,9 +380,12 @@ impl TerminalExtension {
             }
         }
 
-        CommandBatch::write_response(&response.unwrap_or_else(|| Response::Error {
-            message: Self::MISSING_REQUEST.to_owned(),
-        }))
+        CommandBatch::write_response_at(
+            &response.unwrap_or_else(|| Response::Error {
+                message: Self::MISSING_REQUEST.to_owned(),
+            }),
+            minor.minor(),
+        )
     }
 
     fn respond_to_prompt(&self, prompt: &str) -> Option<String> {
@@ -320,6 +393,10 @@ impl TerminalExtension {
         self.snapshot.borrow_mut().clear();
 
         let Some(line) = CommandBatch::find_prompt_line(prompt) else {
+            let mut sequence = self.sequence.get();
+
+            sequence.end();
+            self.sequence.set(sequence);
             self.is_active.set(false);
             self.recorder.borrow_mut().clear_active_keys();
 
@@ -345,15 +422,12 @@ impl TerminalExtension {
             recorder.record_press(key, time);
         }
 
-        recorder.set_active_keys(
-            poll.active_keys
-                .iter()
-                .filter_map(|key| Self::to_code(*key))
-                .collect(),
-        );
+        recorder.set_active_keys(Self::to_codes(&poll.active_keys));
+        recorder.set_repeat_keys(poll.repeat_keys.as_deref().map(Self::to_codes));
 
         if let Some(snapshot) = recorder.take_push(self.read_state(), time) {
-            *self.snapshot.borrow_mut() = CommandBatch::write_response(&snapshot);
+            *self.snapshot.borrow_mut() =
+                CommandBatch::write_response_at(&snapshot, self.minor.get().minor());
         }
 
         self.snapshot.borrow().clone()
@@ -379,6 +453,10 @@ impl TerminalExtension {
         let time = self.clock.now().as_millis() as u32;
 
         time
+    }
+
+    fn to_codes(keys: &[Key]) -> Vec<u16> {
+        keys.iter().filter_map(|key| Self::to_code(*key)).collect()
     }
 
     fn to_code(key: Key) -> Option<u16> {
@@ -427,14 +505,21 @@ impl Stdout for ExtensionStdout {
         self.report_transaction_results();
 
         if output.is_dirty {
-            self.inner.report_text_revision(text);
+            self.inner.print_revision(&output.text, text, options);
+        } else {
+            self.inner.print(text, options);
         }
-
-        self.inner.print(&output.text, options);
     }
 
-    fn print_batch(&self, lines: &[String], is_replacement: bool) {
-        let outputs: Vec<TextRevision> = lines
+    fn print_revision(&self, text: &str, original: &str, options: PrintOptions) {
+        let output = self.extension.regroup(text);
+
+        self.report_transaction_results();
+        self.inner.print_revision(&output.text, original, options);
+    }
+
+    fn print_batch(&self, lines: &[String], original: Option<&str>, is_replacement: bool) {
+        let outputs: Vec<RegroupResult> = lines
             .iter()
             .map(|line| self.extension.regroup(line))
             .collect();
@@ -442,19 +527,21 @@ impl Stdout for ExtensionStdout {
         self.report_transaction_results();
 
         if outputs.iter().any(|line| line.is_dirty) {
-            self.inner.report_text_revision(&lines.join("\n"));
+            let text = lines.join("\n");
+
             self.inner.print_batch(
                 &outputs
                     .into_iter()
                     .map(|line| line.text)
                     .collect::<Vec<_>>(),
+                Some(original.unwrap_or(&text)),
                 is_replacement,
             );
 
             return;
         }
 
-        self.inner.print_batch(lines, is_replacement);
+        self.inner.print_batch(lines, original, is_replacement);
     }
 
     fn clear(&self) {
@@ -473,8 +560,8 @@ impl Stdout for ExtensionStdout {
         self.inner.has_output_batch()
     }
 
-    fn report_output_batch(&self, summary: BatchSummary) {
-        self.inner.report_output_batch(summary);
+    fn end_update(&self, update: TerminalUpdate) {
+        self.inner.end_update(update);
     }
 
     fn start_wait(&self) {
@@ -485,8 +572,8 @@ impl Stdout for ExtensionStdout {
         self.inner.finish_wait();
     }
 
-    fn use_external_work(&self) {
-        self.inner.use_external_work();
+    fn use_game_frames(&self) {
+        self.inner.use_game_frames();
     }
 
     fn report_work(&self, work: Duration) {
@@ -499,10 +586,6 @@ impl Stdout for ExtensionStdout {
         }
 
         self.inner.report_output_limit(excess_units);
-    }
-
-    fn report_text_revision(&self, original: &str) {
-        self.inner.report_text_revision(original);
     }
 
     fn report_transaction(&self, result: &TransactionResult) {

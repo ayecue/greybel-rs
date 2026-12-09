@@ -247,7 +247,8 @@ fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world
     assert_eq!(read.stdout(), "from the writer\n");
     assert!(worlds.join("worlds.json").exists(), "the world is saved");
 
-    let tasks = project.run_in_machine_world(&["ps", "--all", "--port", &port], &worlds);
+    let tasks =
+        project.run_in_machine_world(&["daemon", "tasks", "--all", "--port", &port], &worlds);
     let stop_result = project.run_in_machine_world(&["daemon", "stop", "--port", &port], &worlds);
 
     assert_eq!(
@@ -293,7 +294,7 @@ fn should_save_a_screenshot_of_the_terminal_window() {
 }
 
 #[test]
-fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
+fn should_use_a_simulator_screenshot_when_the_game_has_no_graphics_device() {
     let hook = MockMessageHook::start(
         Arc::new(|request| match request {
             MessageHookNotification::HealthCheckRpc(_) => {
@@ -307,8 +308,8 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
             }
             MessageHookNotification::TerminalImageCapabilityRpc(_) => {
                 vec![MockMessageHook::create_reply(TerminalImageSupportRpc {
-                    version: 0,
-                    graphics_available: true,
+                    version: 1,
+                    graphics_available: false,
                 })]
             }
             MessageHookNotification::CreateContextRpc(request) => {
@@ -318,6 +319,7 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
                     MockMessageHook::create_reply(ContextCreationRpc {
                         context_id: context_id.clone().into(),
                         terminal_pid: 42,
+                        streaming_modes: None,
                     }),
                     MockMessageHook::create_reply(PrintSentClientRpc {
                         zip_output: Bytes::from_text("from the game"),
@@ -327,6 +329,7 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
                     MockMessageHook::create_reply(ContextCompletionRpc {
                         context_id: context_id.into(),
                         is_failed: false,
+                        covered_microseconds: None,
                     }),
                 ]
             }
@@ -355,13 +358,72 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
     assert!(run.stdout().contains("from the game"), "{run:?}");
     assert!(
         run.stderr().contains(
-            "Screenshot drawn by the simulator: The message hook has no terminal image support"
+            "Screenshot drawn by the simulator: Grey Hack runs without a graphics device"
         ),
         "{run:?}"
     );
     assert_eq!(
         std::fs::read(project.path("out.png")).expect("the screenshot")[..8],
         b"\x89PNG\r\n\x1a\n"[..]
+    );
+}
+
+#[test]
+fn should_note_how_long_the_game_window_was_covered() {
+    let hook = MockMessageHook::start(
+        Arc::new(|request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: true,
+                    plugin_version: PLUGIN_VERSION.into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            MessageHookNotification::CreateContextRpc(request) => {
+                let context_id = request.context_id.to_string();
+
+                vec![
+                    MockMessageHook::create_reply(ContextCreationRpc {
+                        context_id: context_id.clone().into(),
+                        terminal_pid: 42,
+                        streaming_modes: None,
+                    }),
+                    MockMessageHook::create_reply(ContextCompletionRpc {
+                        context_id: context_id.into(),
+                        is_failed: false,
+                        covered_microseconds: Some(1_500_000),
+                    }),
+                ]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+    let port = hook.port.to_string();
+    let project = Project::new(&[("main.src", "print(1)")]);
+
+    let run = project.run(
+        &[
+            "execute",
+            "main.src",
+            "--env-type",
+            "in-game",
+            "--port",
+            &port,
+        ],
+        "",
+    );
+
+    assert!(run.success(), "{run:?}");
+    assert!(
+        run.stderr().contains(
+            "Grey Hack's window was covered for 1.5 s of this 1.5 s run; macOS can then slow the game to about one \
+             frame per second, which affects frame times, request times and screenshots. Keep the window visible for \
+             measurements."
+        ),
+        "{run:?}"
     );
 }
 

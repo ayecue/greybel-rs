@@ -28,14 +28,14 @@ impl<'a> GreyScriptCodec<'a> {
 
         code.write_comment(plan.declaration.docs.lines());
         code.write_block(&format!("enum {name}"), "end enum", |code| {
-            for variant in variants {
+            for variant in self.select_variants(variants) {
                 code.write_line(&format!("{} = {}", variant.variant.name, variant.index));
             }
         });
         code.write_line("// @ignore self-assignment");
         code.write_line(&format!("export {name} = {name}"));
 
-        for variant in variants {
+        for variant in self.select_variants(variants) {
             names.push(format!(
                 "{}: \"{}\"",
                 variant.index,
@@ -49,7 +49,7 @@ impl<'a> GreyScriptCodec<'a> {
             names.join(", ")
         ));
 
-        for variant in variants {
+        for variant in self.select_variants(variants) {
             let prefix = if duplicate_variants.contains(&variant.variant.name) {
                 format!("{}_", Self::to_snake(name)?)
             } else {
@@ -74,7 +74,7 @@ impl<'a> GreyScriptCodec<'a> {
         let mut buffer = Vec::new();
         let mut statements = Vec::new();
 
-        for field in variant.fields.fields() {
+        for field in self.select_fields(&variant.fields) {
             let field_name = Self::to_snake(&field.field.name)?;
 
             self.collect_parameters(field, &field_name, &mut parameters)?;
@@ -130,6 +130,9 @@ impl<'a> GreyScriptCodec<'a> {
 
         match &field.ty {
             TypeShape::String(_) => {
+                statements.push(format!(
+                    "if {name}.is_match(_ESCAPE_PATTERN) then {name} = _escape({name})"
+                ));
                 Self::push_value(parts, format!("{name}.len"));
                 buffer.push(name.to_owned());
             }
@@ -137,15 +140,18 @@ impl<'a> GreyScriptCodec<'a> {
                 Self::push_value(parts, format!("{name}.len"));
 
                 match &**item {
-                    TypeShape::Bool | TypeShape::Number(..) => {
+                    TypeShape::Bool | TypeShape::Number(..) | TypeShape::Enumeration(_) => {
                         parts.push(ValueRun::Items(name.to_owned()));
                     }
                     TypeShape::Struct(struct_name) if self.has_scalar_fields(struct_name) => {
                         parts.push(ValueRun::Entries(name.to_owned()));
                     }
                     TypeShape::String(_) => {
-                        parts.push(ValueRun::Lengths(name.to_owned()));
-                        buffer.push(format!("{name}.join(\"\")"));
+                        let texts = format!("_{name}");
+
+                        statements.push(format!("{texts} = _escape_list({name})"));
+                        parts.push(ValueRun::Lengths(texts.clone()));
+                        buffer.push(format!("{texts}.join(\"\")"));
                     }
                     shape => {
                         return Err(UnsupportedItem(format!(
@@ -233,7 +239,7 @@ impl<'a> GreyScriptCodec<'a> {
             TypeShape::Struct(struct_name) => {
                 let mut values = Vec::new();
 
-                for field in self.find_struct_fields(struct_name).fields() {
+                for field in self.select_fields(self.find_struct_fields(struct_name)) {
                     values.extend(self.create_values(
                         &field.ty,
                         &format!("{name}_{}", Self::to_snake(&field.field.name)?),
@@ -249,8 +255,7 @@ impl<'a> GreyScriptCodec<'a> {
     }
 
     fn has_scalar_fields(&self, name: &str) -> bool {
-        self.find_struct_fields(name)
-            .fields()
+        self.select_fields(self.find_struct_fields(name))
             .all(|field| match &field.ty {
                 TypeShape::Bool | TypeShape::Number(..) => !field.is_unit_list,
                 TypeShape::Struct(name) => self.has_scalar_fields(name),
@@ -265,7 +270,7 @@ impl<'a> GreyScriptCodec<'a> {
         parameters: &mut Vec<String>,
     ) -> Result<(), UnsupportedItem> {
         if let TypeShape::Struct(struct_name) = &field.ty {
-            for field in self.find_struct_fields(struct_name).fields() {
+            for field in self.select_fields(self.find_struct_fields(struct_name)) {
                 self.collect_parameters(
                     field,
                     &format!("{name}_{}", Self::to_snake(&field.field.name)?),
@@ -303,10 +308,10 @@ impl<'a> GreyScriptCodec<'a> {
         match shape {
             TypeShape::Bool | TypeShape::Number(..) => Ok("number".to_owned()),
             TypeShape::String(_) => Ok("string".to_owned()),
+            TypeShape::Enumeration(name) => Ok((*name).to_owned()),
             TypeShape::Struct(name) => {
                 let fields = self
-                    .find_struct_fields(name)
-                    .fields()
+                    .select_fields(self.find_struct_fields(name))
                     .map(|field| self.write_entry_type(&field.ty))
                     .collect::<Result<Vec<_>, _>>()?;
 

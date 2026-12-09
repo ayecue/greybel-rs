@@ -10,6 +10,9 @@ use typecast_json::Json;
 pub fn create_bundle(files: &[(&str, &str)]) -> AssetBundle {
     AssetBundle {
         ingame_folder: "/root/assets".to_owned(),
+        project_key: AssetBundle::create_project_key(
+            &Uri::parse("file:///project").expect("a folder URI"),
+        ),
         files: files
             .iter()
             .map(|(path, content)| AssetFile {

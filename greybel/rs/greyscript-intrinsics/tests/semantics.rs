@@ -702,8 +702,11 @@ end for
     assert_eq!(
         output,
         "build=\n1\n<color=red>Runtime Error: Index Error: list index (5) out of range (-1 to 0) [lib.src line 2]</color>\n\
+         <color=red>  lib.src:2</color>\n\
          build=\n1\n<color=red>Runtime Error: Index Error: list index (5) out of range (-1 to 0) [line 3]</color>\n\
-         build=\n1\n<color=red>Runtime Error: Index Error: list index (5) out of range (-1 to 0) [/home/test/plain line 2]</color>"
+         <color=red>  :3</color>\n\
+         build=\n1\n<color=red>Runtime Error: Index Error: list index (5) out of range (-1 to 0) [/home/test/plain line 2]</color>\n\
+         <color=red>  /home/test/plain:2</color>"
     );
 }
 
@@ -727,7 +730,7 @@ sh.launch(home_dir + "/main")
     assert_eq!(error, None);
     assert_eq!(
         output,
-        "build=\n<color=red>Runtime Error: Undefined Identifier: 'import_code' is unknown in this context [lib.src line 1]</color>"
+        "build=\n<color=red>Runtime Error: Undefined Identifier: 'import_code' is unknown in this context [lib.src line 1]</color>\n<color=red>  lib.src:1</color>"
     );
 }
 
@@ -829,6 +832,7 @@ print "top=" + sh.launch(home_dir + "/shared")
         output,
         "in 0 /home/test/nested\nin 1 /home/test/nested\nin 2 /home/test/nested\n\
          <color=red>Runtime Error: Index Error: list index (5) out of range (-1 to 0) [/home/test/nested line 3]</color>\n\
+         <color=red>  /home/test/nested:3</color>\n\
          r1=1\nout 1\nr0=1\nout 0\ntop=1\n\
          Program interrupted. Too many stack calls.\nrefused at 32\ntop=1\n\
          n=4\nn=4\nn=4\nn=4\ntop=1"

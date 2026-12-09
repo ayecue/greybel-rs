@@ -59,8 +59,14 @@ impl Step {
         command
             .arg("-c")
             .arg(&self.command)
-            .current_dir(root.join(&self.cwd))
-            .envs(&self.env);
+            .current_dir(root.join(&self.cwd));
+
+        // On Windows, a nested `cargo reman` fails: Cargo can't replace the running executable.
+        if let Ok(reman) = std::env::current_exe() {
+            command.env("REMAN", reman);
+        }
+
+        command.envs(&self.env);
 
         command
     }

@@ -973,11 +973,20 @@ fn should_type_the_members_of_classes() {
         [
             "string",
             "list<unknown>",
-            "function(name: any): map",
+            "function(name: any): Animal",
             "string",
-            "map"
+            "Dog"
         ]
     );
+}
+
+#[test]
+fn should_type_the_class_id_of_instances() {
+    let source = "class Animal\n  constructor(name)\n    self.name = name\n  end function\nend class\nclass Dog extends Animal\nend class\nItem = class\nend class\nexport class Box\nend class\na = Animal.create(\"a\").classID\nd = Dog.create(\"d\").classID\nb = Box.create.classID\ni = Item.create\ns = Dog.__classID";
+
+    let types = globals(Dialect::Greybel, source, &["a", "d", "b", "s"]);
+
+    assert_eq!(types, ["string", "string", "string", "string"]);
 }
 
 #[test]
@@ -1392,4 +1401,44 @@ fn should_count_local_and_outer_scope_writes() {
 
     assert_eq!(miniscript_globals(local, &["a"]), ["number"]);
     assert_eq!(miniscript_globals(outer, &["a"]), ["number"]);
+}
+
+#[test]
+fn should_read_map_keys_before_the_map_methods_of_the_same_name() {
+    let source = "m = {\"values\": 1, \"len\": \"a\"}\nkeyed = m.values\nlength = m.len\nother = {\"a\": 1}\nmethod = other.values\nmissing = m.zzz";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    assert_eq!(
+        globals(Dialect::GreyScript, source, &["keyed", "length", "method"]),
+        ["number", "string", "list<number>"]
+    );
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::UnknownMember),
+        to_owned_messages(&[(6, "Cannot find \"zzz\" in this map.")])
+    );
+}
+
+#[test]
+fn should_read_the_value_type_of_a_typed_map_for_other_names() {
+    let workspace = with_document(
+        Dialect::GreyScript,
+        "// @param {map<string,number>} counts
+        // @param {map<number,string>} names
+        test = function(counts, names)
+          count = counts.apples
+          length = counts.len
+          method = counts.values
+          name = names.apples
+        end function",
+    );
+
+    let types = locals(
+        Analyzer::new(&workspace)
+            .analysis(&uri(PATH))
+            .expect("added"),
+        0,
+        &["count", "length", "method", "name"],
+    );
+
+    assert_eq!(types, ["number", "number", "list<number>", "unknown"]);
 }

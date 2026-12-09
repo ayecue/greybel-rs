@@ -4,7 +4,7 @@ use crate::error::ErrorCode;
 pub enum ExpectationDiagnostic {
     #[error("got {actual} where {expectation} is required")]
     Token { actual: String, expectation: String },
-    #[error("got {actual} where {} is required", format_one_of(.expectations))]
+    #[error("got {actual} where {} is required", Self::format_one_of(.expectations))]
     OneOf {
         actual: String,
         expectations: Vec<String>,
@@ -17,23 +17,23 @@ pub enum ExpectationDiagnostic {
     Parameter { actual: String },
 }
 
-fn format_one_of(expectations: &[String]) -> String {
-    let mut distinct: Vec<String> = Vec::with_capacity(expectations.len());
+impl ExpectationDiagnostic {
+    fn format_one_of(expectations: &[String]) -> String {
+        let mut distinct: Vec<String> = Vec::with_capacity(expectations.len());
 
-    for expectation in expectations {
-        if !distinct.contains(expectation) {
-            distinct.push(expectation.clone());
+        for expectation in expectations {
+            if !distinct.contains(expectation) {
+                distinct.push(expectation.clone());
+            }
+        }
+
+        match distinct.as_slice() {
+            [] => String::new(),
+            [one] => one.clone(),
+            [init @ .., last] => format!("{} or {last}", init.join(", ")),
         }
     }
 
-    match distinct.as_slice() {
-        [] => String::new(),
-        [one] => one.clone(),
-        [init @ .., last] => format!("{} or {last}", init.join(", ")),
-    }
-}
-
-impl ExpectationDiagnostic {
     #[must_use]
     pub fn code(&self) -> ErrorCode {
         match self {

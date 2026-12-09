@@ -1,4 +1,5 @@
 pub(crate) mod mail;
+pub(crate) mod migrations;
 pub(crate) mod npcs;
 pub(crate) mod routines;
 

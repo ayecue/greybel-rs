@@ -92,9 +92,10 @@ impl SceneModel {
 
     const fn find_kinds(command: &Command) -> Option<&'static [SceneKind]> {
         match command {
-            Command::Camera { .. } => Some(&[SceneKind::Flat]),
+            Command::Camera { .. } | Command::Layer { .. } | Command::Scroll { .. } => {
+                Some(&[SceneKind::Flat])
+            }
             Command::Fade { .. }
-            | Command::Flash { .. }
             | Command::LevelCamera { .. }
             | Command::Wall { .. }
             | Command::Plane { .. }
@@ -241,6 +242,7 @@ impl SceneModel {
         RegionLayout {
             dock: self.dock,
             scene: self.frame.clone(),
+            region_height: None,
         }
     }
 
@@ -353,7 +355,7 @@ impl SceneModel {
             level: scene.level,
             objects,
             images,
-            pixels: OnceLock::new(),
+            pixels: Arc::new(OnceLock::new()),
         }));
 
         Ok(())

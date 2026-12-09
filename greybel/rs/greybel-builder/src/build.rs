@@ -81,7 +81,12 @@ impl<'a> BuildRun<'a> {
                 });
             }
         };
-        let assets = Self::collect_assets(selection, message, &output, pack.as_ref())?;
+        let assets = Self::collect_assets(
+            selection,
+            message,
+            &output,
+            pack.as_ref().zip(project_folder.as_ref()),
+        )?;
         let installer = Self::create_installer(message, &output, assets.as_ref())?;
 
         let deploy = match message.deploy_port {
@@ -168,7 +173,6 @@ impl BuildRun<'_> {
                     palette: entry.palette.clone(),
                     output: entry.output.clone(),
                     module: entry.module.clone(),
-                    first_image: entry.first_image,
                     level: entry.level,
                 })
                 .collect(),
@@ -215,11 +219,12 @@ impl BuildRun<'_> {
         mut assets: Option<AssetBundle>,
         message: &Build<'_>,
         output: &BuildOutput,
-        pack: Option<&PackBundle>,
+        pack: Option<(&PackBundle, &Uri)>,
     ) -> Result<Option<AssetBundle>, BuildFailure> {
-        if let (Some(pack), Some(settings)) = (pack, &message.pack) {
+        if let (Some((pack, project_folder)), Some(settings)) = (pack, &message.pack) {
             let bundle = assets.get_or_insert_with(|| AssetBundle {
                 ingame_folder: settings.ingame_folder.trim_end_matches('/').to_owned(),
+                project_key: AssetBundle::create_project_key(project_folder),
                 files: Vec::new(),
             });
 

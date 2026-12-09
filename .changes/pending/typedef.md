@@ -49,7 +49,7 @@ rs/typecast-binary-layout: minor
 
 New: the `typedef/` workspace (Rust, TypeScript, .NET) contains the type language extracted from duplex: `typedef-schema` (parser, checks, versions), `typedef-core` runtimes, the declaration generators `typedef-rs`, `typedef-ts` and `typedef-cs`, `typedef-macros` (`include_schema!`) and the `typedef` command.
 
-- **Language:** `.schema` files with structs (`extends`), unions, enumerations, constants and tags; `record<K, V>` with string or enumeration keys; list, record and `{}` struct defaults; `@overlay`, `@kebab_case`, `@lower_case`, `@json_name`; imports `use name [M[.m]] [as alias];`.
+- **Language:** `.schema` files with structs (`extends`), unions, enumerations, constants and tags; `record<K, V>` with string or enumeration keys; list, record and `{}` struct defaults; `@overlay`, `@kebab_case`, `@lower_case`, `@json_name`; imports `use name [M[.m]] [as alias];`, read from the first root whose folder `name` has a `model.schema`.
 - **Struct-typed tags:** struct-typed tags accept named fields or brace syntax and report unknown, repeated, missing and mistyped fields. The schema history and the generated Rust, C# and TypeScript metadata record the field values.
 - **History:** typedef schemas and protocols use hand-written models with generated, frozen history files. `commit`, `lock`, `check`, `diff` and `show` manage the history, and generators reject a model edited without `commit`.
 - **Migrations:** a major records renames and conversion rules (fill, map, drop, manual, unavailable) from the responses to `commit`'s questions (`--responses <toml>`); a minor may add a mandatory field with a fill. Generated Rust and TypeScript convert values between majors (`up_x` / `down_x`).

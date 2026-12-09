@@ -1,9 +1,11 @@
 use std::path::Path;
 
 use duplex_protocol::Definition;
-use typedef_schema::{VersionHistory, VersionedDefinition};
+use typedef_schema::VersionedDefinition;
 
-use crate::support::folders::{DUPLEX_DEFINITIONS, EXTERNAL_FOLDERS, collect_definition_folders};
+use crate::support::folders::{
+    DUPLEX_DEFINITIONS, EXTERNAL_FOLDERS, collect_definition_folders, create_library,
+};
 
 #[test]
 fn should_load_every_folder_of_versions() {
@@ -23,35 +25,37 @@ fn should_load_every_folder_of_versions() {
 
     let failures: Vec<String> = definition_folders
         .iter()
-        .filter_map(|folder| match VersionHistory::<Definition>::load(folder) {
-            Err(error) => Some(error.to_string()),
-            Ok(versions) => {
-                for major in 1..=versions.latest().expect("a version").version.major {
-                    let major = versions.find_major(major).expect("the major");
+        .filter_map(
+            |folder| match create_library(folder).load::<Definition>(folder) {
+                Err(error) => Some(error.to_string()),
+                Ok(versions) => {
+                    for major in 1..=versions.latest().expect("a version").version.major {
+                        let major = versions.find_major(major).expect("the major");
 
-                    for pair in major.versions().windows(2) {
-                        let [older, newer] = pair else { unreachable!() };
-                        let additions = Definition::compare(
-                            &older.definition,
-                            &older.additions,
-                            &newer.definition,
-                            newer.version.minor,
-                        )
-                        .expect("the comparison oracle");
+                        for pair in major.versions().windows(2) {
+                            let [older, newer] = pair else { unreachable!() };
+                            let additions = Definition::compare(
+                                &older.definition,
+                                &older.additions,
+                                &newer.definition,
+                                newer.version.minor,
+                            )
+                            .expect("the comparison oracle");
 
-                        assert_eq!(
-                            newer.additions,
-                            additions,
-                            "{} {}",
-                            folder.display(),
-                            newer.version
-                        );
+                            assert_eq!(
+                                newer.additions,
+                                additions,
+                                "{} {}",
+                                folder.display(),
+                                newer.version
+                            );
+                        }
                     }
-                }
 
-                None
-            }
-        })
+                    None
+                }
+            },
+        )
         .collect();
 
     assert!(

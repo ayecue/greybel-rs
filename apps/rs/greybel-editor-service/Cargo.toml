@@ -19,6 +19,7 @@ typecast-core = { path = "../../../typecast/rs/typecast-core" }
 typecast-json = { path = "../../../typecast/rs/typecast-json" }
 typecast-macros = { path = "../../../typecast/rs/typecast-macros" }
 typedef-core = { path = "../../../typedef/rs/typedef-core" }
+typedef-macros = { path = "../../../typedef/rs/typedef-macros" }
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-webpki", "uuid", "chrono", "migrate", "macros"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"

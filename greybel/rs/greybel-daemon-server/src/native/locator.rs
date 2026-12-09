@@ -11,7 +11,6 @@ use crate::protocol::server::{
 use crate::{ProgramLocation, ToolchainInstallMode, UpdateTarget};
 
 pub(super) struct ProgramLocator {
-    program_folder: PathBuf,
     toolchains: Option<ToolchainStore>,
     last_prune: Cell<Option<Instant>>,
 }
@@ -20,16 +19,11 @@ impl ProgramLocator {
     pub(super) const IDLE_LIMIT: Duration = Duration::from_hours(30 * 24);
     const PRUNE_INTERVAL: Duration = Duration::from_hours(1);
 
-    pub(super) const fn new(program_folder: PathBuf, toolchains: Option<ToolchainStore>) -> Self {
+    pub(super) const fn new(toolchains: Option<ToolchainStore>) -> Self {
         Self {
-            program_folder,
             toolchains,
             last_prune: Cell::new(None),
         }
-    }
-
-    pub(super) fn program_folder(&self) -> &Path {
-        &self.program_folder
     }
 
     pub(super) fn acquire_lease(&self, version: &str) -> Option<ToolchainLease> {
@@ -43,23 +37,9 @@ impl ProgramLocator {
     pub(super) async fn locate(
         &self,
         name: &str,
-        toolchain: Option<&ToolchainRequest>,
-        program_folder: Option<&str>,
+        request: &ToolchainRequest,
         install_mode: ToolchainInstallMode,
     ) -> Result<ProgramLocation, ToolchainLookupFailure> {
-        let Some(request) = toolchain else {
-            let folder = program_folder.map_or_else(|| self.program_folder.clone(), PathBuf::from);
-
-            return Self::find_program_path(&folder, name)
-                .map(|path| ProgramLocation {
-                    path,
-                    toolchain_version: None,
-                })
-                .ok_or_else(|| ToolchainLookupFailure::UnknownProgram {
-                    program: name.to_owned(),
-                    program_folder: folder.display().to_string(),
-                });
-        };
         let store = self
             .toolchains
             .clone()

@@ -446,6 +446,15 @@ protocol TestSupport = "greyhack_test_support" {
             pid: i32,
             title: string,
         }
+        /// Waits until the program of the Terminal window `pid` shows its script window (`create_window` and `show`)
+        /// with a title starting with `title`, selects the widget `focus` as a click or Tab does (none when empty), lets
+        /// the layout settle, then renders the game's UI and replies `Reply.ScriptWindowImage`.
+        message CaptureScriptWindowRpc {
+            request: u32,
+            pid: i32,
+            title: string,
+            focus: string,
+        }
         /// Presses and releases a key in the window while its program reads `poll_input`; replies `Reply.Application`.
         message PressPlayerTerminalKeyRpc {
             request: u32,
@@ -461,6 +470,20 @@ protocol TestSupport = "greyhack_test_support" {
         message ClosePlayerTerminalRpc {
             request: u32,
             pid: i32,
+        }
+        /// Blocks Unity's main thread for `frame_milliseconds` in every frame, as macOS does while the game's window
+        /// is hidden behind other windows, until 0 or the end of the connection restores the normal frame rate.
+        /// Replies `Reply.Application`.
+        message PaceFramesRpc {
+            request: u32,
+            frame_milliseconds: u32,
+        }
+        /// Makes the message hook report the game's window covered (`is_covered`), as macOS does while other windows
+        /// hide it, or follow macOS's report again; the end of the connection also restores macOS's report. Replies
+        /// `Reply.Application`.
+        message CoverWindowRpc {
+            request: u32,
+            is_covered: bool,
         }
         /// Replies `Reply.HookState` with what Greybel's tray icon and windows show.
         message QueryHookRpc {
@@ -548,6 +571,7 @@ union Reply {
     ZeroDayState(ZeroDayStateReply),
     PlayerTerminal(PlayerTerminalReply),
     WindowImage(WindowImageReply),
+    ScriptWindowImage(ScriptWindowImageReply),
     HookState(HookStateReply),
     Memory(MemoryReply),
 }
@@ -580,6 +604,8 @@ struct HookStateReply {
     windows: list<HookWindowState>,
     /// The titles of the game's taskbar buttons.
     taskbar: list<string>,
+    /// Unity renders one frame of every `render_frame_interval` (`OnDemandRendering.renderFrameInterval`).
+    render_frame_interval: u32,
 }
 
 struct HookWindowState {
@@ -594,6 +620,9 @@ struct HookWindowState {
     alpha: f32,
     /// The window closes: its animation runs and its buttons no longer respond.
     is_closing: bool,
+    /// The game animation the window started last: its show animation as it opens, its close animation as it closes;
+    /// empty when the game has no window animations.
+    animation: string,
 }
 
 /// A window as the game's UI renders it, cropped to the window, one image pixel per UI pixel.
@@ -602,6 +631,35 @@ struct WindowImageReply {
     title: string,
     /// The terminal's text area and region together.
     content: ImageArea,
+}
+
+/// A script window as the game's UI renders it, one image pixel per UI pixel. The image is the dialog with its outline
+/// glow; areas are image pixels.
+struct ScriptWindowImageReply {
+    png: bytes,
+    title: string,
+    /// The image on the screen, in UI pixels from the screen's top left.
+    screen: ImageArea,
+    /// The dialog: the `create_window` width and height, title bar included.
+    dialog: ImageArea,
+    /// The scroll view that contains the widgets.
+    content: ImageArea,
+    /// Depth-first, in the window's order.
+    widgets: list<ScriptWidgetArea>,
+}
+
+struct ScriptWidgetArea {
+    id: string,
+    /// `GuiWidgetType` name: `Label`, `Button`, `Input`, `Password`, `Checkbox`, `Dropdown`, `List`, `Progress`, `Row`,
+    /// `Column` or `TextArea`.
+    kind: string,
+    /// The id of the row or column that contains it; empty for the window.
+    parent: string,
+    /// The most recent layout area; a hidden widget retains it.
+    area: ImageArea,
+    is_visible: bool,
+    is_enabled: bool,
+    is_focused: bool,
 }
 
 /// Image pixels from the top left.
@@ -860,9 +918,8 @@ struct NpcSnapshot {
     alarm_minute: u8,
     is_alarm_modified: bool,
     is_alarm_deleted: bool,
-    /// Seconds from midnight when the NPC stops being late.
-    wake_up_time: u64?,
-    day_alarm: u32,
+    /// When the NPC stops being late, in `current_date` format; they're late from their commute that day on.
+    late_until: string?,
     late_strikes: u8,
     is_fired: bool,
     /// `NpcInfo.WorkStatus` number.

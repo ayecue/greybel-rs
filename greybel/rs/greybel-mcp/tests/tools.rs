@@ -33,8 +33,8 @@ fn should_list_the_game_tools_only_with_game_access() {
             "describe",
             "document_symbols",
             "find_references",
+            "doctor",
             "find_symbol",
-            "game_setup_status",
             "rename",
             "run",
             "transform",
@@ -42,7 +42,7 @@ fn should_list_the_game_tools_only_with_game_access() {
             assert!(names.iter().any(|candidate| candidate == name), "{names:?}");
         }
 
-        for name in ["import_into_game", "game_setup"] {
+        for name in ["import_into_game", "doctor_fix", "game"] {
             assert!(
                 !names.iter().any(|candidate| candidate == name),
                 "{names:?}"
@@ -53,10 +53,12 @@ fn should_list_the_game_tools_only_with_game_access() {
             );
         }
 
-        assert!(
-            !names.iter().any(|name| name == "update_check"),
-            "{names:?}"
-        );
+        for name in ["update_check", "game_setup_status", "game_setup"] {
+            assert!(
+                !game_names.iter().any(|candidate| candidate == name),
+                "{game_names:?}"
+            );
+        }
     });
 }
 
@@ -147,6 +149,154 @@ fn should_reject_arguments_the_tool_does_not_declare() {
                 true
             )
         );
+    });
+}
+
+const CASE_FIELDS: &str = "`compare_image`, `compare_path`, `compare_window_image`, `compare_window_path`, \
+                           `contains`, `excludes`, `expected_events`, `expected_exit`, `expected_output`, \
+                           `expected_window`, `features`, \
+                           `input`, `keys_from`, `keys`, `name`, `numbers`, `params`, `path`, `screenshot_path`, \
+                           `terminal`, `timeout_seconds`, `window_events_from`, `window_events`, `window_height`, \
+                           `window_screenshot_path`, `window_width`";
+
+#[test]
+fn should_reject_unknown_fields_of_a_test_case() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut messages = Vec::new();
+
+        for arguments in [
+            json!({ "code": "print(\"hello\")", "cases": [{ "name": "bogus", "bogus_key": 1, "contains": ["hello"] }] }),
+            json!({ "cases": [{ "code": "print(\"hello\")", "contains": ["hello"] }] }),
+            json!({ "code": "print(1)", "cases": [{ "numbers": [{ "after": "a", "least": 1 }] }] }),
+        ] {
+            let result = client
+                .exchange(
+                    "tools/call",
+                    json!({ "name": "run_tests", "arguments": arguments }),
+                )
+                .await;
+
+            messages.push(result["error"]["message"].as_str().map(str::to_owned));
+        }
+
+        assert_eq!(
+            messages,
+            [
+                Some(format!(
+                    "`cases[0].bogus_key` isn't a parameter; `cases[0]` (\"bogus\") takes {CASE_FIELDS}."
+                )),
+                Some(format!(
+                    "`cases[0].code` isn't a parameter; `cases[0]` takes {CASE_FIELDS}. `code` is a parameter of \
+                     the tool, not of `cases[0]`: give it at the top level."
+                )),
+                Some(
+                    "`cases[0].numbers[0].least` isn't a parameter; `cases[0].numbers[0]` takes `after`, `max`, `min`."
+                        .to_owned()
+                ),
+            ]
+        );
+    });
+}
+
+#[test]
+fn should_reject_unknown_fields_of_a_cases_file() {
+    let path = std::env::temp_dir().join(format!(
+        "greybel-mcp-unknown-case-field-{}.json",
+        std::process::id()
+    ));
+
+    std::fs::write(
+        &path,
+        r#"{"cases": [{"name": "left", "code": "print(1)", "contains": ["1"]}]}"#,
+    )
+    .expect("writes the cases");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({ "code": "print(1)", "cases_path": path.display().to_string() }),
+            )
+            .await;
+
+        assert!(is_error, "{text}");
+        assert_eq!(
+            text,
+            format!(
+                "The cases of {} can't be read: `cases[0].code` isn't a parameter; `cases[0]` (\"left\") takes \
+                 {CASE_FIELDS}. `code` is a parameter of the tool, not of `cases[0]`: give it at the top level.",
+                path.display()
+            )
+        );
+    });
+}
+
+#[test]
+fn should_name_top_level_fields_given_in_programs_and_key_presses() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let program = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "run", "arguments": { "programs": [
+                    { "name": "server", "code": "print 1", "in_game": true },
+                    { "code": "print 2" },
+                ] } }),
+            )
+            .await;
+        let session_key = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "session_start", "arguments": { "kind": "run", "code": "print 1", "keys": [{ "key": "w", "seed": "a" }] } }),
+            )
+            .await;
+        let program_message = program["error"]["message"].as_str().unwrap_or_default();
+
+        assert!(
+            program_message.starts_with(
+                "`programs[0].in_game` isn't a parameter; `programs[0]` (\"server\") takes `code`, "
+            ) && program_message.ends_with(
+                "`in_game` is a parameter of the tool, not of `programs[0]`: give it at the top level."
+            ),
+            "{program}"
+        );
+        assert_eq!(
+            session_key["error"]["message"].as_str(),
+            Some(
+                "`keys[0].seed` isn't a parameter; `keys[0]` takes `at_poll`, `at_seconds`, `duration_seconds`, \
+                 `key`, `polls`, `repeat_seconds`, `until_seconds`. `seed` is a parameter of the tool, not of \
+                 `keys[0]`: give it at the top level."
+            ),
+            "{session_key}"
+        );
+    });
+}
+
+/// A client that decodes arguments with the schema, such as OpenCode, drops the undeclared fields of an object with
+/// `additionalProperties: false` before sending them, so the server couldn't reject them.
+#[test]
+fn should_publish_input_schemas_that_keep_undeclared_fields() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            ..create_options()
+        })
+        .await;
+        let strict_schema_tools: Vec<String> = client
+            .list_tools()
+            .await
+            .iter()
+            .filter(|tool| {
+                tool["inputSchema"]
+                    .to_string()
+                    .contains(r#""additionalProperties":false"#)
+            })
+            .map(|tool| tool["name"].as_str().unwrap_or_default().to_owned())
+            .collect();
+
+        assert_eq!(strict_schema_tools, Vec::<String>::new());
     });
 }
 

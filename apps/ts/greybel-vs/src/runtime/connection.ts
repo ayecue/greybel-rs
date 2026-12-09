@@ -2,28 +2,34 @@ import { EditorChannel as DocumentsChannel } from 'greybel-documents-host-provid
 import { PageChannel } from 'greybel-io-web';
 import { EditorChannel, type EditorRouter } from 'greybel-runtime';
 import { TerminalChannel } from 'greyhack-terminal-text';
-import type { DaemonSession } from 'greybel-daemon-client/web';
+import type { ControlledTask } from 'greybel-daemon-client/web';
 
 import type { PreviewOutput } from '../preview/source-list';
+import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { WorkspaceDocumentProvider } from '../workspace/document-provider';
 import { TerminalPage } from './terminal-page';
 
 export class RuntimeConnection {
   readonly runtime: EditorChannel;
   readonly page: TerminalPage;
-  readonly #session: DaemonSession;
+  readonly #task: ControlledTask;
 
-  constructor(session: DaemonSession, editor: EditorRouter, preview: PreviewOutput) {
-    this.#session = session;
-    this.page = new TerminalPage(new TerminalChannel(session.transport), preview);
-    this.runtime = new EditorChannel(session.transport).use(editor);
-    new PageChannel(session.transport).use(this.page);
-    new DocumentsChannel(session.transport).use(new WorkspaceDocumentProvider());
+  constructor(task: ControlledTask, editor: EditorRouter, preview: PreviewOutput, windows: RunWindowFactory) {
+    const { transport } = task.session;
+
+    this.#task = task;
+    this.page = new TerminalPage(new TerminalChannel(transport), new PageChannel(transport), preview, windows);
+    this.runtime = new EditorChannel(transport).use(editor);
+    new DocumentsChannel(transport).use(new WorkspaceDocumentProvider());
+  }
+
+  awaitStartup<T>(request: Promise<T>): Promise<T> {
+    return this.#task.awaitStartup(this.runtime, request);
   }
 
   close(): void {
     this.page.end();
     this.runtime.close();
-    this.#session.close();
+    this.#task.session.close();
   }
 }

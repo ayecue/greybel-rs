@@ -7,7 +7,7 @@ use crate::Command;
 include!(concat!(env!("OUT_DIR"), "/drawing.rs"));
 
 impl Command {
-    const NAMES: [&'static str; 60] = [
+    const NAMES: [&'static str; 64] = [
         "hello",
         "size",
         "text_size",
@@ -68,6 +68,10 @@ impl Command {
         "space_place_batch",
         "pivot",
         "shaded_image",
+        "image_offset",
+        "layer",
+        "scroll",
+        "set_snapshot_sections",
     ];
 
     #[must_use]
@@ -133,6 +137,10 @@ impl Command {
             Self::SpacePlaceBatch { .. } => 57,
             Self::Pivot { .. } => 58,
             Self::ShadedImage { .. } => 59,
+            Self::ImageOffset { .. } => 60,
+            Self::Layer { .. } => 61,
+            Self::Scroll { .. } => 62,
+            Self::SetSnapshotSections { .. } => 63,
         }
     }
 
@@ -161,7 +169,7 @@ impl Command {
         const NUMBER: usize = 4;
 
         match self {
-            Self::Palette { colors } => colors.len() * NUMBER,
+            Self::Palette { colors, .. } => colors.len() * NUMBER,
             Self::Frame { pixels, .. }
             | Self::Patch { pixels, .. }
             | Self::Image { pixels, .. } => pixels.len() * PIXEL,

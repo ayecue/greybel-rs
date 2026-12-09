@@ -2,7 +2,6 @@ use greybel_symbols::contextual_keywords::{NO_EMIT, NO_EVAL, OVERRIDE};
 
 use crate::ast::{NodeFieldContainer, TextSpan};
 use crate::diagnostics::GreyScriptDiagnostic;
-use crate::lexer::to_offset;
 use crate::parser::{Expectation, KeywordStatement};
 use crate::{AstNode, DumpContext, Keyword, ParseResult, Parser, Punct, Span};
 
@@ -61,15 +60,16 @@ impl ImportCodeMeta {
                 (NO_EMIT, _) => result.emission = false,
                 (OVERRIDE, Some(directory)) => {
                     let prefix_len = segment.len() - segment.trim_start().len();
-                    let begin = start + to_offset(prefix_len + key.len() + Self::ASSIGN.len_utf8());
-                    let end = begin + to_offset(directory.len());
+                    let begin =
+                        start + Span::to_offset(prefix_len + key.len() + Self::ASSIGN.len_utf8());
+                    let end = begin + Span::to_offset(directory.len());
 
                     result.directory = Some(TextSpan::new(Span::new(begin, end)));
                 }
                 _ => {}
             }
 
-            start += to_offset(segment.len() + Self::SEPARATOR.len_utf8());
+            start += Span::to_offset(segment.len() + Self::SEPARATOR.len_utf8());
         }
 
         result
@@ -78,6 +78,25 @@ impl ImportCodeMeta {
 
 #[derive(Debug, Clone, Copy)]
 pub struct ImportCodeRule;
+
+impl ImportCodeRule {
+    fn report_invalid_code(
+        parser: &mut Parser<'_>,
+        start: Span,
+        diagnostic: GreyScriptDiagnostic,
+    ) -> ParseResult<()> {
+        let span = start.extend_to(&parser.token().span());
+
+        parser.raise_at(diagnostic, span)?;
+
+        let invalid_code = parser.parse_invalid_code()?;
+        let depth = parser.stream.blocks().depth();
+
+        parser.emit_statement(depth, invalid_code, true);
+
+        Ok(())
+    }
+}
 
 impl KeywordStatement for ImportCodeRule {
     fn keywords(&self) -> &[Keyword] {
@@ -90,7 +109,7 @@ impl KeywordStatement for ImportCodeRule {
         let start = parser.prev().span();
 
         if !parser.consume(Expectation::Punct(Punct::LParen))? {
-            return report_invalid_code(
+            return Self::report_invalid_code(
                 parser,
                 start,
                 GreyScriptDiagnostic::MissingImportCodeOpenParen,
@@ -98,7 +117,7 @@ impl KeywordStatement for ImportCodeRule {
         }
 
         let Some(string) = parser.token().as_string() else {
-            return report_invalid_code(
+            return Self::report_invalid_code(
                 parser,
                 start,
                 GreyScriptDiagnostic::NonStringImportCodeArgument,
@@ -110,7 +129,7 @@ impl KeywordStatement for ImportCodeRule {
 
         if parser.consume(Expectation::SliceOperator)? {
             let Some(string) = parser.token().as_string() else {
-                return report_invalid_code(
+                return Self::report_invalid_code(
                     parser,
                     start,
                     GreyScriptDiagnostic::NonStringImportCodeArgument,
@@ -122,7 +141,7 @@ impl KeywordStatement for ImportCodeRule {
         }
 
         if !parser.consume(Expectation::Punct(Punct::RParen))? {
-            return report_invalid_code(
+            return Self::report_invalid_code(
                 parser,
                 start,
                 GreyScriptDiagnostic::MissingImportCodeCloseParen,
@@ -156,21 +175,4 @@ impl KeywordStatement for ImportCodeRule {
 
         Ok(())
     }
-}
-
-fn report_invalid_code(
-    parser: &mut Parser<'_>,
-    start: Span,
-    diagnostic: GreyScriptDiagnostic,
-) -> ParseResult<()> {
-    let span = start.extend_to(&parser.token().span());
-
-    parser.raise_at(diagnostic, span)?;
-
-    let invalid_code = parser.parse_invalid_code()?;
-    let depth = parser.stream.blocks().depth();
-
-    parser.emit_statement(depth, invalid_code, true);
-
-    Ok(())
 }

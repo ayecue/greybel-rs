@@ -21,11 +21,12 @@ internal sealed class TrafficFixture(Player player, ClockFixture clock) : IFixtu
     {
         Router router = player.Computer.GetMainRouter();
         NetworkLan lan = router.GetNetworkLan();
-        NpcInfo admin = lan.GetAdminNpcInfo();
+        // A router loaded from the database has `adminInfo` as a copy of the `npcInfos` entry.
+        string adminId = lan.GetAdminNpcInfo()?.GetID();
         NpcInfo driver = lan.GetNpcInfos()
             .Values.First(npc =>
                 !string.IsNullOrEmpty(npc.GetLicensePlate())
-                && npc != admin
+                && npc.GetID() != adminId
                 && !IsFixtureWorkstation(router, npc)
             );
         DateTime date = ClockServer.Singleton.GetDateTime().Date;

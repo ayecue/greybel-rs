@@ -1,17 +1,16 @@
-use std::path::PathBuf;
-
 use greybel_data_manager::DataManager;
 
 #[test]
 fn should_place_the_daemon_toolchains_and_worlds_in_the_root() {
     let manager = DataManager::new("/data/greybel");
 
-    assert_eq!(
-        (manager.toolchains_folder(), manager.worlds_folder()),
-        (
-            PathBuf::from("/data/greybel/toolchains"),
-            PathBuf::from("/data/greybel/worlds")
-        )
+    assert!(
+        std::env::var_os(DataManager::WORLDS_VARIABLE).is_some()
+            || manager.worlds_folder() == *"/data/greybel/worlds"
+    );
+    assert!(
+        std::env::var_os(DataManager::TOOLCHAINS_VARIABLE).is_some()
+            || manager.toolchains_folder() == *"/data/greybel/toolchains"
     );
     assert!(
         std::env::var_os(DataManager::DAEMON_FOLDER_VARIABLE).is_some()

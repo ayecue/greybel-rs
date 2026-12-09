@@ -246,6 +246,7 @@ describe("Emitter", () => {
 
       expect(listener).toHaveBeenCalledTimes(2);
       expect(emitter.emitter.size).toBe(1);
+      expect(handleError).not.toHaveBeenCalled();
     });
 
     it("should skip a callback disposed during the same emit", () => {
@@ -315,18 +316,6 @@ describe("Emitter", () => {
         new Error("Cannot emit while processing."),
         emitter,
       );
-    });
-
-    it("should accept a new emit once the previous one has finished", () => {
-      const emitter = new Emitter();
-      const listener = vi.fn<Callback>();
-      emitter.emitter.add(listener);
-      emitter.emit();
-
-      emitter.emit();
-
-      expect(listener).toHaveBeenCalledTimes(2);
-      expect(handleError).not.toHaveBeenCalled();
     });
 
     it("should stop calling the remaining callbacks when disposed during an emit", () => {

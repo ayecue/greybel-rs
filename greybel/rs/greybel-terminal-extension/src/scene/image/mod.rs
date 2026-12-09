@@ -109,20 +109,6 @@ impl SceneImage {
         self.pivot
     }
 
-    /// Returns 257 for wide storage containing only narrow indices without shades or blends.
-    pub(crate) fn palette_need(&self) -> usize {
-        let mut need = 0;
-
-        self.indices
-            .for_each(|_, index| need = need.max(usize::from(index) + 1));
-
-        if self.indices.is_wide() && need <= 256 && !self.requires_shaded_upload() {
-            257
-        } else {
-            need
-        }
-    }
-
     fn requires_shaded_upload(&self) -> bool {
         self.shades.is_some() || !self.overlay.is_empty()
     }

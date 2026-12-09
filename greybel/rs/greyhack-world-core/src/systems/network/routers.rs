@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use greyhack_behaviour::{
-    DeviceKind, FileKind, KERNEL_ROUTER_PATH, ServiceId, WIFI_RANGE, calculate_map_distance,
+    DeviceKind, KERNEL_ROUTER, KERNEL_ROUTER_PATH, ServiceId, WIFI_RANGE, calculate_map_distance,
     is_lan_ip, to_library_path,
 };
 use greyhack_world_modules::Dep;
@@ -135,11 +135,12 @@ impl RouterService {
         self.topology.find_device(router.network, lan_ip).await
     }
 
-    /// Non-symlink only (`MetaExploitIntrinsics.net_use`).
+    /// The file the kernel path links to; a link without a target is none
+    /// (`MetaExploitIntrinsics.net_use`).
     pub async fn find_kernel_file(&self, router: RouterId) -> Result<Option<Node>> {
         Ok(self
             .lookup
-            .find_file(router.computer(), KERNEL_ROUTER_PATH, false)
+            .find_file(router.computer(), KERNEL_ROUTER_PATH, true)
             .await?
             .filter(|file| !file.is_symlink()))
     }
@@ -178,12 +179,16 @@ impl RouterService {
         else {
             return Ok(None);
         };
-        let path = to_library_path(port.service.library());
-        let Some(file) = self.lookup.find_file(computer, &path, true).await? else {
+        let library = port.service.library();
+        let Some(file) = self
+            .lookup
+            .find_file(computer, &to_library_path(&library), true)
+            .await?
+        else {
             return Ok(None);
         };
 
-        if !self.startup.is_valid_library(&file).await? {
+        if !self.startup.is_valid_library(&file, &library).await? {
             return Ok(None);
         }
 
@@ -194,7 +199,7 @@ impl RouterService {
             .map(|library| (port.service, library.version)))
     }
 
-    /// Binary libraries only (`RouterIntrinsics.kernel_version`).
+    /// Grey Hack `RouterIntrinsics.kernel_version`.
     pub async fn read_kernel_version(&self, router: RouterId) -> Result<Option<String>> {
         let Some(file) = self
             .lookup
@@ -204,9 +209,8 @@ impl RouterService {
             return Ok(None);
         };
 
-        if !file
-            .data()
-            .is_some_and(|data| data.kind == FileKind::Library && data.is_binary())
+        if !file.data().is_some_and(|data| data.is_binary())
+            || !self.startup.is_valid_library(&file, KERNEL_ROUTER).await?
         {
             return Ok(None);
         }

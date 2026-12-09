@@ -1,5 +1,9 @@
 use greyhack_behaviour::{PASSWD_PATH, PermissionSet};
+use greyhack_world::World;
+use greyhack_world_core::{ComputerId, User};
+use greyhack_world_creation::NetworkOptions;
 
+use crate::support::read_computers;
 use crate::support::system_log::{FIRST_DATE, create_world_at};
 
 #[tokio::test]
@@ -86,4 +90,68 @@ async fn should_preserve_folder_permissions_when_passwd_file_exists() {
         .unwrap();
 
     assert_eq!(etc.permissions.as_str(), "drwx------");
+}
+
+#[tokio::test]
+async fn should_end_each_line_of_a_generated_passwd_file_with_a_line_break() {
+    let world = create_world_at(FIRST_DATE).await;
+    let router = world
+        .modules
+        .creation
+        .network_generation
+        .add_network(&NetworkOptions {
+            computers: Some(1),
+            ..NetworkOptions::default()
+        })
+        .await
+        .unwrap();
+    let player = world.handle.player();
+    let mut computers: Vec<ComputerId> = read_computers(&world)
+        .await
+        .into_iter()
+        .filter(|computer| computer.router == Some(router))
+        .map(|computer| computer.id)
+        .collect();
+
+    computers.push(router.computer());
+
+    for computer in computers {
+        let users = world
+            .modules
+            .core
+            .computers
+            .list_users(computer)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            read_passwd(&world, computer).await,
+            format!("{}\n", User::format_passwd(&users))
+        );
+    }
+
+    assert_eq!(
+        read_passwd(&world, player).await,
+        User::format_passwd(
+            &world
+                .modules
+                .core
+                .computers
+                .list_users(player)
+                .await
+                .unwrap()
+        )
+    );
+}
+
+async fn read_passwd(world: &World, computer: ComputerId) -> String {
+    world
+        .modules
+        .core
+        .files
+        .lookup
+        .read_content(computer, PASSWD_PATH, false)
+        .await
+        .unwrap()
+        .expect("a passwd file")
 }

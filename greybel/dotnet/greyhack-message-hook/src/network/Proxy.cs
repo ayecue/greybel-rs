@@ -156,10 +156,11 @@ namespace GreyHackMessageHook
             }
         }
 
+        /// <summary>Publishes before notifying listeners so their responses follow the message.</summary>
         internal static void Deliver(Message message)
         {
-            ReceiveMessage?.Invoke(message);
             Publish(message);
+            ReceiveMessage?.Invoke(message);
         }
 
         internal static void Publish(Message message)

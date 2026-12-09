@@ -40,6 +40,25 @@ fn should_run_every_step_before_failing_without_failing_fast() {
 }
 
 #[test]
+fn should_name_the_running_reman_to_a_command() {
+    let fixture = Fixture::new();
+    let steps = [create_step("reman", "printf %s \"$REMAN\" > reman")];
+    let options = RunOptions {
+        dry_run: false,
+        fail_fast: true,
+    };
+
+    options.run(fixture.root(), &steps).expect("the step runs");
+
+    assert_eq!(
+        fixture.read("reman"),
+        std::env::current_exe()
+            .expect("the test executable")
+            .to_string_lossy()
+    );
+}
+
+#[test]
 fn should_run_a_workspace_task_for_every_package() {
     let fixture = create_workspace();
 

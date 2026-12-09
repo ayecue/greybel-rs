@@ -22,6 +22,7 @@ struct TargetDouble {
 #[derive(Default)]
 struct TargetRecord {
     script: String,
+    arguments: Vec<String>,
     title: Option<String>,
     prompts: Vec<String>,
     inputs: Vec<String>,
@@ -34,6 +35,7 @@ impl DeployTarget for TargetDouble {
     async fn run(
         &self,
         script: &str,
+        arguments: &[String],
         title: Option<&str>,
         input: &DeployInput,
         mut on_line: impl FnMut(&str),
@@ -43,6 +45,7 @@ impl DeployTarget for TargetDouble {
         let mut has_end = false;
 
         script.clone_into(&mut record.script);
+        arguments.clone_into(&mut record.arguments);
         record.title = title.map(str::to_owned);
 
         for line in &self.lines {
@@ -163,14 +166,15 @@ fn deploy_plan(
 }
 
 #[test]
-fn should_run_the_rendered_script_under_the_plan_title() {
+fn should_run_the_script_with_the_session_arguments_under_the_plan_title() {
     let target = TargetDouble::default();
 
     let (result, _) = deploy(&target);
     let record = target.record.into_inner();
 
     assert!(result.is_ok(), "{result:?}");
-    assert_eq!(record.script, DeployScript::render(""));
+    assert_eq!(record.script, DeployScript::CODE);
+    assert_eq!(record.arguments, Vec::<String>::new());
     assert_eq!(record.title.as_deref(), Some("project"));
 }
 
@@ -307,6 +311,25 @@ fn should_report_a_script_that_stops_before_its_end() {
 }
 
 #[test]
+fn should_report_the_progress_failure_of_a_script_that_ends_before_its_first_prompt() {
+    let target = TargetDouble {
+        lines: vec![encode_progress(Progress::Failure {
+            command: "arguments".to_owned(),
+            reason: "unknown argument --x=1".to_owned(),
+        })],
+        prompt_limit: Some(0),
+        ..TargetDouble::default()
+    };
+
+    let (result, _) = deploy(&target);
+
+    assert_eq!(
+        result.map_err(|failure| failure.to_string()),
+        Err("Grey Hack deploy failed: arguments failed: unknown argument --x=1".to_owned())
+    );
+}
+
+#[test]
 fn should_report_a_disconnect_of_the_target() {
     let target = TargetDouble {
         prompt_limit: Some(1),
@@ -354,11 +377,12 @@ fn should_name_the_target_in_a_failure() {
         async fn run(
             &self,
             script: &str,
+            arguments: &[String],
             title: Option<&str>,
             input: &DeployInput,
             on_line: impl FnMut(&str),
         ) -> Result<Option<String>, TargetFailure> {
-            self.0.run(script, title, input, on_line).await
+            self.0.run(script, arguments, title, input, on_line).await
         }
     }
 

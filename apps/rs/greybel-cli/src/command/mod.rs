@@ -1,5 +1,6 @@
 mod build;
 mod daemon;
+mod doctor;
 mod execute;
 mod import;
 mod init;
@@ -11,18 +12,19 @@ mod runtime;
 mod skill;
 mod toolchain;
 mod ui;
-mod update;
 mod world;
 
 use std::process::ExitCode;
 
 use clap::{CommandFactory as _, Parser, Subcommand};
+use greybel_toolchain::ToolchainName;
 pub use runtime::CommandRuntime;
+pub use ui::UiCommand;
 
 use crate::update::UpdateReminder;
 
 #[derive(Debug, Parser)]
-#[command(name = "greybel", version, about = "Tools for GreyScript")]
+#[command(name = "greybel", version = ToolchainName::current(), about = "Tools for GreyScript")]
 pub struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -30,7 +32,7 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Creates a project's greybel.json with its schema and entry file.
+    /// Creates a project's greybel.json with its entries and default seed.
     Init(init::InitCommand),
     /// Transpiles GreyScript files with their imports, then writes installers and in-game builds.
     Build(build::BuildCommand),
@@ -48,20 +50,14 @@ enum Command {
     Mcp(mcp::McpCommand),
     /// Installs Agent Skills that show agents how to use the MCP tools.
     Skill(skill::SkillCommand),
-    /// Serves or resets the simulated world shared by commands and editors on this machine.
+    /// Lists, deletes, locates or resets the simulated worlds of this machine's daemon, shared by commands and editors.
     World(world::WorldCommand),
-    /// Serves or stops the daemon that starts and supervises the programs of Greybel's apps on this machine.
+    /// Checks greybel, its daemon and Grey Hack's setup, and applies the fixes, such as updates and the message hook.
+    Doctor(doctor::DoctorCommand),
+    /// Installs or removes BepInEx and the message hook in Grey Hack, and sets the hook's port and features.
+    Game(greyhack_setup::cli::SetupCli),
+    /// Lists and ends the tasks of this machine's daemon, manages its toolchains, and stops or updates it.
     Daemon(daemon::DaemonCommand),
-    /// Lists the tasks of the daemon: builds, runs and other programs of Greybel's apps.
-    Ps(daemon::TaskListCommand),
-    /// Ends a task of the daemon.
-    Stop(daemon::TaskStopCommand),
-    /// Lists, installs and removes the versions of greybel that the daemon starts programs from.
-    Toolchain(toolchain::ToolchainCommand),
-    /// Sets up Grey Hack for the message hook: BepInEx, the hook plugin and its port.
-    Setup(greyhack_setup::cli::SetupCli),
-    /// Updates greybel to its newest release.
-    Update(update::UpdateCommand),
 }
 
 impl Cli {
@@ -96,7 +92,7 @@ impl Command {
     fn reminds_of_updates(&self) -> bool {
         !matches!(
             self,
-            Self::Mcp(_) | Self::Update(_) | Self::World(_) | Self::Daemon(_)
+            Self::Mcp(_) | Self::Doctor(_) | Self::World(_) | Self::Daemon(_)
         )
     }
 
@@ -112,12 +108,9 @@ impl Command {
             Self::Mcp(command) => command.run(runtime),
             Self::Skill(command) => command.run(),
             Self::World(command) => command.run(runtime),
+            Self::Doctor(command) => return command.run(),
+            Self::Game(arguments) => return arguments.run(),
             Self::Daemon(command) => command.run(runtime),
-            Self::Ps(command) => command.run(runtime),
-            Self::Stop(command) => command.run(runtime),
-            Self::Toolchain(command) => command.run(runtime),
-            Self::Setup(arguments) => return arguments.run(),
-            Self::Update(command) => command.run(),
         };
 
         match result {

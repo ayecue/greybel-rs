@@ -172,13 +172,36 @@ fn should_split_a_line_into_marked_parts() {
 }
 
 #[test]
-fn should_insert_the_temporary_folder_into_the_script() {
-    let script = DeployScript::render("/root/build/a\"b");
+fn should_parse_the_deploy_script_within_grey_hacks_file_limit() {
+    assert!(DeployScript::CODE.len() <= 160_000);
+    assert!(!DeployScript::CODE.contains('$'));
+    assert_eq!(parse_errors(DeployScript::CODE), None);
+}
 
-    assert!(script.contains("\"/root/build/a\"\"b\""));
-    assert!(!script.contains("$TEMPORARY_FOLDER"));
-    assert!(script.len() <= 160_000);
-    assert_eq!(parse_errors(&script), None);
+#[test]
+fn should_pass_the_temporary_folder_and_the_record_name_as_arguments() {
+    let assets = create_bundle(&[("pal.txt", "ff0000")]);
+    let with_assets = DeploySession::new(DeployPlan {
+        assets: Some(assets.clone()),
+        temporary_folder: Some("/root/build/x1".to_owned()),
+        ..DeployPlan::default()
+    });
+
+    assert_eq!(
+        with_assets.arguments(),
+        [
+            "--temporary-folder=/root/build/x1".to_owned(),
+            format!("--record={}", assets.record_name())
+        ]
+    );
+    assert_eq!(
+        DeploySession::new(DeployPlan::default()).arguments(),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        DeployScript::create_arguments(Some(""), None),
+        Vec::<String>::new()
+    );
 }
 
 #[test]

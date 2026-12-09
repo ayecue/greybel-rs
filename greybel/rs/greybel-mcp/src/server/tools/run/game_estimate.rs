@@ -10,6 +10,8 @@ pub struct GameEstimate {
     max: Duration,
     max_frame: (usize, Duration),
     frame_count: usize,
+    /// Every frame after the first; in Grey Hack a game frame without a work report of its own counts in the next.
+    total_frame_count: usize,
     basis: EstimateBasis,
 }
 
@@ -30,27 +32,55 @@ struct Workload {
 impl GameEstimate {
     /// Measured in Grey Hack with program-timed frames: a Doom-style column-drawing game took 115 ms unprofiled, 150 ms with
     /// function profiling and 166 ms with line profiling too; a column loop took 40, 57 and 60 ms.
-    pub const PROFILE_COST_NOTE: &str = "\nProfiling makes this run about 30–40% slower than without `performance` (45–50% \
-                                      with `line_profile`), as measured in Grey Hack on drawing programs; measure frame \
-                                      times without it.";
-    /// Grey Hack's work per update over a release simulator's work per frame, both with `performance`, in 24 runs on an
-    /// 18-core machine with a load average of 7 to 14: 200 sprites placed in one batch per frame 18–25×, 60 turning
-    /// meshes 13–26×, and Doom 33 walking through its level (a `Level` of walls, planes and billboards) 12–24×.
+    pub const PROFILE_COST_NOTE: &str = "\nProfiling makes the program's work in this run about 30–40% slower than \
+                                      without `performance` (45–50% with `line_profile`), as measured in Grey Hack on \
+                                      drawing programs; measure the program's frame times without it. Grey Hack's game \
+                                      frames are not slowed.";
+    const SCENE_SPREAD_NOTE: &str = "a rough range: the simulator's own time varies about 2× with the processor core it \
+                                     runs on (16–25× was measured on an M5 Max's faster cores, 8–10× on its slower \
+                                     ones), and a busy machine slows Grey Hack more than the simulator";
+    /// Grey Hack's median work per update over a release simulator's median work per frame, both with `performance`,
+    /// in 10 interleaved rounds of 5 workloads on an M5 Max (6 + 12 cores) with a load average of 5.6 to 35 (2026-12-07):
+    /// Doom 38 walking and turning in area 6, Doom 38 and Doom 33 with their monsters active in area 6, 200 sprites
+    /// placed in one batch per frame and 60 meshes turned one by one per frame. In the 24 pairs with a load below 10
+    /// and the simulator within 1.25× of the workload's fastest run the ratio was 15.7–25.2× (simulated 0.16–0.35 ms,
+    /// game 3.0–7.8 ms; per workload 15.7–20.9, 20.3–25.2, 17.9–18.8, 18.7–19.3 and 18.9–19.4×). When the simulator
+    /// ran on the slower core type its time doubled while the game's did not: 7.8× (0.58 ms against 4.54 ms) and 9.5×
+    /// (0.32 ms against 3.05 ms). Above a load of 10 the game slowed by up to 5× and the ratio reached 59×. An earlier
+    /// series of 24 runs at a load of 7 to 14 measured 12–26×.
     const SCENE_WORKLOAD: Workload = Workload {
         name: "Drawing frames with greybel:scene",
-        min_factor: 12.0,
-        max_factor: 26.0,
+        min_factor: 8.0,
+        max_factor: 25.0,
     };
     /// A frame of at least this many UTF-16 units at median redraws about a terminal of text (24 lines of 100
     /// characters at 1000 × 600 pixels), so the program draws text frames.
     const TEXT_FRAME_UNITS: usize = 2_000;
+    const TEXT_SPREAD_NOTE: &str = "a rough range: the factor depends on what a frame does, as built-in calls such as \
+                                    `replace`, `join` and slicing cost relatively less in Grey Hack, and the \
+                                    simulator's own time varies about 2× with the processor core it runs on \
+                                    (complete games measured 8–19×, single frame workloads 16–37×)";
     /// Grey Hack's work per update over a release simulator's work per frame, both with `performance` and one frame
     /// per update, in 30 interleaved rounds on an M5 Max with a load average of 3 to 6 (2026-12-05). The ranges use the
     /// rounds whose simulated time was within 1.25× of the workload's fastest (14, 14 and 11 of 30): on the slower of
     /// its core types the simulator ran 2–3× slower while the game's times stayed within 15%. Raycaster, 100 × 36
     /// cells: simulated 3.6–4.1 ms, game 110–125 ms. Floor, 120 × 36 characters: 1.1–1.3 ms and 34–47 ms. Interface,
     /// 120 lines: 0.37–0.41 ms and 6.5–8.0 ms.
-    const TEXT_WORKLOADS: [Workload; 3] = [
+    ///
+    /// A complete game measured lower, in 9 interleaved rounds on the same machine with a load average of 3.2 to 10
+    /// (2026-12-07): Doom 39's rich-text walk, 128 × 78 cells written into lists and 39 printed lines each passed
+    /// through a look-behind `replace`. In the 7 rounds within 1.25× of the fastest simulated time the simulator
+    /// took 5.3–6.4 ms and the game 72–82 ms, 11.7–15.4×; in the other 2 rounds the simulator took 7.5–7.9 ms
+    /// (9.2–9.5×). Its wall loop alone measured 24× (0.41 µs against 9.7 µs per 4 cells) and its `replace` 4.3×
+    /// (33 µs against 141 µs per line), so the factor depends on how much of a frame goes into built-in calls.
+    ///
+    /// A platformer measured lower still, in 8 interleaved rounds on the same machine with a load average of 5.1 to
+    /// 7.4 (2026-12-08): SPIN RUSH's rich-text renderer with `--text --play 0 --demo --frames 600`, 80 × 54 half-block
+    /// cells and a median 14,750 characters per frame. Grey Hack took 33.3–35.4 ms per update with `performance`
+    /// (24–27 ms of program-timed work without it). Of 12 simulated runs, the 2 on the faster core type took 1.85 and
+    /// 2.12 ms (16.4× and 19.1×) and the other 10 took 2.86–3.82 ms (8.8–12.2×). The ranges of both games include the
+    /// slower core type, as a simulated run can't tell which one it ran on.
+    const TEXT_WORKLOADS: [Workload; 5] = [
         Workload {
             name: "a raycaster building per-column strings with `join`",
             min_factor: 29.0,
@@ -65,6 +95,16 @@ impl GameEstimate {
             name: "a text interface frame",
             min_factor: 16.0,
             max_factor: 18.0,
+        },
+        Workload {
+            name: "a Doom-style game drawing 128 × 78 cells with a `replace` per printed line",
+            min_factor: 9.0,
+            max_factor: 15.0,
+        },
+        Workload {
+            name: "a platformer drawing 80 × 54 half-block cells",
+            min_factor: 8.0,
+            max_factor: 19.0,
         },
     ];
     const WORKLOADS: [Workload; 6] = [
@@ -105,8 +145,9 @@ impl GameEstimate {
 
     /// The program's first frame is excluded: it also carries compilation and setup before the first output.
     pub fn new(frames: &FrameLog) -> Option<Self> {
-        let mut work_times: Vec<(Duration, usize, Duration)> = frames
-            .list_from(2)
+        let later_frames = frames.list_from(2);
+        let total_frame_count = later_frames.len();
+        let mut work_times: Vec<(Duration, usize, Duration)> = later_frames
             .into_iter()
             .filter_map(|(number, frame)| Some((frame.work_time?, number, frame.time)))
             .collect();
@@ -125,6 +166,7 @@ impl GameEstimate {
             max,
             max_frame: (max_frame, max_time),
             frame_count: work_times.len(),
+            total_frame_count,
             basis: Self::select_basis(frames),
         })
     }
@@ -152,11 +194,13 @@ impl GameEstimate {
         let (max_frame, max_time) = self.max_frame;
 
         format!(
-            "\nWork per terminal update measured in Grey Hack (time the game ran the program since the previous update, \
-             without `wait`, input and other awaited calls), {} updates after the first: median {:.2} ms, 90th \
-             percentile {:.2} ms, max {:.2} ms (update #{max_frame}, at {:.2} s). Grey Hack sends output at most \
-             every 200 ms or at a `wait`, so an update carries every frame the program printed since the previous one.",
+            "\nWork per game frame measured in Grey Hack (time the game ran the program since the previous work \
+             report, without `wait`, input and other awaited calls), {} of the {} game frames after the first: median \
+             {:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (game frame #{max_frame}, at {:.2} s). Grey Hack \
+             reports the work with each print, so the work of a game frame without a report of its own counts in the \
+             next report, and a game frame carries every frame the program printed since the previous one.",
             self.frame_count,
+            self.total_frame_count,
             Self::to_milliseconds(self.median),
             Self::to_milliseconds(self.percentile_90),
             Self::to_milliseconds(self.max),
@@ -169,10 +213,14 @@ impl GameEstimate {
         let median = Self::to_milliseconds(self.median);
         let (min_factor, max_factor) = self.select_factor_range();
         let basis = match self.basis {
-            EstimateBasis::Scene => "measured on programs that draw with greybel:scene".to_owned(),
+            EstimateBasis::Scene => format!(
+                "measured on programs that draw with greybel:scene, {}",
+                Self::SCENE_SPREAD_NOTE
+            ),
             EstimateBasis::TextFrames(units) => format!(
                 "measured on programs that draw rich-text frames, as this one's frames print a median {units} \
-                 characters without greybel:scene"
+                 characters without greybel:scene, {}",
+                Self::TEXT_SPREAD_NOTE
             ),
             EstimateBasis::Workloads => "by workload".to_owned(),
         };
@@ -318,7 +366,8 @@ impl GameEstimate {
              first: median {median:.2} ms, 90th percentile {percentile_90:.2} ms, max {max:.2} ms (frame #{max_frame}, \
              shown at {:.2} s; a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, \
              simulated work × the slowdown measured on programs that draw with greybel:scene ({}–{}×; not a game \
-             measurement): median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.{}",
+             measurement): median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.\n  This is {}. \
+             Measure it in the game with `in_game: true` and `performance`.{}",
             self.frame_count,
             max_time.as_secs_f64(),
             workload.min_factor,
@@ -329,6 +378,7 @@ impl GameEstimate {
             percentile_90 * workload.max_factor,
             max * workload.min_factor,
             max * workload.max_factor,
+            Self::SCENE_SPREAD_NOTE,
             Self::format_build_note(),
         )
     }
@@ -356,9 +406,9 @@ impl GameEstimate {
              shown at {:.2} s; a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, \
              simulated work × the slowdown measured on programs that draw rich-text frames ({min_factor}–{max_factor}×; \
              not a game measurement), applied because the frames print a median {units} characters without \
-             greybel:scene: median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.\n  Measured \
-             per workload: {workloads}. The simulator's own time varies with the processor core it runs on (2–3× \
-             between an M5 Max's core types), which changes this estimate as much; `repeat` shows that spread.{}",
+             greybel:scene: median {:.1}–{:.1} ms, 90th percentile {:.1}–{:.1} ms, max {:.1}–{:.1} ms.\n  This is {}. \
+             Measured per workload: {workloads}. `repeat` shows how much the simulator's time varies. Measure it in \
+             the game with `in_game: true` and `performance`.{}",
             self.frame_count,
             max_time.as_secs_f64(),
             median * min_factor,
@@ -367,6 +417,7 @@ impl GameEstimate {
             percentile_90 * max_factor,
             max * min_factor,
             max * max_factor,
+            Self::TEXT_SPREAD_NOTE,
             Self::format_build_note(),
         )
     }

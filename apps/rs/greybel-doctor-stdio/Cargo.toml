@@ -1,0 +1,37 @@
+[package]
+name = "greybel-doctor-stdio"
+description = "Stdio binary `greybel-doctor` that checks and sets up Greybel and Grey Hack for editors, as a task of the Greybel daemon"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[[bin]]
+name = "greybel-doctor"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+greybel-doctor = { workspace = true, features = ["program"] }
+greybel-toolchain.workspace = true
+
+[dev-dependencies]
+duplex-core.workspace = true
+duplex-driver-stdio.workspace = true
+greybel-daemon-client.workspace = true
+greybel-daemon-server = { workspace = true, features = ["protocol"] }
+greybel-test-support.workspace = true
+greyhack-setup.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "time"] }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

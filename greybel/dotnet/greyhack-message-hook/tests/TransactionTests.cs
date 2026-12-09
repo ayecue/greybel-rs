@@ -14,10 +14,12 @@ public class TransactionTests
         foreach (JObject fixture in JArray.Parse(File.ReadAllText(path)).Cast<JObject>())
         {
             var buffer = new TransactionBuffer();
+            var imageOffsets = new ImageOffsetReader();
             var model = new SceneModel();
             var now = TimeSpan.Zero;
             var results = new JArray();
             var executionNames = new List<string>();
+            var rejectionNames = new List<string>();
 
             foreach (JObject step in fixture["steps"]!.Cast<JObject>())
             {
@@ -27,12 +29,27 @@ public class TransactionTests
                     continue;
                 }
 
+                imageOffsets.StartBatch();
                 int repeat = step["repeat"]?.Value<int>() ?? 1;
                 for (int round = 0; round < repeat; round++)
                 {
                     foreach (JToken json in step["commands"]!)
                     {
-                        Command command = CommandJson.Read(json);
+                        Command? command;
+                        try
+                        {
+                            command = imageOffsets.Read(CommandJson.Read(json));
+                        }
+                        catch (TerminalCommandException)
+                        {
+                            rejectionNames.Add(CommandBatch.GetName(CommandJson.Read(json)));
+                            continue;
+                        }
+                        if (command == null)
+                        {
+                            continue;
+                        }
+
                         TransactionResult? timeoutResult = buffer.Expire(now);
                         if (timeoutResult != null)
                         {
@@ -78,6 +95,35 @@ public class TransactionTests
             string name = fixture.Value<string>("name")!;
             Assert.True(JToken.DeepEquals(fixture["results"], results), $"{name}: {results}");
             Assert.Equal(fixture["executed"]!.Values<string>(), executionNames);
+            Assert.Equal(
+                fixture["rejected"]?.Values<string>() ?? Enumerable.Empty<string>(),
+                rejectionNames
+            );
+            if (fixture["images"] is JArray images)
+            {
+                AssertImages(fixture, model, images.Values<uint>().ToHashSet(), name);
+            }
+        }
+    }
+
+    private static void AssertImages(
+        JObject fixture,
+        SceneModel model,
+        HashSet<uint> fixtureIds,
+        string name
+    )
+    {
+        var ids = new HashSet<uint>(fixtureIds);
+        foreach (JToken command in fixture.SelectTokens("steps[*].commands[*].Image.image"))
+        {
+            ids.Add(command.Value<uint>());
+        }
+        foreach (uint id in ids)
+        {
+            Assert.True(
+                (model.FindImageOrNull(id) != null) == fixtureIds.Contains(id),
+                $"{name}: image {id}"
+            );
         }
     }
 

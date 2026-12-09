@@ -3,6 +3,7 @@ use crate::line::DeployLine;
 use crate::plan::DeployPlan;
 use crate::report::DeployReport;
 use crate::schema::Progress;
+use crate::script::DeployScript;
 use crate::session::DeploySession;
 use crate::target::{DeployInput, DeployTarget};
 
@@ -28,33 +29,44 @@ impl Deployer {
         };
         let title = plan.title.clone();
         let session = DeploySession::new(plan);
-        let script = session.script();
+        let arguments = session.arguments();
         let input = DeployInput::new(session);
         let mut write_count = 0;
         let mut write_total = 0;
+        let mut progress_failure = None;
         let message = target
-            .run(&script, title.as_deref(), &input, |line| {
-                for progress in DeployLine::read::<Progress>(line).unwrap_or_default() {
-                    match &progress {
-                        Progress::Plan {
-                            write_count: total, ..
-                        } => write_total = *total,
-                        Progress::Write { .. } => write_count += 1,
-                        _ => {}
-                    }
+            .run(
+                DeployScript::CODE,
+                &arguments,
+                title.as_deref(),
+                &input,
+                |line| {
+                    for progress in DeployLine::read::<Progress>(line).unwrap_or_default() {
+                        match &progress {
+                            Progress::Plan {
+                                write_count: total, ..
+                            } => write_total = *total,
+                            Progress::Write { .. } => write_count += 1,
+                            Progress::Failure { command, reason } => {
+                                progress_failure = Some(format!("{command} failed: {reason}"));
+                            }
+                            _ => {}
+                        }
 
-                    on_progress(DeployStep {
-                        progress,
-                        write_count,
-                        write_total,
-                    });
-                }
-            })
+                        on_progress(DeployStep {
+                            progress,
+                            write_count,
+                            write_total,
+                        });
+                    }
+                },
+            )
             .await
             .map_err(|failure| DeployFailure::from_target(failure, subject.clone()))?;
 
+        // A script that ends before its first prompt reports why only in its progress.
         input
-            .finish(message)
+            .finish(message.or(progress_failure))
             .map_err(|message| DeployFailure::Script { subject, message })
     }
 }

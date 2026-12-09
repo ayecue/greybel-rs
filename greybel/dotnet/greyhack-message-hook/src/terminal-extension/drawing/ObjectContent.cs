@@ -144,11 +144,15 @@ namespace GreyHackMessageHook.TerminalExtension
         public readonly uint Size;
         public readonly Rgba Color;
 
-        public TextContent(string text, uint size, Rgba color)
+        /// <summary>Each pixel drawn in full where the smoothed text covers at least half of it, else not at all.</summary>
+        public readonly bool IsSharp;
+
+        public TextContent(string text, uint size, Rgba color, bool isSharp)
         {
             Text = text;
             Size = size;
             Color = color;
+            IsSharp = isSharp;
         }
 
         public override string Kind => "text";

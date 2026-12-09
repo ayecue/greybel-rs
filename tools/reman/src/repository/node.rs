@@ -8,6 +8,7 @@ use crate::language::{Language, Package};
 pub struct Workspace {
     pub path: PathBuf,
     pub language: &'static dyn Language,
+    pub prefix: String,
     pub development: bool,
     pub defaults: ProjectBase,
     pub tasks: IndexMap<String, TaskTable>,

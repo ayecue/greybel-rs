@@ -1,7 +1,44 @@
-use duplex_protocol::{Definition, Plan};
-use typedef_schema::{TypeKind, Version, VersionHistory};
+use std::path::PathBuf;
 
-use crate::support::imports::{NOTE, POINT, POINT_1_1, SchemaRoot};
+use duplex_protocol::{Definition, Plan};
+use typedef_schema::{SchemaLibrary, TypeKind, Version, VersionHistory};
+use typedef_test_support::HistoryRecorder;
+
+use crate::support::imports::{CHECK, CHECKER, NOTE, POINT, POINT_1_1, SchemaRoot};
+
+#[test]
+fn should_import_a_schema_of_the_protocol_folder_name_from_another_root() {
+    let schemas = SchemaRoot::new("protocol-import-folder-name", "doctor", &[("1.0", CHECK)]);
+    let protocols = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("protocol-import-folders");
+    let folder = protocols.join("doctor");
+    let create_library = || SchemaLibrary::new([protocols.clone(), schemas.path.clone()]);
+
+    let _ = std::fs::remove_dir_all(&protocols);
+
+    HistoryRecorder::new(&mut create_library()).record::<Definition>(&folder, &[("1.0", CHECKER)]);
+
+    let mut library = create_library();
+    let versions = library.load::<Definition>(&folder);
+    let error = SchemaLibrary::new([protocols.clone()])
+        .load::<Definition>(&folder)
+        .map(|_| ())
+        .map_err(|error| error.to_string());
+
+    let _ = std::fs::remove_dir_all(&protocols);
+
+    assert_eq!(versions.expect("the versions").versions().len(), 1);
+    assert_eq!(
+        library.folders().collect::<Vec<_>>(),
+        [schemas.path.join("doctor")]
+    );
+    assert_eq!(
+        error,
+        Err(format!(
+            "the entry `imports` is invalid: no schema folder `doctor` in `{}`",
+            protocols.display()
+        ))
+    );
+}
 
 #[test]
 fn should_fingerprint_an_imported_type_like_a_declared_one() {

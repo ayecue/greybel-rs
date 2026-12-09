@@ -1,4 +1,5 @@
 using GreyHackTestSupport.Plugin.Bridge.Fixtures;
+using GreyHackTestSupport.Plugin.Bridge.Game;
 using GreyHackTestSupport.Plugin.Bridge.Scripts;
 using GreyHackTestSupport.Plugin.Bridge.Setup;
 using GreyHackTestSupport.Plugin.Bridge.State;
@@ -31,7 +32,9 @@ internal sealed class PluginRouter(
     ZeroDayFixture zeroDay,
     PlayerTerminalManager terminals,
     HookDesktopManager hookDesktop,
-    ThemeFixture themes
+    ThemeFixture themes,
+    FrameDelay frameDelay,
+    WindowCover windowCover
 ) : TestSupportPluginRouter
 {
     public override void HandleQueryHookRpc(QueryHookRpc message) =>
@@ -79,6 +82,9 @@ internal sealed class PluginRouter(
     public override void HandleCapturePlayerTerminalRpc(CapturePlayerTerminalRpc message) =>
         terminals.Capture(CreateRequester(message.Request, message), message);
 
+    public override void HandleCaptureScriptWindowRpc(CaptureScriptWindowRpc message) =>
+        terminals.CaptureScriptWindow(CreateRequester(message.Request, message), message);
+
     public override void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) =>
         terminals.SendKey(CreateRequester(message.Request, message), message);
 
@@ -88,6 +94,18 @@ internal sealed class PluginRouter(
 
     public override void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) =>
         terminals.Close(CreateRequester(message.Request, message), message);
+
+    public override void HandlePaceFramesRpc(PaceFramesRpc message)
+    {
+        connection.AddCloseListener(frameDelay.Reset);
+        Respond(message.Request, message, () => frameDelay.Apply(message));
+    }
+
+    public override void HandleCoverWindowRpc(CoverWindowRpc message)
+    {
+        connection.AddCloseListener(windowCover.Reset);
+        Respond(message.Request, message, () => windowCover.Apply(message));
+    }
 
     public override void HandleExecuteInteractiveRpc(ExecuteInteractiveRpc message) =>
         scripts.ExecuteInteractive(CreateRequester(message.Request, message), message);

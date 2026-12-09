@@ -37,7 +37,7 @@ impl<'a> LibraryWriter<'a> {
         Section {
             name: module.name.clone(),
             extends: None,
-            description: self.parse_blocks(module.description.as_deref()),
+            description: self.parse_blocks(module.description.as_deref(), &module.name),
             example: module
                 .binding
                 .as_ref()
@@ -55,8 +55,13 @@ impl<'a> LibraryWriter<'a> {
                 module
                     .functions
                     .iter()
-                    .map(|function| self.write_function(function))
-                    .chain(module.values.iter().map(|value| self.write_field(value)))
+                    .map(|function| self.write_function(function, &module.name))
+                    .chain(
+                        module
+                            .values
+                            .iter()
+                            .map(|value| self.write_field(value, &module.name)),
+                    )
                     .collect(),
             ),
             alias: None,
@@ -68,8 +73,8 @@ impl<'a> LibraryWriter<'a> {
     fn write_class(&self, class: &LibraryClass) -> Section {
         Section {
             name: class.name.clone(),
-            extends: None,
-            description: self.parse_blocks(class.description.as_deref()),
+            extends: class.extends.clone(),
+            description: self.parse_blocks(class.description.as_deref(), &class.name),
             example: if class.examples.is_empty() {
                 Vec::new()
             } else {
@@ -79,18 +84,18 @@ impl<'a> LibraryWriter<'a> {
                 .methods
                 .iter()
                 .take(1)
-                .map(|function| self.write_function(function))
+                .map(|function| self.write_function(function, &class.name))
                 .chain(Self::sort_members(
                     class
                         .fields
                         .iter()
-                        .map(|field| self.write_field(field))
+                        .map(|field| self.write_field(field, &class.name))
                         .chain(
                             class
                                 .methods
                                 .iter()
                                 .skip(1)
-                                .map(|function| self.write_function(function)),
+                                .map(|function| self.write_function(function, &class.name)),
                         )
                         .collect(),
                 ))
@@ -107,14 +112,14 @@ impl<'a> LibraryWriter<'a> {
         members
     }
 
-    fn write_field(&self, field: &LibraryField) -> Member {
+    fn write_field(&self, field: &LibraryField, owner: &str) -> Member {
         Member {
             name: field.name.clone(),
             tags: Self::write_tags(field.is_static),
             kind: MemberKind::Value {
                 r#type: TypeText::join_union(&field.types),
             },
-            description: self.parse_blocks(field.description.as_deref()),
+            description: self.parse_blocks(field.description.as_deref(), owner),
             example: Vec::new(),
         }
     }
@@ -127,7 +132,7 @@ impl<'a> LibraryWriter<'a> {
         }
     }
 
-    fn write_function(&self, function: &LibraryFunction) -> Member {
+    fn write_function(&self, function: &LibraryFunction, owner: &str) -> Member {
         Member {
             name: function.name.clone(),
             tags: Self::write_tags(function.is_static),
@@ -136,7 +141,7 @@ impl<'a> LibraryWriter<'a> {
                 returns: function.returns.clone(),
                 return_variations: Vec::new(),
             },
-            description: self.parse_blocks(function.description.as_deref()),
+            description: self.parse_blocks(function.description.as_deref(), owner),
             example: if function.examples.is_empty() {
                 Vec::new()
             } else {
@@ -156,11 +161,11 @@ impl<'a> LibraryWriter<'a> {
                 None,
                 doc.properties
                     .iter()
-                    .map(|property| self.write_property(property))
+                    .map(|property| self.write_property(property, &definition.name))
                     .chain(
                         doc.functions
                             .iter()
-                            .map(|function| self.write_method(function)),
+                            .map(|function| self.write_method(function, &definition.name)),
                     )
                     .collect(),
             ),
@@ -171,8 +176,13 @@ impl<'a> LibraryWriter<'a> {
         Section {
             name: definition.name.clone(),
             extends,
-            description: self.parse_blocks(definition.description.as_deref()),
-            example: Vec::new(),
+            description: self.parse_blocks(definition.description.as_deref(), &definition.name),
+            example: if definition.examples.is_empty() {
+                Vec::new()
+            } else {
+                self.highlighter
+                    .highlight_code(&definition.examples.join("\n"))
+            },
             members,
             alias,
             binding: None,
@@ -180,19 +190,19 @@ impl<'a> LibraryWriter<'a> {
         }
     }
 
-    fn write_property(&self, property: &PropertyDoc) -> Member {
+    fn write_property(&self, property: &PropertyDoc, owner: &str) -> Member {
         Member {
             name: property.path.join("."),
             tags: Vec::new(),
             kind: MemberKind::Value {
                 r#type: TypeText::from_type_expr(&property.ty),
             },
-            description: self.parse_blocks(property.description.as_deref()),
+            description: self.parse_blocks(property.description.as_deref(), owner),
             example: Vec::new(),
         }
     }
 
-    fn write_method(&self, function: &FunctionDoc) -> Member {
+    fn write_method(&self, function: &FunctionDoc, owner: &str) -> Member {
         Member {
             name: function.name.clone(),
             tags: Vec::new(),
@@ -218,7 +228,7 @@ impl<'a> LibraryWriter<'a> {
                     .unwrap_or_default(),
                 return_variations: Vec::new(),
             },
-            description: self.parse_blocks(function.description.as_deref()),
+            description: self.parse_blocks(function.description.as_deref(), owner),
             example: if function.examples.is_empty() {
                 Vec::new()
             } else {
@@ -228,8 +238,8 @@ impl<'a> LibraryWriter<'a> {
         }
     }
 
-    fn parse_blocks(&self, text: Option<&str>) -> Vec<Block> {
-        text.map(|text| self.sections.parse_blocks(text))
+    fn parse_blocks(&self, text: Option<&str>, owner: &str) -> Vec<Block> {
+        text.map(|text| self.sections.parse_blocks_with_names(text, owner))
             .unwrap_or_default()
     }
 }

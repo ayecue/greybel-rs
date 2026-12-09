@@ -852,6 +852,28 @@ fn should_yield_when_the_scheduler_says() {
 }
 
 #[test]
+fn should_yield_in_a_loop_of_async_natives_that_complete_at_once() {
+    let (interpreter, output) = create_interpreter_for_code(
+        "i = 0\nwhile i < 20000\n  ready\n  i = i + 1\nend while\nprint i",
+    );
+    let interpreter = interpreter.with_api(|vm: &mut Vm| {
+        let ready = vm.add_async_native([], |_, _| async { Ok(Value::Null) });
+
+        vm.define("ready", ready);
+    });
+    let mut interpreter = interpreter.with_scheduler(CountingScheduler::default());
+    let result = block_on(interpreter.run()).expect("runs");
+
+    assert_eq!(result, RunResult::Complete);
+    assert_eq!(*output.borrow(), ["20000"]);
+    assert!(
+        interpreter.scheduler().slices.len() >= 5,
+        "{:?}",
+        interpreter.scheduler().slices
+    );
+}
+
+#[test]
 fn should_yield_once_the_instruction_budget_is_spent() {
     let mut budget = InstructionBudget::new(3000);
     let decisions = [1024; 4].map(|op_count| budget.check_yield(op_count));

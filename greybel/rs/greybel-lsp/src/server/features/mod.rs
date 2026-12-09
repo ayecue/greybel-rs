@@ -46,11 +46,28 @@ impl<'a> AnalyzedDocument<'a> {
         }))
     }
 
+    /// Checks for cancellation between program analyses.
+    fn resolve_with_analysis(server: &'a Server, uri: &lsp::Uri) -> Result<Option<Self>> {
+        let Some(document) = Self::resolve(server, uri)? else {
+            return Ok(None);
+        };
+
+        for entry in document.analyzer.entry_uris(&document.uri) {
+            server.check_cancellation()?;
+
+            let _ = document.analyzer.analysis(&entry);
+        }
+
+        server.check_cancellation()?;
+
+        Ok(Some(document))
+    }
+
     fn resolve_with_position(
         server: &'a Server,
         params: &lsp::TextDocumentPositionParams,
     ) -> Result<Option<(Self, Position)>> {
-        let document = Self::resolve(server, &params.text_document.uri)?;
+        let document = Self::resolve_with_analysis(server, &params.text_document.uri)?;
 
         Ok(document.map(|document| (document, Position::from_lsp(params.position))))
     }

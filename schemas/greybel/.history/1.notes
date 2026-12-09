@@ -18,6 +18,8 @@
 + struct VariableSettings
 + struct RunSettings
 + enum RunUser
++ enum StreamingMode
++ tag value StreamingMode
 + enum Feature
 + tag value Feature
 + struct LineLimits

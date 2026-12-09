@@ -3,7 +3,7 @@ use std::time::Duration;
 use greybel_io::{Output, Stdout, *};
 use greybel_test_support::editor::io::create_line;
 
-use crate::support::stdout_buffer::{batches, create_stdout, print, read_work_times};
+use crate::support::stdout_buffer::{batches, create_stdout, print, read_updates, read_work_times};
 
 #[test]
 fn should_report_work_time_without_waits_since_the_previous_batch() {
@@ -32,25 +32,56 @@ fn should_report_work_time_without_waits_since_the_previous_batch() {
 }
 
 #[test]
-fn should_report_only_external_work_after_source_change() {
+fn should_end_in_game_updates_with_game_frames_and_the_hooks_work() {
     let (stdout, time) = create_stdout();
+    let game_frame = GameFrame {
+        time_microseconds: 1_000,
+        layout_microseconds: None,
+        character_count: None,
+        extension_microseconds: None,
+        command_character_count: None,
+        show_count: None,
+        png: None,
+        capture_microseconds: None,
+    };
 
-    stdout.use_external_work();
+    stdout.use_game_frames();
     time.advance(Duration::from_millis(40));
     print(&stdout, "first");
     stdout.flush();
     stdout.report_work(Duration::from_millis(2));
     stdout.report_work(Duration::from_millis(3));
-    time.advance(Duration::from_millis(250));
     print(&stdout, "second");
     stdout.flush();
-    time.advance(Duration::from_millis(250));
+    stdout.end_update(TerminalUpdate {
+        game_frame: Some(game_frame.clone()),
+        ..TerminalUpdate::default()
+    });
+    stdout.end_update(TerminalUpdate::default());
     print(&stdout, "third");
-    stdout.flush();
+    stdout.end_update(TerminalUpdate::default());
 
     assert_eq!(
-        read_work_times(&stdout),
-        [None, Some(Duration::from_millis(5)), None]
+        batches(&stdout),
+        [
+            vec![create_line("first")],
+            vec![create_line("second")],
+            Vec::new(),
+            vec![create_line("third")],
+        ]
+    );
+    assert_eq!(
+        read_updates(&stdout),
+        [
+            None,
+            None,
+            Some(TerminalUpdate {
+                work_microseconds: Some(5_000),
+                game_frame: Some(game_frame),
+                ..TerminalUpdate::default()
+            }),
+            Some(TerminalUpdate::default()),
+        ]
     );
 }
 

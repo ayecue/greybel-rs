@@ -1,11 +1,14 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
-use greybel_runtime::protocol::{Exit, LaunchFailure};
+use greybel_runtime::protocol::{Exit, GameWindowCover, LaunchFailure};
 use greyhack_terminal_video::{FrameLog, RegionLayout};
 
 use super::command_log::CommandLog;
-use super::{ExtensionUse, FunctionProfileTable, LayoutTimeList, LineProfileTable};
+use super::{
+    ExtensionUse, FunctionProfileTable, GameFrameMetrics, LineProfileTable, VisibleFrame,
+    WindowReport,
+};
 use crate::server::request::{HookVersionWarning, Location};
 
 pub struct Outcome {
@@ -21,10 +24,14 @@ pub struct Outcome {
     pub pack_notes: Vec<String>,
     pub frames: Option<FrameLog>,
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,
+    pub screenshot_frame: Option<VisibleFrame>,
     pub function_profile: Option<FunctionProfileTable>,
     pub line_profile: Option<LineProfileTable>,
-    pub layout_times: LayoutTimeList,
+    pub game_frame_metrics: GameFrameMetrics,
+    pub window_cover: Option<GameWindowCover>,
     pub key_deliveries: Option<String>,
+    pub key_clock_failure: Option<String>,
+    pub window: Option<WindowReport>,
 }
 
 impl Outcome {
@@ -47,11 +54,21 @@ impl Outcome {
             pack_notes: Vec::new(),
             frames: None,
             game_image: None,
+            screenshot_frame: None,
             function_profile: None,
             line_profile: None,
-            layout_times: LayoutTimeList::new(),
+            game_frame_metrics: GameFrameMetrics::new(),
+            window_cover: None,
             key_deliveries: None,
+            key_clock_failure: None,
+            window: None,
         }
+    }
+
+    pub fn describe_window_cover(&self) -> Option<String> {
+        self.window_cover
+            .as_ref()
+            .and_then(GameWindowCover::describe)
     }
 
     pub fn format_summary(&self, timeout: Duration) -> Result<String, &LaunchFailure> {
@@ -84,6 +101,10 @@ impl Outcome {
 
         if let Some(warning) = &self.hook_version_warning {
             let _ = write!(text, "\n{warning}");
+        }
+
+        if let Some(note) = self.extension_use.command_log.describe_missing_lines() {
+            let _ = write!(text, "\n{note}");
         }
 
         for message in self.pack_notes.iter().chain(&self.messages) {

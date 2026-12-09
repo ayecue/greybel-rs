@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
-use greybel_io::{Key, Output, ReadFailure};
+use greybel_io::{GameFrame, Key, Output, ReadFailure};
 use greybel_io_web::protocol::{OutputBatch, Page, ReadKey, ReadLine};
 
 use crate::editor::io::PrintLog;
@@ -13,6 +13,7 @@ pub struct TerminalRecorder {
     pub batches: RefCell<Vec<Vec<Output>>>,
     /// The interpreter work each batch reports, in microseconds.
     pub work: RefCell<Vec<Option<u64>>>,
+    pub game_frames: RefCell<Vec<GameFrame>>,
     pub print_log: PrintLog,
     pub lines: RefCell<VecDeque<String>>,
     pub keys: RefCell<VecDeque<Key>>,
@@ -28,7 +29,16 @@ impl TerminalRecorder {
             move |batch, _next| {
                 let batch = batch.into_owned();
 
-                terminal.work.borrow_mut().push(batch.work_microseconds);
+                let update = batch.update;
+
+                terminal
+                    .work
+                    .borrow_mut()
+                    .push(update.as_ref().and_then(|update| update.work_microseconds));
+
+                if let Some(game_frame) = update.and_then(|update| update.game_frame) {
+                    terminal.game_frames.borrow_mut().push(game_frame);
+                }
 
                 let entries = batch.entries.into_owned();
 

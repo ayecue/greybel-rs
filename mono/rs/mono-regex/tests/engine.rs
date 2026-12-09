@@ -6,6 +6,7 @@ use mono_regex::{Match, NativeRegexEngine, RegexEngine, RegexError, RegexOptions
 use support::engine::{
     CASES, NONE, REPLACEMENTS, create_dotnet_engine, describe, format_dotnet_names,
 };
+use support::native::{DUPLICATE_TAG_PATTERN, create_colour_grid};
 
 use crate::support;
 
@@ -69,6 +70,17 @@ fn should_report_a_timeout() {
     let result = engine.is_match(&input, "(a|aa)+(?=b)c", NONE);
 
     assert_eq!(result, Err(RegexError::Timeout));
+}
+
+#[test]
+fn should_replace_back_referenced_lookbehinds_like_the_game() {
+    let input = create_colour_grid(78, 128);
+    let game_output = create_dotnet_engine().replace(&input, DUPLICATE_TAG_PATTERN, "", NONE);
+    let translated_output =
+        NativeRegexEngine::default().replace(&input, DUPLICATE_TAG_PATTERN, "", NONE);
+
+    assert!(game_output.is_ok());
+    assert_eq!(translated_output, game_output);
 }
 
 #[test]

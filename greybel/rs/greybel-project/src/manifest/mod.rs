@@ -14,6 +14,8 @@ pub use syntax::SyntaxSettings;
 use typecast_core::ValidatedDecode;
 use typecast_json::JsonReader;
 use typedef_core::Validation;
+#[cfg(feature = "runtime")]
+pub use types::StreamingMode;
 pub use types::{
     BuildMode, BuildSettings, BuildSettingsOverlay, DeploySettings, DiagnosticCode,
     DiagnosticLevel, Feature, Format, Indentation, InstallerSettings, LineLimits, ListFormat,

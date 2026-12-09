@@ -153,23 +153,6 @@ impl<'a> Context<'a> {
             })
     }
 
-    pub(crate) fn referenced_slots_with_exports(&self) -> Option<(NodeId, Vec<SlotId>)> {
-        let (node, slots) = self.referenced_slots()?;
-        let mut slots = slots.to_vec();
-
-        Self::add_export_member_slots(
-            self.ast,
-            self.analysis,
-            Site {
-                document: self.document,
-                node,
-            },
-            &mut slots,
-        );
-
-        Some((node, slots))
-    }
-
     pub(crate) fn add_export_member_slots(
         ast: &Ast,
         analysis: &Analysis,
@@ -177,18 +160,23 @@ impl<'a> Context<'a> {
         slots: &mut Vec<SlotId>,
     ) {
         let member = ast.body().iter().find_map(|&statement| {
-            let NodeKind::Export(export) = ast.kind(statement) else {
-                return None;
-            };
-            let NodeKind::Assignment(assignment) = ast.kind(export.assignment) else {
-                return None;
+            let (name, statements) = match ast.kind(statement) {
+                NodeKind::Export(export) => {
+                    let NodeKind::Assignment(assignment) = ast.kind(export.assignment) else {
+                        return None;
+                    };
+
+                    (assignment.variable, export.statements)
+                }
+                NodeKind::Class(class) if class.has_export => (class.name, class.statements),
+                _ => return None,
             };
 
-            if assignment.variable != variable.node {
+            if name != variable.node {
                 return None;
             }
 
-            let &exports_assignment = ast.list(export.statements).last()?;
+            let &exports_assignment = ast.list(statements).last()?;
             let NodeKind::Assignment(exports_assignment) = ast.kind(exports_assignment) else {
                 return None;
             };
@@ -213,7 +201,7 @@ impl<'a> Context<'a> {
         }
     }
 
-    fn find_export_map_entries(
+    pub(crate) fn find_export_map_entries(
         ast: &Ast,
         analysis: &Analysis,
         document: DocumentIndex,

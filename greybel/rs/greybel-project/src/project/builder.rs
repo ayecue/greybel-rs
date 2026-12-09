@@ -100,7 +100,6 @@ impl Project {
                     palette: entry.palette.clone(),
                     output: entry.output.clone(),
                     module: entry.module.clone(),
-                    first_image: entry.first_image,
                     level: entry.level,
                 })
                 .collect(),

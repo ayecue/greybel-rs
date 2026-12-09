@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 using HarmonyLib;
@@ -117,11 +119,7 @@ namespace GreyHackMessageHook.Greybel
             {
                 TAC.Context frame = contexts[index];
 
-                int line = frame.lineNum - 1;
-                SourceLoc location =
-                    line >= 0 && line < frame.code.Count
-                        ? frame.code[line].location
-                        : frame.GetSourceLoc();
+                SourceLoc location = TacContextAccessor.GetExecutionLocation(frame);
                 if (location == null)
                     continue;
                 bool isFile = index == contexts.Length - 1 || TacContextAccessor.IsFork(frame);
@@ -205,6 +203,25 @@ namespace GreyHackMessageHook.Greybel
             }
             PlayerServerEx.SendData(
                 new ContextEvaluationRpc(ContextId, false, "", hasValue, value),
+                player
+            );
+        }
+
+        public void CancelEvaluation(PlayerServer player)
+        {
+            if (pendingEvaluation == null || player == null)
+            {
+                return;
+            }
+            pendingEvaluation = null;
+            PlayerServerEx.SendData(
+                new ContextEvaluationRpc(
+                    ContextId,
+                    true,
+                    "The program ended during the evaluation.",
+                    false,
+                    new byte[0]
+                ),
                 player
             );
         }
@@ -519,6 +536,39 @@ namespace GreyHackMessageHook.Greybel
         }
     }
 
+    /// <summary>
+    /// gh-src/GreyInterpreter.cs: <c>WaitGuiEvent</c> blocks the script thread until a window event arrives, as
+    /// <c>WaitInput</c> does, so the run reports the input-wait phase meanwhile. Games before 0.9.7442 lack it and skip
+    /// the patch.
+    /// </summary>
+    [HarmonyPatch]
+    public static class GreyInterpreterWaitGuiEventPatch
+    {
+        [HarmonyPrepare]
+        static bool HasTarget()
+        {
+            return RelevantGameMemberTable.InterpreterWaitGuiEvent != null;
+        }
+
+        [HarmonyTargetMethod]
+        static MethodBase FindTarget()
+        {
+            return RelevantGameMemberTable.InterpreterWaitGuiEvent;
+        }
+
+        [HarmonyPrefix]
+        static void WaitGuiEventPrefix(GreyInterpreter __instance)
+        {
+            (__instance as Interpreter)?.SetInputWait(true);
+        }
+
+        [HarmonyPostfix]
+        static void WaitGuiEventPostfix(GreyInterpreter __instance)
+        {
+            (__instance as Interpreter)?.SetInputWait(false);
+        }
+    }
+
     public class Interpreter : GreyInterpreter
     {
         public string ContextId;
@@ -670,7 +720,13 @@ namespace GreyHackMessageHook.Greybel
                 hostData.scriptCrash = true;
                 if (ex is MiniscriptException error)
                 {
-                    lastStackTrace = vm?.GetStack();
+                    lastStackTrace =
+                        vm == null
+                            ? null
+                            : TacContextAccessor
+                                .GetStack(vm)
+                                .Select(TacContextAccessor.GetExecutionLocation)
+                                .ToList();
                     ReportError(error);
                     Stop();
                     return;

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use greybel_core::{Dialect, PositionEncoding, SyntaxFeatures};
 use greybel_documents::NativeImportMode;
-use greybel_io::{Stdin, Stdout};
+use greybel_io::{GuiHost, NullGui, Stdin, Stdout};
 use greybel_symbols::names::UNNAMED_SOURCE;
 use scheduler::Clock;
 
@@ -30,6 +30,8 @@ pub struct InterpreterOptions {
     pub stdout: Rc<dyn Stdout>,
     /// Defaults to the terminal on native targets and to null on wasm.
     pub stdin: Rc<dyn Stdin>,
+    /// Grey Hack script-window host; the default discards windows and emits no events.
+    pub gui: Rc<dyn GuiHost>,
     pub clock: Rc<dyn Clock>,
 }
 
@@ -53,6 +55,7 @@ impl InterpreterOptions {
             memory_limit: vm.memory_limit,
             stdout: vm.stdout,
             stdin: vm.stdin,
+            gui: Rc::new(NullGui::default()),
             clock: vm.clock,
         }
     }

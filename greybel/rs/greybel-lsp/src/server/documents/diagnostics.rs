@@ -8,6 +8,10 @@ use crate::to_lsp::ToLsp;
 impl Server {
     pub(in crate::server) fn publish_diagnostics(&mut self) {
         for uri in self.documents.uris() {
+            if self.has_queued_input() {
+                return;
+            }
+
             if self.fetch_handle.has_active_fetch(&uri) {
                 continue;
             }

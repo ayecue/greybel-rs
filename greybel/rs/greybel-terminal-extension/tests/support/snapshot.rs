@@ -1,6 +1,7 @@
 use greybel_terminal_extension::{
-    DockSide, Response, SnapshotRecorder, TerminalKey, TerminalSize, TerminalState,
-    TransactionResult, TransactionStatus,
+    DockSide, InputSection, Response, SnapshotRecorder, SnapshotSection, SnapshotSectionSet,
+    StatsSection, TerminalKey, TerminalSection, TerminalSize, TerminalState, TransactionResult,
+    TransactionStatus,
 };
 use serde_json::{Value, json};
 
@@ -52,6 +53,17 @@ impl SnapshotFixture {
                     "press" => recorder.record_press(Self::read_key(step), time),
                     "release" => recorder.record_release(Self::read_key(step)),
                     "release_all" => recorder.clear_active_keys(),
+                    "repeat_keys" => {
+                        recorder.set_repeat_keys(step["keys"].as_array().map(|keys| {
+                            keys.iter()
+                                .map(|key| {
+                                    TerminalKey::parse(key.as_str().expect("a key text"))
+                                        .expect("a key")
+                                        .0
+                                })
+                                .collect()
+                        }))
+                    }
                     "failure" => {
                         for _ in 0..count {
                             recorder.record_failure(Self::read_field(step, "kind"), time);
@@ -67,6 +79,8 @@ impl SnapshotFixture {
                         time,
                     ),
                     "truncation" => recorder.record_truncation(),
+                    "missing_lines" => recorder.record_missing_lines(count),
+                    "sections" => recorder.set_sections(Self::read_sections(step)),
                     "prompt" => recorder.show_prompt(),
                     "response" => recorder.finish_prompt(),
                     "state" => {
@@ -98,14 +112,9 @@ impl SnapshotFixture {
     fn describe(snapshot: &Response) -> Value {
         let Response::Snapshot {
             time,
-            width,
-            height,
-            memory,
-            active_keys,
-            key_history,
-            failures,
-            transactions,
-            truncation_count,
+            terminal,
+            input,
+            stats,
             ..
         } = snapshot
         else {
@@ -114,29 +123,78 @@ impl SnapshotFixture {
 
         json!({
             "time": time,
-            "width": width,
-            "height": height,
-            "memory": memory,
-            "active_keys": active_keys.iter().map(|key| Self::describe_key(*key)).collect::<Vec<_>>(),
-            "presses": key_history
+            "terminal": terminal.as_ref().map(Self::describe_terminal),
+            "input": input.as_ref().map(Self::describe_input),
+            "stats": stats.as_ref().map(Self::describe_stats),
+        })
+    }
+
+    fn describe_terminal(terminal: &TerminalSection) -> Value {
+        json!({ "width": terminal.width, "height": terminal.height })
+    }
+
+    fn describe_input(input: &InputSection) -> Value {
+        let mut description = json!({
+            "active_keys": input
+                .active_keys
+                .iter()
+                .map(|key| Self::describe_key(*key))
+                .collect::<Vec<_>>(),
+            "presses": input
+                .key_history
                 .presses
                 .iter()
                 .map(|press| json!([press.id, Self::describe_key(press.key), press.time]))
                 .collect::<Vec<_>>(),
-            "is_press_history_truncated": key_history.is_truncated,
-            "failures": failures
+            "is_press_history_truncated": input.key_history.is_truncated,
+        });
+
+        if let Some(repeat_keys) = &input.repeat_keys {
+            description["repeat_keys"] = repeat_keys
+                .iter()
+                .map(|key| Self::describe_key(*key))
+                .collect::<Vec<_>>()
+                .into();
+        }
+
+        description
+    }
+
+    fn describe_stats(stats: &StatsSection) -> Value {
+        json!({
+            "memory": stats.memory,
+            "failures": stats
+                .failures
                 .failures
                 .iter()
                 .map(|failure| json!([failure.id, failure.kind]))
                 .collect::<Vec<_>>(),
-            "is_failure_history_truncated": failures.is_truncated,
-            "transactions": transactions
+            "is_failure_history_truncated": stats.failures.is_truncated,
+            "transactions": stats
+                .transactions
                 .results
                 .iter()
                 .map(|result| result.transaction)
                 .collect::<Vec<_>>(),
-            "truncation_count": truncation_count,
+            "truncation_count": stats.truncation_count,
+            "missing_line_count": stats.missing_line_count,
         })
+    }
+
+    fn read_sections(step: &Value) -> SnapshotSectionSet {
+        let sections: Vec<SnapshotSection> = step["sections"]
+            .as_array()
+            .expect("sections")
+            .iter()
+            .map(|name| match name.as_str().expect("a section name") {
+                "Terminal" => SnapshotSection::Terminal,
+                "Input" => SnapshotSection::Input,
+                "Stats" => SnapshotSection::Stats,
+                name => panic!("unknown section {name}"),
+            })
+            .collect();
+
+        SnapshotSectionSet::new(&sections)
     }
 
     fn describe_key(key: u16) -> String {

@@ -1,11 +1,14 @@
+use std::cell::RefCell;
 use std::future::{Future, ready};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
-use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout};
+use greybel_io::{Echo, InputFuture, Key, KeyPoll, KeyRepeat, PrintOptions, Stdin, Stdout};
 use tokio::sync::oneshot;
 
+use crate::key_input::KeyInput;
 use crate::keyboard::{Keyboard, Press, RawMode};
 
 const INTERRUPT_EXIT_CODE: i32 = 130;
@@ -16,6 +19,8 @@ const UNMASK: &str = "\x08 \x08";
 pub struct TerminalStdin {
     stdout: Rc<dyn Stdout>,
     reader: TerminalReader,
+    key_repeat: RefCell<KeyRepeat>,
+    start: Instant,
 }
 
 impl TerminalStdin {
@@ -23,6 +28,8 @@ impl TerminalStdin {
         Self {
             stdout,
             reader: TerminalReader::default(),
+            key_repeat: RefCell::default(),
+            start: Instant::now(),
         }
     }
 
@@ -55,6 +62,8 @@ impl TerminalStdin {
             return Ok(None);
         }
 
+        KeyInput::enter()?;
+
         let raw = self.reader.keyboard.enter_raw_mode()?;
         let press = RawMode::poll_latest()?;
 
@@ -75,6 +84,8 @@ struct TerminalReader {
 
 impl TerminalReader {
     fn interrupt() -> ! {
+        KeyInput::exit();
+
         let _ = io::stdout().flush();
 
         std::process::exit(INTERRUPT_EXIT_CODE)
@@ -160,8 +171,15 @@ impl TerminalReader {
     }
 }
 
+impl Drop for TerminalStdin {
+    fn drop(&mut self) {
+        KeyInput::exit();
+    }
+}
+
 impl Stdin for TerminalStdin {
     fn read_line(&self, prompt: &str, echo: Echo) -> InputFuture<String> {
+        KeyInput::exit();
         self.prompt(prompt);
 
         let reader = self.reader.clone();
@@ -189,5 +207,24 @@ impl Stdin for TerminalStdin {
 
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
         Box::pin(ready(self.poll()))
+    }
+
+    fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
+        let poll = self.poll().map(|key| {
+            let presses: Vec<Key> = key.into_iter().collect();
+            let mut key_repeat = self.key_repeat.borrow_mut();
+            let time = self.start.elapsed();
+
+            key_repeat.record_presses(&presses, time);
+
+            KeyPoll {
+                key,
+                presses,
+                active_keys: key_repeat.active_keys(time),
+                repeat_keys: Some(key_repeat.repeat_keys(time)),
+            }
+        });
+
+        Box::pin(ready(poll))
     }
 }

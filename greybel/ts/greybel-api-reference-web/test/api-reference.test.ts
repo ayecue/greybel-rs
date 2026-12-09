@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { NPM_CDN } from 'greybel-endpoints';
 import { describe, expect, it } from 'vitest';
 
 import { MERMAID_URL } from '../src/components/diagram.js';
@@ -218,7 +219,7 @@ describe('the API reference', () => {
       version: string;
     };
 
-    expect(MERMAID_URL).toBe(`https://cdn.jsdelivr.net/npm/mermaid@${version}/dist/mermaid.esm.min.mjs`);
+    expect(MERMAID_URL).toBe(`${NPM_CDN}/npm/mermaid@${version}/dist/mermaid.esm.min.mjs`);
   });
 
   it('should draw the flow of overflow from its Mermaid block', async () => {
@@ -243,7 +244,7 @@ describe('the API reference', () => {
 
     const chapters = page.locator('#panel-guide nav.contents > ul > li');
 
-    await expect.poll(() => chapters.count()).toBe(16);
+    await expect.poll(() => chapters.count()).toBe(18);
     expect(await chapters.first().locator('a.entry').textContent()).toBe('Syntax');
     expect(await chapters.nth(1).locator('ul a').allTextContents()).toEqual([
       'Numbers',
@@ -255,11 +256,20 @@ describe('the API reference', () => {
       'Functions'
     ]);
 
-    expect(await chapters.nth(10).locator('a.entry').textContent()).toBe('Greybel libraries');
-    expect(await chapters.nth(11).locator('a.entry').textContent()).toBe('Syntax features');
-    expect(await chapters.nth(11).locator('ul a').allTextContents()).toContain('Classes');
-    expect(await chapters.nth(12).locator('a.entry').textContent()).toBe('Documentation comments');
-    expect(await chapters.nth(14).locator('a.entry').textContent()).toBe('Exploits');
+    expect(await chapters.nth(10).locator('a.entry').textContent()).toBe('Terminal extension');
+    expect(await chapters.nth(11).locator('a.entry').textContent()).toBe('Greybel libraries');
+    expect(await chapters.nth(12).locator('a.entry').textContent()).toBe('Syntax features');
+    expect(await chapters.nth(12).locator('ul a').allTextContents()).toContain('Classes');
+    expect(await chapters.nth(13).locator('a.entry').textContent()).toBe('Documentation comments');
+    expect(await chapters.nth(15).locator('a.entry').textContent()).toBe('Script windows');
+    expect(await chapters.nth(15).locator('ul a').allTextContents()).toEqual([
+      'Windows and widgets',
+      'Events',
+      'Rules',
+      'In Greybel',
+      'Examples'
+    ]);
+    expect(await chapters.nth(16).locator('a.entry').textContent()).toBe('Exploits');
 
     const lists = page.locator('#guide-values-lists');
 
@@ -327,6 +337,20 @@ describe('the API reference', () => {
 
     await expect.poll(async () => (await classes.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
     expect((await classes.boundingBox())!.y).toBeLessThan(200);
+  });
+
+  it('should scroll to the part of another chapter a chapter links to', async () => {
+    const reference = await ReferencePage.open();
+    const limits = reference.page.locator('#guide-greybel-libraries-limits');
+
+    await reference.openGuide();
+    await reference
+      .getChapter('Terminal extension')
+      .locator('.description a', { hasText: /^Limits$/ })
+      .click();
+
+    await expect.poll(async () => (await limits.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect((await limits.boundingBox())!.y).toBeLessThan(200);
   });
 
   it('should open the tab a link leads to', async () => {
@@ -463,6 +487,21 @@ describe('the API reference', () => {
       'greybel:terminal',
       'greybel:util'
     ]);
+  });
+
+  it('should link the types and members that a library description names', async () => {
+    const reference = await ReferencePage.open();
+    const imageColumn = reference.getSection('ImageColumn');
+    const columns = reference.getMember('Image', 'columns');
+
+    await reference.openLibraries();
+
+    expect(await columns.locator('.description a').allTextContents()).toEqual(['ImageColumn']);
+
+    await columns.locator('.description a', { hasText: /^ImageColumn$/ }).click();
+
+    await expect.poll(async () => (await imageColumn.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect((await imageColumn.boundingBox())!.y).toBeLessThan(200);
   });
 
   it('should search the API and the libraries with one search', async () => {

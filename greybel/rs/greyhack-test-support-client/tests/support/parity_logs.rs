@@ -12,7 +12,7 @@ use super::intrinsics::{
     PROGRAM_NAME, run_in_snapshot_world_async, run_interactive_in_snapshot_world_async,
 };
 use super::parity::{
-    Outcome, collect_game_outcomes, extract_game_error, without_ack_counts, without_users,
+    Outcome, collect_game_outcomes, extract_game_error, normalize_output, without_users,
 };
 
 const PLAYER: &str = "<player>";
@@ -204,7 +204,7 @@ pub async fn compare_typed_logs(
     let expected_outcomes = without_users(vec![Outcome {
         script: script.to_owned(),
         is_failure: error.is_some(),
-        output: error.is_none().then(|| without_ack_counts(&terminal)),
+        output: error.is_none().then(|| normalize_output(&terminal)),
         error: error
             .filter(|error| *error != greybel_interpreter::RuntimeErrorKind::GameCrash.to_string()),
     }]);
@@ -262,6 +262,6 @@ async fn collect_game_interactive_outcomes(
             .is_failed
             .then(|| extract_game_error(&output))
             .flatten(),
-        output: (!result.is_failed).then(|| without_ack_counts(&output)),
+        output: (!result.is_failed).then(|| normalize_output(&output)),
     }]
 }

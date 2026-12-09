@@ -1,6 +1,8 @@
 mod build;
 mod dependencies;
+mod doctor;
 mod execute;
+mod gui;
 mod import;
 mod init;
 mod mcp;
@@ -8,5 +10,4 @@ mod repl;
 mod skill;
 mod support;
 mod toolchain;
-mod update;
 mod world;

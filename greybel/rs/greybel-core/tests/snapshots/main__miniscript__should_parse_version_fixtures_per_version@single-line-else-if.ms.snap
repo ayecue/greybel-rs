@@ -10,7 +10,7 @@ input_file: greybel-core/tests/fixtures/miniscript/versions/single-line-else-if.
 --- tree
 Chunk[1:1-2:1][
 	IfStatement[1:1-1:24][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
 	]
@@ -23,10 +23,10 @@ Chunk[1:1-2:1][
 --- tree
 Chunk[1:1-2:1][
 	IfStatement[1:1-1:37][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseifShortcutClause[1:17-1:37][Identifier[1:25-1:26][b]
+		ElseifShorthandClause[1:17-1:37][Identifier[1:25-1:26][b]
 			AssignmentStatement[1:32-1:37][Identifier[1:32-1:33][x] = Literal[1:36-1:37][2]]
 		]
 	]

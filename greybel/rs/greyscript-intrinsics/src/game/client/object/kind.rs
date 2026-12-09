@@ -53,4 +53,7 @@ classes! {
     SmartAppliance => "SmartAppliance", crate::game::classes::smart_appliance::METHODS;
     TrafficNet     => "TrafficNet",     crate::game::classes::traffic::METHODS;
     DebugLibrary   => "debugLibrary",   crate::game::classes::debug_library::METHODS;
+    Window         => "window",         crate::game::classes::gui::WINDOW_METHODS;
+    Container      => "container",      crate::game::classes::gui::CONTAINER_METHODS;
+    Widget         => "widget",         crate::game::classes::gui::WIDGET_METHODS;
 }

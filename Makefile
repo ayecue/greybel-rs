@@ -12,6 +12,18 @@ all: lint test
 install:
 	$(REMAN) install $(REMAN_FLAGS)
 
+.PHONY: install-toolchain
+install-toolchain:
+	$(REMAN) run generate --task toolchain $(REMAN_FLAGS)
+
+.PHONY: generate
+generate:
+	$(REMAN) generate $(REMAN_FLAGS)
+
+.PHONY: check
+check:
+	$(REMAN) check
+
 .PHONY: lint
 lint:
 	$(REMAN) lint $(REMAN_FLAGS)
@@ -93,7 +105,10 @@ help:
 	@echo "Targets (each runs reman: tools/reman; REMAN_FLAGS=--since, --dry-run, --no-fail-fast):"
 	@echo "  all                    - lint, then test (default)"
 	@echo "  install                - pnpm install in every TypeScript workspace, dotnet tool restore"
-	@echo "  lint                   - lint-op, lint-rust, lint-ts and lint-cs, checking only"
+	@echo "  install-toolchain      - build the programs and install them in the toolchain store as dev/<branch>; TOOLCHAIN_PROFILE=debug: debug build"
+	@echo "  generate               - rewrite generated Rust, TypeScript, C#, TextMate and GreyScript files, then rebuild what reads them"
+	@echo "  check                  - files agree with each other; every project changed since the last release has a change file"
+	@echo "  lint                   - lint-op, lint-rust, lint-ts, lint-cs, schema and protocol histories, dependency versions; checking only"
 	@echo "  lint-op                - op-lint: names, structure, padding ($(OP_LINT_ROOT))"
 	@echo "  lint-rust              - rustfmt --check (nightly) and clippy -D warnings, every Cargo workspace"
 	@echo "  lint-ts                - ESLint and Prettier --check, every TypeScript workspace"
@@ -105,5 +120,5 @@ help:
 	@echo "  test                   - test-unit, then test-integration"
 	@echo "  test-unit              - Rust src/ and doc tests, the TypeScript workspaces' tests, the .NET test projects"
 	@echo "  test-integration       - Rust tests/, wasm and proxy tests; the editor extension in VS Code"
-	@echo "  test-game              - tests against the installed game (needs GREY_HACK_PATH)"
+	@echo "  test-game              - tests in copies of Grey Hack under target/, cloned from GREY_HACK_PATH"
 	@echo "  setup-wizard           - open the setup wizard's window"

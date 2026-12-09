@@ -77,7 +77,7 @@ impl Server {
         else {
             return Ok(item);
         };
-        let Some(document) = AnalyzedDocument::resolve(self, &data.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve_with_analysis(self, &data.uri)? else {
             return Ok(item);
         };
         let documentation = document

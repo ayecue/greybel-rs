@@ -84,6 +84,55 @@ public class ConverterTests
         Assert.Null(foldersRoundTrip.TrashHasItems);
     }
 
+    [Fact]
+    public void ShouldRoundTripTheValuesOfAGuiEvent()
+    {
+        var values = new Dictionary<string, string> { ["name"] = "neo", ["remember"] = "1" };
+        var game = new MessageServer(
+            IdServer.GuiEventServerRpc,
+            7,
+            2,
+            "login",
+            ScriptGui.GuiEventType.Submit,
+            values
+        );
+        RawMessage raw = RawMessage.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(game));
+
+        var guiEvent = Assert.IsType<GreyHackMessageHook.Protocol.GuiEventServerRpc>(
+            Proxy.Converter.Decode(raw, Role.Client)
+        );
+        MessageServer output = Proxy.Converter.Encode(guiEvent).ToGameMessage<MessageServer>();
+
+        Assert.Equal(GreyHackMessageHook.Protocol.GuiEventType.Submit, guiEvent.EventType);
+        Assert.Equal(values, guiEvent.Values);
+        Assert.Equal(7, output.GetParam<int>());
+        Assert.Equal(2, output.GetParam<int>());
+        Assert.Equal("login", output.GetParam<string>());
+        Assert.Equal(ScriptGui.GuiEventType.Submit, output.GetParam<ScriptGui.GuiEventType>());
+        Assert.Equal(values, output.GetParam<Dictionary<string, string>>());
+    }
+
+    [Fact]
+    public void ShouldReadAGuiEventWithoutValuesAsAnEmptyRecord()
+    {
+        var game = new MessageServer(
+            IdServer.GuiEventServerRpc,
+            7,
+            2,
+            null,
+            ScriptGui.GuiEventType.Close,
+            null
+        );
+        RawMessage raw = RawMessage.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(game));
+
+        var guiEvent = Assert.IsType<GreyHackMessageHook.Protocol.GuiEventServerRpc>(
+            Proxy.Converter.Decode(raw, Role.Client)
+        );
+
+        Assert.Equal("", guiEvent.WidgetId);
+        Assert.Empty(guiEvent.Values);
+    }
+
     [Theory]
     [MemberData(nameof(GetMessages), MemberType = typeof(ConverterSetup))]
     public void ShouldWriteEveryMessageAsTheGamesReaderReadsIt(string name)

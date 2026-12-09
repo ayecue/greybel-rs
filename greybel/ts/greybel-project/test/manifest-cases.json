@@ -4,7 +4,9 @@
     "name": "without greybel.json",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372631066696c653a2f2f2f70726f6a6563742f0303737263026773026d730800000000062f726f6f742f0080e209",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372631066696c653a2f2f2f70726f6a6563742f0303737263026773026d73000104746573748008000000096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -65,6 +67,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -87,7 +90,9 @@
     "name": "empty",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730800000000062f726f6f742f0080e209",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d73000104746573748008000000096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -148,6 +153,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -170,7 +176,9 @@
     "name": "with a schema address",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730800000000062f726f6f742f0080e209",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d73000104746573748008000000096d7970726f6772616d0000010100",
       "manifest": {
         "$schema": "./greybel.schema.json",
         "build": {
@@ -232,6 +240,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -254,7 +263,9 @@
     "name": "normalized extensions and output name",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a65637402037372630267730800000000062f726f6f742f0080e209",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740203737263026773000104746573748008000000096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -314,6 +325,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -336,7 +348,9 @@
     "name": "nested settings",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730e020202000001077465726e61727900062f726f6f742f00e807",
       "buildVariables": {},
+      "launch": "391866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d73000101738008010000096d7970726f6772616d01077465726e6172790000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -406,6 +420,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "s",
+          "streaming": [],
           "user": "Root",
           "variables": {
             "files": [
@@ -431,7 +446,9 @@
     "name": "profile chain",
     "profile": "release",
     "result": {
+      "build": "05011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730801000001016300062f726f6f742f00",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730001017280080001017800096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -518,6 +535,7 @@
           ],
           "programName": "myprogram",
           "seed": "r",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -542,11 +560,13 @@
     "name": "variables",
     "profile": null,
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d7308000301410466696c6501420676616c756573014507207370616365640000062f726f6f742f0080e209",
       "buildVariables": {
         "A": "file",
         "B": "values",
         "E": " spaced"
       },
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d7300010474657374800800000101520372756e096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -610,6 +630,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -624,6 +645,119 @@
       "root": "file:///project",
       "runVariables": {
         "R": "run"
+      }
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{\n  \"build\": {\n    \"assets\": { \"files\": [\"data/*.txt\"], \"exclude\": [\"data/old.txt\"], \"ingameFolder\": \"assets/game\", \"bundle\": { \"module\": \"src/gen/assets.src\" } },\n    \"pack\": [{ \"files\": [\"art/*.png\"], \"palette\": \"art/palette.txt\", \"output\": \"game.pak\", \"module\": \"src/gen/art.src\", \"level\": 9 }],\n    \"variables\": { \"values\": { \"RENDERER\": \"auto\" } }\n  },\n  \"run\": { \"variables\": { \"values\": { \"RENDERER\": \"auto\" } } }\n}"
+    },
+    "name": "asset bundle and pack",
+    "profile": null,
+    "result": {
+      "build": "cd011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730800020c41535345545f464f4c444552122f726f6f742f6173736574732f67616d652f0852454e4445524552046175746f0000062f726f6f742f0080e20901010a646174612f2a2e747874010c646174612f6f6c642e747874112f726f6f742f6173736574732f67616d65127372632f67656e2f6173736574732e737263112f726f6f742f6173736574732f67616d650101096172742f2a2e706e670f6172742f70616c657474652e7478740867616d652e70616b0f7372632f67656e2f6172742e73726309",
+      "buildVariables": {
+        "ASSET_FOLDER": "/root/assets/game/",
+        "RENDERER": "auto"
+      },
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730001047465737480080000020c41535345545f464f4c444552122f726f6f742f6173736574732f67616d652f0852454e4445524552046175746f096d7970726f6772616d00400301010a646174612f2a2e747874010c646174612f6f6c642e747874112f726f6f742f6173736574732f67616d65127372632f67656e2f6173736574732e7372630100112f726f6f742f6173736574732f67616d650101096172742f2a2e706e670f6172742f70616c657474652e7478740867616d652e70616b0f7372632f67656e2f6172742e73726309",
+      "manifest": {
+        "build": {
+          "assets": {
+            "bundle": {
+              "module": "src/gen/assets.src"
+            },
+            "exclude": [
+              "data/old.txt"
+            ],
+            "files": [
+              "data/*.txt"
+            ],
+            "ingameFolder": "assets/game"
+          },
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "pack": [
+            {
+              "files": [
+                "art/*.png"
+              ],
+              "level": 9,
+              "module": "src/gen/art.src",
+              "output": "game.pak",
+              "palette": "art/palette.txt"
+            }
+          ],
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {
+              "RENDERER": "auto"
+            }
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "features": [
+            "terminal-extension"
+          ],
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "streaming": [],
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {
+              "RENDERER": "auto"
+            }
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {
+        "ASSET_FOLDER": "/root/assets/game/",
+        "RENDERER": "auto"
       }
     }
   },
@@ -704,7 +838,9 @@
     "name": "profile line limits with only textPerLine",
     "profile": "a",
     "result": {
+      "build": "0d011866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d730800000000062f726f6f742f0080e209",
       "buildVariables": {},
+      "launch": "211866696c653a2f2f2f70726f6a6563742f6d61696e2e7372630f66696c653a2f2f2f70726f6a6563740303737263026773026d73000104746573748008000000096d7970726f6772616d0000010100",
       "manifest": {
         "build": {
           "assets": {
@@ -778,6 +914,7 @@
           "params": [],
           "programName": "myprogram",
           "seed": "test",
+          "streaming": [],
           "user": "User",
           "variables": {
             "files": [
@@ -878,6 +1015,36 @@
       "greybel.json": "{ \"profiles\": { \"a\": { \"build\": { \"assets\": { \"files\": [\"maps\\\\*.txt\"] } } } } }"
     },
     "name": "profile asset pattern with a backslash",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"pack\": [{ \"files\": [\"art/*.png\"], \"palette\": \"art/palette.txt\", \"output\": \"art.pak\", \"module\": \"src\\\\art.src\" }] } }"
+    },
+    "name": "pack module with a backslash",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"pack\": [{ \"files\": [\"art/*.png\"], \"palette\": \"C:/art/palette.txt\", \"output\": \"art.pak\", \"module\": \"src/art.src\" }] } }"
+    },
+    "name": "pack palette on a drive",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"assets\": { \"bundle\": { \"module\": \"src\\\\bundle.src\" } } } }"
+    },
+    "name": "bundle module with a backslash",
     "profile": null,
     "result": {
       "error": true

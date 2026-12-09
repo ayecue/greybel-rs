@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-import { WorldSize } from '../../src/control-center/webview/world-size';
+import { WorldSize } from '../../src/overview/webview/panes/simulator/world-size';
 import type { FeatureContainer } from '../../src/feature-container';
 import './support/world-settings';
 import { extensionUnderTest } from './support/webview';
@@ -42,9 +42,9 @@ describe('the mock world the debug sessions share', function () {
 
     const features = (await extensionUnderTest().activate()) as FeatureContainer;
 
-    await features.controlCenter.refreshWorlds();
+    await features.overview.refreshWorlds();
 
-    const { world, worldEntries } = features.controlCenter.state;
+    const { world, worldEntries } = features.overview.state;
 
     assert.ok(world);
     if (world.kind === 'memory' || vscode.env.uiKind === vscode.UIKind.Web) {
@@ -63,10 +63,10 @@ describe('the mock world the debug sessions share', function () {
     assert.ok(Number(entry.size) > 0);
     assert.strictEqual(entry.isRunning, true);
 
-    await features.controlCenter.deleteWorld(entry.seed, entry.isRunning);
-    await features.controlCenter.refreshWorlds();
+    await features.overview.deleteWorld(entry.seed, entry.isRunning);
+    await features.overview.refreshWorlds();
 
-    assert.ok(!features.controlCenter.state.worldEntries?.some((candidate) => candidate.seed === entry.seed));
+    assert.ok(!features.overview.state.worldEntries?.some((candidate) => candidate.seed === entry.seed));
   });
 });
 

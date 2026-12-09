@@ -22,6 +22,13 @@ namespace GreyHackMessageHook.TerminalExtension
         public byte Light = byte.MaxValue;
         public bool IsVisible = true;
 
+        /// <summary>In a <c>Flat</c> scene's screen layer rather than its camera layer.</summary>
+        public bool IsScreen;
+
+        /// <summary>The factors of the camera's movement that move a camera-layer object.</summary>
+        public double ScrollX = 1;
+        public double ScrollY = 1;
+
         /// <summary>Whether a frame shows this instance, so a change needs a copy.</summary>
         public bool IsInFrame;
 
@@ -48,6 +55,9 @@ namespace GreyHackMessageHook.TerminalExtension
             Tint = source.Tint;
             Light = source.Light;
             IsVisible = source.IsVisible;
+            IsScreen = source.IsScreen;
+            ScrollX = source.ScrollX;
+            ScrollY = source.ScrollY;
         }
 
         public SceneObject Copy()

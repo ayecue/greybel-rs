@@ -15,23 +15,6 @@ pub(super) fn to_value_type_name(kind: ValueType) -> &'static str {
     }
 }
 
-pub(super) fn to_reference_type(kind: Kind) -> &'static str {
-    match kind {
-        Kind::FtpShell => "ftpShell",
-        Kind::Metaxploit => "metaxploit",
-        Kind::MetaLib => "metaLib",
-        Kind::NetSession => "netSession",
-        Kind::Crypto => "crypto",
-        Kind::AptClient => "aptClient",
-        Kind::Blockchain => "blockchain",
-        Kind::SubWallet => "subWallet",
-        Kind::MetaMail => "metaMail",
-        Kind::SmartAppliance => "smartAppliance",
-        Kind::TrafficNet => "trafficNet",
-        _ => kind.class_id(),
-    }
-}
-
 pub(super) fn is_greybel_only(kind: Kind) -> bool {
     matches!(kind, Kind::Admin | Kind::AdminNetwork | Kind::AdminComputer)
 }
@@ -63,7 +46,8 @@ pub(super) fn find_differences(
             .filter(|param| receiver || param.name() != "self")
             .map(|param| {
                 let default = match param.default() {
-                    NativeDefault::Null => None,
+                    // The API reference has no list defaults; `opt` marks the argument.
+                    NativeDefault::Null | NativeDefault::EmptyList => None,
                     NativeDefault::Number(number) => Some(number.to_string()),
                     NativeDefault::String(text) => Some(format!("{text:?}")),
                 };

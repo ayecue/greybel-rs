@@ -10,13 +10,13 @@ use greybel_documents_host_provider::protocol::Server;
 use greybel_interpreter::{Clock, Stdout};
 use greybel_io::Io;
 use greybel_io_web::protocol::{Program, ProgramStart};
-use greybel_io_web::{PageScreen, PageStdin, PageStdout};
+use greybel_io_web::{PageGuiChannel, PageScreen, PageStdin, PageStdout};
 use greyscript_intrinsics::ServerConnection;
 use router::RunnerHandler;
 
 use crate::protocol::{
-    BreakpointReport, BreakpointResolution, GameFrame, GameLayout, HookVersionNotice,
-    LaunchFailure, LogMessage, ProfileReport, Runner, RunnerRouter as _, StopNotice,
+    BreakpointReport, BreakpointResolution, GameWindowCover, HookVersionNotice, LaunchFailure,
+    LogMessage, ProfileReport, Runner, RunnerRouter as _, StopNotice,
 };
 use crate::runtime::{Host, Runtime};
 use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
@@ -24,6 +24,7 @@ use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
 pub struct EditorHost<D: Driver> {
     runner: Channel<Runner, D>,
     program: Channel<Program, D>,
+    gui: PageGuiChannel<D>,
     server: Channel<Server, D>,
     world: Option<ServerConnection>,
     worlds: Option<Rc<dyn WorldFactory<D::Scheduler>>>,
@@ -53,9 +54,11 @@ impl<D: Driver> Runtime<EditorHost<D>> {
         world: Option<ServerConnection>,
         worlds: Option<Rc<dyn WorldFactory<D::Scheduler>>>,
     ) -> Self {
+        let program = Channel::new(transport, ChannelOptions::default());
         let host = EditorHost {
             runner: Channel::new(transport, ChannelOptions::default()),
-            program: Channel::new(transport, ChannelOptions::default()),
+            gui: PageGuiChannel::new(&program),
+            program,
             server: Channel::new(transport, ChannelOptions::default()),
             world,
             worlds,
@@ -83,7 +86,11 @@ impl<D: Driver> Host for EditorHost<D> {
         ));
         let stdin = Rc::new(PageStdin::new(&self.program, Rc::clone(&stdout)));
 
-        Io { stdout, stdin }
+        Io {
+            stdout,
+            stdin,
+            gui: self.gui.start(),
+        }
     }
 
     fn report_program_start(&self) {
@@ -137,12 +144,8 @@ impl<D: Driver> Host for EditorHost<D> {
         let _ = self.runner.send(report);
     }
 
-    fn report_game_frame(&self, frame: &GameFrame) {
-        let _ = self.runner.send(frame);
-    }
-
-    fn report_game_layout(&self, layout: &GameLayout) {
-        let _ = self.runner.send(layout);
+    fn report_game_window_cover(&self, cover: &GameWindowCover) {
+        let _ = self.runner.send(cover);
     }
 
     fn close_event(&self) -> impl Future<Output = ()> + 'static {

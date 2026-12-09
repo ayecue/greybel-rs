@@ -1,20 +1,30 @@
+import { join } from 'path';
 import * as vscode from 'vscode';
-import type { DaemonSession } from 'greybel-daemon-client/web';
+import type { ControlledTask } from 'greybel-daemon-client/web';
 import { Project } from 'greybel-project';
 import { EditorRouter, type Exit } from 'greybel-runtime';
 import { URI } from 'vscode-uri';
 
 import { GreybelProgram } from '../../../src/daemon/greybel-program';
 import { NativeDaemon } from '../../../src/daemon/native';
+import { ToolchainVersion } from '../../../src/daemon/toolchain/version';
 import { WebAssemblyDaemon } from '../../../src/daemon/web-assembly/host';
 import { NodeWorkerFactory } from '../../../src/daemon/web-assembly/node-worker';
 import { BrowserWorkerFactory } from '../../../src/daemon/web-assembly/worker';
+import type { FeatureContainer } from '../../../src/feature-container';
 import { RuntimeConnection } from '../../../src/runtime/connection';
+import type { RunWindowFactory } from '../../../src/script-window/run-window-manager';
 import type { TerminalPage } from '../../../src/runtime/terminal-page';
 import { RUNS_WEB_ASSEMBLY } from './programs';
 import { extensionUnderTest } from './webview';
 
 const SEED = 'terminal-test';
+const REPEAT_DELAY_MS = 400;
+const REPEAT_INTERVAL_MS = 40;
+
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
 
 export class TerminalRecorder {
   readonly page: TerminalPage;
@@ -22,33 +32,54 @@ export class TerminalRecorder {
   readonly #connection: RuntimeConnection;
   readonly #daemon: WebAssemblyDaemon | undefined;
 
-  private constructor(session: DaemonSession, daemon: WebAssemblyDaemon | undefined) {
+  private constructor(task: ControlledTask, daemon: WebAssemblyDaemon | undefined, windows: RunWindowFactory) {
     this.#daemon = daemon;
-    this.#connection = new RuntimeConnection(session, new (class extends EditorRouter {})(), { show: () => undefined });
+    this.#connection = new RuntimeConnection(
+      task,
+      new (class extends EditorRouter {})(),
+      { show: () => undefined },
+      windows
+    );
     this.page = this.#connection.page;
     this.page.terminal.outputEmitter.event((data) => this.output.push(data));
   }
 
   static async start(): Promise<TerminalRecorder> {
-    const { extensionUri } = extensionUnderTest();
+    const extension = extensionUnderTest();
+    const { extensionUri } = extension;
+    const { scriptWindows } = (await extension.activate()) as FeatureContainer;
 
     if (vscode.env.uiKind === vscode.UIKind.Web) {
-      return TerminalRecorder.#startInWorkers(new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory()));
+      return TerminalRecorder.#startInWorkers(
+        new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory()),
+        scriptWindows
+      );
     }
 
     if (RUNS_WEB_ASSEMBLY) {
       const scope = vscode.Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js');
 
-      return TerminalRecorder.#startInWorkers(new WebAssemblyDaemon(extensionUri, new NodeWorkerFactory(scope)));
+      return TerminalRecorder.#startInWorkers(
+        new WebAssemblyDaemon(extensionUri, new NodeWorkerFactory(scope)),
+        scriptWindows
+      );
     }
 
-    const { dispatcher } = new NativeDaemon(GreybelProgram.createForExtension(extensionUri));
+    // ExtensionToolchain cannot bundle for the web.
+    const store = process.env.GREYBEL_TOOLCHAINS ?? '';
+    const { dispatcher } = new NativeDaemon(
+      new GreybelProgram(
+        join(store, ...ToolchainVersion.VERSION.split('/'), GreybelProgram.FILE),
+        ToolchainVersion.VERSION,
+        store
+      )
+    );
 
-    return new TerminalRecorder(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined);
+    return new TerminalRecorder(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined, scriptWindows);
   }
 
-  static async #startInWorkers(daemon: WebAssemblyDaemon): Promise<TerminalRecorder> {
-    return new TerminalRecorder(await daemon.dispatcher.startRuntime(SEED, 'Terminal test'), daemon);
+  static async #startInWorkers(daemon: WebAssemblyDaemon, windows: RunWindowFactory): Promise<TerminalRecorder> {
+    return new TerminalRecorder(await daemon.dispatcher.startRuntime(SEED, 'Terminal test'), daemon, windows);
   }
 
   async awaitOutput(data: string): Promise<void> {
@@ -77,6 +108,17 @@ export class TerminalRecorder {
 
       this.page.terminal.terminal.sendText(text, false);
     });
+  }
+
+  async sendRepeats(text: string, durationMilliseconds: number): Promise<void> {
+    const start = Date.now();
+
+    this.page.terminal.terminal.sendText(text, false);
+    await sleep(REPEAT_DELAY_MS);
+    while (Date.now() - start < durationMilliseconds) {
+      this.page.terminal.terminal.sendText(text, false);
+      await sleep(REPEAT_INTERVAL_MS);
+    }
   }
 
   dispose(): void {

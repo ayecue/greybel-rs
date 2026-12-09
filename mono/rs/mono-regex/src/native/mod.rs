@@ -1,4 +1,5 @@
 mod ast;
+mod cache;
 mod capture;
 mod class;
 mod cursor;
@@ -48,7 +49,7 @@ impl RegexEngine for NativeRegexEngine {
         pattern: &str,
         options: RegexOptions,
     ) -> Result<bool, RegexError> {
-        CompiledRegex::new(pattern, options, self.backtrack_limit)?.is_match(input)
+        cache::find_or_compile(pattern, options, self.backtrack_limit)?.is_match(input)
     }
 
     fn matches(
@@ -57,7 +58,7 @@ impl RegexEngine for NativeRegexEngine {
         pattern: &str,
         options: RegexOptions,
     ) -> Result<Vec<Match>, RegexError> {
-        CompiledRegex::new(pattern, options, self.backtrack_limit)?.matches(input)
+        cache::find_or_compile(pattern, options, self.backtrack_limit)?.matches(input)
     }
 
     fn split(
@@ -66,7 +67,7 @@ impl RegexEngine for NativeRegexEngine {
         pattern: &str,
         options: RegexOptions,
     ) -> Result<Vec<String>, RegexError> {
-        CompiledRegex::new(pattern, options, self.backtrack_limit)?.split(input)
+        cache::find_or_compile(pattern, options, self.backtrack_limit)?.split(input)
     }
 
     fn replace(
@@ -76,7 +77,7 @@ impl RegexEngine for NativeRegexEngine {
         replacement: &str,
         options: RegexOptions,
     ) -> Result<String, RegexError> {
-        CompiledRegex::new(pattern, options, self.backtrack_limit)?.replace(input, replacement)
+        cache::find_or_compile(pattern, options, self.backtrack_limit)?.replace(input, replacement)
     }
 }
 
@@ -150,7 +151,7 @@ impl CompiledRegex {
                 let mut last_start = 0;
                 let mut results = Vec::new();
 
-                for captures in regex.captures(input, &self.groups)? {
+                for captures in regex.collect_captures(input, &self.groups)? {
                     let (start, end) = captures.span(0).expect("group 0 is the match");
 
                     index += input[last_start..start].encode_utf16().count();
@@ -191,7 +192,7 @@ impl CompiledRegex {
         let regex = match &self.engine {
             Engine::Fancy(regex) => regex,
             Engine::Lookbehind(regex) => {
-                for captures in regex.captures(input, &self.groups)? {
+                for captures in regex.collect_captures(input, &self.groups)? {
                     let (start, end) = captures.span(0).expect("group 0 is the match");
 
                     parts.push(input[previous_end..start].to_owned());
@@ -238,7 +239,7 @@ impl CompiledRegex {
                 let mut output = String::new();
                 let mut previous_end = 0;
 
-                for captures in regex.captures(input, &self.groups)? {
+                for captures in regex.collect_captures(input, &self.groups)? {
                     let (start, end) = captures.span(0).expect("group 0 is the match");
 
                     output.push_str(&input[previous_end..start]);

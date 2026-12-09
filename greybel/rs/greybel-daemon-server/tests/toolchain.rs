@@ -1,9 +1,12 @@
+use std::process::Command;
+
 use greybel_daemon_client::RequestFailure;
 use greybel_daemon_server::protocol::client::{
     StartFailure, Stdio, TaskEnd, ToolchainFailure, ToolchainLookupFailure,
 };
 
 use crate::support::daemon::{TestDaemon, run_local};
+use crate::support::feed::FeedServer;
 use crate::support::toolchain::create_toolchain_request;
 
 #[test]
@@ -203,4 +206,233 @@ fn should_find_an_installed_version_without_installing_another() {
             "{absent_result:?}"
         );
     });
+}
+
+#[test]
+fn should_install_its_own_version_and_exit() {
+    let feed = FeedServer::start(TestDaemon::VERSION);
+    let store = TestDaemon::create_toolchain_store("installer", &[], "task-reporter");
+    let output = TestDaemon::run_installer(&feed.url, store.folder());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        stdout.lines().collect::<Vec<_>>(),
+        [
+            format!(
+                "Installing greybel {} in {}",
+                TestDaemon::VERSION,
+                store.folder().display()
+            ),
+            format!(
+                "greybel {} is installed in {}",
+                TestDaemon::VERSION,
+                store.folder().join(TestDaemon::VERSION).display()
+            ),
+        ]
+    );
+    assert!(store.find_absent_programs(TestDaemon::VERSION).is_empty());
+}
+
+#[test]
+fn should_download_the_version_once_when_installers_run_at_the_same_time() {
+    let feed = FeedServer::start(TestDaemon::VERSION);
+    let store = TestDaemon::create_toolchain_store("concurrent-installers", &[], "task-reporter");
+    let outputs: Vec<_> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..3)
+            .map(|_| scope.spawn(|| TestDaemon::run_installer(&feed.url, store.folder())))
+            .collect();
+
+        threads
+            .into_iter()
+            .map(|thread| thread.join().expect("the installer ends"))
+            .collect()
+    });
+
+    for output in &outputs {
+        assert!(output.status.success(), "{output:?}");
+    }
+
+    assert_eq!(feed.count_archive_requests(), 1);
+    assert!(store.find_absent_programs(TestDaemon::VERSION).is_empty());
+}
+
+#[test]
+fn should_name_the_failure_of_an_install_in_its_exit() {
+    let store = TestDaemon::create_toolchain_store("failed-installer", &[], "task-reporter");
+    let output = TestDaemon::run_installer("http://127.0.0.1:9", store.folder());
+
+    assert!(!output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("release.json"),
+        "{output:?}"
+    );
+    assert!(!store.folder().join(TestDaemon::VERSION).exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn should_install_the_programs_of_a_folder_and_replace_an_installed_build() {
+    let store = TestDaemon::create_toolchain_store("folder-installer", &[], "task-reporter");
+    let programs = store.folder().with_extension("programs");
+    let daemon_folder = store.folder().with_extension("daemon");
+
+    TestDaemon::write_programs(&programs, "first");
+
+    let first = TestDaemon::run_folder_installer(&programs, store.folder(), &daemon_folder);
+
+    TestDaemon::write_programs(&programs, "second");
+
+    let second = TestDaemon::run_folder_installer(&programs, store.folder(), &daemon_folder);
+    let runtime = std::fs::read_to_string(
+        store
+            .folder()
+            .join(TestDaemon::VERSION)
+            .join("greybel-runtime"),
+    )
+    .expect("reads the runtime");
+
+    assert!(first.status.success(), "{first:?}");
+    assert!(second.status.success(), "{second:?}");
+    assert!(runtime.contains("# second"), "{runtime}");
+    assert!(store.find_absent_programs(TestDaemon::VERSION).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn should_stop_the_daemon_of_the_version_before_replacing_its_programs() {
+    let store = TestDaemon::create_toolchain_store(
+        "running-installer",
+        &[TestDaemon::VERSION],
+        "example-daemon",
+    );
+    let programs = store.folder().with_extension("programs");
+    let daemon_folder = store.folder().with_extension("daemon");
+    let (access, pid) = run_local(TestDaemon::start_process(&store, &daemon_folder));
+
+    TestDaemon::write_programs(&programs, "build");
+
+    let output = TestDaemon::run_folder_installer(&programs, store.folder(), &daemon_folder);
+
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains(&format!(
+            "Stopped the daemon on port {}, which ran greybel {}",
+            access.port,
+            TestDaemon::VERSION
+        )),
+        "{output:?}"
+    );
+    assert!(
+        std::fs::read_to_string(
+            store
+                .folder()
+                .join(TestDaemon::VERSION)
+                .join("greybel-runtime")
+        )
+        .is_ok_and(|runtime| runtime.contains("# build"))
+    );
+    assert!(run_local(TestDaemon::wait_for_process_end(pid)));
+}
+
+#[cfg(unix)]
+#[test]
+fn should_stop_only_the_daemon_of_the_store_before_replacing_its_programs() {
+    let store = TestDaemon::create_toolchain_store(
+        "store-installer",
+        &[TestDaemon::VERSION],
+        "example-daemon",
+    );
+    let other_store = TestDaemon::create_toolchain_store(
+        "other-store-installer",
+        &[TestDaemon::VERSION],
+        "example-daemon",
+    );
+    let link = store.folder().with_extension("link");
+    let programs = store.folder().with_extension("programs");
+    let daemon_folder = store.folder().with_extension("daemon");
+    let _ = std::fs::remove_file(&link);
+
+    std::os::unix::fs::symlink(store.folder(), &link).expect("links the store");
+
+    let symlink_store = greybel_toolchain::ToolchainStore::new(
+        link,
+        greybel_toolchain::ReleaseFeed::from_url("http://127.0.0.1:9"),
+        "greybel-daemon-test",
+    );
+    let (access, pid) = run_local(TestDaemon::start_process(&symlink_store, &daemon_folder));
+    let (other_access, other_pid) =
+        run_local(TestDaemon::start_process(&other_store, &daemon_folder));
+
+    TestDaemon::write_programs(&programs, "build");
+
+    let output = TestDaemon::run_folder_installer(&programs, store.folder(), &daemon_folder);
+    let is_complete = run_local(TestDaemon::wait_for_process_end(pid));
+    let is_other_active = TestDaemon::is_process_running(other_pid);
+    let other_stop = run_local(greybel_daemon_client::DaemonHostClient::stop(&other_access));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        (
+            stdout.contains(&format!("Stopped the daemon on port {},", access.port)),
+            stdout.contains(&format!(
+                "Stopped the daemon on port {},",
+                other_access.port
+            )),
+            is_complete,
+            is_other_active,
+            other_stop.is_ok_and(|result| result),
+        ),
+        (true, false, true, true, true),
+        "{output:?}"
+    );
+    assert!(
+        std::fs::read_to_string(
+            store
+                .folder()
+                .join(TestDaemon::VERSION)
+                .join("greybel-runtime")
+        )
+        .is_ok_and(|runtime| runtime.contains("# build"))
+    );
+}
+
+#[test]
+fn should_stop_the_daemon_of_a_port_and_succeed_without_one() {
+    let store = TestDaemon::create_toolchain_store(
+        "stopped-daemon",
+        &[TestDaemon::VERSION],
+        "example-daemon",
+    );
+    let daemon_folder = store.folder().with_extension("daemon");
+    let (access, pid) = run_local(TestDaemon::start_process(&store, &daemon_folder));
+    let run = || {
+        Command::new(
+            TestDaemon::examples_folder()
+                .join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
+        )
+        .args(["stop", "--port", &access.port.to_string(), "--token-file"])
+        .arg(&access.token_file)
+        .output()
+        .expect("the daemon program runs")
+    };
+    let first = run();
+    let is_complete = run_local(TestDaemon::wait_for_process_end(pid));
+    let second = run();
+
+    assert!(first.status.success(), "{first:?}");
+    assert!(second.status.success(), "{second:?}");
+    assert_eq!(
+        (
+            String::from_utf8_lossy(&first.stdout).trim(),
+            is_complete,
+            String::from_utf8_lossy(&second.stdout).trim()
+        ),
+        (
+            format!("The daemon on port {} stopped.", access.port).as_str(),
+            true,
+            format!("No daemon runs on port {}.", access.port).as_str()
+        )
+    );
 }

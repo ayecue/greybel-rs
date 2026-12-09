@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use duplex_test_support::generated::GeneratedFolder;
+use greybel_deploy::{DeployLine, LineError, Progress};
 use greybel_documents_memory_provider::MemoryProvider;
+use greybel_terminal_extension::{Batch, BatchError};
 use greybel_transpiler::{BuildMode, TranspileOptions, UglifyOptions};
 use typecast_termbase_greyscript::GreyScriptCodec;
 use typecast_termbase_layout::TermbaseLayout;
@@ -53,5 +55,26 @@ fn should_generate_the_deploy_script() {
     output_folder.assert_up_to_date(
         "script/script.src",
         format!("{SCRIPT_HEADER}{}\n", output.files[0].code),
+    );
+}
+
+#[test]
+fn should_write_and_read_the_minor_of_the_deploy_script() {
+    let history = VersionHistory::<Schema>::load(&Path::new(env!("SCHEMAS")).join("deploy"))
+        .expect("schemas/deploy loads");
+    let minor = history.latest().expect("a version").version.minor;
+    let newer = Batch::write(minor + 1, &[0, 1], "7,25,2", "");
+
+    assert_eq!(DeployLine::SCHEMA_MINOR, minor);
+    assert!(
+        include_str!("../script/codec.src").contains(&format!("\nexport MINOR = {minor}\n")),
+        "the script's codec has the schema's newest minor"
+    );
+    assert_eq!(
+        DeployLine::read::<Progress>(&newer),
+        Err(LineError::Batch(BatchError::Minor {
+            minor: u64::from(minor + 1),
+            newest: minor
+        }))
     );
 }

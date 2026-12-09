@@ -11,10 +11,11 @@ use tiny_skia::{
 
 use crate::{LevelRender, ShapeGeometry, TextRaster};
 
-/// Draws a [`SceneFrame`] as the message hook's `SceneView` does in the game: a `Flat` scene's objects in their order,
-/// each scene pixel whose center is inside an object's triangles taking the object's color, textures sampled at the
-/// nearest texel, colors multiplied by the tint and blended by their alpha; a `Level` or `Space` scene's view through
-/// [`LevelRender`], then its screen layer as a `Flat` scene's objects seen by a camera at the scene's center.
+/// Draws a [`SceneFrame`] as the message hook's `SceneView` does in the game: a `Flat` scene's camera-layer objects in
+/// their order through its camera, each scene pixel whose center is inside an object's triangles taking the object's
+/// color, textures sampled at the nearest texel, colors multiplied by the tint and blended by their alpha, then the
+/// flash; a `Level` or `Space` scene's view through [`LevelRender`]. Then the screen layer as camera-layer objects seen
+/// by a camera at the scene's center.
 pub struct SceneRender;
 
 struct ObjectDraw<'a> {
@@ -39,7 +40,13 @@ impl SceneRender {
         let Some(mut pixmap) = Pixmap::new(frame.area.width, frame.area.height) else {
             return Vec::new();
         };
-        let camera = if frame.kind == SceneKind::Flat {
+        let screen_camera = SceneCamera {
+            x: f64::from(frame.area.width) / 2.0,
+            y: f64::from(frame.area.height) / 2.0,
+            zoom: 1.0,
+        };
+
+        if frame.kind == SceneKind::Flat {
             let background = frame.background;
 
             pixmap.fill(tiny_skia::Color::from_rgba8(
@@ -48,8 +55,8 @@ impl SceneRender {
                 background.b,
                 u8::MAX,
             ));
-
-            frame.camera
+            Self::draw_layer(frame, &mut pixmap, false, frame.camera);
+            Self::draw_flash(frame.level.flash, &mut pixmap);
         } else {
             let view = LevelRender::new(frame).render();
 
@@ -65,24 +72,9 @@ impl SceneRender {
                 *pixel = PremultipliedColorU8::from_rgba(color.r, color.g, color.b, u8::MAX)
                     .unwrap_or(PremultipliedColorU8::TRANSPARENT);
             }
-
-            SceneCamera {
-                x: f64::from(frame.area.width) / 2.0,
-                y: f64::from(frame.area.height) / 2.0,
-                zoom: 1.0,
-            }
-        };
-
-        for entry in &frame.objects {
-            let object = &entry.object;
-            let mut draw = ObjectDraw {
-                pixmap: &mut pixmap,
-                transform: Self::create_transform(frame, camera, object),
-                tint: object.tint,
-            };
-
-            draw.draw(frame, &object.content);
         }
+
+        Self::draw_layer(frame, &mut pixmap, true, screen_camera);
 
         pixmap
             .pixels()
@@ -141,6 +133,65 @@ impl SceneRender {
 
                 rgba[offset..offset + 4].copy_from_slice(&[color.r, color.g, color.b, color.a]);
             }
+        }
+    }
+
+    fn draw_layer(frame: &SceneFrame, pixmap: &mut Pixmap, is_screen: bool, camera: SceneCamera) {
+        for entry in &frame.objects {
+            let object = &entry.object;
+
+            if (object.is_screen || frame.kind != SceneKind::Flat) != is_screen {
+                continue;
+            }
+
+            let camera = if is_screen {
+                camera
+            } else {
+                Self::scroll_camera(frame, camera, object)
+            };
+            let mut draw = ObjectDraw {
+                pixmap: &mut *pixmap,
+                transform: Self::create_transform(frame, camera, object),
+                tint: object.tint,
+            };
+
+            draw.draw(frame, &object.content);
+        }
+    }
+
+    /// The camera that shows a camera-layer object moved by its scroll factors times the camera's movement from the
+    /// scene's center, at the camera's zoom.
+    fn scroll_camera(frame: &SceneFrame, camera: SceneCamera, object: &SceneObject) -> SceneCamera {
+        let scroll = object.scroll;
+        let center_x = f64::from(frame.area.width) / 2.0;
+        let center_y = f64::from(frame.area.height) / 2.0;
+
+        SceneCamera {
+            x: center_x + (camera.x - center_x) * scroll.x,
+            y: center_y + (camera.y - center_y) * scroll.y,
+            zoom: camera.zoom,
+        }
+    }
+
+    /// Blends the flash over the opaque camera layer as [`LevelRender`] blends it over a level's view.
+    fn draw_flash(flash: Rgba, pixmap: &mut Pixmap) {
+        if flash.a == 0 {
+            return;
+        }
+
+        for pixel in pixmap.pixels_mut() {
+            let color = LevelRender::blend(
+                flash,
+                Rgba {
+                    r: pixel.red(),
+                    g: pixel.green(),
+                    b: pixel.blue(),
+                    a: u8::MAX,
+                },
+            );
+
+            *pixel = PremultipliedColorU8::from_rgba(color.r, color.g, color.b, u8::MAX)
+                .unwrap_or(PremultipliedColorU8::TRANSPARENT);
         }
     }
 
@@ -243,7 +294,12 @@ impl ObjectDraw<'_> {
                     *color,
                 );
             }
-            ObjectContent::Text { text, size, color } => self.draw_text(text, *size, *color),
+            ObjectContent::Text {
+                text,
+                size,
+                color,
+                is_sharp,
+            } => self.draw_text(text, *size, *color, *is_sharp),
             ObjectContent::Tilemap {
                 image,
                 tile_width,
@@ -400,8 +456,8 @@ impl ObjectDraw<'_> {
         clippy::cast_precision_loss,
         reason = "A text image is at most a few thousand pixels wide"
     )]
-    fn draw_text(&mut self, text: &str, size: u32, color: Rgba) {
-        let Some(image) = TextRaster::draw(text, size) else {
+    fn draw_text(&mut self, text: &str, size: u32, color: Rgba, is_sharp: bool) {
+        let Some(image) = TextRaster::draw(text, size, is_sharp) else {
             return;
         };
         let Some(mut texture) = Pixmap::new(image.width, image.height) else {

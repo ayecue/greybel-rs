@@ -1,5 +1,7 @@
 use greyhack_behaviour::LibraryKind;
-use greyhack_world_core::{ComputerId, LibraryId, LibraryVersionService, Node, Result, WorldRef};
+use greyhack_world_core::{
+    ComputerId, LibraryId, LibraryVersionService, NetworkId, Node, Result, WorldRef,
+};
 use greyhack_world_effects::BoxFuture;
 
 use crate::Library;
@@ -108,5 +110,20 @@ impl LibraryVersionService for LibraryFileService {
         version: &'a str,
     ) -> BoxFuture<'a, Result<bool>> {
         Box::pin(async move { self.set_full_library_version(computer, path, version).await })
+    }
+
+    fn find_network_library(
+        &self,
+        network: NetworkId,
+        kind: LibraryKind,
+    ) -> BoxFuture<'_, Result<Option<LibraryId>>> {
+        Box::pin(async move {
+            Ok(self
+                .libraries
+                .network_library_choices(network)
+                .await?
+                .into_iter()
+                .find_map(|(choice, library)| (choice == kind).then_some(library)))
+        })
     }
 }

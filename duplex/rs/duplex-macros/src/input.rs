@@ -1,6 +1,7 @@
 use duplex_protocol::Role;
 use syn::parse::{Parse, ParseStream};
-use syn::{Ident, LitInt, Path, Token};
+use syn::punctuated::Punctuated;
+use syn::{Ident, LitInt, LitStr, Path, Token};
 use typedef_rs::{DefinitionFolder, ImportModuleTable};
 
 const MAJOR: &str = "major";
@@ -11,6 +12,7 @@ const FROM: &str = "from";
 const OLDER: &str = "older";
 const NEWER: &str = "newer";
 const IMPORTS: &str = "imports";
+const ROOTS: &str = "roots";
 
 #[derive(Default)]
 struct Options {
@@ -22,6 +24,7 @@ struct Options {
     older_module: Option<Path>,
     newer_module: Option<Path>,
     imports: Option<ImportModuleTable>,
+    roots: Vec<LitStr>,
 }
 
 pub struct TypesInput {
@@ -80,6 +83,14 @@ impl Options {
                 OLDER => options.older_module = Some(input.call(Path::parse_mod_style)?),
                 NEWER => options.newer_module = Some(input.call(Path::parse_mod_style)?),
                 IMPORTS => options.imports = Some(input.parse()?),
+                ROOTS => {
+                    let content;
+
+                    syn::bracketed!(content in input);
+                    options.roots = Punctuated::<LitStr, Token![,]>::parse_terminated(&content)?
+                        .into_iter()
+                        .collect();
+                }
                 _ => options.core = Some(input.call(Path::parse_mod_style)?),
             }
         }
@@ -108,13 +119,13 @@ pub struct MigrationInput {
 impl Parse for MigrationInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[FROM, OLDER, NEWER, IMPORTS])?;
+        let options = Options::parse(input, &[FROM, OLDER, NEWER, IMPORTS, ROOTS])?;
         let create_required_error = |option: &str| {
             syn::Error::new(proc_macro2::Span::call_site(), format!("{option} is given"))
         };
 
         Ok(Self {
-            folder,
+            folder: folder.with_roots(options.roots),
             from_major: options
                 .from_major
                 .ok_or_else(|| create_required_error("the major migrated from, as `from = 1`,"))?,
@@ -132,11 +143,11 @@ impl Parse for MigrationInput {
 impl Parse for TypesInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[MAJOR, CORE, IMPORTS])?;
+        let options = Options::parse(input, &[MAJOR, CORE, IMPORTS, ROOTS])?;
 
         Ok(Self {
-            folder,
             major: options.major()?,
+            folder: folder.with_roots(options.roots),
             core: options.core,
             imports: options.imports.unwrap_or_default(),
         })
@@ -146,7 +157,7 @@ impl Parse for TypesInput {
 impl Parse for ProtocolInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[MAJOR, ROLE, TYPES, IMPORTS])?;
+        let options = Options::parse(input, &[MAJOR, ROLE, TYPES, IMPORTS, ROOTS])?;
         let major = options.major()?;
         let role = options.role.ok_or_else(|| {
             syn::Error::new(
@@ -156,7 +167,7 @@ impl Parse for ProtocolInput {
         })?;
 
         Ok(Self {
-            folder,
+            folder: folder.with_roots(options.roots),
             major,
             role,
             types: options.types,

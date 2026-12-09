@@ -2,7 +2,7 @@
   {
     "name": "frame replaces every pixel of an image",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 65535, 0, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535, 0, 0]}},
       {"Image": {"image": 101, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [4, 4, 4, 4]}},
       {"Frame": {"pixels": [0, 1, 2, 3], "image": 101}}
     ],
@@ -13,7 +13,7 @@
   {
     "name": "patch and fill are clipped to the image",
     "commands": [
-      {"Palette": {"colors": [255, 4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [255, 4294967295, 0]}},
       {"Image": {"image": 101, "width": 3, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [2, 2, 2, 2, 2, 2]}},
       {"Fill": {"area": {"x": 0, "y": 0, "width": 3, "height": 2}, "color": 0, "image": 101}},
       {"Patch": {"area": {"x": 2, "y": 1, "width": 2, "height": 1}, "pixels": [1, 1], "image": 101}},
@@ -26,7 +26,7 @@
   {
     "name": "blit scales, shades and skips transparent image pixels",
     "commands": [
-      {"Palette": {"colors": [4278190335, 0, 4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 0, 4294967295, 0]}},
       {"Image": {"image": 5, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
       {"Image": {"image": 101, "width": 4, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [3, 3, 3, 3]}},
       {"Fill": {"area": {"x": 0, "y": 0, "width": 4, "height": 1}, "color": 2, "image": 101}},
@@ -40,7 +40,7 @@
     "name": "columns step through their source rows, wrap at the image height and clip at the image edges",
     "naive_reference": true,
     "commands": [
-      {"Palette": {"colors": [4278190335, 65535, 16711935, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 65535, 16711935, 0]}},
       {"Image": {"image": 2, "width": 1, "height": 3, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1, 2]}},
       {"Image": {"image": 101, "width": 3, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}},
       {"ColumnBatch": {"image": 101, "source": 2, "columns": [{"x": 0, "top": -2, "height": 6, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}, {"x": 1, "top": 1, "height": 10, "sourceX": 0, "v": -65536, "dv": 32768, "shade": 255}, {"x": 2, "top": 0, "height": 4, "sourceX": 0, "v": 327680, "dv": -65536, "shade": 255}, {"x": 3, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}, {"x": -1, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}]}}
@@ -52,7 +52,7 @@
   {
     "name": "columns stretch an image column over each strip",
     "commands": [
-      {"Palette": {"colors": [4278190335, 65535, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 65535, 0]}},
       {"Image": {"image": 2, "width": 1, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
       {"Image": {"image": 101, "width": 2, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [2, 2, 2, 2, 2, 2, 2, 2]}},
       {"ColumnBatch": {"image": 101, "source": 2, "columns": [{"x": 0, "top": 0, "height": 4, "sourceX": 0, "v": 0, "dv": 32768, "shade": 255}, {"x": 1, "top": 1, "height": 2, "sourceX": 0, "v": 0, "dv": 65536, "shade": 255}]}}
@@ -64,7 +64,7 @@
   {
     "name": "spans wrap in both directions, floor coordinates and clip to the image",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 65535, 4294902015, 4278255615, 4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535, 4294902015, 4278255615, 4294967295, 0]}},
       {"Image": {"image": 2, "width": 3, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1, 2, 3, 4, 5]}},
       {"Image": {"image": 101, "width": 5, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]}},
       {"SpanBatch": {"image": 101, "source": 2, "spans": [{"y": 0, "x1": -2, "x2": 3, "u": -147456, "v": 114688, "du": 65536, "dv": 0, "shade": 255}, {"y": 1, "x1": 0, "x2": 5, "u": 180224, "v": -16384, "du": 65536, "dv": -65536, "shade": 255}, {"y": 2, "x1": 2, "x2": 2, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}, {"y": 3, "x1": 3, "x2": 9, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}, {"y": 5, "x1": 0, "x2": 5, "u": 0, "v": 0, "du": 65536, "dv": 0, "shade": 255}]}}
@@ -76,7 +76,7 @@
   {
     "name": "spans shade colors and skip transparent texels",
     "commands": [
-      {"Palette": {"colors": [4278190335, 0, 4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 0, 4294967295, 0]}},
       {"Image": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
       {"Image": {"image": 101, "width": 3, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [3, 3, 3]}},
       {"Fill": {"area": {"x": 0, "y": 0, "width": 3, "height": 1}, "color": 2, "image": 101}},
@@ -90,7 +90,7 @@
     "name": "lines draw steep, flat and single-point paths and clip to the image",
     "naive_reference": true,
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 65535, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535, 0]}},
       {"Image": {"image": 101, "width": 8, "height": 8, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]}},
       {"LineBatch": {"lines": [{"x0": 1, "y0": 0, "x1": 3, "y1": 6, "color": 0}, {"x0": 0, "y0": 7, "x1": 6, "y1": 2, "color": 1}, {"x0": 7, "y0": 7, "x1": 7, "y1": 7, "color": 2}, {"x0": -2, "y0": 0, "x1": 2, "y1": 2, "color": 0}, {"x0": 8, "y0": 8, "x1": 9, "y1": 9, "color": 1}, {"x0": -3, "y0": -1, "x1": -2, "y1": -1, "color": 2}], "image": 101}}
     ],
@@ -101,7 +101,7 @@
   {
     "name": "huge line clips across octant 1",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": -1999999998, "y0": -999999998, "x1": 2000000002, "y1": 1000000002, "color": 0}], "image": 101}}
     ],
@@ -112,7 +112,7 @@
   {
     "name": "huge line clips across octant 2",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": -1999999998, "y0": 1000000002, "x1": 2000000002, "y1": -999999998, "color": 0}], "image": 101}}
     ],
@@ -123,7 +123,7 @@
   {
     "name": "huge line clips across octant 3",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": 2000000002, "y0": -999999998, "x1": -1999999998, "y1": 1000000002, "color": 0}], "image": 101}}
     ],
@@ -134,7 +134,7 @@
   {
     "name": "huge line clips across octant 4",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": 2000000002, "y0": 1000000002, "x1": -1999999998, "y1": -999999998, "color": 0}], "image": 101}}
     ],
@@ -145,7 +145,7 @@
   {
     "name": "huge line clips across octant 5",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": -999999998, "y0": -1999999998, "x1": 1000000002, "y1": 2000000002, "color": 0}], "image": 101}}
     ],
@@ -156,7 +156,7 @@
   {
     "name": "huge line clips across octant 6",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": 1000000002, "y0": -1999999998, "x1": -999999998, "y1": 2000000002, "color": 0}], "image": 101}}
     ],
@@ -167,7 +167,7 @@
   {
     "name": "huge line clips across octant 7",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": -999999998, "y0": 2000000002, "x1": 1000000002, "y1": -1999999998, "color": 0}], "image": 101}}
     ],
@@ -178,7 +178,7 @@
   {
     "name": "huge line clips across octant 8",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": 1000000002, "y0": 2000000002, "x1": -999999998, "y1": -1999999998, "color": 0}], "image": 101}}
     ],
@@ -189,7 +189,7 @@
   {
     "name": "huge lines entirely outside the image draw nothing",
     "commands": [
-      {"Palette": {"colors": [4294967295, 0]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 0]}},
       {"Image": {"image": 101, "width": 5, "height": 5, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}},
       {"LineBatch": {"lines": [{"x0": -2000000000, "y0": -1, "x1": 2000000000, "y1": -1, "color": 0}, {"x0": -2000000000, "y0": 5, "x1": 2000000000, "y1": 5, "color": 0}, {"x0": -1, "y0": -2000000000, "x1": -1, "y1": 2000000000, "color": 0}, {"x0": 5, "y0": -2000000000, "x1": 5, "y1": 2000000000, "color": 0}, {"x0": -2000000000, "y0": 0, "x1": -1000000000, "y1": 0, "color": 0}, {"x0": 1000000000, "y0": 0, "x1": 2000000000, "y1": 0, "color": 0}, {"x0": -2000000000, "y0": -2000000000, "x1": 2000000000, "y1": -1000000000, "color": 0}, {"x0": -2000000000, "y0": 1000000000, "x1": 2000000000, "y1": 2000000000, "color": 0}], "image": 101}}
     ],
@@ -200,9 +200,9 @@
   {
     "name": "images use the palette of the drawing, not of their upload",
     "commands": [
-      {"Palette": {"colors": [4278190335, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 0]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
-      {"Palette": {"colors": [16711935, 0]}},
+      {"Palette": {"first": 0, "colors": [16711935, 0]}},
       {"Image": {"image": 101, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1]}},
       {"Blit": {"image": 101, "source": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}}
     ],
@@ -213,12 +213,12 @@
   {
     "name": "a palette switch recolors a drawn frame at the next show",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 0]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1]}},
       {"Image": {"image": 101, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [2, 2]}},
       {"Fill": {"area": {"x": 0, "y": 0, "width": 2, "height": 1}, "color": 0, "image": 101}},
       {"Blit": {"image": 101, "source": 1, "area": {"x": 1, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 128}},
-      {"Palette": {"colors": [65535, 4294967295, 0]}}
+      {"Palette": {"first": 0, "colors": [65535, 4294967295, 0]}}
     ],
     "images": {
       "101": {"width": 2, "height": 1, "pixels": ["0000ffff", "808080ff"]}
@@ -227,22 +227,67 @@
   {
     "name": "a translucent color blends over the drawn color and its blend stays through a palette switch",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711808, 0]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711808, 0]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1]}},
       {"Image": {"image": 101, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [2, 2]}},
       {"Fill": {"area": {"x": 0, "y": 0, "width": 2, "height": 1}, "color": 0, "image": 101}},
       {"Blit": {"image": 101, "source": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 255}},
-      {"Palette": {"colors": [65535, 16711808, 0]}}
+      {"Palette": {"first": 0, "colors": [65535, 16711808, 0]}}
     ],
     "images": {
       "101": {"width": 2, "height": 1, "pixels": ["7f8000ff", "0000ffff"]}
     }
   },
   {
+    "name": "images and their drawings before the palette take the palette at the next show",
+    "commands": [
+      {"Image": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0]}},
+      {"Frame": {"image": 1, "pixels": [1, 0]}},
+      {"ShadedImage": {"image": 2, "width": 4, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 0, 0, 0], "shades": [], "blends": []}},
+      {"Fill": {"image": 2, "area": {"x": 0, "y": 0, "width": 4, "height": 1}, "color": 2}},
+      {"Patch": {"image": 2, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "pixels": [1]}},
+      {"LineBatch": {"image": 2, "lines": [{"x0": 3, "y0": 0, "x1": 3, "y1": 0, "color": 0}]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535]}},
+      {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 8, "height": 2}, "scale": 1.0, "background": 255}},
+      {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 2, "height": 1}, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Sprite": {"object": 2, "image": 2, "source": {"x": 0, "y": 0, "width": 4, "height": 1}, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 1.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Show": {}}
+    ],
+    "frame_images": {
+      "1": ["00ff00ff", "ff0000ff"],
+      "2": ["00ff00ff", "0000ffff", "0000ffff", "ff0000ff"]
+    }
+  },
+  {
+    "name": "an index beyond the palette draws transparent",
+    "commands": [
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935]}},
+      {"Image": {"image": 1, "width": 3, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1, 5]}},
+      {"ShadedImage": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": true, "pixels": [300, 1], "shades": [128, 255], "blends": []}},
+      {"Image": {"image": 3, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
+      {"Fill": {"image": 3, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "color": 4095}},
+      {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 4, "height": 3}, "scale": 1.0, "background": 255}},
+      {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 3, "height": 1}, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Sprite": {"object": 2, "image": 2, "source": {"x": 0, "y": 0, "width": 2, "height": 1}, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 1.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Sprite": {"object": 3, "image": 3, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 2.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Show": {}}
+    ],
+    "images": {
+      "1": {"width": 3, "height": 1, "pixels": ["ff0000ff", "00ff00ff", "00000000"]},
+      "2": {"width": 2, "height": 1, "pixels": ["00000000", "00ff00ff"]},
+      "3": {"width": 1, "height": 1, "pixels": ["00000000"]}
+    },
+    "frame_images": {
+      "1": ["ff0000ff", "00ff00ff", "00000000"],
+      "2": ["00000000", "00ff00ff"],
+      "3": ["00000000"]
+    }
+  },
+  {
     "name": "failing image commands change nothing and the others still run",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4294967295]}},
+      {"Palette": {"first": 0, "colors": [4294967295]}},
       {"Frame": {"image": 9, "pixels": [0]}},
       {"Image": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0]}},
       {"Frame": {"image": 1, "pixels": [0]}},
@@ -255,14 +300,13 @@
     "errors": [
       {"index": 1, "message": "there is no image 9"},
       {"index": 3, "message": "the command has 1 pixels; 2 are needed"},
-      {"index": 4, "message": "color 3 isn't in the palette of 1 colors"},
       {"index": 5, "message": "0 × 5 pixels is outside 1 to 1024 per side"},
       {"index": 6, "message": "1025 × 1 pixels is outside 1 to 1024 per side"},
       {"index": 7, "message": "there is no image 7"},
       {"index": 8, "message": "there is no image 8"}
     ],
     "images": {
-      "1": {"width": 2, "height": 1, "pixels": ["ffffffff", "ffffffff"]},
+      "1": {"width": 2, "height": 1, "pixels": ["00000000", "ffffffff"]},
       "2": null
     }
   },
@@ -270,7 +314,7 @@
     "name": "a blit from a shaded image multiplies both shades",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4294967295]}},
+      {"Palette": {"first": 0, "colors": [4294967295]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
       {"Image": {"image": 2, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
       {"Image": {"image": 3, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
@@ -286,7 +330,7 @@
     "name": "a blit draws an image into itself from its pixels before the blit",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335, 4294967295]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 4294967295]}},
       {"Image": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
       {"Blit": {"image": 1, "source": 1, "area": {"x": 0, "y": 0, "width": 2, "height": 1}, "sourceArea": {"x": 1, "y": 0, "width": 1, "height": 1}, "shade": 255}}
     ],
@@ -298,7 +342,7 @@
     "name": "a translucent pixel of a source image blends over the target as a color",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [65535, 4278190208]}},
+      {"Palette": {"first": 0, "colors": [65535, 4278190208]}},
       {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
       {"Image": {"image": 2, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1]}},
       {"Image": {"image": 3, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
@@ -314,7 +358,7 @@
   {
     "name": "an image stores a byte per index until an index of 256 or more, and shades from its first shaded drawing",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 65535]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 16711935, 65535]}},
       {"Image": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1]}},
       {"Image": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [1, 1]}},
       {"Blit": {"image": 2, "source": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "sourceArea": {"x": 0, "y": 0, "width": 1, "height": 1}, "shade": 128}},
@@ -399,7 +443,7 @@
     "name": "show makes the scene visible and later changes wait for the next show",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 16, "height": 8}, "scale": 2.0, "background": 255}},
       {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 2, "height": 2}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
@@ -512,11 +556,11 @@
     "scene_case": true,
     "commands": [
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 320, "height": 200}, "scale": 1.0, "background": 255}},
-      {"Text": {"object": 1, "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 8, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 2, "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "size": 8, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 3, "text": "x", "size": 3, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 4, "text": "x", "size": 129, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 5, "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "size": 128, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 1, "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 8, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 2, "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "size": 8, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 3, "text": "x", "size": 3, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 4, "text": "x", "size": 129, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 5, "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "size": 128, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
       {"SetText": {"object": 5, "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
       {"SetText": {"object": 5, "text": "<b>4</b>"}}
     ],
@@ -535,7 +579,7 @@
     "name": "sprites show an area inside their image",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 320, "height": 200}, "scale": 1.0, "background": 255}},
       {"Sprite": {"object": 1, "image": 9, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
@@ -561,11 +605,11 @@
     "name": "changes replace one part of an object of the right kind",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 320, "height": 200}, "scale": 1.0, "background": 255}},
       {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 2, "text": "hi", "size": 8, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 2, "text": "hi", "size": 8, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
       {"Tilemap": {"object": 3, "image": 1, "tileWidth": 1, "tileHeight": 1, "columns": 2, "rows": 1, "tiles": [1, 0], "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
       {"Place": {"object": 1, "x": -2.0, "y": 3.0}},
       {"Rotate": {"object": 1, "rotation": -90.0}},
@@ -598,7 +642,7 @@
     "name": "tile maps have 1 to 256 tiles per side of 1 to 1024 pixels",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 320, "height": 200}, "scale": 1.0, "background": 255}},
       {"Tilemap": {"object": 1, "image": 1, "tileWidth": 1, "tileHeight": 1, "columns": 0, "rows": 1, "tiles": [], "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
@@ -631,7 +675,7 @@
     "name": "an image that objects use is neither destroyed nor resized",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335, 4294967295]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 4294967295]}},
       {"Image": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 320, "height": 200}, "scale": 1.0, "background": 255}},
       {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
@@ -669,7 +713,7 @@
     "name": "a palette has at most 4096 colors",
     "scene_case": true,
     "commands": [
-      {"Palette": {"colors": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+      {"Palette": {"first": 0, "colors": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
     ],
     "errors": [
       {"index": 0, "message": "a palette has at most 4096 colors, not 4097"}
@@ -687,7 +731,7 @@
     "name": "commands of the other scene kind fail, and a level takes 2D objects in its screen layer",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -705,17 +749,20 @@
       {"PlaceBatch": {"places": []}},
       {"Rotate": {"object": 1, "rotation": 0.0}},
       {"Order": {"object": 1, "order": 0}},
-      {"Rectangle": {"object": 2, "area": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}}
+      {"Rectangle": {"object": 2, "area": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Layer": {"object": 1, "isScreen": true}},
+      {"Scroll": {"object": 1, "x": 0.5, "y": 0.5}}
     ],
     "errors": [
       {"index": 3, "message": "wall needs a level or space scene; the scene is flat"},
       {"index": 4, "message": "level_camera needs a level or space scene; the scene is flat"},
       {"index": 5, "message": "fade needs a level or space scene; the scene is flat"},
-      {"index": 6, "message": "flash needs a level or space scene; the scene is flat"},
       {"index": 7, "message": "light needs a level or space scene; the scene is flat"},
       {"index": 8, "message": "level_place_batch needs a level or space scene; the scene is flat"},
       {"index": 9, "message": "background needs a level or space scene; the scene is flat"},
-      {"index": 13, "message": "camera needs a flat scene; the scene is level"}
+      {"index": 13, "message": "camera needs a flat scene; the scene is level"},
+      {"index": 19, "message": "layer needs a flat scene; the scene is level"},
+      {"index": 20, "message": "scroll needs a flat scene; the scene is level"}
     ],
     "triangles": 2
   },
@@ -757,7 +804,7 @@
     "name": "walls, planes, billboards and backgrounds are checked when created",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Image": {"image": 2, "width": 8, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
@@ -797,7 +844,7 @@
     "name": "light, tint, scale and set_sprite take only the objects they change",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -833,7 +880,7 @@
     "name": "a level place batch moves billboards and fails as a whole",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -879,7 +926,7 @@
     "name": "a fade splits walls and planes into triangles of at most an eighth of its distance, and fails past the limit",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -900,7 +947,7 @@
     "name": "an unchanged show keeps the frame; images, the palette, objects and the camera change it",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -911,7 +958,7 @@
       {"Show": {}},
       {"Light": {"object": 1, "level": 4}},
       {"Show": {}},
-      {"Palette": {"colors": [4278190335, 4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 4278190335]}},
       {"Show": {}},
       {"Fill": {"image": 1, "area": {"x": 0, "y": 0, "width": 1, "height": 1}, "color": 1}},
       {"Show": {}},
@@ -925,7 +972,7 @@
     "name": "a space scene takes the level objects, meshes and a pitched camera",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Space", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Wall": {"object": 1, "image": 1, "x0": 0.0, "y0": 0.0, "x1": 10.0, "y1": 0.0, "bottom": 0.0, "top": 4.0, "u": 0.0, "v": 0.0, "light": 255}},
@@ -951,7 +998,7 @@
     "name": "meshes and space commands fail outside a space scene",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Level", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Mesh": {"object": 1, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}},
@@ -971,7 +1018,7 @@
     "name": "meshes are checked when created",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Space", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Mesh": {"object": 1, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}},
@@ -1004,7 +1051,7 @@
     "name": "a space place batch moves and turns meshes and fails as a whole; light, visibility and tint",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Space", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Mesh": {"object": 1, "image": 1, "vertices": [{"x": 0.0, "y": 0.0, "z": 0.0, "u": 0.0, "v": 0.0}, {"x": 1.0, "y": 0.0, "z": 0.0, "u": 8.0, "v": 0.0}, {"x": 0.0, "y": 1.0, "z": 0.0, "u": 0.0, "v": 8.0}, {"x": 0.0, "y": 0.0, "z": 1.0, "u": 8.0, "v": 8.0}], "triangles": [{"a": 0, "b": 1, "c": 2}, {"a": 0, "b": 1, "c": 3}, {"a": 0, "b": 2, "c": 3}, {"a": 1, "b": 2, "c": 3}], "x": 0.0, "y": 0.0, "z": 0.0, "yaw": 0.0, "pitch": 0.0, "roll": 0.0, "scale": 1.0, "light": 255}},
@@ -1036,7 +1083,7 @@
     "name": "mesh triangles count against the triangle limit, and a fade splits only walls and planes",
     "level_case": true,
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Space", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Fade": {"distance": 0.03125, "level": 0}},
@@ -1070,7 +1117,7 @@
   {
     "name": "an image's pivot comes with its upload or a pivot command, and sprites and billboards without their own follow it",
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": true, "pivot": {"x": 1.5, "y": 4.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Image": {"image": 2, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 9.0, "y": 9.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Pivot": {"image": 2, "x": -1.0, "y": 0.5}},
@@ -1100,12 +1147,12 @@
   {
     "name": "a level's screen layer takes 2D objects, which only 2D object commands move, turn and order",
     "commands": [
-      {"Palette": {"colors": [4278190335]}},
+      {"Palette": {"first": 0, "colors": [4278190335]}},
       {"Image": {"image": 1, "width": 4, "height": 4, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}},
       {"Scene": {"kind": "Space", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
       {"Billboard": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 4, "height": 4}, "hasPivot": true, "pivot": {"x": 2.0, "y": 4.0}, "x": 0.0, "y": 0.0, "z": 0.0, "scaleX": 1.0, "scaleY": 1.0, "light": 255}},
       {"Sprite": {"object": 2, "image": 1, "source": {"x": 0, "y": 0, "width": 4, "height": 4}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
-      {"Text": {"object": 3, "text": "AMMO", "size": 8, "color": 4294967295, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 3, "text": "AMMO", "size": 8, "color": 4294967295, "isSharp": false, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
       {"Rectangle": {"object": 4, "area": {"x": 0.0, "y": 0.0, "width": 64.0, "height": 8.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": -1}},
       {"Place": {"object": 2, "x": 10.5, "y": 32.0}},
       {"Place": {"object": 1, "x": 0.0, "y": 0.0}},
@@ -1136,7 +1183,7 @@
   {
     "name": "a shaded image uploads its shades and blends",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 65535, 4294967295]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535, 4294967295]}},
       {"ShadedImage": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1, 2, 3], "shades": [255, 128, 0, 255], "blends": [{"pixel": 3, "color": 2155905152}]}}
     ],
     "images": {
@@ -1147,7 +1194,7 @@
   {
     "name": "drawing over a blend of a shaded image replaces the blend and the shade",
     "commands": [
-      {"Palette": {"colors": [4278190335, 16711935, 65535, 4294967295]}},
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535, 4294967295]}},
       {"ShadedImage": {"image": 1, "width": 2, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1, 2, 3], "shades": [255, 128, 0, 255], "blends": [{"pixel": 3, "color": 2155905152}]}},
       {"Patch": {"image": 1, "area": {"x": 1, "y": 0, "width": 1, "height": 2}, "pixels": [0, 0]}}
     ],
@@ -1159,7 +1206,7 @@
   {
     "name": "a shaded image's indices take 2 bytes with its wide flag, and its shades and blends are checked",
     "commands": [
-      {"Palette": {"colors": [4294967295, 4278190335]}},
+      {"Palette": {"first": 0, "colors": [4294967295, 4278190335]}},
       {"ShadedImage": {"image": 1, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": true, "pixels": [0, 1], "shades": [], "blends": []}},
       {"ShadedImage": {"image": 2, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [255], "blends": []}},
       {"ShadedImage": {"image": 3, "width": 2, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "isWide": false, "pixels": [0, 1], "shades": [], "blends": [{"pixel": 1, "color": 4278190335}, {"pixel": 0, "color": 4278190335}]}},
@@ -1171,8 +1218,7 @@
       {"index": 2, "message": "the command has 1 shades; 2 or none are needed"},
       {"index": 3, "message": "blend pixel 0 isn't past the previous one and inside the image's 2 pixels"},
       {"index": 4, "message": "blend pixel 2 isn't past the previous one and inside the image's 2 pixels"},
-      {"index": 5, "message": "the blend of pixel 0 has alpha 0"},
-      {"index": 6, "message": "color 5 isn't in the palette of 2 colors"}
+      {"index": 5, "message": "the blend of pixel 0 has alpha 0"}
     ],
     "images": {
       "1": {"width": 2, "height": 1, "pixels": ["ffffffff", "ff0000ff"]},
@@ -1180,8 +1226,60 @@
       "3": null,
       "4": null,
       "5": null,
-      "6": null
+      "6": {"width": 2, "height": 1, "pixels": ["00000000", "ffffffff"]}
     },
-    "memory": 12
+    "memory": 22
+  },
+  {
+    "name": "a palette command replaces colors from its first index, grows the palette with transparent colors and never shrinks it",
+    "commands": [
+      {"Palette": {"first": 0, "colors": [4278190335, 16711935, 65535]}},
+      {"Image": {"image": 101, "width": 3, "height": 2, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0, 1, 2, 3, 4, 5]}},
+      {"Palette": {"first": 1, "colors": [4294967295]}},
+      {"Palette": {"first": 5, "colors": [2155905279]}},
+      {"Palette": {"first": 0, "colors": [255]}},
+      {"Palette": {"first": 4095, "colors": [255, 255]}},
+      {"Palette": {"first": 4294967295, "colors": [255]}},
+      {"Palette": {"first": 4096, "colors": []}}
+    ],
+    "errors": [
+      {"index": 5, "message": "a palette has at most 4096 colors, not 4097"},
+      {"index": 6, "message": "a palette has at most 4096 colors, not 4294967296"}
+    ],
+    "images": {
+      "101": {"width": 3, "height": 2, "pixels": ["000000ff", "ffffffff", "0000ffff", "00000000", "00000000", "808080ff"]}
+    }
+  },
+  {
+    "name": "a flat scene's objects move to its screen layer and take scroll factors, and its flash shows in the frame",
+    "commands": [
+      {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 64, "height": 40}, "scale": 1.0, "background": 255}},
+      {"Rectangle": {"object": 1, "area": {"x": 0.0, "y": 0.0, "width": 4.0, "height": 4.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Text": {"object": 2, "text": "HUD", "size": 8, "color": 4294967295, "isSharp": true, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Rectangle": {"object": 3, "area": {"x": 0.0, "y": 0.0, "width": 4.0, "height": 4.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Layer": {"object": 2, "isScreen": true}},
+      {"Scroll": {"object": 1, "x": 0.5, "y": 0.0}},
+      {"Scroll": {"object": 1, "x": 64.5, "y": 0.0}},
+      {"Scroll": {"object": 1, "x": 0.0, "y": -64.5}},
+      {"Layer": {"object": 9, "isScreen": true}},
+      {"Scroll": {"object": 9, "x": 0.0, "y": 0.0}},
+      {"Layer": {"object": 3, "isScreen": true}},
+      {"Scroll": {"object": 3, "x": -1.0, "y": 2.0}},
+      {"Rectangle": {"object": 3, "area": {"x": 0.0, "y": 0.0, "width": 4.0, "height": 4.0}, "fill": 4278190335, "outline": 0, "outlineWidth": 0.0, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+      {"Flash": {"color": 4278190144}},
+      {"Show": {}}
+    ],
+    "errors": [
+      {"index": 6, "message": "scroll factor 64.5 is outside -64 to 64"},
+      {"index": 7, "message": "scroll factor -64.5 is outside -64 to 64"},
+      {"index": 8, "message": "there is no object 9"},
+      {"index": 9, "message": "there is no object 9"}
+    ],
+    "objects": [
+      {"id": 1, "kind": "shape", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "scroll": [0.5, 0.0], "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]], "fill": "ff0000ff", "outline": "00000000", "outlineWidth": 0.0},
+      {"id": 2, "kind": "text", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "isScreen": true, "text": "HUD", "size": 8, "color": "ffffffff", "isSharp": true},
+      {"id": 3, "kind": "shape", "placement": [0.0, 0.0, 0.0, 1.0, 1.0], "order": 0, "tint": "ffffffff", "isVisible": true, "points": [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]], "fill": "ff0000ff", "outline": "00000000", "outlineWidth": 0.0}
+    ],
+    "frame": {"version": 1, "area": [0.0, 0.0, 64, 40], "scale": 1.0, "background": "000000ff", "camera": [32.0, 20.0, 1.0], "objects": [1, 2, 3], "images": [], "flash": "ff000040"}
   }
 ]

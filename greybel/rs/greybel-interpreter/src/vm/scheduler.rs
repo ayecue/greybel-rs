@@ -3,6 +3,8 @@ use std::task::{Context, Poll};
 
 pub const DEFAULT_BATCH: usize = 1024;
 pub const DEFAULT_SLICE: usize = 80_000;
+/// Approximate op cost of a native call that returns a future.
+pub(crate) const AWAIT_OPS: usize = 32;
 
 pub trait Scheduler {
     fn batch_size(&self) -> usize {

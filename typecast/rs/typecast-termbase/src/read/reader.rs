@@ -2,7 +2,7 @@ use std::fmt::{Display, Write as _};
 
 use typecast_core::NEWEST_MINOR;
 
-use crate::{DecodeFailure, Error, FieldFailure, Unit};
+use crate::{DecodeFailure, Error, Escape, EscapeFailure, FieldFailure, Unit};
 
 #[doc(hidden)]
 #[derive(Debug, Clone)]
@@ -142,8 +142,15 @@ impl<'a> TermbaseReader<'a> {
 
     pub fn read_string(&mut self) -> Result<String, Error> {
         let length = self.read_length()?;
+        let text = self.take_text(length)?;
 
-        self.take_text(length).map(str::to_owned)
+        Escape::read(text).map_err(|failure| match failure {
+            EscapeFailure::Unknown(letter) => self.create_error(format_args!(
+                "has the unknown escape \"{}{letter}\"",
+                Escape::CHARACTER
+            )),
+            EscapeFailure::End => self.create_error("ends inside an escape"),
+        })
     }
 
     pub fn read_units<T: TryFrom<u64>>(&mut self) -> Result<Vec<T>, Error> {

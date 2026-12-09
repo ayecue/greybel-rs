@@ -238,6 +238,27 @@ impl NpcService {
         Ok(())
     }
 
+    /// Grey Hack `NetworkLan.RemoveNpc` also removes the mail account and smartphone.
+    pub async fn remove_npc(&self, npc: &Npc) -> Result<()> {
+        if let Some(address) = self.mail.mail_address(npc.person).await? {
+            self.mail.delete_mail_account(&address).await?;
+        }
+
+        self.npcs.remove_npc(npc.person).await?;
+
+        let Some(computer) = self.computers.find_computer(npc.computer).await? else {
+            return Ok(());
+        };
+
+        for phone in self.computers.list_computers_in(computer.network).await? {
+            if phone.kind == DeviceKind::Smartphone && phone.npc_owner == Some(npc.person) {
+                self.computers.remove_computer(phone.id).await?;
+            }
+        }
+
+        Ok(())
+    }
+
     /// Grey Hack `OS.GeneraBankAccount`.
     fn generate_bank_account(rng: &mut Rng, domain: &str) -> String {
         let id = rng.draw_text(ALPHANUMERIC, 8);

@@ -1,12 +1,17 @@
+use std::future::{Future, poll_fn};
 use std::path::PathBuf;
+use std::pin::pin;
+use std::task::Poll;
 
-use duplex_core::{Peer, Protocol, Transport};
+use duplex_core::{Channel, ConnectionState, Peer, Protocol, Transport};
 use duplex_driver_stdio::StreamDriver;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
-    ChannelRole, RelayChannel, ServiceUse, Start, Stdio, TaskDescription, TaskEnd, TaskInfo,
+    ChannelRole, RelayChannel, ServiceUse, Start, Stdio, TaskChange, TaskDescription, TaskEnd,
+    TaskInfo,
 };
 
+use crate::task_end::TaskEndWatch;
 use crate::{ConnectFailure, DaemonClient, DaemonCommand};
 
 #[derive(Debug, thiserror::Error)]
@@ -43,6 +48,7 @@ pub struct ProgramConnection {
     client: DaemonClient,
     task: TaskInfo,
     daemon_log: PathBuf,
+    ends: TaskEndWatch,
 }
 
 impl ProgramConnection {
@@ -58,29 +64,51 @@ impl ProgramConnection {
         &self.task
     }
 
+    pub async fn await_startup<P: Peer, T>(
+        &self,
+        channel: &Channel<P, StreamDriver>,
+        request: impl Future<Output = T>,
+    ) -> Option<T> {
+        let mut request = pin!(request);
+        let mut end = pin!(self.ends.await_end());
+        let response = poll_fn(|context| match request.as_mut().poll(context) {
+            Poll::Ready(output) => Poll::Ready(Some(output)),
+            Poll::Pending => end.as_mut().poll(context).map(|()| None),
+        })
+        .await;
+
+        match response {
+            Some(output) => Some(output),
+            None if matches!(channel.state(), ConnectionState::Init(_)) => None,
+            None => Some(request.await),
+        }
+    }
+
     pub async fn describe_failure(&self) -> Option<String> {
+        let program = &self.task.description.program;
+
         match self.client.describe(self.task.id).await {
             Ok(task) => {
                 let mut details = Vec::new();
 
                 match task.end {
                     Some(TaskEnd::Exit { code: Some(code) }) => {
-                        details.push(format!("the runtime process exited with code {code}"));
+                        details.push(format!("{program} exited with code {code}"));
                     }
                     Some(TaskEnd::Exit { code: None }) => {
-                        details.push("the runtime process exited without an exit code".to_owned());
+                        details.push(format!("{program} exited without an exit code"));
                     }
                     Some(TaskEnd::Termination { reason }) => {
-                        details.push(format!("the runtime process was terminated: {reason}"));
+                        details.push(format!("{program} was terminated: {reason}"));
                     }
                     Some(TaskEnd::Failure { message }) => {
-                        details.push(format!("the runtime process failed: {message}"));
+                        details.push(format!("{program} failed: {message}"));
                     }
                     None => {}
                 }
 
                 if !task.log.is_empty() {
-                    details.push(format!("runtime log:\n{}", task.log.join("\n")));
+                    details.push(format!("{program} log:\n{}", task.log.join("\n")));
                 }
 
                 (!details.is_empty()).then(|| details.join("\n"))
@@ -110,21 +138,12 @@ impl ProgramConnection {
 pub struct ProgramLauncher {
     access: DaemonAccess,
     command: DaemonCommand,
-    program_folder: PathBuf,
 }
 
 impl ProgramLauncher {
     #[must_use]
-    pub const fn new(
-        access: DaemonAccess,
-        command: DaemonCommand,
-        program_folder: PathBuf,
-    ) -> Self {
-        Self {
-            access,
-            command,
-            program_folder,
-        }
+    pub const fn new(access: DaemonAccess, command: DaemonCommand) -> Self {
+        Self { access, command }
     }
 
     #[must_use]
@@ -139,12 +158,25 @@ impl ProgramLauncher {
 
     pub async fn launch(&self, request: ProgramRequest) -> Result<ProgramConnection, LaunchError> {
         let client = DaemonClient::connect_or_start(&self.access, &self.command).await?;
+        let ends = TaskEndWatch::default();
+
+        client.channel().subscribe::<TaskChange>({
+            let ends = ends.clone();
+
+            move |change, _next| {
+                if change.task.end.is_some() {
+                    ends.record(change.task.id);
+                }
+            }
+        });
+        // Before the start, so a task that ends at once still reports its end.
+        client.watch();
+
         let daemon_log = self.access.log_path();
         let start = Start {
             task: TaskDescription {
                 program: request.program.clone(),
-                toolchain: None,
-                program_folder: Some(self.program_folder.display().to_string()),
+                toolchain: self.command.toolchain_request(),
                 arguments: request.arguments,
                 folder: None,
                 kind: request.kind,
@@ -164,10 +196,13 @@ impl ProgramLauncher {
                 message: failure.to_string(),
             })?;
 
+        ends.select(task.id);
+
         Ok(ProgramConnection {
             client,
             task,
             daemon_log,
+            ends,
         })
     }
 }

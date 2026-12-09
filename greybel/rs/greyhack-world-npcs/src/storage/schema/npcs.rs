@@ -27,9 +27,7 @@ CREATE TABLE IF NOT EXISTS npcs (
     schedule_work1_start INTEGER NOT NULL,
     schedule_work2_start INTEGER NOT NULL,
     walk_to_appliance    INTEGER NOT NULL,
-    wake_up_time         INTEGER,
     late_strikes         INTEGER NOT NULL DEFAULT 0,
-    day_alarm            INTEGER NOT NULL DEFAULT 0,
     alarm_hour           INTEGER NOT NULL DEFAULT 0,
     alarm_minute         INTEGER NOT NULL DEFAULT 0,
     alarm_modified       INTEGER NOT NULL DEFAULT 0,
@@ -37,7 +35,8 @@ CREATE TABLE IF NOT EXISTS npcs (
     work_performance     INTEGER NOT NULL DEFAULT 2,
     company_align        INTEGER NOT NULL DEFAULT 0,
     day_zero_contact     TEXT,
-    zero_day_index       INTEGER
+    zero_day_index       INTEGER,
+    late_until           INTEGER
 );
 
 -- Grey Hack `NpcHiring.availJobs`: computer of the NPC who left; filled in the order opened.

@@ -2,12 +2,13 @@
 
 pub mod apt_repository;
 pub mod bank_payments;
-pub mod ctf_scoring;
+pub mod ctf_score;
 pub mod debug;
 pub mod economy;
 pub mod exploit_shop;
 pub mod filesystem;
 pub mod game;
+pub mod gui;
 pub mod guilds;
 pub mod library_versions;
 pub mod mail;
@@ -129,42 +130,4 @@ pub fn set_library(world: &World, computer: ComputerId, path: &str, library: &Li
             .await
             .expect("the world writes");
     });
-}
-
-pub fn change_library<T>(
-    world: &mut World,
-    computer: ComputerId,
-    path: &str,
-    change: impl FnOnce(&mut Library) -> T,
-) -> T {
-    block_on(async {
-        let file = world
-            .modules
-            .core
-            .files
-            .lookup
-            .find_file(computer, path, true)
-            .await
-            .expect("the world reads")
-            .expect("the file");
-        let mut library = world
-            .modules
-            .libraries
-            .generator
-            .full_library_of(&file)
-            .await
-            .expect("the world reads")
-            .expect("a library");
-        let result = change(&mut library);
-
-        world
-            .modules
-            .libraries
-            .generator
-            .set_full_library_of(&file, Some(&library))
-            .await
-            .expect("the world writes");
-
-        result
-    })
 }

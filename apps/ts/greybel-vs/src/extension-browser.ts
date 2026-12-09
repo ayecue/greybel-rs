@@ -4,7 +4,6 @@ import { FeatureContainer } from './feature-container';
 import { LanguageServer } from './language-server/web-client';
 import { WebAssemblyDaemon } from './daemon/web-assembly/host';
 import { BrowserWorkerFactory } from './daemon/web-assembly/worker';
-import { UnavailableCommand } from './commands/unavailable';
 
 export async function activate(context: ExtensionContext) {
   const { extensionUri } = context;
@@ -18,19 +17,14 @@ export async function activate(context: ExtensionContext) {
     context.workspaceState,
     {
       unavailability:
-        'VS Code for the Web has no connection to Grey Hack. Use VS Code on the desktop to import into the game.'
+        'VS Code for the Web has no connection to Grey Hack. Use VS Code on the desktop to import into the game.',
+      doctorUnavailability:
+        "VS Code for the Web runs Greybel's programs in workers of the extension, which updates with the extension.",
+      canInstall: false
     }
   );
 
-  context.subscriptions.push(
-    daemon,
-    languageServer,
-    features,
-    new UnavailableCommand(
-      'greybel.daemon.update',
-      "This window's daemon runs in a worker of the extension, which updates with the extension."
-    )
-  );
+  context.subscriptions.push(daemon, languageServer, features);
 
   return features;
 }

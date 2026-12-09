@@ -531,6 +531,7 @@ dependencies = [
  "typecast-macros",
  "typecast-ts",
  "typedef-core",
+ "typedef-macros",
  "typedef-schema",
  "typedef-ts",
  "uuid",
@@ -2462,6 +2463,17 @@ name = "typedef-core"
 version = "0.1.0"
 dependencies = [
  "thiserror",
+]
+
+[[package]]
+name = "typedef-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typedef-rs",
+ "typedef-schema",
 ]
 
 [[package]]

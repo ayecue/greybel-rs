@@ -2,8 +2,10 @@ import { ChannelError } from 'duplex-core';
 import {
   Key,
   KeyPoll,
-  KeyPollResult,
+  type KeyPollResult,
   Output,
+  type PageChannel,
+  PageGui,
   PageRouter,
   ReadFailure,
   type OutputBatch,
@@ -25,6 +27,7 @@ import { type Disposable, EventEmitter } from 'vscode';
 
 import PseudoTerminal from '../debug/pseudo-terminal';
 import type { PreviewOutput, ScreenReader } from '../preview/source-list';
+import type { RunWindowFactory, RunWindowManager } from '../script-window/run-window-manager';
 import { KeyDecoder } from './terminal-keys';
 
 export class TerminalPage extends PageRouter implements ScreenReader {
@@ -33,25 +36,40 @@ export class TerminalPage extends PageRouter implements ScreenReader {
   readonly #preview: PreviewOutput;
   readonly #keyDecoder = new KeyDecoder();
   readonly #endEvent = new EventEmitter<void>();
+  readonly #windows: RunWindowManager;
 
   #printQueue: Promise<void> = Promise.resolve();
   #isOver = false;
   #lineLimits: LineLimits | undefined;
   #hasPendingRead = false;
-  /** VS Code terminals report no key-ups: each typed key counts as a press, and auto-repeat resends a key while it is down. */
+  #updateCount = 0;
+  /**
+   * VS Code terminals report no key-ups: every character, auto-repeats included, is a press, and the runtime derives
+   * the keys down from the repeats.
+   */
   #keyPoll: KeyPoll | undefined;
   #keyListener: Disposable | undefined;
 
-  constructor(channel: TerminalChannel, preview: PreviewOutput) {
+  constructor(channel: TerminalChannel, page: PageChannel, preview: PreviewOutput, windows: RunWindowFactory) {
     super();
     PseudoTerminal.activeTerminal?.dispose();
     this.terminal = new PseudoTerminal('greybel');
     this.#channel = channel;
     this.#preview = preview;
+
+    const gui = new PageGui(page, (batch) => this.#windows.apply(batch));
+
+    this.#windows = windows.createRun((event) => gui.sendEvent(event));
+    page.use(gui, this);
     this.terminal.focus();
   }
 
+  get updateCount(): number {
+    return this.#updateCount;
+  }
+
   override handleOutputBatch(message: OutputBatch): void {
+    if (message.update !== undefined) this.#updateCount++;
     void this.#show(message.entries);
     this.#preview.show(message.entries);
   }
@@ -106,7 +124,7 @@ export class TerminalPage extends PageRouter implements ScreenReader {
       this.terminal.focus();
     }
 
-    return new KeyPollResult({ key: this.#keyPoll.poll() });
+    return this.#keyPoll.createPressResult();
   }
 
   /** `undefined` splits long lines as the game does. */
@@ -115,10 +133,14 @@ export class TerminalPage extends PageRouter implements ScreenReader {
   }
 
   printError(text: string): void {
-    this.#printQueue = this.#printQueue.then(() => this.terminal.print(`\x1b[31m${text}\x1b[0m`));
+    this.#printQueue = this.#printQueue.then(() => {
+      if (this.terminal.isDisposed) return;
+      this.terminal.print(`\x1b[31m${text}\x1b[0m`);
+    });
   }
 
   end(): void {
+    this.#windows.end();
     this.#keyListener?.dispose();
     this.#isOver = true;
     this.#endEvent.fire();
@@ -162,6 +184,8 @@ export class TerminalPage extends PageRouter implements ScreenReader {
     this.#printQueue = this.#printQueue.then(async () => {
       const { update, texts } = await display;
 
+      // A new session's page disposed this terminal.
+      if (this.terminal.isDisposed) return;
       if (update instanceof ScreenUpdate.Redraw) {
         this.terminal.replacePrintedText(texts[0] ?? '');
 

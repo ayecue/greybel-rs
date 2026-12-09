@@ -11,10 +11,7 @@ pub struct ExtensionIo;
 impl ExtensionIo {
     pub fn create() -> Io {
         TerminalExtension::attach(
-            Io {
-                stdout: Rc::new(NullIo),
-                stdin: Rc::new(NullIo),
-            },
+            Io::new(Rc::new(NullIo), Rc::new(NullIo)),
             TerminalSize::new(1000, 600),
             Rc::new(ManualClock::default()),
         )

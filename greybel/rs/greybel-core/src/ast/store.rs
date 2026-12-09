@@ -28,6 +28,20 @@ impl NodeStore {
         self.lists.reserve(source_len / 12);
     }
 
+    pub fn shrink_to_fit(&mut self) {
+        self.nodes.shrink_to_fit();
+        self.comments.shrink_to_fit();
+        self.atoms.shrink_to_fit();
+        self.lists.shrink_to_fit();
+    }
+
+    #[cfg(test)]
+    fn excess_capacity(&self) -> usize {
+        self.nodes.capacity() - self.nodes.len()
+            + self.lists.excess_capacity()
+            + self.atoms.excess_capacity()
+    }
+
     #[must_use]
     pub fn list(&self, list: NodeList) -> &[NodeId] {
         self.lists.get(list)
@@ -218,3 +232,7 @@ impl NodeStore {
         copies[&id]
     }
 }
+
+#[cfg(test)]
+#[path = "tests/store.rs"]
+mod tests;

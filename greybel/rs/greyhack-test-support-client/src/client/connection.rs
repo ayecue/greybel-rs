@@ -13,16 +13,16 @@ use super::request::{Request, RequestKind};
 use crate::protocol::TestClientNotification;
 use crate::protocol::test_support::{
     AdvanceClockRpc, AllowFirewallRpc, ApplyThemeRpc, BuyExploitRpc, CaptureDesktopRpc,
-    CaptureMirrorRpc, CapturePlayerTerminalRpc, ClosePlayerTerminalRpc, ConfigZeroDayInfoRpc,
-    ConfigureApplianceRpc, ConfigureComputerRpc, ConfigureEconomyRpc, ConfigureMailRpc,
-    ConnectNetworkRpc, CreateFixtureNetworkRpc, CreateNetworkRpc, CreateProceduralMissionRpc,
-    CreateZeroDayChainRpc, DeleteCtfRpc, DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc,
-    ExecuteInteractiveRpc, ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc,
-    ForceAdminLoginRpc, ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc,
+    CaptureMirrorRpc, CapturePlayerTerminalRpc, CaptureScriptWindowRpc, ClosePlayerTerminalRpc,
+    ConfigZeroDayInfoRpc, ConfigureApplianceRpc, ConfigureComputerRpc, ConfigureEconomyRpc,
+    ConfigureMailRpc, ConnectNetworkRpc, CoverWindowRpc, CreateFixtureNetworkRpc, CreateNetworkRpc,
+    CreateProceduralMissionRpc, CreateZeroDayChainRpc, DeleteCtfRpc, DisableNetworkRpc, EndGameRpc,
+    ExecuteInTerminalRpc, ExecuteInteractiveRpc, ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc,
+    FireNpcRpc, ForceAdminLoginRpc, ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc,
     InstallFixtureLibraryRpc, InstallLibraryRpc, LockApplianceRpc, MissionRpc, OpenHookPanelRpc,
-    PressHookButtonRpc, PressHookPanelEntryRpc, PressPlayerTerminalKeyRpc, PrimeFloodRpc,
-    PromoteAdminRpc, QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryHookRpc, QueryMemoryRpc,
-    QueryNetworkRpc, QueryPlayerRpc, QueryTracesRpc, QueryWordListsRpc, RateCtfRpc,
+    PaceFramesRpc, PressHookButtonRpc, PressHookPanelEntryRpc, PressPlayerTerminalKeyRpc,
+    PrimeFloodRpc, PromoteAdminRpc, QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryHookRpc,
+    QueryMemoryRpc, QueryNetworkRpc, QueryPlayerRpc, QueryTracesRpc, QueryWordListsRpc, RateCtfRpc,
     RebootPlayerRpc, RefreshNpcAccountRpc, ReleaseLibraryVersionRpc, RentNetworkRpc,
     RentalAdminServiceRpc, Reply, ReportLibraryUpdateRpc, ResetTrafficCooldownRpc,
     RunInPlayerTerminalRpc, RunPaymentRpc, RunPaymentsRpc, SetPhoneAlarmRpc, SetPlayerMoneyRpc,
@@ -169,7 +169,7 @@ impl Connection {
                             RequestKind::RefreshNpcAccount { .. } | RequestKind::ConfigZeroDayInfo { .. } | RequestKind::SetPhoneAlarm { .. } | RequestKind::SetupTraffic | RequestKind::TrafficAccident { .. } | RequestKind::ResetTrafficCooldown | RequestKind::HireRentalAdmin { .. } | RequestKind::SpawnNetwork { .. } | RequestKind::AllowFirewall { .. } | RequestKind::ForceAdminLogin { .. } | RequestKind::AdvanceClock { .. } => send_network_admin(&channel, request, kind),
                             RequestKind::Mission { .. } | RequestKind::ZeroDayRumor | RequestKind::ZeroDayState { .. } | RequestKind::CreateZeroDayChain | RequestKind::CreateProceduralMission | RequestKind::UnlockDebugLibrary { .. } | RequestKind::QueryExploits { .. } | RequestKind::BuyExploit { .. } | RequestKind::RentNetwork { .. } | RequestKind::RentalAdminService { .. } | RequestKind::RunPayments | RequestKind::SetPlayerMoney { .. } | RequestKind::RebootPlayer { .. } | RequestKind::ReportLibraryUpdate { .. } | RequestKind::ReleaseLibraryVersion { .. } | RequestKind::SetupGuild(_) | RequestKind::QueryTraces => send_economy(&channel, request, kind),
                             RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::CaptureMirror { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
-                            RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::TogglePlayerTerminalRegion { .. } | RequestKind::ClosePlayerTerminal { .. } => send_window(&channel, request, kind),
+                            RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::CaptureScriptWindow { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::TogglePlayerTerminalRegion { .. } | RequestKind::ClosePlayerTerminal { .. } | RequestKind::PaceFrames { .. } | RequestKind::CoverWindow { .. } => send_window(&channel, request, kind),
                             RequestKind::QueryHook | RequestKind::OpenHookPanel | RequestKind::PressHookPanelEntry { .. } | RequestKind::PressHookButton { .. } | RequestKind::CaptureDesktop { .. } | RequestKind::ApplyTheme { .. } | RequestKind::QueryMemory => send_hook(&channel, request, kind),
                         };
                         if let Err(error) = result
@@ -740,6 +740,14 @@ fn send_window(
                 title: title.into(),
             })
         }
+        RequestKind::CaptureScriptWindow { pid, title, focus } => {
+            channel.send(&CaptureScriptWindowRpc {
+                request,
+                pid,
+                title: title.into(),
+                focus: focus.into(),
+            })
+        }
         RequestKind::PressPlayerTerminalKey { pid, key } => {
             channel.send(&PressPlayerTerminalKeyRpc {
                 request,
@@ -753,6 +761,14 @@ fn send_window(
         RequestKind::ClosePlayerTerminal { pid } => {
             channel.send(&ClosePlayerTerminalRpc { request, pid })
         }
+        RequestKind::PaceFrames { frame_milliseconds } => channel.send(&PaceFramesRpc {
+            request,
+            frame_milliseconds,
+        }),
+        RequestKind::CoverWindow { is_covered } => channel.send(&CoverWindowRpc {
+            request,
+            is_covered,
+        }),
         _ => unreachable!(),
     }
     .map_err(Into::into)

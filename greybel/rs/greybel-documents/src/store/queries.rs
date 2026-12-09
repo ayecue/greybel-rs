@@ -1,5 +1,25 @@
+use greybel_core::ParserOptions;
+
 use super::{Db, ParseResult, SourceFile};
 use crate::import::{ImportContainer, ImportKind};
+use crate::options::DocumentOptions;
+
+impl SourceFile {
+    /// Preserves comments for formatting; the result is not cached.
+    pub fn parse_with_comments(self, db: &dyn Db) -> ParseResult {
+        let text = self.text(db).as_deref().unwrap_or_default();
+        let options = self.project(db).options(db);
+        let options = DocumentOptions {
+            parser: ParserOptions {
+                preserve_comments: true,
+                ..options.parser.clone()
+            },
+            ..options.clone()
+        };
+
+        ParseResult::new(&self.uri(db).label(), text, &options)
+    }
+}
 
 #[salsa::tracked]
 impl SourceFile {

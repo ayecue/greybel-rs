@@ -29,6 +29,9 @@ protocol Runtime = "greybel-runtime" {
             game_capture?: GameCapture,
             /// Attaches pause control without statement breakpoints or debugger statements.
             pausable?: bool,
+            /// The page responds to the IO protocol's `ReadGuiEvents` before each read of window events, for events
+            /// scheduled by reads. Simulated runs only; absent sends none.
+            gui_reads?: bool,
             /// Project files written into the world, or imported into the game, before the program starts.
             assets?: AssetSettings,
             /// The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is
@@ -40,6 +43,9 @@ protocol Runtime = "greybel-runtime" {
             /// Images packed into upload files that go with the assets, as a build packs them; the program reads the
             /// modules the entries generate now instead of the project's copies.
             pack?: PackSettings,
+            /// Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in
+            /// a simulated run; absent censors nothing.
+            streaming?: list<StreamingMode>,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -110,26 +116,11 @@ protocol Runtime = "greybel-runtime" {
             uri: string,
             breakpoints: list<Breakpoint>,
         }
-        /// Grey Hack drew this frame after one output batch.
-        message GameFrame {
-            time_microseconds: u64,
-            png: bytes,
-            /// Prints of the program the image shows; absent from older message hooks.
-            print_count?: u32,
-        }
-        /// Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.
-        /// An extension-only update has zero layout time and characters.
-        message GameLayout {
-            time_microseconds: u64,
-            layout_microseconds: u64,
-            character_count: u32,
-            /// Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.
-            extension_microseconds?: u64,
-            /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
-            /// updates.
-            command_character_count?: u32,
-            /// Scene `Show` commands in this terminal update, absent from older hooks.
-            show_count?: u32,
+        /// The game's window was covered, as macOS reports it, for `covered_microseconds` of an in-game run's
+        /// `run_microseconds`; sent before the launch response when the message hook reports it.
+        message GameWindowCover {
+            covered_microseconds: u64,
+            run_microseconds: u64,
         }
         /// How often the breakpoints of one file were reached, sent before the launch response of a debug run.
         message BreakpointReport {
@@ -144,7 +135,8 @@ struct TerminalArea {
     height: u32,
 }
 
-/// Capture size and whether each output batch produces a frame notification.
+/// Capture size and whether the report of each game frame that drew output carries Grey Hack's image of the terminal
+/// (greybel-io `GameFrame.png`).
 struct GameCapture {
     width: u32,
     height: u32,
@@ -282,15 +274,14 @@ struct PackSettings {
 
 /// PNG images as terminal-extension `Image` commands, compressed, in upload files of at most 160,000 characters.
 struct PackEntry {
-    /// Glob patterns relative to the launch's root folder; image ids follow the sorted paths.
+    /// Glob patterns relative to the launch's root folder; the images follow the sorted paths, numbered from 0.
     files: list<string>,
     /// Text file relative to the root folder: `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks.
     palette: string,
     /// The first upload file's name; later ones are numbered before the extension, such as `walls.2.pak`.
     output: string,
-    /// GreyScript file relative to the root folder that lists the upload files and the image ids.
+    /// GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`.
     module: string,
-    first_image: u32,
     /// DEFLATE level, 0 (stored) to 9.
     level: u8,
 }
@@ -392,4 +383,12 @@ enum MultilineStringStyle {
 enum Feature {
     /// The terminal extension: `greybel:terminal` command responses and execution.
     TerminalExtension,
+}
+
+/// A streaming mode of Grey Hack's settings, which censors part of each address of its kind.
+enum StreamingMode {
+    Ip,
+    Url,
+    Email,
+    Bank,
 }

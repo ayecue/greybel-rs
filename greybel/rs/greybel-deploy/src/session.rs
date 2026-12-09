@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 use std::fmt::Write as _;
 
+use greybel_bundler::AssetBundle;
 use md5::{Digest, Md5};
 
 use crate::line::{CommandBuffer, DeployLine, LineError};
@@ -62,8 +63,13 @@ impl DeploySession {
     }
 
     #[must_use]
-    pub fn script(&self) -> String {
-        DeployScript::render(self.plan.temporary_folder.as_deref().unwrap_or(""))
+    pub fn arguments(&self) -> Vec<String> {
+        let record_name = self.plan.assets.as_ref().map(AssetBundle::record_name);
+
+        DeployScript::create_arguments(
+            self.plan.temporary_folder.as_deref(),
+            record_name.as_deref(),
+        )
     }
 
     #[must_use]

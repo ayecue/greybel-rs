@@ -257,9 +257,9 @@ pub trait Emitter: Sized {
     }
 
     fn emit_if(&mut self, state: &mut EmitState<'_>, id: NodeId, node: &If) -> Result<()> {
-        let shortcut = state.is_shortcut(id, node.shortcut);
+        let shorthand = state.is_shorthand(id, node.shorthand);
 
-        if shortcut {
+        if shorthand {
             for (index, &clause) in state.ast().list(node.clauses).iter().enumerate() {
                 if index > 0 {
                     state.push(" ");
@@ -292,7 +292,7 @@ pub trait Emitter: Sized {
         });
         state.push(" ");
         self.emit(state, node.condition, EmitFlags::default())?;
-        if state.is_shortcut(id, node.shortcut) {
+        if state.is_shorthand(id, node.shorthand) {
             state.push(" ");
             state.push_keyword(Keyword::Then);
             state.push(" ");
@@ -313,7 +313,7 @@ pub trait Emitter: Sized {
         id: NodeId,
         node: &ElseClause,
     ) -> Result<()> {
-        if state.is_shortcut(id, node.shortcut) {
+        if state.is_shorthand(id, node.shorthand) {
             state.push_keyword(Keyword::Else);
             state.push(" ");
 

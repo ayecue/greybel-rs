@@ -13,6 +13,23 @@ describe('KeyPoll', () => {
     expect([keyPoll.poll(), keyPoll.poll()]).toStrictEqual([new Key.Char({ value: 'a' }), undefined]);
   });
 
+  it('should report every terminal character as a press and no active keys', () => {
+    const keyPoll = new KeyPoll();
+
+    keyPoll.press(new Key.Right());
+    keyPoll.press(new Key.Right());
+    keyPoll.press(new Key.Char({ value: ' ' }));
+
+    const result = keyPoll.createPressResult();
+
+    expect([result.key, result.presses, result.activeKeys, keyPoll.createPressResult().presses]).toStrictEqual([
+      new Key.Char({ value: ' ' }),
+      [new Key.Right(), new Key.Right(), new Key.Char({ value: ' ' })],
+      undefined,
+      []
+    ]);
+  });
+
   it('should return a key that is down on every poll until its key-up', () => {
     const keyPoll = new KeyPoll();
     const down = createKeyEvent('d', 'KeyD');

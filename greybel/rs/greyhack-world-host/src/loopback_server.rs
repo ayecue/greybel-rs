@@ -131,6 +131,9 @@ impl LoopbackWorldServer {
             .then(|| TaskReporter::from_env(&StreamDriver::from_stdio()));
 
         if let Some(reporter) = &reporter {
+            let activity = Rc::clone(&host.activity);
+
+            reporter.subscribe_retention(move || activity.notify_waiters());
             reporter.report_ready(Some(&format!("127.0.0.1:{port}")));
         } else {
             let mut stdout = io::stdout();
@@ -163,7 +166,7 @@ impl LoopbackWorldServer {
 
         tokio::select! {
             () = accepts => {}
-            () = host.end(reporter.is_some()) => {}
+            () = host.end(reporter.as_ref()) => {}
             () = stop => {}
         }
 
@@ -171,33 +174,46 @@ impl LoopbackWorldServer {
     }
 
     /// A supervised server reads the task protocol from standard input, so it has no input lifetime.
-    async fn end(&self, is_supervised: bool) {
+    async fn end(&self, reporter: Option<&TaskReporter<StreamDriver>>) {
         match self.options.lifetime() {
-            Lifetime::Input if is_supervised => pending().await,
+            Lifetime::Input if reporter.is_some() => pending().await,
             Lifetime::Input => {
                 let mut input = tokio::io::stdin();
                 let mut buffer = [0; 64];
 
                 while input.read(&mut buffer).await.is_ok_and(|count| count > 0) {}
             }
-            Lifetime::Idle(timeout) => self.wait_for_idle(timeout).await,
+            Lifetime::Idle(timeout) => self.wait_for_idle(timeout, reporter).await,
             Lifetime::Endless => pending().await,
         }
     }
 
-    async fn wait_for_idle(&self, timeout: Duration) {
+    /// Retention prevents idle shutdown while a task prepares to connect.
+    async fn wait_for_idle(
+        &self,
+        timeout: Duration,
+        reporter: Option<&TaskReporter<StreamDriver>>,
+    ) {
+        let is_retained = || reporter.is_some_and(TaskReporter::is_retained);
+
         loop {
             let activity = self.activity.notified();
             let mut activity = std::pin::pin!(activity);
 
             activity.as_mut().enable();
-            if self.host.connection_count() > 0 {
+            if self.host.connection_count() > 0 || is_retained() {
                 activity.await;
                 continue;
             }
 
             tokio::select! {
-                () = tokio::time::sleep(timeout) => return,
+                () = tokio::time::sleep(timeout) => {
+                    if self.host.connection_count() == 0
+                        && reporter.is_none_or(TaskReporter::stop_unless_active)
+                    {
+                        return;
+                    }
+                }
                 () = activity => {}
             }
         }

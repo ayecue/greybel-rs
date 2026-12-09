@@ -2,25 +2,29 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_interpreter::value::CLASS_ID;
-use greybel_interpreter::{Clock, FromVm, PrintOptions, RuntimeError, Sequence, Value, Vm, native};
+use greybel_interpreter::{
+    Clock, FromVm, NativeFuture, NativeOutput, PrintOptions, RuntimeError, Sequence, Value, Vm,
+    native,
+};
 use greybel_ms_intrinsics::natives::range::{self as base_range, NumberRange};
 use greybel_ms_intrinsics::natives::system as base;
 
 use crate::error::IntrinsicError;
-use crate::game::{LoginEncryption, Terminal};
+use crate::game::{Game, LoginEncryption, Terminal};
 
 const MIN_WAIT: f64 = 0.01_f32 as f64;
 const MAX_WAIT: f64 = 300.0;
 const ESCAPED_LINE_BREAK: &str = "\\n";
 
-/// Server-side SSH encode/decode output bypasses newline conversion.
+/// SSH codec output bypasses newline conversion. Replacing output flushes prior lines after the GUI rate limit
+/// (`HelperScript.AddOutput` through `SendPendingPrint`).
 #[native]
 pub fn print(
     vm: &mut Vm,
     #[default("")] s: &Value,
     #[default(0)] replace_text: f64,
     #[default(1)] parse_newlines: f64,
-) {
+) -> Option<NativeFuture> {
     let output = vm.heap().display(s).to_string();
     let output = if parse_newlines != 0.0 && !LoginEncryption::from_vm(vm).is_active() {
         output.replace(ESCAPED_LINE_BREAK, "\n")
@@ -31,8 +35,25 @@ pub fn print(
         new_line: true,
         replace: replace_text != 0.0,
     };
+    let pause = options
+        .replace
+        .then(|| vm.host_data::<Game>()?.output.find_replacement_pause())
+        .flatten();
+    let stdout = Rc::clone(vm.stdout());
 
-    vm.stdout().print(&output, options);
+    let Some(pause) = pause else {
+        stdout.print(&output, options);
+
+        return None;
+    };
+    let clock = Rc::clone(vm.clock());
+
+    Some(Box::pin(async move {
+        clock.sleep(pause).await;
+        stdout.print(&output, options);
+
+        NativeOutput::new(Value::Null)
+    }))
 }
 
 #[native]
@@ -45,7 +66,7 @@ pub async fn wait(
         return Err(IntrinsicError::WaitOutOfRange);
     }
 
-    terminal.send();
+    terminal.send_after_pause().await;
 
     clock.sleep(Duration::from_secs_f64(seconds)).await;
 

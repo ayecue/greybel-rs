@@ -63,6 +63,8 @@ impl RepositoryTable {
 #[serde(deny_unknown_fields)]
 pub struct WorkspaceTable {
     pub language: &'static dyn Language,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub development: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -76,6 +78,8 @@ pub struct LanguageTable {
     pub select: Option<Select>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub tasks: IndexMap<String, TaskTable>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lock: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

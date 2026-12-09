@@ -416,6 +416,77 @@ fn should_take_the_exports_of_export_statements() {
 }
 
 #[test]
+fn should_take_the_exports_of_exported_classes() {
+    let workspace = load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import {Dog, Box} from \"lib.src\"\n#import lib from \"lib.src\"\nd = Dog.create\nb = Box.create\nn = d.name\ni = d.classID\nm = lib.Dog.create.name",
+            ),
+            (
+                "/lib.src",
+                "export class Dog\n  name = \"rex\"\nend class\nexport Box = class\nend class",
+            ),
+        ],
+    );
+
+    let types = globals_in(&workspace, "/main.src", &["d", "b", "n", "i", "m"]);
+
+    assert_eq!(types, ["Dog", "map", "string", "string", "string"]);
+    assert_eq!(kinds(&workspace, "/main.src"), Vec::<DiagnosticKind>::new());
+}
+
+#[test]
+fn should_keep_the_exports_of_a_module_across_its_includes() {
+    let workspace = load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import m from \"m.src\"\na = m.a\nb = m.b\nc = m.c\nd = m.d",
+            ),
+            (
+                "/m.src",
+                "export a = 1\n#include \"inc.src\"\nexport c = [1]",
+            ),
+            ("/inc.src", "#include \"nested.src\"\nexport b = \"x\""),
+            ("/nested.src", "export const d = {}"),
+        ],
+    );
+
+    let types = globals_in(&workspace, "/main.src", &["a", "b", "c", "d"]);
+
+    assert_eq!(types, ["number", "string", "list<number>", "map"]);
+    assert!(kinds(&workspace, "/main.src").is_empty());
+    assert!(kinds(&workspace, "/m.src").is_empty());
+    assert!(kinds(&workspace, "/inc.src").is_empty());
+}
+
+#[test]
+fn should_take_the_exports_of_an_include_before_the_first_export() {
+    let workspace = load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import {b, c} from \"m.src\"\nx = b\ny = c\n#import m from \"m.src\"\nz = m.missing",
+            ),
+            ("/m.src", "#include \"inc.src\"\nexport c = 3"),
+            ("/inc.src", "export b = \"x\""),
+        ],
+    );
+
+    let types = globals_in(&workspace, "/main.src", &["x", "y"]);
+
+    assert_eq!(types, ["string", "number"]);
+    assert_eq!(
+        kinds(&workspace, "/main.src"),
+        [DiagnosticKind::UnknownMember]
+    );
+}
+
+#[test]
 fn should_take_the_declared_type_of_an_export_with_let() {
     let workspace = load(
         Dialect::Greybel,

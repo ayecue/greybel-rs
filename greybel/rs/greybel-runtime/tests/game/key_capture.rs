@@ -10,7 +10,7 @@ use super::player_window::WindowProgram;
 use crate::support::game::{run_game_capture_test, run_game_image_test};
 use crate::support::{Harness, MAIN};
 
-const PROGRAM_NAME: &str = "key_capture";
+pub(super) const PROGRAM_NAME: &str = "key_capture";
 const REQUEST_TIME: Duration = Duration::from_secs(120);
 
 #[test]
@@ -186,7 +186,7 @@ fn should_record_a_command_failure() {
 #import term from "greybel:terminal"
 greybel.init
 view = scene.Scene.create(0, 0, 1, 1)
-view.add_sprite(scene.Image.reserve(999, 1, 1), 0, 0)
+view.add_sprite(scene.ImagePack.create([], [[1, 1]]).images[0], 0, 0)
 view.show
 start = time
 state = term.state

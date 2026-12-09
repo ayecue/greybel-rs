@@ -22,12 +22,12 @@ public class TerminalKeyboardTests
         keyboard.ReadKeyUp(LeftArrow);
         Response.Snapshot one = TakeSnapshot(recorder, 60);
 
-        Assert.Equal(new[] { "w", "LeftArrow" }, ReadTexts(both.ActiveKeys));
+        Assert.Equal(new[] { "w", "LeftArrow" }, ReadTexts(both.Input!.ActiveKeys));
         Assert.Equal(
             new[] { "w", "LeftArrow" },
-            ReadTexts(both.KeyHistory.Presses.Select(press => press.Key))
+            ReadTexts(both.Input!.KeyHistory.Presses.Select(press => press.Key))
         );
-        Assert.Equal(new[] { "w" }, ReadTexts(one.ActiveKeys));
+        Assert.Equal(new[] { "w" }, ReadTexts(one.Input!.ActiveKeys));
     }
 
     [Fact]
@@ -43,8 +43,8 @@ public class TerminalKeyboardTests
 
         Response.Snapshot snapshot = TakeSnapshot(recorder, 20);
 
-        Assert.Equal(new[] { "w" }, ReadTexts(snapshot.ActiveKeys));
-        Assert.Equal(2, snapshot.KeyHistory.Presses.Count);
+        Assert.Equal(new[] { "w" }, ReadTexts(snapshot.Input!.ActiveKeys));
+        Assert.Equal(2, snapshot.Input!.KeyHistory.Presses.Count);
     }
 
     [Fact]
@@ -61,13 +61,117 @@ public class TerminalKeyboardTests
         keyboard.ReadInputKey("", 320);
         Response.Snapshot up = TakeSnapshot(recorder, 330);
 
-        Assert.Equal(new[] { "a" }, ReadTexts(down.ActiveKeys));
-        Assert.Single(down.KeyHistory.Presses);
-        Assert.Empty(up.ActiveKeys);
+        Assert.Equal(new[] { "a" }, ReadTexts(down.Input!.ActiveKeys));
+        Assert.Single(down.Input!.KeyHistory.Presses);
+        Assert.Empty(up.Input!.ActiveKeys);
         Assert.Equal(
             new[] { "a", "b" },
-            ReadTexts(up.KeyHistory.Presses.Select(press => press.Key))
+            ReadTexts(up.Input!.KeyHistory.Presses.Select(press => press.Key))
         );
+    }
+
+    [Fact]
+    public void ShouldRetainAnActiveInputKeyThroughAnotherKeysPress()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(new[] { "a" }, new[] { "a" }, null, 0);
+        keyboard.ReadInputKeys(new[] { "b" }, new[] { "a", "b" }, null, 300);
+        Response.Snapshot both = TakeSnapshot(recorder, 310);
+
+        keyboard.ReadInputKeys(Array.Empty<string>(), new[] { "a" }, null, 500);
+        Response.Snapshot active = TakeSnapshot(recorder, 510);
+
+        keyboard.ReadInputKeys(Array.Empty<string>(), Array.Empty<string>(), null, 700);
+        Response.Snapshot up = TakeSnapshot(recorder, 710);
+
+        Assert.Equal(new[] { "a", "b" }, ReadTexts(both.Input!.ActiveKeys));
+        Assert.Equal(new[] { "a" }, ReadTexts(active.Input!.ActiveKeys));
+        Assert.Empty(up.Input!.ActiveKeys);
+        Assert.Equal(
+            new[] { "a", "b" },
+            ReadTexts(up.Input!.KeyHistory.Presses.Select(press => press.Key))
+        );
+    }
+
+    [Fact]
+    public void ShouldPressATapWithoutAnActiveKey()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(new[] { "a" }, new[] { "a" }, null, 0);
+        keyboard.ReadInputKeys(new[] { "b" }, new[] { "a" }, null, 300);
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 310);
+
+        Assert.Equal(new[] { "a" }, ReadTexts(snapshot.Input!.ActiveKeys));
+        Assert.Equal(
+            new[] { "a", "b" },
+            ReadTexts(snapshot.Input!.KeyHistory.Presses.Select(press => press.Key))
+        );
+    }
+
+    [Fact]
+    public void ShouldRecordAnActiveKeyBeforeCaptureWithoutAPress()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(Array.Empty<string>(), new[] { "RightArrow" }, null, 0);
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 10);
+
+        Assert.Equal(new[] { "RightArrow" }, ReadTexts(snapshot.Input!.ActiveKeys));
+        Assert.Empty(snapshot.Input!.KeyHistory.Presses);
+    }
+
+    [Fact]
+    public void ShouldMoveARepeatPressToTheEndOfTheActiveKeys()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(new[] { "a" }, new[] { "a" }, null, 0);
+        keyboard.ReadInputKeys(new[] { "b" }, new[] { "a", "b" }, null, 100);
+        keyboard.ReadInputKeys(new[] { "a" }, new[] { "b", "a" }, null, 200);
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 210);
+
+        Assert.Equal(new[] { "b", "a" }, ReadTexts(snapshot.Input!.ActiveKeys));
+        Assert.Equal(3, snapshot.Input!.KeyHistory.Presses.Count);
+    }
+
+    [Fact]
+    public void ShouldRetainAPlayersKeyWhenTheInputKeysRelease()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadKeyDown(KeyW, "w", 0);
+        keyboard.ReadInputKeys(new[] { "w" }, new[] { "w" }, null, 10);
+        keyboard.ReadInputKeys(Array.Empty<string>(), Array.Empty<string>(), null, 20);
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 30);
+
+        Assert.Equal(new[] { "w" }, ReadTexts(snapshot.Input!.ActiveKeys));
+    }
+
+    [Fact]
+    public void ShouldRecordTheRepeatKeysOfATerminalWithoutKeyReleases()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(new[] { "d" }, new[] { "d" }, Array.Empty<string>(), 0);
+        Response.Snapshot tap = TakeSnapshot(recorder, 10);
+
+        keyboard.ReadInputKeys(new[] { "d", "d" }, new[] { "d" }, new[] { "d" }, 400);
+        Response.Snapshot repeat = TakeSnapshot(recorder, 410);
+
+        keyboard.ReadInputKeys(Array.Empty<string>(), Array.Empty<string>(), null, 700);
+        Response.Snapshot release = TakeSnapshot(recorder, 710);
+
+        Assert.Empty(tap.Input!.RepeatKeys!);
+        Assert.Equal(new[] { "d" }, ReadTexts(repeat.Input!.RepeatKeys!));
+        Assert.Null(release.Input!.RepeatKeys);
     }
 
     private static Response.Snapshot TakeSnapshot(SnapshotRecorder recorder, uint time)

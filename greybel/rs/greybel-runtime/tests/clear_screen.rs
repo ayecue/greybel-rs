@@ -20,7 +20,7 @@ fn should_show_the_text_sent_before_clear_screen_and_clear_it() {
 }
 
 #[test]
-fn should_discard_a_raw_command_before_clear_screen_and_keep_the_librarys() {
+fn should_count_a_raw_command_discarded_by_clear_screen_as_missing_and_keep_the_librarys() {
     let (harness, exit) = ClearScreenRecord::simulate(COMMAND_PROGRAM);
 
     ClearScreenRecord::assert_commands(&harness, &exit);

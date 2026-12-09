@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use crate::{CommandError, Rgba};
+use crate::Rgba;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ShadedPalette {
@@ -32,31 +32,6 @@ impl ShadedPalette {
                 .map(|color| color.darken(shade))
                 .collect()
         })
-    }
-
-    pub(crate) fn find_color(&self, index: u16) -> Result<Rgba, CommandError> {
-        self.colors
-            .get(usize::from(index))
-            .copied()
-            .ok_or(CommandError::Color {
-                color: index,
-                palette_len: self.colors.len(),
-            })
-    }
-
-    pub(crate) fn check_pixels(&self, pixels: &[u16], count: usize) -> Result<(), CommandError> {
-        if pixels.len() != count {
-            return Err(CommandError::PixelCount {
-                target: count,
-                actual: pixels.len(),
-            });
-        }
-
-        for &index in pixels {
-            self.find_color(index)?;
-        }
-
-        Ok(())
     }
 }
 

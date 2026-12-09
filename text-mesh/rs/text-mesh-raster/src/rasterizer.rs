@@ -42,8 +42,38 @@ impl<'a> Rasterizer<'a> {
         reason = "The screen size is rounded and at least one pixel"
     )]
     pub fn draw(&self, frame: &RasterFrame, meshes: &[Mesh]) -> RgbaImage {
+        let [screen_width, screen_height] = frame.projection.screen().map(|size| size.max(1.0));
+        let buffer = SampleBuffer::new(
+            screen_width as u32,
+            screen_height as u32,
+            SamplePattern::offsets(frame.sample_count).len(),
+            frame.background,
+        );
+
+        self.draw_into(frame, meshes, buffer)
+    }
+
+    /// `image` must have the frame's screen size.
+    #[must_use]
+    pub fn draw_over(&self, frame: &RasterFrame, meshes: &[Mesh], image: &RgbaImage) -> RgbaImage {
+        let buffer =
+            SampleBuffer::from_image(image, SamplePattern::offsets(frame.sample_count).len());
+
+        self.draw_into(frame, meshes, buffer)
+    }
+
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "The buffer size is a screen size, far below f32's integer precision"
+    )]
+    fn draw_into(
+        &self,
+        frame: &RasterFrame,
+        meshes: &[Mesh],
+        mut buffer: SampleBuffer,
+    ) -> RgbaImage {
         let projection = frame.projection;
-        let [screen_width, screen_height] = projection.screen().map(|size| size.max(1.0));
+        let [screen_width, screen_height] = [buffer.width() as f32, buffer.height() as f32];
         let pixel_scale = [
             screen_width / projection.width,
             screen_height / projection.height,
@@ -52,12 +82,6 @@ impl<'a> Rasterizer<'a> {
             .iter()
             .map(|&[x, y]| [x * projection.pixel_ratio, y * projection.pixel_ratio])
             .collect();
-        let mut buffer = SampleBuffer::new(
-            screen_width as u32,
-            screen_height as u32,
-            offsets.len(),
-            frame.background,
-        );
         let screen_scale = [
             2.0 * screen_width / projection.width,
             2.0 * screen_height / projection.height,

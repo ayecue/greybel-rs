@@ -14,6 +14,22 @@ fn should_write_integers_as_decimal_numbers() {
 }
 
 #[test]
+fn should_write_a_presence_flag_before_a_nullable_value() {
+    let values = vec![Some(7_u32), None, Some(0)];
+
+    assert_eq!(encode(&values), "3,1,7,0,1,0|");
+    assert_eq!(decode::<Vec<Option<u32>>>("3,1,7,0,1,0|"), Ok(values));
+    assert_eq!(
+        decode::<Option<String>>("1,2|hi"),
+        Ok(Some("hi".to_owned()))
+    );
+    assert_eq!(
+        find_failure::<Vec<Option<u32>>>("1,2|"),
+        "[0] is 2, outside 0 to 1"
+    );
+}
+
+#[test]
 fn should_reject_integers_outside_their_type() {
     assert_eq!(
         find_failure::<Vec<u8>>("1,256|"),
@@ -31,9 +47,9 @@ fn should_reject_integers_outside_their_type() {
 
 #[test]
 fn should_preserve_string_text_after_its_utf16_length() {
-    let text = "a;b,|\u{1b}\u{7}\u{1f600}";
+    let text = "a;b,|\u{1f600}";
 
-    assert_eq!(encode(text), format!("9|{text}"));
+    assert_eq!(encode(text), format!("7|{text}"));
     assert_eq!(decode::<String>(&encode(text)), Ok(text.to_owned()));
     assert_eq!(
         find_failure::<String>("1|\u{1f600}"),

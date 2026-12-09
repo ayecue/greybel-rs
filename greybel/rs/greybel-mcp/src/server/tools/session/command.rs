@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use greybel_io::Key;
 use greybel_runtime::protocol::StepMode;
+use greyhack_script_window::WindowEvent;
 use rmcp::model::{CallToolResult, ContentBlock};
 
 use crate::server::program::{FrameSheetConfig, TerminalInspection};
@@ -56,6 +57,10 @@ pub enum SessionCommand {
         inspection: Box<TerminalInspection>,
         frame_config: Option<FrameSheetConfig>,
     },
+    WindowEvent {
+        event: WindowEvent,
+    },
+    Window,
     End {
         terminal: TerminalDetail,
     },

@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: admin
 definitionOrder:
   - seed
   - snapshot
@@ -1257,7 +1258,7 @@ descriptionOrder:
   - get_mail_account
 descriptions:
   $meta:
-    description: "The `admin` object belongs to Greybel's interpreter, not to the game: `#import admin from \"greybel:admin\"` provides it in Greybel's simulated world, and builds and runs in Grey Hack refuse that module. Its methods build and change the world for tests and sandboxes, such as creating networks, moving the clock and doing what the game only does from its own interface. The `classID` used for this object is `\"admin\"`."
+    description: "The `admin` object belongs to Greybel's interpreter, not to the game: `#import admin from \"greybel:admin\"` provides it in Greybel's simulated world, and builds and runs in Grey Hack refuse that module. Its methods build and change the world for tests and sandboxes, such as creating networks, moving the clock and doing what the game only does from its own interface."
     example: ~
   accept_mission:
     description: "Accepts a procedural mission of the hack shop or police network at `shop_ip`, as the shop's website does: a group of public addresses is drawn for it, its first network is generated and the contract is mailed to the player's mail account from the shop's administrator. Returns the public address of the first network of the mission, or Grey Hack's reason when it is not accepted (`You must register an email account in order to accept a mission.` without a mail account; the mission-unavailable text for a network that is no mission shop). Returns `null` when the shop has no network or when called on anything but the `admin` object. Non-string arguments raise `accept_mission: Invalid arguments`."

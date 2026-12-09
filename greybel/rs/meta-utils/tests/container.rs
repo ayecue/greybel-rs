@@ -112,6 +112,31 @@ fn should_keep_extends_when_a_payload_hides_the_type() {
 }
 
 #[test]
+fn should_find_a_type_by_its_class_id() {
+    let mut container = Container::new();
+
+    container
+        .add_signature_json(r#"{"type": "thing", "classID": "ThingLib", "definitions": {}}"#)
+        .expect("valid payload");
+    container
+        .add_signature_json(r#"{"type": "thing", "hidden": false, "definitions": {}}"#)
+        .expect("valid payload");
+
+    let thing = container
+        .signature_by_class_id("ThingLib")
+        .map(|signature| signature.type_name());
+
+    assert_eq!(thing, Some("thing"));
+    assert_eq!(
+        container
+            .signature("thing")
+            .and_then(|signature| signature.class_id()),
+        Some("ThingLib")
+    );
+    assert!(container.signature_by_class_id("thing").is_none());
+}
+
+#[test]
 fn should_find_no_definition_on_a_hidden_type() {
     let container = create_hidden_type_container();
 

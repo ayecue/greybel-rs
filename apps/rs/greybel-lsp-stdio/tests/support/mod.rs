@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
@@ -33,6 +34,21 @@ pub fn send(stdin: &mut ChildStdin, message: &Value) {
 
     write!(stdin, "Content-Length: {}\r\n\r\n", body.len()).expect("writes");
     stdin.write_all(&body).expect("writes");
+    stdin.flush().expect("flushes");
+}
+
+/// Writes all messages in one batch so they arrive during the first request.
+pub fn send_all(stdin: &mut ChildStdin, messages: &[Value]) {
+    let mut bytes = Vec::new();
+
+    for message in messages {
+        let body = serde_json::to_vec(message).expect("serializes");
+
+        write!(bytes, "Content-Length: {}\r\n\r\n", body.len()).expect("writes");
+        bytes.extend_from_slice(&body);
+    }
+
+    stdin.write_all(&bytes).expect("writes");
     stdin.flush().expect("flushes");
 }
 
@@ -78,7 +94,7 @@ pub fn spawn_message_reader(stdout: impl Read + Send + 'static) -> Receiver<Valu
     receiver
 }
 
-pub fn receive_matching(
+pub fn receive_first(
     receiver: &Receiver<Value>,
     mut predicate: impl FnMut(&Value) -> bool,
 ) -> Value {
@@ -146,13 +162,13 @@ impl Session {
 
         send(&mut self.stdin, &message);
 
-        self.receive_matching(|message| message["id"] == id)
+        self.receive_first(|message| message["id"] == id)
     }
 
-    fn receive_matching(&mut self, predicate: impl Fn(&Value) -> bool) -> Value {
+    fn receive_first(&mut self, predicate: impl Fn(&Value) -> bool) -> Value {
         let methods = &mut self.methods;
 
-        receive_matching(&self.receiver, |message| {
+        receive_first(&self.receiver, |message| {
             if let Some(method) = message["method"].as_str() {
                 methods.push(method.to_owned());
             }
@@ -190,10 +206,44 @@ impl Session {
             Some(create_did_open_params(&main, "greyscript", &text)),
         );
 
-        self.receive_matching(|message| {
+        self.receive_first(|message| {
             message["method"] == "textDocument/publishDiagnostics"
                 && message["params"]["uri"] == main
         })
+    }
+
+    pub fn send_requests_with_cancellations(&mut self) {
+        let main = self.project.uri("main.src");
+        let mut text = fs::read_to_string(self.project.root().join("main.src")).expect("reads");
+
+        for index in 0..5000 {
+            writeln!(
+                text,
+                "f{index} = function(x)\n\treturn x + {index}\nend function"
+            )
+            .expect("writes to a string");
+        }
+
+        let position =
+            json!({ "textDocument": { "uri": main }, "position": { "line": 1, "character": 6 } });
+        let mut references = position.clone();
+
+        references["context"] = json!({ "includeDeclaration": true });
+        send_all(
+            &mut self.stdin,
+            &[
+                json!({ "jsonrpc": "2.0", "method": "textDocument/didOpen", "params": create_did_open_params(&main, "greyscript", &text) }),
+                json!({ "jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": position }),
+                json!({ "jsonrpc": "2.0", "id": 11, "method": "textDocument/references", "params": references }),
+                json!({ "jsonrpc": "2.0", "method": "$/cancelRequest", "params": { "id": 10 } }),
+                json!({ "jsonrpc": "2.0", "method": "$/cancelRequest", "params": { "id": 11 } }),
+                json!({ "jsonrpc": "2.0", "id": 12, "method": "textDocument/completion", "params": position }),
+            ],
+        );
+    }
+
+    pub fn receive_response(&mut self, id: u32) -> Value {
+        self.receive_first(|message| message["id"] == id)
     }
 
     pub fn configure(&mut self, settings: Value) {
@@ -235,7 +285,7 @@ pub fn start_session_with_open_main(binary: &str) -> Session {
     session
 }
 
-pub fn shut_down_session(binary: &str) -> Session {
+pub fn start_session_after_shutdown(binary: &str) -> Session {
     let mut session = start_session_with_open_main(binary);
 
     session.request_workspace_symbols("greet");

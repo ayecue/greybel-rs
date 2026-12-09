@@ -39,6 +39,7 @@ impl GuideBook {
         chapter!("classes", "chapters/classes.md"),
         chapter!("errors", "chapters/errors.md"),
         chapter!("greybel", "chapters/greybel.md"),
+        chapter!("terminal-extension", "chapters/terminal-extension.md"),
         chapter!("greybel-libraries", "chapters/greybel-libraries.md"),
         chapter!("syntax-features", "chapters/syntax-features.md"),
         chapter!(
@@ -46,6 +47,7 @@ impl GuideBook {
             "chapters/documentation-comments.md"
         ),
         chapter!("greyscript", "chapters/greyscript.md"),
+        chapter!("script-windows", "chapters/script-windows.md"),
         chapter!("exploits", "chapters/exploits.md"),
         chapter!("tools", "chapters/tools.md"),
     ];

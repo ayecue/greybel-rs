@@ -1,4 +1,4 @@
-pub(super) const DESCRIPTIONS_EN: [(&str, &str); 34] = [
+pub(super) const DESCRIPTIONS_EN: [(&str, &str); 38] = [
     ("admin", "admin"),
     ("admin-computer", "adminComputer"),
     ("admin-network", "adminNetwork"),
@@ -33,4 +33,8 @@ pub(super) const DESCRIPTIONS_EN: [(&str, &str); 34] = [
     ("debug-library", "debugLibrary"),
     ("traffic-net", "trafficNet"),
     ("smart-appliance", "smartAppliance"),
+    ("window", "window"),
+    ("container", "container"),
+    ("widget", "widget"),
+    ("window-event", "windowEvent"),
 ];

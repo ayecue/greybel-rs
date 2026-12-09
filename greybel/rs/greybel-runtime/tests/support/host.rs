@@ -6,7 +6,7 @@ use std::rc::Rc;
 use greybel_documents::PathResolution;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::Clock;
-use greybel_io::Io;
+use greybel_io::{GuiHost, Io, NullGui};
 use greybel_runtime::protocol::{
     Environment, HookVersionNotice, Launch, LaunchFailure, LogMessage, StopNotice,
 };
@@ -29,6 +29,8 @@ pub struct MemoryHost {
     hook_versions: Rc<RefCell<Vec<(String, String)>>>,
     pub has_worlds: bool,
     connections: Rc<RefCell<Vec<ServerConnection>>>,
+    pub gui: Option<Rc<dyn GuiHost>>,
+    pub clock: Option<Rc<dyn Clock>>,
 }
 
 impl Host for MemoryHost {
@@ -48,11 +50,17 @@ impl Host for MemoryHost {
         Io {
             stdout: Rc::new(CapturedStdout(Rc::clone(&self.print_log))),
             stdin: Rc::new(ScriptedStdin::new(&self.input)),
+            gui: self
+                .gui
+                .clone()
+                .unwrap_or_else(|| Rc::new(NullGui::default())),
         }
     }
 
     fn clock(&self) -> Rc<dyn Clock> {
-        Rc::new(TokioScheduler::new())
+        self.clock
+            .clone()
+            .unwrap_or_else(|| Rc::new(TokioScheduler::new()))
     }
 
     fn create_world(&self, seed: &str) -> WorldFuture {
@@ -118,6 +126,8 @@ pub fn create_setup(code: &'static str, input: Vec<&'static str>) -> Setup {
             hook_versions: Rc::clone(&hook_versions),
             has_worlds: true,
             connections: Rc::clone(&connections),
+            gui: None,
+            clock: None,
         },
         print_log,
         stops,
@@ -152,10 +162,12 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         profile: None,
         game_capture: None,
         pausable: None,
+        gui_reads: None,
         assets: None,
         terminal_size: None,
         features: None,
         pack: None,
+        streaming: None,
     }
 }
 

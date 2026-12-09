@@ -226,6 +226,12 @@ public sealed class Converter
         {
             return Array.CreateInstance(type.GetGenericArguments()[0], 0);
         }
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))
+        {
+            return Activator.CreateInstance(
+                typeof(Dictionary<,>).MakeGenericType(type.GetGenericArguments())
+            )!;
+        }
         return Activator.CreateInstance(type)!;
     }
 

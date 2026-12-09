@@ -2,9 +2,10 @@ use greybel_documents::Uri;
 use greybel_runtime::protocol::{
     AssetSettings, Environment, Feature as LaunchedFeature, Launch,
     MultilineStringStyle as LaunchedStyle, PackEntry, PackSettings, RunUser as LaunchedUser,
+    StreamingMode as LaunchedStreamingMode,
 };
 
-use crate::manifest::{Feature, MultilineStringStyle, RunUser};
+use crate::manifest::{Feature, MultilineStringStyle, RunUser, StreamingMode};
 use crate::project::Project;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +55,7 @@ impl Project {
             profile: None,
             game_capture: None,
             pausable: None,
+            gui_reads: None,
             assets: self
                 .asset_ingame_folder()
                 .map(|ingame_folder| AssetSettings {
@@ -79,6 +81,18 @@ impl Project {
                     .into(),
             ),
             pack: self.launch_pack_settings(),
+            streaming: (!run.streaming.is_empty()).then(|| {
+                run.streaming
+                    .iter()
+                    .map(|mode| match mode {
+                        StreamingMode::Ip => LaunchedStreamingMode::Ip,
+                        StreamingMode::Url => LaunchedStreamingMode::Url,
+                        StreamingMode::Email => LaunchedStreamingMode::Email,
+                        StreamingMode::Bank => LaunchedStreamingMode::Bank,
+                    })
+                    .collect::<Vec<_>>()
+                    .into()
+            }),
         }
     }
 
@@ -98,7 +112,6 @@ impl Project {
                     palette: entry.palette,
                     output: entry.output,
                     module: entry.module,
-                    first_image: entry.first_image,
                     level: entry.level,
                 })
                 .collect(),

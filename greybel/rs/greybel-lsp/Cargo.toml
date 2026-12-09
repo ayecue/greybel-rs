@@ -35,6 +35,7 @@ greybel-documents-fs-provider.workspace = true
 [dev-dependencies]
 greybel-test-support = { workspace = true, features = ["lsp"] }
 oxc_allocator.workspace = true
+salsa.workspace = true
 typecast-json-ts.workspace = true
 typecast-ts.workspace = true
 typedef-schema.workspace = true

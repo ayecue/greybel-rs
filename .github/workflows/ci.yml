@@ -154,6 +154,9 @@ jobs:
           node: 'true'
       - name: Build every workspace's packages
         run: cargo reman run build --language typescript
+      - name: Package the extension as the release does
+        working-directory: apps/ts/greybel-vs
+        run: node scripts/package.cjs
       - name: Chromium for the browser tests
         # No --with-deps, since the runner has Chromium's libraries and xvfb.
         run: cargo reman run install --task browsers

@@ -3,6 +3,7 @@ import vscode, { FileType, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
 import { UriPath } from '../uri-path';
+import { AtomicFile } from '../workspace/atomic-file';
 
 const FILE_NAME = 'greybel.json';
 const REPLACE = 'Replace';
@@ -32,7 +33,7 @@ export class CreateManifestCommand extends Feature {
     const entry = BaseManifest.detectEntry(files);
     const manifest = new BaseManifest(this.#findActiveEntry(folder) ?? (entry === undefined ? [] : [entry]));
 
-    await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(manifest.getText()));
+    await new AtomicFile(vscode.workspace.fs).write(file, new TextEncoder().encode(manifest.getText()));
     await vscode.window.showTextDocument(file);
 
     if (manifest.entries.length > 0) return;

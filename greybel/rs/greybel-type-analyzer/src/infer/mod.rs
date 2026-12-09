@@ -19,6 +19,7 @@ mod pass;
 mod position;
 mod reference;
 mod statement;
+mod type_scope;
 mod type_statement;
 mod validation;
 
@@ -140,6 +141,15 @@ impl<'a> Inference<'a> {
 
     fn new(documents: Vec<Document<'a>>, api: Api) -> Self {
         let mut model = SemanticModel::default();
+
+        model.type_scope_mut().set_documents(
+            documents
+                .iter()
+                .map(|document| document.uri.clone())
+                .collect(),
+            Self::type_visibility(&documents),
+        );
+
         let program = Program::new(documents, api, &mut model);
 
         Self {
@@ -175,6 +185,8 @@ impl<'a> Inference<'a> {
         self.validate_inheritance();
         self.validate_implementations();
         self.validate_implicit_any();
+        self.validate_type_names();
+        self.validate_typeof_tests();
         for (document, source) in self.program.documents.iter().enumerate() {
             let (comments, lines) = (source.comments, source.ast.lines());
 
@@ -194,14 +206,7 @@ impl<'a> Inference<'a> {
             }
         }
 
-        let mut named_types = std::mem::take(&mut self.declarations.enum_types);
-        let aliases: Vec<String> = self.declarations.alias_names().cloned().collect();
-
-        for name in aliases {
-            if let Some(ty) = self.alias_type(&name, &[]) {
-                named_types.insert(name, ty);
-            }
-        }
+        self.finish_type_names();
 
         let notation = TypeNotation::new(&self.model, &self.types);
         let deferred_entries: Vec<(DocumentIndex, Diagnostic)> = self
@@ -212,7 +217,10 @@ impl<'a> Inference<'a> {
                 let document = diagnostic.document();
                 let ast = self.program.ast(document);
 
-                (document, diagnostic.render(notation, ast))
+                (
+                    document,
+                    diagnostic.render(notation.qualify_for_document(document), ast),
+                )
             })
             .collect();
         let mut diagnostics = vec![Vec::new(); self.program.documents.len()];
@@ -232,7 +240,6 @@ impl<'a> Inference<'a> {
             self.node_types.into_inner(),
             self.references,
             diagnostics,
-            named_types,
         )
     }
 

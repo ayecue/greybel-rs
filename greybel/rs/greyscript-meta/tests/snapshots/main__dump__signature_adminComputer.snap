@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: adminComputer
 definitionOrder:
   - shell
   - login
@@ -476,7 +477,7 @@ descriptionOrder:
   - install_smartphone_adb
 descriptions:
   $meta:
-    description: "An `adminComputer` belongs to Greybel's interpreter, not to the game: `adminNetwork.computer` returns one for a computer's LAN address, in Greybel's simulated world only. Its methods give access to that computer and change it, such as opening a shell without a password or adding NPCs. The `classID` used for this object is `\"adminComputer\"`."
+    description: "An `adminComputer` belongs to Greybel's interpreter, not to the game: `adminNetwork.computer` returns one for a computer's LAN address, in Greybel's simulated world only. Its methods give access to that computer and change it, such as opening a shell without a password or adding NPCs."
     example: ~
   access_cctv:
     description: "Opens this camera's feed with `password`, as the game's camera website does. Returns `null` when the camera asks for a password, the feed as JSON when the password is right (the camera's LAN address and the people of its network), or why it can't be opened as a `string`. Returns `null` when called on anything but an `adminComputer`."

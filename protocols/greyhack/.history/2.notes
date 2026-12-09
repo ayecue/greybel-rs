@@ -288,6 +288,8 @@
 + tag value provider.CreateContextRpc.capture_height
 + field provider.CreateContextRpc.capture_frames
 + tag value provider.CreateContextRpc.capture_frames
++ field provider.CreateContextRpc.has_terminal_extension
++ tag value provider.CreateContextRpc.has_terminal_extension
 + message provider.DeploySessionRpc
 + message settings provider.DeploySessionRpc
 + tag value provider.DeploySessionRpc
@@ -295,6 +297,8 @@
 + tag value provider.DeploySessionRpc.session_id
 + field provider.DeploySessionRpc.script
 + tag value provider.DeploySessionRpc.script
++ field provider.DeploySessionRpc.arguments
++ tag value provider.DeploySessionRpc.arguments
 + field provider.DeploySessionRpc.title
 + tag value provider.DeploySessionRpc.title
 + tag value provider.DeploySessionRpc.title
@@ -340,6 +344,37 @@
 + message provider.TerminalSizeRpc
 + message settings provider.TerminalSizeRpc
 + tag value provider.TerminalSizeRpc
++ message provider.TerminalKeysRpc
++ message settings provider.TerminalKeysRpc
++ tag value provider.TerminalKeysRpc
++ field provider.TerminalKeysRpc.context_id
++ tag value provider.TerminalKeysRpc.context_id
++ field provider.TerminalKeysRpc.poll_input
++ tag value provider.TerminalKeysRpc.poll_input
++ field provider.TerminalKeysRpc.has_poll_input
++ tag value provider.TerminalKeysRpc.has_poll_input
++ field provider.TerminalKeysRpc.has_key_state
++ tag value provider.TerminalKeysRpc.has_key_state
++ field provider.TerminalKeysRpc.presses
++ tag value provider.TerminalKeysRpc.presses
++ field provider.TerminalKeysRpc.active_keys
++ tag value provider.TerminalKeysRpc.active_keys
++ field provider.TerminalKeysRpc.repeat_keys
++ tag value provider.TerminalKeysRpc.repeat_keys
++ tag value provider.TerminalKeysRpc.repeat_keys
++ message provider.GuiEventServerRpc
++ message settings provider.GuiEventServerRpc
++ tag value provider.GuiEventServerRpc
++ field provider.GuiEventServerRpc.terminal_pid
++ tag value provider.GuiEventServerRpc.terminal_pid
++ field provider.GuiEventServerRpc.window_id
++ tag value provider.GuiEventServerRpc.window_id
++ field provider.GuiEventServerRpc.widget_id
++ tag value provider.GuiEventServerRpc.widget_id
++ field provider.GuiEventServerRpc.event_type
++ tag value provider.GuiEventServerRpc.event_type
++ field provider.GuiEventServerRpc.values
++ tag value provider.GuiEventServerRpc.values
 ~ tag value client.SendTerminalWaitingClientRpc.window_pid
 ~ tag value client.SendMissionsCTFClientRpc.window_pid
 ~ tag value client.ResumeRecordClientRpc.window_pid
@@ -426,6 +461,9 @@
 + field client.ContextCreationRpc.terminal_pid
 + tag value client.ContextCreationRpc.terminal_pid
 + tag value client.ContextCreationRpc.terminal_pid
++ field client.ContextCreationRpc.streaming_modes
++ tag value client.ContextCreationRpc.streaming_modes
++ tag value client.ContextCreationRpc.streaming_modes
 + message client.ContextCompletionRpc
 + message settings client.ContextCompletionRpc
 + tag value client.ContextCompletionRpc
@@ -433,6 +471,9 @@
 + tag value client.ContextCompletionRpc.context_id
 + field client.ContextCompletionRpc.is_failed
 + tag value client.ContextCompletionRpc.is_failed
++ field client.ContextCompletionRpc.covered_microseconds
++ tag value client.ContextCompletionRpc.covered_microseconds
++ tag value client.ContextCompletionRpc.covered_microseconds
 + message client.ContextEvaluationRpc
 + message settings client.ContextEvaluationRpc
 + tag value client.ContextEvaluationRpc
@@ -451,6 +492,9 @@
 + tag value client.ContextDisposalRpc
 + field client.ContextDisposalRpc.context_id
 + tag value client.ContextDisposalRpc.context_id
++ field client.ContextDisposalRpc.covered_microseconds
++ tag value client.ContextDisposalRpc.covered_microseconds
++ tag value client.ContextDisposalRpc.covered_microseconds
 + message client.DeployPromptRpc
 + message settings client.DeployPromptRpc
 + tag value client.DeployPromptRpc
@@ -494,11 +538,27 @@
 + tag value client.TerminalFrameRpc.context_id
 + field client.TerminalFrameRpc.time_microseconds
 + tag value client.TerminalFrameRpc.time_microseconds
++ field client.TerminalFrameRpc.layout_microseconds
++ tag value client.TerminalFrameRpc.layout_microseconds
++ tag value client.TerminalFrameRpc.layout_microseconds
++ field client.TerminalFrameRpc.character_count
++ tag value client.TerminalFrameRpc.character_count
++ tag value client.TerminalFrameRpc.character_count
++ field client.TerminalFrameRpc.extension_microseconds
++ tag value client.TerminalFrameRpc.extension_microseconds
++ tag value client.TerminalFrameRpc.extension_microseconds
++ field client.TerminalFrameRpc.command_character_count
++ tag value client.TerminalFrameRpc.command_character_count
++ tag value client.TerminalFrameRpc.command_character_count
++ field client.TerminalFrameRpc.show_count
++ tag value client.TerminalFrameRpc.show_count
++ tag value client.TerminalFrameRpc.show_count
 + field client.TerminalFrameRpc.png
 + tag value client.TerminalFrameRpc.png
-+ field client.TerminalFrameRpc.print_count
-+ tag value client.TerminalFrameRpc.print_count
-+ tag value client.TerminalFrameRpc.print_count
++ tag value client.TerminalFrameRpc.png
++ field client.TerminalFrameRpc.capture_microseconds
++ tag value client.TerminalFrameRpc.capture_microseconds
++ tag value client.TerminalFrameRpc.capture_microseconds
 + message client.TerminalImageSupportRpc
 + message settings client.TerminalImageSupportRpc
 + tag value client.TerminalImageSupportRpc
@@ -526,26 +586,6 @@
 + tag value client.TerminalSizeReportRpc.open_width
 + field client.TerminalSizeReportRpc.open_height
 + tag value client.TerminalSizeReportRpc.open_height
-+ message client.TerminalLayoutRpc
-+ message settings client.TerminalLayoutRpc
-+ tag value client.TerminalLayoutRpc
-+ field client.TerminalLayoutRpc.context_id
-+ tag value client.TerminalLayoutRpc.context_id
-+ field client.TerminalLayoutRpc.time_microseconds
-+ tag value client.TerminalLayoutRpc.time_microseconds
-+ field client.TerminalLayoutRpc.layout_microseconds
-+ tag value client.TerminalLayoutRpc.layout_microseconds
-+ field client.TerminalLayoutRpc.character_count
-+ tag value client.TerminalLayoutRpc.character_count
-+ field client.TerminalLayoutRpc.extension_microseconds
-+ tag value client.TerminalLayoutRpc.extension_microseconds
-+ tag value client.TerminalLayoutRpc.extension_microseconds
-+ field client.TerminalLayoutRpc.command_character_count
-+ tag value client.TerminalLayoutRpc.command_character_count
-+ tag value client.TerminalLayoutRpc.command_character_count
-+ field client.TerminalLayoutRpc.show_count
-+ tag value client.TerminalLayoutRpc.show_count
-+ tag value client.TerminalLayoutRpc.show_count
 + message client.ContextProfileRpc
 + message settings client.ContextProfileRpc
 + tag value client.ContextProfileRpc
@@ -583,7 +623,27 @@
 + tag value client.RequestRefusalRpc.key
 + field client.RequestRefusalRpc.reason
 + tag value client.RequestRefusalRpc.reason
++ message client.TerminalKeyCaptureRpc
++ message settings client.TerminalKeyCaptureRpc
++ tag value client.TerminalKeyCaptureRpc
++ field client.TerminalKeyCaptureRpc.context_id
++ tag value client.TerminalKeyCaptureRpc.context_id
++ field client.TerminalKeyCaptureRpc.has_key_capture
++ tag value client.TerminalKeyCaptureRpc.has_key_capture
++ message client.GuiOpsClientRpc
++ message settings client.GuiOpsClientRpc
++ tag value client.GuiOpsClientRpc
++ field client.GuiOpsClientRpc.zip_ops
++ tag value client.GuiOpsClientRpc.zip_ops
++ field client.GuiOpsClientRpc.window_pid
++ tag value client.GuiOpsClientRpc.window_pid
++ tag value client.GuiOpsClientRpc.window_pid
 + const DEFAULT_PORT
++ enum GuiEventType
++ member GuiEventType.Click
++ member GuiEventType.Close
++ member GuiEventType.Submit
++ member GuiEventType.Change
 
 migration
 rename message client.ContextCreationRpc from CreatedContextRpc

@@ -83,6 +83,11 @@ pub struct ParseOutput {
 }
 
 impl ParseOutput {
+    #[must_use]
+    pub fn parse_unsafe(source: &str, options: ParserOptions) -> Self {
+        Parser::new(source, options).parse_unsafe()
+    }
+
     pub fn all_errors(&self) -> impl Iterator<Item = &ParseError> {
         self.lexer_errors.iter().chain(&self.errors)
     }

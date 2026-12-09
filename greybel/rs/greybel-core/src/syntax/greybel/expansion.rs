@@ -117,14 +117,14 @@ impl ValueExpander<'_> {
                     steps.push(Step::Exit(node));
                     steps.extend(self.children(node).into_iter().rev().map(Step::Enter));
                 }
-                Step::Exit(node) => self.mark_shortcut_block(node),
+                Step::Exit(node) => self.mark_shorthand_block(node),
             }
         }
     }
 
-    fn mark_shortcut_block(&mut self, node: NodeId) {
+    fn mark_shorthand_block(&mut self, node: NodeId) {
         if let NodeKind::If(statement) = self.kind(node)
-            && statement.shortcut
+            && statement.shorthand
         {
             let clauses = self.nodes.list(statement.clauses).to_vec();
             let has_expansion = clauses.iter().any(|&clause| {
@@ -332,7 +332,7 @@ impl ValueExpander<'_> {
         let first = self.alloc(
             IfClause {
                 kind: IfClauseKind::If,
-                shortcut: false,
+                shorthand: false,
                 ..clause
             },
             at,
@@ -344,7 +344,7 @@ impl ValueExpander<'_> {
         let inner_clauses = self.nodes.push_list(&inner_clauses);
         let inner = self.alloc(
             If {
-                shortcut: false,
+                shorthand: false,
                 clauses: inner_clauses,
             },
             at,
@@ -352,7 +352,7 @@ impl ValueExpander<'_> {
         let body = self.nodes.push_list(&[inner]);
         let otherwise = self.alloc(
             ElseClause {
-                shortcut: false,
+                shorthand: false,
                 body,
             },
             at,
@@ -364,7 +364,7 @@ impl ValueExpander<'_> {
         let outer_clauses = self.nodes.push_list(&outer_clauses);
         let outer = self.alloc(
             If {
-                shortcut: false,
+                shorthand: false,
                 clauses: outer_clauses,
             },
             at,
@@ -914,7 +914,7 @@ impl ValueExpander<'_> {
         let mut clauses = vec![self.alloc(
             IfClause {
                 kind: IfClauseKind::If,
-                shortcut: false,
+                shorthand: false,
                 condition,
                 body,
             },
@@ -926,7 +926,7 @@ impl ValueExpander<'_> {
 
             clauses.push(self.alloc(
                 ElseClause {
-                    shortcut: false,
+                    shorthand: false,
                     body,
                 },
                 at,
@@ -937,7 +937,7 @@ impl ValueExpander<'_> {
 
         self.alloc(
             If {
-                shortcut: false,
+                shorthand: false,
                 clauses,
             },
             at,

@@ -27,10 +27,12 @@
 + field provider.Launch.profile
 + field provider.Launch.game_capture
 + field provider.Launch.pausable
++ field provider.Launch.gui_reads
 + field provider.Launch.assets
 + field provider.Launch.terminal_size
 + field provider.Launch.features
 + field provider.Launch.pack
++ field provider.Launch.streaming
 + message provider.ResizeTerminal
 + message settings provider.ResizeTerminal
 + field provider.ResizeTerminal.size
@@ -51,19 +53,10 @@
 + message settings client.BreakpointResolution
 + field client.BreakpointResolution.uri
 + field client.BreakpointResolution.breakpoints
-+ message client.GameFrame
-+ message settings client.GameFrame
-+ field client.GameFrame.time_microseconds
-+ field client.GameFrame.png
-+ field client.GameFrame.print_count
-+ message client.GameLayout
-+ message settings client.GameLayout
-+ field client.GameLayout.time_microseconds
-+ field client.GameLayout.layout_microseconds
-+ field client.GameLayout.character_count
-+ field client.GameLayout.extension_microseconds
-+ field client.GameLayout.command_character_count
-+ field client.GameLayout.show_count
++ message client.GameWindowCover
++ message settings client.GameWindowCover
++ field client.GameWindowCover.covered_microseconds
++ field client.GameWindowCover.run_microseconds
 + message client.BreakpointReport
 + message settings client.BreakpointReport
 + field client.BreakpointReport.uri
@@ -109,7 +102,6 @@
 + field PackEntry.palette
 + field PackEntry.output
 + field PackEntry.module
-+ field PackEntry.first_image
 + field PackEntry.level
 + struct PackModuleDifference
 + field PackModuleDifference.path
@@ -126,3 +118,8 @@
 + field BreakpointCount.hit_count
 + enum Feature
 + member Feature.TerminalExtension
++ enum StreamingMode
++ member StreamingMode.Ip
++ member StreamingMode.Url
++ member StreamingMode.Email
++ member StreamingMode.Bank

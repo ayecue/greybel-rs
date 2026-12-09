@@ -109,6 +109,7 @@ impl Launch<'_> {
             }
             None => AssetBundle {
                 ingame_folder: String::new(),
+                project_key: AssetBundle::create_project_key(&root),
                 files: Vec::new(),
             },
         };
@@ -126,7 +127,6 @@ impl Launch<'_> {
                         palette: entry.palette.clone(),
                         output: entry.output.clone(),
                         module: entry.module.clone(),
-                        first_image: entry.first_image,
                         level: entry.level,
                     })
                     .collect(),

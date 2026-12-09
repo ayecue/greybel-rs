@@ -27,7 +27,7 @@ pub struct TerminalReport {
 }
 
 struct LineMeasurement {
-    glyph_height: f32,
+    content_height: f32,
     visible_characters: usize,
     tag_characters: usize,
 }
@@ -35,32 +35,33 @@ struct LineMeasurement {
 struct RowMeasurement {
     top: f32,
     baseline: f32,
-    glyph_top: Option<f32>,
-    glyph_bottom: Option<f32>,
+    content_top: Option<f32>,
+    content_bottom: Option<f32>,
 }
 
 impl RowMeasurement {
     fn new(line: &ViewLine, row: usize, offset: f32) -> Self {
         let metrics = line.layout().lines.get(row);
-        let mut glyph_top: Option<f32> = None;
-        let mut glyph_bottom: Option<f32> = None;
+        let mut content_top: Option<f32> = None;
+        let mut content_bottom: Option<f32> = None;
 
-        for element in line
+        for (top, bottom) in line
             .layout()
             .elements
             .iter()
-            .filter(|element| element.visible && element.line == row)
+            .filter(|element| element.line == row)
+            .filter_map(ViewLine::find_content_extent)
         {
-            glyph_top = Some(glyph_top.map_or(element.top, |top| top.min(element.top)));
-            glyph_bottom =
-                Some(glyph_bottom.map_or(element.bottom, |bottom| bottom.max(element.bottom)));
+            content_top = Some(content_top.map_or(top, |content_top| content_top.min(top)));
+            content_bottom =
+                Some(content_bottom.map_or(bottom, |content_bottom| content_bottom.max(bottom)));
         }
 
         Self {
             top: offset + metrics.map_or(0.0, |row| row.ascender),
             baseline: offset + metrics.map_or(0.0, |row| row.baseline),
-            glyph_top: glyph_top.map(|top| top + offset),
-            glyph_bottom: glyph_bottom.map(|bottom| bottom + offset),
+            content_top: content_top.map(|top| top + offset),
+            content_bottom: content_bottom.map(|bottom| bottom + offset),
         }
     }
 }
@@ -79,7 +80,7 @@ impl LineMeasurement {
             .sum::<usize>();
 
         Self {
-            glyph_height: line.glyph_height(),
+            content_height: line.content_height(),
             visible_characters,
             tag_characters: line
                 .text()
@@ -139,7 +140,7 @@ impl TerminalReport {
     #[must_use]
     pub fn geometry(&self) -> String {
         let mut text = "Top is the viewport y at the current scroll position; heights include Grey Hack's 24 px \
-                        minimum. Each row lists its layout top, baseline and drawn glyph bounds."
+                        minimum. Each row lists its layout top, baseline and the drawn bounds of its glyphs and marks."
             .to_owned();
 
         let component = TERMINAL_THEME.create_component(&TEXT_ASSETS);
@@ -154,7 +155,7 @@ impl TerminalReport {
                 StyleList::format_number(line.top() - self.view.scroll()),
                 StyleList::format_number(line.layout().height),
                 line.layout().lines.len().max(1),
-                StyleList::format_number(measurement.glyph_height),
+                StyleList::format_number(measurement.content_height),
                 measurement.visible_characters,
                 measurement.tag_characters
             );
@@ -180,7 +181,7 @@ impl TerminalReport {
                     StyleList::format_number(measurement.baseline)
                 );
 
-                match (measurement.glyph_top, measurement.glyph_bottom) {
+                match (measurement.content_top, measurement.content_bottom) {
                     (Some(top), Some(bottom)) => {
                         let _ = write!(
                             text,
@@ -369,19 +370,19 @@ impl TerminalReport {
                 let layout = line.layout();
                 let rows = u16::try_from(layout.lines.len().max(1)).unwrap_or(u16::MAX);
                 let row_count = f32::from(rows);
-                let glyph_height = LineMeasurement::new(line, component).glyph_height;
-                let content_height = Self::resolve_fixed_line_height(component, line.text())
+                let content_height = LineMeasurement::new(line, component).content_height;
+                let layout_height = Self::resolve_fixed_line_height(component, line.text())
                     .map_or(layout.preferred_height, |height| height * row_count);
-                let row_height = content_height / row_count;
+                let row_height = layout_height / row_count;
 
-                if glyph_height + 0.05 >= minimum_height || row_height <= 0.0 {
+                if content_height + 0.05 >= minimum_height || row_height <= 0.0 {
                     return None;
                 }
 
                 Some(LineDiagnostic::new(
                     index + 1,
                     DiagnosticKind::ShortHeight {
-                        glyph_height,
+                        content_height,
                         rows,
                         row_height,
                         minimum_height,

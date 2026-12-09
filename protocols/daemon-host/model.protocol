@@ -34,6 +34,8 @@ struct DaemonDescription {
     daemon_majors: list<u16>,
     /// An update stops them only with `force`.
     tasks: list<TaskSummary>,
+    /// Folder of the toolchain store the daemon starts programs from; absent when the daemon installs none.
+    toolchain_folder?: string,
 }
 
 struct TaskSummary {

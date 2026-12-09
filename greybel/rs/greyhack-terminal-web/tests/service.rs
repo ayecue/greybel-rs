@@ -1,12 +1,13 @@
 use greybel_io::{PrintOptions, TextScreen};
-use greybel_terminal_extension::{Area, Command, CommandBatch, DockSide};
+use greybel_terminal_extension::{Area, Command, CommandBatch, DockSide, SceneRectangle};
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_webgl::Vertex;
 
 use crate::support::create_output;
 use crate::support::service::page::{LineLimits, Material, Region, Scene, Scroll, Textures};
 use crate::support::service::{
-    TerminalHarness, create_scene_commands, create_scene_commands_at, read_pixel,
+    TerminalHarness, assert_close, create_game_scene_commands, create_scene_commands,
+    create_scene_commands_at, create_scene_commands_in, create_viewport, measure_scene, read_pixel,
 };
 
 #[test]
@@ -512,4 +513,129 @@ fn should_size_a_sized_terminal_by_the_program_s_last_resize_command() {
 
     harness.set_terminal_size(None);
     assert_eq!(harness.draw().region.map(|region| region.x), Some(0.0));
+}
+
+#[test]
+fn should_fit_a_scene_larger_than_the_panel_into_its_region_at_the_scene_s_aspect_ratio_and_center_it()
+ {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_game_scene_commands());
+
+    let scene = harness.draw();
+    let placement = &scene.placements[0];
+    let (width, height, region_height) = measure_scene(&scene);
+
+    assert_eq!(
+        (placement.x, placement.y, placement.width, placement.height),
+        (250, 0, 448, 224)
+    );
+    assert_close(region_height, 250.0);
+    assert_close(height, 250.0);
+    assert_close(width, 500.0);
+
+    // A scene pixel is 2.23 image pixels wide, from image pixel 500.
+    let image = harness.paint();
+
+    assert_ne!(read_pixel(&image, 498, 0), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 501, 0), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 503, 0), [0, 255, 0, 255]);
+}
+
+#[test]
+fn should_fit_the_scene_again_when_the_panel_resizes_without_enlarging_it() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_game_scene_commands());
+
+    let scene = harness.draw_in(create_viewport(800.0, 600.0));
+    let (width, height, region_height) = measure_scene(&scene);
+
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (0, 75));
+    assert_close(width, 800.0);
+    assert_close(height, 400.0);
+    assert_close(region_height, 550.0);
+
+    let scene = harness.draw_in(create_viewport(2000.0, 1000.0));
+
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (0, 0));
+    assert_eq!(measure_scene(&scene), (1792.0, 896.0, 896.0));
+
+    let image = harness.paint_in(create_viewport(800.0, 600.0));
+
+    assert_ne!(read_pixel(&image, 0, 74), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 0, 75), [255, 0, 0, 255]);
+    assert_eq!(read_pixel(&image, 2, 75), [0, 255, 0, 255]);
+}
+
+#[test]
+fn should_fit_the_scene_again_when_the_program_lays_it_out_for_another_terminal_size() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_game_scene_commands());
+    measure_scene(&harness.draw());
+    harness.print(&CommandBatch::write_commands(&[
+        Command::SceneArea {
+            area: SceneRectangle {
+                x: 0.0,
+                y: 0.0,
+                width: 320,
+                height: 224,
+            },
+            scale: 2.0,
+        },
+        Command::Show,
+    ]));
+
+    let scene = harness.draw();
+    let (width, height, region_height) = measure_scene(&scene);
+
+    assert_eq!(
+        (scene.placements[0].x, scene.placements[0].width),
+        (321, 320)
+    );
+    assert_close(height, 250.0);
+    assert_close(width, 250.0 * 320.0 / 224.0);
+    assert_close(region_height, 250.0);
+}
+
+#[test]
+fn should_scale_the_program_s_scene_position_with_the_scene() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_scene_commands_in(
+        SceneRectangle {
+            x: 100.0,
+            y: 50.0,
+            width: 448,
+            height: 224,
+        },
+        4.0,
+    ));
+
+    let scene = harness.draw_in(create_viewport(946.0, 1000.0));
+
+    assert_eq!(
+        (scene.placements[0].x, scene.placements[0].y),
+        (50, 25 + 236)
+    );
+    assert_close(scene.placements[0].scale, 2.0);
+    assert_close(scene.region.expect("a region").height, 946.0);
+}
+
+#[test]
+fn should_fit_the_scene_to_a_sized_terminal_that_the_view_centers_and_cuts() {
+    let harness = TerminalHarness::new();
+
+    harness.set_terminal_size(Some([1400, 500]));
+    harness.print(&create_game_scene_commands());
+
+    let scene = harness.draw();
+    let (width, height, _) = measure_scene(&scene);
+    let region = scene.region.expect("a region");
+
+    assert_eq!((region.x, region.y), (-200.0, -200.0));
+    assert_eq!((scene.placements[0].x, scene.placements[0].y), (250, 0));
+    assert_close(height, 450.0);
+    assert_close(width, 900.0);
 }

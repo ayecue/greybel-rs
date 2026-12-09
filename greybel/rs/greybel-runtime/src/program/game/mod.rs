@@ -1,5 +1,6 @@
 mod debugger;
 mod files;
+mod gui;
 mod inspection;
 mod keys;
 mod profile;
@@ -9,20 +10,21 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use files::{GameFile, GameSourceTable};
-use futures_util::future::{Either, select};
+use futures_util::future::{self, Either, select};
 use greybel_bundler::{PackBundle, PackOverlay};
 use greybel_deploy::{DeployFailure, DeployPlan, Deployer, HookTarget};
 use greybel_documents::Uri;
 use greybel_interpreter::ProfileFlags;
-use greybel_io::{Echo, Io, Key, PrintOptions};
+use greybel_io::{Echo, GameFrame, GuiEvent, Io, Key, PrintOptions, TerminalUpdate};
 use greyhack_message_hook_client::protocol::greyhack::{
-    ContextProfileRpc, TerminalFrameRpc, TerminalImageRpc, TerminalLayoutRpc,
+    ContextProfileRpc, TerminalFrameRpc, TerminalImageRpc,
 };
 use greyhack_message_hook_client::protocol::{PLUGIN_VERSION, PROFILE_CAPABILITY_VERSION};
 use greyhack_message_hook_client::{
     Breakpoint, CaptureOptions, Client, ClientOptions, Context, ContextOptions,
     GreybelNotification, HookConnection, LineProfileEntry, Payload, ProfileEntry,
 };
+use gui::GameGui;
 use inspection::GameInspection;
 use keys::{GameKey as _, PollKeyRelay};
 use profile::GameProfile;
@@ -30,11 +32,14 @@ use typedef_core::Bytes;
 
 use super::binary::{self, BinaryTarget};
 use crate::protocol::{
-    Exit, GameCaptureFailure, GameFrame, GameImage, GameLayout, HookVersionNotice, Launch,
-    LaunchFailure, LogMessage, ProfileReport, SourceLocation, StopReason,
+    Exit, GameCaptureFailure, GameImage, GameWindowCover, HookVersionNotice, Launch, LaunchFailure,
+    LogMessage, ProfileReport, SourceLocation, StopReason,
 };
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
+
+/// How long a stopped run waits for the hook's report of its end.
+const DISPOSAL_TIME: Duration = Duration::from_secs(5);
 
 pub(crate) struct GameProgram<'r, H: Host> {
     state: &'r Rc<RuntimeState<H>>,
@@ -47,6 +52,10 @@ pub(crate) struct GameProgram<'r, H: Host> {
     profile: Option<GameProfile>,
     sources: GameSourceTable,
     error: Option<(String, SourceLocation)>,
+    start_time: Duration,
+    has_end_report: bool,
+    cover_time: Option<Duration>,
+    key_relay: PollKeyRelay,
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
@@ -71,9 +80,13 @@ impl<'r, H: Host> GameProgram<'r, H> {
             profile: None,
             sources: GameSourceTable::default(),
             error: None,
+            start_time: Duration::ZERO,
+            has_end_report: false,
+            cover_time: None,
+            key_relay: PollKeyRelay::new(launch.has_terminal_extension()),
         };
 
-        program.io.stdout.use_external_work();
+        program.io.stdout.use_game_frames();
 
         let outcome = program.start(&connection, program_name).await;
 
@@ -128,6 +141,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
         })?;
 
         self.state.host.report_program_start();
+        self.start_time = self.state.host.clock().now();
 
         if let Some(capture) = self.launch.game_capture.as_ref()
             && self.capture_error().is_none()
@@ -136,9 +150,11 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 .configure_frames(capture.width, capture.height, capture.frames)
                 .await
             {
-                Ok(image) => {
-                    let _ = self.store_image(&image);
+                // Configuration captures the pre-output terminal, so only its error is stored.
+                Ok(image) if !image.error_message.is_empty() => {
+                    self.store_capture_error(image.error_message.to_string());
                 }
+                Ok(_) => {}
                 Err(error) => self.store_capture_error(format!(
                     "Grey Hack could not configure terminal images: {error}"
                 )),
@@ -152,9 +168,44 @@ impl<'r, H: Host> GameProgram<'r, H> {
         }
 
         let exit = self.handle(&context).await;
-        let _ = context.dispose().await;
+
+        // Output after the hook's last game frame report, such as prints that arrived after the context ended.
+        self.io.stdout.end_update(TerminalUpdate::default());
+
+        if matches!(exit, Exit::Termination) && !self.has_end_report {
+            self.capture_final_image(&context).await;
+
+            if let Ok(covered_microseconds) = context.stop(DISPOSAL_TIME).await {
+                self.record_end(covered_microseconds);
+            }
+        } else {
+            let _ = context.dispose().await;
+        }
+
+        self.report_window_cover();
 
         Ok(exit)
+    }
+
+    fn record_end(&mut self, cover_microseconds: Option<i64>) {
+        self.has_end_report = true;
+        self.cover_time =
+            cover_microseconds.map(|time| Duration::from_micros(u64::try_from(time).unwrap_or(0)));
+    }
+
+    fn report_window_cover(&self) {
+        if let Some(cover_time) = self.cover_time {
+            let run_time = self
+                .state
+                .host
+                .clock()
+                .now()
+                .saturating_sub(self.start_time);
+
+            self.state
+                .host
+                .report_game_window_cover(&GameWindowCover::new(cover_time, run_time));
+        }
     }
 
     async fn prepare_profile(&mut self, client: &Client) {
@@ -190,11 +241,13 @@ impl<'r, H: Host> GameProgram<'r, H> {
         }
 
         let failure = match client.terminal_image_capability().await {
-            Ok(capability) if capability.version < 1 || !capability.graphics_available => {
-                Some("The message hook has no terminal image support; update it.".to_owned())
+            Ok(capability) if !capability.graphics_available => {
+                Some("Grey Hack runs without a graphics device.".to_owned())
             }
             Ok(_) => None,
-            Err(_) => Some("The message hook has no terminal image support; update it.".to_owned()),
+            Err(error) => Some(format!(
+                "The message hook didn't report its terminal image support: {error}"
+            )),
         };
 
         if let Some(message) = failure {
@@ -258,6 +311,16 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
                 GameCaptureFailure::Unavailable { message }
             })
+    }
+
+    /// The hook publishes a final image only for a program that ends by itself; a stopped program's terminal is
+    /// captured before the stop ends it.
+    async fn capture_final_image(&self, context: &Context) {
+        if let Some(capture) = self.launch.game_capture.as_ref() {
+            let _ = self
+                .capture_game_terminal(context, capture.width, capture.height)
+                .await;
+        }
     }
 
     async fn write_assets(&mut self, client: &Client) -> Result<(), LaunchFailure> {
@@ -358,6 +421,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     height: capture.height,
                     is_frame_enabled: capture.frames,
                 }),
+            has_terminal_extension: launch.has_terminal_extension(),
         })
     }
 
@@ -377,20 +441,36 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
     async fn handle(&mut self, context: &Context) -> Exit {
         let mut events = context.events();
-        let mut keys = PollKeyRelay::new();
         let clock = self.state.host.clock();
+        let inbox = self.io.gui.inbox();
+        let mut has_gui_events = true;
+        // Outlives each event: a new sleep per event would never end while events arrive faster than the interval.
+        let mut tick = clock.sleep(PollKeyRelay::INTERVAL);
 
         loop {
             let next = {
                 let event = pin!(events.receive());
                 let command = pin!(self.commands.recv());
-                let tick = pin!(clock.sleep(PollKeyRelay::INTERVAL));
+                let gui_event = pin!(if has_gui_events {
+                    Either::Left(inbox.next())
+                } else {
+                    Either::Right(future::pending())
+                });
 
-                match select(select(event, command), tick).await {
+                match select(select(event, command), select(gui_event, &mut tick)).await {
                     Either::Left((Either::Left((event, _)), _)) => Either::Left(event),
                     Either::Left((Either::Right((command, _)), _)) => Either::Right(command),
-                    Either::Right(_) => {
-                        keys.relay(&self.io.stdin, context).await;
+                    Either::Right((Either::Left((gui_event, _)), _)) => {
+                        match gui_event {
+                            Some(gui_event) => Self::send_gui_event(context, gui_event).await,
+                            None => has_gui_events = false,
+                        }
+
+                        continue;
+                    }
+                    Either::Right((Either::Right(_), _)) => {
+                        self.key_relay.relay(&self.io.stdin, context).await;
+                        tick = clock.sleep(PollKeyRelay::INTERVAL);
 
                         continue;
                     }
@@ -399,7 +479,12 @@ impl<'r, H: Host> GameProgram<'r, H> {
             let exit = match next {
                 Either::Left(Some(event)) => self.handle_event(context, event).await,
                 Either::Left(None) => Some(Exit::Crash {
-                    message: "Grey Hack's message hook closed the connection.".to_owned(),
+                    message: match events.close_reason() {
+                        Some(reason) => {
+                            format!("The connection to Grey Hack's message hook ended: {reason}.")
+                        }
+                        None => "Grey Hack's message hook closed the connection.".to_owned(),
+                    },
                     stack: Vec::new(),
                 }),
                 Either::Right(command) => self.handle_command(context, command).await,
@@ -411,31 +496,66 @@ impl<'r, H: Host> GameProgram<'r, H> {
         }
     }
 
-    fn report_frame(&self, frame: TerminalFrameRpc<'_>) {
-        self.state.game_image.replace(Some(Ok(frame.png.0.clone())));
-        self.state.host.report_game_frame(&GameFrame {
-            time_microseconds: u64::try_from(frame.time_microseconds).unwrap_or(0),
-            png: frame.png,
-            print_count: frame
-                .print_count
-                .and_then(|count| u32::try_from(count).ok()),
-        });
+    /// `AppLauncher` queues at most 16 events.
+    async fn send_gui_event(context: &Context, event: GuiEvent) {
+        let Ok(window) = i32::try_from(event.window) else {
+            return;
+        };
+
+        let _ = context
+            .send_gui_event(
+                window,
+                event.id.as_deref(),
+                GameGui::convert_kind(event.kind),
+                &event.values,
+            )
+            .await;
     }
 
-    fn report_layout(&self, layout: &TerminalLayoutRpc<'_>) {
-        self.state.host.report_game_layout(&GameLayout {
-            time_microseconds: u64::try_from(layout.time_microseconds).unwrap_or(0),
-            layout_microseconds: u64::try_from(layout.layout_microseconds).unwrap_or(0),
-            character_count: u32::try_from(layout.character_count).unwrap_or(0),
-            extension_microseconds: layout
-                .extension_microseconds
-                .and_then(|time| u64::try_from(time).ok()),
-            command_character_count: layout
-                .command_character_count
-                .and_then(|count| u32::try_from(count).ok()),
-            show_count: layout
-                .show_count
-                .and_then(|count| u32::try_from(count).ok()),
+    /// `ScriptWidget` applies the player's streaming modes to window text.
+    fn apply_gui_ops(&self, context: &Context, zip_ops: &Bytes) {
+        match GameGui::decode_ops(zip_ops) {
+            Ok(ops) => self.io.gui.apply(
+                ops,
+                &GameGui::convert_streaming_modes(context.streaming_modes()),
+            ),
+            Err(error) => {
+                self.report_message(format!(
+                    "Grey Hack sent script window changes Greybel can't read: {error}"
+                ));
+            }
+        }
+    }
+
+    fn end_game_frame(&self, frame: TerminalFrameRpc<'_>) {
+        let png = frame.png;
+
+        if let Some(png) = &png {
+            self.state.game_image.replace(Some(Ok(png.0.clone())));
+        }
+
+        self.io.stdout.end_update(TerminalUpdate {
+            game_frame: Some(GameFrame {
+                time_microseconds: u64::try_from(frame.time_microseconds).unwrap_or(0),
+                layout_microseconds: frame
+                    .layout_microseconds
+                    .and_then(|time| u64::try_from(time).ok()),
+                character_count: frame
+                    .character_count
+                    .and_then(|count| u32::try_from(count).ok()),
+                extension_microseconds: frame
+                    .extension_microseconds
+                    .and_then(|time| u64::try_from(time).ok()),
+                command_character_count: frame
+                    .command_character_count
+                    .and_then(|count| u32::try_from(count).ok()),
+                show_count: frame.show_count.and_then(|count| u32::try_from(count).ok()),
+                png,
+                capture_microseconds: frame
+                    .capture_microseconds
+                    .and_then(|time| u64::try_from(time).ok()),
+            }),
+            ..TerminalUpdate::default()
         });
     }
 
@@ -478,8 +598,11 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 self.io
                     .stdout
                     .print(&print.zip_output.decode_text(), PrintOptions::default());
+                // The output shows at once; the hook's report of the game frame that drew it ends the update.
+                self.io.stdout.flush();
             }
             GreybelNotification::ClearScreenClientRpc(_) => self.io.stdout.clear(),
+            GreybelNotification::GuiOpsClientRpc(ops) => self.apply_gui_ops(context, &ops.zip_ops),
             GreybelNotification::InputSentClientRpc(input) => {
                 let prompt = input.zip_output.decode_text();
                 let read = async {
@@ -509,8 +632,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             GreybelNotification::TerminalImageRpc(image) => {
                 let _ = self.store_image(&image);
             }
-            GreybelNotification::TerminalFrameRpc(frame) => self.report_frame(frame),
-            GreybelNotification::TerminalLayoutRpc(layout) => self.report_layout(&layout),
+            GreybelNotification::TerminalFrameRpc(frame) => self.end_game_frame(frame),
             GreybelNotification::ContextWorkRpc(work) => self.io.stdout.report_work(
                 Duration::from_micros(u64::try_from(work.work_microseconds).unwrap_or(0)),
             ),
@@ -522,6 +644,8 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 ));
             }
             GreybelNotification::ContextCompletionRpc(outcome) => {
+                self.record_end(outcome.covered_microseconds);
+
                 return Some(if outcome.is_failed {
                     match self.error.take() {
                         Some((message, location)) => Exit::Crash {
@@ -547,7 +671,14 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     stack: Vec::new(),
                 });
             }
-            GreybelNotification::ContextDisposalRpc(_) => return Some(Exit::Termination),
+            GreybelNotification::TerminalKeyCaptureRpc(capture) => {
+                self.key_relay.set_key_capture(capture.has_key_capture);
+            }
+            GreybelNotification::ContextDisposalRpc(disposal) => {
+                self.record_end(disposal.covered_microseconds);
+
+                return Some(Exit::Termination);
+            }
             _ => {}
         }
 

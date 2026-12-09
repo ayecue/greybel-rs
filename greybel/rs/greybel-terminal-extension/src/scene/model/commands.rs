@@ -1,5 +1,4 @@
 use super::{SceneModel, SceneState};
-use crate::scene::image::SceneImage;
 use crate::{
     BlendPixel, Command, DockSide, FrameImage, LevelSettings, Point, Rgba, SceneCamera, SceneFrame,
     SceneKind, SceneRectangle,
@@ -23,7 +22,7 @@ impl SceneModel {
 
         match (&self.scene, &self.frame) {
             (Some(scene), Some(frame)) if self.is_dirty => {
-                Self::write_frame(frame, &mut commands);
+                let frame_palette_length = Self::write_frame(frame, &mut commands);
 
                 for object in &frame.objects {
                     commands.push(Command::DestroyObject { object: object.id });
@@ -35,14 +34,14 @@ impl SceneModel {
                     }
                 }
 
-                self.write_images(&mut commands);
+                self.write_images(frame_palette_length, &mut commands);
                 self.write_dock(&mut commands);
                 SceneView::from_frame(frame)
                     .write_changes(&SceneView::from_scene(scene), &mut commands);
                 scene.write_objects(&mut commands);
             }
             (scene, frame) => {
-                self.write_images(&mut commands);
+                self.write_images(0, &mut commands);
                 self.write_dock(&mut commands);
 
                 if let Some(scene) = scene {
@@ -59,40 +58,26 @@ impl SceneModel {
         commands
     }
 
-    fn write_images(&self, commands: &mut Vec<Command>) {
-        let colors: Vec<u32> = self
+    /// A palette never shrinks, so the entries past the model's palette that a frame's palette of
+    /// `frame_palette_length` colors set become transparent, as indices outside a palette draw.
+    fn write_images(&self, frame_palette_length: usize, commands: &mut Vec<Command>) {
+        let mut colors: Vec<u32> = self
             .palette
             .colors()
             .iter()
             .map(|color| color.to_rgba())
             .collect();
-        let need = self
-            .images
-            .values()
-            .map(SceneImage::palette_need)
-            .max()
-            .unwrap_or_default();
 
-        // Uploads check their indices against the palette, which can be shorter than those of earlier uploads.
-        if need > colors.len() {
-            let mut upload_colors = colors.clone();
+        if colors.len() < frame_palette_length {
+            colors.resize(frame_palette_length, Rgba::TRANSPARENT.to_rgba());
+        }
 
-            upload_colors.resize(need, 0);
-            commands.push(Command::Palette {
-                colors: upload_colors,
-            });
-        } else if !colors.is_empty() {
-            commands.push(Command::Palette {
-                colors: colors.clone(),
-            });
+        if !colors.is_empty() {
+            commands.push(Command::Palette { first: 0, colors });
         }
 
         for (&id, image) in &self.images {
             commands.extend(image.to_commands(id));
-        }
-
-        if need > colors.len() {
-            commands.push(Command::Palette { colors });
         }
     }
 
@@ -102,7 +87,7 @@ impl SceneModel {
         }
     }
 
-    fn write_frame(frame: &SceneFrame, commands: &mut Vec<Command>) {
+    fn write_frame(frame: &SceneFrame, commands: &mut Vec<Command>) -> usize {
         let mut transparent_colors: Vec<u32> = Vec::new();
         let mut uploads = Vec::new();
 
@@ -114,7 +99,10 @@ impl SceneModel {
             transparent_colors.push(Rgba::TRANSPARENT.to_rgba());
         }
 
+        let palette_length = transparent_colors.len();
+
         commands.push(Command::Palette {
+            first: 0,
             colors: transparent_colors,
         });
         commands.extend(uploads);
@@ -125,6 +113,8 @@ impl SceneModel {
         }
 
         commands.push(Command::Show);
+
+        palette_length
     }
 
     fn create_frame_image(

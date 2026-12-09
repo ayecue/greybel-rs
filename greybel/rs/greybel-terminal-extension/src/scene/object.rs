@@ -12,6 +12,9 @@ pub struct SceneObject {
     pub tint: Rgba,
     pub light: u8,
     pub is_visible: bool,
+    pub is_screen: bool,
+    /// The factors of the camera's movement that move a camera-layer object.
+    pub scroll: Point,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -38,6 +41,7 @@ pub enum ObjectContent {
         text: String,
         size: u32,
         color: Rgba,
+        is_sharp: bool,
     },
     Tilemap {
         image: u32,
@@ -86,6 +90,7 @@ pub enum ObjectContent {
 }
 
 impl SceneObject {
+    pub const DEFAULT_SCROLL: Point = Point { x: 1.0, y: 1.0 };
     pub const TRIANGLE_MEMORY: usize = 12;
     pub const VERTEX_MEMORY: usize = 20;
 
@@ -97,6 +102,8 @@ impl SceneObject {
             tint: Rgba::from_rgba(u32::MAX),
             light: u8::MAX,
             is_visible: true,
+            is_screen: false,
+            scroll: Self::DEFAULT_SCROLL,
         }
     }
 
@@ -159,6 +166,21 @@ impl SceneObject {
             });
         }
 
+        if self.is_screen {
+            commands.push(Command::Layer {
+                object: id,
+                is_screen: true,
+            });
+        }
+
+        if self.scroll != Self::DEFAULT_SCROLL {
+            commands.push(Command::Scroll {
+                object: id,
+                x: self.scroll.x,
+                y: self.scroll.y,
+            });
+        }
+
         commands
     }
 
@@ -213,11 +235,17 @@ impl SceneObject {
                 placement,
                 order,
             },
-            ObjectContent::Text { text, size, color } => Command::Text {
+            ObjectContent::Text {
+                text,
+                size,
+                color,
+                is_sharp,
+            } => Command::Text {
                 object,
                 text: text.clone(),
                 size: *size,
                 color: color.to_rgba(),
+                is_sharp: *is_sharp,
                 placement,
                 order,
             },

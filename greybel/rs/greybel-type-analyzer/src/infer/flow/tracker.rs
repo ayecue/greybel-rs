@@ -131,6 +131,7 @@ impl Tracker {
             fact.isa = fact.isa.and(restriction.isa);
             fact.literal = fact.literal.and(restriction.literal, types);
             fact.type_name = fact.type_name.and(restriction.type_name, types);
+            fact.typeof_name = fact.typeof_name.and(restriction.typeof_name, types);
         }
     }
 

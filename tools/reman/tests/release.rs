@@ -2,7 +2,10 @@ use reman::release::changelog::Changelog;
 use reman::release::{PublishOptions, Publisher};
 
 use crate::support::Fixture;
-use crate::support::release::{apply, create_diamond, create_plan, format_versions};
+use crate::support::release::{
+    LOCK_FILE, apply, create_definitions, create_diamond, create_plan, create_schemas,
+    format_versions, prepare,
+};
 
 #[test]
 fn should_bump_a_dependent_once_for_two_changed_dependencies() {
@@ -395,4 +398,116 @@ fn should_read_the_notes_of_a_release_up_to_the_next() {
         notes.as_deref(),
         Some("- Second.\n\n```text\n## 9.9.9 is not a heading\n```")
     );
+}
+
+#[test]
+fn should_lock_the_open_definitions_of_the_plan_after_writing_the_edits() {
+    let fixture = create_definitions(LOCK_FILE);
+    let repository = fixture.repository();
+
+    prepare(&repository).unwrap().save(false).unwrap();
+
+    assert_eq!(fixture.read("locked.txt"), "protocols/io\n");
+    assert!(fixture.read("protocols/io/CHANGELOG.md").contains("## 1.1"));
+}
+
+#[test]
+fn should_print_the_lock_command_of_a_dry_run_without_running_it() {
+    let fixture = create_definitions(LOCK_FILE);
+    let preparation = prepare(&fixture.repository()).unwrap();
+
+    assert_eq!(
+        preparation
+            .locks
+            .iter()
+            .map(|lock| lock.command.as_str())
+            .collect::<Vec<_>>(),
+        ["printf '%s\n' protocols/io > locked.txt"]
+    );
+    preparation.save(true).unwrap();
+    assert!(!fixture.exists("locked.txt"));
+}
+
+#[test]
+fn should_run_no_lock_command_for_a_plan_without_definitions() {
+    let fixture = create_diamond();
+
+    fixture
+        .write_file(
+            "reman.toml",
+            &format!("{}{LOCK_FILE}", crate::support::ROOT_FILE),
+        )
+        .write_change_file("core", &[("core", "minor")], "Core.");
+
+    let preparation = prepare(&fixture.repository()).unwrap();
+
+    assert!(preparation.locks.is_empty());
+    preparation.save(false).unwrap();
+    assert!(!fixture.exists("locked.txt"));
+}
+
+#[test]
+fn should_name_a_failed_lock_command_and_its_output() {
+    let fixture = create_definitions(
+        "[languages.duplex]\nlock = \"echo cannot lock {folders} >&2; exit 3\"\n",
+    );
+    let error = prepare(&fixture.repository())
+        .unwrap()
+        .save(false)
+        .unwrap_err()
+        .to_string();
+
+    assert!(
+        error.starts_with("`echo cannot lock protocols/io >&2; exit 3` failed"),
+        "{error}"
+    );
+    assert!(error.ends_with("cannot lock protocols/io\n"), "{error}");
+}
+
+#[test]
+fn should_refuse_to_release_an_open_definition_without_a_lock_command() {
+    let fixture = create_definitions("");
+    let error = prepare(&fixture.repository()).err().unwrap().to_string();
+
+    assert_eq!(
+        error,
+        "duplex/io 1.1 is open; set `lock` in [languages.duplex] to lock it on release"
+    );
+}
+
+#[test]
+fn should_refuse_a_lock_command_of_a_language_versioned_by_its_manifest() {
+    let fixture = Fixture::new();
+
+    fixture.write_file(
+        "reman.toml",
+        &format!(
+            "{}[languages.rust]\nlock = \"true {{folders}}\"\n",
+            crate::support::ROOT_FILE
+        ),
+    );
+
+    let error = reman::repository::Repository::load(fixture.root())
+        .err()
+        .unwrap()
+        .to_string();
+
+    assert_eq!(
+        error,
+        "[languages.rust]: `lock` needs a language versioned by its history, such as duplex"
+    );
+}
+
+#[test]
+fn should_lock_a_planned_schema_after_the_schemas_it_imports() {
+    let fixture = create_schemas();
+    let repository = fixture.repository();
+    let preparation = prepare(&repository).unwrap();
+
+    assert_eq!(
+        format_versions(&repository, &preparation.plan),
+        ["schema/alpha 1.0 -> 1.0", "schema/zeta 1.0 -> 1.0"]
+    );
+    preparation.save(false).unwrap();
+    assert_eq!(fixture.read("locked.txt"), "schemas/zeta\nschemas/alpha\n");
 }

@@ -14,6 +14,7 @@ fn should_read_the_grammar() {
         " map < string , list < sub-string > > ",
         "list<map>",
         "map<list,map>",
+        "map<string, string | number>|null",
     ];
 
     let [
@@ -23,6 +24,7 @@ fn should_read_the_grammar() {
         whitespace_type,
         list_of_map,
         map_of_list_and_map,
+        union,
     ] = texts.map(format_parsed_type);
 
     assert_eq!(number, "number");
@@ -31,6 +33,7 @@ fn should_read_the_grammar() {
     assert_eq!(whitespace_type, "map<string,list<sub-string>>");
     assert_eq!(list_of_map, "list<map<any,any>>");
     assert_eq!(map_of_list_and_map, "map<list<any>,map<any,any>>");
+    assert_eq!(union, "map<string,string|number>|null");
 }
 
 #[test]
@@ -121,6 +124,16 @@ fn should_read_back_what_display_writes() {
                 value: any(),
             }),
         },
+        TypeMeta::Union(vec![
+            TypeMeta::Map {
+                key: Box::new(TypeMeta::from_name("string")),
+                value: Box::new(TypeMeta::Union(vec![
+                    TypeMeta::from_name("string"),
+                    TypeMeta::from_name("number"),
+                ])),
+            },
+            TypeMeta::from_name("null"),
+        ]),
     ];
 
     let outcomes: Vec<_> = metas.iter().map(|meta| parse(&meta.to_string())).collect();

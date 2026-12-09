@@ -120,6 +120,30 @@ fn should_rank_sections_by_the_searched_words_they_contain() {
 }
 
 #[test]
+fn should_find_and_read_the_terminal_extension_chapter() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (search_result, is_search_error) = client
+            .call("guide_search", json!({ "query": "macOS covered window" }))
+            .await;
+        let (section, is_read_error) = client
+            .call(
+                "guide_read",
+                json!({ "chapter": "terminal-extension", "section": "Turning it on and off" }),
+            )
+            .await;
+
+        assert!(!is_search_error, "{search_result}");
+        assert!(
+            search_result.starts_with("terminal-extension > Covered windows on macOS: "),
+            "{search_result}"
+        );
+        assert!(!is_read_error, "{section}");
+        assert!(section.contains("`run.features`"), "{section}");
+    });
+}
+
+#[test]
 fn should_read_a_section_without_its_chapter() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -150,5 +174,108 @@ fn should_read_a_section_by_guide_search_path() {
 
         assert!(!is_error, "{section}");
         assert!(section.starts_with("## Terminal output"), "{section}");
+    });
+}
+
+#[test]
+fn should_run_the_script_window_examples() {
+    let chapter = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../ts/greybel-api-reference-web/guide/chapters/script-windows.md"
+    ));
+    let find_example = |marker: &str| {
+        chapter
+            .split("```\n")
+            .find(|block| block.contains(marker) && block.contains("w.show"))
+            .unwrap_or_else(|| panic!("the example with {marker}"))
+            .to_owned()
+    };
+    let cases = [
+        json!({
+            "code": find_example("get_shell(event.values.user"),
+            "cases": [{
+                "name": "login",
+                "window_events": [
+                    {"set": {"user": "root", "pass": "wrong"}, "at_wait": 1},
+                    {"click": "ok", "at_wait": 1},
+                    {"set": {"user": ""}, "at_wait": 2},
+                    {"submit": "pass", "at_wait": 2},
+                    {"click": "cancel", "at_wait": 3}
+                ],
+                "excludes": ["Signed in", "rror"],
+                "expected_window": {"title": "Sign in", "contains": ["Enter a user name."], "closed": true},
+                "expected_events": [
+                    {"type": "click", "id": "ok"},
+                    {"type": "submit", "id": "pass"},
+                    {"type": "click", "id": "cancel"}
+                ]
+            }]
+        }),
+        json!({
+            "code": find_example("show_folder"),
+            "cases": [{
+                "name": "files",
+                "window_events": [
+                    {"change": "folder", "value": 2, "at_wait": 1},
+                    {"change": "files", "value": 0, "at_wait": 2},
+                    {"click": "open", "at_wait": 3}
+                ],
+                "contains": ["Open /etc/"],
+                "excludes": ["rror"],
+                "expected_window": {"title": "Files", "values": {"folder": "2", "files": "0"}, "closed": true},
+                "expected_events": [
+                    {"type": "change", "id": "folder"},
+                    {"type": "change", "id": "files"},
+                    {"type": "click", "id": "open"}
+                ]
+            }]
+        }),
+        json!({
+            "code": find_example("poll_event"),
+            "cases": [{
+                "name": "polling",
+                "window_events": [{"click": "stop", "at_seconds": 1}],
+                "window_events_from": "window",
+                "excludes": ["rror"],
+                "expected_window": {"title": "Scan", "closed": true},
+                "expected_events": [{"type": "click", "id": "stop"}]
+            }]
+        }),
+    ];
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        for case in cases {
+            let (text, is_error) = client.call("run_tests", case).await;
+
+            assert!(!is_error, "{text}");
+            assert!(text.starts_with("1 of 1 cases passed.\n"), "{text}");
+        }
+    });
+}
+
+#[test]
+fn should_check_the_script_window_examples_without_problems() {
+    let chapter = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../ts/greybel-api-reference-web/guide/chapters/script-windows.md"
+    ));
+    let examples: Vec<&str> = chapter
+        .split("```\n")
+        .filter(|block| block.contains("w.show"))
+        .collect();
+
+    assert_eq!(examples.len(), 3);
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        for code in examples {
+            let (text, is_error) = client.call("check", json!({ "code": code })).await;
+
+            assert!(!is_error, "{text}");
+            assert_eq!(text, "No problems found.");
+        }
     });
 }

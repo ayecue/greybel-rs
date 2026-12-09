@@ -15,9 +15,14 @@ struct AssetHash {
 ///
 /// The script executes the commands in order and stops at the first failure. Its next prompt carries a line of the
 /// same framing with one `Response` per command of the batch, inside `<size=0>` and `</size>`.
+///
+/// The script's program arguments are `--temporary-folder=<folder>`, the session's temporary folder, and
+/// `--record=<name>`, the name of the project's asset record; each is optional and never empty. Any other argument
+/// ends the script with a `Failure` progress line.
 union Command {
-    /// Reads the record `<folder>/.greybel-assets`, deletes the files it lists that `files` doesn't, and compares the
-    /// MD5 of each of `files` with the file in the game. The response is `Check`.
+    /// Reads the project's asset record `<folder>/<record>`, named by the `--record` argument, deletes the files it
+    /// lists that `files` doesn't, and compares the MD5 of each of `files` with the file in the game. The response is
+    /// `Check`.
     Check { folder: string, files: list<AssetHash> },
     /// Writes `content` to the file at `path`, creating the missing folders. A temporary file's `path` is relative to
     /// the session's temporary folder, which `Cleanup` deletes; any other `path` is absolute. The response is
@@ -28,7 +33,7 @@ union Command {
     Compile { entry: string, destination: string, allow_import: bool },
     /// Deletes the session's temporary folder. The response is `Cleanup`.
     Cleanup,
-    /// Writes the record of the last `Check` to `<folder>/.greybel-assets`, one `<md5> <path>` line per asset, when
+    /// Writes the record of the last `Check` to `<folder>/<record>`, one `<md5> <path>` line per asset, when
     /// `folder` isn't empty, and prints the session's summary. The response is `Finish`; after that prompt the
     /// script ends, whatever its input.
     Finish { folder: string },
@@ -69,6 +74,7 @@ union Progress {
     /// `binary` is the absolute path of the compiled program.
     CompilationEnd { binary: string },
     /// The command named `command` (`check`, `write`, `compile`, `cleanup` or `finish`) failed with `reason`.
+    /// `command` is `arguments` when the script's program arguments are invalid; the script then ends.
     Failure { command: string, reason: string },
     /// The session's counts, at its end.
     Completion { write_count: u32, match_count: u32, delete_count: u32, compile_count: u32 },

@@ -103,7 +103,7 @@ pub struct HookVersionWarning<'a> {
 impl HookVersionWarning<'_> {
     pub fn report(&self) {
         eprintln!(
-            "Warning: Grey Hack's message hook is version {}, and this Greybel uses {}. Run `greybel setup hook install` to update it.",
+            "Warning: Grey Hack's message hook is version {}, and this Greybel uses {}. Run `greybel game hook install` to update it.",
             self.version, self.target_version
         );
     }

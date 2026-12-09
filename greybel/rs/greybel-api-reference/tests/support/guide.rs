@@ -31,6 +31,28 @@ impl Guide {
         }
     }
 
+    /// Chapter and `##` heading anchors in page form (`guide-values-lists`).
+    pub fn anchors(&self) -> Vec<String> {
+        let mut anchors = Vec::new();
+
+        for (anchor, markdown) in &self.chapters {
+            let mut is_code = false;
+
+            anchors.push(anchor.clone());
+            for line in markdown.lines() {
+                if line.starts_with("```") {
+                    is_code = !is_code;
+                } else if let Some(heading) = line.strip_prefix("## ")
+                    && !is_code
+                {
+                    anchors.push(format!("{anchor}-{}", format_slug(heading)));
+                }
+            }
+        }
+
+        anchors
+    }
+
     pub fn markdown(&self) -> impl Iterator<Item = &String> {
         self.introduction
             .iter()
@@ -52,4 +74,13 @@ fn format_anchor(file: &str) -> String {
     let name = Path::new(file).file_stem().expect("a file name");
 
     format!("guide-{}", name.to_string_lossy())
+}
+
+fn format_slug(heading: &str) -> String {
+    heading
+        .to_lowercase()
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
 }

@@ -1,8 +1,12 @@
 import * as assert from 'assert';
-import { Key, Output, OutputBatch } from 'greybel-io-web';
+import { GameFrame, Key, Output, OutputBatch, type PageChannel, TerminalUpdate } from 'greybel-io-web';
 import { Exit } from 'greybel-runtime';
+import type { TerminalChannel } from 'greyhack-terminal-text';
+import * as vscode from 'vscode';
 
 import commands from '../../../../../greybel/rs/greybel-terminal-extension/tests/fixtures/commands.json';
+import { TerminalPage } from '../../src/runtime/terminal-page';
+import type { RunWindowFactory } from '../../src/script-window/run-window-manager';
 import { TerminalRecorder } from './support/terminal';
 import { TIMEOUT, fixture } from './support/workspace';
 
@@ -45,6 +49,59 @@ describe("the program's terminal", function () {
       terminal.output.join(''),
       '\x1b[38;2;255;0;0mred\x1b[0m\r\n\x1b[1mbold\x1b[0m\r\n\x1b[31mfailure\x1b[0m\r\n'
     );
+  });
+
+  it('should drop the output a terminal has queued once a new session replaces it', async function () {
+    // Only Node reports unhandled rejections.
+    if (vscode.env.uiKind === vscode.UIKind.Web) this.skip();
+
+    const rejections: unknown[] = [];
+    const recordRejection = (reason: unknown) => rejections.push(reason);
+    let closeChannel!: (error: Error) => void;
+    const response = new Promise<never>((_resolve, reject) => {
+      closeChannel = reject;
+    });
+    const channel = { send: () => response } as unknown as TerminalChannel;
+    const page = { use: () => page } as unknown as PageChannel;
+    const preview = { show: () => undefined };
+    const windows = {
+      createRun: () => ({ apply: () => undefined, end: () => undefined })
+    } as unknown as RunWindowFactory;
+    const previousPage = new TerminalPage(channel, page, preview, windows);
+
+    process.on('unhandledRejection', recordRejection);
+
+    try {
+      previousPage.handleOutputBatch(
+        new OutputBatch({ entries: [new Output.Print({ text: 'late', newLine: true, replace: false })] })
+      );
+      previousPage.printError('late failure');
+
+      const nextPage = new TerminalPage(channel, page, preview, windows);
+
+      closeChannel(new Error('the channel closed'));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      nextPage.terminal.dispose();
+    } finally {
+      process.off('unhandledRejection', recordRejection);
+    }
+
+    assert.deepStrictEqual(rejections, []);
+  });
+
+  it('should count the terminal updates that output batches end, as the job reports them', async () => {
+    terminal.page.handleOutputBatch(
+      new OutputBatch({ entries: [new Output.Print({ text: 'first', newLine: true, replace: false })] })
+    );
+    terminal.page.handleOutputBatch(
+      new OutputBatch({
+        entries: [new Output.Print({ text: 'second', newLine: true, replace: false })],
+        update: new TerminalUpdate({ gameFrame: new GameFrame({ timeMicroseconds: 1_000n }) })
+      })
+    );
+
+    await terminal.awaitOutput('second');
+    assert.strictEqual(terminal.page.updateCount, 1);
   });
 
   it('should execute terminal extension commands without writing their lines as text', async () => {
@@ -119,6 +176,24 @@ describe("the program's terminal", function () {
     await terminal.type('\x1b[A\x1b[A');
     await terminal.awaitOutput('key 2: UpArrow');
 
+    assert.ok((await exit) instanceof Exit.Completion, String(await exit));
+  });
+
+  it("should keep a key active in a running program while VS Code's terminal repeats it", async () => {
+    const exit = terminal.run(fixture('keys/active.src'));
+
+    await terminal.awaitOutput('watching');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await terminal.sendRepeats('d', 1500);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await terminal.sendRepeats('\x1b[D', 1000);
+    // A tap while LeftArrow stays down ends its repeats.
+    terminal.page.terminal.terminal.sendText(' ', false);
+    await terminal.awaitOutput('states [');
+
+    const output = terminal.output.join('');
+
+    assert.ok(output.includes('states [|d||LeftArrow|LeftArrow+ |]'), JSON.stringify(output));
     assert.ok((await exit) instanceof Exit.Completion, String(await exit));
   });
 });

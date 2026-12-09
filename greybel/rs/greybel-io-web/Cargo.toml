@@ -16,6 +16,7 @@ greybel-io.workspace = true
 greybel-terminal-extension.workspace = true
 duplex-core.workspace = true
 duplex-driver-web = { workspace = true, optional = true }
+scheduler.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use greybel_terminal_extension::{
-    Command, CommandBatch, Point, TransactionResult, TransactionStatus,
+    Command, CommandBatch, ImageOffsetReader, Point, TransactionResult, TransactionStatus,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -13,6 +13,11 @@ pub struct CommandLog {
     invalid_count: usize,
     samples: Vec<String>,
     transactions: Vec<String>,
+    image_offsets: ImageOffsetReader,
+    model_failure_count: usize,
+    first_model_failure: Option<String>,
+    sequence: u32,
+    missing_line_count: u32,
 }
 
 impl CommandLog {
@@ -29,6 +34,40 @@ impl CommandLog {
             invalid_count: 0,
             samples: Vec::new(),
             transactions: Vec::new(),
+            image_offsets: ImageOffsetReader::new(),
+            model_failure_count: 0,
+            first_model_failure: None,
+            sequence: 0,
+            missing_line_count: 0,
+        }
+    }
+
+    /// Requests, including `Hello`, don't reach the MCP, so a sequence up to the previous one restarts numbering at 1.
+    fn read_sequence(&mut self, line: &str) {
+        let Some(sequence) = CommandBatch::read_sequence(line).filter(|sequence| *sequence > 0)
+        else {
+            return;
+        };
+        let next = if sequence > self.sequence {
+            self.sequence + 1
+        } else {
+            1
+        };
+
+        self.missing_line_count += sequence - next;
+        self.sequence = sequence;
+    }
+
+    pub fn describe_missing_lines(&self) -> Option<String> {
+        match self.missing_line_count {
+            0 => None,
+            1 => Some(
+                "1 terminal-extension line never arrived, e.g. discarded by clear_screen."
+                    .to_owned(),
+            ),
+            count => Some(format!(
+                "{count} terminal-extension lines never arrived, e.g. discarded by clear_screen."
+            )),
         }
     }
 
@@ -44,10 +83,14 @@ impl CommandLog {
 
             self.line_count += 1;
             self.utf16_count += line.encode_utf16().count();
+            self.read_sequence(line);
+            self.image_offsets.start_batch();
 
             for command in commands {
                 match command {
-                    Ok(command) => {
+                    Ok(mut command) => {
+                        let _ = self.image_offsets.read(&mut command);
+
                         *self.kind_counts.entry(command.name()).or_default() += 1;
 
                         if self.samples.len() < Self::SAMPLE_LIMIT {
@@ -63,6 +106,14 @@ impl CommandLog {
                     }
                 }
             }
+        }
+    }
+
+    pub fn record_model_failures(&mut self, failures: Vec<String>) {
+        self.model_failure_count += failures.len();
+
+        if self.first_model_failure.is_none() {
+            self.first_model_failure = failures.into_iter().next();
         }
     }
 
@@ -129,6 +180,10 @@ impl CommandLog {
             );
         }
 
+        if let Some(note) = self.describe_missing_lines() {
+            let _ = write!(text, " {note}");
+        }
+
         let _ = write!(text, "\nThe first {} commands:", self.samples.len());
 
         for sample in &self.samples {
@@ -141,6 +196,15 @@ impl CommandLog {
             for transaction in &self.transactions {
                 let _ = write!(text, "\n- {transaction}");
             }
+        }
+
+        if let Some(first) = &self.first_model_failure {
+            let _ = write!(
+                text,
+                "\nCommands that failed in the MCP's model of the game's terminal, not in Grey Hack \
+                 (`term.state.failure_count` counts Grey Hack's): {}, first: {first}",
+                self.model_failure_count
+            );
         }
 
         text
@@ -165,8 +229,8 @@ impl CommandLog {
         let numbers =
             |values: &[u16]| list(&values.iter().map(ToString::to_string).collect::<Vec<_>>());
         let fields = match command {
-            Command::Palette { colors } => format!(
-                "colors={}",
+            Command::Palette { first, colors } => format!(
+                "first={first} colors={}",
                 list(
                     &colors
                         .iter()

@@ -11,8 +11,9 @@ pub use node::{Node, Workspace};
 
 use crate::changes::ChangeFolder;
 use crate::config::{self, File, LanguageTable, ProjectBase, RepositoryTable, Select, TaskTable};
-use crate::language::Language;
+use crate::language::{Language, VersionSource};
 use crate::paths::PathExt;
+use crate::release::lock::FOLDERS;
 
 pub struct Repository {
     pub root: PathBuf,
@@ -80,6 +81,22 @@ impl Repository {
             bail!("the root reman.toml declares the repository only");
         }
 
+        for (language, table) in &root_file.languages {
+            let Some(lock) = &table.lock else {
+                continue;
+            };
+
+            if language.version_source() != VersionSource::History {
+                bail!(
+                    "[languages.{language}]: `lock` needs a language versioned by its history, such as duplex"
+                );
+            }
+
+            if !lock.contains(FOLDERS) {
+                bail!("[languages.{language}]: `lock` needs `{FOLDERS}`");
+            }
+        }
+
         let root_defaults = ProjectBase::create_root_defaults()
             .overlay(settings.project.as_ref(), Path::new(config::FILE_NAME));
         let mut workspaces = Vec::new();
@@ -97,6 +114,10 @@ impl Repository {
                 workspaces.push(Workspace {
                     path: folder.clone(),
                     language: workspace.language,
+                    prefix: workspace
+                        .prefix
+                        .clone()
+                        .unwrap_or_else(|| workspace.language.prefix().to_owned()),
                     development: workspace.development,
                     defaults: root_defaults.overlay(workspace.project.as_ref(), path),
                     tasks: if file.project.is_none() {
@@ -148,7 +169,7 @@ impl Repository {
 
                 by_path.insert(package.path.clone(), nodes.len());
                 nodes.push(Node {
-                    id: format!("{}/{}", workspace.language.prefix(), package.name),
+                    id: format!("{}/{}", workspace.prefix, package.name),
                     name: package.name.clone(),
                     language: workspace.language,
                     workspace: index,

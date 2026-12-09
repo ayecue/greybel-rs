@@ -12,7 +12,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use connection::Connection;
-pub use context::{CaptureOptions, Context, ContextOptions, Evaluation, RuntimeState};
+pub use context::{
+    CaptureOptions, Context, ContextOptions, Evaluation, RuntimeState, TerminalKeyState,
+};
 pub use deployment::{DeployEnd, DeployEvent, Deployment};
 pub use error::ClientError;
 pub use hook_connection::{HookConnection, HookUnreachable};
@@ -37,7 +39,7 @@ struct ClientState {
 
 impl Drop for ClientState {
     fn drop(&mut self) {
-        self.hub.close();
+        self.hub.close(None);
     }
 }
 
@@ -205,9 +207,10 @@ impl Client {
     pub async fn start_deployment(
         &self,
         script: &str,
+        arguments: &[String],
         title: Option<&str>,
     ) -> Result<Deployment, ClientError> {
-        Deployment::start(self.clone(), script, title).await
+        Deployment::start(self.clone(), script, arguments, title).await
     }
 
     pub async fn create_context(&self, options: ContextOptions) -> Result<Context, ClientError> {
@@ -216,7 +219,7 @@ impl Client {
 
     pub async fn shutdown(&self) {
         self.inner.connection.lock().await.take();
-        self.inner.hub.close();
+        self.inner.hub.close(None);
     }
 
     fn generate_id(&self) -> String {

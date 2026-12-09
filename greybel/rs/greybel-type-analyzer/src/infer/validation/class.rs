@@ -25,7 +25,7 @@ struct Implementation {
 }
 
 impl Inference<'_> {
-    pub(crate) fn register_class(&mut self, class: &Class) {
+    pub(crate) fn register_class(&mut self, node: NodeId, class: &Class) {
         let ast = self.ast();
         let Some(&head) = ast.list(class.statements).first() else {
             return;
@@ -38,8 +38,27 @@ impl Inference<'_> {
         };
         let maps: Vec<MapId> = self.types.object_maps(ty).collect();
         let name = ast.text(class.name).unwrap_or_default().to_owned();
+        let type_name = self
+            .declarations
+            .statement_types
+            .get(&self.position.site(node))
+            .copied();
 
         for map in maps {
+            if class.is_anonymous && self.declarations.anonymous_classes.insert(map) {
+                self.pass.has_changes = true;
+            }
+
+            if let Some(id) = type_name {
+                let class_maps = self.declarations.class_maps.entry(id).or_default();
+
+                if !class_maps.contains(&map) {
+                    class_maps.push(map);
+                    self.model.add_class_declaration(map, id);
+                    self.pass.has_changes = true;
+                }
+            }
+
             self.declarations
                 .class_statements
                 .names
@@ -252,7 +271,10 @@ impl Inference<'_> {
                 .get(&implementation.map)
                 .cloned()
                 .unwrap_or_default();
-            let Some(custom) = self.model.custom_type(&implementation.type_name) else {
+            let Some(custom) = self
+                .model
+                .custom_type(implementation.document, &implementation.type_name)
+            else {
                 reports.push((
                     implementation,
                     DiagnosticKind::MissingImplementation,
@@ -303,8 +325,12 @@ impl Inference<'_> {
                             DiagnosticKind::MissingImplementation,
                             format!(
                                 "\"{member}\" is {} in \"{class}\" but {} in \"{}\".",
-                                notation.display(actual),
-                                notation.display(target),
+                                notation
+                                    .qualify_for_document(implementation.document)
+                                    .display(actual),
+                                notation
+                                    .qualify_for_document(implementation.document)
+                                    .display(target),
                                 implementation.type_name
                             ),
                         ));

@@ -76,7 +76,7 @@ Runs when a push to `main` changes `.changes/release.toml`, which `cargo reman r
 4. **finish:** once approved (environment `github-release`), adds `SHA256SUMS` to each release, publishes the
    drafts and marks greyhack-message-hook's release as the latest (its `reman.toml` sets `latest = true`). A greybel
    release's archives then go to Spaces as `releases/greybel/<version>/`, with `releases/greybel/latest.json` naming
-   the version and each target's archive, SHA-256 and size, which `greybel update` reads
+   the version and each target's archive, SHA-256 and size, which `greybel doctor` reads
    (`.github/scripts/upload-cli-release.sh`).
 5. **marketplaces:** once approved (environment `marketplaces`), and after **finish** has uploaded greybel's release to
    Spaces, publishes the VSIX to the Visual Studio Marketplace and Open VSX.

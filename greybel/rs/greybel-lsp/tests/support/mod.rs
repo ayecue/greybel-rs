@@ -4,13 +4,17 @@ pub mod highlight;
 pub mod ts;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use greybel_documents::{FilePattern, Uri};
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
 use greybel_lsp::{
-    FileRead, FileSearch, Message, Notification, Request, RequestId, Response, Server,
+    FileRead, FileSearch, InputMonitor, Message, Notification, Request, RequestId, Response, Server,
 };
 use greybel_test_support::editor::lsp::{create_did_open_params, initialize_params};
+use greybel_type_analyzer::Database;
+use salsa::EventKind;
 use serde_json::{Value, json};
 
 pub const ROOT: &str = "file:///My%20Project%23%C3%A9";
@@ -34,6 +38,7 @@ pub struct Client {
     pub requests: Vec<String>,
     pub diagnostics: HashMap<String, Vec<lsp::Diagnostic>>,
     pub published_uris: Vec<String>,
+    pub diagnostic_versions: Vec<Option<i32>>,
     pub messages: Vec<String>,
     responses: HashMap<RequestId, Response>,
     next_id: i64,
@@ -60,6 +65,7 @@ impl Client {
             requests: Vec::new(),
             diagnostics: HashMap::new(),
             published_uris: Vec::new(),
+            diagnostic_versions: Vec::new(),
             responses: HashMap::new(),
             next_id: 0,
         }
@@ -145,6 +151,40 @@ impl Client {
         }
     }
 
+    /// Queues every message before processing begins.
+    pub fn send_batch(&mut self, messages: Vec<Message>) {
+        for message in messages {
+            self.server.push(message);
+        }
+
+        while self.server.has_queued_messages() {
+            for message in self.server.process() {
+                if let Some(reply) = self.handle(message) {
+                    self.server.push(reply);
+                }
+            }
+        }
+    }
+
+    pub fn create_request(&mut self, method: &str, params: Value) -> (RequestId, Message) {
+        let id = RequestId::Number(self.next_id);
+
+        self.next_id += 1;
+
+        (
+            id.clone(),
+            Message::Request(Request {
+                id,
+                method: method.to_owned(),
+                params,
+            }),
+        )
+    }
+
+    pub fn take_response(&mut self, id: &RequestId) -> Result<Value, greybel_lsp::ResponseError> {
+        self.responses.remove(id).expect("a response").outcome
+    }
+
     pub fn release_reads(&mut self) {
         let reads = std::mem::take(&mut self.pending_requests);
 
@@ -169,6 +209,7 @@ impl Client {
                         serde_json::from_value(notification.params).expect("diagnostics");
 
                     self.published_uris.push(params.uri.0.clone());
+                    self.diagnostic_versions.push(params.version);
                     self.diagnostics.insert(params.uri.0, params.diagnostics);
                 } else if notification.method == lsp::ShowMessageNotification::METHOD.as_str() {
                     let params: lsp::ShowMessageParams =
@@ -291,10 +332,7 @@ impl Client {
     }
 
     pub fn change(&mut self, path: &str, version: i32, changes: &Value) {
-        self.notify_value(
-            lsp::DidChangeTextDocumentNotification::METHOD.as_str(),
-            json!({ "textDocument": { "uri": create_uri(path), "version": version }, "contentChanges": changes }),
-        );
+        self.send(create_change(path, version, changes));
     }
 
     pub fn close(&mut self, path: &str) {
@@ -354,6 +392,22 @@ impl Client {
     }
 }
 
+pub fn create_cancellation(id: &RequestId) -> Message {
+    Message::Notification(Notification {
+        method: lsp::CancelNotification::METHOD.as_str().to_owned(),
+        params: json!({ "id": id }),
+    })
+}
+
+pub fn create_change(path: &str, version: i32, changes: &Value) -> Message {
+    Message::Notification(Notification {
+        method: lsp::DidChangeTextDocumentNotification::METHOD
+            .as_str()
+            .to_owned(),
+        params: json!({ "textDocument": { "uri": create_uri(path), "version": version }, "contentChanges": changes }),
+    })
+}
+
 pub fn create_lsp_position(line: u32, character: u32) -> lsp::Position {
     lsp::Position { line, character }
 }
@@ -387,6 +441,56 @@ print message
 
 pub fn create_project() -> Client {
     Client::start(&[("lib/greet.src", LIBRARY), ("main.src", MAIN)])
+}
+
+#[derive(Clone, Default)]
+pub struct AnalysisLog {
+    count: Arc<AtomicUsize>,
+    interruption: Arc<Mutex<Option<(InputMonitor, Message)>>>,
+}
+
+impl AnalysisLog {
+    pub fn create_database(&self) -> Database {
+        let log = self.clone();
+
+        Database::with_events(move |event| {
+            if let EventKind::WillExecute { database_key } = event.kind
+                && format!("{database_key:?}").contains("::analysis_(")
+            {
+                log.count.fetch_add(1, Ordering::SeqCst);
+
+                if let Some((monitor, message)) =
+                    log.interruption.lock().expect("unpoisoned").take()
+                {
+                    monitor.observe(&message);
+                }
+            }
+        })
+    }
+
+    pub fn count(&self) -> usize {
+        self.count.load(Ordering::SeqCst)
+    }
+
+    /// `monitor` observes `message` when the next analysis starts.
+    pub fn interrupt(&self, monitor: InputMonitor, message: Message) {
+        *self.interruption.lock().expect("unpoisoned") = Some((monitor, message));
+    }
+}
+
+/// `shared.src` belongs to the programs `a.src` and `b.src`; `small.src` to none but its own.
+pub fn create_project_with_common_file(log: &AnalysisLog) -> Client {
+    let mut client = Client::new(&[
+        ("shared.src", "shared = 1\n"),
+        ("a.src", "#include \"shared.src\"\na = shared\n"),
+        ("b.src", "#include \"shared.src\"\nb = shared\n"),
+        ("small.src", "small = 1\n"),
+    ]);
+
+    client.server = Server::with_database(log.create_database());
+    client.initialize();
+
+    client
 }
 
 pub fn create_client_before_initialize() -> Client {

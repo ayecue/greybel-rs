@@ -36,10 +36,10 @@ wasm-bindgen = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = ["EventTarget", "MessageChannel", "MessageEvent", "MessagePort"] }
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, optional = true, features = ["process"] }
+rustix = { workspace = true, optional = true, features = ["fs", "process"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects"] }
+windows-sys = { workspace = true, optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [features]
 default = ["program"]
@@ -59,7 +59,7 @@ program = [
     "dep:rustix",
     "dep:windows-sys",
 ]
-launch = ["protocol", "dep:tokio", "dep:windows-sys"]
+launch = ["protocol", "dep:tokio", "dep:rustix", "dep:windows-sys"]
 web = [
     "program",
     "scheduler/web",
@@ -72,12 +72,18 @@ web = [
 [dev-dependencies]
 duplex-ts.workspace = true
 duplex-test-support.workspace = true
+flate2.workspace = true
 greybel-builder = { workspace = true, features = ["program"] }
 greybel-daemon-client.workspace = true
 greybel-test-support = { workspace = true, features = ["examples"] }
 greybel-toolchain.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
+sha2 = { workspace = true, features = ["std"] }
+tar.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "net", "process", "io-std", "io-util", "sync", "time"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation"] }
 
 [[test]]
 name = "main"

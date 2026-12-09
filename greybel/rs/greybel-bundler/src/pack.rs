@@ -14,7 +14,6 @@ pub struct PackEntry {
     pub palette: String,
     pub output: String,
     pub module: String,
-    pub first_image: u32,
     pub level: u8,
 }
 
@@ -89,14 +88,6 @@ pub enum PackError {
     UnmarkedModule(String),
     #[error("The build.pack upload file {0} is also an asset; rename `output`.")]
     Collision(String),
-    #[error(
-        "The build.pack entries \"{first}\" and \"{second}\" both use image id {id}; change `firstImage` so their ids don't overlap."
-    )]
-    ImageIdOverlap {
-        first: String,
-        second: String,
-        id: u32,
-    },
 }
 
 struct PackImage {
@@ -108,13 +99,6 @@ impl PackImage {
     /// ZDoom's `grAb` chunk stores x and y as big-endian `i32` values.
     const PIVOT_CHUNK: &[u8; 4] = b"grAb";
     const SIGNATURE_LENGTH: usize = 8;
-
-    const fn id(&self) -> Option<u32> {
-        match self.command {
-            Command::Image { image, .. } => Some(image),
-            _ => None,
-        }
-    }
 
     fn read_pivot(path: &str, bytes: &[u8]) -> Result<Option<Point>, PackError> {
         let mut offset = Self::SIGNATURE_LENGTH;
@@ -184,9 +168,9 @@ impl PackModule {
 
 struct PackPalette {
     path: String,
+    colors: Vec<u32>,
     indexes: HashMap<u32, u16>,
     transparent: Option<u16>,
-    length: usize,
 }
 
 impl PackSelection {
@@ -201,29 +185,17 @@ impl PackSelection {
         asset_paths: &[String],
     ) -> Result<PackBundle, PackError> {
         let mut bundle = PackBundle::default();
-        let mut image_ranges: Vec<(&str, u32, u32)> = Vec::new();
 
         for entry in &self.entries {
             let palette = PackPalette::read(root, &entry.palette, provider).await?;
             let images = entry.read_images(root, provider, &palette).await?;
-
-            if let Some(last) = images.last().and_then(PackImage::id) {
-                if let Some(id) = Self::find_overlap(&image_ranges, entry.first_image, last) {
-                    return Err(PackError::ImageIdOverlap {
-                        first: id.0.to_owned(),
-                        second: entry.output.clone(),
-                        id: id.1,
-                    });
-                }
-
-                image_ranges.push((&entry.output, entry.first_image, last));
-            }
-
             let items: Vec<&PackImage> = images.iter().collect();
             let lines = entry.write_lines(&items)?;
             let parts = PackEntry::split_parts(&lines);
             let names = entry.name_parts(parts.len());
-            let mut module = entry.write_module(root, provider, &images, &names).await?;
+            let mut module = entry
+                .write_module(root, provider, &palette, &images, &names)
+                .await?;
 
             module.character_count = parts.iter().map(|part| part.encode_utf16().count()).sum();
 
@@ -244,17 +216,6 @@ impl PackSelection {
         }
 
         Ok(bundle)
-    }
-
-    fn find_overlap<'a>(
-        ranges: &[(&'a str, u32, u32)],
-        first: u32,
-        last: u32,
-    ) -> Option<(&'a str, u32)> {
-        ranges
-            .iter()
-            .find(|&&(_, other_first, other_last)| first <= other_last && other_first <= last)
-            .map(|&(output, other_first, _)| (output, first.max(other_first)))
     }
 }
 
@@ -306,6 +267,7 @@ impl PackEntry {
             .ok_or_else(|| PackError::Unreadable(path.to_owned(), "the file is missing".to_owned()))
     }
 
+    /// Numbers the images from 0 in sorted path order; `greybel:scene`'s `ImagePack` maps them to free terminal ids.
     async fn read_images(
         &self,
         root: &Uri,
@@ -315,14 +277,14 @@ impl PackEntry {
         let sources = Self::find_sources(root, provider, &self.files).await?;
         let mut images = Vec::with_capacity(sources.len());
 
-        for (offset, (path, source)) in (0_u32..).zip(sources) {
+        for (image, (path, source)) in (0_u32..).zip(sources) {
             let bytes = Self::read_bytes(provider, &path, &source).await?;
             let (width, height, pixels) = palette.convert(&path, &bytes)?;
             let pivot = PackImage::read_pivot(&path, &bytes)?;
 
             images.push(PackImage {
                 command: Command::Image {
-                    image: self.first_image.saturating_add(offset),
+                    image,
                     width,
                     height,
                     has_pivot: pivot.is_some(),
@@ -443,6 +405,7 @@ impl PackEntry {
         &self,
         root: &Uri,
         provider: &impl AsyncResourceProvider,
+        palette: &PackPalette,
         images: &[PackImage],
         names: &[String],
     ) -> Result<PackModule, PackError> {
@@ -471,11 +434,16 @@ impl PackEntry {
             let _ = writeln!(content, "\t#envar ASSET_FOLDER + \"{name}\",");
         }
 
-        content.push_str("]\nexport const IMAGES = {\n");
+        let _ = writeln!(
+            content,
+            "]\nexport const PALETTE = [{}]",
+            palette.describe_colors()
+        );
+
+        content.push_str("export const PACK = scene.ImagePack.create(FILES, [\n");
 
         for image in images {
             if let Command::Image {
-                image: id,
                 width,
                 height,
                 has_pivot,
@@ -488,12 +456,14 @@ impl PackEntry {
                 } else {
                     String::new()
                 };
-                let _ = writeln!(
-                    content,
-                    "\t\"{}\": scene.Image.reserve({id}, {width}, {height}{pivot}),",
-                    image.path
-                );
+                let _ = writeln!(content, "\t[{width}, {height}{pivot}],");
             }
+        }
+
+        content.push_str("])\nexport const IMAGES = {\n");
+
+        for (index, image) in images.iter().enumerate() {
+            let _ = writeln!(content, "\t\"{}\": PACK.images[{index}],", image.path);
         }
 
         content.push_str("}\n");
@@ -536,9 +506,9 @@ impl PackPalette {
     fn parse(path: &str, text: &str) -> Result<Self, PackError> {
         let mut palette = Self {
             path: path.to_owned(),
+            colors: Vec::new(),
             indexes: HashMap::new(),
             transparent: None,
-            length: 0,
         };
         let create_error = |reason: String| PackError::Palette {
             path: path.to_owned(),
@@ -572,7 +542,7 @@ impl PackPalette {
                 palette.transparent = Some(index);
             }
 
-            palette.length += 1;
+            palette.colors.push(color);
         }
 
         if palette.indexes.is_empty() {
@@ -649,6 +619,21 @@ impl PackPalette {
         Ok((info.width, info.height, pixels))
     }
 
+    /// The colors as `scene.palette` takes them: quoted "rrggbb", or "rrggbbaa" below full alpha.
+    fn describe_colors(&self) -> String {
+        self.colors
+            .iter()
+            .map(|&color| {
+                if color & 0xff == 0xff {
+                    format!("\"{:06x}\"", color >> 8)
+                } else {
+                    format!("\"{color:08x}\"")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     const fn is_transparent(color: u32) -> bool {
         color.to_be_bytes()[3] == 0
     }
@@ -676,7 +661,7 @@ impl PackPalette {
     }
 }
 
-/// Serves generated modules so builds cannot read stale image IDs.
+/// Serves generated modules so builds cannot read stale image lists.
 pub struct PackOverlay<P> {
     inner: P,
     modules: HashMap<Uri, String>,

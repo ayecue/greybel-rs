@@ -1,4 +1,4 @@
-use crate::support::narrowing::ITEM;
+use crate::support::type_refinement::ITEM;
 use crate::support::{greyscript_globals, miniscript_globals};
 
 #[test]

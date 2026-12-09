@@ -1,6 +1,6 @@
 use greyhack_behaviour::{
-    AlarmConfig, CompanyAlign, JobRole, Lateness, NpcSchedule, WorkPerformance, calculate_lateness,
-    is_recent_hire, plan_late_wake, requires_dismissal,
+    AlarmConfig, CompanyAlign, JobRole, Lateness, NpcSchedule, WorkPerformance, is_recent_hire,
+    requires_dismissal,
 };
 use greyhack_world_core::{ComputerId, PersonId};
 
@@ -26,12 +26,10 @@ pub struct Npc {
     pub forced_login_until: Option<u64>,
     /// Grey Hack `NpcInfo.schedule`.
     pub schedule: NpcSchedule,
-    /// Grey Hack `NpcInfo.wakeUpTime`, seconds from midnight.
-    pub wake_up_time: Option<u64>,
+    /// Grey Hack `NpcInfo.lateUntil`.
+    pub late_until: Option<u64>,
     /// Grey Hack `NpcInfo.lateStrikes`.
     pub late_strikes: u8,
-    /// Grey Hack `NpcInfo.dayAlarm`, day of year.
-    pub day_alarm: u32,
     /// Grey Hack `NpcInfo.alarmConfig`.
     pub alarm: AlarmConfig,
     /// Grey Hack `NpcInfo.workPerformance`.
@@ -72,26 +70,26 @@ impl Npc {
 
     /// Grey Hack `NpcInfo.SetLateToWork`.
     pub fn set_late_to_work(&mut self, now: u64) {
-        match plan_late_wake(self.schedule.work1_start(), &self.alarm, now) {
-            None => self.wake_up_time = None,
-            Some(late) => {
-                self.wake_up_time = Some(late.wake_up);
-                self.day_alarm = late.day_alarm;
-            }
+        let lateness = self.is_late_to_work(now);
+
+        if !lateness.is_late && !lateness.is_complete {
+            self.late_until = self
+                .alarm
+                .calculate_late_until(self.schedule.work1_start(), now);
         }
     }
 
     /// Grey Hack `NpcInfo.IsLateToWork`.
     #[must_use]
     pub fn is_late_to_work(&self, at: u64) -> Lateness {
-        calculate_lateness(self.wake_up_time, self.day_alarm, at)
+        Lateness::calculate(self.late_until, self.schedule.commute_start(), at)
     }
 
     /// Grey Hack `NpcInfo.ResetLateToWork`.
     pub fn reset_late_to_work(&mut self) -> bool {
         self.alarm.reset();
         self.late_strikes += 1;
-        self.wake_up_time = None;
+        self.late_until = None;
 
         requires_dismissal(self.late_strikes) && !self.is_unavailable_for_work()
     }

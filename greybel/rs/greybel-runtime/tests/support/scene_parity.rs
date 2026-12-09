@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 use greybel_scene_render::SceneRender;
-use greybel_terminal_extension::{Area, CommandBatch, Rgba, SceneModel, SceneRectangle};
+use greybel_terminal_extension::{
+    Area, CommandBatch, ImageOffsetReader, Rgba, SceneModel, SceneRectangle,
+};
 
 pub struct SceneParity {
     pub width: u32,
@@ -23,15 +25,20 @@ impl SceneParity {
 
     pub fn replay(lines: &[String]) -> Self {
         let mut model = SceneModel::default();
+        let mut image_offsets = ImageOffsetReader::default();
 
         for line in lines.iter().flat_map(|text| text.lines()) {
-            for command in CommandBatch::read_commands(line)
-                .into_iter()
-                .flatten()
-                .flatten()
-            {
+            let Some(commands) = CommandBatch::read_commands(line) else {
+                continue;
+            };
+
+            image_offsets.start_batch();
+
+            for mut command in commands.into_iter().flatten() {
                 // Terminal command failures do not stop later commands.
-                let _ = model.apply(&command);
+                if image_offsets.read(&mut command) == Ok(true) {
+                    let _ = model.apply(&command);
+                }
             }
         }
 
@@ -82,6 +89,41 @@ impl SceneParity {
         }
 
         difference
+    }
+
+    pub fn find_white_rows(&self) -> Vec<(usize, usize)> {
+        let pixels: Vec<[u8; 4]> = self
+            .pixels
+            .iter()
+            .map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a])
+            .collect();
+
+        Self::find_rows(&pixels, self.width, Self::is_white)
+    }
+
+    pub fn is_white(pixel: [u8; 4]) -> bool {
+        pixel[..3].iter().all(|channel| *channel > 200)
+    }
+
+    pub fn find_rows(
+        pixels: &[[u8; 4]],
+        width: u32,
+        is_ink: impl Fn([u8; 4]) -> bool,
+    ) -> Vec<(usize, usize)> {
+        let mut rows: Vec<(usize, usize)> = Vec::new();
+
+        for (y, row) in pixels.chunks(width as usize).enumerate() {
+            if !row.iter().any(|pixel| is_ink(*pixel)) {
+                continue;
+            }
+
+            match rows.last_mut() {
+                Some(run) if run.1 + 1 == y => run.1 = y,
+                _ => rows.push((y, y)),
+            }
+        }
+
+        rows
     }
 
     pub fn read_scene(&self, game: &[u8], game_width: u32) -> Vec<[u8; 4]> {

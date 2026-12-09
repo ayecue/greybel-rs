@@ -43,7 +43,7 @@ impl Version {
     }
 
     #[must_use]
-    pub const fn single_line_else_if(self) -> bool {
+    pub const fn shorthand_else_if(self) -> bool {
         matches!(self, Self::Latest)
     }
 
@@ -58,7 +58,7 @@ impl Version {
     }
 
     #[must_use]
-    pub const fn has_single_line_if_hints(self) -> bool {
+    pub const fn has_shorthand_if_hints(self) -> bool {
         matches!(self, Self::Latest)
     }
 

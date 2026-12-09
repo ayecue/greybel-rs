@@ -18,7 +18,15 @@ export async function readManifest(): Promise<unknown> {
 }
 
 export async function writeManifest(manifest: unknown): Promise<void> {
-  await vscode.workspace.fs.writeFile(fixture(MANIFEST), new TextEncoder().encode(JSON.stringify(manifest)));
+  await writeManifestText(JSON.stringify(manifest));
+}
+
+/** Settings synchronization, watched builds and runs can read `greybel.json` during a write. */
+export async function writeManifestText(text: string): Promise<void> {
+  const draft = fixture(`.${MANIFEST}.draft`);
+
+  await vscode.workspace.fs.writeFile(draft, new TextEncoder().encode(text));
+  await vscode.workspace.fs.rename(draft, fixture(MANIFEST), { overwrite: true });
 }
 
 export async function removeManifest(): Promise<void> {

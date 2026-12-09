@@ -30,7 +30,7 @@ const WORLD_HOST = 'greyhack-world-host';
 const ENDPOINT_ARGUMENT = '--world';
 
 export interface WorldServiceOptions {
-  readonly programFolder?: string;
+  /** The daemon's own version when absent. */
   readonly toolchain?: ToolchainRequest;
   readonly worlds?: string;
   /** 0 never stops it. */
@@ -149,7 +149,7 @@ export class WorldServiceDescription {
   }
 
   async #runAdministration(session: DaemonSession, args: readonly string[]): Promise<string> {
-    const { programFolder, toolchain, worlds } = this.#options;
+    const { toolchain, worlds } = this.#options;
     const taskArguments = [...args];
 
     if (worlds !== undefined) taskArguments.push('--worlds', worlds);
@@ -157,7 +157,6 @@ export class WorldServiceDescription {
     const task = await session.channel.send(
       new Start({
         program: 'greyhack-world-server',
-        programFolder: toolchain === undefined ? programFolder : undefined,
         toolchain,
         arguments: taskArguments,
         kind: 'world-admin',
@@ -209,7 +208,7 @@ export class WorldServiceDescription {
   }
 
   #createTaskFields(seed: string, isPrivate: boolean): TaskDescription.Fields {
-    const { programFolder, toolchain, worlds, idleTimeout } = this.#options;
+    const { toolchain, worlds, idleTimeout } = this.#options;
     const args = ['--port', '0', '--seed', seed, '--idle-timeout', String(isPrivate ? 0 : idleTimeout)];
 
     if (isPrivate) args.push('--memory');
@@ -217,7 +216,6 @@ export class WorldServiceDescription {
 
     return {
       program: 'greyhack-world-server',
-      programFolder: toolchain === undefined ? programFolder : undefined,
       toolchain,
       arguments: args,
       kind: 'world',

@@ -8,10 +8,11 @@ use crate::session::{DeployError, DeploySession};
 pub trait DeployTarget {
     const DISPLAY_NAME: &str;
 
-    /// The return value is a script failure message, or `None` after successful completion.
+    /// Returns a script failure message, or `None` after successful completion.
     fn run(
         &self,
         script: &str,
+        arguments: &[String],
         title: Option<&str>,
         input: &DeployInput,
         on_line: impl FnMut(&str),

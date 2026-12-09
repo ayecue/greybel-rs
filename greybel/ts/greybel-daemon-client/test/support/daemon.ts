@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -35,10 +35,47 @@ export function buildExamples(): void {
   );
 }
 
+const TOOLCHAIN_VERSION = '0.0.1';
+const EXECUTABLE_SUFFIX = process.platform === 'win32' ? '.exe' : '';
+/** A store version is complete only with all of greybel-toolchain's `ReleaseArchive::PROGRAMS`. */
+const RELEASE_PROGRAMS = [
+  'greybel',
+  'greybel-daemon',
+  'greybel-runtime',
+  'greybel-builder',
+  'greybel-doctor',
+  'greyhack-world-server',
+  'greybel-lsp'
+];
+
+let store: string | undefined;
+
+function createToolchainStore(): string {
+  if (store !== undefined) return store;
+
+  const folder = mkdtempSync(join(tmpdir(), 'greybel-daemon-client-toolchains-'));
+  const version = join(folder, TOOLCHAIN_VERSION);
+
+  mkdirSync(version);
+
+  for (const program of RELEASE_PROGRAMS) copyExample('example-daemon', join(version, program));
+  for (const example of EXAMPLES) copyExample(example, join(version, example));
+
+  store = folder;
+
+  return folder;
+}
+
+function copyExample(example: string, program: string): void {
+  copyFileSync(join(getExamplesFolder(), example + EXECUTABLE_SUFFIX), program + EXECUTABLE_SUFFIX);
+}
+
 export function createDaemonCommand(): DaemonCommand {
+  const folder = createToolchainStore();
+
   return {
-    program: join(getExamplesFolder(), 'example-daemon'),
-    args: ['--toolchains', join(tmpdir(), `greybel-daemon-client-toolchains-${process.pid}`)],
+    program: join(folder, TOOLCHAIN_VERSION, 'example-daemon' + EXECUTABLE_SUFFIX),
+    args: ['--toolchains', folder],
     idleTimeout: 30
   };
 }
@@ -55,4 +92,8 @@ export async function shutdown(access: DaemonAccess): Promise<void> {
   host.shutdown();
   await host.channel.closeEvent;
   host.close();
+}
+
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

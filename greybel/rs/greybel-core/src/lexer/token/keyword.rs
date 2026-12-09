@@ -4,7 +4,7 @@ pub use greybel_symbols::Keyword;
 
 use super::{AnyToken, PendingToken, Token, TokenKind};
 use crate::diagnostics::LexerDiagnostic;
-use crate::lexer::{CompoundStart, LexResult, Lexer, TokenStream, identifier_end, is_whitespace};
+use crate::lexer::{CompoundStart, LexResult, Lexer, TokenStream};
 use crate::position::Span;
 
 pub const KEYWORDS: &[Keyword] = &[
@@ -93,13 +93,17 @@ impl<'src> Lexer<'src> {
         let bytes = self.source.as_bytes();
         let mut position = stream.cursor.index();
 
-        while bytes.get(position).copied().is_some_and(is_whitespace) {
+        while bytes
+            .get(position)
+            .copied()
+            .is_some_and(Lexer::is_whitespace)
+        {
             position += 1;
         }
 
         let second_start = position;
 
-        position = identifier_end(bytes, position);
+        position = Lexer::identifier_end(bytes, position);
 
         let second = &self.source[second_start..position];
 

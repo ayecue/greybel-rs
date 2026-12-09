@@ -10,6 +10,6 @@ pub enum NetUseFailure {
     MissingPort,
     ClosedPort,
     InvalidLibrary(ServiceId),
-    /// Contains the actual library filename.
+    /// Contains the service library name.
     UnexpectedLibrary(String),
 }

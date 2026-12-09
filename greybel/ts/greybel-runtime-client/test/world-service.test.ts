@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { ServiceScope } from 'greybel-daemon-client/web';
+import { ServiceScope, ToolchainRequest } from 'greybel-daemon-client/web';
 import { describe, expect, it } from 'vitest';
 
 import { WorldServiceDescription } from '../src/index.js';
@@ -13,7 +13,7 @@ interface WorldServiceFixture {
   readonly idleTimeout: number;
   readonly key: string;
   readonly program: string;
-  readonly programFolder: string | null;
+  readonly toolchain: string | null;
   readonly arguments: string[];
   readonly title: string;
   readonly endpointArgument: string | null;
@@ -29,7 +29,7 @@ describe('the world services', () => {
     'should describe the %s world service as the Rust client does',
     (_, fixture) => {
       const description = new WorldServiceDescription({
-        programFolder: '/programs',
+        toolchain: new ToolchainRequest({ version: '1.2.3' }),
         worlds: fixture.worlds ?? undefined,
         idleTimeout: fixture.idleTimeout
       });
@@ -41,7 +41,7 @@ describe('the world services', () => {
       expect({
         key: service.key,
         program: service.task.program,
-        programFolder: service.task.programFolder ?? null,
+        toolchain: service.task.toolchain?.version ?? null,
         arguments: [...service.task.arguments],
         title: service.task.title,
         endpointArgument: service.endpointArgument ?? null,
@@ -49,7 +49,7 @@ describe('the world services', () => {
       }).toEqual({
         key: fixture.key,
         program: fixture.program,
-        programFolder: fixture.programFolder,
+        toolchain: fixture.toolchain,
         arguments: fixture.arguments,
         title: fixture.title,
         endpointArgument: fixture.endpointArgument,

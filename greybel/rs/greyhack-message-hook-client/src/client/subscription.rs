@@ -3,6 +3,7 @@ use std::sync::Weak;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
+use duplex_core::ErrorCode;
 use futures_core::Stream;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -33,6 +34,12 @@ impl Subscription {
 
     pub async fn receive(&mut self) -> Option<GreybelNotification> {
         self.rx.recv().await
+    }
+
+    /// Why the connection ended, once it has.
+    #[must_use]
+    pub fn close_reason(&self) -> Option<ErrorCode> {
+        self.hub.upgrade().and_then(|hub| hub.close_reason())
     }
 
     pub async fn receive_message(

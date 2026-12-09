@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 
 use typecast_core::NEWEST_MINOR;
 
-use crate::{EncodeFailure, Error, Unit};
+use crate::{EncodeFailure, Error, Escape, Unit};
 
 #[doc(hidden)]
 #[derive(Debug, Clone)]
@@ -35,6 +35,15 @@ impl TermbaseWriter {
 
     pub fn set_minor(&mut self, minor: u16) {
         self.minor = minor;
+    }
+
+    #[must_use]
+    pub fn create_unavailable_error(&self, item: &'static str, since: u16) -> Error {
+        Error::Unavailable {
+            item,
+            since,
+            minor: self.minor,
+        }
     }
 
     #[must_use]
@@ -80,10 +89,11 @@ impl TermbaseWriter {
     }
 
     pub fn write_string(&mut self, value: &str) -> Result<(), Error> {
-        self.write_length(value.encode_utf16().count())?;
-        self.buffer.push_str(value);
+        let start = self.buffer.len();
+        let length = Escape::write(value, &mut self.buffer);
 
-        Ok(())
+        self.write_length(length)
+            .inspect_err(|_| self.buffer.truncate(start))
     }
 
     pub fn write_units<T: Copy + Into<u64>>(&mut self, values: &[T]) -> Result<(), Error> {

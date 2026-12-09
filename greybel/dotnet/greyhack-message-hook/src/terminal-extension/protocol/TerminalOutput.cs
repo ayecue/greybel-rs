@@ -21,6 +21,15 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         public readonly List<TerminalSegment> Segments = new List<TerminalSegment>();
 
+        /// <summary>
+        /// The index in <see cref="Segments"/> where each command line's segments start, in order; a line without
+        /// commands has the index of the segment after it.
+        /// </summary>
+        public readonly List<int> BatchStarts = new List<int>();
+
+        /// <summary>Sequence numbers aligned with <see cref="BatchStarts"/>; 0 means no sequence check.</summary>
+        public readonly List<uint> BatchSequences = new List<uint>();
+
         public bool HasCommandLines { get; private set; }
 
         public int CommandCharacterCount { get; private set; }
@@ -30,6 +39,11 @@ namespace GreyHackMessageHook.TerminalExtension
         public static bool HasCommandLine(string text)
         {
             return text.IndexOf(CommandBatch.Prefix, StringComparison.Ordinal) >= 0;
+        }
+
+        public static string ToSingleLine(string text)
+        {
+            return text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
         }
 
         public static TerminalOutput Split(string text, bool measure)
@@ -65,6 +79,9 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     output.AddText(text, ref textStart, textEnd);
                     output.HasCommandLines = true;
+                    output.BatchStarts.Add(output.Segments.Count);
+                    CommandBatch.TryReadSequence(text, lineStart, lineEnd, out uint sequence);
+                    output.BatchSequences.Add(sequence);
                     if (measure)
                     {
                         output.CommandCharacterCount += lineEnd - lineStart;

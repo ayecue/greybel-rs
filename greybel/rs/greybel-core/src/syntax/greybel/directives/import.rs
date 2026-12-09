@@ -1,6 +1,5 @@
 use greybel_symbols::contextual_keywords::FROM;
 
-use super::{emit_directive, parse_path};
 use crate::ast::{NodeFieldContainer, NodeList, TextSpan};
 use crate::diagnostics::GreybelDiagnostic;
 use crate::dialect::SyntaxFeatures;
@@ -105,7 +104,7 @@ impl KeywordStatement for ImportRule {
 
         parser.advance()?;
 
-        let path = parse_path(parser)?;
+        let path = parser.parse_directive_path()?;
         let bindings = match &target {
             Some(target) => {
                 let module = parser.stream.nodes.clone_subtree(name);
@@ -134,6 +133,6 @@ impl KeywordStatement for ImportRule {
             .push(item);
         parser.scope_data_mut().definitions.push(item);
 
-        emit_directive(parser, item)
+        parser.emit_directive(item)
     }
 }

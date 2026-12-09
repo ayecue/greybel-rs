@@ -2,7 +2,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
 
 use greybel_daemon_client::{LaunchError, ProgramLauncher};
 use greybel_documents::{PathResolution, Uri};
@@ -10,15 +9,16 @@ use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{BufferedStdout, Io, Stdout, TextScreen};
 use greybel_io_terminal::TerminalStdin;
 use greybel_runtime::protocol::{
-    Environment, GameFrame, HookVersionNotice, LogMessage, StopNotice,
+    Environment, GameWindowCover, HookVersionNotice, LogMessage, StopNotice,
 };
 use greybel_runtime_client::{RuntimeClient, RuntimeReport, RuntimeWorld};
 use greyhack_terminal_text::LineSplitRule;
-use greyhack_terminal_video::{Frame, FrameFeed};
+use greyhack_terminal_video::FrameFeed;
 use scheduler::{Clock, TokioScheduler};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 use super::screen::RichTextScreen;
+use super::window::CliWindowHost;
 use crate::report::{self, HookVersionWarning};
 
 pub struct TerminalRuntime {
@@ -30,6 +30,7 @@ pub struct TerminalRuntime {
     pub capture: Option<Rc<RefCell<TextScreen>>>,
     pub feed: Option<FrameFeed>,
     pub is_extension_active: bool,
+    pub windows: Rc<CliWindowHost>,
 }
 
 impl TerminalRuntime {
@@ -39,13 +40,19 @@ impl TerminalRuntime {
     ) -> Result<(RuntimeClient, UnboundedReceiver<StopNotice>, Rc<Cell<bool>>), LaunchError> {
         let (stops, receiver) = mpsc::unbounded_channel();
         let clock: Rc<dyn Clock> = Rc::new(TokioScheduler::new());
-        let feed = self.feed.clone();
         let has_game_frame = Rc::new(Cell::new(false));
-        let screen = RichTextScreen::new(self.split_rule, self.capture).with_feed(self.feed);
+        let screen = RichTextScreen::new(self.split_rule, self.capture)
+            .with_feed(self.feed, &has_game_frame);
 
         screen.set_extension_active(self.is_extension_active);
+        screen.set_failure_visible(matches!(environment, Environment::Mock { .. }));
 
         let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(screen, clock));
+
+        if matches!(environment, Environment::Game { .. }) {
+            stdout.use_game_frames();
+        }
+
         let stdin = Rc::new(TerminalStdin::new(Rc::clone(&stdout)));
         let documents =
             FsProvider::new(PathResolution::new(Vec::<String>::new()).with_folders([self.root]))
@@ -58,13 +65,13 @@ impl TerminalRuntime {
             &self.launcher,
             &self.world,
             seed,
-            Io { stdout, stdin },
+            Io {
+                stdout,
+                stdin,
+                gui: self.windows,
+            },
             documents,
-            Rc::new(TerminalReport {
-                stops,
-                feed,
-                has_game_frame: Rc::clone(&has_game_frame),
-            }),
+            Rc::new(TerminalReport { stops }),
         )
         .await?;
 
@@ -74,8 +81,6 @@ impl TerminalRuntime {
 
 struct TerminalReport {
     stops: UnboundedSender<StopNotice>,
-    feed: Option<FrameFeed>,
-    has_game_frame: Rc<Cell<bool>>,
 }
 
 impl RuntimeReport for TerminalReport {
@@ -94,18 +99,9 @@ impl RuntimeReport for TerminalReport {
         }
     }
 
-    fn report_game_frame(&self, frame: &GameFrame) {
-        let Ok(frame) = Frame::from_png(
-            Duration::from_micros(frame.time_microseconds),
-            0,
-            &frame.png.0,
-        ) else {
-            return;
-        };
-
-        self.has_game_frame.set(true);
-        if let Some(feed) = &self.feed {
-            feed.publish(frame);
+    fn report_game_window_cover(&self, cover: &GameWindowCover) {
+        if let Some(note) = cover.describe() {
+            eprintln!("{note}");
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `router` object can be obtained by either using [get_router](#GENERAL_GET_ROUTER) or [get_switch](#GENERAL_GET_SWITCH). The `classID` used for this object is `\"router\"`."
+    "description": "A `router` object can be obtained by either using [get_router](#GENERAL_GET_ROUTER) or [get_switch](#GENERAL_GET_SWITCH)."
   },
   "device_ports": {
     "description": "Returns the open `port` objects for a LAN device, or `null` on failure. Empty or invalid addresses return error strings, including `\"device_ports: Invalid arguments\"`, instead of raising.",

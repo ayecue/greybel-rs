@@ -15,7 +15,7 @@ Write GreyScript that works in Grey Hack, verified with the Greybel MCP tools ra
 2. **Look up every API you use.** `api_search` finds names, `api_reference` gives signatures, return values and error strings. Read the guide for language rules you are unsure of; the `errors` chapter lists the common traps.
 3. **Write the code** in small steps. Check API results that can be `null` or an error string before using them.
 4. **Check it.** `check` after every change; fix every error and the warnings that point at real mistakes. On files, `quick_fixes` and `apply_fix` apply the editor's fixes.
-5. **Run it.** `run` with realistic `params`, `input` and `keys`; when the output's look matters, add `screenshot: true`. Try unknown API behaviour in a session of kind `repl` first.
+5. **Run it.** `run` with realistic `params`, `input` and `keys`, and `window_events` for a program with a script window (`create_window`); when the output's look matters, add `screenshot: true`. Try unknown API behaviour in a session of kind `repl` first.
 6. **Hand over** with what you verified (checks, runs, tests) and what you couldn't, such as behaviour only the real game shows.
 
 For tests of the finished change, use the `greyscript-qa` workflow; for project structure and builds, `greyscript-architect`.
@@ -34,5 +34,5 @@ For tests of the finished change, use the `greyscript-qa` workflow; for project 
 - [Greybel MCP basics](references/mcp-basics.md): `code` or `path`, projects, seeds, game access
 - [API reference and scripting guide](references/api-and-guide.md): looking things up, Greybel syntax versus Grey Hack
 - [Checking and fixing code](references/diagnostics.md): `check`, quick fixes, `@ignore`, strict mode
-- [Running programs](references/running.md): `run`, `params`, `input`, `keys`, rich text, terminal limits, Greybel's terminal extension modules
+- [Running programs](references/running.md): `run`, `params`, `input`, `keys`, script windows, rich text, terminal limits, Greybel's terminal extension modules
 - [Interactive sessions](references/sessions.md): `repl` sessions, input on request

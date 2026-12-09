@@ -27,6 +27,7 @@ pub struct VariantPlan<'s> {
 pub struct MemberPlan<'s> {
     pub member: &'s Member,
     pub value: u32,
+    pub since: u16,
 }
 
 impl<'s> TypePlan<'s> {
@@ -38,6 +39,7 @@ impl<'s> TypePlan<'s> {
         let content = match &declaration.kind {
             TypeKind::Struct { .. } => TypeContent::Struct(FieldsPlan::new(
                 schema,
+                additions,
                 &schema.resolve_struct_fields(declaration),
             )),
             TypeKind::Union(variants) => TypeContent::Union(
@@ -46,9 +48,11 @@ impl<'s> TypePlan<'s> {
                     .map(|variant| {
                         let fields = match &variant.payload {
                             Payload::Unit => FieldsPlan::default(),
-                            Payload::Fields(fields) => {
-                                FieldsPlan::new(schema, &fields.iter().collect::<Vec<_>>())
-                            }
+                            Payload::Fields(fields) => FieldsPlan::new(
+                                schema,
+                                additions,
+                                &fields.iter().collect::<Vec<_>>(),
+                            ),
                             Payload::Value(_) => {
                                 return Err(LayoutError::new(format!(
                                     "the value of variant `{}.{}`; give it fields",
@@ -68,14 +72,12 @@ impl<'s> TypePlan<'s> {
             ),
             TypeKind::Enumeration(members) => TypeContent::Enumeration(
                 Member::resolve_values(members)
-                    .map(|(value, member)| match additions.resolve_member_minor(member) {
-                        0 => Ok(MemberPlan { member, value }),
-                        since => Err(LayoutError::new(format!(
-                            "the member `{}.{}`, added in minor {since}; termbase members are those of minor 0",
-                            declaration.name, member.name
-                        ))),
+                    .map(|(value, member)| MemberPlan {
+                        member,
+                        value,
+                        since: additions.resolve_member_minor(member),
                     })
-                    .collect::<Result<_, _>>()?,
+                    .collect(),
             ),
         };
 

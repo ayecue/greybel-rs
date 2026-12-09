@@ -12,7 +12,9 @@ impl Server {
         &mut self,
         params: lsp::CodeActionParams,
     ) -> Result<Option<Vec<lsp::CodeActionResponse>>> {
-        let Some(document) = AnalyzedDocument::resolve(self, &params.text_document.uri)? else {
+        let Some(document) =
+            AnalyzedDocument::resolve_with_analysis(self, &params.text_document.uri)?
+        else {
             return Ok(None);
         };
 
@@ -40,7 +42,7 @@ impl Server {
             return Ok(None);
         };
         let settings = self.settings_for(&uri);
-        let parse = file.parse(self.workspace.db());
+        let parse = file.parse_with_comments(self.workspace.db());
         let (Some(ast), []) = (parse.ast(), parse.errors()) else {
             return Ok(None);
         };
@@ -52,9 +54,13 @@ impl Server {
             retain_multiline_strings: true,
             ..TranspileOptions::default()
         };
-        let Ok(beautified_text) = Transpiler::new(&options).emit(ast) else {
+        let Ok(mut beautified_text) = Transpiler::new(&options).emit(ast) else {
             return Ok(None);
         };
+
+        if ast.source().ends_with('\n') && !beautified_text.ends_with('\n') {
+            beautified_text.push('\n');
+        }
 
         if beautified_text == ast.source() {
             return Ok(Some(Vec::new()));

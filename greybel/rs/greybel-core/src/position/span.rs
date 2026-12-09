@@ -7,6 +7,10 @@ pub struct Span {
 }
 
 impl Span {
+    pub(crate) fn to_offset(index: usize) -> u32 {
+        u32::try_from(index).expect("sources are smaller than 4 GiB")
+    }
+
     #[must_use]
     pub const fn new(start: u32, end: u32) -> Self {
         Self { start, end }

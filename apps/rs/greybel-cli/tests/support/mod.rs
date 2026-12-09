@@ -3,12 +3,18 @@ pub mod dependency_tree;
 pub mod release;
 pub mod world;
 
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use greybel_daemon_client::DaemonClient;
+use greybel_daemon_server::DaemonAccess;
+use greybel_daemon_server::protocol::client::DaemonInfo;
 use greybel_test_support::port::PortProbe;
+use greybel_test_support::snapshot::SnapshotFolder;
+use greybel_toolchain::{ReleaseArchive, ToolchainName};
 
 pub struct Project {
     pub folder: PathBuf,
@@ -35,7 +41,7 @@ impl Project {
             std::fs::write(path, content).expect("writes the file");
         }
 
-        ProgramBuild::build();
+        ProgramFolder::path();
 
         Self {
             folder,
@@ -44,7 +50,7 @@ impl Project {
     }
 
     pub fn run(&self, arguments: &[&str], input: &str) -> Run {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
+        let mut command = Command::new(ProgramFolder::greybel());
 
         command.env("GREYBEL_OWN_WORLD", "true");
 
@@ -52,7 +58,7 @@ impl Project {
     }
 
     pub fn run_in_machine_world(&self, arguments: &[&str], worlds: &Path) -> Run {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
+        let mut command = Command::new(ProgramFolder::greybel());
 
         command
             .env_remove("GREYBEL_OWN_WORLD")
@@ -61,10 +67,43 @@ impl Project {
         self.run_command(command, arguments, "")
     }
 
-    pub fn run_with_release_feed(&self, arguments: &[&str], url: &str) -> Run {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
+    pub fn run_in_machine_world_from(
+        &self,
+        folder: &Path,
+        arguments: &[&str],
+        worlds: Option<&str>,
+    ) -> Run {
+        let mut command = Command::new(ProgramFolder::greybel());
 
-        command.env("GREYBEL_UPDATE_URL", url);
+        command.env_remove("GREYBEL_OWN_WORLD");
+
+        match worlds {
+            Some(worlds) => command.env("GREYBEL_WORLDS", worlds),
+            None => command.env_remove("GREYBEL_WORLDS"),
+        };
+
+        let child = self
+            .configure(&mut command, arguments)
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .spawn()
+            .expect("greybel starts");
+
+        Run(child.wait_with_output().expect("greybel ends"))
+    }
+
+    pub fn run_with_release_feed(&self, arguments: &[&str], url: &str) -> Run {
+        let mut command = Command::new(ProgramFolder::greybel());
+
+        command.env("GREYBEL_TEST_RELEASE_FEED", url);
+
+        self.run_command(command, arguments, "")
+    }
+
+    pub fn run_program(&self, program: &Path, arguments: &[&str]) -> Run {
+        let mut command = Command::new(program);
+
+        command.env("GREYBEL_OWN_WORLD", "true");
 
         self.run_command(command, arguments, "")
     }
@@ -73,8 +112,84 @@ impl Project {
         self.folder.with_extension("toolchains")
     }
 
-    fn run_command(&self, mut command: Command, arguments: &[&str], input: &str) -> Run {
-        let mut child = command
+    pub fn development_folder(&self) -> PathBuf {
+        self.toolchain_folder()
+            .join(ToolchainName::BUILD.split('/').collect::<PathBuf>())
+    }
+
+    pub fn release_folder(&self) -> PathBuf {
+        self.toolchain_folder().join(env!("CARGO_PKG_VERSION"))
+    }
+
+    pub fn create_release_command(program: &Path) -> Command {
+        let mut command = Command::new(program);
+
+        command.env(ToolchainName::TEST_VARIABLE, env!("CARGO_PKG_VERSION"));
+
+        command
+    }
+
+    pub fn read_daemon_info(&self) -> DaemonInfo {
+        let port: u16 = self.daemon_port.parse().expect("a port");
+        let access = DaemonAccess {
+            port,
+            token_file: self
+                .folder
+                .with_extension("daemon")
+                .join(format!("{port}.token")),
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("Tokio's runtime builds");
+
+        tokio::task::LocalSet::new().block_on(&runtime, async {
+            DaemonClient::connect(&access)
+                .await
+                .expect("connects to the daemon")
+                .info()
+                .clone()
+        })
+    }
+
+    pub fn spawn(&self, arguments: &[&str]) -> Child {
+        let mut command = Command::new(ProgramFolder::greybel());
+
+        command
+            .env("GREYBEL_OWN_WORLD", "true")
+            .env("GREYBEL_NO_BROWSER", "1");
+
+        self.configure(&mut command, arguments)
+            .spawn()
+            .expect("greybel starts")
+    }
+
+    /// The default feed refuses connections, so tests never download a release.
+    pub fn run_command(&self, mut command: Command, arguments: &[&str], input: &str) -> Run {
+        let mut child = self
+            .configure(&mut command, arguments)
+            .spawn()
+            .expect("greybel starts");
+
+        child
+            .stdin
+            .take()
+            .expect("an input")
+            .write_all(input.as_bytes())
+            .expect("writes the input");
+
+        Run(child.wait_with_output().expect("greybel ends"))
+    }
+
+    fn configure<'c>(&self, command: &'c mut Command, arguments: &[&str]) -> &'c mut Command {
+        if command
+            .get_envs()
+            .all(|(key, _)| key != "GREYBEL_TEST_RELEASE_FEED")
+        {
+            command.env("GREYBEL_TEST_RELEASE_FEED", "http://127.0.0.1:9");
+        }
+
+        command
             .env("GREYBEL_DAEMON_PORT", &self.daemon_port)
             .env("GREYBEL_DAEMON_IDLE_TIMEOUT", "5")
             .env(
@@ -91,17 +206,6 @@ impl Project {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .spawn()
-            .expect("greybel starts");
-
-        child
-            .stdin
-            .take()
-            .expect("an input")
-            .write_all(input.as_bytes())
-            .expect("writes the input");
-
-        Run(child.wait_with_output().expect("greybel ends"))
     }
 
     pub fn path(&self, path: impl AsRef<Path>) -> PathBuf {
@@ -121,6 +225,69 @@ impl Drop for Project {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.folder);
         let _ = std::fs::remove_dir_all(self.folder.with_extension("daemon"));
+        let _ = std::fs::remove_dir_all(self.toolchain_folder());
+    }
+}
+
+/// Other packages build these programs with different features concurrently, so each test uses one build.
+pub struct ProgramFolder;
+
+impl ProgramFolder {
+    const LINK_ATTEMPTS: u32 = 50;
+    const LINK_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
+
+    pub fn path() -> &'static Path {
+        static FOLDER: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+        FOLDER.get_or_init(|| {
+            ProgramBuild::build();
+
+            let cargo_folder = Path::new(env!("CARGO_BIN_EXE_greybel"))
+                .parent()
+                .expect("the programs' folder");
+            let target = cargo_folder.parent().expect("Cargo's target folder");
+            let mut hasher = DefaultHasher::new();
+
+            for name in ReleaseArchive::PROGRAMS {
+                let metadata = Self::retry(|| {
+                    std::fs::metadata(ReleaseArchive::resolve_program_path(cargo_folder, name))
+                });
+
+                (name, metadata.len(), metadata.modified().ok()).hash(&mut hasher);
+            }
+
+            SnapshotFolder::new(&target.join("tmp").join("greybel-cli"), "programs").resolve(
+                hasher.finish(),
+                |partial| {
+                    for name in ReleaseArchive::PROGRAMS {
+                        let program = ReleaseArchive::resolve_program_path(cargo_folder, name);
+                        let link = ReleaseArchive::resolve_program_path(partial, name);
+
+                        Self::retry(|| {
+                            std::fs::hard_link(&program, &link)
+                                .or_else(|_| std::fs::copy(&program, &link).map(drop))
+                        });
+                    }
+                },
+            )
+        })
+    }
+
+    pub fn greybel() -> PathBuf {
+        ReleaseArchive::resolve_program_path(Self::path(), "greybel")
+    }
+
+    /// Cargo replaces a program by removing it first.
+    fn retry<T>(action: impl Fn() -> std::io::Result<T>) -> T {
+        for _ in 1..Self::LINK_ATTEMPTS {
+            if let Ok(value) = action() {
+                return value;
+            }
+
+            std::thread::sleep(Self::LINK_RETRY);
+        }
+
+        action().expect("Cargo's program is readable")
     }
 }
 
@@ -146,7 +313,11 @@ impl ProgramBuild {
                     "--package",
                     "greybel-builder-stdio",
                     "--package",
+                    "greybel-doctor-stdio",
+                    "--package",
                     "greyhack-world-server",
+                    "--package",
+                    "greybel-lsp-stdio",
                 ])
                 .status()
                 .expect("cargo runs");
@@ -161,6 +332,10 @@ pub struct Run(Output);
 impl Run {
     pub fn success(&self) -> bool {
         self.0.status.success()
+    }
+
+    pub fn code(&self) -> Option<i32> {
+        self.0.status.code()
     }
 
     pub fn stdout(&self) -> String {

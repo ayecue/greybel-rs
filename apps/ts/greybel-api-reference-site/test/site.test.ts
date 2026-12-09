@@ -28,7 +28,7 @@ it('should retain the selected tab in the address', async () => {
   expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Guide');
   expect(await page.title()).toBe('GreyScript Scripting Guide – Grey Hack Scripting Documentation');
   expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toMatch(/\/\?tab=guide$/);
-  await expect.poll(() => page.locator('section.chapter:visible').count()).toBe(16);
+  await expect.poll(() => page.locator('section.chapter:visible').count()).toBe(18);
 });
 
 it('should open the Greybel libraries filtered as the address says, and copy the link of a library function', async () => {

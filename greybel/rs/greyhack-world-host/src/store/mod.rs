@@ -44,9 +44,11 @@ enum Compatibility {
 }
 
 impl WorldFormat {
+    /// Fingerprints of schema statements in earlier releases; remove an entry when its statement changes.
+    const RELEASE_SCHEMAS: [&str; 0] = [];
+
     fn from_current_schema() -> Self {
         let schema = greyhack_world::build_world_schema();
-        let hash = Sha256::digest(schema.sql().as_bytes());
 
         Self {
             versions: schema
@@ -54,12 +56,63 @@ impl WorldFormat {
                 .iter()
                 .map(|domain| (domain.name.to_owned(), domain.version))
                 .collect(),
-            schema: hash[..8].iter().fold(String::new(), |mut text, byte| {
-                let _ = write!(text, "{byte:02x}");
-
-                text
-            }),
+            schema: Self::hash_schema(&schema.sql()),
         }
+    }
+
+    fn hash_schema(sql: &str) -> String {
+        Self::hash_text(&Self::normalize_sql(sql))
+    }
+
+    fn hash_text(text: &str) -> String {
+        Sha256::digest(text.as_bytes())[..8]
+            .iter()
+            .fold(String::new(), |mut hash, byte| {
+                let _ = write!(hash, "{byte:02x}");
+
+                hash
+            })
+    }
+
+    /// The statements without `--` comments, with one space for each run of whitespace and none beside `(`, `)`,
+    /// `,` and `;`, so that comment and formatting edits don't change the fingerprint.
+    fn normalize_sql(sql: &str) -> String {
+        let is_punctuation = |character: char| matches!(character, '(' | ')' | ',' | ';');
+        let mut text = String::with_capacity(sql.len());
+        let mut has_whitespace = false;
+        let mut characters = sql.chars().peekable();
+
+        while let Some(character) = characters.next() {
+            if character == '-' && characters.peek() == Some(&'-') {
+                characters.find(|next| *next == '\n');
+                has_whitespace = true;
+            } else if character.is_whitespace() {
+                has_whitespace = true;
+            } else {
+                if has_whitespace
+                    && !text.is_empty()
+                    && !is_punctuation(character)
+                    && !text.ends_with(is_punctuation)
+                {
+                    text.push(' ');
+                }
+
+                has_whitespace = false;
+                text.push(character);
+
+                if character == '\'' {
+                    for next in characters.by_ref() {
+                        text.push(next);
+
+                        if next == '\'' {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        text
     }
 
     fn compare(&self, entry_format: Option<&Self>) -> Compatibility {
@@ -67,7 +120,10 @@ impl WorldFormat {
             return Compatibility::Migratable;
         };
 
-        if entry_format == self {
+        if entry_format == self
+            || (entry_format.versions == self.versions
+                && Self::RELEASE_SCHEMAS.contains(&entry_format.schema.as_str()))
+        {
             return Compatibility::Same;
         }
 
@@ -446,6 +502,8 @@ impl WorldStore {
 
 #[cfg(test)]
 mod tests {
+    use scheduler::TokioScheduler;
+
     use super::*;
 
     fn create_store(name: &str) -> WorldStore {
@@ -492,6 +550,114 @@ mod tests {
         assert!(store.delete(seed).expect("the saved world is deleted"));
         assert!(!store.folder.join(file).exists());
         assert!(store.list().expect("the empty list is read").is_empty());
+
+        let _ = fs::remove_dir_all(&store.folder);
+    }
+
+    const RELEASE_SQL: &str = include_str!("../../tests/fixtures/world-schema-greybel-0.2.0.sql");
+
+    fn open_world(store: &WorldStore, seed: &str) -> StoredWorld {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("a runtime");
+
+        tokio::task::LocalSet::new()
+            .block_on(&runtime, store.open(seed, Rc::new(TokioScheduler::new())))
+            .expect("the world opens")
+    }
+
+    /// Greybel 0.2.0 has version 1 of every domain and fingerprints the text of its statements.
+    fn create_release_format(current: &WorldFormat) -> WorldFormat {
+        WorldFormat {
+            versions: current
+                .versions
+                .keys()
+                .map(|domain| (domain.clone(), 1))
+                .collect(),
+            schema: WorldFormat::hash_text(RELEASE_SQL),
+        }
+    }
+
+    #[test]
+    fn should_migrate_a_world_of_the_released_schema() {
+        let current = WorldFormat::from_current_schema();
+        let release = create_release_format(&current);
+
+        assert_eq!(release.schema, "e995df0fafe732dd");
+        assert_ne!(release.schema, current.schema);
+        assert!(matches!(
+            current.compare(Some(&release)),
+            Compatibility::Migratable
+        ));
+    }
+
+    #[test]
+    fn should_ignore_comments_and_formatting_in_the_fingerprint() {
+        assert_eq!(
+            WorldFormat::hash_schema(
+                "CREATE TABLE a (b TEXT DEFAULT '--' , c INTEGER); -- the port's owner\n"
+            ),
+            WorldFormat::hash_schema(
+                "CREATE TABLE a(\n    -- its version\n    b TEXT DEFAULT '--',\n    c INTEGER\n);"
+            )
+        );
+        assert_ne!(
+            WorldFormat::hash_schema("CREATE TABLE a (b TEXT DEFAULT '-- x');"),
+            WorldFormat::hash_schema("CREATE TABLE a (b TEXT DEFAULT '--');")
+        );
+    }
+
+    #[test]
+    fn should_report_a_table_mismatch_for_a_changed_statement() {
+        let current = WorldFormat::from_current_schema();
+        let sql_with_extra_table =
+            format!("{RELEASE_SQL}CREATE TABLE IF NOT EXISTS extra (id INTEGER);");
+        let extra_table_format = WorldFormat {
+            versions: current.versions.clone(),
+            schema: WorldFormat::hash_schema(&sql_with_extra_table),
+        };
+
+        assert!(matches!(
+            current.compare(Some(&extra_table_format)),
+            Compatibility::TableMismatch
+        ));
+    }
+
+    #[test]
+    fn should_open_a_world_recorded_with_the_released_format() {
+        let store = create_store("released");
+        let seed = "released";
+        let current = WorldFormat::from_current_schema();
+        let file = {
+            let world = open_world(&store, seed);
+
+            drop(world);
+
+            store.find_file(seed).expect("the world is recorded")
+        };
+
+        store
+            .change_index(|index| {
+                let entry = index.worlds.get_mut(seed).expect("the entry");
+
+                entry.format = Some(create_release_format(&current));
+
+                Ok(())
+            })
+            .expect("the index is written");
+
+        drop(open_world(&store, seed));
+
+        let entry = store.read_index().worlds.remove(seed).expect("the entry");
+        let is_set_aside = fs::read_dir(&store.folder)
+            .expect("the worlds folder")
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().ends_with(".outdated"));
+
+        assert!(!is_set_aside);
+        assert_eq!(entry.file, file);
+        assert_eq!(entry.format, Some(current));
 
         let _ = fs::remove_dir_all(&store.folder);
     }

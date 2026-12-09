@@ -127,6 +127,8 @@ pnpm test:desktop
 pnpm test:web
 ```
 
+`pnpm test:desktop` installs a debug build of the programs into a temporary toolchain store with the `toolchain` task of `apps/rs/reman.toml`, then stops the test daemons an earlier run left with `greybel-daemon stop`. Each checkout has its own folder `greybel-vs-<hash of its path>` in the temporary folder, with the store, the daemon folders, VS Code's user data, the worlds and a fresh copy of `test/e2e/fixture`, and its own pair of daemon ports from 42000 to 47999, so checkouts can run the tests at the same time. A second run of the same checkout stops with an error while the first runs.
+
 The .NET SDK is required for proxy tests. Rebuild affected WebAssembly workers before running extension tests after changing their protocols or services.
 
 ## Unity reference fixtures

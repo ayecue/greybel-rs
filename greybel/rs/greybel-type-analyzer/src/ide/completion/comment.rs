@@ -89,8 +89,14 @@ impl Analyzer<'_> {
             .map(str::to_owned)
             .collect();
 
-        for (_, analysis, _) in self.entry_analyses(file) {
-            names.extend(analysis.model().custom_types().map(|ty| ty.name.clone()));
+        for (_, analysis, document) in self.entry_analyses(file) {
+            names.extend(
+                analysis
+                    .model()
+                    .type_scope()
+                    .visible_names(document)
+                    .map(str::to_owned),
+            );
         }
 
         names.sort_unstable();

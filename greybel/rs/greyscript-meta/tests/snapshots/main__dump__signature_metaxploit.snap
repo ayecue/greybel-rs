@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: MetaxploitLib
 definitionOrder:
   - load
   - net_use
@@ -384,7 +385,7 @@ descriptionOrder:
   - sniffer
 descriptions:
   $meta:
-    description: "A `metaxploit` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). The `classID` used for this object is `\"MetaxploitLib\"`."
+    description: "A `metaxploit` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB)."
     example: ~
   load:
     description: "Loads a library binary as a `metaLib`, or `null` on failure. An empty path returns `\"load: Invalid arguments\"`."

@@ -38,7 +38,8 @@ impl Stdout for PrintRecorder {
 
     fn clear(&self) {}
 
-    fn report_text_revision(&self, original: &str) {
+    fn print_revision(&self, text: &str, original: &str, _options: PrintOptions) {
+        self.texts.borrow_mut().push(text.to_owned());
         self.originals.borrow_mut().push(original.to_owned());
     }
 
@@ -73,6 +74,7 @@ impl Stdin for KeyQueue {
                 key,
                 presses: key.into_iter().collect(),
                 active_keys,
+                repeat_keys: None,
             })
         })
     }
@@ -84,10 +86,10 @@ impl TransactionTerminal {
         let keys = Rc::new(KeyQueue::default());
         let clock = ManualClock::default();
         let io = TerminalExtension::attach(
-            Io {
-                stdout: Rc::clone(&recorder) as Rc<dyn Stdout>,
-                stdin: Rc::clone(&keys) as Rc<dyn Stdin>,
-            },
+            Io::new(
+                Rc::clone(&recorder) as Rc<dyn Stdout>,
+                Rc::clone(&keys) as Rc<dyn Stdin>,
+            ),
             TerminalSize::new(1000, 600),
             Rc::new(clock.clone()),
         );

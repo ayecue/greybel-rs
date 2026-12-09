@@ -1317,7 +1317,7 @@ union NetUseFailure {
     MissingPort,
     ClosedPort,
     InvalidLibrary(string),
-    /// The symlink-resolved file does not match the library named by the file; contains that filename.
+    /// The symlink-resolved file or its library is not named after the service library; contains that library name.
     UnexpectedLibrary(string),
 }
 
@@ -1802,7 +1802,7 @@ union ServiceFailure {
     MissingLibrary(string),
     InvalidLibrary(string),
     MainRouterDown,
-    /// The symlink-resolved file does not match the library named by the file; contains that filename.
+    /// The symlink-resolved file or its library is not named after the service library; contains that library name.
     UnexpectedLibrary(string),
     Lan(LanFailure),
     RemoteNetworkDown,

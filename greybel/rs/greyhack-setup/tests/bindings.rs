@@ -2,13 +2,16 @@
 
 use greybel_test_support::definition::protocols::{create_app_typescript, create_csharp};
 use oxc_allocator::Allocator;
+use typecast_binary_layout::BinaryLayout;
+use typecast_binary_layout_ts::{BinaryCodec, BinaryStatementBuilder};
+use typecast_binary_ts::Binary;
 use typecast_cs::CsRequirementBuilder;
 use typecast_json_cs::JsonCodec as CsJsonCodec;
 use typecast_json_ts::JsonCodec as TsJsonCodec;
 use typecast_ts::TsRequirementBuilder;
 use typedef_cs::{CsCode, CsDeclarationBuilder};
 use typedef_schema::RequirementTable;
-use typedef_ts::{Ts, TsDeclarationBuilder, TsTypeMapper};
+use typedef_ts::{Ts, TsDeclarationBuilder};
 
 use crate::support::bindings::{CS_HEADER, CS_NAMESPACE, TS_HEADER, load_history};
 
@@ -22,12 +25,16 @@ fn should_generate_the_setup_types_of_greybel_vs() {
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
     let codec = TsJsonCodec::new(&ts, schema, &version.additions, &arguments);
-    let types = TsTypeMapper::new(&ts);
+    // The doctor protocol carries the types in binary.
+    let layout = BinaryLayout::new(schema, &version.additions);
+    let binary = BinaryStatementBuilder::new(&ts, &Binary, &layout);
+    let binary_codec = BinaryCodec::new(&binary);
     let mut statements = arguments.generate_patterns();
 
     statements.extend(
-        TsDeclarationBuilder::new(&types, schema)
+        TsDeclarationBuilder::new(binary.types(), schema)
             .with_codec(&codec)
+            .with_codec(&binary_codec)
             .generate_declarations(),
     );
     create_app_typescript("greybel-vs", "greyhack-setup").assert_up_to_date(

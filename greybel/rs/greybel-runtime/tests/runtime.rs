@@ -4,6 +4,8 @@ use std::rc::Rc;
 use std::task::Poll;
 
 use duplex_core::Error;
+use greybel_bundler::AssetBundle;
+use greybel_documents::Uri;
 use greybel_runtime::Yielder;
 
 use crate::support::asset_deploy::{
@@ -54,6 +56,48 @@ fn should_run_a_program_larger_than_the_default_message_limit() {
 }
 
 #[test]
+fn should_deliver_the_last_output_before_the_exit() {
+    let mut harness =
+        Harness::with_eager_world(&[(MAIN, "print(\"界\" * 160000)\nprint(\"done\")")]);
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_by_task(launch);
+
+    assert_eq!(exit, Ok(Exit::Completion));
+
+    let prints = harness.terminal.print_log.borrow();
+
+    assert!(
+        prints.last().is_some_and(|text| text.ends_with("done")),
+        "{} prints",
+        prints.len()
+    );
+}
+
+#[test]
+fn should_deliver_the_output_before_a_stop() {
+    let mut harness =
+        Harness::with_eager_world(&[(MAIN, "print(\"界\" * 160000)\nprint(\"done\")")]);
+
+    set_breakpoints(&mut harness, MAIN, &[2]);
+
+    let launch = harness.launch(true, false);
+    let mut launch = Box::pin(launch);
+
+    harness.await_stops_by_task(1);
+
+    assert_eq!(harness.last_stop(), create_stop(StopReason::Breakpoint, 2));
+    assert_eq!(
+        harness.terminal.print_log.borrow().concat().chars().count(),
+        160_000
+    );
+
+    harness.editor.send(&Continue {}).expect("sent");
+
+    assert_eq!(harness.wait_by_task(launch.as_mut()), Ok(Exit::Completion));
+}
+
+#[test]
 fn should_report_a_runtime_error_with_its_stack() {
     let mut harness = Harness::new(&[(
         MAIN,
@@ -72,6 +116,12 @@ fn should_report_a_runtime_error_with_its_stack() {
     let lines: Vec<u32> = stack.iter().map(|location| location.line).collect();
 
     assert_eq!(lines, [2, 4]);
+    assert_eq!(
+        *harness.terminal.print_log.borrow(),
+        [
+            "<color=red>Runtime Error: Undefined Identifier: 'undefined_name' is unknown in this context [/project/main.src line 2]</color>\n<color=red>  /project/main.src:2</color>\n<color=red>  /project/main.src:4</color>"
+        ]
+    );
 }
 
 #[test]
@@ -663,6 +713,193 @@ fn should_deploy_only_asset_changes_into_the_simulator() {
 }
 
 #[test]
+fn should_keep_the_assets_of_another_project_in_the_same_folder() {
+    let folder = "/root/shared-assets";
+    let program = format!(
+        "types = []\n\
+         for name in [\"a\", \"b\", \"c\"]\n\
+         \ttypes.push(typeof(get_shell.host_computer.File(\"{folder}/maps/\" + name + \".txt\")))\n\
+         end for\n\
+         print(types.join(\" \"))"
+    );
+    let mut harness = Harness::with_shared_world(&[
+        (MAIN, program.as_str()),
+        ("file:///project/maps/a.txt", "a"),
+        ("file:///project/maps/b.txt", "b"),
+        ("file:///other/maps/c.txt", "c"),
+    ]);
+    let runs: [(&str, &[&str]); 3] = [
+        ("file:///project", &[]),
+        ("file:///other", &[]),
+        ("file:///project", &["maps/b.txt"]),
+    ];
+    let mut reports = Vec::new();
+
+    for (root, exclude) in runs {
+        let launch = harness.send_launch(&Launch {
+            root: Some(root.into()),
+            environment: create_root_environment(),
+            assets: Some(AssetSettings {
+                files: vec!["maps/*.txt".to_owned()],
+                exclude: exclude.iter().map(|path| (*path).to_owned()).collect(),
+                ingame_folder: folder.to_owned(),
+                bundle_module: None,
+            }),
+            ..create_mock_launch(false, false)
+        });
+        let exit = harness.wait(launch);
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        reports.push((
+            find_asset_summary(&harness),
+            harness.terminal.print_log.borrow().last().cloned(),
+        ));
+    }
+
+    assert_eq!(
+        reports,
+        [
+            (
+                "Assets: 2 written, 0 unchanged, 0 deleted.",
+                "file file null"
+            ),
+            (
+                "Assets: 1 written, 0 unchanged, 0 deleted.",
+                "file file file"
+            ),
+            (
+                "Assets: 0 written, 1 unchanged, 1 deleted.",
+                "file null file"
+            ),
+        ]
+        .map(|(summary, types)| (Some(summary.to_owned()), Some(types.to_owned())))
+    );
+}
+
+fn create_part_name(root: &str, number: usize) -> String {
+    AssetBundle {
+        ingame_folder: String::new(),
+        project_key: AssetBundle::create_project_key(&Uri::parse(root).expect("a folder URI")),
+        files: Vec::new(),
+    }
+    .part_name(number)
+}
+
+fn create_bundle_launch(
+    entry: &str,
+    root: &str,
+    folder: &str,
+    exclude: &[&str],
+) -> Launch<'static> {
+    Launch {
+        entry: entry.to_owned().into(),
+        root: Some(root.to_owned().into()),
+        environment: create_root_environment(),
+        variables: [("ASSET_FOLDER".to_owned(), format!("{folder}/"))]
+            .into_iter()
+            .collect(),
+        assets: Some(AssetSettings {
+            files: vec!["maps/*.txt".to_owned()],
+            exclude: exclude.iter().map(|path| (*path).to_owned()).collect(),
+            ingame_folder: folder.to_owned(),
+            bundle_module: Some("bundle.src".to_owned()),
+        }),
+        ..create_mock_launch(false, false)
+    }
+}
+
+#[test]
+fn should_keep_the_bundle_parts_of_another_project_in_the_same_folder() {
+    let folder = "/root/shared-bundle";
+    let program = "#import assets from \"bundle.src\"\nprint(assets.read(\"maps/a.txt\"))";
+    let other_program = format!(
+        "#import assets from \"bundle.src\"\n\
+         print(assets.read(\"maps/a.txt\"))\n\
+         print(get_shell.host_computer.File(\"{folder}/{}\").get_content)",
+        create_part_name("file:///project", 1)
+    );
+    let mut harness = Harness::with_shared_world(&[
+        (MAIN, program),
+        ("file:///project/maps/a.txt", "content of the project"),
+        ("file:///other/main.src", other_program.as_str()),
+        ("file:///other/maps/a.txt", "content of the other project"),
+    ]);
+    let mut outputs = Vec::new();
+
+    for (entry, root) in [
+        (MAIN, "file:///project"),
+        ("file:///other/main.src", "file:///other"),
+    ] {
+        let launch = harness.send_launch(&create_bundle_launch(entry, root, folder, &[]));
+        let exit = harness.wait(launch);
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        outputs.push(harness.terminal.print_log.borrow().join("\n"));
+        harness.terminal.print_log.borrow_mut().clear();
+    }
+
+    assert_eq!(
+        outputs,
+        [
+            "content of the project",
+            "content of the other project\ncontent of the project"
+        ]
+    );
+}
+
+#[test]
+fn should_delete_the_obsolete_bundle_parts_of_a_project() {
+    let folder = "/root/shrinking-bundle";
+    let program = format!(
+        "types = []\n\
+         for number in [1, 2, 3]\n\
+         \ttypes.push(typeof(get_shell.host_computer.File(\"{folder}/{}\" + number)))\n\
+         end for\n\
+         print(types.join(\" \"))",
+        create_part_name("file:///project", 1).trim_end_matches('1')
+    );
+    let content = "x".repeat(100_000);
+    let mut harness = Harness::with_shared_world(&[
+        (MAIN, program.as_str()),
+        ("file:///project/maps/a.txt", content.as_str()),
+        ("file:///project/maps/b.txt", content.as_str()),
+        ("file:///project/maps/c.txt", content.as_str()),
+    ]);
+    let mut reports = Vec::new();
+
+    for exclude in [&[][..], &["maps/c.txt"]] {
+        let launch = harness.send_launch(&create_bundle_launch(
+            MAIN,
+            "file:///project",
+            folder,
+            exclude,
+        ));
+        let exit = harness.wait(launch);
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        reports.push((
+            find_asset_summary(&harness),
+            harness.terminal.print_log.borrow().last().cloned(),
+        ));
+    }
+
+    assert_eq!(
+        reports,
+        [
+            (
+                "Assets: 3 written, 0 unchanged, 0 deleted.",
+                "file file file"
+            ),
+            (
+                "Assets: 0 written, 2 unchanged, 1 deleted.",
+                "file file null"
+            ),
+        ]
+        .map(|(summary, types)| (Some(summary.to_owned()), Some(types.to_owned())))
+    );
+}
+
+#[test]
 fn should_refuse_an_asset_pattern_without_a_match() {
     let mut harness = Harness::new(&[(MAIN, "print(1)")]);
     let launch = harness.send_launch(&Launch {
@@ -1034,28 +1271,51 @@ fn should_name_the_files_of_a_program_that_launches_itself() {
     assert_eq!(exit, Ok(Exit::Completion));
 
     let crashes = [
-        ("inc", 5, "/project/inc.src line 2"),
-        ("mod", 6, "/project/mod.src line 3"),
-        ("lib", 7, "/project/lib.src line 3"),
-        ("main", 8, "/project/main.src line 17"),
+        (
+            "inc",
+            5,
+            "/project/inc.src line 2",
+            ["/project/inc.src:2", "/project/main.src:14"].as_slice(),
+        ),
+        (
+            "mod",
+            6,
+            "/project/mod.src line 3",
+            &["/project/mod.src:3", "/project/main.src:15"],
+        ),
+        (
+            "lib",
+            7,
+            "/project/lib.src line 3",
+            &["/project/lib.src:3", "/project/main.src:16"],
+        ),
+        (
+            "main",
+            8,
+            "/project/main.src line 17",
+            &["/project/main.src:17"],
+        ),
     ];
     let reference_output: Vec<String> = ["/home/test/myprogram", "/home/test/copy"]
         .iter()
-        .map(|path| {
-            crashes
-                .iter()
-                .flat_map(move |(name, index, at)| {
-                    [
-                        format!(
-                            "<color=red>Runtime Error: Index Error: list index ({index}) out of range (-1 to 0) [{at}]</color>"
-                        ),
-                        format!("{path} {name}=1"),
-                    ]
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
+        .flat_map(|path| {
+            crashes.iter().flat_map(move |(name, index, at, call_stack)| {
+                std::iter::once(format!(
+                    "<color=red>Runtime Error: Index Error: list index ({index}) out of range (-1 to 0) [{at}]</color>"
+                ))
+                .chain(
+                    call_stack
+                        .iter()
+                        .map(|frame| format!("<color=red>  {frame}</color>")),
+                )
+                .chain([format!("{path} {name}=1")])
+            })
         })
         .collect();
 
-    assert_eq!(*harness.terminal.print_log.borrow(), reference_output);
+    // A launched program's end sends the terminal, as Greybel's context loop does.
+    assert_eq!(
+        harness.terminal.print_log.borrow().join("\n"),
+        reference_output.join("\n")
+    );
 }

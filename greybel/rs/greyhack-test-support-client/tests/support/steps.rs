@@ -12,7 +12,7 @@ use greyhack_world_operations::WorldServer;
 use tokio::sync::{mpsc, oneshot};
 
 use super::intrinsics::{PROGRAM_NAME, build_world_from_snapshot};
-use super::parity::{Outcome, extract_game_error, without_ack_counts};
+use super::parity::{Outcome, extract_game_error, normalize_output};
 
 pub enum WorldChange {
     AdvanceClock(u64),
@@ -49,7 +49,7 @@ pub async fn compare_step_execution(
     let expected_outcome = Outcome {
         script: script.to_owned(),
         is_failure: error.is_some(),
-        output: error.is_none().then(|| without_ack_counts(&output)),
+        output: error.is_none().then(|| normalize_output(&output)),
         error: error.filter(|error| *error != RuntimeErrorKind::GameCrash.to_string()),
     };
     let result = run_game_steps(client, script, steps).await;
@@ -61,7 +61,7 @@ pub async fn compare_step_execution(
             .is_failed
             .then(|| extract_game_error(&output))
             .flatten(),
-        output: (!result.is_failed).then(|| without_ack_counts(&output)),
+        output: (!result.is_failed).then(|| normalize_output(&output)),
     };
 
     assert_eq!(actual_outcome, expected_outcome);

@@ -12,6 +12,7 @@ use crate::{Command, CommandError, Response, SceneModel};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CommandBatch {
+    sequence: u32,
     compression: Compression,
 }
 
@@ -40,10 +41,15 @@ impl Compression {
 }
 
 impl Header {
-    fn create_error(&self) -> BatchError {
+    fn create_error(&self, numbers: usize) -> BatchError {
         match self.compression {
-            Compression::NONE | Compression::DEFLATE => BatchError::HeaderLength {
+            Compression::NONE => BatchError::HeaderLength {
                 compression: self.compression,
+                count: numbers,
+            },
+            Compression::DEFLATE => BatchError::HeaderLength {
+                compression: self.compression,
+                count: numbers + 1,
             },
             compression => BatchError::Compression(compression),
         }
@@ -51,17 +57,28 @@ impl Header {
 }
 
 impl CommandBatch {
+    const COMMAND_NUMBERS: usize = 4;
     /// Limits decompression memory to the scene memory limit.
     const INFLATED_LIMIT: usize = SceneModel::MEMORY_LIMIT;
+    pub const LAYOUT: &str = "the minor, the sequence number, the compression and a count";
     pub const MINOR: u16 = 0;
     pub const PROMPT_END: &str = "</size>";
     /// Vanilla terminals hide the request between these tags by rendering it at size 0.
     pub const PROMPT_START: &str = "<size=0>";
+    const RESPONSE_NUMBERS: usize = 3;
     pub const VERSION: u32 = 1;
 
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// `Hello` starts numbering at 1; 0 disables sequence checks.
+    #[must_use]
+    pub fn with_sequence(mut self, sequence: u32) -> Self {
+        self.sequence = sequence;
+
+        self
     }
 
     #[must_use]
@@ -91,7 +108,14 @@ impl CommandBatch {
                         .expect("every command of this minor encodes");
                 }
 
-                Self::finish(&[Compression::NONE, commands.len() as u64], &writer)
+                Self::finish(
+                    &[
+                        u64::from(self.sequence),
+                        Compression::NONE,
+                        commands.len() as u64,
+                    ],
+                    &writer,
+                )
             }
             Compression::Deflate { level } => {
                 let mut binary = BinaryWriter::new();
@@ -106,6 +130,7 @@ impl CommandBatch {
 
                 Self::finish(
                     &[
+                        u64::from(self.sequence),
                         Compression::DEFLATE,
                         commands.len() as u64,
                         deflate_stream.len() as u64,
@@ -152,9 +177,18 @@ impl CommandBatch {
     /// Stops decoding after the first command error.
     #[must_use]
     pub fn read_commands(line: &str) -> Option<Vec<Result<Command, BatchError>>> {
+        Self::read_commands_up_to(line, Self::MINOR)
+    }
+
+    /// As [`Self::read_commands`], for a terminal that reads lines up to minor `newest`.
+    #[must_use]
+    pub fn read_commands_up_to(
+        line: &str,
+        newest: u16,
+    ) -> Option<Vec<Result<Command, BatchError>>> {
         let body = Batch::strip(line)?;
 
-        Some(match Self::open(body) {
+        Some(match Self::open_commands(body, newest) {
             Ok((header, reader)) => match header {
                 Header {
                     compression: Compression::NONE,
@@ -166,7 +200,7 @@ impl CommandBatch {
                     count,
                     byte_count: Some(byte_count),
                 } => Self::read_deflate_commands(count, byte_count, reader),
-                header => vec![Err(header.create_error())],
+                header => vec![Err(header.create_error(Self::COMMAND_NUMBERS))],
             },
             Err(error) => vec![Err(error)],
         })
@@ -174,26 +208,69 @@ impl CommandBatch {
 
     #[must_use]
     pub fn write_response(response: &Response) -> String {
+        Self::write_response_at(response, Self::MINOR)
+    }
+
+    /// The response at the program's minor `minor`; an `Error` naming the item when that minor lacks part of it.
+    #[must_use]
+    pub fn write_response_at(response: &Response, minor: u16) -> String {
         let mut writer = TermbaseWriter::new();
 
-        writer.set_minor(Self::MINOR);
-        Encode::<Termbase>::encode(response, &mut writer)
-            .expect("every response of this minor encodes");
+        writer.set_minor(minor);
 
-        Self::finish(&[Compression::NONE, 1], &writer)
+        if let Err(error) = Encode::<Termbase>::encode(response, &mut writer) {
+            writer = TermbaseWriter::new();
+            writer.set_minor(minor);
+            Encode::<Termbase>::encode(
+                &Response::Error {
+                    message: format!("terminal extension: {error}"),
+                },
+                &mut writer,
+            )
+            .expect("every minor has `Response.Error`");
+        }
+
+        Batch::write(
+            minor,
+            &[Compression::NONE, 1],
+            writer.values(),
+            writer.buffer(),
+        )
+    }
+
+    #[must_use]
+    pub fn read_minor(line: &str) -> Option<u16> {
+        let header = Batch::header(Batch::strip(line)?);
+        let minor = header.split(',').next()?;
+
+        minor
+            .bytes()
+            .all(|byte| byte.is_ascii_digit())
+            .then(|| minor.parse().ok())
+            .flatten()
+    }
+
+    #[must_use]
+    pub fn read_sequence(line: &str) -> Option<u32> {
+        let numbers = Batch::read_header(Batch::header(Batch::strip(line)?))?;
+
+        match numbers[..] {
+            [_, sequence, _, _] | [_, sequence, _, _, _] => u32::try_from(sequence).ok(),
+            _ => None,
+        }
     }
 
     #[must_use]
     pub fn read_response(line: &str) -> Option<Result<Response, BatchError>> {
         let body = Batch::strip(line)?;
 
-        Some(Self::open(body).and_then(|(header, mut reader)| {
+        Some(Self::open_response(body).and_then(|(header, mut reader)| {
             if header.compression != Compression::NONE {
                 return Err(BatchError::Compression(header.compression));
             }
 
             if header.byte_count.is_some() {
-                return Err(header.create_error());
+                return Err(header.create_error(Self::RESPONSE_NUMBERS));
             }
 
             if header.count != 1 {
@@ -320,11 +397,37 @@ impl CommandBatch {
         Batch::write(Self::MINOR, header, writer.values(), writer.buffer())
     }
 
-    fn open(body: &str) -> Result<(Header, TermbaseReader<'_>), BatchError> {
-        let (numbers, reader) = Batch::open(body, Self::MINOR).map_err(|error| match error {
-            BatchError::Minor { minor, .. } => BatchError::ExtensionMinor(minor),
-            error => error,
-        })?;
+    fn open_commands(body: &str, newest: u16) -> Result<(Header, TermbaseReader<'_>), BatchError> {
+        let (numbers, reader) = Self::open(body, newest, Self::LAYOUT)?;
+        let (sequence, header) = match numbers[..] {
+            [sequence, compression, count] => (
+                sequence,
+                Header {
+                    compression,
+                    count,
+                    byte_count: None,
+                },
+            ),
+            [sequence, compression, count, byte_count] => (
+                sequence,
+                Header {
+                    compression,
+                    count,
+                    byte_count: Some(byte_count),
+                },
+            ),
+            _ => return Err(Self::create_header_error(body, Self::LAYOUT)),
+        };
+
+        if u32::try_from(sequence).is_err() {
+            return Err(Self::create_header_error(body, Self::LAYOUT));
+        }
+
+        Ok((header, reader))
+    }
+
+    fn open_response(body: &str) -> Result<(Header, TermbaseReader<'_>), BatchError> {
+        let (numbers, reader) = Self::open(body, Self::MINOR, Batch::LAYOUT)?;
         let header = match numbers[..] {
             [compression, count] => Header {
                 compression,
@@ -336,10 +439,28 @@ impl CommandBatch {
                 count,
                 byte_count: Some(byte_count),
             },
-            _ => return Err(BatchError::Header(Batch::header(body).to_owned())),
+            _ => return Err(Self::create_header_error(body, Batch::LAYOUT)),
         };
 
         Ok((header, reader))
+    }
+
+    fn open<'a>(
+        body: &'a str,
+        newest: u16,
+        layout: &'static str,
+    ) -> Result<(Vec<u64>, TermbaseReader<'a>), BatchError> {
+        Batch::open(body, newest, layout).map_err(|error| match error {
+            BatchError::Minor { minor, newest } => BatchError::ExtensionMinor { minor, newest },
+            error => error,
+        })
+    }
+
+    fn create_header_error(body: &str, layout: &'static str) -> BatchError {
+        BatchError::Header {
+            header: Batch::header(body).to_owned(),
+            layout,
+        }
     }
 
     fn create_encoding_error(error: typecast_termbase::Error) -> BatchError {

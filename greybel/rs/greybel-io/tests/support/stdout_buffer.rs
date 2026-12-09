@@ -2,23 +2,23 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use greybel_io::{BatchSummary, BufferedStdout, Output, PrintOptions, Screen, Stdout};
+use greybel_io::{BufferedStdout, Output, PrintOptions, Screen, Stdout, TerminalUpdate};
 use scheduler::{Clock, Sleep};
 
 #[derive(Default)]
 pub struct BatchRecorder {
     batches: RefCell<Vec<Vec<Output>>>,
-    summaries: RefCell<Vec<BatchSummary>>,
+    updates: RefCell<Vec<Option<TerminalUpdate>>>,
 }
 
 impl Screen for BatchRecorder {
     fn show(&self, batch: &[Output]) {
-        self.show_batch(batch, BatchSummary::default());
+        self.show_batch(batch, Some(&TerminalUpdate::default()));
     }
 
-    fn show_batch(&self, batch: &[Output], summary: BatchSummary) {
+    fn show_batch(&self, batch: &[Output], update: Option<&TerminalUpdate>) {
         self.batches.borrow_mut().push(batch.to_vec());
-        self.summaries.borrow_mut().push(summary);
+        self.updates.borrow_mut().push(update.cloned());
     }
 }
 
@@ -61,11 +61,19 @@ pub fn batches(stdout: &BufferedStdout<BatchRecorder, ManualClock>) -> Vec<Vec<O
 pub fn read_work_times(
     stdout: &BufferedStdout<BatchRecorder, ManualClock>,
 ) -> Vec<Option<Duration>> {
-    stdout
-        .screen()
-        .summaries
-        .borrow()
+    read_updates(stdout)
         .iter()
-        .map(|summary| summary.work_time)
+        .map(|update| {
+            update
+                .as_ref()
+                .and_then(|update| update.work_microseconds)
+                .map(Duration::from_micros)
+        })
         .collect()
+}
+
+pub fn read_updates(
+    stdout: &BufferedStdout<BatchRecorder, ManualClock>,
+) -> Vec<Option<TerminalUpdate>> {
+    stdout.screen().updates.borrow().clone()
 }

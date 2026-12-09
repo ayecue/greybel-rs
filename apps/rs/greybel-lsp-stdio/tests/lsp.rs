@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use crate::support::{
-    Session, extract_diagnostic_codes, shut_down_session, start_initialized_session,
+    Session, extract_diagnostic_codes, start_initialized_session, start_session_after_shutdown,
     start_session_with_open_main,
 };
 
@@ -105,8 +105,31 @@ fn should_read_the_files_itself() {
 
 #[test]
 fn should_exit_with_zero_after_shutdown() {
-    let mut session = shut_down_session(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let mut session = start_session_after_shutdown(env!("CARGO_BIN_EXE_greybel-lsp"));
     let status = session.exit();
 
     assert_eq!(status.code(), Some(0));
+}
+
+#[test]
+fn should_answer_cancelled_requests_and_the_completion_queued_after_them() {
+    let mut session = start_initialized_session(env!("CARGO_BIN_EXE_greybel-lsp"));
+
+    session.send_requests_with_cancellations();
+
+    let hover = session.receive_response(10);
+    let references = session.receive_response(11);
+    let completion = session.receive_response(12);
+    let labels: Vec<&str> = completion["result"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|item| item["label"].as_str())
+        .collect();
+
+    assert_eq!(
+        (&hover["error"]["code"], &references["error"]["code"]),
+        (&json!(-32800), &json!(-32800))
+    );
+    assert!(labels.contains(&"greet"), "{labels:?}");
 }

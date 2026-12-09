@@ -1,7 +1,9 @@
 import { EditorService, Workspace } from 'greybel-editor-service-client';
+import { EDITOR_SITE } from 'greybel-endpoints';
 import vscode, { Uri } from 'vscode';
 
 import { Feature } from '../feature';
+import { ProjectFailureReporter } from '../project/failure-reporter';
 import type { ProjectReader } from '../project/reader';
 import { UriPath } from '../uri-path';
 
@@ -24,7 +26,7 @@ export class ShareCommand extends Feature {
     try {
       const workspace = await this.#createWorkspace(documentUri);
       const response = await this.#service.saveWorkspace(workspace);
-      const link = `${process.env.GREYBEL_EDITOR_URL}?id=${response.id}`;
+      const link = `${EDITOR_SITE}?id=${response.id}`;
       const count = Object.keys(workspace.files).length;
 
       await vscode.env.clipboard.writeText(link);
@@ -37,9 +39,7 @@ export class ShareCommand extends Feature {
 
       if (choice === OPEN_LINK) await vscode.env.openExternal(Uri.parse(link));
     } catch (error: unknown) {
-      vscode.window.showErrorMessage(
-        `Couldn't share the file: ${error instanceof Error ? error.message : String(error)}`
-      );
+      ProjectFailureReporter.show("Couldn't share the file", error);
     }
   }
 

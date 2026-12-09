@@ -167,7 +167,7 @@ struct AssetBundleSettings {
 /// 160,000 characters that `greybel.upload` prints. The build and `greybel pack` write them next to the assets and
 /// rewrite `module`.
 struct PackSettings {
-    /// Project-relative glob patterns of PNG files; image ids follow their sorted paths.
+    /// Project-relative glob patterns of PNG files; the images follow their sorted paths.
     files: list<string>,
     /// Project-relative text file of `RRGGBB` or `RRGGBBAA` colors separated by spaces or line breaks, as
     /// `scene.palette` takes them; the first is palette index 0. A fully transparent pixel is the first color with
@@ -176,12 +176,10 @@ struct PackSettings {
     /// The upload file's name in the in-game asset folder; further parts are numbered before the extension, such as
     /// `walls.2.pak`.
     output: string,
-    /// Project-relative GreyScript file listing the upload files (`FILES`) and the images by path as
-    /// `scene.Image.reserve(id, width, height)` (`IMAGES`). Its first line marks it as generated; a file without the
-    /// mark is never replaced.
+    /// Project-relative GreyScript file listing the upload files (`FILES`), the palette's colors as `scene.palette`
+    /// takes them (`PALETTE`), the `scene.ImagePack` that takes free image ids when the module loads (`PACK`) and its
+    /// images by path (`IMAGES`). Its first line marks it as generated; a file without the mark is never replaced.
     module: string,
-    /// The id of the first image; the ids of two entries may not overlap.
-    first_image: u32 = 0,
     /// DEFLATE level, 0 (stored) to 9 (smallest).
     level: u8(0..=9) = 6,
 }
@@ -206,11 +204,13 @@ struct DeploySettings {
     allow_import: bool = false,
 }
 
-/// Values for `#envar`, from `NAME=value` lines in `files` and then `values`; later entries override earlier ones.
+/// Values for `#envar` and `#if`, from `NAME=value` lines in `files` and then `values`; later entries override earlier
+/// ones. Names go inside `values`: `{"files": [".env"], "values": {"RENDERER": "scene"}}`.
 struct VariableSettings {
     /// Project-relative files containing `NAME=value` lines; missing files contribute no values.
     @vscode_setting("environmentFile") @vscode_format(CommaList)
     files: list<string> = [".env"],
+    /// Values by name, such as `{"RENDERER": "scene"}`; they override those of `files`.
     @vscode_setting("environmentVariables")
     values: record<string> = {},
 }
@@ -245,6 +245,9 @@ struct RunSettings {
     /// Run-time values for `#envar`.
     @vscode_section("greybel.interpreter")
     variables: VariableSettings = {},
+    /// Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of
+    /// its kind in window text and items, as the game's `CensorAddress` does; empty censors nothing.
+    streaming: list<StreamingMode> = [],
 }
 
 /// Account a simulated program runs as.
@@ -253,6 +256,19 @@ enum RunUser {
     User,
     /// `root`, with its home folder `/root`.
     Root,
+}
+
+/// A streaming mode of Grey Hack's settings.
+@kebab_case
+enum StreamingMode {
+    /// Public IP addresses.
+    Ip,
+    /// Web addresses such as `www.example.com`.
+    Url,
+    /// Mail addresses.
+    Email,
+    /// Bank account addresses.
+    Bank,
 }
 
 /// A Greybel feature a simulated run enables.
@@ -347,6 +363,8 @@ enum DiagnosticCode {
     UnreachableLocal,
     ModuleTopLevelRead,
     ModuleGlobalRead,
+    AmbiguousTypeof,
+    ImpossibleTypeof,
 }
 
 /// A Greybel syntax feature that `syntax` turns on or off.

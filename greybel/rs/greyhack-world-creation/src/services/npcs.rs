@@ -3,6 +3,7 @@ use greyhack_behaviour::{
     select_admin_candidates,
 };
 use greyhack_world_core::{ComputerId, LanPlace, PersonId, Result, RouterId};
+use greyhack_world_libraries::ComputerDraft;
 
 use crate::NetworkGenerationService;
 use crate::generation::{ComputerOptions, computer};
@@ -101,9 +102,7 @@ impl NetworkGenerationService {
             .filter(|router| router.essid.is_some())
             .unwrap_or_else(|| main.clone());
         let address = lan.find_next_address(&device.local_ip);
-        let mut rng = Rng::from_parts(self.world.seed(), &[&main.public_ip, &address]);
-        let (mut draft, _) =
-            computer::generate_computer(&mut rng, &address, options, DeviceKind::Smartphone);
+        let mut draft = self.generate_phone(&main.public_ip, &address, options);
 
         draft.npc_owner = Some(npc);
         self.updates
@@ -125,6 +124,18 @@ impl NetworkGenerationService {
         self.add_clock_program(phone).await?;
 
         Ok(Some(phone))
+    }
+
+    #[must_use]
+    pub fn generate_phone(
+        &self,
+        public_ip: &str,
+        local_ip: &str,
+        options: &ComputerOptions,
+    ) -> ComputerDraft {
+        let mut rng = Rng::from_parts(self.world.seed(), &[public_ip, local_ip]);
+
+        computer::generate_computer(&mut rng, local_ip, options, DeviceKind::Smartphone).0
     }
 }
 

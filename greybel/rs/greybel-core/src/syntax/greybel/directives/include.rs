@@ -1,6 +1,5 @@
 use greybel_symbols::contextual_keywords::TYPE;
 
-use super::{emit_directive, parse_path};
 use crate::ast::{NodeFieldContainer, TextSpan};
 use crate::parser::KeywordStatement;
 use crate::{AstNode, DumpContext, Keyword, ParseResult, Parser};
@@ -50,7 +49,7 @@ impl KeywordStatement for IncludeRule {
             parser.advance()?;
         }
 
-        let path = parse_path(parser)?;
+        let path = parser.parse_directive_path()?;
         let item = parser.alloc(Include { path, type_only }, parser.span_from(&start));
 
         parser
@@ -60,6 +59,6 @@ impl KeywordStatement for IncludeRule {
             .includes
             .push(item);
 
-        emit_directive(parser, item)
+        parser.emit_directive(item)
     }
 }

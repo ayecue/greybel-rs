@@ -7,15 +7,13 @@ const { encode_response_plan, encode_progress_plan } = codec
 const { encode_progress_check, encode_deletion, encode_progress_write, encode_compilation_start } = codec
 const { encode_compilation_end, encode_progress_failure, encode_completion, encode_comparison } = codec
 
-// DeployScript.render replaces this placeholder.
-const TEMPORARY_FOLDER = "$TEMPORARY_FOLDER"
+const OPTIONS = {"--temporary-folder=": "temporary_folder", "--record=": "record"}
 const PREFIX = char(27) + "]gb;"
 const SUFFIX = char(7)
 const PROMPT_START = "<size=0>"
 const PROMPT_END = "</size>"
 const PART = "+"
 const LAST_PART = "-"
-const RECORD_NAME = ".greybel-assets"
 const NEW_LINE = char(10)
 
 shell = get_shell
@@ -23,6 +21,7 @@ computer = shell.host_computer
 folders = {"/": 1}
 summary = {"writes": 0, "matches": 0, "deletions": 0, "compilations": 0}
 state = {"assets": [], "has_failure": false}
+options = {"temporary_folder": "", "record": ""}
 
 create_line = function(values: list): string
 	numbers = []
@@ -78,8 +77,22 @@ write_file = function(path: string, content: string): string
 	return ""
 end function
 
+read_options = function(arguments: list<string>): string
+	for argument in arguments
+		separator = argument.indexOf("=")
+		if separator == null then return "unknown argument " + argument
+		name = argument[:separator + 1]
+		if not OPTIONS.hasIndex(name) then return "unknown argument " + argument
+		if argument.len == name.len then return "the argument " + argument + " has no value"
+		key = OPTIONS[name]
+		if options[key] != "" then return "the argument " + name + " repeats"
+		options[key] = argument[name.len:]
+	end for
+	return ""
+end function
+
 read_record = function(folder: string): list<string>
-	file = computer.File(folder + "/" + RECORD_NAME)
+	file = computer.File(folder + "/" + options.record)
 	if file == null or file.is_folder or file.is_binary then return []
 	content = file.get_content
 	if content == null then return []
@@ -91,6 +104,7 @@ read_record = function(folder: string): list<string>
 end function
 
 check = function(command)
+	if options.record == "" then return fail("check", "no --record argument")
 	total = command.files.len
 	report(encode_comparison(0, total), "checking " + total + " assets")
 	current = {}
@@ -130,7 +144,10 @@ end function
 
 write = function(command)
 	path = command.path
-	if command.is_temporary then path = TEMPORARY_FOLDER + "/" + path
+	if command.is_temporary then
+		if options.temporary_folder == "" then return fail("write", "no --temporary-folder argument")
+		path = options.temporary_folder + "/" + path
+	end if
 	failure = write_file(path, command.content)
 	if failure != "" then return fail("write", failure)
 	summary.writes = summary.writes + 1
@@ -154,24 +171,26 @@ compile = function(command)
 end function
 
 cleanup = function(command)
-	folder = computer.File(TEMPORARY_FOLDER)
+	if options.temporary_folder == "" then return fail("cleanup", "no --temporary-folder argument")
+	folder = computer.File(options.temporary_folder)
 	if folder != null then
 		result = folder.delete
-		if result != "" then return fail("cleanup", "can't delete " + TEMPORARY_FOLDER + ": " + result)
+		if result != "" then return fail("cleanup", "can't delete " + options.temporary_folder + ": " + result)
 	end if
 	for path in folders.indexes
-		if path.indexOf(TEMPORARY_FOLDER) == 0 then folders.remove(path)
+		if path.indexOf(options.temporary_folder) == 0 then folders.remove(path)
 	end for
 	return encode_cleanup
 end function
 
 finish = function(command)
 	if command.folder != "" then
+		if options.record == "" then return fail("finish", "no --record argument")
 		lines = []
 		for asset in state.assets
 			lines.push(asset.md5 + " " + asset.path)
 		end for
-		failure = write_file(command.folder + "/" + RECORD_NAME, lines.join(NEW_LINE))
+		failure = write_file(command.folder + "/" + options.record, lines.join(NEW_LINE))
 		if failure != "" then return fail("finish", failure)
 	end if
 	report(encode_completion(summary.writes, summary.matches, summary.deletions, summary.compilations), "done: " + summary.writes + " written, " + summary.matches + " unchanged, " + summary.deletions + " deleted, " + summary.compilations + " compiled")
@@ -188,6 +207,12 @@ EXECUTORS = {"check": @check, "write": @write, "compile": @compile, "cleanup": @
 create_prompt = function(responses: list): string
 	return PROMPT_START + create_line(responses) + PROMPT_END
 end function
+
+failure = read_options(params)
+if failure != "" then
+	report(encode_progress_failure("arguments", failure), "arguments failed: " + failure)
+	exit
+end if
 
 responses = []
 is_complete = false

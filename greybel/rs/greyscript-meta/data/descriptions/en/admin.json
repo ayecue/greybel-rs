@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "The `admin` object belongs to Greybel's interpreter, not to the game: `#import admin from \"greybel:admin\"` provides it in Greybel's simulated world, and builds and runs in Grey Hack refuse that module. Its methods build and change the world for tests and sandboxes, such as creating networks, moving the clock and doing what the game only does from its own interface. The `classID` used for this object is `\"admin\"`."
+    "description": "The `admin` object belongs to Greybel's interpreter, not to the game: `#import admin from \"greybel:admin\"` provides it in Greybel's simulated world, and builds and runs in Grey Hack refuse that module. Its methods build and change the world for tests and sandboxes, such as creating networks, moving the clock and doing what the game only does from its own interface."
   },
   "seed": {
     "description": "Returns the seed the simulated world was generated from. Returns `null` when called on anything but the `admin` object.",

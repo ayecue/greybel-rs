@@ -18,26 +18,46 @@ impl GuildService {
         let Some(router) = self.networks.find_router_at(public_ip).await? else {
             return Ok(false);
         };
+        let previous_shares = self
+            .guilds
+            .company_shares(router.network)
+            .await?
+            .into_iter()
+            .find(|stake| stake.bank_account == bank_account)
+            .map_or(0, |stake| stake.shares);
 
         self.guilds
             .set_company_shares(router.network, bank_account, shares)
             .await?;
 
         if let Some(guild) = self.guilds.guild_by_account(bank_account).await? {
-            if shares > 0 {
+            if shares < previous_shares {
+                let is_owner = self
+                    .company_majority_owner(router.network)
+                    .await?
+                    .is_some_and(|(owner, _)| owner == bank_account);
+
+                // Grey Hack `Guild.ReleaseCompanyControl`: a sale that ends control turns Admin Restore back on,
+                // and the guild stops investing in the company with its last share.
+                if !is_owner {
+                    self.guilds
+                        .set_guild_admin_restore(guild.id, router.network, true)
+                        .await?;
+
+                    if shares == 0
+                        && self
+                            .guilds
+                            .remove_guild_company(guild.id, router.network)
+                            .await?
+                    {
+                        self.guilds
+                            .set_guild_absence(guild.id, router.network, None)
+                            .await?;
+                    }
+                }
+            } else if shares > 0 {
                 self.guilds
                     .add_guild_company(guild.id, router.network)
-                    .await?;
-            } else if self
-                .guilds
-                .remove_guild_company(guild.id, router.network)
-                .await?
-            {
-                self.guilds
-                    .set_guild_admin_restore(guild.id, router.network, true)
-                    .await?;
-                self.guilds
-                    .set_guild_absence(guild.id, router.network, None)
                     .await?;
             }
         }

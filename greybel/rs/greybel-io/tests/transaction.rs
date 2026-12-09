@@ -8,7 +8,10 @@ use greybel_terminal_extension::{
 use crate::support::extension_io::ExtensionIo;
 use crate::support::terminal_extension::TransactionTerminal;
 
-const PALETTE: Command = Command::Palette { colors: Vec::new() };
+const PALETTE: Command = Command::Palette {
+    first: 0,
+    colors: Vec::new(),
+};
 
 fn result(transaction: u32, status: TransactionStatus, arrival_count: u32) -> TransactionResult {
     TransactionResult {

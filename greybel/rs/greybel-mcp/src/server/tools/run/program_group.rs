@@ -87,8 +87,13 @@ impl ProgramGroup {
 
             let _ = write!(
                 text,
-                "{}Program {label}: {summary}\nTerminal:\n{}",
+                "{}Program {label}: {summary}{}\nTerminal:\n{}",
                 if text.is_empty() { "" } else { "\n\n" },
+                outcome
+                    .window
+                    .as_ref()
+                    .map(|report| format!("\n{}", report.text()))
+                    .unwrap_or_default(),
                 outcome.screen
             );
         }

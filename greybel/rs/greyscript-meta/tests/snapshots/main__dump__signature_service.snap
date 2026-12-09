@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: service
 definitionOrder:
   - install_service
   - start_service
@@ -114,7 +115,7 @@ descriptionOrder:
   - stop_service
 descriptions:
   $meta:
-    description: "The service object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). The `classID` used for this object is `\"service\"`. Installable services are `\"FTP\"`, `\"SSH\"`, `\"HTTP\"`, and `\"Repository\"`."
+    description: "The service object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). Installable services are `\"FTP\"`, `\"SSH\"`, `\"HTTP\"`, and `\"Repository\"`."
     example: ~
   install_service:
     description: "Installs the necessary files for the correct functioning of the service and starts it. If the installation is completed successfully, it returns a `number` with the value one. In case of an error, it returns a `string` with details."

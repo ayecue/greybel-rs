@@ -129,7 +129,7 @@ impl<'a> Inference<'a> {
     pub(super) fn without_null(&mut self, ty: TypeId) -> TypeId {
         self.flow
             .guards
-            .restrict_to_kinds(&mut self.types, ty, !KindSet::NULL)
+            .restrict_to_kinds(&mut self.types, self.program.api, ty, !KindSet::NULL)
     }
 
     fn register_guard_call(&mut self, node: NodeId, callee: TypeId, method: bool) {

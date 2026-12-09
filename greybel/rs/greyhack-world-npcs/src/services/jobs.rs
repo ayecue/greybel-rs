@@ -6,7 +6,7 @@ use greyhack_behaviour::{
 };
 use greyhack_world_core::{ComputerId, NetworkId, PersonId, Result};
 
-use crate::{NetworkCreation, Npc, NpcJobChange, NpcSwitch};
+use crate::{NetworkCreation, NetworkRestoration, Npc, NpcJobChange, NpcSwitch};
 
 /// Grey Hack `NetworkLan.FireNpc` failures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -187,13 +187,27 @@ impl JobService {
         }
 
         let password = Word::Password.generate(&mut rng);
-
-        if let Err(failure) = self
-            .computers
-            .users
-            .add_user(computer, &user, &password)
+        let account = match self
+            .find_unavailable_npc(computer, role, &colleagues)
             .await?
         {
+            Some(previous) => {
+                self.npcs.remove_npc(&previous).await?;
+
+                self.computers
+                    .users
+                    .replace_user(computer, &previous.user, &user, &password)
+                    .await?
+            }
+            None => {
+                self.computers
+                    .users
+                    .add_user(computer, &user, &password)
+                    .await?
+            }
+        };
+
+        if let Err(failure) = account {
             unreachable!("a new account of an unused name: {failure:?}");
         }
 
@@ -207,19 +221,20 @@ impl JobService {
         let Some(mut npc) = self.npcs.npc(person).await? else {
             unreachable!("the NPC was just added");
         };
-        // Grey Hack `NetworkLan.HireNpc`: day shift unless a living colleague already works it.
-        let day_shift = !colleagues
-            .iter()
-            .any(|colleague| !colleague.is_dead(hire_time) && colleague.schedule.is_day_shift());
+        // Grey Hack `NpcHiring.GetNpcs`: day shift unless an available colleague works it.
+        let is_day_shift = !colleagues.iter().any(|colleague| {
+            !colleague.is_unavailable_for_work() && colleague.schedule.is_day_shift()
+        });
 
         npc.job_role = role;
         npc.license_plate = draw_plate(&self.world.world_seed(), &mut rng, public_ip, &user);
         npc.hire_time = Some(hire_time);
-        npc.schedule = NpcSchedule::new(&mut rng, day_shift);
+        npc.schedule = NpcSchedule::new(&mut rng, is_day_shift);
         self.npcs.save_npc_job(&npc).await?;
         self.npcs
             .add_npc_phone(computer, person, &user, &mut rng)
             .await?;
+        self.restores.rebuild_npc_computer(computer).await?;
 
         if role == JobRole::Admin {
             let admin = NetworkAdmin::draw(&mut rng);
@@ -243,6 +258,30 @@ impl JobService {
 }
 
 impl JobService {
+    /// Grey Hack `NetworkLan.HireNpc`.
+    async fn find_unavailable_npc(
+        &self,
+        computer: ComputerId,
+        role: JobRole,
+        colleagues: &[Npc],
+    ) -> Result<Option<Npc>> {
+        Ok(self
+            .computers
+            .list_users(computer)
+            .await?
+            .into_iter()
+            .find_map(|account| {
+                colleagues
+                    .iter()
+                    .find(|npc| {
+                        npc.user == account.name
+                            && npc.is_unavailable_for_work()
+                            && npc.job_role == role
+                    })
+                    .cloned()
+            }))
+    }
+
     pub async fn set_unavailable(
         &self,
         npc: &Npc,
@@ -296,6 +335,7 @@ pub struct JobService {
     pub(crate) npcs: greyhack_world_modules::Dep<crate::NpcService>,
     pub(crate) bank: greyhack_world_modules::Dep<greyhack_world_economy::Bank>,
     pub(crate) network_creation: greyhack_world_modules::Dep<dyn NetworkCreation>,
+    pub(crate) restores: greyhack_world_modules::Dep<dyn NetworkRestoration>,
     pub(crate) scheduler: std::rc::Rc<greyhack_world_effects::Scheduler>,
 }
 
@@ -312,6 +352,7 @@ impl JobService {
             npcs: registry.request(),
             bank: registry.request(),
             network_creation: registry.request(),
+            restores: registry.request(),
             scheduler,
         }
     }

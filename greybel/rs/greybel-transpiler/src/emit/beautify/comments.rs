@@ -12,11 +12,73 @@ impl BeautifyEmitter {
             return;
         };
 
-        for &comment in &comments.leading_comments {
+        self.emit_comment_lines(state, &comments.leading_comments);
+    }
+
+    pub(super) fn emit_open_bracket_comments(state: &mut EmitState<'_>, id: NodeId) {
+        let Some(comments) = state.comments(id) else {
+            return;
+        };
+
+        Self::append_comments(state, &comments.open_bracket_comments, None);
+    }
+
+    pub(super) fn emit_close_bracket_comments(&self, state: &mut EmitState<'_>, id: NodeId) {
+        let Some(comments) = state.comments(id) else {
+            return;
+        };
+
+        self.emit_comment_lines(state, &comments.close_bracket_comments);
+    }
+
+    fn emit_comment_lines(&self, state: &mut EmitState<'_>, comments: &[Span]) {
+        for &comment in comments {
             let text = CommentText::new(state.slice(comment), state.options().dev_mode);
 
             state.push_fmt(format_args!("{}{text}", self.indentation()));
             state.push_eol();
+        }
+    }
+
+    #[must_use]
+    pub(super) fn has_collection_comments(
+        state: &EmitState<'_>,
+        id: NodeId,
+        fields: &[NodeId],
+    ) -> bool {
+        let has_own_comments = state.comments(id).is_some_and(|comments| {
+            !comments.open_bracket_comments.is_empty()
+                || !comments.close_bracket_comments.is_empty()
+        });
+
+        has_own_comments
+            || fields.iter().any(|&field| {
+                state.comments(field).is_some_and(|comments| {
+                    !comments.leading_comments.is_empty() || !comments.trailing_comments.is_empty()
+                })
+            })
+    }
+
+    pub(super) fn append_collection_comments(
+        state: &mut EmitState<'_>,
+        id: NodeId,
+        fields: &[NodeId],
+    ) {
+        let container = state.comments(id);
+
+        if let Some(comments) = container {
+            Self::append_comments(state, &comments.open_bracket_comments, None);
+        }
+
+        for &field in fields {
+            if let Some(comments) = state.comments(field) {
+                Self::append_comments(state, &comments.leading_comments, None);
+                Self::append_comments(state, &comments.trailing_comments, None);
+            }
+        }
+
+        if let Some(comments) = container {
+            Self::append_comments(state, &comments.close_bracket_comments, None);
         }
     }
 

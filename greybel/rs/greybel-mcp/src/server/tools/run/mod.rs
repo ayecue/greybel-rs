@@ -7,13 +7,15 @@ mod work_spread;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::time::Duration;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use debugger::DebugRun;
 use frame_work::FrameWorkList;
 pub(in crate::server::tools) use game_estimate::GameEstimate;
 use greybel_project::LaunchTarget;
-use greybel_runtime::protocol::{Exit, LaunchFailure};
+use greybel_runtime::protocol::{Exit, GameWindowCover, LaunchFailure};
+use greyhack_script_window::{WindowEventClock, WindowEventEntry};
 use program_group::ProgramGroup;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -24,9 +26,9 @@ use test_case::TestCase;
 use work_spread::WorkSpread;
 
 use crate::server::Server;
-use crate::server::program::{FrameSheet, FrameWork, Program};
+use crate::server::program::{FrameScreenshot, FrameSheet, FrameWork, Program, WindowReport};
 use crate::server::request::{
-    BreakpointRequest, Feature, FramesRequest, InspectionRequest, KeyClock, KeyInput,
+    BreakpointRequest, Feature, FramesRequest, ImageDetail, InspectionRequest, KeyClock, KeyInput,
     LaunchFailureText, OptionalText, ProgramSelection, RequestError, RequestProject,
     SourceDocument, TerminalDetail, into_tool_contents,
 };
@@ -106,14 +108,30 @@ pub struct RunRequest {
     /// Key presses for `poll_input` and any-key `user_input`; in-game runs send them to the game as its terminal
     /// does for a player's keys. As in Grey Hack, `poll_input` returns
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
+    /// The result lists each key by the text `poll_input` returns with the keyboard-reading polls that returned it;
+    /// in-game runs list when each key was sent, since the game doesn't report which polls read it.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, ignoring
-    /// terminal-extension probes and command lines, or `{"output": "text"}`, the first output after which the terminal
-    /// shows that text, matched against the visible
-    /// text without rich-text tags; the last two suit in-game runs whose start-up time varies.
+    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame: visible text or a
+    /// scene shown by `Show`, not terminal-extension probes, requests or other commands, or `{"output": "text"}`, the
+    /// first output after which the terminal shows that text, matched against the visible text without rich-text tags;
+    /// the last two suit in-game runs whose start-up time varies. When it never comes, the result says no key was sent.
     #[serde(default)]
     pub keys_from: KeyClock,
+    /// A player's actions in the program's script windows (`create_window`), each through the window's client rules
+    /// as in Grey Hack: `set` types into text fields without an event, `click` clicks a button, `change` sets a
+    /// checkbox, dropdown or list, `submit` submits a text field, `close` closes the window, at `at_seconds` after
+    /// `window_events_from` or at the program's `at_wait`-th `wait_event`/`poll_event` read (simulated runs). An action
+    /// a player couldn't do, on a missing, hidden or disabled widget or one of the wrong kind, is refused and
+    /// reported. The window sends at most one event every 200 ms, drops an event equal to the queued one and retains
+    /// at most 16. Each event is for the first window the program shows, or its `window`-th.
+    #[serde(default)]
+    pub window_events: Vec<WindowEventEntry>,
+    /// What `window_events` times count from: `window` (default), each event's window appearing (the first window
+    /// shown, or the event's `window`-th), `{"window_text": "text"}`, the first time that window shows the text,
+    /// `start`, `first_output` or `{"output": "text"}`.
+    #[serde(default)]
+    pub window_events_from: WindowEventClock,
     /// Simulated-world seed text; identical seeds produce identical worlds. Defaults to the nearest project's
     /// `run.seed`; a file outside a project uses `test`, and `code` uses the current folder's project or `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
@@ -133,13 +151,17 @@ pub struct RunRequest {
     /// A report or screenshot of the terminal at the end of the run.
     #[serde(flatten)]
     pub inspection: InspectionRequest,
-    /// Adds images of frames, the terminal after each output batch: a contact sheet, or `separate` images.
+    /// Adds images of frames, the terminal after each output batch or, in-game, each game frame that drew output: a
+    /// contact sheet, or `separate` images. In-game, each image Grey Hack draws lengthens its game frame (about 10 ms
+    /// in a 1000 × 600 window, 25 ms maximised); after each image it skips images for four times its time, and the
+    /// result states their time.
     pub frames: Option<FramesRequest>,
-    /// Adds performance figures: frames in simulated runs or terminal updates in-game, their intervals and output
-    /// size, and in simulated and in-game runs the calls, self time, total time and waiting time of each function.
-    /// In-game runs also report scene `Show` commands in total and per update, text layout time, and terminal-extension
-    /// command decoding and execution time. Profiling makes an in-game run about 30–40% slower (45–50% with
-    /// `line_profile`), so measure frame times without it.
+    /// Adds performance figures: frames in simulated runs or game frames that drew output in-game, their intervals and
+    /// output size, and in simulated and in-game runs the calls, self time, total time and waiting time of each
+    /// function. In-game runs also report scene `Show` commands in total and per game frame, game frames that showed
+    /// several prints at once, text layout time, and terminal-extension command decoding and execution time. In-game
+    /// profiling makes the program's work about 30–40% slower (45–50% with `line_profile`), so measure the program's
+    /// frame times without it; Grey Hack's game frames are not slowed unless `frames` adds images.
     #[serde(default)]
     pub performance: bool,
     /// Number of functions in the performance table, by descending self time: default 15; 0 lists all. Requires
@@ -224,7 +246,7 @@ pub struct TestRunRequest {
     pub assets: bool,
     /// Terminal window width in pixels of every case unless a case sets its own: default 1000, from 100 to 4000. It
     /// sets the size `greybel:terminal` reports, where screenshots and image comparisons wrap lines, and in-game
-    /// the size Grey Hack lays out the program's terminal at; `game_setup_status`'s `terminalAreaText` gives a
+    /// the size Grey Hack lays out the program's terminal at; `doctor`'s `terminalAreaText` gives a
     /// player's window sizes.
     pub window_width: Option<u16>,
     /// Terminal window height in pixels of every case unless a case sets its own: default 600, from 100 to 4000.
@@ -251,6 +273,20 @@ pub struct GroupProgram {
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
+    /// A player's actions in the program's script windows (`create_window`), each through the window's client rules
+    /// as in Grey Hack: `set` types into text fields without an event, `click` clicks a button, `change` sets a
+    /// checkbox, dropdown or list, `submit` submits a text field, `close` closes the window, at `at_seconds` after
+    /// `window_events_from` or at the program's `at_wait`-th `wait_event`/`poll_event` read (simulated runs). An action
+    /// a player couldn't do, on a missing, hidden or disabled widget or one of the wrong kind, is refused and
+    /// reported. The window sends at most one event every 200 ms, drops an event equal to the queued one and retains
+    /// at most 16. Each event is for the first window the program shows, or its `window`-th.
+    #[serde(default)]
+    pub window_events: Vec<WindowEventEntry>,
+    /// What `window_events` times count from: `window` (default), each event's window appearing (the first window
+    /// shown, or the event's `window`-th), `{"window_text": "text"}`, the first time that window shows the text,
+    /// `start`, `first_output` or `{"output": "text"}`.
+    #[serde(default)]
+    pub window_events_from: WindowEventClock,
     /// Seconds to wait after the first program starts before starting this one: default 0.
     pub start_delay_seconds: Option<f64>,
 }
@@ -279,6 +315,7 @@ impl RunRequest {
             ("params", self.params.is_some()),
             ("input", !self.input.is_empty()),
             ("keys", !self.keys.is_empty()),
+            ("window_events", !self.window_events.is_empty()),
         ];
         let single_fields = [
             ("in_game", self.in_game),
@@ -316,7 +353,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs a GreyScript `code`, `path`, or `project` program in the simulated world, or in Grey Hack with `in_game`. `code` may combine with `project` to use an entry's folder, imports, settings, assets and packs. Returns the exit status, world details and terminal text. Supports preset input and keys, concurrent `programs`, breakpoints and watch expressions, reports (`report`: `summary`, `styles`, `geometry` or `lines`), screenshots, saved text and images, frame images, performance profiles and terminal-extension command logs. A `build.pack` module that differs from what its files generate is noted once per module until that changes. Game execution never switches to simulation."
+        description = "Runs a GreyScript `code`, `path`, or `project` program in the simulated world, or in Grey Hack with `in_game`. `code` may combine with `project` to use an entry's folder, imports, settings, assets and packs. Returns the exit status, world details and terminal text. Supports preset input and keys, a player's actions in script windows (`window_events`; the result reports each window, its events and an image of the last one), concurrent `programs`, breakpoints and watch expressions, reports (`report`: `summary`, `styles`, `geometry` or `lines`), screenshots, saved text and images, frame images, performance profiles and terminal-extension command logs. A `build.pack` module that differs from what its files generate is noted once per module until that changes. Game execution never switches to simulation."
     )]
     async fn run(
         &self,
@@ -343,7 +380,12 @@ impl Server {
             return Err(RunError::Repeat);
         }
 
+        let is_implicit = params.source.is_implicit();
         let source = params.source.into_source()?;
+        let entry_note = ProgramSelection::describe_implicit_entry(&source)
+            .filter(|_| is_implicit)
+            .map(|note| format!("\n{note}"))
+            .unwrap_or_default();
         let include_assets = params.assets || source.has_project();
         let source = source.into_documents();
         let entry = source.0.clone();
@@ -364,7 +406,8 @@ impl Server {
             params.input,
             is_debug,
         )
-        .with_keys(keys);
+        .with_keys(keys)
+        .with_window_events(&params.window_events, &params.window_events_from)?;
         let frame_config = params
             .frames
             .as_ref()
@@ -384,7 +427,7 @@ impl Server {
         let inspection = params.inspection.into_inspection();
         let (width, height) = inspection.pixel_size();
         let program = program.with_terminal_size(width, height);
-        let program = if params.performance || frame_config.is_some() {
+        let program = if frame_config.is_some() {
             program.with_game_capture(width, height, true)
         } else {
             program
@@ -422,6 +465,14 @@ impl Server {
         if matches!(outcome.exit, Ok(Exit::Crash { .. }))
             && let Some(note) = inspection.describe_failure_images()
         {
+            let _ = write!(summary, "\n{note}");
+        }
+
+        let window_cover = outcome.describe_window_cover();
+        let has_frame_report =
+            outcome.frames.is_some() && (params.performance || frame_config.is_some());
+
+        if !has_frame_report && let Some(note) = &window_cover {
             let _ = write!(summary, "\n{note}");
         }
 
@@ -525,26 +576,26 @@ impl Server {
                     String::new()
                 };
 
-                let layout = outcome
-                    .layout_times
-                    .format()
-                    .map(|text| format!("\n{text}"))
-                    .unwrap_or_default();
+                let metrics = [
+                    outcome.game_frame_metrics.format(),
+                    outcome.game_frame_metrics.format_captures(),
+                ]
+                .into_iter()
+                .flatten()
+                .fold(String::new(), |mut text, section| {
+                    let _ = write!(text, "\n{section}");
+
+                    text
+                });
                 let statistics = if params.in_game {
-                    frames.format_terminal_update_statistics()
+                    frames.format_game_frame_statistics()
                 } else {
                     frames.format_statistics()
                 };
                 let shows = if params.in_game {
                     outcome
-                        .layout_times
-                        .format_shows(
-                            frames.next_number() - 1,
-                            frames
-                                .frames()
-                                .last()
-                                .map_or(Duration::ZERO, |frame| frame.time),
-                        )
+                        .game_frame_metrics
+                        .format_shows(frames.next_number() - 1)
                         .map(|text| format!("\n{text}"))
                         .unwrap_or_default()
                 } else {
@@ -556,9 +607,13 @@ impl Server {
                 } else {
                     ""
                 };
+                let cover = window_cover
+                    .as_ref()
+                    .map(|note| format!("\n{note}"))
+                    .unwrap_or_default();
 
                 format!(
-                    "\n\nPerformance:\n{statistics}{overhead}{}{shows}{speed}{spread}{work}{source}{layout}{functions}{lines}",
+                    "\n\nPerformance:\n{statistics}{overhead}{cover}{}{shows}{speed}{spread}{work}{source}{metrics}{functions}{lines}",
                     outcome.extension_use.format()
                 )
             })
@@ -573,8 +628,14 @@ impl Server {
                     inspection.height,
                     inspection.image_transform,
                 );
-                let choice = sheet.select(&frames.list_images_from(1));
-                let (mut text, images) = sheet.create_contents(choice, inspection.images).await;
+                let choice = sheet.select_from(
+                    frames,
+                    1,
+                    FrameScreenshot::new(outcome.screenshot_frame, outcome.game_image.as_deref()),
+                );
+                let (mut text, images) = sheet
+                    .create_contents(choice, inspection.images, outcome.window.as_ref())
+                    .await;
 
                 if frames.frames().iter().all(|frame| frame.image.is_none())
                     && let Some(Err(reason)) = outcome.game_image.as_deref()
@@ -582,28 +643,47 @@ impl Server {
                     let _ = write!(text, "\nFrames drawn by the simulator: {reason}");
                 }
 
-                if !params.performance
-                    && let Some(coverage) = frames.describe_image_coverage()
-                {
-                    let _ = write!(text, "\n{coverage}");
+                if !params.performance {
+                    if let Some(coverage) = frames.describe_image_coverage() {
+                        let _ = write!(text, "\n{coverage}");
+                    }
+
+                    if let Some(captures) = outcome.game_frame_metrics.format_captures() {
+                        let _ = write!(text, "\n{captures}");
+                    }
+
+                    if let Some(note) = &window_cover {
+                        let _ = write!(text, "\n{note}");
+                    }
                 }
 
                 (text, images)
             }
             _ => (String::new(), Vec::new()),
         };
+        let window_image = outcome
+            .window
+            .as_ref()
+            .filter(|_| inspection.images == ImageDetail::Inline)
+            .and_then(WindowReport::draw_last_window);
         let mut contents = vec![ContentBlock::text(format!(
-            "{stops}{summary}{environment}{keys}{terminal}{sections}{performance}{commands}{frame_text}",
+            "{stops}{summary}{entry_note}{environment}{keys}{windows}{terminal}{sections}{performance}{commands}{frame_text}",
+            windows = outcome
+                .window
+                .as_ref()
+                .map(|report| format!("\n\n{}", report.text()))
+                .unwrap_or_default(),
             commands = if params.commands {
                 outcome.extension_use.command_log.format()
             } else {
                 String::new()
             },
             keys = outcome
-                .key_deliveries
+                .key_clock_failure
                 .as_ref()
+                .or(outcome.key_deliveries.as_ref())
                 .filter(|_| !params.keys.is_empty())
-                .map(|deliveries| format!("\n{deliveries}"))
+                .map(|text| format!("\n{text}"))
                 .unwrap_or_default(),
             terminal = inspection
                 .terminal
@@ -613,6 +693,8 @@ impl Server {
         ))];
 
         contents.extend(image);
+        contents
+            .extend(window_image.map(|png| ContentBlock::image(STANDARD.encode(png), "image/png")));
         contents.extend(frame_images);
         contents.push(ContentBlock::text(world));
 
@@ -620,19 +702,21 @@ impl Server {
     }
 
     #[tool(
-        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all), and a case's own `features` overrides it; without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `window_width` and `window_height` set the terminal window of every case, as for `run`, and a case's own values override them."
+        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes`, the script window against `expected_window` and the window events the program took against `expected_events`, and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why, its keys by the text `poll_input` returns with the keyboard-reading polls that returned them (in Grey Hack, the times they were sent) and its terminal text; `terminal_on_pass` adds the terminal text of passing cases. `features` selects the Greybel features every case enables (default all), and a case's own `features` overrides it; without `terminal-extension` the terminal is vanilla Grey Hack, for testing a program's fallback. `window_width` and `window_height` set the terminal window of every case, as for `run`, and a case's own values override them."
     )]
     async fn run_tests(
         &self,
         Parameters(params): Parameters<TestRunRequest>,
     ) -> Result<CallToolResult, RunError> {
-        let mut cases = match params.cases_path.as_deref() {
-            Some(path) => TestCase::read_file(path).map_err(|message| RunError::CaseFile {
-                path: path.to_owned(),
-                message,
-            })?,
-            None => Vec::new(),
-        };
+        let mut cases =
+            match params.cases_path.as_deref() {
+                Some(path) => TestCase::read_file(path, self.tool_router.get("run_tests"))
+                    .map_err(|message| RunError::CaseFile {
+                        path: path.to_owned(),
+                        message,
+                    })?,
+                None => Vec::new(),
+            };
 
         cases.extend(params.cases);
 
@@ -645,17 +729,24 @@ impl Server {
 
         let place = self.resolve_place(params.in_game)?;
         let mut include_assets = params.assets;
+        let mut entry_note = None;
         let default_source = if cases.iter().all(|case| case.path.is_some()) {
             None
         } else {
+            let is_implicit = params.source.is_implicit();
             let source = params.source.into_source()?;
 
             include_assets |= source.has_project();
+
+            if is_implicit {
+                entry_note = ProgramSelection::describe_implicit_entry(&source);
+            }
 
             Some(source.into_documents())
         };
         let mut results = Vec::new();
         let mut world = String::new();
+        let mut window_cover: Option<GameWindowCover> = None;
 
         for (index, case) in cases.iter().enumerate() {
             let timeout = Program::resolve_timeout(case.timeout_seconds.or(params.timeout_seconds));
@@ -684,7 +775,12 @@ impl Server {
                 &case.keys,
                 place,
                 case.keys_from.clone(),
-            )?);
+            )?)
+            .with_window_events(&case.window_events, &case.window_events_from)?;
+
+            if case.expected_events.is_some() && program.is_game() {
+                return Err(RequestError::GameWindowEvents.into());
+            }
 
             let window = case.select_window_size(params.window_width, params.window_height);
             let inspection = case.create_inspection(window);
@@ -711,15 +807,32 @@ impl Server {
                 })
                 .unwrap_or_default();
 
+            if let Some(cover) = &outcome.window_cover {
+                window_cover = Some(window_cover.map_or(*cover, |total| total.add(cover)));
+            }
+
+            let window_capture = case.capture_window(&outcome);
+            let capture = match (capture.is_empty(), window_capture.is_empty()) {
+                (_, true) => capture,
+                (true, false) => window_capture,
+                (false, false) => format!("{capture}\n{window_capture}"),
+            };
+
             results.push(case.check(index, &outcome, timeout).with_capture(capture));
         }
 
+        let mut summary =
+            TestCase::format_summary(&results, entry_note.as_deref(), terminal, terminal_on_pass);
+
+        if let Some(note) = window_cover
+            .as_ref()
+            .and_then(GameWindowCover::describe_runs)
+        {
+            let _ = write!(summary, "\n\n{note}");
+        }
+
         Ok(CallToolResult::success(vec![
-            ContentBlock::text(TestCase::format_summary(
-                &results,
-                terminal,
-                terminal_on_pass,
-            )),
+            ContentBlock::text(summary),
             ContentBlock::text(world),
         ]))
     }
@@ -749,7 +862,8 @@ impl Server {
                     &program.keys,
                     LaunchTarget::Simulation,
                     KeyClock::Start,
-                )?),
+                )?)
+                .with_window_events(&program.window_events, &program.window_events_from)?,
                 program.start_delay_seconds,
             );
         }

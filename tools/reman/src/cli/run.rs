@@ -128,7 +128,7 @@ impl Command {
                 let preparation = Preparation::new(repository, date.unwrap_or_else(Cli::utc_date))?;
 
                 print!("{}", preparation.plan.describe(repository));
-                preparation.edits.save(dry_run)?;
+                preparation.save(dry_run)?;
             }
             Command::Release(ReleaseCommand::Publish {
                 dry_run,

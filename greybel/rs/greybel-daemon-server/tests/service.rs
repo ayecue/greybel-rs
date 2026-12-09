@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use duplex_core::{Channel, ChannelOptions};
 use greybel_daemon_client::{ConnectFailure, DaemonClient, RequestFailure};
 use greybel_daemon_server::DaemonAccess;
@@ -212,6 +214,136 @@ fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
         assert_eq!(task.description.arguments, ["task", "--world", &address]);
 
         let _ = client.stop(task.id).await;
+    });
+}
+
+#[test]
+fn should_retain_a_shared_service_until_the_task_that_uses_it_ends() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &["idle"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let start_message =
+            TestDaemon::create_task_with_shared_service("world:retained", service.clone());
+        let task = client.start(&start_message).await.expect("starts the task");
+        let requester = daemon.connect_client().await;
+        let service_task = requester
+            .ensure_service("world:retained", service)
+            .await
+            .expect("the service runs")
+            .task;
+
+        requester
+            .channel()
+            .close(duplex_core::ErrorCode::ClosedChannel);
+
+        // Past the idle timeout and the time the service takes to end.
+        tokio::time::sleep(Duration::from_secs(5)).await;
+
+        let is_service_active_with_task = client
+            .describe(service_task)
+            .await
+            .expect("describes the service")
+            .end
+            .is_none();
+
+        client.stop(task.id).await.expect("stops the task");
+        TestDaemon::wait_for(&client, service_task, |info| info.end.is_some()).await;
+
+        assert!(is_service_active_with_task);
+    });
+}
+
+#[test]
+fn should_retain_a_shared_service_for_the_connection_that_requested_it_until_it_closes() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let observer = daemon.connect_client().await;
+        let requester = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &["idle"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let service_task = requester
+            .ensure_service("world:reset", service)
+            .await
+            .expect("starts the service")
+            .task;
+
+        // Past the idle timeout and the time the service takes to end.
+        tokio::time::sleep(Duration::from_secs(5)).await;
+
+        let is_service_active_with_requester = observer
+            .describe(service_task)
+            .await
+            .expect("describes the service")
+            .end
+            .is_none();
+
+        requester
+            .channel()
+            .close(duplex_core::ErrorCode::ClosedChannel);
+        TestDaemon::wait_for(&observer, service_task, |info| info.end.is_some()).await;
+
+        assert!(is_service_active_with_requester);
+    });
+}
+
+#[test]
+fn should_start_another_shared_service_for_a_task_while_the_previous_one_stops() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &["idle"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let requester = daemon.connect_client().await;
+        let previous = requester
+            .ensure_service("world:stopping", service.clone())
+            .await
+            .expect("starts the service");
+
+        requester
+            .channel()
+            .close(duplex_core::ErrorCode::ClosedChannel);
+
+        // The idle timeout has passed, and the service takes seconds more to end.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+
+        let start_message = TestDaemon::create_task_with_shared_service("world:stopping", service);
+        let task = client.start(&start_message).await.expect("starts the task");
+        let has_previous_ended = client
+            .describe(previous.task)
+            .await
+            .expect("describes the previous service")
+            .end
+            .is_some();
+
+        let _ = client.stop(task.id).await;
+
+        assert_eq!(
+            (
+                task.description.arguments.last() == previous.endpoint.as_ref(),
+                has_previous_ended
+            ),
+            (false, true)
+        );
     });
 }
 

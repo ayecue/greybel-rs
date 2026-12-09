@@ -7,7 +7,11 @@ use crate::emit::EmitState;
 impl<'a> EmitState<'a> {
     pub(super) fn is_block_statement(&self, id: NodeId) -> bool {
         match self.kind(id) {
-            NodeKind::For(_) | NodeKind::While(_) | NodeKind::If(_) => true,
+            NodeKind::For(_)
+            | NodeKind::While(_)
+            | NodeKind::If(_)
+            | NodeKind::Switch(_)
+            | NodeKind::Class(_) => true,
             NodeKind::Assignment(node) => matches!(self.kind(node.init), NodeKind::Function(_)),
             _ => false,
         }

@@ -24,6 +24,20 @@ impl EnvCondition {
         self.is_truthy
     }
 
+    fn is_truthy_value(value: Option<&String>) -> bool {
+        value.is_some_and(|v| !v.is_empty() && !FALSE_VALUES.contains(&v.as_str()))
+    }
+
+    fn raise_unmatched_end(parser: &mut Parser<'_>, directive: Keyword) -> ParseResult<()> {
+        let span = parser.prev().span();
+        let diagnostic = BlockDiagnostic::UnmatchedEnd {
+            end: directive.as_str().to_owned(),
+            block: Keyword::IfEnv.as_str(),
+        };
+
+        parser.raise_at(diagnostic, span)
+    }
+
     /// The directive's site: an active `#ifenv` excludes its `#elseenv` branch, an inactive one its own.
     fn create_site(&self, end_span: Span) -> EnvConditionSite {
         let inactive_span = if self.is_truthy {
@@ -81,20 +95,6 @@ impl PendingBlock for EnvCondition {
 
 const FALSE_VALUES: [&str; 2] = ["0", FALSE];
 
-fn is_truthy(value: Option<&String>) -> bool {
-    value.is_some_and(|v| !v.is_empty() && !FALSE_VALUES.contains(&v.as_str()))
-}
-
-fn raise_unmatched_end(parser: &mut Parser<'_>, directive: Keyword) -> ParseResult<()> {
-    let span = parser.prev().span();
-    let diagnostic = BlockDiagnostic::UnmatchedEnd {
-        end: directive.as_str().to_owned(),
-        block: Keyword::IfEnv.as_str(),
-    };
-
-    parser.raise_at(diagnostic, span)
-}
-
 #[derive(Debug, Clone, Copy)]
 pub struct IfEnvRule;
 
@@ -114,7 +114,7 @@ impl KeywordStatement for IfEnvRule {
         parser.advance()?;
 
         let condition = EnvCondition {
-            is_truthy: is_truthy(parser.options().environment.get(&key)),
+            is_truthy: EnvCondition::is_truthy_value(parser.options().environment.get(&key)),
             start,
             name: key,
             name_span,
@@ -146,7 +146,7 @@ impl KeywordStatement for ElseEnvRule {
 
         parser.advance()?;
         if !parser.stream.blocks().is_top::<EnvCondition>() {
-            return raise_unmatched_end(parser, keyword);
+            return EnvCondition::raise_unmatched_end(parser, keyword);
         }
 
         let state = parser.stream.chunk_data_mut().pop();
@@ -182,7 +182,7 @@ impl KeywordStatement for EndIfEnvRule {
         parser.advance()?;
 
         let Some(mut condition) = parser.stream.blocks_mut().pop_as::<EnvCondition>() else {
-            return raise_unmatched_end(parser, keyword);
+            return EnvCondition::raise_unmatched_end(parser, keyword);
         };
 
         *condition.active_chunk_data() = parser.stream.chunk_data_mut().pop();

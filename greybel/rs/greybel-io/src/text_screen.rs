@@ -1,5 +1,5 @@
 use greybel_terminal_extension::{
-    Command, CommandBatch, CommandError, Compression, SceneModel, TerminalSize,
+    Command, CommandBatch, CommandError, Compression, ImageOffsetReader, SceneModel, TerminalSize,
 };
 
 use crate::output_line_table::{LineChange, LineCursor, OutputLineTable};
@@ -11,9 +11,12 @@ const NEW_LINE: char = '\n';
 pub struct TextScreen {
     line_table: OutputLineTable,
     scene_model: SceneModel,
+    image_offsets: ImageOffsetReader,
     size: Option<TerminalSize>,
     is_scroll_lock_active: bool,
     is_extension_active: bool,
+    is_failure_visible: bool,
+    hidden_failures: Vec<String>,
 }
 
 impl Default for TextScreen {
@@ -21,9 +24,12 @@ impl Default for TextScreen {
         Self {
             line_table: OutputLineTable::default(),
             scene_model: SceneModel::default(),
+            image_offsets: ImageOffsetReader::default(),
             size: None,
             is_scroll_lock_active: false,
             is_extension_active: true,
+            is_failure_visible: true,
+            hidden_failures: Vec::new(),
         }
     }
 }
@@ -67,10 +73,20 @@ impl TextScreen {
         self.is_extension_active = is_active;
     }
 
+    /// Grey Hack shows hook command failures only in its terminal; hidden model failures are available through
+    /// [`Self::take_hidden_failures`].
+    pub fn set_failure_visible(&mut self, is_visible: bool) {
+        self.is_failure_visible = is_visible;
+    }
+
+    pub fn take_hidden_failures(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.hidden_failures)
+    }
+
     pub fn apply(&mut self, batch: &[Output]) {
         for output in batch {
             match output {
-                Output::Print { text, options } => {
+                Output::Print { text, options, .. } => {
                     self.print(text, *options);
                 }
                 Output::Clear => self.clear(),
@@ -129,14 +145,31 @@ impl TextScreen {
                 continue;
             };
 
+            self.image_offsets.start_batch();
+
             for (index, command) in commands.into_iter().enumerate() {
-                let command = match command {
+                let mut command = match command {
                     Ok(command) => command,
                     Err(error) => {
-                        visible.push(CommandBatch::describe_read_failure(index, &error));
+                        self.fail(
+                            CommandBatch::describe_read_failure(index, &error),
+                            &mut visible,
+                        );
                         continue;
                     }
                 };
+
+                match self.image_offsets.read(&mut command) {
+                    Ok(true) => {}
+                    Ok(false) => continue,
+                    Err(error) => {
+                        self.fail(
+                            CommandBatch::describe_failure(index, Some(&command), &error),
+                            &mut visible,
+                        );
+                        continue;
+                    }
+                }
 
                 if command.is_text_change() && !visible.is_empty() {
                     // Line command indexes include visible text before the command.
@@ -153,11 +186,10 @@ impl TextScreen {
                 }
 
                 if let Err(error) = self.execute(&command, &mut changes) {
-                    visible.push(CommandBatch::describe_failure(
-                        index,
-                        Some(&command),
-                        &error,
-                    ));
+                    self.fail(
+                        CommandBatch::describe_failure(index, Some(&command), &error),
+                        &mut visible,
+                    );
                 }
             }
         }
@@ -174,6 +206,14 @@ impl TextScreen {
         }
 
         changes
+    }
+
+    fn fail(&mut self, failure: String, visible: &mut Vec<String>) {
+        if self.is_failure_visible {
+            visible.push(failure);
+        } else {
+            self.hidden_failures.push(failure);
+        }
     }
 
     fn create_visible_change(visible: &[String], replace: bool, new_line: bool) -> LineChange {
@@ -265,10 +305,12 @@ impl TextScreen {
             LineCursor::InLine => output.push(Output::Print {
                 text: lines.join("\n"),
                 options: PrintOptions::OPEN_LINE,
+                original: None,
             }),
             LineCursor::BelowLine => output.push(Output::Print {
                 text: lines[..count].join("\n"),
                 options: PrintOptions::default(),
+                original: None,
             }),
         }
 
@@ -289,6 +331,7 @@ impl TextScreen {
                 })
                 .write(commands),
             options: PrintOptions::OPEN_LINE,
+            original: None,
         });
     }
 

@@ -1,0 +1,44 @@
+import { execFileSync, spawn, type ChildProcessByStdio } from 'node:child_process';
+import { join } from 'node:path';
+import type { Readable, Writable } from 'node:stream';
+
+import { Transport } from 'duplex-core';
+import { StreamDriver } from 'duplex-driver-stdio';
+import { EditorChannel, EditorRouter } from 'greybel-builder';
+import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
+import { inject } from 'vitest';
+
+const EXAMPLE = 'stdio-builder';
+
+export const BUILD_TIMEOUT = 600_000;
+
+class SilentEditor extends EditorRouter {}
+
+export class StdioBuilder {
+  readonly #children: Array<ChildProcessByStdio<Writable, Readable, null>> = [];
+
+  static compile(): void {
+    execFileSync('cargo', ['build', '--quiet', '--package', 'greybel-builder', '--example', EXAMPLE], {
+      cwd: inject('rust'),
+      stdio: 'inherit'
+    });
+  }
+
+  start(files: Iterable<readonly [string, string]>): EditorChannel {
+    const target = process.env.CARGO_TARGET_DIR ?? inject('target');
+    const child = spawn(join(target, 'debug', 'examples', EXAMPLE), [], { stdio: ['pipe', 'pipe', 'inherit'] });
+
+    this.#children.push(child);
+
+    const transport = Transport.resolve(StreamDriver.createFromChild(child));
+    const editor = new EditorChannel(transport).use(new SilentEditor());
+
+    new DocumentsChannel(transport).use(new MemoryEditor(files));
+
+    return editor;
+  }
+
+  stop(): void {
+    for (const child of this.#children.splice(0)) child.kill();
+  }
+}

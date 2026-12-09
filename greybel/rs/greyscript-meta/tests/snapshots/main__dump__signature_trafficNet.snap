@@ -2,6 +2,7 @@
 source: greyscript-meta/tests/dump.rs
 expression: part
 ---
+classID: TrafficNet
 definitionOrder:
   - camera_link_system
   - locate_vehicle
@@ -133,7 +134,7 @@ descriptionOrder:
   - get_credentials_info
 descriptions:
   $meta:
-    description: "A `trafficNet` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). The `classID` used for this object is `\"TrafficNet\"`."
+    description: "A `trafficNet` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB)."
     example: ~
   camera_link_system:
     description: "Accesses the traffic camera system, opening a window with controls to switch between different cameras. If the window opens successfully, this method returns a `number` with the value one. In case of an error, it returns a `string` with details."

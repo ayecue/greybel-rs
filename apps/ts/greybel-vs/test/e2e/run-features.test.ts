@@ -44,13 +44,21 @@ describe('run features', function () {
     try {
       await recorder.start(fixture('run-features.src'), false);
 
-      for (let attempt = 0; attempt < 400; attempt++) {
-        if ((await features.preview.readFrame()).text.includes('Press any key to continue')) break;
+      while (!(await features.preview.readFrame()).text.includes('Press any key to continue')) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
 
-      vscode.window.activeTerminal?.sendText('\r', false);
-      await recorder.awaitEnd();
+      const end = recorder.awaitEnd();
+      let isComplete = false;
+
+      void end.then(() => (isComplete = true));
+
+      while (!isComplete) {
+        const terminal = vscode.window.terminals.filter((candidate) => candidate.name === 'greybel').at(-1);
+
+        terminal?.sendText('\r', false);
+        await Promise.race([end, new Promise((resolve) => setTimeout(resolve, 2000))]);
+      }
     } finally {
       recorder.dispose();
     }

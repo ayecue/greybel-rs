@@ -1,4 +1,4 @@
-use greybel_core::{Dialect, ParserOptions, SyntaxFeatures, Version, parse};
+use greybel_core::{Ast, Dialect, ParserOptions, SyntaxFeatures, Version};
 
 use crate::support::strict::{GREYBEL_SYNTAX, parses};
 
@@ -116,7 +116,7 @@ fn should_reject_only_the_syntax_features_turned_off() {
         syntax_features: SyntaxFeatures::without_names(["ternary"]),
         ..ParserOptions::new(Dialect::GreyScript)
     };
-    let accepts = |source: &str| parse(source, options.clone()).is_ok();
+    let accepts = |source: &str| Ast::parse(source, options.clone()).is_ok();
 
     assert!(!accepts("x = a ? b : c"));
     assert!(accepts("x = a ?? b"));

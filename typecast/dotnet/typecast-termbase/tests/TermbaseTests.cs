@@ -33,10 +33,10 @@ public class TermbaseTest
     [Fact]
     public void ShouldRetainTheTextOfAStringAfterItsUtf16Length()
     {
-        const string value = "a;b,|\u001b\u0007\U0001F600";
+        const string value = "a;b,|\U0001F600";
         var text = Encode(writer => writer.WriteString(value));
 
-        Assert.Equal("9|" + value, text);
+        Assert.Equal("7|" + value, text);
         Assert.Equal(value, Decode(reader => reader.ReadString(), text));
     }
 
@@ -228,5 +228,80 @@ public class TermbaseTest
         }
 
         Assert.True(count > 50);
+    }
+
+    [Fact]
+    public void ShouldWriteEachLineEndingCharacterAsAnEscapeAndReadItBack()
+    {
+        var cases = new[]
+        {
+            ("\n", "~n"),
+            ("\r", "~r"),
+            ("\u0007", "~a"),
+            ("\u001b", "~e"),
+            ("~", "~t"),
+        };
+
+        foreach (var (character, escape) in cases)
+        {
+            var value = "a" + character + "b";
+            var text = Encode(writer => writer.WriteString(value));
+
+            Assert.Equal("4|a" + escape + "b", text);
+            Assert.Equal(value, Decode(reader => reader.ReadString(), text));
+        }
+    }
+
+    [Fact]
+    public void ShouldWriteUnitsWithoutEscapes()
+    {
+        var text = Encode(writer =>
+        {
+            writer.WriteString("FIRST\nSECOND");
+            writer.WriteUnits(new ushort[] { 10, 13, 7, 27, 126 });
+        });
+
+        Assert.Equal("13,5|FIRST~nSECOND" + CreateText(10, 13, 7, 27, 126), text);
+        var (value, units) = Decode(reader => (reader.ReadString(), reader.ReadUnitsU16()), text);
+
+        Assert.Equal("FIRST\nSECOND", value);
+        Assert.Equal(new ushort[] { 10, 13, 7, 27, 126 }, units);
+    }
+
+    [Fact]
+    public void ShouldWriteAndReadTheSharedStringCases()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Strings.tsv");
+        var count = 0;
+
+        foreach (var line in File.ReadAllLines(path))
+        {
+            if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            var columns = line.Split('\t');
+            if (columns[0] == "-")
+            {
+                var error = Assert.Throws<FieldException>(() =>
+                    Decode(reader => reader.ReadString(), columns[1])
+                );
+                Assert.Equal(columns[2], error.Message);
+            }
+            else
+            {
+                var value = string.Concat(
+                    columns[0]
+                        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(scalar => char.ConvertFromUtf32(Convert.ToInt32(scalar, 16)))
+                );
+
+                Assert.Equal(columns[1], Encode(writer => writer.WriteString(value)));
+                Assert.Equal(value, Decode(reader => reader.ReadString(), columns[1]));
+            }
+            count++;
+        }
+
+        Assert.True(count > 20);
     }
 }

@@ -128,6 +128,13 @@ namespace GreyHackMessageHook.Greybel
             switch (greybelOp)
             {
                 case Op.Debugger:
+                    // An evaluation at a `debugger` statement runs it again when it ends; that ends the evaluation
+                    // instead of stopping a second time.
+                    if (metadata.pendingEvaluation != null)
+                    {
+                        FinishEvaluation(context, metadata, contextProcess);
+                        return false;
+                    }
                     metadata.activeBreakpoint = true;
                     if (__instance.location != null)
                     {
@@ -145,11 +152,7 @@ namespace GreyHackMessageHook.Greybel
 
                     if (metadata.pendingEvaluation != null)
                     {
-                        if (metadata.pendingEvaluation.context == context)
-                        {
-                            context.vm.pause = true;
-                            metadata.FinishEvaluation(contextProcess.AppController.Player);
-                        }
+                        FinishEvaluation(context, metadata, contextProcess);
                         return false;
                     }
 
@@ -195,6 +198,19 @@ namespace GreyHackMessageHook.Greybel
             return false;
         }
 
+        private static void FinishEvaluation(
+            TAC.Context context,
+            RuntimeMetadata metadata,
+            ContextRegistry.ContextProcess contextProcess
+        )
+        {
+            if (metadata.pendingEvaluation.context == context)
+            {
+                context.vm.pause = true;
+                metadata.FinishEvaluation(contextProcess.AppController.Player);
+            }
+        }
+
         private static void PauseAt(
             TAC.Context context,
             SourceLoc location,
@@ -233,12 +249,15 @@ namespace GreyHackMessageHook.Greybel
     /// <summary>
     /// Times the intrinsics that block the script thread until the game or the player responds, so program work
     /// excludes them. gh-src/Miniscript/Intrinsics.cs: <c>wait</c> blocks on <c>Task.Delay</c>;
-    /// gh-src/PlayerIntrinsics.cs: <c>user_input</c> blocks in <c>GreyInterpreter.WaitInput</c>.
+    /// gh-src/PlayerIntrinsics.cs: <c>user_input</c> blocks in <c>GreyInterpreter.WaitInput</c>;
+    /// gh-src/GuiIntrinsics.cs: <c>wait_event</c> blocks in <c>GreyInterpreter.WaitGuiEvent</c>, which games before
+    /// 0.9.7442 don't have.
     /// </summary>
     public static class AwaitClock
     {
         private static int waitId = -1;
         private static int inputId = -1;
+        private static int waitEventId = -1;
 
         [ThreadStatic]
         private static long start;
@@ -252,8 +271,12 @@ namespace GreyHackMessageHook.Greybel
             {
                 waitId = Intrinsic.GetByName("wait").id;
                 inputId = Intrinsic.GetByName("user_input").id;
+                waitEventId = Intrinsic.GetByName("wait_event")?.id ?? -1;
             }
-            start = id == waitId || id == inputId ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            start =
+                id == waitId || id == inputId || (waitEventId >= 0 && id == waitEventId)
+                    ? System.Diagnostics.Stopwatch.GetTimestamp()
+                    : 0;
             isInput = id == inputId;
             if (isInput)
             {
@@ -337,7 +360,26 @@ namespace GreyHackMessageHook.Greybel
 
         public static Stack<TAC.Context> GetStack(TAC.Context context)
         {
-            return RelevantGameMemberTable.MachineStack.GetValue(context.vm) as Stack<TAC.Context>;
+            return GetStack(context.vm);
+        }
+
+        public static Stack<TAC.Context> GetStack(TAC.Machine machine)
+        {
+            return RelevantGameMemberTable.MachineStack.GetValue(machine) as Stack<TAC.Context>;
+        }
+
+        /// <summary>
+        /// <c>TAC.Machine.Step</c> advances <c>lineNum</c> before it runs a line, so a failing frame and a caller
+        /// waiting on its call are one line past it. A frame that ran no line yet is at its first line.
+        /// </summary>
+        public static SourceLoc GetExecutionLocation(TAC.Context context)
+        {
+            if (context.code.Count == 0)
+            {
+                return null;
+            }
+            int line = Math.Min(Math.Max(context.lineNum - 1, 0), context.code.Count - 1);
+            return context.code[line].location;
         }
 
         public static List<Value> GetTemps(TAC.Context context)

@@ -116,7 +116,7 @@ fn should_answer_the_usage_texts_the_scripts_ask_for_except_three_the_game_lacks
         (texts.locale(), texts.len(), missing_usage_keys),
         (
             "en",
-            1641,
+            1667,
             vec![
                 "CD_USAGE".to_owned(),
                 "REPOD_USAGE".to_owned(),

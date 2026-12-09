@@ -1,13 +1,15 @@
 mod codec;
 mod command;
+mod image_offset;
 mod layout;
 mod scene;
 mod schema;
 mod snapshot;
 mod transaction;
 
-pub use codec::{Batch, BatchError, CommandBatch, Compression};
+pub use codec::{Batch, BatchError, CommandBatch, Compression, LineSequence, ResponseMinor};
 pub use command::CommandError;
+pub use image_offset::ImageOffsetReader;
 pub use layout::{Region, RegionLayout, TerminalSize};
 pub use scene::{
     FrameImage, FrameObject, LevelCamera, LevelGeometry, LevelSettings, LevelVertex, ObjectContent,
@@ -15,9 +17,9 @@ pub use scene::{
 };
 pub use schema::{
     Area, BlendPixel, Column, Command, DockSide, Failure, FailureEntry, FailureHistory, FlatPlace,
-    Key, KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement, Point,
-    Response, SceneKind, SceneRectangle, ShapeArea, SpacePlace, Span, TransactionHistory,
-    TransactionResult, TransactionStatus,
+    InputSection, Key, KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement,
+    Point, Response, SceneKind, SceneRectangle, ShapeArea, SnapshotSection, SpacePlace, Span,
+    StatsSection, TerminalSection, TransactionHistory, TransactionResult, TransactionStatus,
 };
-pub use snapshot::{SnapshotRecorder, TerminalKey, TerminalState};
+pub use snapshot::{SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalState};
 pub use transaction::{TransactionBuffer, TransactionStep};

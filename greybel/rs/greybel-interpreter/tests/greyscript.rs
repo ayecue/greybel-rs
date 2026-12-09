@@ -2,7 +2,7 @@ use greybel_core::Dialect;
 use greybel_interpreter::RunResult;
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::test_api::{run_as, run_with_eager_collection};
-use greybel_test_support::interpreter::{resume_to_end, run_to_end};
+use greybel_test_support::interpreter::{extract_runtime_error, resume_to_end, run_to_end};
 
 use crate::support::greyscript::{MAIN, create_interpreter, interpreter_with_environment};
 use crate::support::{create_snapshot, pause};
@@ -92,6 +92,30 @@ fn should_run_classes() {
 }
 
 #[test]
+fn should_set_the_class_id_of_each_instance() {
+    let (mut interpreter, output) = create_interpreter(&[
+        (
+            MAIN,
+            "#import {Dog, Box} from \"pets\"\nclass Animal\n  constructor(name)\n    self.name = name\n  end function\nend class\nclass Puppy extends Dog\nend class\nStray = class extends Dog\nend class\nclass Mutt extends Stray\nend class\nlib = {}\nlib.Item = class\n  count = 0\nend class\nclass Plain\nend class\na = Animal.create(\"a\")\nprint [a, a.name]\nprint [Dog.create(\"d\").classID, Puppy.create(\"p\").classID, Mutt.create(\"m\").classID, Plain.create.classID]\nprint [Stray.create(\"s\").hasIndex(\"classID\"), lib.Item.create.hasIndex(\"classID\"), Box.create.hasIndex(\"classID\"), (new Dog).hasIndex(\"classID\"), Dog.__classID, Stray.__classID]",
+        ),
+        (
+            "pets",
+            "class Animal\n  constructor(name)\n    self.name = name\n  end function\nend class\nexport class Dog extends Animal\n  constructor(name)\n    super.constructor(name)\n  end function\nend class\nexport Box = class\nend class",
+        ),
+    ]);
+
+    run_to_end(&mut interpreter).expect("runs");
+    assert_eq!(
+        *output.borrow(),
+        [
+            "[Animal, \"a\"]",
+            "[\"Dog\", \"Puppy\", \"Mutt\", \"Plain\"]",
+            "[0, 0, 0, 0, \"Dog\", null]"
+        ]
+    );
+}
+
+#[test]
 fn should_run_greybel_syntax_sugar() {
     let (mut interpreter, output) = create_interpreter(&[(
         MAIN,
@@ -138,6 +162,70 @@ fn should_bind_the_names_of_an_import_pattern() {
 
     run_to_end(&mut interpreter).expect("runs");
     assert_eq!(*output.borrow(), ["[\"lib\", 2]", "8"]);
+}
+
+#[test]
+fn should_keep_the_exports_of_a_module_across_its_includes() {
+    let run = |files: &[(&str, &str)]| {
+        let (mut interpreter, output) = create_interpreter(files);
+
+        run_to_end(&mut interpreter).expect("runs");
+
+        output.take()
+    };
+    let main = (MAIN, "#import m from \"m\"\nprint m");
+
+    assert_eq!(
+        run(&[
+            main,
+            ("m", "export a = 1\n#include \"inc\"\nexport c = 3"),
+            ("inc", "export b = 2"),
+        ]),
+        ["{\"a\": 1, \"b\": 2, \"c\": 3}"]
+    );
+    assert_eq!(
+        run(&[
+            main,
+            ("m", "#include \"inc\"\nexport c = 3"),
+            ("inc", "export b = 2"),
+        ]),
+        ["{\"b\": 2, \"c\": 3}"]
+    );
+    assert_eq!(
+        run(&[
+            (MAIN, "#import m from \"m\"\nprint m\nprint m.twice(4)",),
+            (
+                "m",
+                "export let a = 1\n#include \"outer\"\nexport const C = 3",
+            ),
+            (
+                "outer",
+                "#include \"inner\"\nexport twice = function(n)\n  return n * 2\nend function",
+            ),
+            ("inner", "export const B = 2"),
+        ]),
+        [
+            "{\"a\": 1, \"B\": 2, \"twice\": FUNCTION(n), \"C\": 3}",
+            "8"
+        ]
+    );
+    assert_eq!(
+        run(&[main, ("m", "#include \"inc\""), ("inc", "x = 1")]),
+        ["{}"]
+    );
+}
+
+#[test]
+fn should_fail_at_an_export_in_an_include_of_the_entry_file() {
+    let (mut interpreter, output) =
+        create_interpreter(&[(MAIN, "#include \"inc\"\nprint x"), ("inc", "export x = 1")]);
+    let error = extract_runtime_error(run_to_end(&mut interpreter).expect_err("fails"));
+
+    assert_eq!(
+        error.to_string(),
+        "Undefined Identifier: 'module' is unknown in this context"
+    );
+    assert!(output.take().is_empty());
 }
 
 #[test]

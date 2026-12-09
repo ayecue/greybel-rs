@@ -1,6 +1,6 @@
-import type { Project } from 'greybel-project';
+import { Project } from 'greybel-project';
 import vscode, { Uri } from 'vscode';
-import { URI } from 'vscode-uri';
+import { URI, Utils } from 'vscode-uri';
 
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
@@ -9,15 +9,19 @@ import type { JobList } from '../jobs/job-list';
 import { Feature } from '../feature';
 import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
 import { Watcher } from '../workspace/watcher';
+import { DistinctFailureReporter } from '../project/failure-reporter';
 import type { ProjectReader } from '../project/reader';
 import { Configuration } from '../settings/configuration';
 import { UriPath } from '../uri-path';
 
 export class BuildCommand extends Feature {
+  static readonly #FAILURE_PREFIX = "Couldn't build";
+
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #jobs: JobList;
   readonly #failureReporter = new BuildFailureReporter();
+  readonly #watchFailureReporter = new DistinctFailureReporter('Watch build skipped');
 
   constructor(tasks: BuilderTaskRunner, projects: ProjectReader, jobs: JobList) {
     super();
@@ -29,7 +33,10 @@ export class BuildCommand extends Feature {
       vscode.commands.registerCommand('greybel.buildFileFromContext', (uri?: Uri) => this.#buildFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.buildRootFile', (uri?: Uri) => this.#buildRootFile(uri)),
       vscode.commands.registerCommand('greybel.buildAgain', (request: BuildRerun) =>
-        this.#build(Uri.parse(request.entry), request)
+        this.#build(
+          request.entries.map((entry) => Uri.parse(entry)),
+          request
+        )
       ),
       new Watcher(
         () => this.#buildRootFile(),
@@ -38,10 +45,13 @@ export class BuildCommand extends Feature {
     );
   }
 
-  async #build(target: Uri, rerun?: BuildRerun): Promise<void> {
-    const document = vscode.workspace.textDocuments.find((doc) => doc.uri.toString() === target.toString());
+  async #build(targets: readonly Uri[], rerun?: BuildRerun): Promise<void> {
+    const target = targets[0]!;
+    const documents = vscode.workspace.textDocuments.filter((document) =>
+      targets.some((uri) => uri.toString() === document.uri.toString())
+    );
 
-    if (document?.isDirty) await document.save();
+    await Promise.all(documents.filter((document) => document.isDirty).map((document) => document.save()));
     await vscode.workspace.saveAll(false);
 
     const config = new Configuration(target);
@@ -53,11 +63,14 @@ export class BuildCommand extends Feature {
         rerun === undefined ? await this.#projects.read(target) : await this.#projects.readWithProfile(target, profile);
       const picker = new IngameDirectoryPicker(config);
       const ingameDirectory = (await picker.resolveDirectory(project.manifest.build.ingameDirectory)).path;
-      const message = project.createBuild([URI.from(target)], {
-        ingameDirectory,
-        deployPort: isDeployActive ? config.getSettings().createIngame.port : undefined
-      });
-      const name = vscode.workspace.asRelativePath(target);
+      const message = project.createBuild(
+        targets.map((uri) => URI.from(uri)),
+        {
+          ingameDirectory,
+          deployPort: isDeployActive ? config.getSettings().createIngame.port : undefined
+        }
+      );
+      const name = targets.map((uri) => vscode.workspace.asRelativePath(uri)).join(', ');
       const output = Uri.from(project.getOutputFolder());
       const initialDetails: JobDetail[] = [
         { label: 'Entries', value: name },
@@ -73,7 +86,7 @@ export class BuildCommand extends Feature {
           group: BuildFailureReporter.JOB_GROUP,
           notification: isDeployActive,
           details: initialDetails,
-          rerun: { kind: 'build', entry: target.toString(), profile },
+          rerun: { kind: 'build', entries: targets.map((uri) => uri.toString()), profile },
           describeFailure: (error) => this.#failureReporter.describe(error)
         },
         async (control) => {
@@ -131,7 +144,7 @@ export class BuildCommand extends Feature {
 
       vscode.window.showInformationMessage(`Build complete${importNote}. [Open output](${output.toString()}).`);
     } catch (error) {
-      this.#failureReporter.show(error);
+      this.#failureReporter.show(BuildCommand.#FAILURE_PREFIX, error);
     }
   }
 
@@ -142,13 +155,33 @@ export class BuildCommand extends Feature {
       return;
     }
 
-    const [entry] = (await this.#projects.read(sourceUri)).getEntries();
+    let targets: Uri[];
 
-    await this.#build(entry === undefined ? sourceUri : Uri.from(entry));
+    try {
+      targets = await this.#projects.getBuildEntries(sourceUri);
+    } catch (error) {
+      this.#failureReporter.show(BuildCommand.#FAILURE_PREFIX, error);
+
+      return;
+    }
+
+    await this.#build(targets);
   }
 
   async #isSource(uri: Uri): Promise<boolean> {
-    const project = await this.#projects.read(uri);
+    let project: Project;
+
+    try {
+      project = await this.#projects.read(uri);
+    } catch (error) {
+      if (!uri.path.endsWith(`/${Project.FILE_NAME}`)) this.#watchFailureReporter.show(error);
+
+      return false;
+    }
+
+    this.#watchFailureReporter.clear(
+      project.root === undefined ? undefined : Utils.joinPath(project.root, Project.FILE_NAME).toString()
+    );
 
     return this.#isProjectSource(project, uri);
   }
@@ -173,6 +206,6 @@ export class BuildCommand extends Feature {
       return;
     }
 
-    await this.#build(sourceUri);
+    await this.#build([sourceUri]);
   }
 }

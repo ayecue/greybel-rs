@@ -1,9 +1,7 @@
+import { DOCUMENTATION_SITE, EDITOR_SITE, LOGO, REPOSITORY } from 'greybel-endpoints';
 import { useEffect, useState } from 'preact/hooks';
 
-import { PRODUCTS, REPOSITORY, type ProductRelease, type ReleaseFeed } from './releases.js';
-
-const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
-const LOGO_URL = 'https://greybel-assets.fra1.digitaloceanspaces.com/brand/greybel-logo.png';
+import { PRODUCTS, type ProductRelease, type ReleaseFeed } from './releases.js';
 
 interface Resource {
   readonly title: string;
@@ -16,19 +14,19 @@ const RESOURCES: readonly Resource[] = [
   {
     title: 'Web editor',
     description: 'Write, run and debug GreyScript in the browser, in a simulated Grey Hack world, and share projects.',
-    url: 'https://editor.greyscript.org',
+    url: EDITOR_SITE,
     action: 'Open the editor'
   },
   {
     title: 'API reference',
     description: 'Every GreyScript type and function, with signatures and examples you can run.',
-    url: 'https://documentation.greyscript.org',
+    url: DOCUMENTATION_SITE,
     action: 'Open the reference'
   },
   {
     title: 'Scripting guide',
     description: 'GreyScript from values and functions to classes, types and the Greybel syntax features.',
-    url: 'https://documentation.greyscript.org/?tab=guide',
+    url: `${DOCUMENTATION_SITE}/?tab=guide`,
     action: 'Read the guide'
   }
 ];
@@ -51,7 +49,7 @@ export function HomePage({ feed }: { feed: ReleaseFeed }) {
   return (
     <>
       <header class="hero">
-        <img class="logo" src={LOGO_URL} alt="" width={72} height={72} />
+        <img class="logo" src={LOGO} alt="" width={72} height={72} />
         <div>
           <h1>GreyScript</h1>
           <p>Tools for writing GreyScript, the scripting language of Grey Hack.</p>
@@ -76,7 +74,7 @@ export function HomePage({ feed }: { feed: ReleaseFeed }) {
         </section>
       </main>
       <footer>
-        <a href={REPOSITORY_URL}>Greybel on GitHub</a>
+        <a href={REPOSITORY}>Greybel on GitHub</a>
         <span>An unofficial project; Grey Hack belongs to its developers.</span>
       </footer>
     </>
@@ -93,7 +91,7 @@ function ReleaseList({ state }: { state: ReleaseState }) {
       {state.kind === 'failure' ? (
         <p class="note">
           The latest releases couldn't be read from GitHub ({state.message}). They are listed on{' '}
-          <a href={`${REPOSITORY_URL}/releases`}>GitHub</a>.
+          <a href={`${REPOSITORY}/releases`}>GitHub</a>.
         </p>
       ) : null}
       <div class="products">
@@ -125,7 +123,7 @@ function ReleaseList({ state }: { state: ReleaseState }) {
                     {link.label}
                   </a>
                 ))}
-                <a href={release?.url ?? `${REPOSITORY_URL}/releases`}>
+                <a href={release?.url ?? `${REPOSITORY}/releases`}>
                   {release === undefined ? 'Releases' : 'Release and downloads'}
                 </a>
               </div>

@@ -22,8 +22,21 @@ pub fn create_scene_commands() -> String {
 }
 
 pub fn create_scene_commands_at(x: f64, y: f64) -> String {
+    create_scene_commands_in(
+        SceneRectangle {
+            x,
+            y,
+            width: 2,
+            height: 1,
+        },
+        1.5,
+    )
+}
+
+pub fn create_scene_commands_in(area: SceneRectangle, scale: f64) -> String {
     CommandBatch::write_commands(&[
         Command::Palette {
+            first: 0,
             colors: vec![0xff00_00ff, 0x00ff_00ff],
         },
         Command::Image {
@@ -36,13 +49,8 @@ pub fn create_scene_commands_at(x: f64, y: f64) -> String {
         },
         Command::Scene {
             kind: SceneKind::Flat,
-            area: SceneRectangle {
-                x,
-                y,
-                width: 2,
-                height: 1,
-            },
-            scale: 1.5,
+            area,
+            scale,
             background: 0xff,
         },
         Command::Sprite {
@@ -67,6 +75,48 @@ pub fn create_scene_commands_at(x: f64, y: f64) -> String {
         },
         Command::Show,
     ])
+}
+
+pub fn create_game_scene_commands() -> String {
+    create_scene_commands_in(
+        SceneRectangle {
+            x: 0.0,
+            y: 0.0,
+            width: 448,
+            height: 224,
+        },
+        4.0,
+    )
+}
+
+pub fn create_viewport(width: f32, height: f32) -> Viewport {
+    Viewport {
+        width,
+        height,
+        pixel_ratio: 1.0,
+    }
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "test scenes are far below 2^24 pixels wide"
+)]
+pub fn measure_scene(scene: &Scene) -> (f32, f32, f32) {
+    let placement = &scene.placements[0];
+    let region = scene.region.as_ref().expect("a region");
+
+    (
+        placement.width as f32 * placement.scale,
+        placement.height as f32 * placement.scale,
+        region.height,
+    )
+}
+
+pub fn assert_close(actual: f32, reference: f32) {
+    assert!(
+        (actual - reference).abs() < 0.01,
+        "{actual} is not {reference}"
+    );
 }
 
 pub fn read_pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
@@ -133,14 +183,13 @@ impl TerminalHarness {
                 new_line: true,
                 replace: false,
             },
+            original: None,
         }];
 
         self.program
             .send(&OutputBatch {
                 entries: Cow::Borrowed(&entries),
-                prints: None,
-                replacement: None,
-                work_microseconds: None,
+                update: None,
             })
             .expect("sent");
         self.queue.deliver();
@@ -177,13 +226,21 @@ impl TerminalHarness {
     }
 
     pub fn draw(&self) -> Scene {
-        let response_future = self.page.send(&Draw { viewport: VIEWPORT }).expect("sent");
+        self.draw_in(VIEWPORT)
+    }
+
+    pub fn draw_in(&self, viewport: Viewport) -> Scene {
+        let response_future = self.page.send(&Draw { viewport }).expect("sent");
 
         self.wait(response_future).expect("drawn")
     }
 
     pub fn paint(&self) -> Image {
-        let response_future = self.page.send(&Paint { viewport: VIEWPORT }).expect("sent");
+        self.paint_in(VIEWPORT)
+    }
+
+    pub fn paint_in(&self, viewport: Viewport) -> Image {
+        let response_future = self.page.send(&Paint { viewport }).expect("sent");
 
         self.wait(response_future).expect("painted")
     }

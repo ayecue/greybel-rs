@@ -384,6 +384,69 @@ fn should_format_without_rewriting_greybel_syntax() {
 }
 
 #[test]
+fn should_format_without_removing_comments() {
+    let mut client = Client::start(&[]);
+
+    client.open(
+        "main.src",
+        "// head\nx=1 // one\nif x then // condition\n// inside\nprint(1) // print\nend if // end\n",
+    );
+
+    let edits = client
+        .request::<lsp::DocumentFormattingRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "options": { "tabSize": 4, "insertSpaces": false }
+        }))
+        .expect("edits");
+
+    assert_eq!(edits.len(), 1);
+    assert_eq!(
+        edits[0].new_text,
+        "// head\nx = 1 // one\nif x then // condition\n\t// inside\n\tprint 1 // print\nend if // end\n"
+    );
+}
+
+#[test]
+fn should_format_a_document_with_comments_in_every_position_without_edits() {
+    let mut client = Client::start(&[]);
+    let source = "// header\n\nm = { // after open brace\n\t\"a\": 1, // after entry\n\t// between entries\n\t\"b\": [ // nested\n\t\t2,\n\t\t// before nested close\n\t],\n} // after close brace\nl = [\n\t1, // after one\n\t2,\n] // after close bracket\nwhile l.len > 3 // after while\n\tl.pop // in loop\n\t// end of loop body\nend while // after end while\nif l then print \"one-line\" // after one-line if\n// final comment\n";
+
+    client.open("main.src", source);
+
+    let edits = client
+        .request::<lsp::DocumentFormattingRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "options": { "tabSize": 4, "insertSpaces": false }
+        }))
+        .expect("edits");
+
+    assert_eq!(edits, Vec::new(), "formatted text equals the source");
+}
+
+#[test]
+fn should_format_comments_of_a_literal_to_its_entries() {
+    let mut client = Client::start(&[]);
+
+    client.open(
+        "main.src",
+        "x = 1 // one\nm = { // open\n\"a\": 1, // a\n// between\n\"b\": 2}\nprint(x, // first\nm)",
+    );
+
+    let edits = client
+        .request::<lsp::DocumentFormattingRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "options": { "tabSize": 4, "insertSpaces": false }
+        }))
+        .expect("edits");
+
+    assert_eq!(edits.len(), 1);
+    assert_eq!(
+        edits[0].new_text,
+        "x = 1 // one\nm = { // open\n\t\"a\": 1, // a\n\t// between\n\t\"b\": 2,\n}\nprint x, m // first"
+    );
+}
+
+#[test]
 fn should_not_format_a_document_with_syntax_errors() {
     let mut client = Client::start(&[]);
 
@@ -395,4 +458,76 @@ fn should_not_format_a_document_with_syntax_errors() {
     }));
 
     assert_eq!(edits, None, "a partly parsed document isn't rewritten");
+}
+
+#[test]
+fn should_rename_and_find_an_exported_class_through_named_imports_in_closed_files() {
+    const LEVEL: &str = "export class Level\nend class\n";
+    const HERO: &str = "#import {Level} from \"level.src\"\nstep = function(level: Level)\nend function\nl = Level.create\n";
+    let mut client = Client::start(&[("lib/level.src", LEVEL), ("lib/hero.src", HERO)]);
+
+    client.open("lib/level.src", LEVEL);
+
+    let edit = client
+        .request::<lsp::RenameRequest>(json!({
+            "textDocument": { "uri": create_uri("lib/level.src") },
+            "position": { "line": 0, "character": 14 },
+            "newName": "Zone"
+        }))
+        .expect("an edit");
+    let references = client
+        .request::<lsp::ReferencesRequest>(json!({
+            "textDocument": { "uri": create_uri("lib/level.src") },
+            "position": { "line": 0, "character": 14 },
+            "context": { "includeDeclaration": true }
+        }))
+        .expect("references");
+    let mut edits: Vec<(String, u32, u32, String)> = edit
+        .changes
+        .expect("changes")
+        .into_iter()
+        .flat_map(|(uri, edits)| {
+            edits.into_iter().map(move |edit| {
+                (
+                    uri.0.clone(),
+                    edit.range.start.line,
+                    edit.range.start.character,
+                    edit.new_text,
+                )
+            })
+        })
+        .collect();
+    let mut places: Vec<(String, u32, u32)> = references
+        .into_iter()
+        .map(|location| {
+            (
+                location.uri.0,
+                location.range.start.line,
+                location.range.start.character,
+            )
+        })
+        .collect();
+    let (hero, level) = (create_uri("lib/hero.src"), create_uri("lib/level.src"));
+
+    edits.sort();
+    places.sort();
+
+    assert_eq!(
+        edits,
+        [
+            (hero.clone(), 0, 9, "Zone".to_owned()),
+            (hero.clone(), 1, 23, "Zone".to_owned()),
+            (hero.clone(), 3, 4, "Zone".to_owned()),
+            (level.clone(), 0, 13, "Zone".to_owned()),
+        ]
+    );
+    assert_eq!(
+        places,
+        [
+            (hero.clone(), 0, 9),
+            (hero.clone(), 1, 23),
+            (hero, 3, 4),
+            (level, 0, 13)
+        ]
+    );
 }

@@ -19,6 +19,10 @@
 + struct TransactionHistory
 + enum Key
 + enum DockSide
++ enum SnapshotSection
++ struct TerminalSection
++ struct InputSection
++ struct StatsSection
 + enum SceneKind
 + struct SpacePlace
 + struct MeshVertex

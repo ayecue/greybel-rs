@@ -10,8 +10,14 @@ pub mod hook_desktop;
 pub mod host;
 pub mod level_program;
 pub mod library;
+pub mod minor_codec;
+pub mod pack_program;
 pub mod runtime;
 pub mod scene_parity;
+#[cfg(feature = "game-tests")]
+pub mod script_gui;
+pub mod script_page;
+pub mod terminal_keys;
 pub mod window_image;
 
 use std::cell::RefCell;
@@ -23,18 +29,22 @@ use std::task::Poll;
 
 use duplex_core::{Channel, ChannelOptions, Driver, Exchange, Message};
 use duplex_test_support::future::poll;
-use duplex_test_support::{Memory, MemoryQueue};
+use duplex_test_support::{ManualScheduler, Memory, MemoryQueue};
 use editor::{
-    BreakpointResolution, Editor, EditorRouter, Exit, GameFrame, GameLayout, Launch, LaunchFailure,
-    ProfileReport, Scopes, Step, StepMode, StopNotice, StopReason, Variable, Variables,
+    BreakpointResolution, Editor, EditorRouter, Exit, Launch, LaunchFailure, ProfileReport, Scopes,
+    Step, StepMode, StopNotice, StopReason, Variable, Variables,
 };
+use futures_util::future::LocalBoxFuture;
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
+use greybel_interpreter::Clock;
 use greybel_io_web::protocol::Page;
-use greybel_runtime::{EditorHost, Runtime, WorldFactory};
+use greybel_runtime::{EditorHost, LaunchWorld, Runtime, WorldFactory};
 use greybel_test_support::editor::files::FileEditor;
 use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::game::headless::RUN_TIME;
-use greybel_test_support::world::local::{LocalWorldFactory, PersistentLocalWorldFactory};
+use greybel_test_support::world::local::{
+    LocalWorld, LocalWorldFactory, PersistentLocalWorldFactory,
+};
 
 type ResponseHandle<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
@@ -60,14 +70,39 @@ pub struct Harness {
     pub editor: Channel<Editor, Memory>,
     pub stops: Rc<RefCell<Vec<Stop>>>,
     pub logs: Rc<RefCell<Vec<Log>>>,
-    pub game_frames: Rc<RefCell<Vec<GameFrame>>>,
-    pub game_layouts: Rc<RefCell<Vec<GameLayout>>>,
     pub profiles: Rc<RefCell<Vec<ProfileReport<'static>>>>,
     pub breakpoint_resolutions: Rc<RefCell<Vec<BreakpointResolution<'static>>>>,
     pub terminal: Rc<TerminalRecorder>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
     page: Channel<Page, Memory>,
     _documents: Channel<DocumentsEditor, Memory>,
+    world_tasks: Option<ManualScheduler>,
+}
+
+/// A local world whose connection runs on its own scheduler, which `Harness::wait_by_task` drains first.
+struct EagerWorldFactory {
+    scheduler: ManualScheduler,
+}
+
+impl WorldFactory<ManualScheduler> for EagerWorldFactory {
+    fn create(
+        &self,
+        seed: &str,
+        clock: Rc<dyn Clock>,
+        _scheduler: ManualScheduler,
+    ) -> LocalBoxFuture<'static, LaunchWorld> {
+        let seed = seed.to_owned();
+        let scheduler = self.scheduler.clone();
+
+        Box::pin(async move {
+            let world = LocalWorld::generate(&seed, clock).await;
+
+            LaunchWorld {
+                connection: world.connect(scheduler),
+                guard: Some(Box::new(world)),
+            }
+        })
+    }
 }
 
 impl Harness {
@@ -84,6 +119,22 @@ impl Harness {
         configure: impl FnOnce(Runtime<EditorHost<Memory>>) -> Runtime<EditorHost<Memory>>,
     ) -> Self {
         Self::with_runtime_and_binary_files(files, &[], configure)
+    }
+
+    pub fn with_eager_world(files: &[(&str, &str)]) -> Self {
+        let world_tasks = ManualScheduler::default();
+        let mut harness = Self::with_factory(
+            files,
+            &[],
+            Rc::new(EagerWorldFactory {
+                scheduler: world_tasks.clone(),
+            }),
+            |runtime| runtime,
+        );
+
+        harness.world_tasks = Some(world_tasks);
+
+        harness
     }
 
     pub fn with_shared_world(files: &[(&str, &str)]) -> Self {
@@ -117,16 +168,12 @@ impl Harness {
         let documents = Channel::new(&editor_transport, ChannelOptions::default());
         let stops = Rc::default();
         let logs = Rc::default();
-        let game_frames = Rc::default();
-        let game_layouts = Rc::default();
         let profiles = Rc::default();
         let breakpoint_resolutions = Rc::default();
 
         StopRecorder {
             stops: Rc::clone(&stops),
             logs: Rc::clone(&logs),
-            game_frames: Rc::clone(&game_frames),
-            game_layouts: Rc::clone(&game_layouts),
             profiles: Rc::clone(&profiles),
             breakpoint_resolutions: Rc::clone(&breakpoint_resolutions),
         }
@@ -141,14 +188,13 @@ impl Harness {
             editor,
             stops,
             logs,
-            game_frames,
-            game_layouts,
             profiles,
             breakpoint_resolutions,
             terminal: recorder,
             serve,
             page,
             _documents: documents,
+            world_tasks: None,
         };
 
         harness.settle();
@@ -174,6 +220,32 @@ impl Harness {
         self.queue.drive_with(future, || {
             let _ = poll(serve);
         })
+    }
+
+    /// Polls the runtime and `future` after every task and every delivered batch, as a Tokio runtime interleaves a
+    /// program with its transport's flushes; an eager world responds within one of those tasks.
+    pub fn wait_by_task<F: Future>(&mut self, future: F) -> F::Output {
+        let mut future = pin!(future);
+
+        loop {
+            if let Poll::Ready(output) = poll(&mut future) {
+                return output;
+            }
+
+            self.poll_serve();
+
+            while self
+                .world_tasks
+                .as_ref()
+                .is_some_and(ManualScheduler::run_task)
+            {
+                self.poll_serve();
+            }
+
+            if !self.queue.run_task() {
+                assert!(self.queue.step(), "the future waits for no task or batch");
+            }
+        }
     }
 
     pub fn wait_with_advance<F: Future>(
@@ -284,6 +356,12 @@ impl Harness {
         self.wait(stop_wait);
     }
 
+    pub fn await_stops_by_task(&mut self, count: usize) {
+        let stop_wait = self.create_stop_wait(count);
+
+        self.wait_by_task(stop_wait);
+    }
+
     fn create_stop_wait(&self, count: usize) -> impl Future<Output = ()> + use<> {
         let stops = Rc::clone(&self.stops);
 
@@ -333,14 +411,21 @@ impl Harness {
         debug: bool,
         game_capture: Option<editor::GameCapture>,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, debug, None, game_capture, false)
+        self.launch_in_game_with_options(port, debug, None, game_capture, false, None)
     }
 
     pub fn launch_in_game_with_profile(
         &mut self,
         port: u16,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, false, Some(editor::PROFILE_FUNCTIONS), None, false)
+        self.launch_in_game_with_options(
+            port,
+            false,
+            Some(editor::PROFILE_FUNCTIONS),
+            None,
+            false,
+            None,
+        )
     }
 
     pub fn launch_in_game_with_line_profile(
@@ -353,6 +438,7 @@ impl Harness {
             Some(editor::PROFILE_FUNCTIONS | editor::PROFILE_LINES),
             None,
             false,
+            None,
         )
     }
 
@@ -360,7 +446,16 @@ impl Harness {
         &mut self,
         port: u16,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, false, None, None, true)
+        self.launch_in_game_with_options(port, false, None, None, true, None)
+    }
+
+    pub fn launch_in_game_with_features(
+        &mut self,
+        port: u16,
+        game_capture: Option<editor::GameCapture>,
+        features: Vec<editor::Feature>,
+    ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
+        self.launch_in_game_with_options(port, false, None, game_capture, false, Some(features))
     }
 
     fn launch_in_game_with_options(
@@ -370,6 +465,7 @@ impl Harness {
         profile: Option<u8>,
         game_capture: Option<editor::GameCapture>,
         pausable: bool,
+        features: Option<Vec<editor::Feature>>,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
         self.editor
             .send(&Launch {
@@ -388,10 +484,12 @@ impl Harness {
                 profile,
                 game_capture,
                 pausable: pausable.then_some(true),
+                gui_reads: None,
                 assets: None,
                 terminal_size: None,
-                features: None,
+                features: features.map(Into::into),
                 pack: None,
+                streaming: None,
             })
             .expect("the launch is sent")
     }
@@ -439,8 +537,6 @@ pub fn find_variable<'v>(variables: &'v [Variable], name: &str) -> &'v Variable 
 struct StopRecorder {
     stops: Rc<RefCell<Vec<Stop>>>,
     logs: Rc<RefCell<Vec<Log>>>,
-    game_frames: Rc<RefCell<Vec<GameFrame>>>,
-    game_layouts: Rc<RefCell<Vec<GameLayout>>>,
     profiles: Rc<RefCell<Vec<ProfileReport<'static>>>>,
     breakpoint_resolutions: Rc<RefCell<Vec<BreakpointResolution<'static>>>>,
 }
@@ -466,22 +562,6 @@ impl EditorRouter for StopRecorder {
             text: message.text.to_string(),
             line: message.location.as_ref().map(|location| location.line),
         });
-    }
-
-    fn handle_game_frame(
-        &self,
-        message: editor::GameFrameRef<'_>,
-        _next: duplex_core::NextNotification<GameFrame>,
-    ) {
-        self.game_frames.borrow_mut().push(message.into_owned());
-    }
-
-    fn handle_game_layout(
-        &self,
-        message: GameLayout,
-        _next: duplex_core::NextNotification<GameLayout>,
-    ) {
-        self.game_layouts.borrow_mut().push(message);
     }
 
     fn handle_profile_report(
@@ -524,10 +604,12 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         profile: None,
         game_capture: None,
         pausable: None,
+        gui_reads: None,
         assets: None,
         terminal_size: None,
         features: None,
         pack: None,
+        streaming: None,
     }
 }
 

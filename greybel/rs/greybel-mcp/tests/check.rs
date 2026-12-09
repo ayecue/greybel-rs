@@ -134,7 +134,14 @@ fn should_check_with_the_project_build_variables_and_list_them() {
             .await;
 
         assert!(!text.contains("unresolved"), "{text}");
-        assert!(text.contains("The project doesn't set `MISSING`"), "{text}");
+        assert!(
+            text.contains(
+                "The project doesn't set `MISSING`. Set it in `build.variables.values` of greybel.json, as in \
+                 `\"variables\": {\"values\": {\"MISSING\": \"1\"}}`, or as a `MISSING=1` line in a file of \
+                 `build.variables.files` (default `.env`)."
+            ),
+            "{text}"
+        );
         assert!(
             text.ends_with("Environment (build values of #envar and #if): DEBUG = \"1\"."),
             "{text}"

@@ -13,9 +13,10 @@ use typedef_schema::{
 const MANIFEST_DIR: &str = "CARGO_MANIFEST_DIR";
 
 /// The path is relative to `CARGO_MANIFEST_DIR` or to the environment variable of a leading `$NAME/`; imports
-/// resolve in its parent folder.
+/// resolve in its parent folder, or in the `roots` given the same way.
 pub struct DefinitionFolder {
     path: LitStr,
+    roots: Vec<LitStr>,
 }
 
 pub struct FolderHistory<D: VersionedDefinition> {
@@ -28,15 +29,31 @@ impl Parse for DefinitionFolder {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         Ok(Self {
             path: input.parse()?,
+            roots: Vec::new(),
         })
     }
 }
 
 impl DefinitionFolder {
+    #[must_use]
+    pub fn with_roots(mut self, roots: Vec<LitStr>) -> Self {
+        self.roots = roots;
+
+        self
+    }
+
     pub fn load<D: VersionedDefinition>(&self) -> syn::Result<FolderHistory<D>> {
-        let folder = self.resolve()?;
+        let folder = Self::resolve(&self.path)?;
         let error = |message: String| syn::Error::new(self.path.span(), message);
-        let mut library = SchemaLibrary::new(folder.parent().map(Path::to_owned));
+        let roots = if self.roots.is_empty() {
+            folder.parent().map(Path::to_owned).into_iter().collect()
+        } else {
+            self.roots
+                .iter()
+                .map(Self::resolve)
+                .collect::<syn::Result<Vec<_>>>()?
+        };
+        let mut library = SchemaLibrary::new(roots);
         let history = library
             .load::<D>(&folder)
             .map_err(|failure| error(failure.to_string()))?;
@@ -78,15 +95,15 @@ impl DefinitionFolder {
         })
     }
 
-    fn resolve(&self) -> syn::Result<PathBuf> {
-        let path = self.path.value();
+    fn resolve(literal: &LitStr) -> syn::Result<PathBuf> {
+        let path = literal.value();
         let (variable, relative) = match path.strip_prefix('$') {
             Some(reference) => reference.split_once('/').unwrap_or((reference, "")),
             None => (MANIFEST_DIR, path.as_str()),
         };
         let base = std::env::var(variable).map_err(|_| {
             syn::Error::new(
-                self.path.span(),
+                literal.span(),
                 format!("the environment variable `{variable}` is not set"),
             )
         })?;

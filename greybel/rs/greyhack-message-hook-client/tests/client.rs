@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use greybel_test_support::port::PortProbe;
 use greyhack_message_hook_client::protocol::provider::{
-    MessageHookNotification, ProfileSupportRpc,
+    ContextCompletionRpc, MessageHookNotification, ProfileSupportRpc,
 };
 use greyhack_message_hook_client::{
     Client, ClientError, ClientOptions, GreybelNotification, Payload,
@@ -61,10 +61,10 @@ async fn should_fail_to_connect_after_retries() {
 }
 
 #[tokio::test]
-async fn should_send_the_deploy_script_and_title_with_a_generated_session_id() {
+async fn should_send_the_deploy_script_its_arguments_and_title_with_a_generated_session_id() {
     let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
     let deployment = client
-        .start_deployment("print 1", Some("doom"))
+        .start_deployment("print 1", &["--record=.r1".to_owned()], Some("doom"))
         .await
         .unwrap();
     let requests = receive_messages(&mut rx, 1).await;
@@ -79,9 +79,14 @@ async fn should_send_the_deploy_script_and_title_with_a_generated_session_id() {
         (
             request.session_id.len(),
             request.script.decode_text(),
+            request
+                .arguments
+                .iter()
+                .map(AsRef::as_ref)
+                .collect::<Vec<&str>>(),
             request.title.as_deref()
         ),
-        (16, "print 1".to_owned(), Some("doom"))
+        (16, "print 1".to_owned(), vec!["--record=.r1"], Some("doom"))
     );
     assert_eq!(deployment.id(), request.session_id);
 }
@@ -89,7 +94,7 @@ async fn should_send_the_deploy_script_and_title_with_a_generated_session_id() {
 #[tokio::test]
 async fn should_respond_to_each_prompt_and_relay_progress_until_the_script_ends() {
     let (client, _rx) = connect(Arc::new(handle_deploy), None).await;
-    let deployment = client.start_deployment("script", None).await.unwrap();
+    let deployment = client.start_deployment("script", &[], None).await.unwrap();
     let mut prompts = Vec::new();
     let mut progress = Vec::new();
     let end = deployment
@@ -132,7 +137,7 @@ async fn should_respond_to_each_prompt_and_relay_progress_until_the_script_ends(
 #[tokio::test]
 async fn should_stop_the_script_when_a_prompt_fails() {
     let (client, mut rx) = connect(Arc::new(handle_deploy), None).await;
-    let deployment = client.start_deployment("script", None).await.unwrap();
+    let deployment = client.start_deployment("script", &[], None).await.unwrap();
     let outcome = deployment
         .run(Duration::from_secs(1), |_| Err("refused"), |_| {})
         .await
@@ -221,6 +226,29 @@ async fn should_dispose_a_context() {
         requests[2],
         MessageHookNotification::DisposeContextRpc(_)
     ));
+}
+
+#[tokio::test]
+async fn should_end_a_stop_at_the_completion_of_a_program_that_ended_meanwhile() {
+    let (client, context, _rx) = connect_context(Arc::new(|request| {
+        if let MessageHookNotification::DisposeContextRpc(dispose) = request {
+            return vec![MockMessageHook::create_reply(ContextCompletionRpc {
+                context_id: dispose.context_id.to_string().into(),
+                is_failed: false,
+                covered_microseconds: Some(7),
+            })];
+        }
+
+        handle_context(request)
+    }))
+    .await;
+    let start = std::time::Instant::now();
+    let covered_microseconds = context.stop(Duration::from_secs(5)).await;
+
+    client.shutdown().await;
+
+    assert_eq!(covered_microseconds.ok(), Some(Some(7)));
+    assert!(start.elapsed() < Duration::from_secs(1));
 }
 
 #[tokio::test]

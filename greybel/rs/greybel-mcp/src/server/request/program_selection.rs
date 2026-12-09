@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{OpenOptions, Project};
+use path_slash::PathExt as _;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -41,8 +42,36 @@ impl ProgramSelection {
         self.code.is_none() && self.path.is_none() && self.project.is_none() && self.entry.is_none()
     }
 
+    pub const fn is_implicit(&self) -> bool {
+        self.code.is_none() && self.path.is_none() && self.project.is_none()
+    }
+
+    pub fn describe_implicit_entry(source: &SourceDocument) -> Option<String> {
+        let SourceDocument::File(uri) = source else {
+            return None;
+        };
+        let path = uri.fs_path();
+        let relative = std::env::current_dir()
+            .ok()
+            .and_then(|folder| {
+                Path::new(&path)
+                    .strip_prefix(folder)
+                    .ok()
+                    .map(Path::to_owned)
+            })
+            .map_or(path.clone(), |relative| {
+                relative.to_slash_lossy().into_owned()
+            });
+
+        Some(format!(
+            "No `code`, `path` or `project` was given, so the program is `{relative}`, an entry of the `{}` in the \
+             current folder.",
+            Project::FILE_NAME
+        ))
+    }
+
     fn select_current_project(mut self) -> Self {
-        if self.code.is_none() && self.path.is_none() && self.project.is_none() {
+        if self.is_implicit() {
             self.project = std::env::current_dir()
                 .ok()
                 .filter(|folder| folder.join(Project::FILE_NAME).is_file())

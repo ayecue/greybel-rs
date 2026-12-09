@@ -42,4 +42,4 @@ Runs time out after `timeout_seconds`: 10 by default, at most 120.
 
 ## Game tools
 
-`import_into_game`, `game_setup` and `run`, `run_tests`, `session_start` or `benchmark` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't request that the user enable it unless the task needs the real game.
+`import_into_game`, `doctor_fix`, `game` and `run`, `run_tests`, `session_start` or `benchmark` with `in_game: true` reach the real game or change the installation. They require a server started with `greybel mcp --allow-game`; `doctor` says when that access is absent in `mcpGameAccessText`. Don't request that the user enable it unless the task needs the real game.

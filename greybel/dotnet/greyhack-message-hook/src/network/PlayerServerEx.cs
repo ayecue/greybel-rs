@@ -197,12 +197,20 @@ namespace GreyHackMessageHook
                                 request.CaptureWidth,
                                 request.CaptureHeight,
                                 request.CaptureFrames
-                            )
+                            ),
+                            hasTerminalExtension: request.HasTerminalExtension
                         );
                         ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
-                        SendData(new ContextCreationRpc(request.ContextId, process.Pid), server);
+                        SendData(
+                            new ContextCreationRpc(
+                                request.ContextId,
+                                process.Pid,
+                                StreamingModeSettings.FindNames()
+                            ),
+                            server
+                        );
 
                         break;
                     }

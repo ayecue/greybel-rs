@@ -104,11 +104,13 @@ term.scroll_lock(0)
             "text_size is the window minus the region and its bar: {output_text}"
         );
 
-        let frames = harness.game_frames.borrow();
+        let frames = harness.terminal.game_frames.borrow();
 
         assert!(frames.iter().any(|frame| {
-            let image = decode_png(&frame.png.0);
-            pixel(&image, 320, 120) == [0, 255, 0, 255]
+            frame.png.as_ref().is_some_and(|png| {
+                let image = decode_png(&png.0);
+                pixel(&image, 320, 120) == [0, 255, 0, 255]
+            })
         }));
     });
 }
@@ -349,7 +351,7 @@ view.show
 }
 
 #[test]
-fn should_keep_the_program_window_size_and_count_command_prints_in_the_game() {
+fn should_keep_the_program_window_size_and_report_the_game_frames_of_command_prints() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
@@ -400,21 +402,21 @@ end for
 
         assert_eq!((image.width, image.height), (800, 400));
 
-        let frames = harness.game_frames.borrow();
-        let counts: Vec<_> = frames
+        let frames = harness.terminal.game_frames.borrow();
+        let scene_frames: Vec<_> = frames
             .iter()
-            .filter_map(|frame| frame.print_count)
+            .filter(|frame| frame.show_count.is_some_and(|count| count > 0))
             .collect();
 
         assert!(
-            counts.windows(2).filter(|pair| pair[1] > pair[0]).count() >= 8,
-            "every scene-only print advances the print count: {counts:?}"
+            scene_frames.len() >= 8 && scene_frames.iter().all(|frame| frame.png.is_some()),
+            "every scene-only print has a game frame with an image: {scene_frames:?}"
         );
     });
 }
 
 #[test]
-fn should_measure_terminal_extension_work_and_show_commands_per_update() {
+fn should_measure_terminal_extension_work_and_show_commands_per_game_frame() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
@@ -444,28 +446,22 @@ wait(0.3)
 
         assert_eq!(exit, Ok(Exit::Completion));
 
-        let updates: Vec<_> = harness
-            .game_layouts
-            .borrow()
+        let frames = harness.terminal.game_frames.borrow();
+        let updates: Vec<_> = frames
             .iter()
-            .filter(|layout| {
-                layout
-                    .command_character_count
-                    .is_some_and(|count| count > 0)
-            })
-            .copied()
+            .filter(|frame| frame.command_character_count.is_some_and(|count| count > 0))
             .collect();
         let shows: Vec<u32> = updates
             .iter()
-            .filter_map(|layout| layout.show_count)
+            .filter_map(|frame| frame.show_count)
             .collect();
         let times: Vec<u64> = updates
             .iter()
-            .filter_map(|layout| layout.extension_microseconds)
+            .filter_map(|frame| frame.extension_microseconds)
             .collect();
         let characters: Vec<u32> = updates
             .iter()
-            .filter_map(|layout| layout.command_character_count)
+            .filter_map(|frame| frame.command_character_count)
             .collect();
 
         assert!(updates.len() >= 2, "command updates: {updates:?}");
@@ -544,11 +540,12 @@ end for
         assert_eq!(exit, Ok(Exit::Completion));
 
         let mut layouts: Vec<u64> = harness
-            .game_layouts
+            .terminal
+            .game_frames
             .borrow()
             .iter()
-            .filter(|layout| layout.character_count > 5_000)
-            .map(|layout| layout.layout_microseconds)
+            .filter(|frame| frame.character_count.is_some_and(|count| count > 5_000))
+            .filter_map(|frame| frame.layout_microseconds)
             .collect();
 
         layouts.sort_unstable();
@@ -578,14 +575,15 @@ fn measure_the_change_of_a_still_image() {
 
         // The last nine updates of over 200 characters: the 20 fills of each change.
         let updates: Vec<(u32, u64)> = harness
-            .game_layouts
+            .terminal
+            .game_frames
             .borrow()
             .iter()
-            .filter(|layout| layout.show_count == Some(1))
-            .filter_map(|layout| {
+            .filter(|frame| frame.show_count == Some(1))
+            .filter_map(|frame| {
                 Some((
-                    layout.command_character_count?,
-                    layout.extension_microseconds?,
+                    frame.command_character_count?,
+                    frame.extension_microseconds?,
                 ))
             })
             .filter(|(characters, _)| *characters > 200)
@@ -650,14 +648,15 @@ fn measure_scene_costs() {
         assert_eq!(exit, Ok(Exit::Completion), "{output}");
 
         let updates: Vec<(u32, u64)> = harness
-            .game_layouts
+            .terminal
+            .game_frames
             .borrow()
             .iter()
-            .filter(|layout| layout.show_count == Some(1))
-            .filter_map(|layout| {
+            .filter(|frame| frame.show_count == Some(1))
+            .filter_map(|frame| {
                 Some((
-                    layout.command_character_count?,
-                    layout.extension_microseconds?,
+                    frame.command_character_count?,
+                    frame.extension_microseconds?,
                 ))
             })
             .collect();
@@ -928,6 +927,33 @@ fn measure_span_and_line_costs() {
     });
 }
 
+/// `greybel.init` sends its request as a `user_input` prompt, which the hook responds to.
+#[test]
+fn should_profile_the_requests_of_user_input_as_waiting_in_the_game() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = "#import greybel from \"greybel:util\"\nprint(greybel.init)\n";
+        let mut harness = Harness::new(&[(MAIN, source)]);
+        let launch = harness.launch_in_game_with_profile(port);
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let profiles = harness.profiles.borrow();
+        let functions = &profiles.last().expect("a game profile").functions;
+        let input = functions
+            .iter()
+            .find(|function| function.name == "native user_input")
+            .unwrap_or_else(|| panic!("a profile for user_input: {functions:#?}"));
+
+        assert_eq!(input.calls, 1, "{input:#?}");
+        assert!(input.wait_microseconds > 0, "{input:#?}");
+        assert!(
+            input.self_microseconds < input.wait_microseconds,
+            "{input:#?}"
+        );
+    });
+}
+
 const HOT_PATH_PROGRAM: &str = r#"#import greybel from "greybel:util"
 #import scene from "greybel:scene"
 #import { extension } from "greybel:extension"
@@ -1018,3 +1044,93 @@ fn measure_library_hot_paths() {
         }
     });
 }
+
+#[test]
+fn should_show_a_scene_text_with_a_line_break_as_two_lines_as_the_simulator_in_the_game() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, LINE_BREAK_PROGRAM)]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(Exit::Completion), "{output}");
+        assert!(output.contains("failures 0"), "{output}");
+
+        let screenshot = harness
+            .request_on_io(&CaptureGameTerminal {
+                width: WIDTH,
+                height: HEIGHT,
+            })
+            .await
+            .expect("a game screenshot");
+        let image = decode_png(&screenshot.png.0);
+        let parity = SceneParity::replay(&harness.terminal.print_log.borrow());
+        let game_rows = SceneParity::find_rows(
+            &parity.read_scene(&image.rgba, image.width),
+            parity.width,
+            SceneParity::is_white,
+        );
+        let simulator_rows = parity.find_white_rows();
+        let difference = parity.compare(&image.rgba, image.width, NO_AREA);
+        let folder = parity.save("line-break", &image.rgba, image.width);
+
+        std::fs::write(folder.join("screenshot.png"), &screenshot.png.0)
+            .expect("the screenshot writes");
+        println!(
+            "LINE_BREAK_PARITY rows {game_rows:?} in the game, {simulator_rows:?} in the simulator; differing {} of {}, largest {}; images in {}",
+            difference.count,
+            difference.total,
+            difference.largest,
+            folder.display()
+        );
+
+        assert_eq!(
+            game_rows.len(),
+            2,
+            "two text lines in the game: {game_rows:?}"
+        );
+        assert_eq!(simulator_rows.len(), 2, "{simulator_rows:?}");
+
+        for (game, simulator) in game_rows.iter().zip(&simulator_rows) {
+            assert!(
+                game.0.abs_diff(simulator.0) <= 1 && game.1.abs_diff(simulator.1) <= 1,
+                "text rows {game_rows:?} in the game, {simulator_rows:?} in the simulator"
+            );
+        }
+
+        assert!(
+            difference.count * 100 <= difference.total,
+            "{} of {} scene pixels differ; images in {}",
+            difference.count,
+            difference.total,
+            folder.display()
+        );
+    });
+}
+
+const NO_AREA: Area = Area {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+};
+
+const LINE_BREAK_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+if not greybel.init then exit("no extension")
+view = scene.Scene.create(0, 0, 160, 60, 3, "203060")
+view.add_rectangle(10, 30, 40, 20, "f0d020")
+view.add_text("FIRST" + char(10) + "SECOND", 4, 4, 10, "ffffff")
+view.show
+wait(0.5)
+print("failures " + term.state.failure_count)
+"#;

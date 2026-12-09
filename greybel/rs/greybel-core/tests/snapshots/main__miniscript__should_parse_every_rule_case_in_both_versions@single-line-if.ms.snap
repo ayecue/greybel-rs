@@ -7,10 +7,10 @@ input_file: greybel-core/tests/fixtures/miniscript/rules/single-line-if.ms
 1.6, latest: ok
 Chunk[1:1-1:27][
 	IfStatement[1:1-1:27][
-		IfShortcutClause[1:1-1:21][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:21][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseShortcutClause[1:22-1:27][
+		ElseShorthandClause[1:22-1:27][
 			AssignmentStatement[1:22-1:27][Identifier[1:22-1:23][x] = Literal[1:26-1:27][2]]
 		}]
 	]
@@ -22,10 +22,10 @@ Chunk[1:1-1:27][
 latest: ok
 Chunk[1:1-1:37][
 	IfStatement[1:1-1:37][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseifShortcutClause[1:17-1:37][Identifier[1:25-1:26][b]
+		ElseifShorthandClause[1:17-1:37][Identifier[1:25-1:26][b]
 			AssignmentStatement[1:32-1:37][Identifier[1:32-1:33][x] = Literal[1:36-1:37][2]]
 		]
 	]
@@ -37,13 +37,13 @@ Chunk[1:1-1:37][
 latest: ok
 Chunk[1:1-1:48][
 	IfStatement[1:1-1:48][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseifShortcutClause[1:17-1:42][Identifier[1:25-1:26][b]
+		ElseifShorthandClause[1:17-1:42][Identifier[1:25-1:26][b]
 			AssignmentStatement[1:32-1:37][Identifier[1:32-1:33][x] = Literal[1:36-1:37][2]]
 		]
-		ElseShortcutClause[1:43-1:48][
+		ElseShorthandClause[1:43-1:48][
 			AssignmentStatement[1:43-1:48][Identifier[1:43-1:44][x] = Literal[1:47-1:48][3]]
 		}]
 	]
@@ -54,10 +54,10 @@ Chunk[1:1-1:48][
 latest: ok
 Chunk[1:1-1:28][
 	IfStatement[1:1-1:28][
-		IfShortcutClause[1:1-1:22][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:22][Identifier[1:4-1:5][a]
 			ReturnStatement[1:11-1:17][null]
 		]
-		ElseShortcutClause[1:23-1:28][
+		ElseShorthandClause[1:23-1:28][
 			AssignmentStatement[1:23-1:28][Identifier[1:23-1:24][x] = Literal[1:27-1:28][1]]
 		}]
 	]
@@ -66,7 +66,7 @@ Chunk[1:1-1:28][
 1.6, latest: ok
 Chunk[1:1-1:17][
 	IfStatement[1:1-1:17][
-		IfShortcutClause[1:1-1:17][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:17][Identifier[1:4-1:5][a]
 			ReturnStatement[1:11-1:17][null]
 		]
 	]
@@ -75,10 +75,10 @@ Chunk[1:1-1:17][
 1.6, latest: ok
 Chunk[1:1-1:31][
 	IfStatement[1:1-1:31][
-		IfShortcutClause[1:1-1:24][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:24][Identifier[1:4-1:5][a]
 			ReturnStatement[1:11-1:19][Literal[1:18-1:19][1]]
 		]
-		ElseShortcutClause[1:25-1:31][
+		ElseShorthandClause[1:25-1:31][
 			ReturnStatement[1:25-1:31][null]
 		}]
 	]
@@ -95,7 +95,7 @@ latest: --- error
 Chunk[1:1-3:10][
 	WhileStatement[1:1-3:10][Identifier[1:7-1:8][a]
 		IfStatement[2:1-2:16][
-			IfShortcutClause[2:1-2:16][Identifier[2:4-2:5][b]
+			IfShorthandClause[2:1-2:16][Identifier[2:4-2:5][b]
 				BreakStatement[2:11-2:16]
 			]
 		]
@@ -124,7 +124,7 @@ latest: --- error
 1.6, latest: ok
 Chunk[1:1-1:27][
 	IfStatement[1:1-1:21][
-		IfShortcutClause[1:1-1:21][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:21][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
 	]
@@ -134,7 +134,7 @@ Chunk[1:1-1:27][
 1.6, latest: ok
 Chunk[1:1-1:26][
 	IfStatement[1:1-1:26][
-		IfShortcutClause[1:1-1:26][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:26][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
 	]
@@ -143,10 +143,10 @@ Chunk[1:1-1:26][
 1.6, latest: ok
 Chunk[1:1-1:31][
 	IfStatement[1:1-1:29][
-		IfShortcutClause[1:1-1:21][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:21][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseShortcutClause[1:22-1:29][
+		ElseShorthandClause[1:22-1:29][
 			AssignmentStatement[1:22-1:27][Identifier[1:22-1:23][x] = Literal[1:26-1:27][2]]
 		}]
 	]
@@ -156,15 +156,15 @@ Chunk[1:1-1:31][
 1.6, latest: ok
 Chunk[1:1-1:43][
 	IfStatement[1:1-1:30][
-		IfShortcutClause[1:1-1:21][Identifier[1:4-1:5][a]
+		IfShorthandClause[1:1-1:21][Identifier[1:4-1:5][a]
 			AssignmentStatement[1:11-1:16][Identifier[1:11-1:12][x] = Literal[1:15-1:16][1]]
 		]
-		ElseShortcutClause[1:22-1:30][
+		ElseShorthandClause[1:22-1:30][
 			AssignmentStatement[1:22-1:27][Identifier[1:22-1:23][x] = Literal[1:26-1:27][2]]
 		}]
 	]
 	IfStatement[1:28-1:43][
-		IfShortcutClause[1:28-1:43][Identifier[1:31-1:32][b]
+		IfShorthandClause[1:28-1:43][Identifier[1:31-1:32][b]
 			AssignmentStatement[1:38-1:43][Identifier[1:38-1:39][y] = Literal[1:42-1:43][3]]
 		]
 	]

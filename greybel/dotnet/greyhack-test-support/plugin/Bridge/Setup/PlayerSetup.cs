@@ -49,6 +49,7 @@ internal sealed class PlayerSetup(
 
     private async Task<Reply> CreateComputer()
     {
+        GameMemberTable.CheckMembers();
         foreach (IFixture fixture in fixtures)
         {
             fixture.Reset();

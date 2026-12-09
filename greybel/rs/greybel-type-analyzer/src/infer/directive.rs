@@ -4,7 +4,7 @@ use greybel_symbols::names::{EXPORTS, MODULE};
 
 use super::Inference;
 use crate::diagnostic::DiagnosticKind;
-use crate::model::{DocumentIndex, KeyRef, MapOrigin};
+use crate::model::{DocumentIndex, KeyRef, MapId, MapOrigin};
 use crate::types::TypeId;
 
 impl Inference<'_> {
@@ -95,6 +95,31 @@ impl Inference<'_> {
         let module = module?;
 
         Some(self.lookup().member_type(module, KeyRef::String(EXPORTS)))
+    }
+
+    /// Creates the `module.exports` map shared by a module's includes.
+    pub(crate) fn insert_exports_map(&mut self) {
+        let name = self.model.insert_name(MODULE);
+        let module = match self.resolve_variable(name) {
+            Some(slot) => self.model.slot_type(slot),
+            None => self.builtin_type(MODULE).unwrap_or(TypeId::ANY),
+        };
+        let modules: Vec<(MapId, DocumentIndex)> = self
+            .types
+            .object_maps(module)
+            .filter_map(|map| match self.model.map(map).origin {
+                MapOrigin::Module(document) => Some((map, document)),
+                _ => None,
+            })
+            .collect();
+
+        for (module, document) in modules {
+            let exports = self.model.insert_map(MapOrigin::Exports(document));
+            let exports_type = self.object_type(exports);
+            let slot = self.model.insert_entry(module, KeyRef::String(EXPORTS));
+
+            self.widen(slot, exports_type);
+        }
     }
 
     fn is_at_head(&self, node: NodeId) -> bool {

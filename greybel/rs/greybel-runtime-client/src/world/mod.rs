@@ -25,28 +25,16 @@ const ENDPOINT_ARGUMENT: &str = "--world";
 
 #[derive(Clone, Debug)]
 pub struct WorldServerCommand {
-    folder: PathBuf,
-    program: String,
     arguments: Vec<String>,
     worlds: Option<PathBuf>,
 }
 
 impl WorldServerCommand {
-    #[must_use]
-    pub fn new(
-        program: impl Into<PathBuf>,
-        arguments: impl IntoIterator<Item = impl Into<String>>,
-    ) -> Self {
-        let program = program.into();
-        let name = program
-            .file_stem()
-            .expect("the program names a file")
-            .to_string_lossy()
-            .into_owned();
+    const PROGRAM: &'static str = "greyhack-world-server";
 
+    #[must_use]
+    pub fn new(arguments: impl IntoIterator<Item = impl Into<String>>) -> Self {
         Self {
-            folder: program.parent().map(PathBuf::from).unwrap_or_default(),
-            program: name,
             arguments: arguments.into_iter().map(Into::into).collect(),
             worlds: None,
         }
@@ -354,11 +342,10 @@ impl WorldService {
         let task = client
             .start(&Start {
                 task: TaskDescription {
-                    program: self.server.program.clone(),
+                    program: WorldServerCommand::PROGRAM.to_owned(),
                     arguments: task_arguments,
                     folder: None,
-                    toolchain: None,
-                    program_folder: Some(self.server.folder.display().to_string()),
+                    toolchain: self.daemon.toolchain_request(),
                     kind: "world-admin".to_owned(),
                     title: "Saved world administration".to_owned(),
                     group: None,
@@ -440,11 +427,10 @@ impl WorldService {
         }
 
         TaskDescription {
-            program: self.server.program.clone(),
+            program: WorldServerCommand::PROGRAM.to_owned(),
             arguments,
             folder: None,
-            toolchain: None,
-            program_folder: Some(self.server.folder.display().to_string()),
+            toolchain: self.daemon.toolchain_request(),
             kind: "world".to_owned(),
             title: if is_private {
                 format!("Own world of seed \"{seed}\"")

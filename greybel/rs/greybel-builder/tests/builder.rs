@@ -1,13 +1,15 @@
 use std::fmt::Write;
 
 use duplex_core::Error;
+use greybel_bundler::AssetBundle;
+use greybel_documents::Uri;
 
 use crate::support::editor::{
-    AssetSettings, Build, BuildFailure, SplitSettings, Transform, TranspileMode,
+    AssetSettings, AutoCompile, Build, BuildFailure, SplitSettings, Transform, TranspileMode,
 };
 use crate::support::pack::{STALE_PACK_MODULE, create_pack_harness, encode_png, pack_build};
 use crate::support::requests::{build, settings};
-use crate::support::runtime::{Exit, run_in_mock};
+use crate::support::runtime::{Exit, RunUser, run_in_mock};
 use crate::support::{Harness, LIBRARY, MAIN};
 
 #[test]
@@ -133,7 +135,7 @@ fn should_run_a_split_build_in_a_simulated_world() {
         .map(|(uri, code)| (uri.as_str(), code.as_str()))
         .collect();
 
-    let (exit, print_log) = run_in_mock(&files);
+    let (exit, print_log) = run_in_mock(&files, None);
 
     assert_eq!(exit, Ok(Exit::Completion));
     assert_eq!(print_log.join("\n"), "1\n2\n3\n4");
@@ -330,7 +332,16 @@ fn should_build_with_the_generated_bundle_module_and_return_it() {
         .map(|file| file.path.as_str())
         .collect();
 
-    assert_eq!(assets, [("assets/.greybel-bundle.1", "#..##.#")]);
+    let part = AssetBundle {
+        ingame_folder: String::new(),
+        project_key: AssetBundle::create_project_key(
+            &Uri::parse("file:///project").expect("a folder URI"),
+        ),
+        files: Vec::new(),
+    }
+    .part_name(1);
+
+    assert_eq!(assets, [(format!("assets/{part}").as_str(), "#..##.#")]);
     assert_eq!(modules, ["bundle.src"]);
     assert!(result.files[0].code.contains("\"maps/e1m2.txt\":[0,4,3]"));
 }
@@ -456,10 +467,13 @@ fn should_pack_images_next_to_the_assets_and_build_with_the_new_module() {
     assert!(
         modules[0]
             .code
-            .contains("\"art/a.png\": scene.Image.reserve(40, 2, 1),")
+            .contains("\t[2, 1],\n])\nexport const IMAGES = {\n\t\"art/a.png\": PACK.images[0],\n")
     );
     assert!(
-        result.files.iter().any(|file| file.code.contains("40")),
+        result
+            .files
+            .iter()
+            .any(|file| file.code.contains("ImagePack.create")),
         "{:?}",
         result.files
     );
@@ -491,6 +505,66 @@ fn should_return_a_pack_module_only_while_it_differs_from_the_project_file() {
     assert!(
         changed.modules.as_deref().unwrap_or_default()[0]
             .code
-            .contains("\"art/a.png\": scene.Image.reserve(40, 3, 1),")
+            .contains("\t[3, 1],\n")
     );
+}
+
+#[test]
+fn should_compile_every_entry_of_an_installer_in_a_simulated_world() {
+    let entries = [
+        "file:///project/src/main.src",
+        "file:///project/src/gc_details.src",
+        "file:///project/src/tools/scan.src",
+    ];
+    let main = "print 1\n".repeat(400);
+    let files = [
+        (entries[0], main.as_str()),
+        (entries[1], "print 2"),
+        (entries[2], "print 3"),
+    ];
+    // Each part runs as a program of its own, which it deletes at its end.
+    let program =
+        "get_shell.host_computer.touch(parent_path(program_path), program_path.split(\"/\")[-1])";
+    let check = "folder = get_shell.host_computer.File(\"/root/project\")\nfor file in folder.get_folders + folder.get_files\n  print(file.name + \" \" + file.is_binary)\nend for";
+
+    for (count, installer_length, part_count) in [(2, 160_000, 1), (3, 160_000, 1), (3, 5_000, 3)] {
+        let mut harness = Harness::new(&files);
+        let result = harness
+            .request(&Build {
+                root: Some("file:///project".into()),
+                auto_compile: Some(AutoCompile {
+                    allow_import: false,
+                }),
+                ..build(&entries[..count], Some(installer_length), None)
+            })
+            .expect("built");
+        let mut code = String::new();
+
+        for script in &result.installer {
+            code.push_str(program);
+            code.push('\n');
+            code.push_str(&script.code);
+            code.push('\n');
+        }
+
+        code.push_str(check);
+
+        let (exit, print_log) = run_in_mock(&[(MAIN, &code)], Some(RunUser::Root));
+        let lines: Vec<&str> = print_log.iter().flat_map(|text| text.lines()).collect();
+        let end = lines
+            .iter()
+            .position(|line| *line == "Build done in /root/project")
+            .unwrap_or_else(|| panic!("{count} entries: {lines:#?}"));
+        let mut programs = lines[end + 1..].to_vec();
+
+        programs.sort_unstable();
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(result.installer.len(), part_count);
+        assert_eq!(
+            programs,
+            ["gc_details 1", "main 1", "scan 1"][..count],
+            "{count} entries"
+        );
+    }
 }

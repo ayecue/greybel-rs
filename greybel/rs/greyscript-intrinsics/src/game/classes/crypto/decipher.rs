@@ -1,13 +1,14 @@
-use greybel_interpreter::{NativeFuture, NativeOutput, Value, Vm, native};
+use greybel_interpreter::{FromVm, NativeFuture, NativeOutput, Value, Vm, native};
 
 use super::find_access;
 use crate::error::IntrinsicError;
+use crate::game::Terminal;
 use crate::game::client::login_encryption::LoginEncryption;
 use crate::game::client::object;
-use crate::game::client::server::{program, respond, server};
-use crate::game::send_output;
+use crate::game::client::server::{program, respond_later, server};
 use crate::protocol::CryptoDecipher;
 
+/// Sends the pending output first, after the script window's spacing, as `GreyInterpreter.Decipher` does.
 #[native(method)]
 pub fn decipher(
     vm: &mut Vm,
@@ -26,16 +27,19 @@ pub fn decipher(
 
     let hash = hash.as_str().expect("the hash was checked above");
 
-    send_output(vm);
-
     let message = CryptoDecipher {
         program: program(vm)?,
-        hash: hash.into(),
+        hash: hash.to_owned().into(),
     };
+    let server = server(vm)?;
+    let terminal = Terminal::from_vm(vm);
 
-    Ok(respond(
-        vm,
-        server(vm)?.send_crypto_decipher(&message),
-        |_, password| password,
-    ))
+    Ok(Box::pin(async move {
+        terminal.send_after_pause().await;
+
+        respond_later(server.send_crypto_decipher(&message), |_, password| {
+            password
+        })
+        .await
+    }))
 }

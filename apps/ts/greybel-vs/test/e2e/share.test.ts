@@ -1,9 +1,12 @@
 import * as assert from 'assert';
+import { readFileSync } from 'fs';
 import { createServer } from 'http';
+import { join } from 'path';
 import * as vscode from 'vscode';
 
 import { SharePath } from '../../src/commands/share';
-import { SERVICE_PORT, SERVICE_URL } from './support/share';
+import { SERVICE_URL } from './support/share';
+import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe('sharing a file', function () {
@@ -31,22 +34,36 @@ describe('sharing a file', function () {
     assert.throws(() => SharePath.findBase([first, second], vscode.Uri.parse('file:///c%3A/p')), /no common folder/);
   });
 
-  it('should post the file with its imports as a workspace and copy its link', async function () {
-    if (process.env.EDITOR_SERVICE_URL !== SERVICE_URL) this.skip();
+  it('should post the file with its imports as a workspace and copy its link', async () => {
+    assert.ok(SERVICE_URL, 'EDITOR_SERVICE_URL names the local editor service of .env.test');
+    // Without it, the share would go to the editor service of .env.
+    assert.ok(
+      readFileSync(join(extensionUnderTest().extensionPath, 'dist', 'extension.js'), 'utf8').includes(SERVICE_URL),
+      'test:desktop builds the extension with the editor service of .env.test'
+    );
 
+    const service = new URL(SERVICE_URL);
     const bodies: unknown[] = [];
     const server = createServer((request, response) => {
       let body = '';
 
       request.on('data', (chunk: Buffer) => (body += chunk.toString()));
       request.on('end', () => {
-        bodies.push({ url: request.url, json: JSON.parse(body) as unknown });
+        const workspace = JSON.parse(body) as object;
+
+        bodies.push({ url: request.url, json: workspace });
         response.setHeader('Content-Type', 'application/json');
-        response.end(JSON.stringify({ id: 'a3f2c4d1-0000-4000-8000-000000000003' }));
+        response.end(
+          JSON.stringify({
+            ...workspace,
+            id: 'a3f2c4d1-0000-4000-8000-000000000003',
+            createdAt: '2026-12-10T00:00:00Z'
+          })
+        );
       });
     });
 
-    await new Promise<void>((resolve) => server.listen(SERVICE_PORT, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => server.listen(Number(service.port), service.hostname, resolve));
 
     try {
       const main = await vscode.workspace.openTextDocument(fixture('main.src'));

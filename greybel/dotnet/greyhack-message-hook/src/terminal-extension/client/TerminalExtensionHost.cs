@@ -23,9 +23,16 @@ namespace GreyHackMessageHook.TerminalExtension
 
         private static readonly ConcurrentDictionary<int, TerminalSession> Sessions =
             new ConcurrentDictionary<int, TerminalSession>();
-        private static readonly TerminalFeatureTable FeatureTable = new TerminalFeatureTable(() =>
-            Plugin.IsFeatureEnabled(FeatureSet.TerminalExtension)
+        private static readonly TerminalFeatureTable FeatureTable = new TerminalFeatureTable(
+            IsFeatureEnabled
         );
+
+        /// <summary>A disabled program uses the vanilla terminal, including its registration prompt and command lines.</summary>
+        private static bool IsFeatureEnabled(int pid)
+        {
+            return Plugin.IsFeatureEnabled(FeatureSet.TerminalExtension)
+                && (ContextRegistry.GetContextByPid(pid)?.HasTerminalExtension ?? true);
+        }
 
         /// <summary>On the network reader thread.</summary>
         public static bool ProcessPrint(PrintSentClientRpc print, PlayerClient playerClient)
@@ -93,7 +100,10 @@ namespace GreyHackMessageHook.TerminalExtension
             return true;
         }
 
-        /// <summary>On the network thread.</summary>
+        /// <summary>
+        /// On the network thread, which records the key at once: Unity's frames can be seconds apart while the game's
+        /// window is behind other windows.
+        /// </summary>
         public static bool ProcessInputKey(int pid, string text)
         {
             TerminalSession session = FindSession(pid);
@@ -101,9 +111,30 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return false;
             }
-            ThreadingHelper.Instance.StartSyncInvoke(() =>
-                session.Keyboard.ReadInputKey(text, TerminalClock.Milliseconds)
-            );
+            session.Keyboard.ReadInputKey(text, TerminalClock.Milliseconds);
+            return true;
+        }
+
+        public static bool ProcessInputKeys(int pid, TerminalKeysRpc keys)
+        {
+            TerminalSession session = FindSession(pid);
+            if (session == null || !session.HasInputCapture())
+            {
+                return false;
+            }
+            if (keys.HasKeyState)
+            {
+                session.Keyboard.ReadInputKeys(
+                    keys.Presses,
+                    keys.ActiveKeys,
+                    keys.RepeatKeys,
+                    TerminalClock.Milliseconds
+                );
+            }
+            else if (keys.HasPollInput)
+            {
+                session.Keyboard.ReadInputKey(keys.PollInput, TerminalClock.Milliseconds);
+            }
             return true;
         }
 

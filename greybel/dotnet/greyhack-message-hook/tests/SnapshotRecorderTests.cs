@@ -34,6 +34,15 @@ public class SnapshotRecorderTests
                     case "release_all":
                         recorder.ClearActiveKeys();
                         break;
+                    case "repeat_keys":
+                        recorder.SetRepeatKeys(
+                            step["keys"]!.Type == JTokenType.Null
+                                ? null
+                                : step["keys"]!
+                                    .Select(key => TerminalKey.Parse(key.Value<string>()!)!.Value)
+                                    .ToList()
+                        );
+                        break;
                     case "failure":
                         for (int index = 0; index < (step.Value<int?>("count") ?? 1); index++)
                         {
@@ -53,6 +62,18 @@ public class SnapshotRecorderTests
                         break;
                     case "truncation":
                         recorder.RecordTruncation();
+                        break;
+                    case "missing_lines":
+                        recorder.RecordMissingLines(step.Value<uint>("count"));
+                        break;
+                    case "sections":
+                        recorder.SetSections(
+                            new SnapshotSectionSet(
+                                step["sections"]!.Select(name =>
+                                    Enum.Parse<SnapshotSection>(name.Value<string>()!)
+                                )
+                            )
+                        );
                         break;
                     case "prompt":
                         recorder.ShowPrompt();
@@ -122,28 +143,56 @@ public class SnapshotRecorderTests
         return new JObject
         {
             ["time"] = snapshot.Time,
-            ["width"] = snapshot.Width,
-            ["height"] = snapshot.Height,
-            ["memory"] = snapshot.Memory,
-            ["active_keys"] = new JArray(
-                snapshot.ActiveKeys.Select(key => TerminalKey.ToText(key))
-            ),
+            ["terminal"] =
+                snapshot.Terminal == null
+                    ? JValue.CreateNull()
+                    : new JObject
+                    {
+                        ["width"] = snapshot.Terminal.Width,
+                        ["height"] = snapshot.Terminal.Height,
+                    },
+            ["input"] = snapshot.Input == null ? JValue.CreateNull() : Describe(snapshot.Input),
+            ["stats"] = snapshot.Stats == null ? JValue.CreateNull() : Describe(snapshot.Stats),
+        };
+    }
+
+    private static JObject Describe(InputSection input)
+    {
+        var description = new JObject
+        {
+            ["active_keys"] = new JArray(input.ActiveKeys.Select(key => TerminalKey.ToText(key))),
             ["presses"] = new JArray(
-                snapshot.KeyHistory.Presses.Select(press => new JArray(
+                input.KeyHistory.Presses.Select(press => new JArray(
                     press.Id,
                     TerminalKey.ToText(press.Key)!,
                     press.Time
                 ))
             ),
-            ["is_press_history_truncated"] = snapshot.KeyHistory.IsTruncated,
+            ["is_press_history_truncated"] = input.KeyHistory.IsTruncated,
+        };
+        if (input.RepeatKeys != null)
+        {
+            description["repeat_keys"] = new JArray(
+                input.RepeatKeys.Select(key => TerminalKey.ToText(key))
+            );
+        }
+        return description;
+    }
+
+    private static JObject Describe(StatsSection stats)
+    {
+        return new JObject
+        {
+            ["memory"] = stats.Memory,
             ["failures"] = new JArray(
-                snapshot.Failures.Failures.Select(failure => new JArray(failure.Id, failure.Kind))
+                stats.Failures.Failures.Select(failure => new JArray(failure.Id, failure.Kind))
             ),
-            ["is_failure_history_truncated"] = snapshot.Failures.IsTruncated,
+            ["is_failure_history_truncated"] = stats.Failures.IsTruncated,
             ["transactions"] = new JArray(
-                snapshot.Transactions.Results.Select(result => result.Transaction)
+                stats.Transactions.Results.Select(result => result.Transaction)
             ),
-            ["truncation_count"] = snapshot.TruncationCount,
+            ["truncation_count"] = stats.TruncationCount,
+            ["missing_line_count"] = stats.MissingLineCount,
         };
     }
 }

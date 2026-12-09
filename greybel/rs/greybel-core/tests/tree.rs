@@ -5,7 +5,7 @@ use crate::support::tree::collect_path_names;
 #[test]
 fn should_descend_to_the_deepest_node_at_an_offset() {
     let source = "x = foo.bar(1, \"a\")\nif x then\n  y = [x]\nend if";
-    let ast = greybel_core::parse(source, greybel_core::ParserOptions::default()).unwrap();
+    let ast = greybel_core::Ast::parse(source, greybel_core::ParserOptions::default()).unwrap();
     let find_offset = |text: &str| source.find(text).unwrap();
     let offsets = [
         find_offset("bar"),
@@ -74,7 +74,7 @@ fn should_descend_to_the_deepest_node_at_an_offset() {
 
 #[test]
 fn should_take_literal_text_from_the_source_under_its_span() {
-    let ast = greybel_core::parse(
+    let ast = greybel_core::Ast::parse(
         "x = [\"a\"\"b\", 1.50, -2, true, null]",
         greybel_core::ParserOptions::default(),
     )

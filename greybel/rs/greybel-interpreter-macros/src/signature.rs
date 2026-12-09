@@ -323,9 +323,12 @@ impl Parameter<'_> {
                 Expr::Lit(ExprLit { lit, .. }) => number(lit, true),
                 other => Err(syn::Error::new_spanned(other, "expected a number")),
             },
+            Expr::Array(array) if array.elems.is_empty() => {
+                Ok(quote!(#interpreter::NativeDefault::EmptyList))
+            }
             other => Err(syn::Error::new_spanned(
                 other,
-                "a default must be a number, string or boolean literal",
+                "a default must be a number, string or boolean literal, or `[]`",
             )),
         }
     }

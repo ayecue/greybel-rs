@@ -129,6 +129,7 @@ impl ReferenceScene {
     pub fn create_image_commands(image: u32) -> [Command; 2] {
         [
             Command::Palette {
+                first: 0,
                 colors: vec![Self::RED, Self::GREEN, Self::BLUE, Self::WHITE, 0],
             },
             Self::create_image(image, None),

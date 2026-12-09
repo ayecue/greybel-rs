@@ -15,7 +15,15 @@ pub struct SceneFixture {
 }
 
 impl SceneFixture {
-    const KEYS: [&str; 6] = ["images", "memory", "triangles", "scene", "objects", "frame"];
+    const KEYS: [&str; 7] = [
+        "images",
+        "memory",
+        "triangles",
+        "scene",
+        "objects",
+        "frame",
+        "frame_images",
+    ];
 
     pub fn read_all() -> Vec<Self> {
         let fixtures: Vec<Value> =
@@ -87,6 +95,7 @@ impl SceneFixture {
                             .map(|(id, object)| Self::describe_object(id, object))
                             .collect(),
                     ),
+                    "frame_images" => Self::describe_frame_images(&model),
                     _ => Self::describe_frame(&model),
                 };
 
@@ -167,9 +176,32 @@ impl SceneFixture {
 
             if frame.kind != SceneKind::Flat {
                 value["level"] = Self::describe_level(frame.level);
+            } else if frame.level.flash.a > 0 {
+                value["flash"] = Self::describe_color(frame.level.flash);
             }
 
             value
+        })
+    }
+
+    fn describe_frame_images(model: &SceneModel) -> Value {
+        model.region_layout().scene.map_or(Value::Null, |frame| {
+            Value::Object(
+                frame
+                    .images
+                    .iter()
+                    .map(|(id, image)| {
+                        (
+                            id.to_string(),
+                            image
+                                .colors
+                                .iter()
+                                .map(|&color| Self::describe_color(color))
+                                .collect(),
+                        )
+                    })
+                    .collect(),
+            )
         })
     }
 
@@ -188,6 +220,15 @@ impl SceneFixture {
             "tint": Self::describe_color(object.tint),
             "isVisible": object.is_visible,
         });
+
+        if object.is_screen {
+            value["isScreen"] = json!(true);
+        }
+
+        if object.scroll != SceneObject::DEFAULT_SCROLL {
+            value["scroll"] = Self::describe_point(object.scroll);
+        }
+
         let content = match &object.content {
             ObjectContent::Sprite {
                 image,
@@ -222,11 +263,24 @@ impl SceneFixture {
                 "color": Self::describe_color(*color),
                 "width": width,
             }),
-            ObjectContent::Text { text, size, color } => json!({
-                "text": text,
-                "size": size,
-                "color": Self::describe_color(*color),
-            }),
+            ObjectContent::Text {
+                text,
+                size,
+                color,
+                is_sharp,
+            } => {
+                let mut value = json!({
+                    "text": text,
+                    "size": size,
+                    "color": Self::describe_color(*color),
+                });
+
+                if *is_sharp {
+                    value["isSharp"] = json!(true);
+                }
+
+                value
+            }
             ObjectContent::Tilemap {
                 image,
                 tile_width,
@@ -396,6 +450,7 @@ impl SceneCommand {
             text: "a".to_owned(),
             size: 8,
             color: 0xffff_ffff,
+            is_sharp: false,
             placement: Self::IDENTITY,
             order: 0,
         }

@@ -2,6 +2,7 @@ use std::fmt::Write as _;
 
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
+use greyhack_terminal_text::LineSplitRule;
 use greyhack_terminal_video::{FrameRenderer, StreamServer};
 use rmcp::{Peer, RoleServer};
 
@@ -11,7 +12,7 @@ use super::program::ProgramSession;
 use super::request::SessionStartRequest;
 use super::table::SessionInfo;
 use super::user_prompt::UserPrompt;
-use crate::server::program::{Program, ServerRuntime, TerminalInspection};
+use crate::server::program::{Program, ProgramRuntime, ServerRuntime, TerminalInspection};
 use crate::server::request::{BreakpointRequest, KeyInput, RequestProject, SourceDocument};
 
 pub(super) struct SessionStart<'a> {
@@ -22,6 +23,31 @@ pub(super) struct SessionStart<'a> {
 }
 
 impl SessionStart<'_> {
+    async fn start_stream(
+        request: &SessionStartRequest,
+        split_rule: LineSplitRule,
+        program_runtime: &ProgramRuntime,
+    ) -> Result<Option<StreamServer>, SessionError> {
+        if !request.stream && request.stream_port.is_none() {
+            return Ok(None);
+        }
+
+        let renderer = FrameRenderer::new(
+            split_rule,
+            f32::from(TerminalInspection::DEFAULT_WIDTH),
+            f32::from(TerminalInspection::DEFAULT_HEIGHT),
+        );
+        let (server, feed) = StreamServer::start(renderer, request.stream_port.unwrap_or(0))
+            .await
+            .map_err(|error| SessionError::Stream {
+                message: error.to_string(),
+            })?;
+
+        program_runtime.attach_frame_feed(feed);
+
+        Ok(Some(server))
+    }
+
     pub(super) async fn launch(
         self,
         runtime: &ServerRuntime,
@@ -57,6 +83,7 @@ impl SessionStart<'_> {
             self.kind != SessionKind::Run,
         )
         .with_keys(keys)
+        .with_window_events(&request.window_events, &request.window_events_from)?
         .with_interactive_input()
         .with_frame_log()
         .with_game_capture(
@@ -74,24 +101,7 @@ impl SessionStart<'_> {
             .start_runtime(runtime)
             .await
             .map_err(|failure| SessionError::Launch { failure })?;
-        let stream = if request.stream || request.stream_port.is_some() {
-            let renderer = FrameRenderer::new(
-                split_rule,
-                f32::from(TerminalInspection::DEFAULT_WIDTH),
-                f32::from(TerminalInspection::DEFAULT_HEIGHT),
-            );
-            let (server, feed) = StreamServer::start(renderer, request.stream_port.unwrap_or(0))
-                .await
-                .map_err(|error| SessionError::Stream {
-                    message: error.to_string(),
-                })?;
-
-            program_runtime.attach_frame_feed(feed);
-
-            Some(server)
-        } else {
-            None
-        };
+        let stream = Self::start_stream(request, split_rule, &program_runtime).await?;
         let mut notes = program.format_world(runtime);
         let breakpoint_notes =
             ProgramSession::apply_breakpoints(program_runtime.runtime(), &breakpoints).await;

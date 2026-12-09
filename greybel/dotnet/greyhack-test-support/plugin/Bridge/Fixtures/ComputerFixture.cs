@@ -160,6 +160,36 @@ internal sealed class ComputerFixture(Player player)
                     .GetArchivo("/lib/kernel_router.so")
                     .SetSymlink("/lib/kernel_router.so");
                 break;
+            case "linked_kernel":
+                FileSystem.Carpeta linkedKernelFolder = computer.GetFileSystem().GetCarpeta("/lib");
+                FileSystem.Fichero movedKernel = linkedKernelFolder.GetFichero("kernel_router.so");
+                linkedKernelFolder.RemoveFichero(movedKernel, false);
+                computer
+                    .GetFileSystem()
+                    .GetLastFolder("/home/kernel", "root")
+                    .AddFile((FileSystem.Archivo)movedKernel);
+                AddSymlink(linkedKernelFolder, "kernel_router.so", "/home/kernel/kernel_router.so");
+                break;
+            case "linked_foreign_kernel":
+                FileSystem.Carpeta foreignKernelFolder = computer
+                    .GetFileSystem()
+                    .GetCarpeta("/lib");
+                foreignKernelFolder.RemoveFichero(
+                    foreignKernelFolder.GetFichero("kernel_router.so"),
+                    true
+                );
+                AddSymlink(foreignKernelFolder, "kernel_router.so", "/lib/libhttp.so");
+                break;
+            case "renamed_kernel":
+                FileSystem.Carpeta renamedKernelFolder = computer
+                    .GetFileSystem()
+                    .GetCarpeta("/lib");
+                renamedKernelFolder.RemoveFichero(
+                    renamedKernelFolder.GetFichero("kernel_router.so"),
+                    true
+                );
+                renamedKernelFolder.GetFichero("libhttp.so").SetNombre("kernel_router.so");
+                break;
             case "closed_ports":
                 foreach (
                     Router router in player.GetRouterInstances(
@@ -514,6 +544,13 @@ internal sealed class ComputerFixture(Player player)
         {
             fs.ForceAddFile(new FileSystem.Archivo(name, "", "root", false, true), "/usr/bin");
         }
+    }
+
+    private static void AddSymlink(FileSystem.Carpeta folder, string name, string target)
+    {
+        FileSystem.Archivo link = new FileSystem.Archivo(name, "", "root", true, true);
+        link.SetSymlink(target);
+        folder.AddFile(link);
     }
 
     private static void AddFolder(FileSystem fs, string path, string owner, string permissions)

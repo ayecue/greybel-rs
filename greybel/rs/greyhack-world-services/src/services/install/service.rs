@@ -1,8 +1,9 @@
 use greyhack_behaviour::{
-    DOWNLOADS_PATH, DeviceKind, FIRST_VERSION, FileData, ServiceId, WEBSITE_PATH, is_device, path,
+    DOWNLOADS_PATH, DeviceKind, FIRST_VERSION, FileData, LIBRARY_FOLDER, LibraryKind,
+    PermissionSet, ROOT_USER, ServiceId, WEBSITE_PATH, is_device, path,
 };
 use greyhack_world_assets::{Script, content_file, ssh_decode, ssh_encode, website_default};
-use greyhack_world_core::{ComputerId, Port, Result};
+use greyhack_world_core::{ComputerId, LibraryId, LibraryVersionService, NodeDraft, Port, Result};
 
 use crate::model::service_config::serialize_config;
 use crate::{DEFAULT_DECODE_PATH, DEFAULT_ENCODE_PATH, RepositoryConfig, SshdConfig};
@@ -70,23 +71,87 @@ impl InstallService {
         Ok(true)
     }
 
+    /// Grey Hack `Persona.ProcesaSmartphoneSec` uses the router node's library for `/lib`
+    /// (`Computer.ConfigureServices`) and the port version (`LanPcInfo.AddService`).
     pub async fn install_smartphone_adb(&self, computer: ComputerId) -> Result<bool> {
-        if self
+        let Some(row) = self
             .networks
             .topology
             .find_computer(computer)
             .await?
-            .is_none_or(|computer| computer.kind != greyhack_behaviour::DeviceKind::Smartphone)
+            .filter(|computer| computer.kind == DeviceKind::Smartphone)
+        else {
+            return Ok(false);
+        };
+        let kind = ServiceId::Adb.library_kind();
+        let library = match self
+            .libraries
+            .find_network_library(row.network, kind)
+            .await?
+        {
+            Some(library) => library,
+            None => self.files.resolve_library_row(kind, FIRST_VERSION).await?,
+        };
+        let Some(identity) = self.files.libraries.find_library_identity(library).await? else {
+            return Ok(false);
+        };
+
+        if !self
+            .install_service(computer, ServiceId::Adb, &identity.version)
+            .await?
         {
             return Ok(false);
         }
 
-        self.install_service(computer, ServiceId::Adb, FIRST_VERSION)
-            .await
+        self.write_library(computer, kind, library).await?;
+
+        Ok(true)
     }
 }
 
 impl InstallService {
+    /// Grey Hack `Computer.AddGeneratedLibrary`.
+    async fn write_library(
+        &self,
+        computer: ComputerId,
+        kind: LibraryKind,
+        library: LibraryId,
+    ) -> Result<()> {
+        let Some(folder) = self
+            .files
+            .changes
+            .ensure_folder(computer, LIBRARY_FOLDER)
+            .await?
+        else {
+            return Ok(());
+        };
+        let name = kind.file_name();
+
+        if let Some(node) = self.files.lookup.find_child(&folder, &name).await? {
+            self.files.changes.remove_node(&node).await?;
+        }
+
+        let permissions = if folder.permissions == PermissionSet::OPEN_FOLDER {
+            PermissionSet::OPEN_FILE
+        } else {
+            PermissionSet::GROUP_READ_FILE
+        };
+        let mut node = NodeDraft::new_file(
+            &name,
+            ROOT_USER,
+            permissions,
+            FileData::from_library_size(FileData::calculate_binary_size(&name, true)),
+        );
+
+        node.library = Some(Box::new(library));
+        self.files
+            .changes
+            .add_node_with(&folder, &node, async |id| Ok(*id))
+            .await?;
+
+        Ok(())
+    }
+
     async fn configure_ssh(&self, computer: ComputerId, id: ServiceId) -> Result<()> {
         self.files
             .changes
@@ -269,6 +334,7 @@ pub struct InstallService {
     pub(crate) files: greyhack_world_modules::Dep<greyhack_world_core::FileSystemService>,
     pub(crate) networks: greyhack_world_modules::Dep<greyhack_world_core::NetworkService>,
     pub(crate) mail: greyhack_world_modules::Dep<greyhack_world_npcs::Mail>,
+    pub(crate) libraries: greyhack_world_modules::Dep<dyn LibraryVersionService>,
 }
 
 impl InstallService {
@@ -277,12 +343,14 @@ impl InstallService {
         files: greyhack_world_modules::Dep<greyhack_world_core::FileSystemService>,
         networks: greyhack_world_modules::Dep<greyhack_world_core::NetworkService>,
         mail: greyhack_world_modules::Dep<greyhack_world_npcs::Mail>,
+        libraries: greyhack_world_modules::Dep<dyn LibraryVersionService>,
     ) -> Self {
         Self {
             computers,
             files,
             networks,
             mail,
+            libraries,
         }
     }
 }

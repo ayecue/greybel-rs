@@ -37,18 +37,22 @@ impl Parser<'_> {
     }
 
     fn attach_comment(&mut self) {
-        let is_statement = !self.shares_line_with_previous();
+        let shares_line = self.shares_line_with_previous();
         let comment = self.comment();
 
         if self.preserves_comments() {
             match self.stream.comments.last_statement() {
-                Some(last) if !is_statement => {
+                Some(last) if shares_line => {
                     self.stream
                         .nodes
                         .comments_mut(last)
                         .trailing_comments
                         .push(comment.text_span);
                 }
+                None if shares_line => self
+                    .stream
+                    .comments
+                    .push_same_line_comment(comment.text_span),
                 _ => self.stream.comments.push_comment(comment.text_span),
             }
         }
@@ -77,6 +81,8 @@ impl Parser<'_> {
                 follows_eol = false;
             } else if self.token().is_eol() {
                 if follows_eol && self.preserves_comments() {
+                    self.push_comment_statement();
+
                     let span = Span::empty(self.token().span().start);
                     let noop = self.alloc(Noop, span);
 
@@ -103,11 +109,41 @@ impl Parser<'_> {
             self.stream.nodes.comments_mut(item).leading_comments = comments;
         }
 
+        self.attach_same_line_comments(item);
         self.stream.comments.set_last_statement(Some(item));
+    }
+
+    fn attach_same_line_comments(&mut self, item: NodeId) {
+        let comments = self.stream.comments.take_same_line_comments();
+
+        if !comments.is_empty() {
+            self.stream
+                .nodes
+                .comments_mut(item)
+                .trailing_comments
+                .splice(0..0, comments);
+        }
     }
 
     pub fn set_last_statement(&mut self, item: NodeId) {
         self.stream.comments.set_last_statement(Some(item));
+    }
+
+    pub(crate) fn begin_statement_comments(&mut self) {
+        if !self.preserves_comments() {
+            return;
+        }
+
+        match self.stream.comments.last_statement() {
+            Some(last) => self.attach_same_line_comments(last),
+            None => {
+                for comment in self.stream.comments.take_same_line_comments() {
+                    self.stream.comments.push_comment(comment);
+                }
+            }
+        }
+
+        self.stream.comments.set_last_statement(None);
     }
 
     pub fn flush_pending_comments(&mut self) {
@@ -115,20 +151,64 @@ impl Parser<'_> {
             return;
         }
 
-        if self.stream.comments.has_leading_comments() {
-            let span = if self.stream.tokens.has_previous() {
-                Span::empty(self.prev().span().end)
-            } else {
-                Span::empty(self.token().span().start)
-            };
-            let noop = self.alloc(Noop, span);
+        self.push_comment_statement();
+        self.stream.comments.set_last_statement(None);
+    }
 
-            self.stream.nodes.comments_mut(noop).leading_comments =
-                self.stream.comments.take_comments();
-            self.stream.blocks.push_statement(noop);
+    fn push_comment_statement(&mut self) {
+        let mut comments = self.stream.comments.take_comments();
+
+        comments.extend(self.stream.comments.take_same_line_comments());
+        if comments.is_empty() {
+            return;
         }
 
-        self.stream.comments.set_last_statement(None);
+        let span = if self.stream.tokens.has_previous() {
+            Span::empty(self.prev().span().end)
+        } else {
+            Span::empty(self.token().span().start)
+        };
+        let noop = self.alloc(Noop, span);
+
+        self.stream.nodes.comments_mut(noop).leading_comments = comments;
+        self.stream.blocks.push_statement(noop);
+    }
+
+    pub(crate) fn parse_collection_comments<T>(
+        &mut self,
+        container: NodeId,
+        parse: impl FnOnce(&mut Self) -> ParseResult<T>,
+    ) -> ParseResult<T> {
+        let outer = std::mem::take(&mut self.stream.comments);
+        let result = parse(self);
+
+        if self.preserves_comments() {
+            let mut comments = self.stream.comments.take_comments();
+
+            comments.extend(self.stream.comments.take_same_line_comments());
+            if !comments.is_empty() {
+                self.stream
+                    .nodes
+                    .comments_mut(container)
+                    .close_bracket_comments
+                    .extend(comments);
+            }
+        }
+
+        self.stream.comments = outer;
+
+        result
+    }
+
+    pub(crate) fn attach_open_bracket_comments(&mut self, container: NodeId) {
+        let comments = self.stream.comments.take_same_line_comments();
+
+        if !comments.is_empty() {
+            self.stream
+                .nodes
+                .comments_mut(container)
+                .open_bracket_comments = comments;
+        }
     }
 
     fn has_same_line_comment(&self) -> bool {
@@ -156,6 +236,10 @@ impl Parser<'_> {
     }
 
     pub fn consume_inline_comment(&mut self, target: NodeId) -> ParseResult<()> {
+        if self.preserves_comments() {
+            self.attach_same_line_comments(target);
+        }
+
         if !self.has_same_line_comment() {
             return Ok(());
         }

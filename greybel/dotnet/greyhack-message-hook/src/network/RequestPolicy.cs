@@ -62,6 +62,7 @@ namespace GreyHackMessageHook
                 [ContextSetBreakpointsRpc.MessageType] = RequestRequirement.SinglePlayer,
                 [ContextEvaluateRpc.MessageType] = RequestRequirement.SinglePlayer,
                 [DisposeContextRpc.MessageType] = RequestRequirement.SinglePlayer,
+                [TerminalKeysRpc.MessageType] = RequestRequirement.SinglePlayer,
             };
 
         public static IReadOnlyCollection<MessageType> GetRequestTypes()

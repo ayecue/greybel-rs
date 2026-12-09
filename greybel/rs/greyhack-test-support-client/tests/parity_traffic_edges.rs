@@ -101,6 +101,13 @@ async fn should_match_intrinsics_for_traffic_credential_and_driver_faults() {
                 .find(|npc| npc.license_plate == plate)
                 .unwrap();
 
+            assert!(
+                before_snapshot
+                    .admin
+                    .as_ref()
+                    .is_none_or(|admin| admin.user != driver.user),
+                "the traffic driver is the network administrator"
+            );
             client
                 .fire_npc(&before_snapshot.public_ip, &driver.user)
                 .await

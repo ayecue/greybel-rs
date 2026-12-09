@@ -9,7 +9,7 @@ public abstract class Reply
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Reply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnection)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileWrite", typeof(FileWrite), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileWriteReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileWrite)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkCreation", typeof(NetworkCreation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkCreationReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkCreation)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("InputRequest", typeof(InputRequest), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TestFailure)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlockchainReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Application", typeof(Application), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("KernelReplacement", typeof(KernelReplacement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(KernelReplacementReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KernelReplacement)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Exploits)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExploitPurchase", typeof(ExploitPurchase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitPurchaseReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitPurchase)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReport", typeof(LibraryReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReportReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReport)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryRelease", typeof(LibraryRelease), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReleaseReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryRelease)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mission)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Guilds)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Traces)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordLists)instance).Value) }), new global::Typedef.Core.Tags.VariantType("GameEnd", typeof(GameEnd), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GameEndReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEnd)instance).Value) }), new global::Typedef.Core.Tags.VariantType("CtfRating", typeof(CtfRating), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(CtfRatingReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfRating)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetwork)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibrary)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumor)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayUnlock", typeof(ZeroDayUnlock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayUnlock)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerTerminal", typeof(PlayerTerminal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerTerminalReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerTerminal)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WindowImage", typeof(WindowImage), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WindowImageReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WindowImage)instance).Value) }), new global::Typedef.Core.Tags.VariantType("HookState", typeof(HookState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(HookStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Memory", typeof(Memory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MemoryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Memory)instance).Value) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnection)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileWrite", typeof(FileWrite), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileWriteReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileWrite)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkCreation", typeof(NetworkCreation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkCreationReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkCreation)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("InputRequest", typeof(InputRequest), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TestFailure)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlockchainReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Application", typeof(Application), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("KernelReplacement", typeof(KernelReplacement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(KernelReplacementReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KernelReplacement)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Exploits)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExploitPurchase", typeof(ExploitPurchase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitPurchaseReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitPurchase)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReport", typeof(LibraryReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReportReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReport)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryRelease", typeof(LibraryRelease), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReleaseReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryRelease)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mission)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Guilds)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Traces)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordLists)instance).Value) }), new global::Typedef.Core.Tags.VariantType("GameEnd", typeof(GameEnd), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GameEndReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEnd)instance).Value) }), new global::Typedef.Core.Tags.VariantType("CtfRating", typeof(CtfRating), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(CtfRatingReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfRating)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetwork)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibrary)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumor)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayUnlock", typeof(ZeroDayUnlock), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayUnlock)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerTerminal", typeof(PlayerTerminal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerTerminalReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerTerminal)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WindowImage", typeof(WindowImage), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WindowImageReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WindowImage)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ScriptWindowImage", typeof(ScriptWindowImage), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ScriptWindowImageReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImage)instance).Value) }), new global::Typedef.Core.Tags.VariantType("HookState", typeof(HookState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(HookStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Memory", typeof(Memory), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MemoryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Memory)instance).Value) }) });
 
     private protected Reply() { }
 
@@ -339,6 +339,16 @@ public abstract class Reply
         public WindowImageReply Value { get; }
     }
 
+    public sealed class ScriptWindowImage : Reply
+    {
+        public ScriptWindowImage(ScriptWindowImageReply value)
+        {
+            Value = value;
+        }
+
+        public ScriptWindowImageReply Value { get; }
+    }
+
     public sealed class HookState : Reply
     {
         public HookState(HookStateReply value)
@@ -399,6 +409,7 @@ public static class ReplyCodec
             case Reply.ZeroDayState variant: ZeroDayStateCodec.Write(writer, variant); return;
             case Reply.PlayerTerminal variant: PlayerTerminalCodec.Write(writer, variant); return;
             case Reply.WindowImage variant: WindowImageCodec.Write(writer, variant); return;
+            case Reply.ScriptWindowImage variant: ScriptWindowImageCodec.Write(writer, variant); return;
             case Reply.HookState variant: HookStateCodec.Write(writer, variant); return;
             case Reply.Memory variant: MemoryCodec.Write(writer, variant); return;
             default: throw new global::System.ArgumentNullException(nameof(value));
@@ -443,8 +454,9 @@ public static class ReplyCodec
             case 30: return ZeroDayStateCodec.Read(reader);
             case 31: return PlayerTerminalCodec.Read(reader);
             case 32: return WindowImageCodec.Read(reader);
-            case 33: return HookStateCodec.Read(reader);
-            case 34: return MemoryCodec.Read(reader);
+            case 33: return ScriptWindowImageCodec.Read(reader);
+            case 34: return HookStateCodec.Read(reader);
+            case 35: return MemoryCodec.Read(reader);
             default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Reply`");
         }
     }
@@ -940,11 +952,26 @@ public static class ReplyCodec
         }
     }
 
+    private static class ScriptWindowImageCodec
+    {
+        public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reply.ScriptWindowImage value)
+        {
+            writer.WriteU32(33);
+            ScriptWindowImageReplyCodec.Write(writer, value.Value);
+        }
+
+        public static Reply.ScriptWindowImage Read(global::Typecast.Binary.Read.BinaryReader reader)
+        {
+            var value = ScriptWindowImageReplyCodec.Read(reader);
+            return new Reply.ScriptWindowImage(value);
+        }
+    }
+
     private static class HookStateCodec
     {
         public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reply.HookState value)
         {
-            writer.WriteU32(33);
+            writer.WriteU32(34);
             HookStateReplyCodec.Write(writer, value.Value);
         }
 
@@ -959,7 +986,7 @@ public static class ReplyCodec
     {
         public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Reply.Memory value)
         {
-            writer.WriteU32(34);
+            writer.WriteU32(35);
             MemoryReplyCodec.Write(writer, value.Value);
         }
 
@@ -1069,10 +1096,10 @@ public sealed class HookStateReply
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "HookStateReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("has_tray", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).HasTray), new global::Typedef.Core.Tags.FieldType("badge", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Badge), new global::Typedef.Core.Tags.FieldType("panel", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Panel), new global::Typedef.Core.Tags.FieldType("jobs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Jobs), new global::Typedef.Core.Tags.FieldType("windows", typeof(global::System.Collections.Generic.IReadOnlyList<HookWindowState>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Windows), new global::Typedef.Core.Tags.FieldType("taskbar", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Taskbar) },
-        values => new HookStateReply((bool)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (global::System.Collections.Generic.IReadOnlyList<HookWindowState>)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("has_tray", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).HasTray), new global::Typedef.Core.Tags.FieldType("badge", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Badge), new global::Typedef.Core.Tags.FieldType("panel", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Panel), new global::Typedef.Core.Tags.FieldType("jobs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Jobs), new global::Typedef.Core.Tags.FieldType("windows", typeof(global::System.Collections.Generic.IReadOnlyList<HookWindowState>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Windows), new global::Typedef.Core.Tags.FieldType("taskbar", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).Taskbar), new global::Typedef.Core.Tags.FieldType("render_frame_interval", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookStateReply)instance).RenderFrameInterval) },
+        values => new HookStateReply((bool)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (global::System.Collections.Generic.IReadOnlyList<HookWindowState>)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!, (uint)values[6]!));
 
-    public HookStateReply(bool hasTray, string badge, global::System.Collections.Generic.IReadOnlyList<string> panel, global::System.Collections.Generic.IReadOnlyList<string> jobs, global::System.Collections.Generic.IReadOnlyList<HookWindowState> windows, global::System.Collections.Generic.IReadOnlyList<string> taskbar)
+    public HookStateReply(bool hasTray, string badge, global::System.Collections.Generic.IReadOnlyList<string> panel, global::System.Collections.Generic.IReadOnlyList<string> jobs, global::System.Collections.Generic.IReadOnlyList<HookWindowState> windows, global::System.Collections.Generic.IReadOnlyList<string> taskbar, uint renderFrameInterval)
     {
         HasTray = hasTray;
         Badge = badge;
@@ -1080,6 +1107,7 @@ public sealed class HookStateReply
         Jobs = jobs;
         Windows = windows;
         Taskbar = taskbar;
+        RenderFrameInterval = renderFrameInterval;
     }
 
     public bool HasTray { get; }
@@ -1105,6 +1133,11 @@ public sealed class HookStateReply
     /// The titles of the game's taskbar buttons.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> Taskbar { get; }
+
+    /// <summary>
+    /// Unity renders one frame of every `render_frame_interval` (`OnDemandRendering.renderFrameInterval`).
+    /// </summary>
+    public uint RenderFrameInterval { get; }
 }
 
 public static class HookStateReplyCodec
@@ -1137,6 +1170,7 @@ public static class HookStateReplyCodec
         {
             writer.WriteString(item7);
         }
+        writer.WriteU32(value.RenderFrameInterval);
     }
 
     public static HookStateReply Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1172,7 +1206,8 @@ public static class HookStateReplyCodec
             value10.Add(reader.ReadString());
         }
         global::System.Collections.Generic.IReadOnlyList<string> fieldTaskbar = value10;
-        return new HookStateReply(fieldHasTray, fieldBadge, fieldPanel, fieldJobs, fieldWindows, fieldTaskbar);
+        uint fieldRenderFrameInterval = reader.ReadU32();
+        return new HookStateReply(fieldHasTray, fieldBadge, fieldPanel, fieldJobs, fieldWindows, fieldTaskbar, fieldRenderFrameInterval);
     }
 }
 
@@ -1181,10 +1216,10 @@ public sealed class HookWindowState
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "HookWindowState",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Id), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Title), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Lines), new global::Typedef.Core.Tags.FieldType("buttons", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Buttons), new global::Typedef.Core.Tags.FieldType("is_collapsed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).IsCollapsed), new global::Typedef.Core.Tags.FieldType("scale", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Scale), new global::Typedef.Core.Tags.FieldType("alpha", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Alpha), new global::Typedef.Core.Tags.FieldType("is_closing", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).IsClosing) },
-        values => new HookWindowState((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (bool)values[4]!, (float)values[5]!, (float)values[6]!, (bool)values[7]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Id), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Title), new global::Typedef.Core.Tags.FieldType("lines", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Lines), new global::Typedef.Core.Tags.FieldType("buttons", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Buttons), new global::Typedef.Core.Tags.FieldType("is_collapsed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).IsCollapsed), new global::Typedef.Core.Tags.FieldType("scale", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Scale), new global::Typedef.Core.Tags.FieldType("alpha", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Alpha), new global::Typedef.Core.Tags.FieldType("is_closing", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).IsClosing), new global::Typedef.Core.Tags.FieldType("animation", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HookWindowState)instance).Animation) },
+        values => new HookWindowState((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (bool)values[4]!, (float)values[5]!, (float)values[6]!, (bool)values[7]!, (string)values[8]!));
 
-    public HookWindowState(string id, string title, global::System.Collections.Generic.IReadOnlyList<string> lines, global::System.Collections.Generic.IReadOnlyList<string> buttons, bool isCollapsed, float scale, float alpha, bool isClosing)
+    public HookWindowState(string id, string title, global::System.Collections.Generic.IReadOnlyList<string> lines, global::System.Collections.Generic.IReadOnlyList<string> buttons, bool isCollapsed, float scale, float alpha, bool isClosing, string animation)
     {
         Id = id;
         Title = title;
@@ -1194,6 +1229,7 @@ public sealed class HookWindowState
         Scale = scale;
         Alpha = alpha;
         IsClosing = isClosing;
+        Animation = animation;
     }
 
     public string Id { get; }
@@ -1220,6 +1256,12 @@ public sealed class HookWindowState
     /// The window closes: its animation runs and its buttons no longer respond.
     /// </summary>
     public bool IsClosing { get; }
+
+    /// <summary>
+    /// The game animation the window started last: its show animation as it opens, its close animation as it closes;
+    /// empty when the game has no window animations.
+    /// </summary>
+    public string Animation { get; }
 }
 
 public static class HookWindowStateCodec
@@ -1243,6 +1285,7 @@ public static class HookWindowStateCodec
         }
         writer.WriteF32(value.Scale);
         writer.WriteF32(value.Alpha);
+        writer.WriteString(value.Animation);
     }
 
     public static HookWindowState Read(global::Typecast.Binary.Read.BinaryReader reader)
@@ -1268,7 +1311,8 @@ public static class HookWindowStateCodec
         float fieldScale = reader.ReadF32();
         float fieldAlpha = reader.ReadF32();
         bool fieldIsClosing = (flags0 & 2) != 0;
-        return new HookWindowState(fieldId, fieldTitle, fieldLines, fieldButtons, fieldIsCollapsed, fieldScale, fieldAlpha, fieldIsClosing);
+        string fieldAnimation = reader.ReadString();
+        return new HookWindowState(fieldId, fieldTitle, fieldLines, fieldButtons, fieldIsCollapsed, fieldScale, fieldAlpha, fieldIsClosing, fieldAnimation);
     }
 }
 
@@ -1315,6 +1359,157 @@ public static class WindowImageReplyCodec
         string fieldTitle = reader.ReadString();
         ImageArea fieldContent = ImageAreaCodec.Read(reader);
         return new WindowImageReply(fieldPng, fieldTitle, fieldContent);
+    }
+}
+
+/// <summary>
+/// A script window as the game's UI renders it, one image pixel per UI pixel. The image is the dialog with its outline
+/// glow; areas are image pixels.
+/// </summary>
+public sealed class ScriptWindowImageReply
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "ScriptWindowImageReply",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("png", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Png), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Title), new global::Typedef.Core.Tags.FieldType("screen", typeof(ImageArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Screen), new global::Typedef.Core.Tags.FieldType("dialog", typeof(ImageArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Dialog), new global::Typedef.Core.Tags.FieldType("content", typeof(ImageArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Content), new global::Typedef.Core.Tags.FieldType("widgets", typeof(global::System.Collections.Generic.IReadOnlyList<ScriptWidgetArea>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWindowImageReply)instance).Widgets) },
+        values => new ScriptWindowImageReply((byte[])values[0]!, (string)values[1]!, (ImageArea)values[2]!, (ImageArea)values[3]!, (ImageArea)values[4]!, (global::System.Collections.Generic.IReadOnlyList<ScriptWidgetArea>)values[5]!));
+
+    public ScriptWindowImageReply(byte[] png, string title, ImageArea screen, ImageArea dialog, ImageArea content, global::System.Collections.Generic.IReadOnlyList<ScriptWidgetArea> widgets)
+    {
+        Png = png;
+        Title = title;
+        Screen = screen;
+        Dialog = dialog;
+        Content = content;
+        Widgets = widgets;
+    }
+
+    public byte[] Png { get; }
+
+    public string Title { get; }
+
+    /// <summary>
+    /// The image on the screen, in UI pixels from the screen's top left.
+    /// </summary>
+    public ImageArea Screen { get; }
+
+    /// <summary>
+    /// The dialog: the `create_window` width and height, title bar included.
+    /// </summary>
+    public ImageArea Dialog { get; }
+
+    /// <summary>
+    /// The scroll view that contains the widgets.
+    /// </summary>
+    public ImageArea Content { get; }
+
+    /// <summary>
+    /// Depth-first, in the window's order.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<ScriptWidgetArea> Widgets { get; }
+}
+
+public static class ScriptWindowImageReplyCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ScriptWindowImageReply value)
+    {
+        writer.WriteBytes(value.Png);
+        writer.WriteString(value.Title);
+        ImageAreaCodec.Write(writer, value.Screen);
+        ImageAreaCodec.Write(writer, value.Dialog);
+        ImageAreaCodec.Write(writer, value.Content);
+        var items0 = value.Widgets;
+        writer.WriteLength(items0.Count);
+        foreach (var item1 in items0)
+        {
+            ScriptWidgetAreaCodec.Write(writer, item1);
+        }
+    }
+
+    public static ScriptWindowImageReply Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        byte[] fieldPng = reader.ReadBytes();
+        string fieldTitle = reader.ReadString();
+        ImageArea fieldScreen = ImageAreaCodec.Read(reader);
+        ImageArea fieldDialog = ImageAreaCodec.Read(reader);
+        ImageArea fieldContent = ImageAreaCodec.Read(reader);
+        var value0 = new global::System.Collections.Generic.List<ScriptWidgetArea>();
+        var count1 = reader.ReadLength();
+        for (var index2 = 0; index2 < count1; index2++)
+        {
+            value0.Add(ScriptWidgetAreaCodec.Read(reader));
+        }
+        global::System.Collections.Generic.IReadOnlyList<ScriptWidgetArea> fieldWidgets = value0;
+        return new ScriptWindowImageReply(fieldPng, fieldTitle, fieldScreen, fieldDialog, fieldContent, fieldWidgets);
+    }
+}
+
+public sealed class ScriptWidgetArea
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "ScriptWidgetArea",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).Id), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).Kind), new global::Typedef.Core.Tags.FieldType("parent", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).Parent), new global::Typedef.Core.Tags.FieldType("area", typeof(ImageArea), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).Area), new global::Typedef.Core.Tags.FieldType("is_visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).IsVisible), new global::Typedef.Core.Tags.FieldType("is_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).IsEnabled), new global::Typedef.Core.Tags.FieldType("is_focused", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScriptWidgetArea)instance).IsFocused) },
+        values => new ScriptWidgetArea((string)values[0]!, (string)values[1]!, (string)values[2]!, (ImageArea)values[3]!, (bool)values[4]!, (bool)values[5]!, (bool)values[6]!));
+
+    public ScriptWidgetArea(string id, string kind, string parent, ImageArea area, bool isVisible, bool isEnabled, bool isFocused)
+    {
+        Id = id;
+        Kind = kind;
+        Parent = parent;
+        Area = area;
+        IsVisible = isVisible;
+        IsEnabled = isEnabled;
+        IsFocused = isFocused;
+    }
+
+    public string Id { get; }
+
+    /// <summary>
+    /// `GuiWidgetType` name: `Label`, `Button`, `Input`, `Password`, `Checkbox`, `Dropdown`, `List`, `Progress`, `Row`,
+    /// `Column` or `TextArea`.
+    /// </summary>
+    public string Kind { get; }
+
+    /// <summary>
+    /// The id of the row or column that contains it; empty for the window.
+    /// </summary>
+    public string Parent { get; }
+
+    /// <summary>
+    /// The most recent layout area; a hidden widget retains it.
+    /// </summary>
+    public ImageArea Area { get; }
+
+    public bool IsVisible { get; }
+
+    public bool IsEnabled { get; }
+
+    public bool IsFocused { get; }
+}
+
+public static class ScriptWidgetAreaCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ScriptWidgetArea value)
+    {
+        writer.WriteByte((byte)((value.IsVisible ? 1 : 0) | (value.IsEnabled ? 2 : 0) | (value.IsFocused ? 4 : 0)));
+        writer.WriteString(value.Id);
+        writer.WriteString(value.Kind);
+        writer.WriteString(value.Parent);
+        ImageAreaCodec.Write(writer, value.Area);
+    }
+
+    public static ScriptWidgetArea Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var flags0 = reader.ReadFlags(7);
+        string fieldId = reader.ReadString();
+        string fieldKind = reader.ReadString();
+        string fieldParent = reader.ReadString();
+        ImageArea fieldArea = ImageAreaCodec.Read(reader);
+        bool fieldIsVisible = (flags0 & 1) != 0;
+        bool fieldIsEnabled = (flags0 & 2) != 0;
+        bool fieldIsFocused = (flags0 & 4) != 0;
+        return new ScriptWidgetArea(fieldId, fieldKind, fieldParent, fieldArea, fieldIsVisible, fieldIsEnabled, fieldIsFocused);
     }
 }
 
@@ -2923,10 +3118,10 @@ public sealed class NpcSnapshot
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NpcSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).JobRole), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LicensePlate), new global::Typedef.Core.Tags.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayShift), new global::Typedef.Core.Tags.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork1Start), new global::Typedef.Core.Tags.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork2Start), new global::Typedef.Core.Tags.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WalkToAppliance), new global::Typedef.Core.Tags.FieldType("is_commuting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsCommuting), new global::Typedef.Core.Tags.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Dead), new global::Typedef.Core.Tags.FieldType("is_logged", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsLogged), new global::Typedef.Core.Tags.FieldType("force_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ForceLoginSeconds), new global::Typedef.Core.Tags.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmHour), new global::Typedef.Core.Tags.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmMinute), new global::Typedef.Core.Tags.FieldType("is_alarm_modified", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsAlarmModified), new global::Typedef.Core.Tags.FieldType("is_alarm_deleted", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsAlarmDeleted), new global::Typedef.Core.Tags.FieldType("wake_up_time", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WakeUpTime), new global::Typedef.Core.Tags.FieldType("day_alarm", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayAlarm), new global::Typedef.Core.Tags.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LateStrikes), new global::Typedef.Core.Tags.FieldType("is_fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsFired), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WorkPerformance), new global::Typedef.Core.Tags.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).CompanyAlign), new global::Typedef.Core.Tags.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayZeroContact), new global::Typedef.Core.Tags.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Mail) },
-        values => new NpcSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (byte)values[3]!, (string)values[4]!, (bool)values[5]!, (ulong)values[6]!, (ulong)values[7]!, (ulong)values[8]!, (bool)values[9]!, (bool)values[10]!, (bool)values[11]!, (ulong?)values[12], (byte)values[13]!, (byte)values[14]!, (bool)values[15]!, (bool)values[16]!, (ulong?)values[17], (uint)values[18]!, (byte)values[19]!, (bool)values[20]!, (byte)values[21]!, (byte)values[22]!, (string)values[23]!, (MailAccountSnapshot?)values[24]));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).JobRole), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LicensePlate), new global::Typedef.Core.Tags.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayShift), new global::Typedef.Core.Tags.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork1Start), new global::Typedef.Core.Tags.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork2Start), new global::Typedef.Core.Tags.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WalkToAppliance), new global::Typedef.Core.Tags.FieldType("is_commuting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsCommuting), new global::Typedef.Core.Tags.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Dead), new global::Typedef.Core.Tags.FieldType("is_logged", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsLogged), new global::Typedef.Core.Tags.FieldType("force_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ForceLoginSeconds), new global::Typedef.Core.Tags.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmHour), new global::Typedef.Core.Tags.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmMinute), new global::Typedef.Core.Tags.FieldType("is_alarm_modified", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsAlarmModified), new global::Typedef.Core.Tags.FieldType("is_alarm_deleted", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsAlarmDeleted), new global::Typedef.Core.Tags.FieldType("late_until", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LateUntil), new global::Typedef.Core.Tags.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LateStrikes), new global::Typedef.Core.Tags.FieldType("is_fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).IsFired), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WorkPerformance), new global::Typedef.Core.Tags.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).CompanyAlign), new global::Typedef.Core.Tags.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayZeroContact), new global::Typedef.Core.Tags.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Mail) },
+        values => new NpcSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (byte)values[3]!, (string)values[4]!, (bool)values[5]!, (ulong)values[6]!, (ulong)values[7]!, (ulong)values[8]!, (bool)values[9]!, (bool)values[10]!, (bool)values[11]!, (ulong?)values[12], (byte)values[13]!, (byte)values[14]!, (bool)values[15]!, (bool)values[16]!, (string?)values[17], (byte)values[18]!, (bool)values[19]!, (byte)values[20]!, (byte)values[21]!, (string)values[22]!, (MailAccountSnapshot?)values[23]));
 
-    public NpcSnapshot(string localIp, string user, string name, byte jobRole, string licensePlate, bool dayShift, ulong scheduleWork1Start, ulong scheduleWork2Start, ulong walkToAppliance, bool isCommuting, bool dead, bool isLogged, ulong? forceLoginSeconds, byte alarmHour, byte alarmMinute, bool isAlarmModified, bool isAlarmDeleted, ulong? wakeUpTime, uint dayAlarm, byte lateStrikes, bool isFired, byte workPerformance, byte companyAlign, string dayZeroContact, MailAccountSnapshot? mail)
+    public NpcSnapshot(string localIp, string user, string name, byte jobRole, string licensePlate, bool dayShift, ulong scheduleWork1Start, ulong scheduleWork2Start, ulong walkToAppliance, bool isCommuting, bool dead, bool isLogged, ulong? forceLoginSeconds, byte alarmHour, byte alarmMinute, bool isAlarmModified, bool isAlarmDeleted, string? lateUntil, byte lateStrikes, bool isFired, byte workPerformance, byte companyAlign, string dayZeroContact, MailAccountSnapshot? mail)
     {
         LocalIp = localIp;
         User = user;
@@ -2945,8 +3140,7 @@ public sealed class NpcSnapshot
         AlarmMinute = alarmMinute;
         IsAlarmModified = isAlarmModified;
         IsAlarmDeleted = isAlarmDeleted;
-        WakeUpTime = wakeUpTime;
-        DayAlarm = dayAlarm;
+        LateUntil = lateUntil;
         LateStrikes = lateStrikes;
         IsFired = isFired;
         WorkPerformance = workPerformance;
@@ -3014,11 +3208,9 @@ public sealed class NpcSnapshot
     public bool IsAlarmDeleted { get; }
 
     /// <summary>
-    /// Seconds from midnight when the NPC stops being late.
+    /// When the NPC stops being late, in `current_date` format; they're late from their commute that day on.
     /// </summary>
-    public ulong? WakeUpTime { get; }
-
-    public uint DayAlarm { get; }
+    public string? LateUntil { get; }
 
     public byte LateStrikes { get; }
 
@@ -3049,7 +3241,7 @@ public static class NpcSnapshotCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, NpcSnapshot value)
     {
-        writer.WriteByte((byte)((value.DayShift ? 1 : 0) | (value.IsCommuting ? 2 : 0) | (value.Dead ? 4 : 0) | (value.IsLogged ? 8 : 0) | (value.ForceLoginSeconds != null ? 16 : 0) | (value.IsAlarmModified ? 32 : 0) | (value.IsAlarmDeleted ? 64 : 0) | (value.WakeUpTime != null ? 128 : 0)));
+        writer.WriteByte((byte)((value.DayShift ? 1 : 0) | (value.IsCommuting ? 2 : 0) | (value.Dead ? 4 : 0) | (value.IsLogged ? 8 : 0) | (value.ForceLoginSeconds != null ? 16 : 0) | (value.IsAlarmModified ? 32 : 0) | (value.IsAlarmDeleted ? 64 : 0) | (value.LateUntil != null ? 128 : 0)));
         writer.WriteByte((byte)((value.IsFired ? 1 : 0) | (value.Mail != null ? 2 : 0)));
         writer.WriteString(value.LocalIp);
         writer.WriteString(value.User);
@@ -3065,11 +3257,10 @@ public static class NpcSnapshotCodec
         }
         writer.WriteU8(value.AlarmHour);
         writer.WriteU8(value.AlarmMinute);
-        if (value.WakeUpTime != null)
+        if (value.LateUntil != null)
         {
-            writer.WriteU64(value.WakeUpTime.Value);
+            writer.WriteString(value.LateUntil!);
         }
-        writer.WriteU32(value.DayAlarm);
         writer.WriteU8(value.LateStrikes);
         writer.WriteU8(value.WorkPerformance);
         writer.WriteU8(value.CompanyAlign);
@@ -3106,13 +3297,12 @@ public static class NpcSnapshotCodec
         byte fieldAlarmMinute = reader.ReadU8();
         bool fieldIsAlarmModified = (flags0 & 32) != 0;
         bool fieldIsAlarmDeleted = (flags0 & 64) != 0;
-        ulong? fieldWakeUpTime = null;
+        string? fieldLateUntil = null;
         if ((flags0 & 128) != 0)
         {
-            var value3 = reader.ReadU64();
-            fieldWakeUpTime = value3;
+            var value3 = reader.ReadString();
+            fieldLateUntil = value3;
         }
-        uint fieldDayAlarm = reader.ReadU32();
         byte fieldLateStrikes = reader.ReadU8();
         bool fieldIsFired = (flags1 & 1) != 0;
         byte fieldWorkPerformance = reader.ReadU8();
@@ -3124,7 +3314,7 @@ public static class NpcSnapshotCodec
             var value4 = MailAccountSnapshotCodec.Read(reader);
             fieldMail = value4;
         }
-        return new NpcSnapshot(fieldLocalIp, fieldUser, fieldName, fieldJobRole, fieldLicensePlate, fieldDayShift, fieldScheduleWork1Start, fieldScheduleWork2Start, fieldWalkToAppliance, fieldIsCommuting, fieldDead, fieldIsLogged, fieldForceLoginSeconds, fieldAlarmHour, fieldAlarmMinute, fieldIsAlarmModified, fieldIsAlarmDeleted, fieldWakeUpTime, fieldDayAlarm, fieldLateStrikes, fieldIsFired, fieldWorkPerformance, fieldCompanyAlign, fieldDayZeroContact, fieldMail);
+        return new NpcSnapshot(fieldLocalIp, fieldUser, fieldName, fieldJobRole, fieldLicensePlate, fieldDayShift, fieldScheduleWork1Start, fieldScheduleWork2Start, fieldWalkToAppliance, fieldIsCommuting, fieldDead, fieldIsLogged, fieldForceLoginSeconds, fieldAlarmHour, fieldAlarmMinute, fieldIsAlarmModified, fieldIsAlarmDeleted, fieldLateUntil, fieldLateStrikes, fieldIsFired, fieldWorkPerformance, fieldCompanyAlign, fieldDayZeroContact, fieldMail);
     }
 }
 
@@ -10590,13 +10780,73 @@ public static class CapturePlayerTerminalRpcCodec
 }
 
 /// <summary>
+/// Waits until the program of the Terminal window `pid` shows its script window (`create_window` and `show`)
+/// with a title starting with `title`, selects the widget `focus` as a click or Tab does (none when empty), lets
+/// the layout settle, then renders the game's UI and replies `Reply.ScriptWindowImage`.
+/// </summary>
+public sealed class CaptureScriptWindowRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "CaptureScriptWindowRpc",
+        id: 73,
+        since: 0,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => CaptureScriptWindowRpcCodec.Write(writer, (CaptureScriptWindowRpc)message),
+        read: reader => CaptureScriptWindowRpcCodec.Read(reader),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CaptureScriptWindowRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CaptureScriptWindowRpc)instance).Pid), new global::Typedef.Core.Tags.FieldType("title", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CaptureScriptWindowRpc)instance).Title), new global::Typedef.Core.Tags.FieldType("focus", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CaptureScriptWindowRpc)instance).Focus) },
+        create: values => new CaptureScriptWindowRpc((uint)values[0]!, (int)values[1]!, (string)values[2]!, (string)values[3]!));
+
+    public CaptureScriptWindowRpc(uint request, int pid, string title, string focus)
+    {
+        Request = request;
+        Pid = pid;
+        Title = title;
+        Focus = focus;
+    }
+
+    public uint Request { get; }
+
+    public int Pid { get; }
+
+    public string Title { get; }
+
+    public string Focus { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class CaptureScriptWindowRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, CaptureScriptWindowRpc value)
+    {
+        writer.WriteU32(value.Request);
+        writer.WriteI32(value.Pid);
+        writer.WriteString(value.Title);
+        writer.WriteString(value.Focus);
+    }
+
+    public static CaptureScriptWindowRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldRequest = reader.ReadU32();
+        int fieldPid = reader.ReadI32();
+        string fieldTitle = reader.ReadString();
+        string fieldFocus = reader.ReadString();
+        return new CaptureScriptWindowRpc(fieldRequest, fieldPid, fieldTitle, fieldFocus);
+    }
+}
+
+/// <summary>
 /// Presses and releases a key in the window while its program reads `poll_input`; replies `Reply.Application`.
 /// </summary>
 public sealed class PressPlayerTerminalKeyRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "PressPlayerTerminalKeyRpc",
-        id: 73,
+        id: 74,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10649,7 +10899,7 @@ public sealed class TogglePlayerTerminalRegionRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "TogglePlayerTerminalRegionRpc",
-        id: 74,
+        id: 75,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10697,7 +10947,7 @@ public sealed class ClosePlayerTerminalRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ClosePlayerTerminalRpc",
-        id: 75,
+        id: 76,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10739,13 +10989,114 @@ public static class ClosePlayerTerminalRpcCodec
 }
 
 /// <summary>
+/// Blocks Unity's main thread for `frame_milliseconds` in every frame, as macOS does while the game's window
+/// is hidden behind other windows, until 0 or the end of the connection restores the normal frame rate.
+/// Replies `Reply.Application`.
+/// </summary>
+public sealed class PaceFramesRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "PaceFramesRpc",
+        id: 77,
+        since: 0,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => PaceFramesRpcCodec.Write(writer, (PaceFramesRpc)message),
+        read: reader => PaceFramesRpcCodec.Read(reader),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PaceFramesRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("frame_milliseconds", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PaceFramesRpc)instance).FrameMilliseconds) },
+        create: values => new PaceFramesRpc((uint)values[0]!, (uint)values[1]!));
+
+    public PaceFramesRpc(uint request, uint frameMilliseconds)
+    {
+        Request = request;
+        FrameMilliseconds = frameMilliseconds;
+    }
+
+    public uint Request { get; }
+
+    public uint FrameMilliseconds { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class PaceFramesRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, PaceFramesRpc value)
+    {
+        writer.WriteU32(value.Request);
+        writer.WriteU32(value.FrameMilliseconds);
+    }
+
+    public static PaceFramesRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldRequest = reader.ReadU32();
+        uint fieldFrameMilliseconds = reader.ReadU32();
+        return new PaceFramesRpc(fieldRequest, fieldFrameMilliseconds);
+    }
+}
+
+/// <summary>
+/// Makes the message hook report the game's window covered (`is_covered`), as macOS does while other windows
+/// hide it, or follow macOS's report again; the end of the connection also restores macOS's report. Replies
+/// `Reply.Application`.
+/// </summary>
+public sealed class CoverWindowRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "CoverWindowRpc",
+        id: 78,
+        since: 0,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => CoverWindowRpcCodec.Write(writer, (CoverWindowRpc)message),
+        read: reader => CoverWindowRpcCodec.Read(reader),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoverWindowRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("is_covered", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoverWindowRpc)instance).IsCovered) },
+        create: values => new CoverWindowRpc((uint)values[0]!, (bool)values[1]!));
+
+    public CoverWindowRpc(uint request, bool isCovered)
+    {
+        Request = request;
+        IsCovered = isCovered;
+    }
+
+    public uint Request { get; }
+
+    public bool IsCovered { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class CoverWindowRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, CoverWindowRpc value)
+    {
+        writer.WriteByte((byte)((value.IsCovered ? 1 : 0)));
+        writer.WriteU32(value.Request);
+    }
+
+    public static CoverWindowRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var flags0 = reader.ReadFlags(1);
+        uint fieldRequest = reader.ReadU32();
+        bool fieldIsCovered = (flags0 & 1) != 0;
+        return new CoverWindowRpc(fieldRequest, fieldIsCovered);
+    }
+}
+
+/// <summary>
 /// Replies `Reply.HookState` with what Greybel's tray icon and windows show.
 /// </summary>
 public sealed class QueryHookRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "QueryHookRpc",
-        id: 76,
+        id: 79,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10788,7 +11139,7 @@ public sealed class OpenHookPanelRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "OpenHookPanelRpc",
-        id: 77,
+        id: 80,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10831,7 +11182,7 @@ public sealed class PressHookPanelEntryRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "PressHookPanelEntryRpc",
-        id: 78,
+        id: 81,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10880,7 +11231,7 @@ public sealed class PressHookButtonRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "PressHookButtonRpc",
-        id: 79,
+        id: 82,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10935,7 +11286,7 @@ public sealed class CaptureDesktopRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "CaptureDesktopRpc",
-        id: 80,
+        id: 83,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -10989,7 +11340,7 @@ public sealed class ApplyThemeRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ApplyThemeRpc",
-        id: 81,
+        id: 84,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -11037,7 +11388,7 @@ public sealed class QueryMemoryRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "QueryMemoryRpc",
-        id: 82,
+        id: 85,
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
@@ -11129,8 +11480,8 @@ public static class TestSupport
         channelId: 3416832380u,
         version: new global::Duplex.VersionNumber(1, 0),
         core: new global::Duplex.VersionNumber(1, 0),
-        versions: new[] { new global::Duplex.VersionInfo(1179139175u, null, false) },
-        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalRegionRpc.MessageType, ClosePlayerTerminalRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
+        versions: new[] { new global::Duplex.VersionInfo(325944912u, null, false) },
+        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, CaptureScriptWindowRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalRegionRpc.MessageType, ClosePlayerTerminalRpc.MessageType, PaceFramesRpc.MessageType, CoverWindowRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
@@ -11284,11 +11635,17 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
 
     public virtual void HandleCapturePlayerTerminalRpc(CapturePlayerTerminalRpc message) { }
 
+    public virtual void HandleCaptureScriptWindowRpc(CaptureScriptWindowRpc message) { }
+
     public virtual void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) { }
 
     public virtual void HandleTogglePlayerTerminalRegionRpc(TogglePlayerTerminalRegionRpc message) { }
 
     public virtual void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) { }
+
+    public virtual void HandlePaceFramesRpc(PaceFramesRpc message) { }
+
+    public virtual void HandleCoverWindowRpc(CoverWindowRpc message) { }
 
     public virtual void HandleQueryHookRpc(QueryHookRpc message) { }
 
@@ -11381,9 +11738,12 @@ public abstract class TestSupportPluginRouter : global::Duplex.Router
             case CaptureMirrorRpc notification: HandleCaptureMirrorRpc(notification); return;
             case RunInPlayerTerminalRpc notification: HandleRunInPlayerTerminalRpc(notification); return;
             case CapturePlayerTerminalRpc notification: HandleCapturePlayerTerminalRpc(notification); return;
+            case CaptureScriptWindowRpc notification: HandleCaptureScriptWindowRpc(notification); return;
             case PressPlayerTerminalKeyRpc notification: HandlePressPlayerTerminalKeyRpc(notification); return;
             case TogglePlayerTerminalRegionRpc notification: HandleTogglePlayerTerminalRegionRpc(notification); return;
             case ClosePlayerTerminalRpc notification: HandleClosePlayerTerminalRpc(notification); return;
+            case PaceFramesRpc notification: HandlePaceFramesRpc(notification); return;
+            case CoverWindowRpc notification: HandleCoverWindowRpc(notification); return;
             case QueryHookRpc notification: HandleQueryHookRpc(notification); return;
             case OpenHookPanelRpc notification: HandleOpenHookPanelRpc(notification); return;
             case PressHookPanelEntryRpc notification: HandlePressHookPanelEntryRpc(notification); return;

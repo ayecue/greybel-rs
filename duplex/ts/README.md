@@ -149,7 +149,7 @@ host.channels.io.closeEvent.then((reason) => showFailure(reason));
 
 `OutputRouter` stands for the page's own router of the io protocol's output messages. The host sends its own `MessagePort` first, followed by ports for relays declared with `{ relays: [{ transport, protocol, peer }] }`. The message data is a `Uint32Array` of relayed channel ids. `host.transport` can also carry channels not listed in the declarations. Closing the host or a worker failure closes declared and relayed connections with the host's reason.
 
-In the worker, call `await WorkerScope.accept(self)` while the script starts. Open a channel over `scope.transportOf(protocol)` to select its relayed transport or fall back to `scope.transport`. Rust workers use the equivalent `duplex-driver-web::WorkerScope::accept()` API.
+In the worker, call `await WorkerScope.accept(self)` while the script starts. Open a channel over `scope.findTransport(protocol)` to select its relayed transport or fall back to `scope.transport`; use `scope.findPortTransport(protocol)` when a missing relay should return `undefined`. Rust workers use the equivalent `duplex-driver-web::WorkerScope::accept()` API.
 
 ## Regenerating checked-in modules
 

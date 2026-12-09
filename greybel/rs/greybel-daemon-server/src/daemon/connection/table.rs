@@ -16,6 +16,8 @@ struct ConnectionEntry<P: Platform> {
     workspaces: Vec<Workspace>,
     task: Option<u64>,
     service_bridges: Vec<Rc<ChannelBridge<P::Driver>>>,
+    /// Keys of shared services retained from `Service` until `ConnectService` or connection closure.
+    service_retentions: Vec<(String, u64)>,
 }
 
 /// Independent of the connection's daemon protocol version.
@@ -27,6 +29,7 @@ struct HostEntry<P: Platform> {
 
 pub(in crate::daemon) struct ConnectionRemoval {
     pub(in crate::daemon) task: Option<u64>,
+    pub(in crate::daemon) service_retentions: Vec<u64>,
 }
 
 pub(in crate::daemon) struct ConnectionTable<P: Platform> {
@@ -77,6 +80,7 @@ impl<P: Platform> ConnectionTable<P> {
                 workspaces: Vec::new(),
                 task: None,
                 service_bridges: Vec::new(),
+                service_retentions: Vec::new(),
             },
         );
     }
@@ -92,7 +96,14 @@ impl<P: Platform> ConnectionTable<P> {
             bridge.release();
         }
 
-        Some(ConnectionRemoval { task: entry.task })
+        Some(ConnectionRemoval {
+            task: entry.task,
+            service_retentions: entry
+                .service_retentions
+                .into_iter()
+                .map(|(_, task)| task)
+                .collect(),
+        })
     }
 
     pub(in crate::daemon) fn is_empty(&self) -> bool {
@@ -133,6 +144,27 @@ impl<P: Platform> ConnectionTable<P> {
             Some(entry) => entry.service_bridges.push(bridge),
             None => bridge.release(),
         }
+    }
+
+    pub(in crate::daemon) fn add_service_retention(&self, id: u64, key: &str, task: u64) -> bool {
+        match self.entries.borrow_mut().get_mut(&id) {
+            Some(entry) => {
+                entry.service_retentions.push((key.to_owned(), task));
+
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub(in crate::daemon) fn take_service_retention(&self, id: u64, key: &str) -> Option<u64> {
+        let mut entries = self.entries.borrow_mut();
+        let retentions = &mut entries.get_mut(&id)?.service_retentions;
+        let index = retentions
+            .iter()
+            .position(|(retention_key, _)| retention_key == key)?;
+
+        Some(retentions.remove(index).1)
     }
 
     pub(in crate::daemon) fn watch(&self, id: u64) {

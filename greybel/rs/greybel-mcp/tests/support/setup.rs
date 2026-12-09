@@ -1,8 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use greybel_mcp::{ReleaseCheck, ReleaseStatus};
-
 pub struct FakeGame {
     folder: PathBuf,
 }
@@ -38,21 +36,5 @@ impl FakeGame {
 impl Drop for FakeGame {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.folder);
-    }
-}
-
-#[derive(Debug)]
-pub struct StaticRelease {
-    pub current_version: &'static str,
-    pub newest_version: &'static str,
-}
-
-impl ReleaseCheck for StaticRelease {
-    fn check(&self) -> Result<ReleaseStatus, String> {
-        Ok(ReleaseStatus {
-            current_version: self.current_version.to_owned(),
-            newest_version: self.newest_version.to_owned(),
-            has_update: self.current_version != self.newest_version,
-        })
     }
 }

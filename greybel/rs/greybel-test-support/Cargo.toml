@@ -14,7 +14,7 @@ doctest = false
 interpreter = ["io", "dep:scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
 greyhack = ["interpreter", "world", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:duplex-core", "duplex-test-support/tokio"]
 runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-interpreter", "dep:greybel-runtime", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:scheduler"]
-examples = ["dep:serde_json"]
+examples = ["dep:serde_json", "dep:greybel-toolchain"]
 programs = ["examples", "dep:greybel-daemon-client", "dep:greybel-daemon-server"]
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
 game = ["dep:greyhack-message-hook-client", "dep:serde_json", "dep:tokio", "tokio/time"]
@@ -41,6 +41,7 @@ greybel-interpreter = { workspace = true, optional = true }
 greybel-runtime = { workspace = true, optional = true, features = ["program"] }
 greybel-daemon-client = { workspace = true, optional = true }
 greybel-daemon-server = { workspace = true, optional = true, features = ["protocol"] }
+greybel-toolchain = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
 greybel-io = { workspace = true, optional = true }
 greybel-io-web = { workspace = true, optional = true, features = ["protocol"] }

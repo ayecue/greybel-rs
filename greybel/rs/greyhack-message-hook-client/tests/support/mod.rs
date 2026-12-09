@@ -200,6 +200,7 @@ pub fn handle_eager_context(request: &MessageHookNotification) -> Vec<Reply> {
             MockMessageHook::create_reply(ContextCreationRpc {
                 context_id: r.context_id.clone(),
                 terminal_pid: PID,
+                streaming_modes: None,
             }),
             MockMessageHook::create_reply(PrintSentClientRpc {
                 zip_output: Bytes::from_text("at once"),
@@ -223,6 +224,7 @@ pub fn create_context_replies<I: IncomingMessage, O: OutgoingMessage>(request: &
         return vec![O::create_message(ContextCreationRpc {
             context_id,
             terminal_pid: PID,
+            streaming_modes: None,
         })];
     }
 
@@ -264,6 +266,7 @@ pub fn create_context_replies<I: IncomingMessage, O: OutgoingMessage>(request: &
         O::create_message(ContextCompletionRpc {
             context_id,
             is_failed: false,
+            covered_microseconds: None,
         }),
     ]
 }

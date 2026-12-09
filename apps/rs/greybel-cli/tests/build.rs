@@ -66,6 +66,46 @@ fn should_uglify_and_write_installers_into_the_output_folder_itself() {
 }
 
 #[test]
+fn should_remove_the_installers_a_smaller_build_no_longer_has() {
+    let large = format!("print(\"{}\")", "a".repeat(20_000));
+    let project = Project::new(&[("main.src", large.as_str())]);
+    let arguments = [
+        "build",
+        "main.src",
+        "out",
+        "-i",
+        "--no-auto-compile",
+        "-dbf",
+        "--max-chars",
+        "8000",
+    ];
+
+    let first = project.run(&arguments, "");
+    let count = (0..)
+        .take_while(|number| project.path(format!("out/installer{number}.src")).exists())
+        .count();
+
+    std::fs::write(project.path("main.src"), "print(1)").expect("writes");
+    std::fs::write(project.path("out/installer9.src"), "print(\"mine\")").expect("writes");
+
+    let second = project.run(&arguments, "");
+
+    assert!(first.success(), "{first:?}");
+    assert!(count >= 3, "{first:?}");
+    assert!(second.success(), "{second:?}");
+    assert!(
+        second.stdout().contains(&format!(
+            "Removed {} installer script(s) of earlier builds from out.",
+            count - 1
+        )),
+        "{second:?}"
+    );
+    assert!(project.path("out/installer0.src").exists());
+    assert!(!project.path("out/installer1.src").exists());
+    assert_eq!(project.read("out/installer9.src"), "print(\"mine\")");
+}
+
+#[test]
 fn should_build_the_files_a_glob_pattern_matches() {
     let project = Project::new(&[("a.src", "print(1)"), ("b.src", "print(2)"), ("c.txt", "x")]);
 

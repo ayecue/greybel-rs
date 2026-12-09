@@ -1,11 +1,13 @@
+use std::sync::{Arc, Barrier, mpsc};
 use std::time::Duration;
 
-use greybel_daemon_client::{DaemonClient, DaemonCommand, RequestFailure};
-use greybel_daemon_server::DaemonAccess;
+use greybel_daemon_client::{DaemonClient, RequestFailure};
 use greybel_daemon_server::protocol::client::{
     StartFailure, Stdio, TaskEnd, TaskProgress, Workspace,
 };
+use greybel_daemon_server::{DaemonAccess, DaemonRun, NativeDaemon, NativeOptions};
 use greybel_test_support::TempFolder;
+use greybel_test_support::port::PortProbe;
 use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpListener;
 
@@ -126,7 +128,7 @@ fn should_end_the_descendants_of_a_stopped_task() {
 }
 
 #[test]
-fn should_refuse_a_program_outside_the_program_folder() {
+fn should_refuse_a_program_its_toolchain_lacks() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;
@@ -230,12 +232,7 @@ fn should_start_a_daemon_when_the_daemon_on_its_port_closes_the_connection_while
             drop(connection);
         });
 
-        let command = DaemonCommand::new(
-            TestDaemon::examples_folder()
-                .join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
-            Vec::<String>::new(),
-            Duration::from_secs(5),
-        );
+        let command = TestDaemon::create_example_command(Duration::from_secs(5));
         let client = DaemonClient::connect_or_start(&access, &command)
             .await
             .expect("starts a daemon");
@@ -267,12 +264,7 @@ fn should_name_the_port_setting_when_another_program_uses_the_daemon_port() {
             }
         });
 
-        let command = DaemonCommand::new(
-            TestDaemon::examples_folder()
-                .join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
-            Vec::<String>::new(),
-            Duration::from_secs(5),
-        );
+        let command = TestDaemon::create_example_command(Duration::from_secs(5));
         let without_token = DaemonClient::connect_or_start(&access, &command)
             .await
             .err()
@@ -293,6 +285,65 @@ fn should_name_the_port_setting_when_another_program_uses_the_daemon_port() {
             (without_token.as_deref(), with_token.as_deref()),
             (Some(message.as_str()), Some(message.as_str()))
         );
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn should_kill_a_started_daemon_that_doesnt_respond_in_time() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    use greybel_daemon_client::{ConnectFailure, DaemonCommand};
+    use greybel_test_support::port::PortProbe;
+
+    run_local(async {
+        let folder = TempFolder::new(
+            "greybel-unresponsive-daemon",
+            std::iter::empty::<(&str, &str)>(),
+        );
+        let program = folder.path().join("greybel-daemon");
+        let pid_file = folder.path().join("pid");
+
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\necho $$ > \"{}\"\nexec sleep 600\n",
+                pid_file.display()
+            ),
+        )
+        .expect("writes the script");
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
+            .expect("makes the script executable");
+
+        let access = DaemonAccess {
+            port: PortProbe::find(),
+            token_file: folder.path().join("daemon.token"),
+        };
+        let command = DaemonCommand::new(&program, Vec::<String>::new(), Duration::ZERO);
+        let failure = DaemonClient::connect_or_start(&access, &command)
+            .await
+            .err()
+            .expect("the daemon doesn't start");
+        let pid = std::fs::read_to_string(&pid_file).expect("reads the daemon's pid");
+        let is_alive = std::process::Command::new("kill")
+            .args(["-0", pid.trim()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("runs kill")
+            .success();
+
+        assert!(
+            matches!(failure, ConnectFailure::Unresponsive { .. }),
+            "{failure}"
+        );
+        assert!(
+            failure.to_string().starts_with(&format!(
+                "the daemon couldn't start: {} didn't respond within 30 s and was stopped; see ",
+                program.display()
+            )),
+            "{failure}"
+        );
+        assert!(!is_alive, "the daemon {} runs", pid.trim());
     });
 }
 
@@ -318,4 +369,181 @@ fn should_stop_after_the_idle_timeout_without_connections_or_tasks() {
             (true, false)
         );
     });
+}
+
+#[test]
+fn should_remove_its_token_file_when_it_stops() {
+    run_local(async {
+        let idle_timeout = Duration::from_secs(1);
+        let daemon = TestDaemon::start(Some(idle_timeout)).await;
+        let has_token_at_start = daemon.access.token_file.exists();
+
+        tokio::time::sleep(idle_timeout * 4).await;
+
+        assert_eq!(
+            (has_token_at_start, daemon.access.token_file.exists()),
+            (true, false)
+        );
+    });
+}
+
+#[test]
+fn should_remove_its_run_lock_when_it_stops() {
+    run_local(async {
+        let idle_timeout = Duration::from_secs(1);
+        let daemon = TestDaemon::start(Some(idle_timeout)).await;
+        let lock = daemon.access.run_lock();
+        let run = DaemonRun::find(&lock).expect("reads the run lock");
+
+        tokio::time::sleep(idle_timeout * 4).await;
+
+        assert_eq!(
+            (
+                run.map(|run| (run.pid, run.port, run.toolchain)),
+                lock.path().exists()
+            ),
+            (
+                Some((
+                    std::process::id(),
+                    daemon.access.port,
+                    TestDaemon::VERSION.to_owned()
+                )),
+                false
+            )
+        );
+    });
+}
+
+#[test]
+fn should_refuse_to_serve_beside_the_daemon_that_has_the_run_lock() {
+    let folder = TempFolder::new("greybel-run-lock", std::iter::empty::<(&str, &str)>());
+    let access = DaemonAccess {
+        port: PortProbe::find(),
+        token_file: folder.path().join("daemon.token"),
+    };
+    let mut run_lock = access
+        .run_lock()
+        .try_acquire()
+        .expect("takes the run lock")
+        .expect("the run lock is free");
+
+    run_lock
+        .write(
+            &DaemonRun {
+                pid: 4242,
+                port: access.port,
+                toolchain: TestDaemon::VERSION.to_owned(),
+                toolchain_folder: None,
+                start_unix_millis: 0,
+            }
+            .to_text(),
+        )
+        .expect("writes the run");
+
+    let failure = run_local(NativeDaemon::serve(NativeOptions {
+        access: access.clone(),
+        idle_timeout: Some(Duration::from_secs(1)),
+        toolchains: None,
+        version: TestDaemon::VERSION.to_owned(),
+    }))
+    .err()
+    .map(|error| error.to_string());
+
+    assert_eq!(
+        (failure, access.token_file.exists()),
+        (
+            Some(format!(
+                "another greybel-daemon (PID 4242) already runs on port {}",
+                access.port
+            )),
+            false
+        )
+    );
+}
+
+#[test]
+fn should_read_the_port_of_a_token_file_and_skip_other_files() {
+    let folder = std::path::Path::new("daemon");
+    let to_port =
+        |name: &str| DaemonAccess::from_token_file(folder.join(name)).map(|access| access.port);
+
+    assert_eq!(
+        (
+            to_port("41799.token"),
+            to_port("41799.token.123"),
+            to_port("daemon.token"),
+            to_port("41799.log"),
+        ),
+        (Some(41799), None, None, None)
+    );
+}
+
+#[test]
+fn should_retain_the_token_file_of_a_daemon_that_replaced_it() {
+    run_local(async {
+        let idle_timeout = Duration::from_secs(1);
+        let daemon = TestDaemon::start(Some(idle_timeout)).await;
+        let replacement_token = "replacement";
+
+        std::fs::write(&daemon.access.token_file, replacement_token)
+            .expect("writes the replacement's token");
+        tokio::time::sleep(idle_timeout * 4).await;
+
+        let file_token = daemon.access.read_token().ok();
+
+        let _ = std::fs::remove_file(&daemon.access.token_file);
+
+        assert_eq!(file_token.as_deref(), Some(replacement_token));
+    });
+}
+
+#[test]
+fn should_accept_its_token_file_when_daemons_start_at_the_same_time() {
+    const DAEMON_COUNT: usize = 8;
+
+    for _ in 0..5 {
+        let port = PortProbe::find();
+        let access = DaemonAccess {
+            port,
+            token_file: std::env::temp_dir().join(format!(
+                "greybel-daemon-{}-{port}.token",
+                std::process::id()
+            )),
+        };
+        let barrier = Arc::new(Barrier::new(DAEMON_COUNT));
+        let (sender, receiver) = mpsc::channel();
+        let threads: Vec<_> = (0..DAEMON_COUNT)
+            .map(|_| {
+                let options = NativeOptions {
+                    access: access.clone(),
+                    idle_timeout: Some(Duration::from_secs(1)),
+                    toolchains: None,
+                    version: TestDaemon::VERSION.to_owned(),
+                };
+                let barrier = Arc::clone(&barrier);
+                let sender = sender.clone();
+
+                std::thread::spawn(move || {
+                    barrier.wait();
+
+                    let _ = run_local(NativeDaemon::serve(options));
+                    let _ = sender.send(());
+                })
+            })
+            .collect();
+
+        for _ in 1..DAEMON_COUNT {
+            receiver
+                .recv_timeout(TestDaemon::WAIT)
+                .expect("the daemons that can't listen end");
+        }
+
+        let is_connected = run_local(async { DaemonClient::connect(&access).await.is_ok() });
+
+        for thread in threads {
+            thread.join().expect("the daemon ends");
+        }
+
+        assert!(is_connected, "port {port}");
+    }
 }

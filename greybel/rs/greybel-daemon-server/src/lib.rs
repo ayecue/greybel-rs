@@ -18,7 +18,10 @@ pub use daemon::{
     ToolchainProvider, UnavailableFeature, UpdateTarget,
 };
 #[cfg(all(feature = "launch", not(target_family = "wasm")))]
-pub use native::{DaemonLaunch, DaemonProcess};
+pub use native::{
+    BlockCause, DaemonControl, DaemonLaunch, DaemonProcess, DaemonRun, LockFile, LockGuard,
+    ProgramBlock,
+};
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 pub use native::{DaemonProgram, NativeDaemon, NativeOptions, ServeError};
 #[cfg(all(feature = "web", target_family = "wasm"))]

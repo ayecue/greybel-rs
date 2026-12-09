@@ -36,6 +36,7 @@ export class KeyPoll {
   /** For terminals without key-up events. */
   press(key: Key): void {
     this.#latestPress = key;
+    this.#presses.push(key);
   }
 
   /** As the game does when the terminal loses focus. */
@@ -69,5 +70,14 @@ export class KeyPoll {
       presses,
       activeKeys: this.#activeKeys.map((active) => active.key)
     });
+  }
+
+  /** For terminals without key-up events; the runtime derives active keys from keyboard repeats. */
+  createPressResult(): KeyPollResult {
+    const presses = this.#presses;
+
+    this.#presses = [];
+
+    return new KeyPollResult({ key: this.poll(), presses });
   }
 }

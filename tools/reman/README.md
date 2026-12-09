@@ -29,8 +29,8 @@ output is excluded. Unknown configuration keys are errors.
 |---|---|
 | `[repository]` | Root only, once. Sets `github = "owner/name"`, the release `tag` template (default `{name}/v{version}`), and the `changes` folder (default `.changes`). `{name}` and `{version}` are substituted in tags. |
 | `[repository.project]` | Root defaults for every project's `changelog` and `skip`. |
-| `[languages.<language>]` | Root defaults for a language: package `select` strings and `[tasks]`. |
-| `[workspace]` | Declares `language = "rust"`, `"typescript"`, `"dotnet"`, or `"duplex"`. `development = true` forbids projects in a fixture/test-only workspace. |
+| `[languages.<language>]` | Root defaults for a language: package `select` strings and `[tasks]`. For a language versioned by its history (Duplex), `lock` is the command `release prepare` runs to lock released versions; `{folders}` expands to the folders it locks. |
+| `[workspace]` | Declares `language = "rust"`, `"typescript"`, `"dotnet"`, or `"duplex"`. `prefix` replaces the language prefix of its package IDs, for names that two workspaces of a language share (this repository's `schemas/` uses `schema`). `development = true` forbids projects in a fixture/test-only workspace. |
 | `[workspace.project]` | Overrides project defaults for that workspace. |
 | `[project]` | Marks a discovered package as versioned. `kind` is required: `app` for a program, `site` for a page deployed from main, or `library` for code or definitions. |
 | `[tasks]` | Tasks of the file's most specific role: repository, workspace, or project. A file can declare both a workspace and its own package. |
@@ -48,14 +48,15 @@ Project settings:
 
 Project defaults inherit in this order: repository, nearest workspace, then
 project. A set value replaces the inherited value; in particular, `skip`
-replaces the whole array rather than appending to it. Language tasks are merged
+replaces the entire array rather than appending to it. Language tasks are merged
 into same-key workspace tasks field by field, with `env` merged by key;
 `enabled = false` disables a task. `cargo reman show <project>` prints the
 resolved settings, their originating files, and dependencies.
 
 Packages without `[project]` still participate in dependency graphs and tasks,
 but are not versioned or released. IDs have the form `<language>/<name>`, such
-as `rs/greybel-core` or `ts/greybel-vs`; a unique package name is accepted
+as `rs/greybel-core` or `ts/greybel-vs`, or `<prefix>/<name>` in a workspace
+with a `prefix`, such as `schema/greybel`; a unique package name is accepted
 wherever an ID is expected.
 
 ## Package discovery
@@ -65,7 +66,7 @@ wherever an ID is expected.
 | Rust | Members of a declared Cargo workspace. Uses `package.version`, including an inherited workspace version. | Path dependencies, plus paths named through relative `[env]` entries in the root `.cargo/config.toml`. Development dependencies and references outside shipping sources affect tests only. |
 | TypeScript | Packages matched by `pnpm-workspace.yaml`; version from `package.json`. Only pnpm workspaces are discovered. | `workspace:`, `link:`, and `file:` specifiers, and local `overrides`. `dependencies`, `peerDependencies`, and `optionalDependencies` are release dependencies; `devDependencies` are test-only. |
 | .NET | Each immediate child folder of the workspace containing projects below it. Uses the first `<Version>` in its projects or `Directory.Build.props`. The solution names the package, else its single project, else the folder. | `ProjectReference` and source paths expressed through inherited folder properties. Projects below `tests/` or with `<IsTestProject>true</IsTestProject>` are test-only. |
-| Duplex | A folder of a `model.protocol` and its `.history`, either the workspace itself or each child folder. | None. The newest version the history records (the last heading of the newest `.history/M.notes`) supplies the read-only `major.minor` version; `duplex commit` records new ones. |
+| Duplex | A folder of a `model.protocol` or `model.schema` and its `.history`, either the workspace itself or each child folder. | None. The newest version the history records (the last heading of the newest `.history/M.notes`) supplies the read-only `major.minor` version; `duplex commit` records new ones. A heading marked `(open)` is a version that can still change. |
 
 A normal local dependency of a project must resolve to a package in a declared
 workspace. References to shared folders outside every package make those
@@ -136,8 +137,8 @@ cargo reman release prepare [--dry-run] [--date YYYY-MM-DD] [--no-check]
 ```
 
 Preparation runs `check` first unless `--no-check` is given. The changelog date
-defaults to today in UTC. `--dry-run` prints the plan and all proposed file
-diffs without writing them.
+defaults to today in UTC. `--dry-run` prints the plan, all proposed file diffs
+and the lock commands without writing or running anything.
 
 For all pending change files, preparation:
 
@@ -150,6 +151,25 @@ For all pending change files, preparation:
    Notes inherited through a dependency identify that dependency.
 5. Moves every consumed change file into the dated release folder and writes
    the release record.
+6. After writing the files, locks the released versions that are still open.
+   For each language with released projects whose newest version is open, it
+   runs that language's `lock` command once at the repository root, with
+   `{folders}` replaced by their folders, each after the folders it imports
+   (Duplex `use` lines). A failed command stops preparation
+   with the command and its output. Preparation refuses to release an open
+   version when the language has no `lock`.
+
+This repository configures Duplex like this; `--with-imports` also locks the
+open versions of schemas the locked definitions import, also those the release
+doesn't name, and `--root` lets `duplex` find them below `schemas/` and
+`duplex/`:
+
+```toml
+[languages.duplex]
+lock = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- lock --with-imports --root schemas --root duplex {folders}"
+```
+
+`check` doesn't report open versions; they are normal between releases.
 
 ## GitHub publication
 
@@ -214,7 +234,9 @@ their dependencies, and project tasks once per project. Commands use POSIX
 shell syntax and run through `sh -c` with the configured environment; on
 Windows that is Git for Windows' `usr\bin\sh.exe`, whose folder goes at the end
 of `PATH` since it also has a `link.exe` that would shadow MSVC's. `cargo vm` (tools/vm)
-runs the tasks in a Windows machine with that environment.
+runs the tasks in a Windows machine with that environment. `REMAN` names the running
+reman executable, for commands that run reman again: on Windows, a nested `cargo reman`
+fails, since Cargo can't replace the running executable.
 
 For workspace tasks, `{packages}` expands to `select.all`, or under `--since`
 to `select.each` for each covered package below the task's working directory.

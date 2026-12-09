@@ -17,6 +17,7 @@ pub fn create_frame(milliseconds: u64, text: &str) -> Frame {
         replace_count: 0,
         show_count: 0,
         work_time: None,
+        layout_time: None,
         image: None,
         region_layout: RegionLayout::default(),
     }

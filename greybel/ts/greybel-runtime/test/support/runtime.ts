@@ -61,7 +61,7 @@ export function getBinaryPath(): string {
   return join(target, 'debug', 'examples', EXAMPLE);
 }
 
-export function start(files: Array<[string, string]>) {
+export function start(files: Array<[string, string]>, createRouters: (page: PageChannel) => PageRouter[] = () => []) {
   const child = spawn(getBinaryPath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
 
   children.push(child);
@@ -71,7 +71,9 @@ export function start(files: Array<[string, string]>) {
   const screen = new Screen();
   const editor = new EditorChannel(transport).use(recorder);
 
-  new PageChannel(transport).use(screen);
+  const page = new PageChannel(transport);
+
+  page.use(screen, ...createRouters(page));
   new DocumentsChannel(transport).use(new MemoryEditor(files));
 
   return { editor, recorder, screen };

@@ -1,16 +1,17 @@
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use clap::{Args, Subcommand};
+use greybel_doctor::{DataFolderRole, DoctorOptions};
 use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
+use greybel_toolchain::ToolchainName;
+use greyhack_setup::Platform;
 use rmcp::model::{CallToolResult, ContentBlock};
 
 use super::CommandRuntime;
-use super::options::{MessageHook, WorldOptions};
+use super::options::{DaemonOptions, MessageHook, WorldOptions};
 use crate::report::Failure;
-use crate::update::UpdateCheck;
 
 #[derive(Debug, Args)]
 pub struct McpCommand {
@@ -57,15 +58,28 @@ impl McpCommand {
     }
 
     fn create_options(&self) -> Result<ServerOptions, Failure> {
+        let mut doctor = DoctorOptions {
+            program_folder: Some(DaemonOptions::find_program_folder()?),
+            daemon_port: self.world.daemon.daemon_port,
+            ..DoctorOptions::new(
+                Some(ToolchainName::current()),
+                Platform::detect().map_err(|error| Failure::new("MCP error", error))?,
+            )
+        };
+
+        if let Some(worlds) = &self.world.worlds {
+            doctor.select_flag_folder(DataFolderRole::Worlds, worlds, "--worlds");
+        }
+
         Ok(ServerOptions {
             allow_game: self.allow_game,
             port: self.message_hook.port,
-            version: env!("CARGO_PKG_VERSION"),
+            version: ToolchainName::current(),
             runtime: RuntimeEnvironment {
                 launcher: self.world.launcher()?,
                 world: self.world.runtime_world()?,
             },
-            release_check: Some(Arc::new(UpdateCheck)),
+            doctor,
         })
     }
 }

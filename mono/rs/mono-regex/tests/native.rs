@@ -1,5 +1,5 @@
 use mono_regex::{Match, NativeRegexEngine, RegexEngine, RegexError, RegexOptions};
-use support::native::{NONE, is_match, split};
+use support::native::{DUPLICATE_TAG_PATTERN, NONE, create_colour_grid, is_match, split};
 
 use crate::support;
 
@@ -166,6 +166,53 @@ fn should_use_lookbehind_captures_in_backreferences() {
             Ok(expectation.to_owned())
         );
     }
+}
+
+#[test]
+fn should_match_lookbehind_bodies_right_to_left() {
+    let engine = NativeRegexEngine::default();
+    let cases = [
+        ("aab", r"(?<=\1(a))b", "[$1]", "aa[a]"),
+        ("abab", r"(?<=(ab)\1)", "Q", "abab"),
+        ("aaaab", r"(?<=(a+)(a+))b", "[$1|$2]", "aaaa[a|aaa]"),
+        ("abc!", r"(?<=(\w){2})!", "[$1]", "abc[b]"),
+        (
+            "<#f00>█<#f00>█<#0f0>█<#0f0>█<#f00>█",
+            DUPLICATE_TAG_PATTERN,
+            "",
+            "<#f00>██<#0f0>██<#f00>█",
+        ),
+    ];
+
+    for (input, pattern, replacement, expectation) in cases {
+        assert_eq!(
+            engine.replace(input, pattern, replacement, NONE),
+            Ok(expectation.to_owned())
+        );
+    }
+}
+
+#[test]
+fn should_replace_back_referenced_lookbehinds_on_long_input() {
+    let engine = NativeRegexEngine::default();
+    let input = create_colour_grid(78, 128);
+    let output = engine
+        .replace(&input, DUPLICATE_TAG_PATTERN, "", NONE)
+        .expect("replaces within the backtrack limit");
+
+    assert_eq!(input.encode_utf16().count(), 69_965);
+    assert_eq!(output.encode_utf16().count(), 49_805);
+}
+
+#[test]
+fn should_stop_at_the_first_lookbehind_match_within_the_backtrack_limit() {
+    let engine = NativeRegexEngine::default();
+    let pattern = r"(a)(?<=\1\w*?(?=\w{2})(?:(?:\w{1,2}|(?:\w.{2}[ab]+?|ab)*)+[ab]*?){2})";
+
+    assert_eq!(
+        engine.replace("ccaaabébba", pattern, "[$1]", NONE),
+        Ok("cc[a][a][a]bébb[a]".to_owned())
+    );
 }
 
 #[test]

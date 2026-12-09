@@ -47,7 +47,7 @@ impl LiteralTable {
 }
 
 impl Inference<'_> {
-    pub(crate) fn register_enum_type(&mut self, enumeration: &Enum) {
+    pub(crate) fn register_enum_type(&mut self, node: NodeId, enumeration: &Enum) {
         let ast = self.ast();
         let NodeKind::Assignment(assignment) = ast.kind(enumeration.assignment) else {
             return;
@@ -80,7 +80,11 @@ impl Inference<'_> {
             .collect();
         let ty = self.types.union_all(literals);
 
-        self.declarations.enum_types.insert(name, ty);
+        let site = self.position.site(node);
+
+        if let Some(&id) = self.declarations.statement_types.get(&site) {
+            self.declarations.enum_types.insert(id, ty);
+        }
     }
 
     pub(crate) fn validate_constant_entry(&mut self, member: NodeId) {
@@ -133,7 +137,7 @@ impl Inference<'_> {
             .iter()
             .all(|&variant| matches!(self.types.get(variant), Type::Literal(_)));
         let subject_kinds = subject.iter().fold(KindSet::NONE, |kinds, &variant| {
-            kinds | KindSet::from_type(self.types.get(variant))
+            kinds | KindSet::from_type(self.types.get(variant), self.program.api)
         });
         let values: Vec<NodeId> = switch
             .cases
@@ -147,7 +151,8 @@ impl Inference<'_> {
             let impossible = match literal {
                 Some(literal) if literal_subject => !subject.contains(&literal),
                 Some(literal) => {
-                    KindSet::from_type(self.types.get(literal)) & subject_kinds == KindSet::NONE
+                    KindSet::from_type(self.types.get(literal), self.program.api) & subject_kinds
+                        == KindSet::NONE
                 }
                 None => {
                     let Some(ty) = self.node_types.get(self.position.site(value)) else {
@@ -160,7 +165,8 @@ impl Inference<'_> {
                             .iter()
                             .all(|&variant| is_concrete(&self.types, variant))
                         && variants.iter().all(|&variant| {
-                            KindSet::from_type(self.types.get(variant)) & subject_kinds
+                            KindSet::from_type(self.types.get(variant), self.program.api)
+                                & subject_kinds
                                 == KindSet::NONE
                         })
                 }
@@ -168,7 +174,8 @@ impl Inference<'_> {
 
             if impossible {
                 let subject = self.types.union_all(subject.iter().copied());
-                let notation = TypeNotation::new(&self.model, &self.types);
+                let notation = TypeNotation::new(&self.model, &self.types)
+                    .qualify_for_document(self.position.document);
                 let message = format!(
                     "The switch subject is {}, so this case never matches.",
                     notation.display(subject)
@@ -208,7 +215,8 @@ impl Inference<'_> {
             .flat_map(|case| case.values.clone())
             .filter_map(|value| self.literal_type_of(value))
             .collect();
-        let notation = TypeNotation::new(&self.model, &self.types);
+        let notation = TypeNotation::new(&self.model, &self.types)
+            .qualify_for_document(self.position.document);
         let values_without_case: Vec<String> = variants
             .iter()
             .filter(|variant| !cases.contains(variant))

@@ -20,6 +20,7 @@ const ASSETS = [
   ['greybel-builder-web/dist/index.js', 'builder-web.js'],
   ['greybel-builder-web/dist/greybel-builder-web.wasm', 'builder-web.wasm'],
   ['greyhack-terminal-web/dist/greyhack-terminal-web.wasm', 'preview.wasm'],
+  ['greyhack-script-window-web/dist/greyhack-script-window-web.wasm', 'script-window.wasm'],
   ['greybel-api-reference-web/dist/greybel-api-reference-web.wasm', 'api-reference.wasm']
 ];
 

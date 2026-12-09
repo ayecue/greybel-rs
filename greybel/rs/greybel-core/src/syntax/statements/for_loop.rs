@@ -1,7 +1,6 @@
 use greybel_symbols::names::{LOOP_INDEX_PREFIX, LOOP_INDEX_SUFFIX};
 
 use super::loop_block::{LoopNode, PendingLoop};
-use super::shortcut::parse_shortcut_statement;
 use crate::ast::{
     AstNode, DumpContext, LiteralValue, NodeFieldContainer, NodeId, NodeKind, NodeList, NodeStore,
     UnaryOp,
@@ -91,17 +90,17 @@ impl KeywordStatement for ForRule {
 
         let sequence = parser.parse_expr(None)?;
 
-        if is_null(&parser.stream.nodes, sequence) {
+        if parser.stream.nodes.is_null(sequence) {
             let span = parser.stream.nodes.get(sequence).span;
 
             parser.report_at(StatementDiagnostic::ForWithoutSequence, span)?;
         }
 
-        let shortcut =
-            parser.grammar().single_line_loops && !parser.is_at_any(groups::BLOCK_END_OF_LINE);
+        let is_shorthand =
+            parser.grammar().shorthand_loops && !parser.is_at_any(groups::BLOCK_END_OF_LINE);
         let depth = parser.stream.blocks.depth();
-        let body = if shortcut {
-            let item = parse_shortcut_statement(parser)?;
+        let body = if is_shorthand {
+            let item = parser.parse_shorthand_statement()?;
             let mut body = prelude.clone();
 
             body.push(item);
@@ -124,7 +123,7 @@ impl KeywordStatement for ForRule {
             scope.definitions.push(node);
         }
 
-        if shortcut {
+        if is_shorthand {
             parser.emit_statement(depth, node, true);
         } else {
             PendingLoop::<For>::open(parser, node);
@@ -245,13 +244,15 @@ impl ForRule {
     }
 }
 
-fn is_null(nodes: &NodeStore, id: crate::ast::NodeId) -> bool {
-    match &nodes.get(id).kind {
-        NodeKind::Literal(literal) => literal.value == LiteralValue::Nil,
-        NodeKind::Parenthesis(parenthesis) => is_null(nodes, parenthesis.expression),
-        NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
-            is_null(nodes, unary.argument)
+impl NodeStore {
+    fn is_null(&self, id: NodeId) -> bool {
+        match &self.get(id).kind {
+            NodeKind::Literal(literal) => literal.value == LiteralValue::Nil,
+            NodeKind::Parenthesis(parenthesis) => self.is_null(parenthesis.expression),
+            NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
+                self.is_null(unary.argument)
+            }
+            _ => false,
         }
-        _ => false,
     }
 }

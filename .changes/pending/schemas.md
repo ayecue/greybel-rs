@@ -16,7 +16,7 @@ rs/greybel-runtime: patch
 rs/typedef-schema: minor
 rs/typedef-rs: patch
 ts/greybel-builder: minor
-dotnet/GreyHackMessageHook: patch
+dotnet/GreyHackMessageHook: major
 rs/greyhack-world-missions: none
 ts/greybel-builder-web: patch
 rs/greyhack-world-host: patch
@@ -30,6 +30,17 @@ rs/greybel-runtime-client: patch
 rs/greybel-lsp: patch
 ts/greybel-daemon-client: minor
 ts/greybel-project: minor
+schema/editor-service: patch
+schema/greybel-build: patch
+schema/greybel-release: patch
+schema/greybel-vs: patch
+schema/greyhack-setup: patch
+schema/message-hook: patch
+schema/source-map: patch
+schema/toolchain-index: patch
+schema/update-check: patch
+schema/world-index: patch
+schema/world-list: patch
 ---
 
 JSON formats shared between programs use typedef schemas with generated Rust, TypeScript and C# types: `setup --json` (`schemas/greyhack-setup`), the editor service (`schemas/editor-service`), the release feed (`schemas/greybel-release`), message-hook payloads and source maps (`schemas/message-hook`, `schemas/source-map`, `schemas/greybel-build`), `worlds.json` (`schemas/world-index`), `worlds list --json` (`schemas/world-list`), `toolchains.json` (`schemas/toolchain-index`), `update-check.json` (`schemas/update-check`) and greybel-vs's settings (`schemas/greybel-vs`).

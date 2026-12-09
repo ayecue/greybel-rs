@@ -13,10 +13,10 @@ namespace GreyHackMessageHook.TerminalExtension
 {
     /// <summary>
     /// One printed terminal extension line: <c>ESC ] gb ;</c>, the header, <c>|</c>, the numbers, <c>|</c>, the
-    /// strings, then BEL. The header is the schema minor, the compression and the count of commands, decimal and
-    /// separated by commas. With compression 1 the header adds a count of bytes, the numbers are empty and the
-    /// strings are the commands in the binary codec, compressed as raw DEFLATE and packed 15 bits per termbase unit.
-    /// A response line carries one response with compression 0.
+    /// strings, then BEL. The header is the schema minor, the sequence number, the compression and the count of
+    /// commands, decimal and separated by commas. With compression 1 the header adds a count of bytes, the numbers are
+    /// empty and the strings are the commands in the binary codec, compressed as raw DEFLATE and packed 15 bits per
+    /// termbase unit. A response line has no sequence number and carries one response with compression 0.
     /// </summary>
     public static class CommandBatch
     {
@@ -28,6 +28,12 @@ namespace GreyHackMessageHook.TerminalExtension
         private const ulong NoCompression = 0;
         private const ulong DeflateCompression = 1;
         private const char Separator = '|';
+        private const string CommandLayout =
+            "the minor, the sequence number, the compression and a count";
+        private const string ResponseLayout = "the minor, the compression and a count";
+
+        private const int CommandHeaderCount = 4;
+        private const int ResponseHeaderCount = 3;
 
         /// <summary>
         /// Bytes a compressed batch may inflate to, so a short line can't claim more memory than images and the scene
@@ -98,6 +104,10 @@ namespace GreyHackMessageHook.TerminalExtension
             "space_place_batch",
             "pivot",
             "shaded_image",
+            "image_offset",
+            "layer",
+            "scroll",
+            "set_snapshot_sections",
         };
 
         public readonly struct Result
@@ -138,14 +148,27 @@ namespace GreyHackMessageHook.TerminalExtension
             return end < 0 ? null : prompt.Substring(start, end + 1 - start);
         }
 
-        public static string WriteCommands(IReadOnlyList<Command> commands)
+        /// <param name="sequence">1 for a program's first printed line; 0 disables sequence checks.</param>
+        public static string WriteCommands(IReadOnlyList<Command> commands, uint sequence = 0)
         {
             var writer = new TermbaseWriter { Minor = Minor };
             foreach (Command command in commands)
             {
                 CommandCodec.Write(writer, command);
             }
-            return CreateLine(commands.Count, writer);
+            return Prefix
+                + Minor.ToString(CultureInfo.InvariantCulture)
+                + ","
+                + sequence.ToString(CultureInfo.InvariantCulture)
+                + ","
+                + NoCompression.ToString(CultureInfo.InvariantCulture)
+                + ","
+                + commands.Count.ToString(CultureInfo.InvariantCulture)
+                + Separator
+                + writer.Values
+                + Separator
+                + writer.Buffer
+                + Suffix;
         }
 
         /// <summary>Null for terminal text. An encoding failure ends the batch after an error result.</summary>
@@ -165,32 +188,120 @@ namespace GreyHackMessageHook.TerminalExtension
             TermbaseReader reader;
             try
             {
-                reader = Open(text.Substring(bodyStart, bodyEnd - bodyStart), out header);
+                string body = text.Substring(bodyStart, bodyEnd - bodyStart);
+                reader = Open(body, CommandLayout, out header);
+                if ((header.Length != 3 && header.Length != 4) || header[0] > uint.MaxValue)
+                {
+                    throw CreateHeaderError(GetHeader(body), CommandLayout);
+                }
             }
             catch (TerminalCommandException error)
             {
                 return new List<Result> { new Result(error) };
             }
 
-            switch (header[0])
+            switch (header[1])
             {
-                case NoCompression when header.Length == 2:
-                    return ReadTermbaseCommands(header[1], reader);
-                case DeflateCompression when header.Length == 3:
-                    return ReadDeflateCommands(header[1], header[2], reader);
+                case NoCompression when header.Length == 3:
+                    return ReadTermbaseCommands(header[2], reader);
+                case DeflateCompression when header.Length == 4:
+                    return ReadDeflateCommands(header[2], header[3], reader);
                 case NoCompression:
                 case DeflateCompression:
-                    return new List<Result> { new Result(CreateHeaderLengthError(header[0])) };
+                    return new List<Result>
+                    {
+                        new Result(CreateHeaderLengthError(header[1], CommandHeaderCount)),
+                    };
                 default:
-                    return new List<Result> { new Result(CreateCompressionError(header[0])) };
+                    return new List<Result> { new Result(CreateCompressionError(header[1])) };
             }
+        }
+
+        public static bool TryReadSequence(string text, int start, int end, out uint sequence)
+        {
+            sequence = 0;
+            if (!FindBody(text, start, end, out int bodyStart, out int bodyEnd))
+            {
+                return false;
+            }
+            int headerEnd = text.IndexOf(Separator, bodyStart, bodyEnd - bodyStart);
+            if (headerEnd < 0)
+            {
+                return false;
+            }
+            string[] parts = text.Substring(bodyStart, headerEnd - bodyStart).Split(',');
+            if (parts.Length != 4 && parts.Length != 5)
+            {
+                return false;
+            }
+            foreach (string part in parts)
+            {
+                if (!IsDecimal(part))
+                {
+                    return false;
+                }
+            }
+            return uint.TryParse(
+                parts[1],
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out sequence
+            );
+        }
+
+        public static bool TryReadSequence(string line, out uint sequence)
+        {
+            return TryReadSequence(line, 0, line.Length, out sequence);
         }
 
         public static string WriteResponse(Response response)
         {
-            var writer = new TermbaseWriter { Minor = Minor };
-            ResponseCodec.Write(writer, response);
-            return CreateLine(1, writer);
+            return WriteResponse(response, Minor);
+        }
+
+        /// <summary>
+        /// The response at the program's minor <paramref name="minor"/>; an <c>Error</c> naming the item when that
+        /// minor lacks part of it.
+        /// </summary>
+        public static string WriteResponse(Response response, ushort minor)
+        {
+            var writer = new TermbaseWriter { Minor = minor };
+            try
+            {
+                ResponseCodec.Write(writer, response);
+            }
+            catch (EncodeException error)
+            {
+                writer = new TermbaseWriter { Minor = minor };
+                ResponseCodec.Write(
+                    writer,
+                    new Response.Error("terminal extension: " + error.Message)
+                );
+            }
+            return CreateResponseLine(minor, writer);
+        }
+
+        public static bool TryReadMinor(string line, out ushort minor)
+        {
+            minor = 0;
+            if (!FindBody(line, 0, line.Length, out int bodyStart, out int bodyEnd))
+            {
+                return false;
+            }
+            int end = bodyStart;
+            while (end < bodyEnd && line[end] >= '0' && line[end] <= '9')
+            {
+                end++;
+            }
+            return end > bodyStart
+                && end < bodyEnd
+                && (line[end] == ',' || line[end] == Separator)
+                && ushort.TryParse(
+                    line.Substring(bodyStart, end - bodyStart),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out minor
+                );
         }
 
         public static Response? ReadResponse(string line)
@@ -200,17 +311,19 @@ namespace GreyHackMessageHook.TerminalExtension
                 return null;
             }
 
-            TermbaseReader reader = Open(
-                line.Substring(bodyStart, bodyEnd - bodyStart),
-                out ulong[] header
-            );
+            string body = line.Substring(bodyStart, bodyEnd - bodyStart);
+            TermbaseReader reader = Open(body, ResponseLayout, out ulong[] header);
+            if (header.Length != 2 && header.Length != 3)
+            {
+                throw CreateHeaderError(GetHeader(body), ResponseLayout);
+            }
             if (header[0] != NoCompression)
             {
                 throw CreateCompressionError(header[0]);
             }
             if (header.Length != 2)
             {
-                throw CreateHeaderLengthError(header[0]);
+                throw CreateHeaderLengthError(header[0], ResponseHeaderCount);
             }
             ulong count = header[1];
             if (count != 1)
@@ -384,6 +497,14 @@ namespace GreyHackMessageHook.TerminalExtension
                     return 58;
                 case Command.ShadedImage _:
                     return 59;
+                case Command.ImageOffset _:
+                    return 60;
+                case Command.Layer _:
+                    return 61;
+                case Command.Scroll _:
+                    return 62;
+                case Command.SetSnapshotSections _:
+                    return 63;
                 default:
                     throw new ArgumentException("unknown command", nameof(command));
             }
@@ -528,14 +649,13 @@ namespace GreyHackMessageHook.TerminalExtension
             return output.ToArray();
         }
 
-        private static string CreateLine(int count, TermbaseWriter writer)
+        private static string CreateResponseLine(ushort minor, TermbaseWriter writer)
         {
             return Prefix
-                + Minor.ToString(CultureInfo.InvariantCulture)
+                + minor.ToString(CultureInfo.InvariantCulture)
                 + ","
                 + NoCompression.ToString(CultureInfo.InvariantCulture)
-                + ","
-                + count.ToString(CultureInfo.InvariantCulture)
+                + ",1"
                 + Separator
                 + writer.Values
                 + Separator
@@ -543,11 +663,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 + Suffix;
         }
 
-        /// <summary>
-        /// A reader of the numbers and strings of <paramref name="body"/>; <paramref name="header"/> is the
-        /// compression and the counts after the minor.
-        /// </summary>
-        private static TermbaseReader Open(string body, out ulong[] header)
+        private static TermbaseReader Open(string body, string layout, out ulong[] header)
         {
             int valuesStart = body.IndexOf(Separator);
             int bufferStart = valuesStart < 0 ? -1 : body.IndexOf(Separator, valuesStart + 1);
@@ -564,9 +680,7 @@ namespace GreyHackMessageHook.TerminalExtension
             for (int index = 0; index < texts.Length; index++)
             {
                 if (
-                    texts[index].Length == 0
-                    || texts[index][0] < '0'
-                    || texts[index][0] > '9'
+                    !IsDecimal(texts[index])
                     || !ulong.TryParse(
                         texts[index],
                         NumberStyles.None,
@@ -575,12 +689,12 @@ namespace GreyHackMessageHook.TerminalExtension
                     )
                 )
                 {
-                    throw CreateHeaderError(headerText);
+                    throw CreateHeaderError(headerText, layout);
                 }
             }
-            if (parts.Length != 3 && parts.Length != 4)
+            if (parts.Length < 2)
             {
-                throw CreateHeaderError(headerText);
+                throw CreateHeaderError(headerText, layout);
             }
             if (parts[0] > Minor)
             {
@@ -601,17 +715,41 @@ namespace GreyHackMessageHook.TerminalExtension
             };
         }
 
-        private static TerminalCommandException CreateHeaderError(string header)
+        private static bool IsDecimal(string text)
         {
-            return new TerminalCommandException(
-                $"the header \"{header}\" isn't the minor, the compression and a count"
-            );
+            if (text.Length == 0)
+            {
+                return false;
+            }
+            foreach (char character in text)
+            {
+                if (character < '0' || character > '9')
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
-        private static TerminalCommandException CreateHeaderLengthError(ulong compression)
+        private static string GetHeader(string body)
         {
+            int end = body.IndexOf(Separator);
+            return end < 0 ? body : body.Substring(0, end);
+        }
+
+        private static TerminalCommandException CreateHeaderError(string header, string layout)
+        {
+            return new TerminalCommandException($"the header \"{header}\" isn't {layout}");
+        }
+
+        private static TerminalCommandException CreateHeaderLengthError(
+            ulong compression,
+            int headerCount
+        )
+        {
+            int count = compression == NoCompression ? headerCount : headerCount + 1;
             return new TerminalCommandException(
-                $"a header with compression {compression.ToString(CultureInfo.InvariantCulture)} has {(compression == NoCompression ? 3 : 4)} numbers"
+                $"a header with compression {compression.ToString(CultureInfo.InvariantCulture)} has {count.ToString(CultureInfo.InvariantCulture)} numbers"
             );
         }
 

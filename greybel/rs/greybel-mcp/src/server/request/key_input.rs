@@ -15,8 +15,9 @@ pub enum KeyClock {
     /// The program's start.
     #[default]
     Start,
-    /// The program's first output on the terminal, its first frame; terminal-extension probes and command lines do not
-    /// count. No key is pressed before it. For programs whose start-up time varies, such as in Grey Hack.
+    /// The program's first frame: its first visible output, or the first scene a terminal-extension `Show` shows.
+    /// Probes, requests and other terminal-extension commands do not count. No key is pressed before it, and a run
+    /// that ends before it says no key was sent. For programs whose start-up time varies, such as in Grey Hack.
     FirstOutput,
     /// `{"output": "Ready"}`: the first output after which the terminal shows this text, such as a line printed when
     /// loading ends. It matches the visible text without rich-text tags.
@@ -37,8 +38,9 @@ pub struct KeyInput {
     #[serde(default)]
     pub at_seconds: f64,
     /// Seconds the key stays down: 0 by default, a tap. `poll_input` returns a key that is down on every poll. After
-    /// `greybel.init`, key-downs of different keys overlap, as `greybel.active_keys` reports, such as `w` down for 2 s while
-    /// `LeftArrow` is down from 0.5 s to 1 s; without it the latest key replaces the pressed one, as in Grey Hack.
+    /// `greybel.init`, key-downs of different keys overlap, in simulated runs and in Grey Hack, as `greybel.active_keys`
+    /// reports, such as `w` down for 2 s while `LeftArrow` is down from 0.5 s to 1 s. Without it a key that goes down
+    /// releases the key that is down, which isn't pressed again, as Grey Hack's terminal tracks one key.
     #[serde(default)]
     pub duration_seconds: f64,
     /// Presses the key again every this many seconds, from `at_seconds` to `until_seconds`, each press lasting
@@ -52,6 +54,8 @@ pub struct KeyInput {
     /// runs.
     pub at_poll: Option<u32>,
     /// With `at_poll`: the number of consecutive reading calls that return the key, as for a key that stays down; default 1.
+    /// After `greybel.init` the key is pressed once, in `greybel.key_history`, at its first poll, is in
+    /// `greybel.active_keys` from its first poll through its last, and is released at the next reading call.
     pub polls: Option<u32>,
 }
 
@@ -222,5 +226,39 @@ impl KeyInput {
         };
 
         Some(key)
+    }
+
+    pub fn format_key(key: Key) -> String {
+        let name = match key {
+            Key::Char(' ') => "Space",
+            Key::Char(char) => return char.to_string(),
+            Key::Enter => "Enter",
+            Key::Escape => "Escape",
+            Key::Tab => "Tab",
+            Key::Backspace => "Backspace",
+            Key::Delete => "Delete",
+            Key::Insert => "Insert",
+            Key::Home => "Home",
+            Key::End => "End",
+            Key::PageUp => "PageUp",
+            Key::PageDown => "PageDown",
+            Key::Up => "UpArrow",
+            Key::Down => "DownArrow",
+            Key::Left => "LeftArrow",
+            Key::Right => "RightArrow",
+            Key::F(number) => return format!("F{number}"),
+            Key::Shift(side) => return format!("{}Shift", Self::format_side(side)),
+            Key::Control(side) => return format!("{}Control", Self::format_side(side)),
+            Key::Alt(side) => return format!("{}Alt", Self::format_side(side)),
+        };
+
+        name.to_owned()
+    }
+
+    const fn format_side(side: Side) -> &'static str {
+        match side {
+            Side::Left => "Left",
+            Side::Right => "Right",
+        }
     }
 }

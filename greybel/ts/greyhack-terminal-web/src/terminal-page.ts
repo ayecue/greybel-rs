@@ -2,7 +2,7 @@ import { WorkerHost, type WorkerLike } from 'duplex-driver-worker';
 import type { Transport } from 'duplex-core';
 import { Io, IoPeer } from 'greybel-io-web';
 
-import { REGION_BAR_HEIGHT } from './region-bar.js';
+import { REGION_BAR_HEIGHT, getRegionBarLayout } from './region-bar.js';
 import {
   LineLimits,
   PageChannel,
@@ -167,7 +167,6 @@ export class TerminalPage {
       height: `${REGION_BAR_HEIGHT}px`,
       alignItems: 'center',
       justifyContent: 'center',
-      background: '#161616',
       color: '#e9e9e9'
     });
     this.#regionToggle.type = 'button';
@@ -217,18 +216,14 @@ export class TerminalPage {
       this.#canvas.after(this.#regionBar);
     }
 
-    const isTop = region.textY > region.y;
-    const top = isTop ? region.y + region.height : region.y - REGION_BAR_HEIGHT;
-    const left = Math.max(region.x, 0);
-    const right = Math.min(region.x + region.width, this.#canvas.clientWidth);
-
-    const isUp = isTop ? !this.#isRegionCollapsed : this.#isRegionCollapsed;
+    const { left, top, width, isRegionAbove } = getRegionBarLayout(region, this.#canvas.clientWidth);
+    const isUp = isRegionAbove ? !this.#isRegionCollapsed : this.#isRegionCollapsed;
     const title = this.#isRegionCollapsed ? 'Expand region' : 'Collapse region';
 
     this.#regionBar.style.display = this.#canvas.hidden ? 'none' : 'flex';
     this.#regionBar.style.left = `${this.#canvas.offsetLeft + left}px`;
     this.#regionBar.style.top = `${this.#canvas.offsetTop + top}px`;
-    this.#regionBar.style.width = `${Math.max(right - left, 0)}px`;
+    this.#regionBar.style.width = `${width}px`;
     this.#regionToggle.title = title;
     this.#regionToggle.setAttribute('aria-label', title);
     this.#regionToggle.setAttribute('aria-expanded', String(!this.#isRegionCollapsed));

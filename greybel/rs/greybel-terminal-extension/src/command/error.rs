@@ -63,8 +63,6 @@ pub enum CommandError {
     BlendAlpha(u32),
     #[error("the command has {actual} tiles; {target} are needed")]
     TileCount { target: usize, actual: usize },
-    #[error("color {color} isn't in the palette of {palette_len} colors")]
-    Color { color: u16, palette_len: usize },
     #[error("a palette has at most 4096 colors, not {0}")]
     PaletteLimit(usize),
     #[error("{width} × {height} pixels is outside 1 to 1024 per side")]
@@ -73,6 +71,8 @@ pub enum CommandError {
     Scale(f64),
     #[error("scale {0} is outside 0.00390625 to 64 (a negative scale mirrors)")]
     ObjectScale(f64),
+    #[error("scroll factor {0} is outside -64 to 64")]
+    Scroll(f64),
     #[error("{0} is outside -65536 to 65536 pixels or world units")]
     Position(f64),
     #[error("{0} is outside 0 to 65536 pixels or world units")]
@@ -117,4 +117,6 @@ pub enum CommandError {
     TriangleLimit,
     #[error("images and the scene would use more than {0} bytes")]
     MemoryLimit(usize),
+    #[error("image {image} with offset {first} is past image id 4294967295")]
+    ImageOffset { image: u32, first: u32 },
 }

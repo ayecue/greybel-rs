@@ -16,6 +16,7 @@ const PROGRAMS: &[&str] = &[
     "objects",
     "strings",
     "closures",
+    "natives",
 ];
 
 struct Source(String);
@@ -63,8 +64,15 @@ fn register_natives(vm: &mut Vm, print_log: &PrintLog) {
         Ok(Value::List(vm.heap_mut().add_list(items)))
     });
 
+    let ready = vm.add_async_native([Param::new("value")], |_, args| {
+        let value = args.get("value").clone();
+
+        async move { Ok(value) }
+    });
+
     vm.define("print", print);
     vm.define("range", range);
+    vm.define("ready", ready);
 }
 
 fn create_interpreter(name: &str, source: &str) -> (Bench, PrintLog) {

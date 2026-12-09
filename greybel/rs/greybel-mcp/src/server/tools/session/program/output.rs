@@ -1,4 +1,4 @@
-use crate::server::program::{ScreenCapture, ScreenPosition};
+use crate::server::program::{ScreenPosition, TerminalText};
 
 #[derive(Default)]
 pub(super) struct OutputCursor {
@@ -6,7 +6,7 @@ pub(super) struct OutputCursor {
 }
 
 impl OutputCursor {
-    pub(super) fn take_new_output(&mut self, screen: &ScreenCapture) -> String {
+    pub(super) fn take_new_output(&mut self, screen: &TerminalText) -> String {
         let section = match screen.text_after(self.end) {
             Some(new) if new.trim().is_empty() => String::new(),
             Some(new) => match screen.line_gap_after(self.end) {
@@ -27,7 +27,7 @@ impl OutputCursor {
         section
     }
 
-    pub(super) fn has_new_output_match(&self, screen: &ScreenCapture, text: &str) -> bool {
+    pub(super) fn has_new_output_match(&self, screen: &TerminalText, text: &str) -> bool {
         screen
             .text_after(self.end)
             .unwrap_or_else(|| screen.text())

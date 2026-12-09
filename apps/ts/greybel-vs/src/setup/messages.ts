@@ -1,3 +1,4 @@
+import type { WebviewChannel } from '../webview/channel';
 import type { SetupForm } from './plan';
 
 export type FileTarget = 'bepinexZip' | 'hookAssembly';
@@ -26,3 +27,5 @@ export type PanelEvent =
   | { readonly type: 'progress'; readonly message: string }
   | { readonly type: 'completion'; readonly message: string }
   | { readonly type: 'failure'; readonly message: string };
+
+export type SetupChannel = WebviewChannel<PageRequest, PanelEvent>;

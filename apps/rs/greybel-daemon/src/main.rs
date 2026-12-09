@@ -1,10 +1,12 @@
 use std::process::ExitCode;
 
 use clap::Parser;
+use greybel_daemon_client::HostControl;
 use greybel_daemon_server::DaemonProgram;
+use greybel_toolchain::ToolchainName;
 
 #[derive(Parser)]
-#[command(name = "greybel-daemon", version = env!("GREYBEL_TOOLCHAIN_VERSION"))]
+#[command(name = "greybel-daemon", version = ToolchainName::current())]
 struct GreybelDaemon {
     #[command(flatten)]
     program: DaemonProgram,
@@ -13,5 +15,5 @@ struct GreybelDaemon {
 fn main() -> ExitCode {
     GreybelDaemon::parse()
         .program
-        .run(env!("GREYBEL_TOOLCHAIN_VERSION"))
+        .run(ToolchainName::current(), &HostControl)
 }

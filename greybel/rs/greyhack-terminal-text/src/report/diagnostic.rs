@@ -39,7 +39,7 @@ pub(crate) enum DiagnosticKind {
         is_overflow: bool,
     },
     ShortHeight {
-        glyph_height: f32,
+        content_height: f32,
         rows: u16,
         row_height: f32,
         minimum_height: f32,
@@ -199,19 +199,19 @@ impl fmt::Display for LineDiagnostic {
                 }
             ),
             DiagnosticKind::ShortHeight {
-                glyph_height,
+                content_height,
                 rows,
                 row_height,
                 minimum_height,
             } => {
-                let gap = minimum_height - glyph_height;
+                let gap = minimum_height - content_height;
                 let fill_rows = f32::from(*rows) + (gap / row_height).ceil();
 
                 write!(
                     formatter,
                     ": drawn height {} px; Grey Hack minimum line height {} px; gap {} px; fill row count {fill_rows} at \
                      row height {} px, each with a visible character.",
-                    StyleList::format_number(*glyph_height),
+                    StyleList::format_number(*content_height),
                     StyleList::format_number(*minimum_height),
                     StyleList::format_number(gap),
                     StyleList::format_number(*row_height)

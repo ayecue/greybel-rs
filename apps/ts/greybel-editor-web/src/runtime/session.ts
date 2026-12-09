@@ -120,7 +120,9 @@ export class RuntimeSession {
         ]
       })
       .then((session) => {
-        new PageChannel(session.transport).use(terminal);
+        const page = new PageChannel(session.transport);
+
+        page.use(terminal, terminal.createGui(page));
         new DocumentsChannel(session.transport).use(this.#documents);
 
         return {

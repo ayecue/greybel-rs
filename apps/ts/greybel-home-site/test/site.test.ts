@@ -8,6 +8,7 @@ it('should link to the web editor, the API reference and the guide', async () =>
 
   expect(await page.title()).toBe('GreyScript – Tools for Grey Hack Scripting');
   expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('Grey Hack');
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://main.greyscript.org/');
   expect(await resources.evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))).toEqual([
     'https://editor.greyscript.org/',
     'https://documentation.greyscript.org/',

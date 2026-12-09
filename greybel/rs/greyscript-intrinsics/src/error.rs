@@ -87,6 +87,8 @@ pub enum IntrinsicError {
     EmptyPattern(&'static str),
     #[error("Type Error: '{0}' requires string")]
     RequiresString(&'static str),
+    #[error(transparent)]
+    Gui(#[from] crate::game::GuiError),
 }
 
 impl NativeError for IntrinsicError {

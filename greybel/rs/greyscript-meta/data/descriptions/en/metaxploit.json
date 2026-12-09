@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `metaxploit` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB). The `classID` used for this object is `\"MetaxploitLib\"`."
+    "description": "A `metaxploit` object can be obtained by using [include_lib](#GENERAL_INCLUDE_LIB)."
   },
   "load": {
     "description": "Loads a library binary as a `metaLib`, or `null` on failure. An empty path returns `\"load: Invalid arguments\"`.",

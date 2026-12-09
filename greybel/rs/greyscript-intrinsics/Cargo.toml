@@ -14,6 +14,7 @@ doctest = false
 [dependencies]
 duplex-core.workspace = true
 greybel-interpreter.workspace = true
+greybel-io.workspace = true
 greybel-documents.workspace = true
 greybel-core.workspace = true
 greybel-symbols.workspace = true
@@ -21,6 +22,7 @@ greyhack-world-assets.workspace = true
 greybel-ms-intrinsics.workspace = true
 greyhack-behaviour.workspace = true
 greybel-source-map.workspace = true
+mono-dictionary.workspace = true
 mono-regex.workspace = true
 mono-number.workspace = true
 mono-string.workspace = true

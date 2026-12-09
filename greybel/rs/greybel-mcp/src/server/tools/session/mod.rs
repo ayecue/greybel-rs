@@ -11,12 +11,13 @@ use std::fmt::Write as _;
 
 use command::{SessionCommand, SessionKind, SessionReply};
 use greybel_runtime::protocol::{LaunchFailure, StepMode};
+use greyhack_script_window::ScheduleError;
 use id::SessionId;
 use request::{
     SessionBreakpointsRequest, SessionEndRequest, SessionEvaluateRequest, SessionInputRequest,
     SessionKindRequest, SessionListRequest, SessionScreenRequest, SessionSelectionRequest,
     SessionStartRequest, SessionStepRequest, SessionWait, SessionWaitRequest,
-    SessionWaitSecondsRequest, StepRequest,
+    SessionWaitSecondsRequest, SessionWindowEventRequest, SessionWindowRequest, StepRequest,
 };
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -27,7 +28,8 @@ pub use table::SessionTable;
 use crate::server::Server;
 use crate::server::program::Program;
 use crate::server::request::{
-    KeyInput, LaunchFailureText, RequestError, RequestProject, SourceDocument, into_tool_contents,
+    KeyInput, LaunchFailureText, ProgramSelection, RequestError, RequestProject, SourceDocument,
+    into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -45,6 +47,11 @@ enum SessionError {
     AllEntriesSource,
     #[error("{0}")]
     Session(String),
+    #[error(
+        "A session's window event happens now: give it without `at_seconds`, `at_wait` and `window`, or schedule it \
+         with session_start's `window_events`."
+    )]
+    WindowEventTime,
     #[error(
         "`stream_port` is for one session; omit it with `all_entries` to give each a free port."
     )]
@@ -71,6 +78,7 @@ impl Server {
             SessionKindRequest::Repl => SessionKind::Repl,
         };
         let mut group = params.group.clone();
+        let mut entry_note = String::new();
         let sources = if params.all_entries {
             if params.source.project.is_none() || params.source.entry.is_some() {
                 return Err(SessionError::AllEntriesSource);
@@ -92,7 +100,14 @@ impl Server {
         } else if kind == SessionKind::Repl && params.source.is_empty() {
             vec![SourceDocument::Code(String::new())]
         } else {
-            vec![std::mem::take(&mut params.source).into_source()?]
+            let is_implicit = params.source.is_implicit();
+            let source = std::mem::take(&mut params.source).into_source()?;
+
+            if is_implicit && let Some(note) = ProgramSelection::describe_implicit_entry(&source) {
+                entry_note = format!("{note}\n");
+            }
+
+            vec![source]
         };
 
         if params.stream_port.is_some() && sources.len() > 1 {
@@ -104,7 +119,7 @@ impl Server {
         }
 
         let mut ids = Vec::with_capacity(sources.len());
-        let mut notes = String::new();
+        let mut notes = entry_note;
 
         for source in sources {
             let start = SessionStart {
@@ -314,6 +329,47 @@ impl Server {
                     frame_config,
                 },
             )
+            .await
+    }
+
+    #[tool(
+        description = "Acts in a session's script window now, as a player: `set` types into text fields, `click` clicks a button, `change` sets a checkbox, dropdown or list, `submit` submits a text field and `close` closes the window, through the window's client rules (200 ms event spacing, de-duplication, 16 queued events). A refused action says why. Then lets the program run like session_wait and returns its state and new output."
+    )]
+    async fn session_window_event(
+        &self,
+        Parameters(params): Parameters<SessionWindowEventRequest>,
+    ) -> Result<CallToolResult, SessionError> {
+        let event = &params.event;
+
+        if event.at_seconds.is_some() || event.at_wait.is_some() || event.window.is_some() {
+            return Err(SessionError::WindowEventTime);
+        }
+
+        let event = event
+            .parse()
+            .map_err(|reason| RequestError::from(ScheduleError { index: 1, reason }))?;
+
+        self.sessions
+            .send_and_report(
+                &[params.session],
+                || SessionCommand::WindowEvent {
+                    event: event.clone(),
+                },
+                params.wait_seconds,
+                params.terminal.terminal,
+            )
+            .await
+    }
+
+    #[tool(
+        description = "Returns a session's script windows as they are now, without letting the program run: each window's widgets and values, the page's events and the events the program took or dropped (simulated runs), the scheduled `window_events`, and an image of the last window shown."
+    )]
+    async fn session_window(
+        &self,
+        Parameters(params): Parameters<SessionWindowRequest>,
+    ) -> Result<CallToolResult, SessionError> {
+        self.sessions
+            .send_to_result(params.session, SessionCommand::Window)
             .await
     }
 

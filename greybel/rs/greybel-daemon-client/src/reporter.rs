@@ -1,16 +1,51 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::convert::Infallible;
 use std::rc::Rc;
 
-use duplex_core::{Channel, ChannelOptions, Driver, NextNotification, Transport};
+use duplex_core::{
+    Channel, ChannelOptions, Driver, NextMessage, NextNotification, Responder, Transport,
+};
 use futures_channel::oneshot;
 use greybel_daemon_server::TASK_VARIABLE;
 use greybel_daemon_server::protocol::program::{
-    Log, Output, Program, ProgramRouter, Progress, Ready, State, Stop,
+    Log, Output, Program, ProgramRouter, Progress, Ready, Release, Retain, State, Stop,
 };
 
 pub struct TaskReporter<D: Driver> {
     channel: Option<Channel<Program, D>>,
     stop: Rc<RefCell<Option<oneshot::Receiver<()>>>>,
+    retention: Rc<Retention>,
+}
+
+#[derive(Default)]
+struct Retention {
+    count: Cell<u32>,
+    is_stopping: Cell<bool>,
+    listeners: RefCell<Vec<Box<dyn Fn()>>>,
+}
+
+impl Retention {
+    fn retain(&self) -> bool {
+        if self.is_stopping.get() {
+            return false;
+        }
+
+        self.count.set(self.count.get() + 1);
+        self.notify();
+
+        true
+    }
+
+    fn release(&self) {
+        self.count.set(self.count.get().saturating_sub(1));
+        self.notify();
+    }
+
+    fn notify(&self) {
+        for listener in self.listeners.borrow().iter() {
+            listener();
+        }
+    }
 }
 
 /// Stop requests come from the daemon's `Stop` or connection loss; a task cannot run without its supervisor.
@@ -25,11 +60,27 @@ impl StopSignal {
     }
 }
 
-struct StopHandler(StopSignal);
+struct ProgramHandler {
+    stop: StopSignal,
+    retention: Rc<Retention>,
+}
 
-impl ProgramRouter for StopHandler {
+impl ProgramRouter for ProgramHandler {
     fn handle_stop(&self, _message: Stop, _next: NextNotification<Stop>) {
-        self.0.send();
+        self.stop.send();
+    }
+
+    fn handle_retain(
+        &self,
+        _message: Retain,
+        responder: Responder<bool, Infallible>,
+        _next: NextMessage<Retain>,
+    ) {
+        responder.respond(self.retention.retain());
+    }
+
+    fn handle_release(&self, _message: Release, _next: NextNotification<Release>) {
+        self.retention.release();
     }
 }
 
@@ -66,15 +117,21 @@ impl<D: Driver> TaskReporter<D> {
         let (sender, stop) = oneshot::channel();
         let signal = StopSignal(Rc::new(RefCell::new(Some(sender))));
         let channel = Channel::<Program, _>::open(transport, ChannelOptions::default(), &()).ok();
+        let retention = Rc::new(Retention::default());
 
         if let Some(channel) = &channel {
-            StopHandler(signal.clone()).attach(channel);
+            ProgramHandler {
+                stop: signal.clone(),
+                retention: Rc::clone(&retention),
+            }
+            .attach(channel);
             channel.subscribe_close(move |_| signal.send());
         }
 
         Self {
             channel,
             stop: Rc::new(RefCell::new(Some(stop))),
+            retention,
         }
     }
 
@@ -83,7 +140,30 @@ impl<D: Driver> TaskReporter<D> {
         Self {
             channel: None,
             stop: Rc::new(RefCell::new(None)),
+            retention: Rc::new(Retention::default()),
         }
+    }
+
+    #[must_use]
+    pub fn is_retained(&self) -> bool {
+        self.retention.count.get() > 0
+    }
+
+    pub fn stop_unless_active(&self) -> bool {
+        if self.is_retained() {
+            return false;
+        }
+
+        self.retention.is_stopping.set(true);
+
+        true
+    }
+
+    pub fn subscribe_retention(&self, listener: impl Fn() + 'static) {
+        self.retention
+            .listeners
+            .borrow_mut()
+            .push(Box::new(listener));
     }
 
     #[must_use]

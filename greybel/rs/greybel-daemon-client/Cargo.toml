@@ -24,6 +24,7 @@ web-sys = { workspace = true, optional = true, features = ["EventTarget", "Messa
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 duplex-driver-stdio.workspace = true
 greybel-daemon-server = { workspace = true, features = ["launch"] }
+greybel-toolchain.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "net", "process", "io-util", "time"] }
 

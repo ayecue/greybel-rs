@@ -1,5 +1,6 @@
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
+use crate::support::diagnostics::messages_of_kind;
 use crate::support::{
     PATH, greyscript_globals, miniscript_globals, parse_markers, uri, with_document,
 };
@@ -221,5 +222,109 @@ fn should_type_self_in_functions_stored_on_a_value_type() {
             Some("self: string".to_owned()),
             Some("items: list<number>".to_owned()),
         ]
+    );
+}
+
+#[test]
+fn should_widen_an_outer_list_a_called_function_pushes_onto() {
+    let source = "queue = []
+        add = function(x)
+          queue.push(x)
+        end function
+        add([1, 2])
+        item = queue.pop
+        print(item[0])";
+
+    assert_eq!(
+        messages_of_kind(
+            &with_document(Dialect::MiniScript, source),
+            DiagnosticKind::IndexOfNonIndexable
+        ),
+        []
+    );
+}
+
+#[test]
+fn should_widen_outer_containers_a_called_function_mutates() {
+    let source = "insertions = []
+        insert = function
+          insertions.insert(0, 1)
+        end function
+        insert
+        first = insertions.pop
+        assignments = []
+        assign = function(value)
+          assignments[0] = value
+        end function
+        assign(\"a\")
+        second = assignments.pop
+        entries = {}
+        see = function
+          entries.push(\"a\")
+        end function
+        see
+        key = entries.pop
+        nested = []
+        fill = function
+          nested.push(1)
+        end function
+        wrap = function
+          fill
+        end function
+        wrap
+        third = nested.pop";
+
+    let types = miniscript_globals(source, &["first", "second", "key", "third"]);
+
+    assert_eq!(
+        types,
+        ["null or number", "any", "null or string", "null or number"]
+    );
+}
+
+#[test]
+fn should_keep_an_outer_list_empty_while_a_function_that_pushes_onto_it_is_not_called() {
+    let source = "queue = []
+        add = function
+          queue.push([1])
+        end function
+        item = queue.pop
+        print(item[0])";
+
+    let types = miniscript_globals(source, &["queue", "item"]);
+
+    assert_eq!(types, ["list<list<number>>", "null"]);
+    assert_eq!(
+        messages_of_kind(
+            &with_document(Dialect::MiniScript, source),
+            DiagnosticKind::IndexOfNonIndexable
+        ),
+        [(6, "Cannot index a value of type null.".to_owned())]
+    );
+}
+
+#[test]
+fn should_keep_an_outer_list_empty_before_a_function_that_pushes_onto_it_runs() {
+    let source = "queue = []
+        add = function
+          queue.push([1])
+        end function
+        before = queue.pop
+        print(before[0])
+        add
+        after = queue.pop";
+
+    let types = miniscript_globals(source, &["queue", "before", "after"]);
+
+    assert_eq!(
+        types,
+        ["list<list<number>>", "null", "list<number> or null"]
+    );
+    assert_eq!(
+        messages_of_kind(
+            &with_document(Dialect::MiniScript, source),
+            DiagnosticKind::IndexOfNonIndexable
+        ),
+        [(6, "Cannot index a value of type null.".to_owned())]
     );
 }

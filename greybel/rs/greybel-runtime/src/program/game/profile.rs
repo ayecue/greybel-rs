@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use greybel_core::{Dialect, ParserOptions, SyntaxFeatures, parse_unsafe};
+use greybel_core::{Dialect, ParseOutput, ParserOptions, SyntaxFeatures};
 use greybel_documents::{AsyncResourceProvider, ResourceRequest, ResourceResponse, Uri};
 use greybel_interpreter::compiler::name::FunctionNameTable;
 use greybel_interpreter::{FunctionProfile, LineProfile, Location, Profile, ProfileCodeKind};
@@ -36,7 +36,7 @@ impl GameProfile {
             else {
                 continue;
             };
-            let ast = parse_unsafe(
+            let ast = ParseOutput::parse_unsafe(
                 &source,
                 ParserOptions {
                     dialect: Dialect::GreyScript,

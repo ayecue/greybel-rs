@@ -27,7 +27,7 @@ impl DeployReport for () {
 pub struct BuilderClient {
     builder: Channel<Editor, StreamDriver>,
     _documents: Channel<DocumentsEditor, StreamDriver>,
-    _connection: ProgramConnection,
+    connection: ProgramConnection,
 }
 
 impl BuilderClient {
@@ -69,40 +69,57 @@ impl BuilderClient {
         Ok(Self {
             builder,
             _documents: documents_channel,
-            _connection: connection,
+            connection,
         })
     }
 
     pub async fn build(&self, build: &Build<'_>) -> Result<BuildResult, BuildFailure> {
-        Self::await_response(self.builder.send(build)).await
+        self.await_response(self.builder.send(build)).await
     }
 
     pub async fn import(&self, import: &Import<'_>) -> Result<u32, BuildFailure> {
-        Self::await_response(self.builder.send(import)).await
+        self.await_response(self.builder.send(import)).await
     }
 
     pub async fn transform(&self, transform: &Transform<'_>) -> Result<String, BuildFailure> {
-        Self::await_response(self.builder.send(transform)).await
+        self.await_response(self.builder.send(transform)).await
     }
 
     pub async fn check_game(&self, port: u16) -> Result<GameSession, BuildFailure> {
-        Self::await_response(self.builder.send(&CheckGame { port })).await
+        self.await_response(self.builder.send(&CheckGame { port }))
+            .await
     }
 
-    async fn await_response<T, M>(request: Result<M, duplex_core::Error>) -> Result<T, BuildFailure>
+    async fn await_response<T, M>(
+        &self,
+        request: Result<M, duplex_core::Error>,
+    ) -> Result<T, BuildFailure>
     where
         M: Future<Output = Result<T, duplex_core::Error<BuildFailure>>>,
     {
         let failure = |error: &dyn std::fmt::Display| BuildFailure::Unreachable {
             message: format!("the builder ended: {error}"),
         };
+        let response = match request {
+            Ok(response) => self.connection.await_startup(&self.builder, response).await,
+            Err(error) => return Err(failure(&error)),
+        };
 
-        match request {
-            Ok(response) => response.await.map_err(|error| match error {
+        match response {
+            Some(response) => response.map_err(|error| match error {
                 duplex_core::Error::Failure(failure) => failure,
                 error => failure(&error),
             }),
-            Err(error) => Err(failure(&error)),
+            None => {
+                let mut message = "the builder ended during its start".to_owned();
+
+                if let Some(details) = self.connection.describe_failure().await {
+                    message.push('\n');
+                    message.push_str(&details);
+                }
+
+                Err(BuildFailure::Unreachable { message })
+            }
         }
     }
 }

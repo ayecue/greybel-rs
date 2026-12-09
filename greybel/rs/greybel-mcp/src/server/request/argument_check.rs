@@ -1,3 +1,5 @@
+use std::fmt::Write as _;
+
 use rmcp::model::JsonObject;
 use serde_json::Value;
 
@@ -14,6 +16,26 @@ impl<'a> ArgumentCheck<'a> {
 
     pub(crate) fn verify(&self, arguments: &JsonObject) -> Result<(), String> {
         self.verify_object(self.schema, arguments, "")
+    }
+
+    /// Clients such as OpenCode drop undeclared fields of an object with `additionalProperties: false` before
+    /// sending them, so the server never sees them; `verify` rejects them by the declared properties instead.
+    pub(crate) fn open_objects(schema: &mut JsonObject) {
+        if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
+            schema.remove("additionalProperties");
+        }
+
+        for value in schema.values_mut() {
+            Self::open_value(value);
+        }
+    }
+
+    fn open_value(value: &mut Value) {
+        match value {
+            Value::Object(object) => Self::open_objects(object),
+            Value::Array(items) => items.iter_mut().for_each(Self::open_value),
+            _ => {}
+        }
     }
 
     fn verify_value(
@@ -80,21 +102,48 @@ impl<'a> ArgumentCheck<'a> {
                 names.sort_unstable();
                 names.dedup();
 
-                return Err(format!(
+                let mut message = format!(
                     "`{child_path}` isn't a parameter; {} takes {}.",
-                    if path.is_empty() {
-                        "the tool".to_owned()
-                    } else {
-                        format!("`{path}`")
-                    },
+                    Self::describe_owner(object, path),
                     names.join(", ")
-                ));
+                );
+
+                if !path.is_empty() && self.has_top_level(name) {
+                    let _ = write!(
+                        message,
+                        " `{name}` is a parameter of the tool, not of `{path}`: give it at the top level."
+                    );
+                }
+
+                return Err(message);
             };
 
             self.verify_value(field_schema, value, &child_path)?;
         }
 
         Ok(())
+    }
+
+    fn describe_owner(object: &JsonObject, path: &str) -> String {
+        if path.is_empty() {
+            return "the tool".to_owned();
+        }
+
+        match object.get("name").and_then(Value::as_str) {
+            Some(name) if path.ends_with(']') => format!("`{path}` ({name:?})"),
+            _ => format!("`{path}`"),
+        }
+    }
+
+    fn has_top_level(&self, name: &str) -> bool {
+        self.resolve_alternatives(self.schema)
+            .iter()
+            .any(|alternative| {
+                alternative
+                    .get("properties")
+                    .and_then(Value::as_object)
+                    .is_some_and(|properties| properties.contains_key(name))
+            })
     }
 
     fn resolve_items(&self, schema: &'a JsonObject) -> Option<&'a JsonObject> {

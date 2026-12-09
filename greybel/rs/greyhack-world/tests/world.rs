@@ -1,6 +1,6 @@
-use greyhack_behaviour::{FileData, PermissionSet, ServiceId};
+use greyhack_behaviour::{FileData, KERNEL_ROUTER_PATH, PermissionSet, ROOT_USER, ServiceId};
 use greyhack_world::World;
-use greyhack_world_core::{Login, NodeDraft};
+use greyhack_world_core::{Login, NodeDraft, StartupFailure};
 
 use crate::support::world::capture_snapshot;
 use crate::support::{
@@ -58,6 +58,95 @@ async fn should_report_the_kernel_library_version_of_every_router() {
             Some(kernel.version)
         );
     }
+}
+
+#[tokio::test]
+async fn should_reject_a_kernel_path_linked_to_another_library() {
+    let world = World::generate(&create_world_options(42, 4)).await.unwrap();
+    let router = read_routers(&world).await[0].id;
+    let files = &world.modules.core.files;
+    let kernel = files
+        .lookup
+        .find_file(router.computer(), KERNEL_ROUTER_PATH, false)
+        .await
+        .unwrap()
+        .unwrap();
+    let http = files
+        .lookup
+        .find_file(router.computer(), "/lib/libhttp.so", false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    files
+        .scripts
+        .rename_entry(&kernel, ROOT_USER, "old_kernel.so")
+        .await
+        .unwrap()
+        .unwrap();
+    files
+        .scripts
+        .symlink_entry(&http, ROOT_USER, "/lib", "kernel_router.so")
+        .await
+        .unwrap()
+        .unwrap();
+
+    let core = &world.modules.core;
+
+    assert_eq!(
+        core.networks
+            .routers
+            .read_kernel_version(router)
+            .await
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        core.computers
+            .startup
+            .list_startup_failures(router.computer())
+            .await
+            .unwrap(),
+        vec![StartupFailure::InvalidFile(KERNEL_ROUTER_PATH)]
+    );
+}
+
+#[tokio::test]
+async fn should_read_the_kernel_through_a_link_to_a_kernel() {
+    let world = World::generate(&create_world_options(42, 4)).await.unwrap();
+    let router = read_routers(&world).await[0].id;
+    let files = &world.modules.core.files;
+    let kernel = files
+        .lookup
+        .find_file(router.computer(), KERNEL_ROUTER_PATH, false)
+        .await
+        .unwrap()
+        .unwrap();
+    let boot_kernel = files
+        .scripts
+        .move_entry(&kernel, ROOT_USER, "/boot", "kernel_router.so")
+        .await
+        .unwrap()
+        .unwrap();
+
+    files
+        .scripts
+        .symlink_entry(&boot_kernel, ROOT_USER, "/lib", "kernel_router.so")
+        .await
+        .unwrap()
+        .unwrap();
+
+    let routers = &world.modules.core.networks.routers;
+
+    assert_eq!(
+        routers
+            .find_kernel_file(router)
+            .await
+            .unwrap()
+            .map(|file| file.path),
+        Some("/boot/kernel_router.so".to_owned())
+    );
+    assert!(routers.read_kernel_version(router).await.unwrap().is_some());
 }
 
 #[tokio::test]

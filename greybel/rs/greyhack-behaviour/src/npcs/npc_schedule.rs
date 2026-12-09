@@ -1,7 +1,4 @@
-use crate::{
-    Rng, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, calculate_pending_wake_up,
-    is_weekend,
-};
+use crate::{Rng, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, is_weekend};
 
 pub const COMMUTE_SECONDS: u64 = 30 * SECONDS_PER_MINUTE;
 pub const DEATH_DELAY_SECONDS: u64 = 5 * SECONDS_PER_MINUTE;
@@ -73,6 +70,11 @@ impl NpcSchedule {
         self.work[0].start
     }
 
+    /// Grey Hack `NpcSchedule.GetActivityTimeStart(Activity.ViajeTrabajo)`.
+    pub const fn commute_start(&self) -> u64 {
+        self.work[0].start - COMMUTE_SECONDS
+    }
+
     pub const fn work2_start(&self) -> u64 {
         self.work[1].start
     }
@@ -107,7 +109,7 @@ impl NpcSchedule {
             };
         }
 
-        let start = self.work[0].start - COMMUTE_SECONDS;
+        let start = self.commute_start();
         let home = self.work[1].end;
         let day = [
             (start, start + COMMUTE_SECONDS, Activity::TravelToWork),
@@ -181,16 +183,14 @@ impl NpcSchedule {
     pub fn find_next_switch(
         &self,
         forced_login_until: Option<u64>,
-        wake_up: Option<u64>,
-        day_alarm: u32,
+        late_until: Option<u64>,
         now: u64,
     ) -> u64 {
-        let boundary = self.find_next_boundary(now);
-        let next = forced_login_until
+        [forced_login_until, late_until]
+            .into_iter()
+            .flatten()
             .filter(|until| *until > now)
-            .map_or(boundary, |until| until.min(boundary));
-
-        calculate_pending_wake_up(wake_up, day_alarm, now).map_or(next, |wake_up| next.min(wake_up))
+            .fold(self.find_next_boundary(now), u64::min)
     }
 }
 

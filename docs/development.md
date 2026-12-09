@@ -21,18 +21,30 @@ make install
 
 `make install` runs `pnpm install` in the TypeScript workspaces and restores .NET tools.
 
+## Development programs
+
+A build names the toolchain its programs belong to `dev/<branch>`, after the checkout's branch at build time (the short commit on a detached HEAD, `dev/unknown` without git; characters other than letters, digits, `.`, `_` and `-` become `-`). Only the release workflow sets `GREYBEL_RELEASE_BUILD`, which names it by greybel-cli's version instead, so local programs never replace a release in the store. `greybel --version` prints the name, for example `greybel dev/main`.
+
+```sh
+make install-toolchain
+```
+
+`make install-toolchain` runs the `toolchain` task of `apps/rs/reman.toml`, which builds the programs (`TOOLCHAIN_PROFILE=debug` for the debug profile) and runs the built `greybel-daemon toolchain install --from <folder>`. That installs them into `toolchains/dev/<branch>` of the toolchain store (`GREYBEL_TOOLCHAINS`, otherwise `greybel/toolchains` in the user's data folder): it copies the programs into a new folder of the store and renames it into place, after stopping the daemons of the daemon folder that run `dev/<branch>` from the same store, as they lock its folder. `cargo reman generate` runs the same task. A development extension and a development `greybel` request their exact `dev/<branch>`; neither downloads it, updates it or updates the daemon, a missing one names this command, and the doctor reports it as a development build. A `greybel` built from a checkout installs its `dev/<branch>` from the programs beside it on first use. The daemon removes a `dev/<branch>` no app used for 30 days, as it removes versions.
+
 ## Repository checks
 
 Run commands from the repository root. The `Makefile` invokes [reman](../tools/reman/README.md), which selects the relevant workspaces and packages.
 
 | Command | Purpose |
 |---|---|
-| `make lint` | Run the repository's lint checks. |
+| `make generate` | Rewrite generated Rust, TypeScript, C#, TextMate, and GreyScript files, then rebuild what reads them. Run it after changing a schema, protocol, or generator. |
+| `make check` | Check that files agree with each other and that every project changed since the last release has a change file. |
+| `make lint` | Run the repository's lint checks, including the schema and protocol history check. |
 | `make format` | Apply the configured Rust, TypeScript, and C# formatters. |
 | `make test-unit` | Run Rust source and doc tests, TypeScript tests, and .NET tests. |
 | `make test-integration` | Run configured Rust integration, WebAssembly, proxy, and VS Code extension tests. |
 | `make test` | Run unit and integration suites. |
-| `make test-game` | Run tests against an installed Grey Hack game. Requires `GREY_HACK_PATH`. |
+| `make test-game` | Run tests in copies of Grey Hack under `target/`, cloned from the installation at `GREY_HACK_PATH`; the installation itself is never changed. |
 
 Use `make help` to list language-specific targets. `REMAN_FLAGS` passes additional options to reman:
 

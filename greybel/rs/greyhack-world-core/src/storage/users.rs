@@ -169,6 +169,46 @@ impl UserRepository {
         Ok(())
     }
 
+    /// Account order follows row ids.
+    pub async fn replace_user(
+        &self,
+        computer: ComputerId,
+        previous: &str,
+        user: &User,
+    ) -> Result<bool> {
+        self.register_hash(&user.password_hash, &user.password)
+            .await?;
+        execute(
+            &self.db.connection(),
+            "DELETE FROM user_groups WHERE user_id IN \
+             (SELECT id FROM computer_users WHERE computer_id = ?1 AND name = ?2)",
+            params![computer.0, previous],
+        )
+        .await?;
+
+        let previous_exists = execute(
+            &self.db.connection(),
+            "UPDATE computer_users SET name = ?3, password_hash = ?4, person_id = ?5, deletable = ?6 \
+             WHERE computer_id = ?1 AND name = ?2",
+            params![
+                computer.0,
+                previous,
+                user.name.as_str(),
+                user.password_hash.as_str(),
+                user.person.map(|person| person.0),
+                user.deletable
+            ],
+        )
+        .await?
+            > 0;
+
+        for group in &user.groups {
+            self.add_group(computer, &user.name, group).await?;
+        }
+
+        Ok(previous_exists)
+    }
+
     pub async fn remove_user(&self, computer: ComputerId, name: &str) -> Result<bool> {
         Ok(execute(
             &self.db.connection(),

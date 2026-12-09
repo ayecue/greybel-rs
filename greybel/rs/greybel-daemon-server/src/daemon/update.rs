@@ -29,6 +29,7 @@ impl<'a, P: Platform> UpdateService<'a, P> {
             pid: info.pid,
             daemon_majors: vec![<DaemonProtocol as Protocol>::VERSION.major],
             tasks: self.daemon.tasks.active_programs(),
+            toolchain_folder: info.toolchain_folder,
         }
     }
 

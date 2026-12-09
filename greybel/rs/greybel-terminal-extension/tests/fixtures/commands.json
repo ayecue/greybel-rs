@@ -78,7 +78,8 @@
             "colors": [
               4278190335,
               16711808
-            ]
+            ],
+            "first": 0
           }
         },
         {
@@ -422,6 +423,7 @@
         {
           "Text": {
             "color": 4294967295,
+            "isSharp": false,
             "object": 12,
             "order": 5,
             "placement": {
@@ -756,10 +758,25 @@
             ],
             "width": 2
           }
+        },
+        {
+          "SetSnapshotSections": {
+            "sections": [
+              "Terminal",
+              "Input",
+              "Stats"
+            ]
+          }
+        },
+        {
+          "SetSnapshotSections": {
+            "sections": []
+          }
         }
       ],
-      "line": "\u001b]gb;0,0,64|0,1,1,0,2,1,1,7,2,8,3,1200,800,4,5,6,-10,20,7,10,8,0,8,1,9,3,10,0,13,11,1,14,2,4278190335,16711808,24,0,0,10,256,128,2.5,255,16,1,4,17,1,2,3,2,1,2,18,1,0,0,4,4,2,15,5,2,1,0,0,0,2,19,1,5,-4,8,32,32,0,0,16,16,200,20,1,5,2,0,-10,120,3,-65536,32768,255,1,20,40,7,327803,-16384,128,20,1,5,0,21,1,5,2,2,-4,32,32768,-81920,49152,8192,200,3,0,0,0,0,65536,0,255,21,1,5,0,22,1,2,-2,3,8,-4,2,0,0,0,0,1,22,1,0,27,28,12,7,13,7,412,23,3,25,0,0,160,100,2,26,-1,160,2,29,7,3,0,16,16,16,1,0.5,-0.5,10,-20,90,-1,2,-2,30,8,-1,0,20,10,4278190335,4294967295,1,0,0,0,1,1,1,31,9,0,0,8,16711935,0,0,0,0,0,1,1,2,32,10,3,0,0,2,0,1,2,65535,255,0.5,0,0,0,1,1,3,33,11,0,0,10,10,4294967295,1,0,0,0,1,1,4,34,12,10,8,4294967295,0,0,0,1,1,5,35,13,3,8,8,2,2,4,0,0,0,1,1,0,36,7,-2,4,37,7,-180,38,7,2,-1,39,7,9,40,7,2155905152,41,7,0,42,7,3,16,16,16,16,43,12,5,44,13,0,1,2,1,2,45,11,46,1024,64,47,4278190144,48,-2,4,40,-90,-5.625,90,-12.5,49,9,2,-1,0,10,2,-0.5,4,0.25,-0.125,200,50,10,2,3,0,0,2,0,0,2,-1,0,0.5,7,51,11,2,0,0,2,3,1,1,3,0.390625,-0.78125,1.171875,-1,2,255,52,12,2,1024,-2,53,9,0,54,2,1,1,-2,90,2,0,0,0,55,1,11,-0.00390625,0.0078125,-0.01171875,56,13,2,3,0,0,0,0,0,1,-1,2,8,0,-1,1,0,0,-8,1,0,1,2,0.390625,-0.78125,1.171875,90,-22.5,0.0054931640625,2,99,57,1,13,-0.00390625,0.0078125,-0.01171875,0.02197265625,-0.0274658203125,0.032958984375,59,7,2,2,1,0.5,1,1,4,4,2,1,2155905152,3,4278190208|Doom; E1M1<b>HP</b> 100䀀䀁䀁䀀䀀䀁䀀䀁HP 100 | é䀁䀀䀂䀃HP 99䀄䀅䀀䀁䀂䀃䃿䂀䀀䃿\u0007",
-      "name": "every command"
+      "line": "\u001b]gb;0,1,0,66|0,1,1,0,2,1,1,7,2,8,3,1200,800,4,5,6,-10,20,7,10,8,0,8,1,9,3,10,0,13,11,1,14,0,2,4278190335,16711808,24,0,0,10,256,128,2.5,255,16,1,4,17,1,2,3,2,1,2,18,1,0,0,4,4,2,15,5,2,1,0,0,0,2,19,1,5,-4,8,32,32,0,0,16,16,200,20,1,5,2,0,-10,120,3,-65536,32768,255,1,20,40,7,327803,-16384,128,20,1,5,0,21,1,5,2,2,-4,32,32768,-81920,49152,8192,200,3,0,0,0,0,65536,0,255,21,1,5,0,22,1,2,-2,3,8,-4,2,0,0,0,0,1,22,1,0,27,28,12,7,13,7,412,23,3,25,0,0,160,100,2,26,-1,160,2,29,7,3,0,16,16,16,1,0.5,-0.5,10,-20,90,-1,2,-2,30,8,-1,0,20,10,4278190335,4294967295,1,0,0,0,1,1,1,31,9,0,0,8,16711935,0,0,0,0,0,1,1,2,32,10,3,0,0,2,0,1,2,65535,255,0.5,0,0,0,1,1,3,33,11,0,0,10,10,4294967295,1,0,0,0,1,1,4,34,12,10,8,4294967295,0,0,0,0,1,1,5,35,13,3,8,8,2,2,4,0,0,0,1,1,0,36,7,-2,4,37,7,-180,38,7,2,-1,39,7,9,40,7,2155905152,41,7,0,42,7,3,16,16,16,16,43,12,5,44,13,0,1,2,1,2,45,11,46,1024,64,47,4278190144,48,-2,4,40,-90,-5.625,90,-12.5,49,9,2,-1,0,10,2,-0.5,4,0.25,-0.125,200,50,10,2,3,0,0,2,0,0,2,-1,0,0.5,7,51,11,2,0,0,2,3,1,1,3,0.390625,-0.78125,1.171875,-1,2,255,52,12,2,1024,-2,53,9,0,54,2,1,1,-2,90,2,0,0,0,55,1,11,-0.00390625,0.0078125,-0.01171875,56,13,2,3,0,0,0,0,0,1,-1,2,8,0,-1,1,0,0,-8,1,0,1,2,0.390625,-0.78125,1.171875,90,-22.5,0.0054931640625,2,99,57,1,13,-0.00390625,0.0078125,-0.01171875,0.02197265625,-0.0274658203125,0.032958984375,59,7,2,2,1,0.5,1,1,4,4,2,1,2155905152,3,4278190208,63,3,0,1,2,63,0|Doom; E1M1<b>HP</b> 100䀀䀁䀁䀀䀀䀁䀀䀁HP 100 | é䀁䀀䀂䀃HP 99䀄䀅䀀䀁䀂䀃䃿䂀䀀䃿\u0007",
+      "name": "every command",
+      "sequence": 1
     },
     {
       "commands": [
@@ -773,10 +790,22 @@
             "index": 40000,
             "text": ""
           }
+        },
+        {
+          "ReplaceLine": {
+            "index": 1,
+            "text": "one\ntwo\r\n~"
+          }
+        },
+        {
+          "SetText": {
+            "object": 6,
+            "text": "FIRST\nSECOND\u0007\u001b~t"
+          }
         }
       ],
-      "line": "\u001b]gb;0,0,2|7,21,10,40000,0|Doom; E1M1 \u001b]gb;x\u0007 😀\u0007",
-      "name": "text with separators, escapes and non-BMP characters"
+      "line": "\u001b]gb;0,0,0,4|7,23,10,40000,0,10,1,14,43,6,20|Doom; E1M1 ~e]gb;x~a 😀one~ntwo~r~n~tFIRST~nSECOND~a~e~tt\u0007",
+      "name": "text with separators, line breaks, escapes and non-BMP characters"
     },
     {
       "commands": [
@@ -793,7 +822,8 @@
               4294967295,
               16383,
               16384
-            ]
+            ],
+            "first": 0
           }
         },
         {
@@ -811,12 +841,12 @@
           }
         }
       ],
-      "line": "\u001b]gb;0,0,3|6,-2147483648,2147483647,14,4,0,4294967295,16383,16384,22,4294967295,1,-1999999998,-999999998,2000000002,1000000002,65535|\u0007",
+      "line": "\u001b]gb;0,0,0,3|6,-2147483648,2147483647,14,0,4,0,4294967295,16383,16384,22,4294967295,1,-1999999998,-999999998,2000000002,1000000002,65535|\u0007",
       "name": "extreme numbers"
     },
     {
       "commands": [],
-      "line": "\u001b]gb;0,0,0||\u0007",
+      "line": "\u001b]gb;0,0,0,0||\u0007",
       "name": "an empty batch"
     },
     {
@@ -826,7 +856,8 @@
             "colors": [
               4278190335,
               16711935
-            ]
+            ],
+            "first": 0
           }
         },
         {
@@ -887,7 +918,7 @@
           "Show": {}
         }
       ],
-      "line": "\u001b]gb;0,0,5|14,2,4278190335,16711935,15,7,2,1,0,0,0,2,24,0,3,4,2,1,1.5,255,29,1,7,0,0,2,1,1,0,0,0,0,0,1,1,0,27|䀀䀁\u0007",
+      "line": "\u001b]gb;0,0,0,5|14,0,2,4278190335,16711935,15,7,2,1,0,0,0,2,24,0,3,4,2,1,1.5,255,29,1,7,0,0,2,1,1,0,0,0,0,0,1,1,0,27|䀀䀁\u0007",
       "name": "a red and a green pixel at 1.5 UI pixels each"
     },
     {
@@ -898,7 +929,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;0,0,1|8,1|\u0007",
+      "line": "\u001b]gb;0,0,0,1|8,1|\u0007",
       "name": "dock at the bottom"
     },
     {
@@ -917,7 +948,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;0,0,1|24,0,0,0,1,1,1,255|\u0007",
+      "line": "\u001b]gb;0,0,0,1|24,0,0,0,1,1,1,255|\u0007",
       "name": "an empty scene"
     },
     {
@@ -929,7 +960,7 @@
           }
         }
       ],
-      "line": "\u001b]gb;0,0,1|10,0,4|done\u0007",
+      "line": "\u001b]gb;0,0,0,1|10,0,4|done\u0007",
       "name": "replace the last line with done"
     },
     {
@@ -938,7 +969,7 @@
           "Show": {}
         }
       ],
-      "line": "\u001b]gb;0,0,1|27|\u0007",
+      "line": "\u001b]gb;0,0,0,1|27|\u0007",
       "name": "a show"
     },
     {
@@ -953,7 +984,7 @@
           "Show": {}
         }
       ],
-      "line": "\u001b]gb;0,0,2|40,1,4294967295,27|\u0007",
+      "line": "\u001b]gb;0,0,0,2|40,1,4294967295,27|\u0007",
       "name": "a white tint and a show"
     },
     {
@@ -1002,8 +1033,9 @@
       "compression": {
         "level": 9
       },
-      "line": "\u001b]gb;0,1,2,33||襥季耀恁琌吾撢뻁䖷내霤ꂬ煳ꂸ䮬浼迗䂒\u0007",
-      "name": "two images, compressed"
+      "line": "\u001b]gb;0,7,1,2,33||襥季耀恁琌吾撢뻁䖷내霤ꂬ煳ꂸ䮬浼迗䂒\u0007",
+      "name": "two images, compressed",
+      "sequence": 7
     },
     {
       "commands": [
@@ -1083,7 +1115,8 @@
             "colors": [
               4278190335,
               16711808
-            ]
+            ],
+            "first": 0
           }
         },
         {
@@ -1427,6 +1460,7 @@
         {
           "Text": {
             "color": 4294967295,
+            "isSharp": false,
             "object": 12,
             "order": 5,
             "placement": {
@@ -1761,42 +1795,56 @@
             ],
             "width": 2
           }
+        },
+        {
+          "SetSnapshotSections": {
+            "sections": [
+              "Terminal",
+              "Input",
+              "Stats"
+            ]
+          }
+        },
+        {
+          "SetSnapshotSections": {
+            "sections": []
+          }
         }
       ],
       "compression": {
         "level": 6
       },
-      "line": "\u001b]gb;0,1,64,603||钝齺葍뢡곷뎗撻庎䠚膾䊁繒䄵傡镪懧窑ꩁ뾩銀荢䓊瀱偰蘆豌ꐺ蛊ꃿ蒝挥癖饙䱅茐虊瘯꒷愵鸣뻡꿎꿇빻과倂脂裈뺀똒黹龒ꃖꯊ띷鲾忂絭䫖䁀驃鄌귕孫霶괮ꍞ赛䫍脼溨믹겜꟝苎饱搠鄢럹䔉둣駥蒜辞䄠漸糛夞攇䬄腂霶䥡禋倎뮎ꅏ䄒瞵銨咘蔽娴濘䛝邥囔驰몶袘鑛詐咾꾱駏奈攀慛䤝蟪褙焫ꄝ䮅沫뛄珑秨賅硻뻇꜓尛䵌凜ꆜꐥ뀨걱䜬䬒睓䛟玶倣蒷幱ꠠ臋誂皕棡窌꥕Ꜳ智忠駅匏諤牰渗꺓灧礶ꟈꗣ䩴焧䱲訐誢錽妃긗骿餲ꮋ鵐뼫憧ꮂ喪嬛뇳鿊鿥乾藼룤ꗁ揗䠴ꈐ韓崇偫끘峚倳眖䴘拹鍶䦳緖䭺꾛牠鷷臷ꁅ獮ꮔ떣畎靉鎹睳萄涾銼啻䷷俿颅覔空䬴塳꺸鲠둥鵥睅圌浦넡佒䇟꣗璮扮꨻곟ꘝ뻒ꔇ虤酓澨穌炐焏靅凈뵴領鼁뗛星뙠鉧摀뚨優嗭餅慇뙘呞錇嬤꫺恍䩠䱹룭ꕻ諲똶뒇ꢓꝱ梾螆꣔圀븊뇒藾珂ꠈ粖彊䎸圫䙧纾䵰꼾裁緹轴닌猧럍떙潁芲ꈲ尦밸꠆遅办允娸钨鿌뽏䀀\u0007",
+      "line": "\u001b]gb;0,0,1,66,609||钝鹶䑍낂鶙鯧蟧蟃谘氷䀠鞇ꃘ氄늉桖銐詁缪䡀懑芡栨冬訊鑔硒蝋끿扎勣崭뒷䨬抈ꖤ랞䉮걟諄긩筷鼞嶙笻䊟恄夐递䭟繻ꂯ疯銰嶵漻댭髏瞞倅拀䉚諡閭寫噖浮淥ꛍ帲萁諪橿띥笞蘖糋䤡ꚉ枿䰨垡덋먤䉼ꀉ괹맦啈䠔䗌괅荜嘅峢呀忪䖅ꨄ鋞煊멒ꤔ灨箿訛楂ꁛ굩燪猢蕑멒蒥罽拆䃊괨딊案ꈿ晈떉圈汜慡讶憞ꗏ깧귃迶꼸烠끢낶圌挡螁猢䠹豛붸頶亝鲁蘩䃳潁눎陔䖴煇闔譊떪茙䫿彧覌蔫鶓走佴馃䇉伾鄯屓覉聣䩐뙕亙鳌뽰닕滉荜滪踹䒆膮륊蛺ꁬ럲矸䉟烿稹ꥴ僵䈍뢄䗴Ꝃ䐚鷦朾萍䷄捆貾듞艬轵ꋜ嫦겘뽽灃頁䳛뫥鵬楓痐듮䷜鄂䮯낯륞ꍽ叿嘡銦伞볍䘜妮眨級睙跑䗃歩碑螩胯瓫婗鈷딝뛯錎뽉劃ꌲ袱ꟗ崧馈颇殬䣤纺갌往뫬协봰踫刣答袅軶뒂抣뉘咞ꏻ崤꫺恍䩠䱹볭굻諲똶꓇낓ꝑ漾䞆꣕圀빲높맾鏂ꠈ粖彊䎸圫䚥馾使ꢾ郁緹轸닌獧럍떚潁貼ꈲ尦렸ꠈ遅办允娸钨廌煐떪롣䀗\u0007",
       "name": "every command, compressed"
     }
   ],
   "invalid_lines": [
     {
-      "body": "0,0,2|0,7,9,99|",
+      "body": "0,1,0,2|0,7,9,99|",
       "commands": 1,
       "error": "terminal extension: command 1: the line isn't valid termbase text: no variant 99 of `Command`",
       "name": "an unknown command"
     },
     {
-      "body": "1,0,0||",
+      "body": "1,1,0,0||",
       "commands": 0,
       "error": "terminal extension: command 0: the line is written with terminal-extension 1.1; this terminal reads up to 1.0",
       "name": "a newer minor"
     },
     {
-      "body": "0,2,0||",
+      "body": "0,1,2,0||",
       "commands": 0,
       "error": "terminal extension: command 0: compression 2 isn't 0 (none) or 1 (DEFLATE)",
       "name": "an unknown compression"
     },
     {
-      "body": "0,0,0",
+      "body": "0,1,0,0",
       "commands": 0,
       "error": "terminal extension: command 0: the line isn't a header, numbers and strings separated by `|`",
       "name": "no separators"
     },
     {
-      "body": "0,0,0|4",
+      "body": "0,1,0,0|4",
       "commands": 0,
       "error": "terminal extension: command 0: the line isn't a header, numbers and strings separated by `|`",
       "name": "one separator"
@@ -1804,95 +1852,95 @@
     {
       "body": "0,0|4|",
       "commands": 0,
-      "error": "terminal extension: command 0: the header \"0,0\" isn't the minor, the compression and a count",
+      "error": "terminal extension: command 0: the header \"0,0\" isn't the minor, the sequence number, the compression and a count",
       "name": "a header of two numbers"
     },
     {
-      "body": "0,none,1|4|",
+      "body": "0,1,none,1|4|",
       "commands": 0,
-      "error": "terminal extension: command 0: the header \"0,none,1\" isn't the minor, the compression and a count",
+      "error": "terminal extension: command 0: the header \"0,1,none,1\" isn't the minor, the sequence number, the compression and a count",
       "name": "a header with a word"
     },
     {
-      "body": "0,0,5|23,1|",
+      "body": "0,1,0,5|23,1|",
       "commands": 1,
       "error": "terminal extension: command 1: the next value is missing",
       "name": "a count larger than the line"
     },
     {
-      "body": "0,0,1|4,0|",
+      "body": "0,1,0,1|4,0|",
       "commands": 1,
       "error": "terminal extension: command 1: the numbers continue after the last value",
       "name": "numbers after the batch"
     },
     {
-      "body": "0,0,1|4|x",
+      "body": "0,1,0,1|4|x",
       "commands": 1,
       "error": "terminal extension: command 1: the strings continue after the last string",
       "name": "strings after the batch"
     },
     {
-      "body": "0,0,2|27,21,1,5,1,2,0,4,0.5,0,65536,0,255|",
+      "body": "0,1,0,2|27,21,1,5,1,2,0,4,0.5,0,65536,0,255|",
       "commands": 1,
       "error": "terminal extension: command 1 (spans): spans[0].u is 0.5, not an integer",
       "name": "a fraction"
     },
     {
-      "body": "0,0,1|19,1,3,0,0,8,8,0,0,8,8,256|",
+      "body": "0,1,0,1|19,1,3,0,0,8,8,0,0,8,8,256|",
       "commands": 0,
       "error": "terminal extension: command 0 (blit): shade is 256, outside 0 to 255",
       "name": "a value outside its type"
     },
     {
-      "body": "0,0,1|8,2|",
+      "body": "0,1,0,1|8,2|",
       "commands": 0,
       "error": "terminal extension: command 0 (dock): side is 2, not a member of `DockSide`",
       "name": "a member outside its enumeration"
     },
     {
-      "body": "0,0,1|23,[1]|",
+      "body": "0,1,0,1|23,[1]|",
       "commands": 0,
       "error": "terminal extension: command 0 (destroy_image): image is \"[1]\", not a number",
       "name": "a bracket"
     },
     {
-      "body": "0,0,1|6,1, 2|",
+      "body": "0,1,0,1|6,1, 2|",
       "commands": 0,
       "error": "terminal extension: command 0 (move): y is \" 2\", not a number",
       "name": "a space"
     },
     {
-      "body": "0,0,1|23,null|",
+      "body": "0,1,0,1|23,null|",
       "commands": 0,
       "error": "terminal extension: command 0 (destroy_image): image is \"null\", not a number",
       "name": "a word in place of a number"
     },
     {
-      "body": "0,0,1|21,1,5,1,2,0,4,0,0,65536,0|",
+      "body": "0,1,0,1|21,1,5,1,2,0,4,0,0,65536,0|",
       "commands": 0,
       "error": "terminal extension: command 0 (spans): spans[0].shade is missing",
       "name": "a span without its shade"
     },
     {
-      "body": "0,0,1|7,10|Doom",
+      "body": "0,1,0,1|7,10|Doom",
       "commands": 0,
       "error": "terminal extension: command 0 (title): text is 10 characters long, past the end of the strings",
       "name": "a string past the strings"
     },
     {
-      "body": "0,0,1|16,1,3|䀀",
+      "body": "0,1,0,1|16,1,3|䀀",
       "commands": 0,
       "error": "terminal extension: command 0 (frame): pixels is 3 characters long, past the end of the strings",
       "name": "pixels past the strings"
     },
     {
-      "body": "0,0,1|16,1,1|A",
+      "body": "0,1,0,1|16,1,1|A",
       "commands": 0,
       "error": "terminal extension: command 0 (frame): pixels has a character outside the termbase units",
       "name": "pixels outside the units"
     },
     {
-      "body": "0,1,2,6||",
+      "body": "0,1,1,2,6||",
       "commands": 1,
       "error": "terminal extension: command 1: the compressed batch isn't valid binary data: no variant 99 of `Command`",
       "name": "a failing command in a compressed batch",
@@ -1906,7 +1954,7 @@
       ]
     },
     {
-      "body": "0,1,1,4||",
+      "body": "0,1,1,1,4||",
       "commands": 0,
       "error": "terminal extension: command 0: the compressed batch isn't valid DEFLATE data",
       "name": "corrupt DEFLATE data",
@@ -1918,7 +1966,7 @@
       ]
     },
     {
-      "body": "0,1,1,9||",
+      "body": "0,1,1,1,9||",
       "commands": 0,
       "error": "terminal extension: command 0: the line isn't valid termbase text: unexpected end of input",
       "name": "a byte count longer than the units",
@@ -1932,7 +1980,7 @@
       ]
     },
     {
-      "body": "0,1,1,6|1|",
+      "body": "0,1,1,1,6|1|",
       "commands": 0,
       "error": "terminal extension: command 0: a compressed batch has no numbers after its header",
       "name": "numbers in a compressed batch",
@@ -1946,7 +1994,7 @@
       ]
     },
     {
-      "body": "0,1,3,6||",
+      "body": "0,1,1,3,6||",
       "commands": 0,
       "error": "terminal extension: command 0: the header names 3 commands; the compressed batch has 2",
       "name": "a compressed batch of another count than its header",
@@ -1960,16 +2008,40 @@
       ]
     },
     {
-      "body": "0,1,1||",
+      "body": "0,1,1,1||",
       "commands": 0,
-      "error": "terminal extension: command 0: a header with compression 1 has 4 numbers",
+      "error": "terminal extension: command 0: a header with compression 1 has 5 numbers",
       "name": "a compressed header without the byte count"
     },
     {
-      "body": "0,0,1,4|22,1|",
+      "body": "0,1,0,1,4|22,1|",
       "commands": 0,
-      "error": "terminal extension: command 0: a header with compression 0 has 3 numbers",
+      "error": "terminal extension: command 0: a header with compression 0 has 4 numbers",
       "name": "an uncompressed header with a byte count"
+    },
+    {
+      "body": "0,1,0,1|7,2|~x",
+      "commands": 0,
+      "error": "terminal extension: command 0 (title): text has the unknown escape \"~x\"",
+      "name": "an unknown escape"
+    },
+    {
+      "body": "0,1,0,1|7,1|~",
+      "commands": 0,
+      "error": "terminal extension: command 0 (title): text ends inside an escape",
+      "name": "a string ending inside an escape"
+    },
+    {
+      "body": "0,0,1|27|",
+      "commands": 0,
+      "error": "terminal extension: command 0: the header \"0,0,1\" isn't the minor, the sequence number, the compression and a count",
+      "name": "a header without a sequence number"
+    },
+    {
+      "body": "0,4294967296,0,1|27|",
+      "commands": 0,
+      "error": "terminal extension: command 0: the header \"0,4294967296,0,1\" isn't the minor, the sequence number, the compression and a count",
+      "name": "a sequence number past 32 bits"
     }
   ],
   "keys": [
@@ -2131,76 +2203,117 @@
       }
     },
     {
-      "line": "\u001b]gb;0,0,1|1,1,4294967295,1200,800,1200,400,1,2,97,5,3,120,97,4294966800,121,32,4294967000,122,0,4294967295,1,2,5,18,6,20,0,2,7,0,412,1,18,8,1,40,0,0,2,1048576|\u0007",
+      "line": "\u001b]gb;0,0,1|1,1,4294967295,1,1200,800,1200,400,1,1,2,97,5,3,120,97,4294966800,121,32,4294967000,122,0,4294967295,1,1,1,5,1,2,5,18,6,20,0,2,7,0,412,1,18,8,1,40,0,0,2,3,1048576|\u0007",
       "response": {
         "Snapshot": {
-          "activeKeys": [
-            97,
-            5
-          ],
-          "dock": "Bottom",
-          "failures": {
-            "failures": [
-              {
-                "id": 5,
-                "kind": 18
-              },
-              {
-                "id": 6,
-                "kind": 20
-              }
+          "input": {
+            "activeKeys": [
+              97,
+              5
             ],
-            "isTruncated": false
-          },
-          "height": 800,
-          "keyHistory": {
-            "isTruncated": true,
-            "presses": [
-              {
-                "id": 120,
-                "key": 97,
-                "time": 4294966800
-              },
-              {
-                "id": 121,
-                "key": 32,
-                "time": 4294967000
-              },
-              {
-                "id": 122,
-                "key": 0,
-                "time": 4294967295
-              }
+            "keyHistory": {
+              "isTruncated": true,
+              "presses": [
+                {
+                  "id": 120,
+                  "key": 97,
+                  "time": 4294966800
+                },
+                {
+                  "id": 121,
+                  "key": 32,
+                  "time": 4294967000
+                },
+                {
+                  "id": 122,
+                  "key": 0,
+                  "time": 4294967295
+                }
+              ]
+            },
+            "repeatKeys": [
+              5
             ]
           },
-          "memory": 1048576,
-          "textHeight": 400,
-          "textWidth": 1200,
+          "stats": {
+            "failures": {
+              "failures": [
+                {
+                  "id": 5,
+                  "kind": 18
+                },
+                {
+                  "id": 6,
+                  "kind": 20
+                }
+              ],
+              "isTruncated": false
+            },
+            "missingLineCount": 3,
+            "memory": 1048576,
+            "transactions": {
+              "isTruncated": false,
+              "results": [
+                {
+                  "arrivalCount": 412,
+                  "failures": [
+                    {
+                      "kind": 18
+                    }
+                  ],
+                  "status": "Success",
+                  "transaction": 7
+                },
+                {
+                  "arrivalCount": 40,
+                  "failures": [],
+                  "status": "Incomplete",
+                  "transaction": 8
+                }
+              ]
+            },
+            "truncationCount": 2
+          },
+          "terminal": {
+            "dock": "Bottom",
+            "height": 800,
+            "textHeight": 400,
+            "textWidth": 1200,
+            "width": 1200
+          },
           "time": 4294967295,
-          "transactions": {
-            "isTruncated": false,
-            "results": [
-              {
-                "arrivalCount": 412,
-                "failures": [
-                  {
-                    "kind": 18
-                  }
-                ],
-                "status": "Success",
-                "transaction": 7
-              },
-              {
-                "arrivalCount": 40,
-                "failures": [],
-                "status": "Incomplete",
-                "transaction": 8
-              }
-            ]
+          "version": 1
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|1,1,20,0,1,0,0,0,0,0|\u0007",
+      "response": {
+        "Snapshot": {
+          "input": {
+            "activeKeys": [],
+            "keyHistory": {
+              "isTruncated": false,
+              "presses": []
+            },
+            "repeatKeys": null
           },
-          "truncationCount": 2,
-          "version": 1,
-          "width": 1200
+          "stats": null,
+          "terminal": null,
+          "time": 20,
+          "version": 1
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|1,1,30,0,0,0|\u0007",
+      "response": {
+        "Snapshot": {
+          "input": null,
+          "stats": null,
+          "terminal": null,
+          "time": 30,
+          "version": 1
         }
       }
     },
@@ -2237,6 +2350,137 @@
           "message": "the prompt's line has no request | 😀"
         }
       }
+    },
+    {
+      "line": "\u001b]gb;0,0,1|3,24|line one~nline two ~t ~a\u0007",
+      "response": {
+        "Error": {
+          "message": "line one\nline two ~ \u0007"
+        }
+      }
+    }
+  ],
+  "sequences": [
+    {
+      "events": [
+        "hello",
+        1,
+        2,
+        3
+      ],
+      "missing": [
+        0,
+        0,
+        0
+      ],
+      "name": "numbers in order"
+    },
+    {
+      "events": [
+        "hello",
+        1,
+        2,
+        5,
+        6
+      ],
+      "missing": [
+        0,
+        0,
+        2,
+        0
+      ],
+      "name": "a gap"
+    },
+    {
+      "events": [
+        "hello",
+        2
+      ],
+      "missing": [
+        1
+      ],
+      "name": "the first line missing"
+    },
+    {
+      "events": [
+        "hello",
+        1,
+        2,
+        3,
+        2,
+        3
+      ],
+      "missing": [
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "name": "a lower number"
+    },
+    {
+      "events": [
+        "hello",
+        1,
+        0,
+        0,
+        2
+      ],
+      "missing": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "name": "unnumbered lines"
+    },
+    {
+      "events": [
+        3,
+        7,
+        "hello",
+        2
+      ],
+      "missing": [
+        0,
+        0,
+        1
+      ],
+      "name": "lines before hello"
+    },
+    {
+      "events": [
+        "hello",
+        1,
+        2,
+        "hello",
+        1,
+        2
+      ],
+      "missing": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "name": "a new hello"
+    },
+    {
+      "events": [
+        "hello",
+        1,
+        "end",
+        5,
+        "hello",
+        1
+      ],
+      "missing": [
+        0,
+        0,
+        0
+      ],
+      "name": "lines after the end"
     }
   ],
   "unknown_keys": [
@@ -2249,7 +2493,7 @@
   ],
   "valid_lines": [
     {
-      "body": "0,0,1|19,1,3,-4,8,32,32,0,0,16,16,200|",
+      "body": "0,1,0,1|19,1,3,-4,8,32,32,0,0,16,16,200|",
       "commands": [
         {
           "Blit": {
@@ -2271,10 +2515,11 @@
           }
         }
       ],
-      "name": "a blit with negative coordinates"
+      "name": "a blit with negative coordinates",
+      "sequence": 1
     },
     {
-      "body": "0,0,2|21,1,3,2,0,0,319,1310720,-655360,65536,-2048,0,1,0,319,1350720,-685360,65236,-2148,1,7,5|Hello",
+      "body": "0,2,0,2|21,1,3,2,0,0,319,1310720,-655360,65536,-2048,0,1,0,319,1350720,-685360,65236,-2148,1,7,5|Hello",
       "commands": [
         {
           "SpanBatch": {
@@ -2310,10 +2555,11 @@
           }
         }
       ],
-      "name": "a span batch with two spans and a title"
+      "name": "a span batch with two spans and a title",
+      "sequence": 2
     },
     {
-      "body": "0,0,3|6,-2147483648,2147483647,14,2,4294967295,0,22,1,0|",
+      "body": "0,4294967295,0,3|6,-2147483648,2147483647,14,0,2,4294967295,0,22,1,0|",
       "commands": [
         {
           "Move": {
@@ -2326,7 +2572,8 @@
             "colors": [
               4294967295,
               0
-            ]
+            ],
+            "first": 0
           }
         },
         {
@@ -2336,10 +2583,11 @@
           }
         }
       ],
-      "name": "negative and large values and an empty list"
+      "name": "negative and large values and an empty list",
+      "sequence": 4294967295
     },
     {
-      "body": "0,0,2|7,5,4|a|b,c",
+      "body": "0,0,0,2|7,5,4|a|b,c",
       "commands": [
         {
           "Title": {
@@ -2350,10 +2598,11 @@
           "Maximize": {}
         }
       ],
-      "name": "strings that contain the separators"
+      "name": "strings that contain the separators",
+      "sequence": 0
     },
     {
-      "body": "0,0,1|16,1,3|䀁耀䀁",
+      "body": "0,12,0,1|16,1,3|䀁耀䀁",
       "commands": [
         {
           "Frame": {
@@ -2365,7 +2614,20 @@
           }
         }
       ],
-      "name": "pixels above one unit"
+      "name": "pixels above one unit",
+      "sequence": 12
+    },
+    {
+      "body": "0,3,0,1|7,13|FIRST~nSECOND",
+      "commands": [
+        {
+          "Title": {
+            "text": "FIRST\nSECOND"
+          }
+        }
+      ],
+      "name": "a title with an escaped line break",
+      "sequence": 3
     }
   ]
 }

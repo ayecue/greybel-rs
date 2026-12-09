@@ -168,7 +168,14 @@ impl<L, S> ComputerDraft<L, S> {
     }
 
     pub fn write_passwd(&mut self, recreate: bool) {
-        let content = User::format_passwd(&self.users);
+        self.write_passwd_content(&User::format_passwd(&self.users), recreate);
+    }
+
+    pub fn write_initial_passwd(&mut self) {
+        self.write_passwd_content(&User::format_initial_passwd(&self.users), false);
+    }
+
+    fn write_passwd_content(&mut self, content: &str, recreate: bool) {
         let fs = &mut self.filesystem;
         let passwd_file = fs.find_file(PASSWD_PATH, true);
         let file = match passwd_file {
@@ -189,7 +196,7 @@ impl<L, S> ComputerDraft<L, S> {
         };
 
         if let Some(data) = fs.node_mut(file).data_mut() {
-            data.set_content(&content);
+            data.set_content(content);
         }
     }
 }

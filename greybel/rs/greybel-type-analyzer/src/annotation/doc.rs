@@ -22,6 +22,7 @@ pub struct DocComment {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AliasDoc {
     pub name: String,
+    pub line: usize,
     pub type_parameters: Vec<String>,
     pub ty: TypeExpr,
 }
@@ -458,6 +459,7 @@ impl Reader {
 
         self.doc.aliases.push(AliasDoc {
             name: name.to_owned(),
+            line: index,
             type_parameters,
             ty,
         });

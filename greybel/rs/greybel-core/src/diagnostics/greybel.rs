@@ -46,6 +46,10 @@ pub enum GreybelDiagnostic {
     ClassMember,
     #[error("the class already has a member '{name}'")]
     DuplicateClassMember { name: String },
+    #[error("'{name}' is reserved for the class ID")]
+    ClassIdMember { name: &'static str },
+    #[error("a class without a name must be the value of an assignment statement (name = class)")]
+    ClassExpression,
     #[error(
         "a class that extends another needs a constructor when it has instance fields; write static before a field \
          all instances share"
@@ -82,6 +86,8 @@ impl GreybelDiagnostic {
             | Self::ImplementsName
             | Self::ClassMember
             | Self::DuplicateClassMember { .. }
+            | Self::ClassIdMember { .. }
+            | Self::ClassExpression
             | Self::InstanceFieldsWithoutConstructor => ErrorCode::UnexpectedToken,
             Self::UnclosedEnum | Self::UnclosedType => ErrorCode::UnclosedBlock,
         }

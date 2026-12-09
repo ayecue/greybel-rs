@@ -3,8 +3,9 @@ import { BuildFailure } from 'greybel-builder';
 import vscode from 'vscode';
 
 import { JobReplacement } from '../jobs/job';
+import { ProjectFailureReporter } from '../project/failure-reporter';
 import { ErrorReporter } from '../runtime/error-message';
-import { GameSetupOffer } from '../setup/offer';
+import { GameSetupPrompt } from '../setup/prompt';
 
 export class BuildFailureReporter {
   static readonly JOB_GROUP = 'build';
@@ -26,7 +27,7 @@ export class BuildFailureReporter {
     return error instanceof Error ? error.message : String(error);
   }
 
-  show(error: unknown): void {
+  show(prefix: string, error: unknown): void {
     if (error instanceof JobReplacement) return;
 
     if (error instanceof vscode.CancellationError) {
@@ -37,12 +38,14 @@ export class BuildFailureReporter {
       return;
     }
 
+    if (ProjectFailureReporter.showManifestError(prefix, error)) return;
+
     const failure = error instanceof ChannelError ? error.failure : undefined;
 
     if (failure instanceof BuildFailure.Invalid) {
       this.#errorReporter.show(failure.message, failure.location ?? undefined);
     } else if (failure instanceof BuildFailure.Unreachable) {
-      void GameSetupOffer.show(failure.message);
+      void GameSetupPrompt.show(failure.message);
     } else if (failure instanceof BuildFailure.Unavailable) {
       vscode.window.showErrorMessage('Grey Hack import is not available here.');
     } else {

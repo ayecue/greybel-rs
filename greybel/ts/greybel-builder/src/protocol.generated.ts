@@ -890,7 +890,7 @@ export class PackEntry {
         kind: "list",
         item: { kind: "string" }
       },
-      docs: "Glob patterns relative to the build's root folder; image ids follow the sorted paths.",
+      docs: "Glob patterns relative to the build's root folder; the images follow the sorted paths, numbered from 0.",
       tags: []
     },
     {
@@ -911,13 +911,7 @@ export class PackEntry {
       name: "module",
       property: "module",
       type: { kind: "string" },
-      docs: "GreyScript file relative to the root folder that lists the upload files and the image ids.",
-      tags: []
-    },
-    {
-      name: "first_image",
-      property: "firstImage",
-      type: { kind: "number" },
+      docs: "GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`.",
       tags: []
     },
     {
@@ -932,7 +926,7 @@ export class PackEntry {
   constructor(body: PackEntry.Fields) {
     this[BODY] = body;
   }
-  /** Glob patterns relative to the build's root folder; image ids follow the sorted paths. */
+  /** Glob patterns relative to the build's root folder; the images follow the sorted paths, numbered from 0. */
   get files(): string[] {
     return this[BODY].files;
   }
@@ -944,12 +938,9 @@ export class PackEntry {
   get output(): string {
     return this[BODY].output;
   }
-  /** GreyScript file relative to the root folder that lists the upload files and the image ids. */
+  /** GreyScript file relative to the root folder that lists the upload files and creates their `scene.ImagePack`. */
   get module(): string {
     return this[BODY].module;
-  }
-  get firstImage(): number {
-    return this[BODY].firstImage;
   }
   /** DEFLATE level, 0 (stored) to 9. */
   get level(): number {
@@ -965,7 +956,6 @@ export class PackEntry {
     writer.writeString(body.palette);
     writer.writeString(body.output);
     writer.writeString(body.module);
-    writer.writeU32(body.firstImage);
     writer.writeU8(body.level);
   }
   static read(reader: BinaryReader): PackEntry {
@@ -976,14 +966,12 @@ export class PackEntry {
     const fieldPalette = reader.readString();
     const fieldOutput = reader.readString();
     const fieldModule = reader.readString();
-    const fieldFirstImage = reader.readU32();
     const fieldLevel = reader.readU8();
     return new PackEntry({
       files: fieldFiles,
       palette: fieldPalette,
       output: fieldOutput,
       module: fieldModule,
-      firstImage: fieldFirstImage,
       level: fieldLevel
     });
   }
@@ -994,7 +982,6 @@ export namespace PackEntry {
     palette: string;
     output: string;
     module: string;
-    firstImage: number;
     level: number;
   }
 }
@@ -2075,7 +2062,7 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 766655206 }],
+  versions: [{ fingerprint: 1837770958 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,

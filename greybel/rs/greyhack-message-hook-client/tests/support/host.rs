@@ -81,14 +81,18 @@ impl Host {
             }
         });
 
-        let client = Client::connect(ClientOptions {
-            request_timeout: Self::REQUEST_TIMEOUT,
-            ..create_options(host.port)
-        })
-        .await
-        .expect("the client connects");
+        let client = host.connect_client().await;
 
         (host, client, rx)
+    }
+
+    pub async fn connect_client(&self) -> Client {
+        Client::connect(ClientOptions {
+            request_timeout: Self::REQUEST_TIMEOUT,
+            ..create_options(self.port)
+        })
+        .await
+        .expect("the client connects")
     }
 }
 

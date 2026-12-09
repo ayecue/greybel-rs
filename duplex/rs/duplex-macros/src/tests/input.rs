@@ -90,3 +90,12 @@ fn should_require_the_major_generated() {
         Some("the major generated is given, as `major = 1`".to_owned())
     );
 }
+
+#[test]
+fn should_read_the_roots_of_the_imports() {
+    let source =
+        r#""$PROTOCOLS/doctor", major = 1, role = provider, roots = ["$SCHEMAS", "fixtures"]"#;
+
+    assert!(syn::parse_str::<ProtocolInput>(source).is_ok());
+    assert!(syn::parse_str::<TypesInput>(r#""doctor", major = 1, roots = []"#).is_ok());
+}

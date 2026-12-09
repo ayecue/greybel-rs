@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 pub(crate) use self::access_path::AccessPath;
 use self::access_path::MemberFactList;
 pub(crate) use self::guard::{FactTable, Guard, GuardTable, KindSet};
-use self::guard::{IsaTest, VariantTest};
+use self::guard::{IsaTest, TypeofTest, VariantTest};
 pub(crate) use self::side_effect::{SideEffect, SideEffectTable};
 pub(crate) use self::tracker::Tracker;
 use crate::infer::Inference;
@@ -22,6 +22,7 @@ pub(crate) struct Fact {
     pub isa: IsaTest,
     pub literal: VariantTest,
     pub type_name: VariantTest,
+    pub typeof_name: TypeofTest,
 }
 
 impl Fact {
@@ -31,6 +32,7 @@ impl Fact {
         isa: IsaTest::Unknown,
         literal: VariantTest::Unknown,
         type_name: VariantTest::Unknown,
+        typeof_name: TypeofTest::Unknown,
     };
     const NO_ASSIGNMENT: Self = Self {
         assignment: Some(TypeId::NEVER),
@@ -38,6 +40,7 @@ impl Fact {
         isa: IsaTest::Unknown,
         literal: VariantTest::Unknown,
         type_name: VariantTest::Unknown,
+        typeof_name: TypeofTest::Unknown,
     };
 }
 
@@ -179,6 +182,7 @@ impl FlowState {
                 isa: IsaTest::Unknown,
                 literal: VariantTest::Unknown,
                 type_name: VariantTest::Unknown,
+                typeof_name: TypeofTest::Unknown,
             },
         );
     }
@@ -269,12 +273,13 @@ impl Inference<'_> {
     }
 
     pub(super) fn restricted_type(&mut self, ty: TypeId, fact: Fact) -> TypeId {
-        let ty = self
-            .flow
-            .guards
-            .restrict_to_kinds(&mut self.types, ty, fact.kinds);
+        let ty =
+            self.flow
+                .guards
+                .restrict_to_kinds(&mut self.types, self.program.api, ty, fact.kinds);
         let ty = self.restrict_to_isa(ty, fact.isa);
         let ty = self.restrict_to_type_name(ty, fact.type_name);
+        let ty = self.restrict_to_typeof(ty, fact.typeof_name, fact.type_name);
 
         self.restrict_to_literals(ty, fact.literal)
     }
@@ -291,6 +296,7 @@ impl Inference<'_> {
                 isa: left.isa.or(right.isa),
                 literal: left.literal.or(right.literal, &mut self.types),
                 type_name: left.type_name.or(right.type_name, &mut self.types),
+                typeof_name: left.typeof_name.or(right.typeof_name, &mut self.types),
             };
         }
 
@@ -304,6 +310,7 @@ impl Inference<'_> {
             isa: IsaTest::Unknown,
             literal: VariantTest::Unknown,
             type_name: VariantTest::Unknown,
+            typeof_name: TypeofTest::Unknown,
         }
     }
 
@@ -332,6 +339,7 @@ impl Inference<'_> {
             isa,
             literal,
             type_name,
+            typeof_name,
         }) = self.flow.state.fact(slot)
         else {
             return;
@@ -347,6 +355,7 @@ impl Inference<'_> {
                 isa,
                 literal,
                 type_name,
+                typeof_name,
             },
         );
     }

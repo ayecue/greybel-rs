@@ -8,7 +8,8 @@ use text_mesh_webgl::{MeshBuilder, Projection, SpriteSheet};
 
 pub struct TerminalTextureTable;
 
-/// Texts in the terminal's font, as TextMesh Pro draws them without markup and without word wrapping.
+/// Texts in the terminal's font, as a new TextMesh Pro text draws them: without markup, word wrapping or the terminal's
+/// line spacing, so each line is one line height of the font below the previous one.
 pub struct TextRaster;
 
 /// How much of each pixel a text covers, 0 to 255, row by row.
@@ -58,9 +59,11 @@ impl TerminalTextureTable {
 impl TextRaster {
     /// Wide enough that a text of 256 characters of 128 pixels stays on one line.
     const LINE_WIDTH: f32 = 1_000_000.0;
+    const SHARP_THRESHOLD: u8 = 128;
 
     /// `text` `size` pixels high with its first line's top left at the coverage's top left. The text is drawn white
-    /// over black, so a pixel's red channel is its coverage.
+    /// over black, so a pixel's red channel is its coverage; `is_sharp` covers a pixel in full where that coverage
+    /// is at least half, else not at all.
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
@@ -68,7 +71,7 @@ impl TextRaster {
         clippy::cast_sign_loss,
         reason = "Text sizes are at most 128 pixels and texts at most 256 characters"
     )]
-    pub fn draw(text: &str, size: u32) -> Option<TextCoverage> {
+    pub fn draw(text: &str, size: u32, is_sharp: bool) -> Option<TextCoverage> {
         let size = size as f32;
         let color = Color {
             r: u8::MAX,
@@ -79,6 +82,7 @@ impl TextRaster {
         let settings = TextSettings {
             font_size: size,
             word_wrapping: false,
+            line_spacing: 0.0,
             ..TERMINAL_TEXT.settings
         };
         let component = TextComponent::new(color, size, &TEXT_ASSETS);
@@ -133,7 +137,11 @@ impl TextRaster {
                 .as_chunks::<4>()
                 .0
                 .iter()
-                .map(|pixel| pixel[0])
+                .map(|pixel| match pixel[0] {
+                    coverage if !is_sharp => coverage,
+                    coverage if coverage >= Self::SHARP_THRESHOLD => u8::MAX,
+                    _ => 0,
+                })
                 .collect(),
         })
     }

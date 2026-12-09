@@ -7,7 +7,7 @@ use greybel_daemon_server::protocol::client::{
 use super::CommandRuntime;
 use super::options::DaemonOptions;
 use crate::report::Failure;
-use crate::update::UpdateCheck;
+use crate::update::CurrentRelease;
 
 #[derive(Debug, Args)]
 pub struct ToolchainCommand {
@@ -83,7 +83,10 @@ impl ToolchainCommand {
 
     async fn install(client: &DaemonClient, version: String) -> Result<(), Failure> {
         let version = if version == "latest" {
-            UpdateCheck::fetch_latest_release()?.version
+            CurrentRelease::create_lookup()
+                .fetch_latest()
+                .map_err(|error| Self::create_failure(error.to_string()))?
+                .version
         } else {
             version
         };

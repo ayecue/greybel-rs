@@ -21,10 +21,11 @@ pub mod editor {
     duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = client);
 }
 
-pub use editor::Exit;
+pub use editor::{Exit, RunUser};
 
 pub fn run_in_mock(
     files: &[(&str, &str)],
+    user: Option<RunUser>,
 ) -> (
     Result<editor::Exit, duplex_core::Error<editor::LaunchFailure>>,
     Vec<String>,
@@ -52,7 +53,7 @@ pub fn run_in_mock(
                 environment: editor::Environment::Mock {
                     seed: "split".into(),
                     memory_limit: 1024,
-                    user: None,
+                    user,
                 },
                 program_name: "split".into(),
                 debug: false,
@@ -65,10 +66,12 @@ pub fn run_in_mock(
                 profile: None,
                 game_capture: None,
                 pausable: None,
+                gui_reads: None,
                 assets: None,
                 terminal_size: None,
                 features: None,
                 pack: None,
+                streaming: None,
             })
             .expect("the launch is sent");
         let mut launch = pin!(launch);

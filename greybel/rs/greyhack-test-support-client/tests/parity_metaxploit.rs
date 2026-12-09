@@ -293,6 +293,9 @@ async fn should_match_intrinsics_for_net_use_topology_faults() {
         "closed_ports",
         "missing_kernel",
         "symlink_kernel",
+        "linked_kernel",
+        "linked_foreign_kernel",
+        "renamed_kernel",
     ] {
         let user = setup_player(&client).await;
         let network = create_ssh_network_with_kind(&client, "RentServer").await;
@@ -309,7 +312,7 @@ async fn should_match_intrinsics_for_net_use_topology_faults() {
 
         assert!(snapshot.admin.is_none(), "net_use-topology:{fixture}");
 
-        let port = if fixture == "missing_kernel" || fixture == "symlink_kernel" {
+        let port = if fixture.ends_with("_kernel") {
             0
         } else {
             account.port

@@ -5,7 +5,7 @@ import { OpenDocument } from 'greybel-api-reference-web/editor';
 import { WorkbenchEditor } from '../../src/api-reference/panel';
 import { ApiReferencePage } from './support/api-reference';
 import { webviewTabNamed } from './support/webview';
-import { TIMEOUT, discardUntitled } from './support/workspace';
+import { TIMEOUT, discardNewDocument } from './support/workspace';
 
 describe('API reference', function () {
   this.timeout(TIMEOUT);
@@ -32,7 +32,7 @@ describe('API reference', function () {
     page.panel.reveal(vscode.ViewColumn.One);
     await page.opened(2);
     page.panel.dispose();
-    await discardUntitled(document);
+    await discardNewDocument(document);
   });
 
   it('should open an example as an untitled GreyScript document', async () => {
@@ -44,7 +44,7 @@ describe('API reference', function () {
 
     const details = { isUntitled: document.isUntitled, languageId: document.languageId };
 
-    await discardUntitled(document);
+    await discardNewDocument(document);
     assert.deepStrictEqual(details, { isUntitled: true, languageId: 'greyscript' });
   });
 });

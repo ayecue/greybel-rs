@@ -124,9 +124,10 @@ export class DaemonInfo {
       tags: []
     },
     {
-      name: "program_folder",
-      property: "programFolder",
+      name: "program_path",
+      property: "programPath",
       type: { kind: "string" },
+      docs: "The daemon's own program file.",
       tags: []
     },
     {
@@ -147,8 +148,9 @@ export class DaemonInfo {
   get pid(): number {
     return this[BODY].pid;
   }
-  get programFolder(): string {
-    return this[BODY].programFolder;
+  /** The daemon's own program file. */
+  get programPath(): string {
+    return this[BODY].programPath;
   }
   /** Absent when the daemon installs none. */
   get toolchainFolder(): string | undefined {
@@ -159,7 +161,7 @@ export class DaemonInfo {
     writer.writeByte(body.toolchainFolder !== undefined ? 1 : 0);
     writer.writeString(body.version);
     writer.writeU32(body.pid);
-    writer.writeString(body.programFolder);
+    writer.writeString(body.programPath);
     if (body.toolchainFolder !== undefined) {
       writer.writeString(body.toolchainFolder);
     }
@@ -168,12 +170,12 @@ export class DaemonInfo {
     const flags0 = reader.readFlags(1);
     const fieldVersion = reader.readString();
     const fieldPid = reader.readU32();
-    const fieldProgramFolder = reader.readString();
+    const fieldProgramPath = reader.readString();
     const fieldToolchainFolder = (flags0 & 1) !== 0 ? reader.readString() : undefined;
     return new DaemonInfo({
       version: fieldVersion,
       pid: fieldPid,
-      programFolder: fieldProgramFolder,
+      programPath: fieldProgramPath,
       toolchainFolder: fieldToolchainFolder
     });
   }
@@ -182,7 +184,7 @@ export namespace DaemonInfo {
   export interface Fields {
     version: string;
     pid: number;
-    programFolder: string;
+    programPath: string;
     toolchainFolder?: string;
   }
 }
@@ -203,12 +205,7 @@ export class TaskDescription {
         kind: "struct",
         resolve: () => ToolchainRequest
       },
-      tags: []
-    },
-    {
-      name: "program_folder",
-      property: "programFolder",
-      type: { kind: "string" },
+      docs: "The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when\nabsent. A web-worker daemon has no store and refuses it.",
       tags: []
     },
     {
@@ -269,11 +266,12 @@ export class TaskDescription {
   get program(): string {
     return this[BODY].program;
   }
+  /**
+  * The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
+  * absent. A web-worker daemon has no store and refuses it.
+  */
   get toolchain(): ToolchainRequest | undefined {
     return this[BODY].toolchain;
-  }
-  get programFolder(): string | undefined {
-    return this[BODY].programFolder;
   }
   get arguments(): string[] {
     return this[BODY].arguments;
@@ -299,7 +297,7 @@ export class TaskDescription {
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.programFolder !== undefined ? 2 : 0) | (body.folder !== undefined ? 4 : 0) | (body.group !== undefined ? 8 : 0) | (body.detached ? 16 : 0));
+    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.folder !== undefined ? 2 : 0) | (body.group !== undefined ? 4 : 0) | (body.detached ? 8 : 0));
     writer.enter(0);
     writer.writeValidatedString(body.program, 1, 64, PATTERN_0);
     writer.exit();
@@ -309,11 +307,6 @@ export class TaskDescription {
     }
     writer.exit();
     writer.enter(2);
-    if (body.programFolder !== undefined) {
-      writer.writeValidatedString(body.programFolder, 0, 4096);
-    }
-    writer.exit();
-    writer.enter(3);
     const items0 = body.arguments;
     writer.writeValidatedLength(items0.length, 0, 64);
     writer.enter(-1);
@@ -323,18 +316,18 @@ export class TaskDescription {
     }
     writer.exit();
     writer.exit();
-    writer.enter(4);
+    writer.enter(3);
     if (body.folder !== undefined) {
       writer.writeValidatedString(body.folder, 0, 4096);
     }
     writer.exit();
-    writer.enter(5);
+    writer.enter(4);
     writer.writeValidatedString(body.kind, 1, 32);
     writer.exit();
-    writer.enter(6);
+    writer.enter(5);
     writer.writeValidatedString(body.title, 0, 256);
     writer.exit();
-    writer.enter(7);
+    writer.enter(6);
     if (body.group !== undefined) {
       writer.writeValidatedString(body.group, 0, 128);
     }
@@ -342,7 +335,7 @@ export class TaskDescription {
     Stdio.write(writer, body.stdio);
   }
   static read(reader: BinaryReader): TaskDescription {
-    const flags0 = reader.readFlags(31);
+    const flags0 = reader.readFlags(15);
     reader.enter(0);
     const fieldProgram = reader.readValidatedString(1, 64, PATTERN_0);
     reader.exit();
@@ -350,9 +343,6 @@ export class TaskDescription {
     const fieldToolchain = (flags0 & 1) !== 0 ? ToolchainRequest.read(reader) : undefined;
     reader.exit();
     reader.enter(2);
-    const fieldProgramFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
-    reader.exit();
-    reader.enter(3);
     const fieldArguments: string[] = [];
     reader.enter(-1);
     for (let count1 = reader.readValidatedLength(0, 64); count1 > 0; count1--) {
@@ -361,24 +351,23 @@ export class TaskDescription {
     }
     reader.exit();
     reader.exit();
-    reader.enter(4);
-    const fieldFolder = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
+    reader.enter(3);
+    const fieldFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
     reader.exit();
-    reader.enter(5);
+    reader.enter(4);
     const fieldKind = reader.readValidatedString(1, 32);
     reader.exit();
-    reader.enter(6);
+    reader.enter(5);
     const fieldTitle = reader.readValidatedString(0, 256);
     reader.exit();
-    reader.enter(7);
-    const fieldGroup = (flags0 & 8) !== 0 ? reader.readValidatedString(0, 128) : undefined;
+    reader.enter(6);
+    const fieldGroup = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 128) : undefined;
     reader.exit();
     const fieldStdio = Stdio.read(reader);
-    const fieldDetached = (flags0 & 16) !== 0;
+    const fieldDetached = (flags0 & 8) !== 0;
     return new TaskDescription({
       program: fieldProgram,
       toolchain: fieldToolchain,
-      programFolder: fieldProgramFolder,
       arguments: fieldArguments,
       folder: fieldFolder,
       kind: fieldKind,
@@ -393,7 +382,6 @@ export namespace TaskDescription {
   export interface Fields {
     program: string;
     toolchain?: ToolchainRequest;
-    programFolder?: string;
     arguments: string[];
     folder?: string;
     kind: string;
@@ -785,12 +773,7 @@ export class TaskInfo {
         kind: "struct",
         resolve: () => ToolchainRequest
       },
-      tags: []
-    },
-    {
-      name: "program_folder",
-      property: "programFolder",
-      type: { kind: "string" },
+      docs: "The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when\nabsent. A web-worker daemon has no store and refuses it.",
       tags: []
     },
     {
@@ -932,11 +915,12 @@ export class TaskInfo {
   get program(): string {
     return this[BODY].program;
   }
+  /**
+  * The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
+  * absent. A web-worker daemon has no store and refuses it.
+  */
   get toolchain(): ToolchainRequest | undefined {
     return this[BODY].toolchain;
-  }
-  get programFolder(): string | undefined {
-    return this[BODY].programFolder;
   }
   get arguments(): string[] {
     return this[BODY].arguments;
@@ -1000,7 +984,6 @@ export class TaskInfo {
     return new TaskDescription({
       program: this[BODY].program,
       toolchain: this[BODY].toolchain,
-      programFolder: this[BODY].programFolder,
       arguments: this[BODY].arguments,
       folder: this[BODY].folder,
       kind: this[BODY].kind,
@@ -1016,7 +999,7 @@ export class TaskInfo {
     writer.writeByte(body.output !== undefined ? 1 : 0);
     writer.writeU64(body.id);
     writer.enter(1);
-    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.programFolder !== undefined ? 2 : 0) | (body.folder !== undefined ? 4 : 0) | (body.group !== undefined ? 8 : 0) | (body.detached ? 16 : 0));
+    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.folder !== undefined ? 2 : 0) | (body.group !== undefined ? 4 : 0) | (body.detached ? 8 : 0));
     writer.enter(0);
     writer.writeValidatedString(body.program, 1, 64, PATTERN_0);
     writer.exit();
@@ -1026,11 +1009,6 @@ export class TaskInfo {
     }
     writer.exit();
     writer.enter(2);
-    if (body.programFolder !== undefined) {
-      writer.writeValidatedString(body.programFolder, 0, 4096);
-    }
-    writer.exit();
-    writer.enter(3);
     const items0 = body.arguments;
     writer.writeValidatedLength(items0.length, 0, 64);
     writer.enter(-1);
@@ -1040,18 +1018,18 @@ export class TaskInfo {
     }
     writer.exit();
     writer.exit();
-    writer.enter(4);
+    writer.enter(3);
     if (body.folder !== undefined) {
       writer.writeValidatedString(body.folder, 0, 4096);
     }
     writer.exit();
-    writer.enter(5);
+    writer.enter(4);
     writer.writeValidatedString(body.kind, 1, 32);
     writer.exit();
-    writer.enter(6);
+    writer.enter(5);
     writer.writeValidatedString(body.title, 0, 256);
     writer.exit();
-    writer.enter(7);
+    writer.enter(6);
     if (body.group !== undefined) {
       writer.writeValidatedString(body.group, 0, 128);
     }
@@ -1094,7 +1072,7 @@ export class TaskInfo {
     const flags1 = reader.readFlags(1);
     const fieldId = reader.readU64();
     reader.enter(1);
-    const flags2 = reader.readFlags(31);
+    const flags2 = reader.readFlags(15);
     reader.enter(0);
     const fieldProgram = reader.readValidatedString(1, 64, PATTERN_0);
     reader.exit();
@@ -1102,9 +1080,6 @@ export class TaskInfo {
     const fieldToolchain = (flags2 & 1) !== 0 ? ToolchainRequest.read(reader) : undefined;
     reader.exit();
     reader.enter(2);
-    const fieldProgramFolder = (flags2 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
-    reader.exit();
-    reader.enter(3);
     const fieldArguments: string[] = [];
     reader.enter(-1);
     for (let count3 = reader.readValidatedLength(0, 64); count3 > 0; count3--) {
@@ -1113,20 +1088,20 @@ export class TaskInfo {
     }
     reader.exit();
     reader.exit();
-    reader.enter(4);
-    const fieldFolder = (flags2 & 4) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
+    reader.enter(3);
+    const fieldFolder = (flags2 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
     reader.exit();
-    reader.enter(5);
+    reader.enter(4);
     const fieldKind = reader.readValidatedString(1, 32);
     reader.exit();
-    reader.enter(6);
+    reader.enter(5);
     const fieldTitle = reader.readValidatedString(0, 256);
     reader.exit();
-    reader.enter(7);
-    const fieldGroup = (flags2 & 8) !== 0 ? reader.readValidatedString(0, 128) : undefined;
+    reader.enter(6);
+    const fieldGroup = (flags2 & 4) !== 0 ? reader.readValidatedString(0, 128) : undefined;
     reader.exit();
     const fieldStdio = Stdio.read(reader);
-    const fieldDetached = (flags2 & 16) !== 0;
+    const fieldDetached = (flags2 & 8) !== 0;
     reader.exit();
     const fieldStartTime = reader.readU64();
     const fieldEndTime = (flags0 & 1) !== 0 ? reader.readU64() : undefined;
@@ -1146,7 +1121,6 @@ export class TaskInfo {
       id: fieldId,
       program: fieldProgram,
       toolchain: fieldToolchain,
-      programFolder: fieldProgramFolder,
       arguments: fieldArguments,
       folder: fieldFolder,
       kind: fieldKind,
@@ -1173,7 +1147,6 @@ export namespace TaskInfo {
     id: bigint;
     program: string;
     toolchain?: ToolchainRequest;
-    programFolder?: string;
     arguments: string[];
     folder?: string;
     kind: string;
@@ -2398,12 +2371,7 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
         kind: "struct",
         resolve: () => ToolchainRequest
       },
-      tags: []
-    },
-    {
-      name: "program_folder",
-      property: "programFolder",
-      type: { kind: "string" },
+      docs: "The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when\nabsent. A web-worker daemon has no store and refuses it.",
       tags: []
     },
     {
@@ -2485,11 +2453,12 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
   get program(): string {
     return this[BODY].program;
   }
+  /**
+  * The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
+  * absent. A web-worker daemon has no store and refuses it.
+  */
   get toolchain(): ToolchainRequest | undefined {
     return this[BODY].toolchain;
-  }
-  get programFolder(): string | undefined {
-    return this[BODY].programFolder;
   }
   get arguments(): string[] {
     return this[BODY].arguments;
@@ -2524,7 +2493,6 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     return new TaskDescription({
       program: this[BODY].program,
       toolchain: this[BODY].toolchain,
-      programFolder: this[BODY].programFolder,
       arguments: this[BODY].arguments,
       folder: this[BODY].folder,
       kind: this[BODY].kind,
@@ -2537,7 +2505,7 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.enter(0);
-    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.programFolder !== undefined ? 2 : 0) | (body.folder !== undefined ? 4 : 0) | (body.group !== undefined ? 8 : 0) | (body.detached ? 16 : 0));
+    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.folder !== undefined ? 2 : 0) | (body.group !== undefined ? 4 : 0) | (body.detached ? 8 : 0));
     writer.enter(0);
     writer.writeValidatedString(body.program, 1, 64, PATTERN_0);
     writer.exit();
@@ -2547,11 +2515,6 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     }
     writer.exit();
     writer.enter(2);
-    if (body.programFolder !== undefined) {
-      writer.writeValidatedString(body.programFolder, 0, 4096);
-    }
-    writer.exit();
-    writer.enter(3);
     const items0 = body.arguments;
     writer.writeValidatedLength(items0.length, 0, 64);
     writer.enter(-1);
@@ -2561,18 +2524,18 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     }
     writer.exit();
     writer.exit();
-    writer.enter(4);
+    writer.enter(3);
     if (body.folder !== undefined) {
       writer.writeValidatedString(body.folder, 0, 4096);
     }
     writer.exit();
-    writer.enter(5);
+    writer.enter(4);
     writer.writeValidatedString(body.kind, 1, 32);
     writer.exit();
-    writer.enter(6);
+    writer.enter(5);
     writer.writeValidatedString(body.title, 0, 256);
     writer.exit();
-    writer.enter(7);
+    writer.enter(6);
     if (body.group !== undefined) {
       writer.writeValidatedString(body.group, 0, 128);
     }
@@ -2599,7 +2562,7 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
   }
   static read(reader: BinaryReader): Start {
     reader.enter(0);
-    const flags0 = reader.readFlags(31);
+    const flags0 = reader.readFlags(15);
     reader.enter(0);
     const fieldProgram = reader.readValidatedString(1, 64, PATTERN_0);
     reader.exit();
@@ -2607,9 +2570,6 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     const fieldToolchain = (flags0 & 1) !== 0 ? ToolchainRequest.read(reader) : undefined;
     reader.exit();
     reader.enter(2);
-    const fieldProgramFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
-    reader.exit();
-    reader.enter(3);
     const fieldArguments: string[] = [];
     reader.enter(-1);
     for (let count1 = reader.readValidatedLength(0, 64); count1 > 0; count1--) {
@@ -2618,20 +2578,20 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     }
     reader.exit();
     reader.exit();
-    reader.enter(4);
-    const fieldFolder = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
+    reader.enter(3);
+    const fieldFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
     reader.exit();
-    reader.enter(5);
+    reader.enter(4);
     const fieldKind = reader.readValidatedString(1, 32);
     reader.exit();
-    reader.enter(6);
+    reader.enter(5);
     const fieldTitle = reader.readValidatedString(0, 256);
     reader.exit();
-    reader.enter(7);
-    const fieldGroup = (flags0 & 8) !== 0 ? reader.readValidatedString(0, 128) : undefined;
+    reader.enter(6);
+    const fieldGroup = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 128) : undefined;
     reader.exit();
     const fieldStdio = Stdio.read(reader);
-    const fieldDetached = (flags0 & 16) !== 0;
+    const fieldDetached = (flags0 & 8) !== 0;
     reader.exit();
     reader.enter(1);
     const fieldServices: ServiceUse[] = [];
@@ -2651,7 +2611,6 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
     return new Start({
       program: fieldProgram,
       toolchain: fieldToolchain,
-      programFolder: fieldProgramFolder,
       arguments: fieldArguments,
       folder: fieldFolder,
       kind: fieldKind,
@@ -2683,7 +2642,6 @@ export namespace Start {
   export interface Fields {
     program: string;
     toolchain?: ToolchainRequest;
-    programFolder?: string;
     arguments: string[];
     folder?: string;
     kind: string;
@@ -2727,12 +2685,7 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
         kind: "struct",
         resolve: () => ToolchainRequest
       },
-      tags: []
-    },
-    {
-      name: "program_folder",
-      property: "programFolder",
-      type: { kind: "string" },
+      docs: "The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when\nabsent. A web-worker daemon has no store and refuses it.",
       tags: []
     },
     {
@@ -2792,11 +2745,12 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
   get program(): string {
     return this[BODY].program;
   }
+  /**
+  * The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
+  * absent. A web-worker daemon has no store and refuses it.
+  */
   get toolchain(): ToolchainRequest | undefined {
     return this[BODY].toolchain;
-  }
-  get programFolder(): string | undefined {
-    return this[BODY].programFolder;
   }
   get arguments(): string[] {
     return this[BODY].arguments;
@@ -2824,7 +2778,6 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     return new TaskDescription({
       program: this[BODY].program,
       toolchain: this[BODY].toolchain,
-      programFolder: this[BODY].programFolder,
       arguments: this[BODY].arguments,
       folder: this[BODY].folder,
       kind: this[BODY].kind,
@@ -2840,7 +2793,7 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     writer.writeValidatedString(body.key, 1, 256);
     writer.exit();
     writer.enter(1);
-    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.programFolder !== undefined ? 2 : 0) | (body.folder !== undefined ? 4 : 0) | (body.group !== undefined ? 8 : 0) | (body.detached ? 16 : 0));
+    writer.writeByte((body.toolchain !== undefined ? 1 : 0) | (body.folder !== undefined ? 2 : 0) | (body.group !== undefined ? 4 : 0) | (body.detached ? 8 : 0));
     writer.enter(0);
     writer.writeValidatedString(body.program, 1, 64, PATTERN_0);
     writer.exit();
@@ -2850,11 +2803,6 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     }
     writer.exit();
     writer.enter(2);
-    if (body.programFolder !== undefined) {
-      writer.writeValidatedString(body.programFolder, 0, 4096);
-    }
-    writer.exit();
-    writer.enter(3);
     const items0 = body.arguments;
     writer.writeValidatedLength(items0.length, 0, 64);
     writer.enter(-1);
@@ -2864,18 +2812,18 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     }
     writer.exit();
     writer.exit();
-    writer.enter(4);
+    writer.enter(3);
     if (body.folder !== undefined) {
       writer.writeValidatedString(body.folder, 0, 4096);
     }
     writer.exit();
-    writer.enter(5);
+    writer.enter(4);
     writer.writeValidatedString(body.kind, 1, 32);
     writer.exit();
-    writer.enter(6);
+    writer.enter(5);
     writer.writeValidatedString(body.title, 0, 256);
     writer.exit();
-    writer.enter(7);
+    writer.enter(6);
     if (body.group !== undefined) {
       writer.writeValidatedString(body.group, 0, 128);
     }
@@ -2888,7 +2836,7 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     const fieldKey = reader.readValidatedString(1, 256);
     reader.exit();
     reader.enter(1);
-    const flags0 = reader.readFlags(31);
+    const flags0 = reader.readFlags(15);
     reader.enter(0);
     const fieldProgram = reader.readValidatedString(1, 64, PATTERN_0);
     reader.exit();
@@ -2896,9 +2844,6 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     const fieldToolchain = (flags0 & 1) !== 0 ? ToolchainRequest.read(reader) : undefined;
     reader.exit();
     reader.enter(2);
-    const fieldProgramFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
-    reader.exit();
-    reader.enter(3);
     const fieldArguments: string[] = [];
     reader.enter(-1);
     for (let count1 = reader.readValidatedLength(0, 64); count1 > 0; count1--) {
@@ -2907,26 +2852,25 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
     }
     reader.exit();
     reader.exit();
-    reader.enter(4);
-    const fieldFolder = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
+    reader.enter(3);
+    const fieldFolder = (flags0 & 2) !== 0 ? reader.readValidatedString(0, 4096) : undefined;
     reader.exit();
-    reader.enter(5);
+    reader.enter(4);
     const fieldKind = reader.readValidatedString(1, 32);
     reader.exit();
-    reader.enter(6);
+    reader.enter(5);
     const fieldTitle = reader.readValidatedString(0, 256);
     reader.exit();
-    reader.enter(7);
-    const fieldGroup = (flags0 & 8) !== 0 ? reader.readValidatedString(0, 128) : undefined;
+    reader.enter(6);
+    const fieldGroup = (flags0 & 4) !== 0 ? reader.readValidatedString(0, 128) : undefined;
     reader.exit();
     const fieldStdio = Stdio.read(reader);
-    const fieldDetached = (flags0 & 16) !== 0;
+    const fieldDetached = (flags0 & 8) !== 0;
     reader.exit();
     return new Service({
       key: fieldKey,
       program: fieldProgram,
       toolchain: fieldToolchain,
-      programFolder: fieldProgramFolder,
       arguments: fieldArguments,
       folder: fieldFolder,
       kind: fieldKind,
@@ -2957,7 +2901,6 @@ export namespace Service {
     key: string;
     program: string;
     toolchain?: ToolchainRequest;
-    programFolder?: string;
     arguments: string[];
     folder?: string;
     kind: string;
@@ -3774,7 +3717,7 @@ export const Daemon = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2559639084 }],
+  versions: [{ fingerprint: 878242722 }],
   peers: [DaemonPeer.Client, DaemonPeer.Server],
   messages: [[TaskChange], [
     Start,

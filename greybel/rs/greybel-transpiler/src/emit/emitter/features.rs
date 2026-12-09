@@ -250,9 +250,23 @@ pub(crate) trait EmitFeatures: Emitter {
 
     fn emit_class(&mut self, state: &mut EmitState<'_>, node: &Class) -> Result<()> {
         state.enter_class(node);
-        state.push(CLASS);
-        state.push(" ");
-        self.emit(state, node.name, EmitFlags::default())?;
+
+        if node.has_export {
+            state.push(EXPORT);
+            state.push(" ");
+        }
+
+        if node.is_anonymous {
+            self.emit(state, node.name, EmitFlags::default())?;
+            state.push(Self::INFIX_PADDING);
+            state.push_punct(Punct::Assign);
+            state.push(Self::INFIX_PADDING);
+            state.push(CLASS);
+        } else {
+            state.push(CLASS);
+            state.push(" ");
+            self.emit(state, node.name, EmitFlags::default())?;
+        }
 
         if let Some(base) = node.base {
             state.push_fmt(format_args!(" {EXTENDS} "));

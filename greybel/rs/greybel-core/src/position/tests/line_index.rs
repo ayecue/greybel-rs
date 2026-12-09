@@ -86,7 +86,7 @@ fn should_invert_the_position_of_every_character() {
                 .filter(move |&(at, _)| {
                     !(source[..at].ends_with('\r') && source[at..].starts_with('\n'))
                 })
-                .map(move |(at, _)| (columns, to_offset(at)))
+                .map(move |(at, _)| (columns, Span::to_offset(at)))
         })
         .map(|(columns, at)| (columns, at, index.position(at, columns)))
         .collect();
@@ -105,7 +105,7 @@ fn should_invert_the_position_of_every_character() {
 fn should_invert_the_end_position() {
     let source = ROUND_TRIP_SOURCE;
     let index = LineIndex::new(source);
-    let end = to_offset(source.len());
+    let end = Span::to_offset(source.len());
     let positions = round_trip_columns().map(|columns| (columns, index.position(end, columns)));
 
     let outcomes = positions.map(|(columns, position)| index.offset(position, columns));

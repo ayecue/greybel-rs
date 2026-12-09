@@ -252,7 +252,7 @@ impl PendingBlock for PendingSwitch {
             clauses.push(parser.alloc(
                 IfClause {
                     kind,
-                    shortcut: false,
+                    shorthand: false,
                     condition,
                     body,
                 },
@@ -274,7 +274,7 @@ impl PendingBlock for PendingSwitch {
         if let Some(body) = fallback {
             clauses.push(parser.alloc(
                 ElseClause {
-                    shortcut: false,
+                    shorthand: false,
                     body,
                 },
                 at,
@@ -286,7 +286,7 @@ impl PendingBlock for PendingSwitch {
 
             statements.push(parser.alloc(
                 If {
-                    shortcut: false,
+                    shorthand: false,
                     clauses,
                 },
                 at,

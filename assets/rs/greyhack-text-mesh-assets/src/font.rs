@@ -56,6 +56,17 @@ impl FontFile {
                     ["Mplus1Code-Regular SDF_JP"]
                 ),
                 font!(
+                    "Rubik",
+                    "Rubik-Regular.ttf",
+                    "Rubik-LICENSE.txt",
+                    [
+                        "Rubik-Regular",
+                        "Rubik-Regular SDF",
+                        "Rubik-Regular-PL SDF",
+                        "Rubik-Regular-TR SDF",
+                    ]
+                ),
+                font!(
                     "Taviraj",
                     "Taviraj-Medium.ttf",
                     "Taviraj-LICENSE.txt",

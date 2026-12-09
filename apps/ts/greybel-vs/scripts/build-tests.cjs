@@ -1,26 +1,32 @@
 const esbuild = require('esbuild');
 const { polyfillNode } = require('esbuild-plugin-polyfill-node');
+const { ToolchainName } = require('./toolchain-name.cjs');
 
 const shared = {
   bundle: true,
   format: 'cjs',
   target: 'ES2022',
   sourcemap: true,
-  external: ['vscode']
+  external: ['vscode'],
+  define: { 'process.env.GREYBEL_TOOLCHAIN_NAME': JSON.stringify(ToolchainName.read()) }
 };
 
 Promise.all([
   esbuild.build({
     ...shared,
     entryPoints: [
+      './test/e2e/activation.test.ts',
       './test/e2e/language-client.test.ts',
       './test/e2e/manifest.test.ts',
       './test/e2e/preview.test.ts',
       './test/e2e/preview-sources.test.ts',
       './test/e2e/api-reference.test.ts',
       './test/e2e/debug.test.ts',
+      './test/e2e/invalid-manifest.test.ts',
       './test/e2e/build.test.ts',
       './test/e2e/daemon.test.ts',
+      './test/e2e/startup-end.test.ts',
+      './test/e2e/doctor.test.ts',
       './test/e2e/jobs.test.ts',
       './test/e2e/profiler.test.ts',
       './test/e2e/project.test.ts',
@@ -29,6 +35,7 @@ Promise.all([
       './test/e2e/terminal.test.ts',
       './test/e2e/terminal-extension.test.ts',
       './test/e2e/run-features.test.ts',
+      './test/e2e/script-window.test.ts',
       './test/e2e/toolchain.test.ts',
       './test/e2e/world.test.ts'
     ],

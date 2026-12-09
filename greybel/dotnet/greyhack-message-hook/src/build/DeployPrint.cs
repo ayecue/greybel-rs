@@ -10,6 +10,9 @@ namespace GreyHackMessageHook
 {
     public static class DeployPrint
     {
+        /// <summary>The newest minor of schemas/deploy, as greybel-deploy's <c>DeployLine::SCHEMA_MINOR</c>.</summary>
+        public const ushort Minor = 0;
+
         public static string Split(string text, List<string> progressLines)
         {
             var visibleLines = new List<string>();
@@ -57,6 +60,7 @@ namespace GreyHackMessageHook
                     CultureInfo.InvariantCulture,
                     out ushort minor
                 )
+                || minor > Minor
                 || header[1] != "0"
                 || !int.TryParse(
                     header[2],

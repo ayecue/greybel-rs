@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use typedef_schema::SchemaLibrary;
+
 pub const EXTENSION: &str = "protocol";
 
 pub const DUPLEX_DEFINITIONS: [&str; 1] = ["fixtures"];
@@ -31,4 +33,14 @@ pub fn collect_definition_folders(folder: &Path, definition_folders: &mut Vec<Pa
     if has_definitions {
         definition_folders.push(folder.to_owned());
     }
+}
+
+/// The roots of reman's `lock` command, then the folder's parent for fixtures that import their siblings.
+pub fn create_library(folder: &Path) -> SchemaLibrary {
+    let roots = [Path::new(env!("SCHEMAS")), Path::new(env!("DUPLEX"))]
+        .into_iter()
+        .chain(folder.parent())
+        .map(Path::to_owned);
+
+    SchemaLibrary::new(roots)
 }

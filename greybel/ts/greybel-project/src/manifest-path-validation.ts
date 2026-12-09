@@ -35,6 +35,20 @@ export class ManifestPathValidation {
 
     ManifestPathValidation.#verifyPaths(`${prefix}build.assets.files`, build.assets.files);
     ManifestPathValidation.#verifyPaths(`${prefix}build.assets.exclude`, build.assets.exclude);
+
+    if (build.assets.bundle !== undefined) {
+      ManifestPathValidation.#verifyPath(`${prefix}build.assets.bundle.module`, build.assets.bundle.module);
+    }
+
+    build.pack.forEach((pack, index) => {
+      const field = `${prefix}build.pack[${index}]`;
+
+      ManifestPathValidation.#verifyPaths(`${field}.files`, pack.files);
+      ManifestPathValidation.#verifyPath(`${field}.palette`, pack.palette);
+      ManifestPathValidation.#verifyPath(`${field}.output`, pack.output);
+      ManifestPathValidation.#verifyPath(`${field}.module`, pack.module);
+    });
+
     ManifestPathValidation.#verifyVariables(build.variables, `${prefix}build.variables`);
   }
 

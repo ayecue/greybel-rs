@@ -1,22 +1,19 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>
-    /// Turns the terminal's key events into presses and releases of a <see cref="SnapshotRecorder"/>. Grey Hack's
-    /// terminal tracks one pressed key; this tracks every key from its key-down to its key-up, by Unity key code, and
-    /// the keys Greybel's runtime sends as input, as the game's poll input does: a key's text while it is down, "" when
-    /// it goes up.
-    /// </summary>
+    /// <summary>Unity key events arrive on the main thread and runtime input on the network thread.</summary>
     public sealed class TerminalKeyboard
     {
         private readonly SnapshotRecorder recorder;
 
         private readonly List<ActiveKey> activeKeys = new List<ActiveKey>();
+        private readonly object sync = new object();
 
         private int keyDownCode;
 
-        private ushort? inputKey;
+        private List<ushort> inputKeys = new List<ushort>();
 
         public TerminalKeyboard(SnapshotRecorder recorder)
         {
@@ -26,62 +23,122 @@ namespace GreyHackMessageHook.TerminalExtension
         /// <summary>Key code 0 identifies the character event after a key-down. Auto-repeat does not add a press.</summary>
         public void ReadKeyDown(int keyCode, string text, uint time)
         {
-            if (keyCode != 0)
+            lock (sync)
             {
-                keyDownCode = keyCode;
+                if (keyCode != 0)
+                {
+                    keyDownCode = keyCode;
+                }
+                else
+                {
+                    keyCode = keyDownCode;
+                }
+                ushort? key = text == null ? null : TerminalKey.Parse(text);
+                if (keyCode == 0 || key == null || FindActiveKey(keyCode) >= 0)
+                {
+                    return;
+                }
+                activeKeys.Add(new ActiveKey(keyCode, key.Value));
+                recorder.RecordPress(key.Value, time);
             }
-            else
-            {
-                keyCode = keyDownCode;
-            }
-            ushort? key = text == null ? null : TerminalKey.Parse(text);
-            if (keyCode == 0 || key == null || FindActiveKey(keyCode) >= 0)
-            {
-                return;
-            }
-            activeKeys.Add(new ActiveKey(keyCode, key.Value));
-            recorder.RecordPress(key.Value, time);
         }
 
         public void ReadKeyUp(int keyCode)
         {
-            int index = FindActiveKey(keyCode);
-            if (index < 0)
+            lock (sync)
             {
-                return;
-            }
-            ushort key = activeKeys[index].Key;
-            activeKeys.RemoveAt(index);
-            if (!IsKeyActive(key) && inputKey != key)
-            {
-                recorder.RecordRelease(key);
+                int index = FindActiveKey(keyCode);
+                if (index < 0)
+                {
+                    return;
+                }
+                ushort key = activeKeys[index].Key;
+                activeKeys.RemoveAt(index);
+                if (!IsKeyActive(key) && !inputKeys.Contains(key))
+                {
+                    recorder.RecordRelease(key);
+                }
             }
         }
 
         /// <summary>The terminal lost focus, so it gets no key-up events.</summary>
         public void ReleaseKeys()
         {
-            activeKeys.Clear();
-            inputKey = null;
-            recorder.ClearActiveKeys();
+            lock (sync)
+            {
+                activeKeys.Clear();
+                inputKeys.Clear();
+                recorder.ClearActiveKeys();
+            }
         }
 
         public void ReadInputKey(string text, uint time)
         {
-            ushort? key = text.Length == 0 ? null : TerminalKey.Parse(text);
-            if (key == inputKey)
+            lock (sync)
             {
-                return;
+                ushort? key = text.Length == 0 ? null : TerminalKey.Parse(text);
+                List<ushort> keys = key.HasValue
+                    ? new List<ushort> { key.Value }
+                    : new List<ushort>();
+                if (keys.SequenceEqual(inputKeys))
+                {
+                    return;
+                }
+                ReadKeys(keys, keys, time);
             }
-            if (inputKey.HasValue && !IsKeyActive(inputKey.Value))
+        }
+
+        public void ReadInputKeys(
+            IEnumerable<string> presses,
+            IEnumerable<string> activeKeys,
+            IEnumerable<string> repeatKeys,
+            uint time
+        )
+        {
+            lock (sync)
             {
-                recorder.RecordRelease(inputKey.Value);
+                ReadKeys(ParseKeys(presses), ParseKeys(activeKeys).Distinct().ToList(), time);
+                recorder.SetRepeatKeys(
+                    repeatKeys == null ? null : ParseKeys(repeatKeys).Distinct().ToList()
+                );
             }
-            inputKey = key;
-            if (key.HasValue)
+        }
+
+        private void ReadKeys(List<ushort> presses, List<ushort> activeKeys, uint time)
+        {
+            foreach (ushort key in presses)
             {
-                recorder.RecordPress(key.Value, time);
+                recorder.RecordPress(key, time);
             }
+            foreach (ushort key in activeKeys)
+            {
+                if (!presses.Contains(key) && !inputKeys.Contains(key))
+                {
+                    recorder.RecordActiveKey(key);
+                }
+            }
+            foreach (ushort key in inputKeys.Concat(presses))
+            {
+                if (!activeKeys.Contains(key) && !IsKeyActive(key))
+                {
+                    recorder.RecordRelease(key);
+                }
+            }
+            inputKeys = activeKeys;
+        }
+
+        private static List<ushort> ParseKeys(IEnumerable<string> texts)
+        {
+            var keys = new List<ushort>();
+            foreach (string text in texts)
+            {
+                ushort? key = string.IsNullOrEmpty(text) ? null : TerminalKey.Parse(text);
+                if (key.HasValue)
+                {
+                    keys.Add(key.Value);
+                }
+            }
+            return keys;
         }
 
         private int FindActiveKey(int keyCode)

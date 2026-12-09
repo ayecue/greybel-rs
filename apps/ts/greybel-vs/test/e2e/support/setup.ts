@@ -3,13 +3,14 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
 
-import { GreybelProgram } from '../../../src/daemon/greybel-program';
+import { NativeDaemon } from '../../../src/daemon/native';
+import { ExtensionToolchain } from '../../../src/daemon/toolchain/installation';
+import { DoctorClient } from '../../../src/doctor/client';
 import type { PanelEvent, SetupState } from '../../../src/setup/messages';
 import { StatusReportText } from '../../../src/setup/report-text';
 import type { StatusReport } from '../../../src/setup/setup.generated';
 import { SetupSession } from '../../../src/setup/session';
 import { SetupTool } from '../../../src/setup/tool';
-import { extensionUnderTest } from './webview';
 
 export class FakeGame {
   readonly folder = mkdtempSync(join(tmpdir(), 'greybel-vs-setup-'));
@@ -62,7 +63,7 @@ export class ErrorMessageStub {
 export class SessionRecorder {
   readonly events: PanelEvent[] = [];
   readonly session = new SetupSession(
-    new SetupTool(GreybelProgram.createForExtension(extensionUnderTest().extensionUri)),
+    new SetupTool(new DoctorClient(new NativeDaemon(new ExtensionToolchain().createProgram()).dispatcher)),
     (event) => this.events.push(event)
   );
 

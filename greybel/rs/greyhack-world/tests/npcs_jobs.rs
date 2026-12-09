@@ -1,7 +1,9 @@
-use greyhack_behaviour::{JobRole, NetworkKind};
+use greyhack_behaviour::{
+    DeviceKind, FileData, GUEST_USER, JobRole, NetworkKind, NpcSchedule, ROOT_USER, Rng,
+};
 use greyhack_world_npcs::{FireFailure, HireFailure};
 
-use crate::support::npcs_jobs::{create_world_with_network, public_ip};
+use crate::support::npcs_jobs::{create_world_with_network, list_accounts, list_homes, public_ip};
 
 #[tokio::test]
 async fn should_give_a_police_networks_npcs_police_roles_an_admin_and_the_camera_credentials() {
@@ -174,7 +176,7 @@ async fn should_fire_an_npc_who_stays_alive_and_opens_their_position() {
         .fire_npc(&address, &npc.user)
         .await
         .unwrap();
-    let hired_person = world
+    let hire_person = world
         .modules
         .npcs
         .jobs
@@ -187,7 +189,7 @@ async fn should_fire_an_npc_who_stays_alive_and_opens_their_position() {
         .modules
         .npcs
         .npcs
-        .npc(hired_person)
+        .npc(hire_person)
         .await
         .unwrap()
         .unwrap()
@@ -238,7 +240,7 @@ async fn should_hire_an_npc_onto_an_open_position_who_cant_be_fired_for_a_month(
         .await
         .unwrap();
 
-    let hired_person = world
+    let hire_person = world
         .modules
         .npcs
         .jobs
@@ -251,7 +253,7 @@ async fn should_hire_an_npc_onto_an_open_position_who_cant_be_fired_for_a_month(
         .modules
         .npcs
         .npcs
-        .npc(hired_person)
+        .npc(hire_person)
         .await
         .unwrap()
         .unwrap();
@@ -322,7 +324,7 @@ async fn should_make_a_hired_admin_the_networks_admin() {
         .await
         .unwrap();
 
-    let hired_person = world
+    let hire_person = world
         .modules
         .npcs
         .jobs
@@ -340,6 +342,356 @@ async fn should_make_a_hired_admin_the_networks_admin() {
             .network_admin_person(network)
             .await
             .unwrap(),
-        Some(hired_person)
+        Some(hire_person)
     );
+}
+
+#[tokio::test]
+async fn should_hire_an_npc_in_place_of_the_fired_npc_of_the_role() {
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
+    let address = public_ip(&world, network).await;
+    let npc = world
+        .modules
+        .npcs
+        .npcs
+        .npcs_in(network)
+        .await
+        .unwrap()
+        .remove(0);
+    let mail_address = world
+        .modules
+        .npcs
+        .mail
+        .mail_address(npc.person)
+        .await
+        .unwrap()
+        .unwrap();
+    let accounts_before: Vec<String> = world
+        .modules
+        .core
+        .computers
+        .list_users(npc.computer)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|user| user.name)
+        .collect();
+    let account_index = accounts_before
+        .iter()
+        .position(|name| *name == npc.user)
+        .unwrap();
+    let has_phone = world
+        .modules
+        .npcs
+        .npcs
+        .has_smartphone(network, npc.person)
+        .await
+        .unwrap();
+
+    world
+        .modules
+        .npcs
+        .jobs
+        .fire_npc(&address, &npc.user)
+        .await
+        .unwrap();
+
+    let hire_person = world
+        .modules
+        .npcs
+        .jobs
+        .hire_npc(&address, npc.job_role)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let hire = world
+        .modules
+        .npcs
+        .npcs
+        .npc(hire_person)
+        .await
+        .unwrap()
+        .unwrap();
+    let accounts_after: Vec<String> = world
+        .modules
+        .core
+        .computers
+        .list_users(npc.computer)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|user| user.name)
+        .collect();
+    let phone_owners: Vec<_> = world
+        .modules
+        .core
+        .computers
+        .list_computers_in(network)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|computer| computer.kind == DeviceKind::Smartphone)
+        .filter_map(|computer| computer.npc_owner)
+        .collect();
+    let old_home = world
+        .modules
+        .core
+        .files
+        .lookup
+        .find_folder(npc.computer, &format!("/home/{}", npc.user), false)
+        .await
+        .unwrap();
+    let fire_after_hire = world
+        .modules
+        .npcs
+        .jobs
+        .fire_npc(&address, &npc.user)
+        .await
+        .unwrap();
+
+    assert!(has_phone);
+    assert_eq!(accounts_after.len(), accounts_before.len());
+    assert_eq!(accounts_after[account_index], hire.user);
+    assert!(!accounts_after.contains(&npc.user));
+    assert!(old_home.is_none());
+    assert!(
+        world
+            .modules
+            .npcs
+            .npcs
+            .npc(npc.person)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        world
+            .modules
+            .npcs
+            .mail
+            .mail_account(&mail_address)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(!phone_owners.contains(&npc.person));
+    assert!(phone_owners.contains(&hire_person));
+    assert_eq!(fire_after_hire, Some(Err(FireFailure::UnknownPerson)));
+}
+
+#[tokio::test]
+async fn should_hire_onto_the_day_shift_when_only_an_unavailable_colleague_works_it() {
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
+    let address = public_ip(&world, network).await;
+    let npc = world
+        .modules
+        .npcs
+        .npcs
+        .npcs_in(network)
+        .await
+        .unwrap()
+        .remove(0);
+    let mut rng = Rng::new(7);
+
+    for colleague in world.modules.npcs.npcs.npcs_on(npc.computer).await.unwrap() {
+        let is_day_shift = colleague.person == npc.person;
+
+        world
+            .modules
+            .npcs
+            .schedules
+            .set_npc_schedule(colleague.person, NpcSchedule::new(&mut rng, is_day_shift))
+            .await
+            .unwrap();
+    }
+
+    world
+        .modules
+        .npcs
+        .jobs
+        .fire_npc(&address, &npc.user)
+        .await
+        .unwrap();
+
+    let hire_person = world
+        .modules
+        .npcs
+        .jobs
+        .hire_npc(&address, npc.job_role)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let hire = world
+        .modules
+        .npcs
+        .npcs
+        .npc(hire_person)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(hire.schedule.is_day_shift());
+}
+
+#[tokio::test]
+async fn should_rebuild_a_hires_computer_as_generated_with_the_hire_in_the_fired_npcs_place() {
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
+    let address = public_ip(&world, network).await;
+    let npc = world
+        .modules
+        .npcs
+        .npcs
+        .npcs_in(network)
+        .await
+        .unwrap()
+        .remove(0);
+    let accounts_before = list_accounts(&world, npc.computer).await;
+    let account_index = accounts_before
+        .iter()
+        .position(|(name, _)| *name == npc.user)
+        .unwrap();
+
+    world
+        .modules
+        .core
+        .files
+        .changes
+        .write_file(
+            npc.computer,
+            "/root/notes.txt",
+            FileData::from_text("player file"),
+        )
+        .await
+        .unwrap();
+    world
+        .modules
+        .npcs
+        .jobs
+        .fire_npc(&address, &npc.user)
+        .await
+        .unwrap();
+
+    let hire_person = world
+        .modules
+        .npcs
+        .jobs
+        .hire_npc(&address, npc.job_role)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let hire = world
+        .modules
+        .npcs
+        .npcs
+        .npc(hire_person)
+        .await
+        .unwrap()
+        .unwrap();
+    let accounts_after = list_accounts(&world, npc.computer).await;
+    let mut homes = list_homes(&world, npc.computer).await;
+
+    homes.retain(|home| home != GUEST_USER);
+
+    let player_file = world
+        .modules
+        .core
+        .files
+        .lookup
+        .find_file(npc.computer, "/root/notes.txt", false)
+        .await
+        .unwrap();
+    let mut target_accounts = accounts_before.clone();
+
+    target_accounts[account_index] = (hire.user.clone(), accounts_before[account_index].1.clone());
+
+    assert_eq!(accounts_after, target_accounts);
+    assert_eq!(
+        homes,
+        target_accounts
+            .iter()
+            .map(|(name, _)| name.clone())
+            .filter(|name| name != ROOT_USER)
+            .collect::<Vec<_>>()
+    );
+    assert!(player_file.is_none());
+}
+
+#[tokio::test]
+async fn should_keep_a_hire_in_place_when_the_network_is_restored() {
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
+    let address = public_ip(&world, network).await;
+    let npc = world
+        .modules
+        .npcs
+        .npcs
+        .npcs_in(network)
+        .await
+        .unwrap()
+        .remove(0);
+
+    world
+        .modules
+        .npcs
+        .jobs
+        .fire_npc(&address, &npc.user)
+        .await
+        .unwrap();
+
+    let hire_person = world
+        .modules
+        .npcs
+        .jobs
+        .hire_npc(&address, npc.job_role)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let accounts_after_hire = list_accounts(&world, npc.computer).await;
+
+    let hire_user = world
+        .modules
+        .npcs
+        .npcs
+        .npc(hire_person)
+        .await
+        .unwrap()
+        .unwrap()
+        .user;
+    let hire_home = world
+        .modules
+        .core
+        .files
+        .lookup
+        .find_folder(npc.computer, &format!("/home/{hire_user}"), false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    world
+        .modules
+        .core
+        .files
+        .changes
+        .remove_node(&hire_home)
+        .await
+        .unwrap();
+    world
+        .modules
+        .creation
+        .restores
+        .restore_admin_network(npc.computer)
+        .await
+        .unwrap();
+
+    let hire = world.modules.npcs.npcs.npc(hire_person).await.unwrap();
+
+    assert!(hire.is_some());
+    assert_eq!(
+        list_accounts(&world, npc.computer).await,
+        accounts_after_hire
+    );
+    assert!(list_homes(&world, npc.computer).await.contains(&hire_user));
 }

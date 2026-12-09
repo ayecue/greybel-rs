@@ -461,17 +461,17 @@ impl Emitter for BeautifyEmitter {
     }
 
     fn emit_if(&mut self, state: &mut EmitState<'_>, id: NodeId, node: &If) -> Result<()> {
-        let shortcut = state.is_shortcut(id, node.shortcut);
+        let shorthand = state.is_shorthand(id, node.shorthand);
 
         for (index, &clause) in state.ast().list(node.clauses).iter().enumerate() {
-            if shortcut && index > 0 {
+            if shorthand && index > 0 {
                 state.push(" ");
             }
 
             self.emit(state, clause, EmitFlags::default())?;
         }
 
-        if !shortcut {
+        if !shorthand {
             state.push_fmt(format_args!("{}{}", self.indentation(), Keyword::EndIf));
         }
 
@@ -489,7 +489,7 @@ impl Emitter for BeautifyEmitter {
             IfClauseKind::ElseIf => Keyword::ElseIf,
         };
 
-        if state.is_shortcut(id, node.shortcut) {
+        if state.is_shorthand(id, node.shorthand) {
             state.push_keyword(keyword);
             state.push(" ");
             self.emit_without_parens(state, node.condition)?;
@@ -523,7 +523,7 @@ impl Emitter for BeautifyEmitter {
         id: NodeId,
         node: &ElseClause,
     ) -> Result<()> {
-        if state.is_shortcut(id, node.shortcut) {
+        if state.is_shorthand(id, node.shorthand) {
             state.push_keyword(Keyword::Else);
             state.push(" ");
 

@@ -8,6 +8,7 @@ using GreyHackTestSupport.Protocol;
 using TMPro;
 using UI.Dialogs;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Windows;
@@ -229,7 +230,15 @@ internal sealed class HookDesktopManager(MainThread main)
             taskBar == null
                 ? new List<string>()
                 : taskBar.Tasks.Where(task => task != null).Select(task => task.TitleText).ToList();
-        return new HookStateReply(tray != null, badge, lines, jobs, windows, taskbar);
+        return new HookStateReply(
+            tray != null,
+            badge,
+            lines,
+            jobs,
+            windows,
+            taskbar,
+            (uint)OnDemandRendering.renderFrameInterval
+        );
     }
 
     private static HookWindowState ReadWindow(HookWindowFrame window)
@@ -262,7 +271,8 @@ internal sealed class HookDesktopManager(MainThread main)
             !content.gameObject.activeSelf,
             window.transform.localScale.x,
             window.GetComponent<CanvasGroup>().alpha,
-            window.IsCloseActive()
+            window.IsCloseActive(),
+            window.Animation
         );
     }
 

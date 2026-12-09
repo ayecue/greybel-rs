@@ -14,6 +14,7 @@ greybel-api-reference = { path = "greybel-api-reference" }
 greybel-api-reference-web = { path = "greybel-api-reference-web" }
 greybel-bundler = { path = "greybel-bundler" }
 greybel-deploy = { path = "greybel-deploy" }
+greybel-doctor = { path = "greybel-doctor" }
 greybel-builder = { path = "greybel-builder", default-features = false }
 greybel-builder-web = { path = "greybel-builder-web" }
 greybel-core = { path = "greybel-core" }
@@ -36,6 +37,7 @@ greybel-daemon-server = { path = "greybel-daemon-server", default-features = fal
 greybel-runtime-client = { path = "greybel-runtime-client" }
 greybel-builder-client = { path = "greybel-builder-client" }
 greybel-data-manager = { path = "greybel-data-manager" }
+greybel-endpoints = { path = "greybel-endpoints" }
 greybel-toolchain = { path = "greybel-toolchain" }
 greybel-project = { path = "greybel-project" }
 greybel-lsp-web = { path = "greybel-lsp-web" }
@@ -51,6 +53,7 @@ greybel-transpiler = { path = "greybel-transpiler" }
 greybel-type-analyzer = { path = "greybel-type-analyzer" }
 greyhack-browser-bridge = { path = "greyhack-browser-bridge" }
 greyhack-message-hook-client = { path = "greyhack-message-hook-client" }
+greyhack-script-window = { path = "greyhack-script-window" }
 greyhack-setup = { path = "greyhack-setup" }
 greyhack-terminal-text = { path = "greyhack-terminal-text" }
 greyhack-terminal-video = { path = "greyhack-terminal-video" }
@@ -72,10 +75,13 @@ typecast-termbase = { path = "../../typecast/rs/typecast-termbase" }
 typecast-termbase-layout = { path = "../../typecast/rs/typecast-termbase-layout" }
 typecast-termbase-greyscript = { path = "../../typecast/rs/typecast-termbase-greyscript" }
 typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
+typecast-binary-layout-ts = { path = "../../typecast/rs/typecast-binary-layout-ts" }
+typecast-binary-ts = { path = "../../typecast/rs/typecast-binary-ts" }
 typecast-macros = { path = "../../typecast/rs/typecast-macros" }
 typecast-ts = { path = "../../typecast/rs/typecast-ts" }
 typecast-json-ts = { path = "../../typecast/rs/typecast-json-ts" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }
+typedef-macros = { path = "../../typedef/rs/typedef-macros" }
 typedef-ts = { path = "../../typedef/rs/typedef-ts" }
 typedef-cs = { path = "../../typedef/rs/typedef-cs" }
 typecast-cs = { path = "../../typecast/rs/typecast-cs" }
@@ -177,6 +183,8 @@ smallvec = "1.16"
 salsa = { version = "0.28", default-features = false, features = ["macros", "inventory", "accumulator"] }
 schemars = "1"
 seccompiler = "0.5"
+self-replace = "1"
+signal-hook = { version = "0.3", default-features = false }
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 path-slash = "0.2"

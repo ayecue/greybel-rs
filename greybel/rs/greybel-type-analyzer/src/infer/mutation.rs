@@ -186,6 +186,7 @@ impl Inference<'_> {
         for slot in self.target_slots(node) {
             self.widen(slot, container_type);
             self.widen_fact(slot, container_type);
+            self.flow.add_mutation(&self.model, slot);
             self.add_binding_change(slot, container_type);
         }
 

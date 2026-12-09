@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use greybel_symbols::delimiters::STATEMENT_SEPARATOR;
 
 use super::{AnyToken, PendingToken, Token, TokenKind};
-use crate::lexer::{Lexer, TokenStream, is_windows_newline};
+use crate::lexer::{Lexer, TokenStream};
 use crate::position::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +55,7 @@ impl<'src> Lexer<'src> {
             });
         }
 
-        if is_windows_newline(self.code_at(stream, 0), self.code_at(stream, 1)) {
+        if Lexer::is_windows_newline(self.code_at(stream, 0), self.code_at(stream, 1)) {
             stream.cursor.advance(1);
         }
 

@@ -1,3 +1,6 @@
+#[cfg(feature = "program")]
+use greybel_io::CensorMode;
+
 use super::Launch;
 
 impl Launch<'_> {
@@ -12,5 +15,20 @@ impl Launch<'_> {
         self.features
             .as_ref()
             .is_none_or(|features| features.contains(&super::Feature::TerminalExtension))
+    }
+
+    #[cfg(feature = "program")]
+    #[must_use]
+    pub fn find_censor_modes(&self) -> Vec<CensorMode> {
+        self.streaming
+            .iter()
+            .flat_map(|modes| modes.iter())
+            .map(|mode| match mode {
+                super::StreamingMode::Ip => CensorMode::Ip,
+                super::StreamingMode::Url => CensorMode::Url,
+                super::StreamingMode::Email => CensorMode::Email,
+                super::StreamingMode::Bank => CensorMode::Bank,
+            })
+            .collect()
     }
 }

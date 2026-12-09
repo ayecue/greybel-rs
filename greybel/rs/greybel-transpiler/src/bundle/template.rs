@@ -53,7 +53,7 @@ const MULTILINE_STRING_FUNCTION: &str = "__MSTR=function(lines)
 \tend function";
 
 pub(super) const MODULE: &str = "MODULES[\"__MODULE_NAME__\"]=function(r)
-\tmodule={}
+\tmodule={\"exports\":{}}
 \t\"__MODULE_CODE__\"
 \treturn module
 \tend function";

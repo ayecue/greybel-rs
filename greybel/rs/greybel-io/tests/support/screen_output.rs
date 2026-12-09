@@ -27,7 +27,7 @@ pub fn create_images() -> Vec<Command> {
     colors[2] = 0x00ff_0080;
 
     vec![
-        Command::Palette { colors },
+        Command::Palette { first: 0, colors },
         Command::Image {
             image: 1,
             width: 2,
@@ -78,6 +78,7 @@ pub fn create_images() -> Vec<Command> {
             shade: 128,
         },
         Command::Palette {
+            first: 0,
             colors: vec![0xff00_00ff, 0x00ff_00ff, 0x0000_ffff, 0xffff_ffff],
         },
     ]
@@ -134,6 +135,7 @@ pub fn create_flat_objects() -> [Command; 6] {
             text: "score".to_owned(),
             size: 8,
             color: 0xffff_00ff,
+            is_sharp: true,
             placement: PLACEMENT,
             order: 3,
         },
@@ -175,6 +177,16 @@ pub fn create_flat_scene() -> Vec<Command> {
             object: 4,
             is_visible: false,
         },
+        Command::Layer {
+            object: 5,
+            is_screen: true,
+        },
+        Command::Scroll {
+            object: 6,
+            x: 0.5,
+            y: 0.25,
+        },
+        Command::Flash { color: 0xff00_0040 },
         Command::Show,
         Command::Dock {
             side: DockSide::Bottom,
@@ -323,8 +335,22 @@ pub fn replay(screen: &TextScreen) -> TextScreen {
     copy
 }
 
-pub fn create_frame_changes() -> [Command; 4] {
+pub fn create_frame_changes() -> [Command; 8] {
     [
+        Command::Palette {
+            first: 1,
+            colors: vec![0x8040_20ff],
+        },
+        Command::Layer {
+            object: 6,
+            is_screen: true,
+        },
+        Command::Scroll {
+            object: 1,
+            x: 0.0,
+            y: 2.0,
+        },
+        Command::Flash { color: 0 },
         Command::Place {
             object: 1,
             x: 9.0,

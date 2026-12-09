@@ -4,7 +4,7 @@ use greybel_core::{LiteralValue, NodeId, NodeKind};
 use greybel_symbols::names::SELF;
 use rustc_hash::FxHashMap;
 
-use super::guard::{IsaTest, KindSet, VariantTest};
+use super::guard::{IsaTest, KindSet, TypeofTest, VariantTest};
 use super::{Fact, Tracker};
 use crate::infer::Inference;
 use crate::model::{NameId, ScopeId, SlotId};
@@ -180,6 +180,7 @@ impl Tracker {
             isa: IsaTest::Unknown,
             literal: VariantTest::Unknown,
             type_name: VariantTest::Unknown,
+            typeof_name: TypeofTest::Unknown,
         };
     }
 
@@ -378,6 +379,7 @@ impl Inference<'_> {
                 isa: left.isa.or(right.isa),
                 literal: left.literal.or(right.literal, &mut self.types),
                 type_name: left.type_name.or(right.type_name, &mut self.types),
+                typeof_name: left.typeof_name.or(right.typeof_name, &mut self.types),
             }),
             (Some(left_type), Some(right_type)) => {
                 let left_type = self.restricted_type(left_type, left);
@@ -390,6 +392,7 @@ impl Inference<'_> {
                     isa: IsaTest::Unknown,
                     literal: VariantTest::Unknown,
                     type_name: VariantTest::Unknown,
+                    typeof_name: TypeofTest::Unknown,
                 })
             }
             _ => None,

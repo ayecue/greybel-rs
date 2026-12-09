@@ -7,16 +7,16 @@ namespace GreyHackMessageHook.TerminalExtension
     {
         private readonly ConcurrentDictionary<int, bool> states =
             new ConcurrentDictionary<int, bool>();
-        private readonly Func<bool> read;
+        private readonly Func<int, bool> read;
 
-        public TerminalFeatureTable(Func<bool> read)
+        public TerminalFeatureTable(Func<int, bool> read)
         {
             this.read = read;
         }
 
         public bool IsEnabled(int pid)
         {
-            return states.GetOrAdd(pid, _ => read());
+            return states.GetOrAdd(pid, read);
         }
 
         public void Remove(int pid)

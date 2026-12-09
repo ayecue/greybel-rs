@@ -6,8 +6,12 @@ export const FOLDER = 'new-project';
 
 type Window = typeof vscode.window;
 
+/** A late file event can make VS Code reload an open greybel.json after a plain write truncates it. */
 export async function write(path: string, text: string): Promise<void> {
-  await vscode.workspace.fs.writeFile(fixture(`${FOLDER}/${path}`), new TextEncoder().encode(text));
+  const draft = fixture(`${FOLDER}/.${path}.draft`);
+
+  await vscode.workspace.fs.writeFile(draft, new TextEncoder().encode(text));
+  await vscode.workspace.fs.rename(draft, fixture(`${FOLDER}/${path}`), { overwrite: true });
 }
 
 export async function read(path: string): Promise<string> {

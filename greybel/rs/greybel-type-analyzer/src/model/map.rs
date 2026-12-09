@@ -104,9 +104,17 @@ pub enum MapOrigin {
     New(Site),
     Iteration(Site),
     Module(DocumentIndex),
+    /// The `module.exports` map that the module wrapper creates; included files add to it.
+    Exports(DocumentIndex),
     Singleton(&'static str),
-    Custom(NameId),
-    NestedKey { owner: MapId, name: NameId },
+    Custom {
+        name: NameId,
+        document: DocumentIndex,
+    },
+    NestedKey {
+        owner: MapId,
+        name: NameId,
+    },
     GenericInstance(GenericInstanceId),
     Instance(MapId),
     Scope(ScopeId),

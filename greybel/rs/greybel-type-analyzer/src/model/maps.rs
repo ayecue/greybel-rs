@@ -3,8 +3,8 @@ use meta_utils::BaseType;
 use rustc_hash::FxHashSet;
 
 use super::{
-    CallContextId, CustomType, Key, KeyRef, MapData, MapId, MapOrigin, SemanticModel, Site, SlotId,
-    SlotList, TypeDefinition,
+    CallContextId, CustomType, DocumentIndex, Key, KeyRef, MapData, MapId, MapOrigin,
+    SemanticModel, Site, SlotId, SlotList, TypeDefinition, TypeNameId, TypeNameKind, TypeScope,
 };
 use crate::types::{ApiFunction, TypeId, TypeTable};
 
@@ -182,12 +182,16 @@ impl SemanticModel {
     }
 
     pub fn custom_types(&self) -> impl Iterator<Item = &CustomType> {
-        self.custom_types.values()
+        self.custom_types.iter()
     }
 
     #[must_use]
-    pub fn custom_type(&self, name: &str) -> Option<&CustomType> {
-        self.custom_types.get(name)
+    pub fn custom_type(&self, document: DocumentIndex, name: &str) -> Option<&CustomType> {
+        let id = self
+            .type_scope
+            .find_kind(document, name, TypeNameKind::Custom)?;
+
+        self.custom_type_of(self.type_scope.get(id).map?)
     }
 
     #[must_use]
@@ -196,7 +200,31 @@ impl SemanticModel {
     }
 
     pub(crate) fn add_custom_type(&mut self, ty: CustomType) {
-        self.custom_types.insert(ty.name.clone(), ty);
+        self.custom_types.push(ty);
+    }
+
+    #[must_use]
+    pub fn type_scope(&self) -> &TypeScope {
+        &self.type_scope
+    }
+
+    pub(crate) fn type_scope_mut(&mut self) -> &mut TypeScope {
+        &mut self.type_scope
+    }
+
+    #[must_use]
+    pub fn class_name(&self, map: MapId) -> Option<&str> {
+        self.class_declaration(map)
+            .map(|id| self.type_scope.get(id).name.as_str())
+    }
+
+    #[must_use]
+    pub fn class_declaration(&self, map: MapId) -> Option<TypeNameId> {
+        self.class_declarations.get(&map).copied()
+    }
+
+    pub(crate) fn add_class_declaration(&mut self, map: MapId, id: TypeNameId) {
+        self.class_declarations.insert(map, id);
     }
 
     /// The `type` statements of every analyzed document, in document and source order.

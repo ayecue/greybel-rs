@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
@@ -35,34 +34,6 @@ namespace GreyHackMessageHook.TerminalExtension
             }
             Rows[shade] = row;
             return row;
-        }
-
-        public Rgba FindColor(ushort index)
-        {
-            if (index >= Colors.Length)
-            {
-                throw new TerminalCommandException(
-                    $"color {index} isn't in the palette of {Colors.Length} colors"
-                );
-            }
-            return Colors[index];
-        }
-
-        public ushort[] ReadPixels(IReadOnlyList<ushort> pixels, long count)
-        {
-            if (pixels.Count != count)
-            {
-                throw new TerminalCommandException(
-                    $"the command has {pixels.Count} pixels; {count} are needed"
-                );
-            }
-            var indices = new ushort[pixels.Count];
-            for (int index = 0; index < pixels.Count; index++)
-            {
-                FindColor(pixels[index]);
-                indices[index] = pixels[index];
-            }
-            return indices;
         }
     }
 }

@@ -224,6 +224,10 @@ impl<P: Platform> Daemon<P> {
             return;
         };
 
+        for &task in &removal.service_retentions {
+            self.tasks.release_service(task);
+        }
+
         if let Some(task) = removal.task
             && let Some(is_persistent) = self.tasks.release_controller(task)
         {

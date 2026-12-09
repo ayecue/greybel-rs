@@ -2,8 +2,10 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
+
+use greybel_toolchain::ReleaseArchive;
 
 use crate::snapshot::SnapshotFolder;
 
@@ -108,6 +110,47 @@ impl ExampleFolder {
     #[must_use]
     pub fn process_folder(&self) -> &Path {
         &self.process_folder
+    }
+
+    #[must_use]
+    pub fn create_store(&self, version: &str) -> PathBuf {
+        static STORES: Mutex<()> = Mutex::new(());
+
+        let _store = STORES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let store = self.process_folder.join("toolchains");
+        let folder = store.join(version.split('/').collect::<PathBuf>());
+
+        if !folder.is_dir() {
+            let copy = store.join(format!(".{}", version.replace('/', "-")));
+            let _ = std::fs::remove_dir_all(&copy);
+
+            std::fs::create_dir_all(&copy).expect("the version's folder is created");
+
+            // Tests store files of their own in the folder too.
+            for entry in std::fs::read_dir(&self.folder).expect("the examples are listed") {
+                let entry = entry.expect("an example");
+
+                if entry.file_type().is_ok_and(|file_type| file_type.is_file()) {
+                    Self::link(&entry.path(), &copy.join(entry.file_name()));
+                }
+            }
+
+            for program in ReleaseArchive::PROGRAMS {
+                let path = ReleaseArchive::resolve_program_path(&copy, program);
+
+                if !path.exists() {
+                    Self::link(&self.program("example-daemon"), &path);
+                }
+            }
+
+            std::fs::create_dir_all(folder.parent().expect("the store"))
+                .expect("the store is created");
+            std::fs::rename(&copy, &folder).expect("the version's folder is moved into place");
+        }
+
+        store
     }
 
     #[must_use]

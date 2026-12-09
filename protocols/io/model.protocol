@@ -2,15 +2,12 @@ use core 1.0;
 
 protocol Io = "greybel-io" {
     provider Page {
+        /// Output of the program. A batch with `update` ends a terminal update, which also contains the batches
+        /// without one since the previous update: the simulator ends an update with every batch, an in-game run with
+        /// Grey Hack's report of each game frame that drew output.
         message OutputBatch {
             entries: list<Output>,
-            /// Original print calls in this terminal update; absent when not provided by the runtime.
-            prints?: u32,
-            /// Whether this update replaces the terminal, including when its entries contain `Clear`.
-            replacement?: bool,
-            /// Interpreter time since the previous update, without time spent awaiting calls such as `wait` and
-            /// input.
-            work_microseconds?: u64,
+            update?: TerminalUpdate,
         } limit 16MiB
         message ReadLine {
             prompt: string,
@@ -20,18 +17,17 @@ protocol Io = "greybel-io" {
             prompt: string,
         } -> Result<Key, ReadFailure>
         /// Returns the key pressed since the previous poll, else the key still down, without waiting (`poll_input`).
-        message PollKey {} -> KeyPollResult
+        message PollKey {
+            /// The program reads the result's presses and active keys (terminal-extension key capture); false when it
+            /// reads only `key`, as `poll_input` does in a vanilla terminal.
+            has_key_capture: bool = false,
+        } -> KeyPollResult
         /// Grey Hack's output limit discarded the oldest `excess_units` UTF-16 units before they reached the terminal.
         message OutputLimit {
             excess_units: u64,
         }
         /// Key press times count from here.
         message ProgramStart {}
-        /// The text the program printed; the next print is that text with the commands of a terminal-extension
-        /// transaction moved to its `Commit`.
-        message TextRevision {
-            original: string,
-        } limit 16MiB
         /// Replaces the shown screen with a new one that shows `entries`: a screen's text and terminal-extension state
         /// as greybel-terminal-text's `ReadScreen` writes them, not output of the program.
         message ShowScreen {
@@ -46,9 +42,130 @@ protocol Io = "greybel-io" {
             /// The variant indexes of the commands that failed while it was applied.
             failures: list<u32>,
         }
+        /// The window changes of one flush of Grey Hack's script GUI (GuiState.TakePendingOps), in order. Ops of another
+        /// window id than the page's open window are ignored, as Terminal.ApplyGuiOps ignores them.
+        message ApplyGuiOps {
+            ops: list<GuiOp>,
+            /// Streaming modes whose CensorAddress the page applies to window text and items; absent censors nothing.
+            censor?: list<CensorMode>,
+        } limit 1MiB
+        /// The program is about to read its window events: a `wait_event` call, or a `poll_event` call its 100 ms limit
+        /// lets through. Sent only in simulated runs whose launch requests it, for events scheduled by reads (MCP's
+        /// and the CLI's `at_wait`). The page sends the window events due before this read as `GuiEvent`s, then replies.
+        message ReadGuiEvents {
+            /// The program's reads so far, this one included.
+            count: u32,
+        } -> bool
+        /// What the program did with a window event: took it in `wait_event` or `poll_event`, or dropped it. Sent by
+        /// the simulator, whose `GuiState` and `AppLauncher` queue run in Greybel.
+        message GuiEventReport {
+            window: u32,
+            id?: string,
+            kind: GuiEventKind,
+            /// The `values` map the program got, in GreyScript notation; absent for a dropped event.
+            values?: string,
+            /// Why the program dropped the event; absent when it took it.
+            drop?: GuiEventDrop,
+        }
     }
 
-    client Program {}
+    client Program {
+        /// A window event as ScriptWindow.SendToScript sends it: after the window's 200 ms spacing and de-duplication;
+        /// `close` at once. `values` contains every widget value the window reports.
+        message GuiEvent {
+            window: u32,
+            /// Absent for `Close`.
+            id?: string,
+            kind: GuiEventKind,
+            values: record<string>,
+        }
+    }
+}
+
+union GuiOp {
+    CreateWindow { window: u32, title: string, program: string, width: u32, height: u32 },
+    AddWidget {
+        window: u32,
+        id: string,
+        widget: GuiWidget,
+        parent?: string,
+        text?: string,
+        value?: string,
+        items?: list<string>,
+        rows?: u32,
+        /// Setter calls in the same flush as the add merge into it (GuiState.PendingOp).
+        enabled?: bool,
+        visible?: bool,
+        color?: string,
+    },
+    SetWidget {
+        window: u32,
+        id: string,
+        text?: string,
+        value?: string,
+        items?: list<string>,
+        enabled?: bool,
+        visible?: bool,
+        color?: string,
+    },
+    ShowWindow { window: u32 },
+    CloseWindow { window: u32 },
+    RemoveWidget { window: u32, id: string },
+}
+
+/// Values as ScriptGui.GuiWidgetType.
+enum GuiWidget {
+    Label = 0,
+    Button = 1,
+    Input = 2,
+    Password = 3,
+    Checkbox = 4,
+    Dropdown = 5,
+    List = 6,
+    Progress = 7,
+    Row = 8,
+    Column = 9,
+    TextArea = 10,
+}
+
+/// Values as ScriptGui.GuiEventType.
+enum GuiEventKind {
+    Click = 0,
+    Close = 1,
+    Submit = 2,
+    Change = 3,
+}
+
+/// Why the program drops a window event: `GuiEventServerRpc`, `AppLauncher.SetPendingGuiEvent` and
+/// `GuiState.AddEvent`.
+enum GuiEventDrop {
+    /// Outside `GuiEvent.IsWithinLimits`.
+    Limits,
+    /// `AppLauncher` already queued 16 events.
+    FullInbox,
+    /// No window is open.
+    NoWindow,
+    /// The event is for another window than the open one.
+    OtherWindow,
+    /// The window isn't shown.
+    InvisibleWindow,
+    /// The window already queued 16 events.
+    FullQueue,
+    /// The widget is disabled.
+    InactiveWidget,
+    /// The widget or one of its containers is hidden.
+    InvisibleWidget,
+    /// No widget has the event's id.
+    UnknownWidget,
+    /// The event's type doesn't fit the widget, such as a click on a label.
+    WrongWidget,
+}
+
+enum CensorMode {
+    Ip,
+    Url,
+    Email,
+    Bank,
 }
 
 /// Mirrors `TerminalListAdapter.GetPasswordBuildLine`.
@@ -66,8 +183,43 @@ union Output {
     Print {
         text: string,
         flatten options: PrintOptions,
+        /// The text the program printed, when `text` differs from it: the terminal extension moved the commands of
+        /// a transaction to its `Commit`.
+        original?: string,
     },
     Clear,
+}
+
+struct TerminalUpdate {
+    /// The program's print calls in the update; absent counts the update's `Print` entries.
+    prints?: u32,
+    /// Whether the update replaces the terminal, including when its entries contain `Clear`.
+    replacement?: bool,
+    /// Interpreter time since the previous update, without time spent awaiting calls such as `wait` and input.
+    work_microseconds?: u64,
+    /// Grey Hack's report of the game frame that drew the update; absent from the simulator.
+    game_frame?: GameFrame,
+}
+
+/// The message hook's measurements of one game frame. Layout, text and terminal-extension measurements require a
+/// terminal capture.
+struct GameFrame {
+    /// From the start of the program's context in the message hook.
+    time_microseconds: u64,
+    /// Time Grey Hack's terminal took to lay out the printed text that arrived in the frame.
+    layout_microseconds?: u64,
+    /// Characters of that text.
+    character_count?: u32,
+    /// Time to decode and execute the terminal-extension commands in the frame.
+    extension_microseconds?: u64,
+    /// Characters of the terminal-extension command lines in the frame.
+    command_character_count?: u32,
+    /// Scene `Show` commands Grey Hack ran in the frame.
+    show_count?: u32,
+    /// Grey Hack's image of the terminal at the frame's end, when frame images are enabled.
+    png?: bytes,
+    /// Time Grey Hack's main thread spent drawing and encoding `png`, which lengthens the frame.
+    capture_microseconds?: u64,
 }
 
 struct KeyPollResult {

@@ -42,6 +42,7 @@ impl Deployment {
     pub(super) async fn start(
         client: Client,
         script: &str,
+        arguments: &[String],
         title: Option<&str>,
     ) -> Result<Self, ClientError> {
         let session_id = client.generate_id();
@@ -60,6 +61,7 @@ impl Deployment {
             .send(&DeploySessionRpc {
                 session_id: session_id.clone().into(),
                 script: Bytes::from_text(script),
+                arguments: arguments.to_vec().into(),
                 title: title.map(|title| title.to_owned().into()),
             })
             .await?;

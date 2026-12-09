@@ -60,8 +60,31 @@ jobs:
             echo "$key-version=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .version' "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
           done
 
-  native:
+  # The script window page greybel embeds for `--gui browser`: WebAssembly and JavaScript, the same on every platform.
+  window-page:
     needs: publish
+    if: >-
+      needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          wasm: 'true'
+          node: 'true'
+      - name: Build every workspace's packages
+        run: cargo reman run build --language typescript
+      - uses: actions/upload-artifact@v4
+        with:
+          name: window-page
+          path: greybel/ts/greyhack-script-window-page/dist
+          retention-days: 7
+
+  native:
+    # greybel-cli's release build embeds window-page's files.
+    needs: [publish, window-page]
     if: >-
       needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
     strategy:
@@ -69,14 +92,15 @@ jobs:
       matrix:
         include:
           # VS Code requires glibc 2.28; 32-bit linux-armhf is excluded because turso_sync_engine passes i64 offsets to i32 off_t.
-          - { platform: linux-x64, target: x86_64-unknown-linux-gnu, zig: x86_64-unknown-linux-gnu.2.28, runner: ubuntu-24.04 }
+          # `runs` marks the targets the runner can start, whose programs' names are checked.
+          - { platform: linux-x64, target: x86_64-unknown-linux-gnu, zig: x86_64-unknown-linux-gnu.2.28, runner: ubuntu-24.04, runs: true }
           - { platform: linux-arm64, target: aarch64-unknown-linux-gnu, zig: aarch64-unknown-linux-gnu.2.28, runner: ubuntu-24.04 }
-          - { platform: alpine-x64, target: x86_64-unknown-linux-musl, zig: x86_64-unknown-linux-musl, runner: ubuntu-24.04 }
+          - { platform: alpine-x64, target: x86_64-unknown-linux-musl, zig: x86_64-unknown-linux-musl, runner: ubuntu-24.04, runs: true }
           - { platform: alpine-arm64, target: aarch64-unknown-linux-musl, zig: aarch64-unknown-linux-musl, runner: ubuntu-24.04 }
-          - { platform: win32-x64, target: x86_64-pc-windows-msvc, runner: windows-2025, exe: .exe }
+          - { platform: win32-x64, target: x86_64-pc-windows-msvc, runner: windows-2025, exe: .exe, runs: true }
           - { platform: win32-arm64, target: aarch64-pc-windows-msvc, runner: windows-2025, exe: .exe }
           - { platform: darwin-x64, target: x86_64-apple-darwin, runner: macos-15 }
-          - { platform: darwin-arm64, target: aarch64-apple-darwin, runner: macos-15 }
+          - { platform: darwin-arm64, target: aarch64-apple-darwin, runner: macos-15, runs: true }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -96,8 +120,15 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-zigbuild
+      - uses: actions/download-artifact@v4
+        with:
+          name: window-page
+          path: greybel/ts/greyhack-script-window-page/dist
       - name: Build
         working-directory: apps/rs
+        env:
+          # Names the programs' toolchain by greybel-cli's version instead of dev/<branch>.
+          GREYBEL_RELEASE_BUILD: '1'
         run: |
           build() {
             if [ -n "${{ matrix.zig }}" ]; then
@@ -110,9 +141,10 @@ jobs:
           mkdir -p ../../out/bin ../../out/setup
           # Build greybel alone so other programs' protocol features do not unify into it.
           build -p greybel-cli
-          build -p greybel-daemon -p greybel-runtime-stdio -p greybel-builder-stdio -p greyhack-world-server \
-            -p greybel-lsp-stdio
-          for program in greybel greybel-daemon greybel-runtime greybel-builder greyhack-world-server greybel-lsp; do
+          build -p greybel-daemon -p greybel-runtime-stdio -p greybel-builder-stdio -p greybel-doctor-stdio \
+            -p greyhack-world-server -p greybel-lsp-stdio
+          for program in greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server \
+            greybel-lsp; do
             cp "$release/${program}${{ matrix.exe }}" ../../out/bin/
           done
           if [ -n "${{ needs.publish.outputs.wizard }}" ]; then
@@ -124,6 +156,18 @@ jobs:
             fi
             cp "$release/greyhack-setup${{ matrix.exe }}" ../../out/setup/
           fi
+      - name: Check the toolchain name of the programs
+        if: matrix.runs && needs.publish.outputs.cli != ''
+        run: |
+          for program in greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server \
+            greybel-lsp; do
+            target_output="$program ${{ needs.publish.outputs.cli-version }}"
+            program_output=$("out/bin/${program}${{ matrix.exe }}" --version | tr -d '\r')
+            if [ "$program_output" != "$target_output" ]; then
+              echo "::error::$program --version printed '$program_output' instead of '$target_output'"
+              exit 1
+            fi
+          done
       - name: Attach greybel and greybel-lsp
         run: |
           pack() {
@@ -145,7 +189,7 @@ jobs:
             fi
           }
           pack "${{ needs.publish.outputs.cli }}" "${{ needs.publish.outputs.cli-version }}" greybel \
-            greybel greybel-daemon greybel-runtime greybel-builder greyhack-world-server greybel-lsp
+            greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server greybel-lsp
           if [ -n "${{ needs.publish.outputs.cli }}" ]; then
             daemon="out/greybel-daemon-${{ needs.publish.outputs.cli-version }}-${{ matrix.target }}${{ matrix.exe }}"
             cp "out/bin/greybel-daemon${{ matrix.exe }}" "$daemon"
@@ -164,6 +208,9 @@ jobs:
     needs: publish
     if: needs.publish.outputs.vs != ''
     runs-on: ubuntu-24.04
+    env:
+      # The extension requests greybel-cli's version instead of dev/<branch>.
+      GREYBEL_RELEASE_BUILD: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -369,7 +416,7 @@ jobs:
           gh release upload "${{ needs.publish.outputs.browser }}" out/browser/*.zip --clobber
 
   finish:
-    needs: [publish, native, vscode, hook, browser]
+    needs: [publish, native, vscode, hook, browser-native, browser]
     if: >-
       !cancelled() && needs.publish.result == 'success' && !contains(needs.*.result, 'failure')
       && needs.publish.outputs.publications != '[]'

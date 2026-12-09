@@ -209,7 +209,7 @@ fn should_complete_and_hover_the_methods_of_a_scene() {
     assert!(
         content
             .value
-            .contains("Render current object state and flush queued commands"),
+            .contains("Show the current state of the scene's objects; call once per frame"),
         "{}",
         content.value
     );
@@ -217,7 +217,7 @@ fn should_complete_and_hover_the_methods_of_a_scene() {
 
 #[test]
 fn should_hover_the_members_of_a_decoded_response() {
-    let program = "#import codec from \"greybel:termbase/terminal-extension\"\nresponse = codec.decode_response(\"\")[0]\nif response != null and response.kind == \"snapshot\" then print(response.dock)";
+    let program = "#import codec from \"greybel:termbase/terminal-extension\"\nresponse = codec.decode_response(\"\")[0]\nif response != null and response.kind == \"snapshot\" then print(response.terminal)";
     let mut client = Client::start(&[("main.src", program)]);
 
     client.open("main.src", program);
@@ -232,10 +232,13 @@ fn should_hover_the_members_of_a_decoded_response() {
         content.value
     };
     let response = hover(&mut client, 3);
-    let dock = hover(&mut client, 75);
+    let terminal = hover(&mut client, 75);
 
     assert!(response.contains("SnapshotResponse"), "{response}");
-    assert!(dock.contains("dock: 0 or 1"), "{dock}");
+    assert!(
+        terminal.contains("terminal: TerminalSection or null"),
+        "{terminal}"
+    );
 }
 
 #[test]

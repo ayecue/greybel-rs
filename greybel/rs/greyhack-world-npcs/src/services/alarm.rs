@@ -43,8 +43,7 @@ impl ScheduleService {
         &self,
         npc: PersonId,
         alarm: AlarmConfig,
-        wake_up_time: Option<u64>,
-        day_alarm: u32,
+        late_until: Option<u64>,
         late_strikes: u8,
         is_fired: bool,
     ) -> Result<()> {
@@ -53,8 +52,7 @@ impl ScheduleService {
         };
 
         row.alarm = alarm;
-        row.wake_up_time = wake_up_time;
-        row.day_alarm = day_alarm;
+        row.late_until = late_until;
         row.late_strikes = late_strikes;
         row.is_fired = is_fired;
 

@@ -1,4 +1,5 @@
 pub mod changelog;
+pub mod lock;
 pub mod plan;
 
 mod github;
@@ -7,6 +8,7 @@ mod publish;
 use anyhow::{Context, Result};
 use changelog::Changelog;
 use jiff::civil::Date;
+use lock::HistoryLock;
 use plan::{Plan, Release};
 pub use publish::{Publication, PublishOptions, Publisher};
 
@@ -18,6 +20,7 @@ use crate::repository::Repository;
 pub struct Preparation {
     pub plan: Plan,
     pub edits: EditTable,
+    pub locks: Vec<HistoryLock>,
 }
 
 impl Preparation {
@@ -25,11 +28,14 @@ impl Preparation {
         let mut preparation = Preparation {
             plan: Plan::from_change_files(repository)?,
             edits: EditTable::new(&repository.root),
+            locks: Vec::new(),
         };
 
         if preparation.plan.is_empty() {
             return Ok(preparation);
         }
+
+        preparation.locks = HistoryLock::find_all(repository, &preparation.plan)?;
 
         for release in &preparation.plan.releases {
             Self::write_release(repository, release, date, &mut preparation.edits)?;
@@ -55,6 +61,25 @@ impl Preparation {
             .write(&repository.changes().record_path(), record.render()?);
 
         Ok(preparation)
+    }
+
+    /// Writes the edits, then runs each lock command; a dry run only prints them.
+    pub fn save(self, dry_run: bool) -> Result<()> {
+        let root = self.edits.root().to_owned();
+
+        self.edits.save(dry_run)?;
+
+        for lock in &self.locks {
+            println!("$ {}", lock.command);
+
+            if dry_run {
+                println!("(dry run: not run)");
+            } else {
+                lock.run(&root)?;
+            }
+        }
+
+        Ok(())
     }
 
     fn write_release(

@@ -10,28 +10,52 @@ export class NativeDaemon {
   readonly dispatcher: ProgramDispatcher;
   readonly worldStorage: WorldStorage;
   readonly #program: GreybelProgram;
+  readonly #getAccess: () => DaemonAccess;
   readonly #onFailure: (failure: DaemonFailure) => void;
+  #start: Promise<DaemonSession> | undefined;
 
-  constructor(program: GreybelProgram, onFailure: (failure: DaemonFailure) => void = () => {}) {
-    const connect = () => this.#connect();
+  constructor(
+    program: GreybelProgram,
+    onFailure: (failure: DaemonFailure) => void = () => {},
+    getAccess = () => DaemonAccess.createForPort(new Configuration().getSettings().daemon.port)
+  ) {
+    const connect = (canStartDaemon: boolean) => this.#connect(canStartDaemon);
     const createDescription = () => this.#createWorldDescription();
 
     this.#program = program;
+    this.#getAccess = getAccess;
     this.#onFailure = onFailure;
     this.dispatcher = new ProgramDispatcher(
       connect,
-      { toolchain: program.toolchainRequest, folder: program.taskFolder },
-      WorldService.createNative(connect, createDescription, () => new Configuration().getSettings().daemon.port)
+      { toolchain: program.toolchainRequest },
+      WorldService.createNative(connect, createDescription, () => getAccess().port)
     );
     this.worldStorage = new WorldStorage(connect, createDescription);
   }
 
-  async #connect(): Promise<DaemonSession> {
+  /** Concurrent operations share one start, so a failed start spawns one process and reports one failure. */
+  #connect(canStartDaemon: boolean): Promise<DaemonSession> {
+    const access = this.#getAccess();
+
+    if (!canStartDaemon) return this.#report(DaemonConnection.open(access));
+    if (this.#start !== undefined) return this.#start.then(() => DaemonConnection.open(access));
+
+    const start = this.#report(DaemonConnection.openOrStart(access, this.#program.daemonCommand));
+    const clear = () => {
+      if (this.#start !== start) return;
+
+      this.#start = undefined;
+    };
+
+    this.#start = start;
+    start.then(clear, clear);
+
+    return start;
+  }
+
+  async #report(connection: Promise<DaemonSession>): Promise<DaemonSession> {
     try {
-      return await DaemonConnection.openOrStart(
-        DaemonAccess.createForPort(new Configuration().getSettings().daemon.port),
-        this.#program.daemonCommand
-      );
+      return await connection;
     } catch (error) {
       if (error instanceof DaemonFailure) this.#onFailure(error);
 
@@ -44,7 +68,6 @@ export class NativeDaemon {
     const worlds = folder || process.env.GREYBEL_WORLDS || '';
 
     return new WorldServiceDescription({
-      programFolder: this.#program.taskFolder,
       toolchain: this.#program.toolchainRequest,
       worlds: worlds === '' ? undefined : worlds,
       idleTimeout

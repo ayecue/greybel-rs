@@ -1,8 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
-    /// <summary>Mirrors Rust's SnapshotRecorder and tests/fixtures/snapshots.json. Unity's main thread only.</summary>
+    /// <summary>
+    /// Mirrors Rust's SnapshotRecorder and tests/fixtures/snapshots.json. Any thread: the runtime's keys arrive on the
+    /// network thread. Events of a section that is off are still recorded, but push no snapshot.
+    /// </summary>
     public sealed class SnapshotRecorder
     {
         public const uint WindowMilliseconds = 1000;
@@ -16,73 +20,164 @@ namespace GreyHackMessageHook.TerminalExtension
             TransactionLimit
         );
         private readonly List<ushort> activeKeys = new List<ushort>();
+        private readonly object sync = new object();
+        private List<ushort> repeatKeys;
         private uint pressCount;
         private uint failureCount;
         private uint truncationCount;
+        private uint missingLineCount;
         private bool hasChange;
         private bool hasPrompt;
         private TerminalState? lastSnapshotState;
+        private SnapshotSectionSet sections = SnapshotSectionSet.All;
 
-        public uint ChangeCount { get; private set; }
+        private uint changeCount;
+
+        public uint ChangeCount
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return changeCount;
+                }
+            }
+        }
 
         public void RecordPress(ushort key, uint time)
         {
-            pressCount = unchecked(pressCount + 1);
-            presses.Push(new KeyPress(pressCount, key, time), time);
-            if (!activeKeys.Contains(key))
+            lock (sync)
             {
+                pressCount = unchecked(pressCount + 1);
+                presses.Push(new KeyPress(pressCount, key, time), time);
+                activeKeys.Remove(key);
                 activeKeys.Add(key);
+                MarkChange(SnapshotSection.Input);
             }
-            MarkChange();
+        }
+
+        public void RecordActiveKey(ushort key)
+        {
+            lock (sync)
+            {
+                if (!activeKeys.Contains(key))
+                {
+                    activeKeys.Add(key);
+                    MarkChange(SnapshotSection.Input);
+                }
+            }
         }
 
         public void RecordRelease(ushort key)
         {
-            if (activeKeys.Remove(key))
+            lock (sync)
             {
-                MarkChange();
+                if (activeKeys.Remove(key))
+                {
+                    MarkChange(SnapshotSection.Input);
+                }
             }
         }
 
         /// <summary>The terminal lost focus, so it gets no key releases.</summary>
         public void ClearActiveKeys()
         {
-            if (activeKeys.Count > 0)
+            lock (sync)
             {
-                activeKeys.Clear();
-                MarkChange();
+                if (activeKeys.Count > 0 || repeatKeys?.Count > 0)
+                {
+                    activeKeys.Clear();
+                    repeatKeys?.Clear();
+                    MarkChange(SnapshotSection.Input);
+                }
+            }
+        }
+
+        /// <summary>Null when the terminal reports key releases.</summary>
+        public void SetRepeatKeys(List<ushort> keys)
+        {
+            lock (sync)
+            {
+                bool isSame =
+                    keys == null
+                        ? repeatKeys == null
+                        : repeatKeys != null && keys.SequenceEqual(repeatKeys);
+                if (!isSame)
+                {
+                    repeatKeys = keys;
+                    MarkChange(SnapshotSection.Input);
+                }
             }
         }
 
         public bool IsActive(ushort key)
         {
-            return activeKeys.Contains(key);
+            lock (sync)
+            {
+                return activeKeys.Contains(key);
+            }
         }
 
         /// <param name="kind">The failed command's variant index.</param>
         public void RecordFailure(uint kind, uint time)
         {
-            failureCount = unchecked(failureCount + 1);
-            failures.Push(new FailureEntry(failureCount, kind), time);
-            MarkChange();
+            lock (sync)
+            {
+                failureCount = unchecked(failureCount + 1);
+                failures.Push(new FailureEntry(failureCount, kind), time);
+                MarkChange(SnapshotSection.Stats);
+            }
         }
 
         public void RecordTransaction(TransactionResult result, uint time)
         {
-            transactions.Push(result, time);
-            MarkChange();
+            lock (sync)
+            {
+                transactions.Push(result, time);
+                MarkChange(SnapshotSection.Stats);
+            }
+        }
+
+        public void RecordMissingLines(uint count)
+        {
+            lock (sync)
+            {
+                missingLineCount =
+                    missingLineCount > uint.MaxValue - count
+                        ? uint.MaxValue
+                        : missingLineCount + count;
+                MarkChange(SnapshotSection.Stats);
+            }
         }
 
         public void RecordTruncation()
         {
-            truncationCount = unchecked(truncationCount + 1);
-            MarkChange();
+            lock (sync)
+            {
+                truncationCount = unchecked(truncationCount + 1);
+                MarkChange(SnapshotSection.Stats);
+            }
+        }
+
+        public void SetSections(SnapshotSectionSet value)
+        {
+            lock (sync)
+            {
+                if (!sections.Equals(value))
+                {
+                    sections = value;
+                    MarkChange();
+                }
+            }
         }
 
         /// <summary>A <c>user_input</c> prompt waits for its text: input written now would become that text.</summary>
         public void ShowPrompt()
         {
-            hasPrompt = true;
+            lock (sync)
+            {
+                hasPrompt = true;
+            }
         }
 
         /// <summary>
@@ -91,42 +186,73 @@ namespace GreyHackMessageHook.TerminalExtension
         /// </summary>
         public void FinishPrompt()
         {
-            hasPrompt = false;
-            MarkChange();
+            lock (sync)
+            {
+                hasPrompt = false;
+                MarkChange();
+            }
         }
 
         public bool HasPush(TerminalState state)
         {
-            return !hasPrompt && (hasChange || !lastSnapshotState.Equals(state));
+            lock (sync)
+            {
+                return !hasPrompt
+                    && (
+                        hasChange
+                        || !lastSnapshotState.HasValue
+                        || IsChanged(lastSnapshotState.Value, state)
+                    );
+            }
         }
 
         /// <summary>Record expiry alone does not create a push.</summary>
         public Response.Snapshot TakePush(TerminalState state, uint time)
         {
-            if (!HasPush(state))
+            lock (sync)
             {
-                return null;
+                return HasPush(state) ? CreateSnapshot(state, time) : null;
             }
-            return CreateSnapshot(state, time);
         }
 
         public Response.Snapshot CreateSnapshot(TerminalState state, uint time)
         {
-            hasChange = false;
-            lastSnapshotState = state;
-            return new Response.Snapshot(
-                CommandBatch.Version,
-                time,
-                state.Width,
-                state.Height,
-                state.TextWidth,
-                state.TextHeight,
-                state.Dock,
+            lock (sync)
+            {
+                hasChange = false;
+                lastSnapshotState = state;
+                return new Response.Snapshot(
+                    CommandBatch.Version,
+                    time,
+                    sections.Contains(SnapshotSection.Terminal)
+                        ? new TerminalSection(
+                            state.Width,
+                            state.Height,
+                            state.TextWidth,
+                            state.TextHeight,
+                            state.Dock
+                        )
+                        : null,
+                    sections.Contains(SnapshotSection.Input) ? CreateInputSection(time) : null,
+                    sections.Contains(SnapshotSection.Stats)
+                        ? CreateStatsSection(state, time)
+                        : null
+                );
+            }
+        }
+
+        private InputSection CreateInputSection(uint time)
+        {
+            return new InputSection(
                 activeKeys.ToArray(),
-                new KeyHistory(
-                    presses.Read(time, out bool hasPressHistoryTruncation),
-                    hasPressHistoryTruncation
-                ),
+                new KeyHistory(presses.Read(time, out bool hasTruncation), hasTruncation),
+                repeatKeys?.ToArray()
+            );
+        }
+
+        private StatsSection CreateStatsSection(TerminalState state, uint time)
+        {
+            return new StatsSection(
                 new FailureHistory(
                     failures.Read(time, out bool hasFailureHistoryTruncation),
                     hasFailureHistoryTruncation
@@ -136,14 +262,35 @@ namespace GreyHackMessageHook.TerminalExtension
                     hasTransactionHistoryTruncation
                 ),
                 truncationCount,
+                missingLineCount,
                 state.Memory
             );
+        }
+
+        private bool IsChanged(TerminalState previous, TerminalState state)
+        {
+            bool hasTerminalChange =
+                previous.Width != state.Width
+                || previous.Height != state.Height
+                || previous.TextWidth != state.TextWidth
+                || previous.TextHeight != state.TextHeight
+                || previous.Dock != state.Dock;
+            return (sections.Contains(SnapshotSection.Terminal) && hasTerminalChange)
+                || (sections.Contains(SnapshotSection.Stats) && previous.Memory != state.Memory);
+        }
+
+        private void MarkChange(SnapshotSection section)
+        {
+            if (sections.Contains(section))
+            {
+                MarkChange();
+            }
         }
 
         private void MarkChange()
         {
             hasChange = true;
-            ChangeCount = unchecked(ChangeCount + 1);
+            changeCount = unchecked(changeCount + 1);
         }
 
         private sealed class History<T>

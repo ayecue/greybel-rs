@@ -14,7 +14,7 @@ A session is a program that continues running between tool calls, so input can b
 { "kind": "repl", "code": "router = get_router(\"12.12.12.12\")" }
 ```
 
-`in_game: true` runs the session in the player's Grey Hack single-player save instead of the simulated world; it needs a server started with `greybel mcp --allow-game`. `input` and `keys` given here are read first, before the session waits for more; in the game, `keys` and `session_input` keys reach `poll_input` as a player's keys would.
+`in_game: true` runs the session in the player's Grey Hack single-player save instead of the simulated world; it needs a server started with `greybel mcp --allow-game`. `input` and `keys` given here are read first, before the session waits for more; in the game, `keys` and `session_input` keys reach the program as a player's keys would: after `greybel.init` several keys can be down at once, as in the simulator; without it one key is down at a time, so a key pressed while another is down releases it, and the released key isn't pressed again.
 
 ## The state
 
@@ -31,6 +31,7 @@ Calls that accept `wait_seconds` let the program run for that duration (default 
 ## Giving input
 
 - `session_input` with `line` responds to a waiting `user_input`; with `key` an any-key `user_input` or the next `poll_input`. Input given while the program doesn't wait is read by its next read or poll.
+- `session_window_event` acts in the program's script window now, with one `event` as in `run`'s `window_events` without `at_seconds`, `at_wait` and `window`, such as `{"click": "ok"}`; the reply says whether the window performed or refused it. `session_start` also takes `window_events` and `window_events_from`. `session_window` returns the windows as they are, with the page's and the program's events and an image of the last window shown, without letting the program run.
 - When the input should come from the user and you don't know it, request it from the user, then send their response. Never guess passwords or other secrets.
 - `prompt_user: true` on session_start makes the server request input from the user through the client's input dialog (MCP elicitation), so the program's prompt goes straight to the user. Clients without that dialog get the prompt back as usual, with a note saying so; if the user declines, the program continues to wait.
 

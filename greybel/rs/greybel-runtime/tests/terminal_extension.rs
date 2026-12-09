@@ -5,13 +5,17 @@ use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
 use greybel_terminal_extension::{
     Area, Batch, Column, Command, CommandBatch, DockSide, Failure, FailureEntry, FailureHistory,
-    KeyHistory, KeyPress, Line, Placement, Point, Response, SceneImage, SceneKind, SceneModel,
-    SceneRectangle, ShapeArea, Span, TransactionHistory, TransactionResult, TransactionStatus,
+    InputSection, KeyHistory, KeyPress, Line, ObjectContent, Placement, Point, Response,
+    SceneImage, SceneKind, SceneModel, SceneRectangle, ShapeArea, SnapshotSection, Span,
+    StatsSection, TerminalSection, TransactionHistory, TransactionResult, TransactionStatus,
 };
 
 use crate::support::editor::{
     Exit as EditorExit, Feature, Launch, ResizeTerminal, TerminalArea, Terminate,
 };
+use crate::support::pack_program::PackProgram;
+use crate::support::scene_parity::SceneParity;
+use crate::support::terminal_keys::TerminalKeySource;
 use crate::support::{Harness, MAIN, create_mock_launch};
 
 #[test]
@@ -19,7 +23,7 @@ fn should_encode_commands_in_greyscript_like_rust() {
     let batches = create_batches();
     let mut code = String::from(
         "#import { create_line } from \"greybel:extension\"\n#import codec from \"greybel:termbase/terminal-extension\"\n\
-         line = function(commands)\n\tnumbers = []\n\tstrings = []\n\tfor command in commands\n\t\tnumbers.push(command[0])\n\t\tstrings.push(command[1])\n\tend for\n\treturn create_line(numbers, strings)\nend function\n",
+         line = function(commands)\n\tnumbers = []\n\tstrings = []\n\tfor command in commands\n\t\tnumbers.push(command[0])\n\t\tstrings.push(command[1])\n\tend for\n\treturn create_line(0, numbers, strings)\nend function\n",
     );
 
     for batch in &batches {
@@ -54,11 +58,41 @@ fn should_encode_commands_in_greyscript_like_rust() {
 }
 
 #[test]
+fn should_number_printed_lines_from_each_hello_in_greyscript() {
+    let code = "#import greybel from \"greybel:util\"\n#import term from \"greybel:terminal\"\ngreybel.init\n\
+                term.title(\"one\")\nterm.title(\"two\")\nuser_input(\"name: \")\nterm.title(\"three\")\n\
+                print(\"missing \" + term.state.missing_line_count)";
+    let mut harness = Harness::new(&[(MAIN, code)]);
+
+    harness
+        .terminal
+        .lines
+        .borrow_mut()
+        .push_back("neo".to_owned());
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+    let log = harness.terminal.print_log.borrow();
+    let sequences: Vec<u32> = log
+        .iter()
+        .flat_map(|text| text.split('\n'))
+        .filter_map(CommandBatch::read_sequence)
+        .collect();
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{log:?}");
+    assert_eq!(sequences, [1, 2, 1], "{log:?}");
+    assert!(log.iter().any(|text| text == "missing 0"), "{log:?}");
+}
+
+#[test]
 fn should_decode_responses_in_greyscript() {
     let code = format!(
-        "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"{}\", \"x\"]\n\tresponses = codec.decode_response(text[5:-1])\n\tresponse = null\n\tif responses != null and responses.len == 1 then response = responses[0]\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"error\" then print(\"error \" + response.message)\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\n\tif response != null and response.kind == \"transaction\" then print(\"transaction \" + response.result.transaction + \" \" + response.result.status + \" \" + response.result.arrival_count + \" \" + response.result.failures.len)\nend for",
+        "#import codec from \"greybel:termbase/terminal-extension\"\nfor text in [\"{}\", \"{}\", \"{}\", \"{}\", \"x\"]\n\tresponses = codec.decode_response(text[5:-1])\n\tresponse = null\n\tif responses != null and responses.len == 1 then response = responses[0]\n\tif response == null then print(\"null\")\n\tif response != null and response.kind == \"error\" then print(\"error \" + response.message.replace(char(10), \"[LF]\").replace(char(13), \"[CR]\").replace(char(7), \"[BEL]\").replace(char(27), \"[ESC]\"))\n\tif response != null and response.kind == \"size\" then print(\"size \" + response.request + \" \" + response.width + \"x\" + response.height)\n\tif response != null and response.kind == \"transaction\" then print(\"transaction \" + response.result.transaction + \" \" + response.result.status + \" \" + response.result.arrival_count + \" \" + response.result.failures.len)\nend for",
         escape(&CommandBatch::write_response(&Response::Error {
             message: "no request".to_owned(),
+        })),
+        escape(&CommandBatch::write_response(&Response::Error {
+            message: "a\nb\rc\u{7}d\u{1b}e~t~".to_owned(),
         })),
         escape(&CommandBatch::write_response(&Response::Size {
             request: 20000,
@@ -81,6 +115,10 @@ fn should_decode_responses_in_greyscript() {
 
     assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
     assert!(output.contains("error no request\n"), "{output:?}");
+    assert!(
+        output.contains("error a[LF]b[CR]c[BEL]d[ESC]e~t~\n"),
+        "{output:?}"
+    );
     assert!(output.contains("size 20000 1793x993\n"), "{output:?}");
     assert!(output.contains("transaction 7 1 40 0\n"), "{output:?}");
     assert!(output.contains("null"), "{output:?}");
@@ -130,9 +168,16 @@ fn create_batches() -> Vec<Vec<Command>> {
             },
             Command::ScrollLock { is_locked: true },
             Command::ScrollLock { is_locked: false },
+            Command::SetSnapshotSections {
+                sections: vec![SnapshotSection::Stats, SnapshotSection::Terminal],
+            },
+            Command::SetSnapshotSections {
+                sections: Vec::new(),
+            },
         ],
         vec![
             Command::Palette {
+                first: 0,
                 colors: vec![0xff00_00ff, 0x00ff_0080, 0],
             },
             Command::Image {
@@ -321,6 +366,7 @@ fn create_batches() -> Vec<Vec<Command>> {
                 text: "HP 100 | \u{1b}]gb;".to_owned(),
                 size: 8,
                 color: 0xffff_ffff,
+                is_sharp: true,
                 placement,
                 order: 5,
             },
@@ -380,7 +426,10 @@ fn create_batches() -> Vec<Vec<Command>> {
             Command::DestroyScene,
         ],
         vec![
-            Command::Palette { colors: Vec::new() },
+            Command::Palette {
+                first: 0,
+                colors: Vec::new(),
+            },
             Command::ColumnBatch {
                 image: 1,
                 source: 5,
@@ -408,6 +457,28 @@ fn create_batches() -> Vec<Vec<Command>> {
             Command::Commit {
                 transaction: 4_000_000_000,
                 command_count: 412,
+            },
+        ],
+        vec![
+            Command::Title {
+                text: "a\nb\rc\u{7}d\u{1b}e~t~".to_owned(),
+            },
+            Command::ReplaceLine {
+                index: 1,
+                text: "~n\n".to_owned(),
+            },
+            Command::Text {
+                object: 6,
+                text: "FIRST\nSECOND".to_owned(),
+                size: 8,
+                color: 0xffff_ffff,
+                is_sharp: false,
+                placement,
+                order: 0,
+            },
+            Command::SetText {
+                object: 6,
+                text: "\r\n~".to_owned(),
             },
         ],
     ]
@@ -450,10 +521,21 @@ fn create_call(command: &Command) -> String {
         Command::ScrollLock { is_locked } => {
             format!("codec.encode_scroll_lock({})", u8::from(*is_locked))
         }
-        Command::Palette { colors } => {
+        Command::SetSnapshotSections { sections } => {
+            let sections: Vec<String> = sections
+                .iter()
+                .map(|section| format!("codec.SnapshotSection.{section:?}"))
+                .collect();
+
+            format!(
+                "codec.encode_set_snapshot_sections([{}])",
+                sections.join(", ")
+            )
+        }
+        Command::Palette { first, colors } => {
             let colors: Vec<String> = colors.iter().map(ToString::to_string).collect();
 
-            format!("codec.encode_palette([{}])", colors.join(", "))
+            format!("codec.encode_palette({first}, [{}])", colors.join(", "))
         }
         Command::Frame { image, pixels } => {
             format!("codec.encode_frame({image}, {})", numbers(pixels))
@@ -698,11 +780,13 @@ fn create_object_call(command: &Command) -> String {
             text,
             size,
             color,
+            is_sharp,
             placement: object_placement,
             order,
         } => format!(
-            "codec.encode_text({object}, \"{}\", {size}, {color}, {}, {order})",
+            "codec.encode_text({object}, \"{}\", {size}, {color}, {}, {}, {order})",
             escape(text),
+            u8::from(*is_sharp),
             format_placement(object_placement)
         ),
         Command::Tilemap {
@@ -764,6 +848,8 @@ fn escape(text: &str) -> String {
     text.replace('"', "\"\"")
         .replace('\u{1b}', "\" + char(27) + \"")
         .replace('\u{7}', "\" + char(7) + \"")
+        .replace('\n', "\" + char(10) + \"")
+        .replace('\r', "\" + char(13) + \"")
 }
 
 #[test]
@@ -883,6 +969,27 @@ fn output_with_features(code: &str, features: Option<Vec<Feature>>) -> String {
 }
 
 #[test]
+fn should_encode_every_unit_value_as_its_character() {
+    let code = r#"#import scene from "greybel:scene"
+#import termbase from "greybel:termbase"
+values = range(0, 16383)
+expectation = []
+for value in values
+	expectation.push(char(16384 + value))
+end for
+print("encode " + (scene.encode(values) == expectation.join("")))
+print("order " + (scene.encode([5, 16383, 0, 5]) == char(16389) + char(32767) + char(16384) + char(16389)))
+print("units " + (termbase.units([0, 16383, 16384, 300000]) == char(16384) + char(32767) + char(32768) + char(16385) + char(37856) + char(16402)))
+print("length " + scene.encode(values).len)"#;
+    let output = output_with_features(code, None);
+
+    assert_eq!(
+        output, "encode 1\norder 1\nunits 1\nlength 16384",
+        "{output:?}"
+    );
+}
+
+#[test]
 fn should_report_the_terminal_extension_available_by_default() {
     let output = output_with_features(
         "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)",
@@ -914,7 +1021,7 @@ fn should_report_the_terminal_extension_available_with_the_feature() {
 
 #[test]
 fn should_print_command_lines_as_text_without_the_feature() {
-    let code = "#import { create_line } from \"greybel:extension\"\n#import codec from \"greybel:termbase/terminal-extension\"\ncommand = codec.encode_scroll_lock(1)\nprint(create_line([command[0]], [command[1]]))";
+    let code = "#import { create_line } from \"greybel:extension\"\n#import codec from \"greybel:termbase/terminal-extension\"\ncommand = codec.encode_scroll_lock(1)\nprint(create_line(0, [command[0]], [command[1]]))";
     let output = output_with_features(code, Some(Vec::new()));
 
     assert!(output.contains("]gb;"), "{output:?}");
@@ -923,24 +1030,7 @@ fn should_print_command_lines_as_text_without_the_feature() {
 #[test]
 fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
     let press = |id, key, time| KeyPress { id, key, time };
-    let snapshot = CommandBatch::write_response(&Response::Snapshot {
-        version: 1,
-        time: 1100,
-        width: 1200,
-        height: 800,
-        text_width: 1200,
-        text_height: 400,
-        dock: DockSide::Bottom,
-        active_keys: vec![5],
-        key_history: KeyHistory {
-            presses: vec![
-                press(120, 97, 1000),
-                press(121, 8, 1001),
-                press(122, 32, 1002),
-                press(123, 0, 1003),
-            ],
-            is_truncated: false,
-        },
+    let stats = StatsSection {
         failures: FailureHistory {
             failures: vec![
                 FailureEntry { id: 5, kind: 18 },
@@ -958,11 +1048,46 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
             is_truncated: true,
         },
         truncation_count: 1,
+        missing_line_count: 2,
         memory: 1_048_576,
+    };
+    let snapshot = CommandBatch::write_response(&Response::Snapshot {
+        version: 1,
+        time: 1100,
+        terminal: Some(TerminalSection {
+            width: 1200,
+            height: 800,
+            text_width: 1200,
+            text_height: 400,
+            dock: DockSide::Bottom,
+        }),
+        input: Some(InputSection {
+            active_keys: vec![5],
+            key_history: KeyHistory {
+                presses: vec![
+                    press(120, 97, 1000),
+                    press(121, 8, 1001),
+                    press(122, 32, 1002),
+                    press(123, 0, 1003),
+                ],
+                is_truncated: false,
+            },
+            repeat_keys: Some(vec![5]),
+        }),
+        stats: Some(stats.clone()),
+    });
+    let partial = CommandBatch::write_response(&Response::Snapshot {
+        version: 1,
+        time: 1200,
+        terminal: None,
+        input: None,
+        stats: Some(stats),
     });
     let body = &snapshot[Batch::PREFIX.len()..snapshot.len() - 1];
+    let partial_body = &partial[Batch::PREFIX.len()..partial.len() - 1];
     let bodies = [
         body.to_owned(),
+        partial_body.to_owned(),
         "0,0,1|0,-3,1793,993|".to_owned(),
         body.replacen("|1,", "|", 1),
         body.replacen(",4,120,", ",-1,120,", 1),
@@ -971,10 +1096,11 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
         body.replacen("0,0,1|", "0,0,2|", 1),
         body.replacen('|', ";", 1),
         format!("{body}x"),
-        body.replacen(",1,1048576", ",1048576", 1),
+        body.replacen(",2,1048576", ",1048576", 1),
+        partial_body.replacen("|1,1,1200,0,", "|1,1,1200,2,", 1),
     ];
     let code = format!(
-        "#import codec from \"greybel:termbase/terminal-extension\"\nfor body in [{}]\n\tresponses = codec.decode_response(body)\n\tr = null\n\tif responses != null and responses.len == 1 then r = responses[0]\n\tif r == null then\n\t\tprint(\"null\")\n\telse if r.kind == \"size\" then\n\t\tprint(\"size \" + r.request + \" \" + r.width)\n\telse\n\t\tprint(r.time + \" \" + r.dock + \" \" + str(r.active_keys) + \" \" + r.key_history.presses.len + \" \" + r.key_history.presses[3].key + \" \" + r.key_history.presses[0].id + \" \" + r.failures.failures[1].kind + \" \" + r.failures.failures[1].id + \" \" + r.transactions.results[0].transaction + \" \" + r.transactions.results[0].status + \" \" + r.transactions.results[0].failures[0].kind + \" \" + r.transactions.is_truncated + \" \" + r.truncation_count + \" \" + r.memory)\n\tend if\nend for",
+        "#import codec from \"greybel:termbase/terminal-extension\"\nfor body in [{}]\n\tresponses = codec.decode_response(body)\n\tr = null\n\tif responses != null and responses.len == 1 then r = responses[0]\n\tif r == null then\n\t\tprint(\"null\")\n\telse if r.kind == \"size\" then\n\t\tprint(\"size \" + r.request + \" \" + r.width)\n\telse if r.terminal == null then\n\t\tprint(r.time + \" \" + (r.input == null) + \" \" + r.stats.failures.failures[1].id + \" \" + r.stats.memory)\n\telse\n\t\tprint(r.time + \" \" + r.terminal.dock + \" \" + str(r.input.active_keys) + str(r.input.repeat_keys) + \" \" + r.input.key_history.presses.len + \" \" + r.input.key_history.presses[3].key + \" \" + r.input.key_history.presses[0].id + \" \" + r.stats.failures.failures[1].kind + \" \" + r.stats.failures.failures[1].id + \" \" + r.stats.transactions.results[0].transaction + \" \" + r.stats.transactions.results[0].status + \" \" + r.stats.transactions.results[0].failures[0].kind + \" \" + r.stats.transactions.is_truncated + \" \" + r.stats.truncation_count + \" \" + r.stats.missing_line_count + \" \" + r.stats.memory)\n\tend if\nend for",
         bodies
             .iter()
             .map(|body| format!("\"{}\"", escape(body)))
@@ -986,23 +1112,15 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
     let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
     let output = harness.terminal.print_log.borrow().join("\n");
 
+    let mut expectation = vec![
+        "1100 1 [5][5] 4 0 120 20 6 9 2 18 1 1 2 1048576",
+        "1200 1 6 1048576",
+        "size -3 1793",
+    ];
+
+    expectation.resize(bodies.len(), "null");
     assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
-    assert_eq!(
-        output.lines().collect::<Vec<_>>(),
-        [
-            "1100 1 [5] 4 0 120 20 6 9 2 18 1 1 1048576",
-            "size -3 1793",
-            "null",
-            "null",
-            "null",
-            "null",
-            "null",
-            "null",
-            "null",
-            "null",
-        ],
-        "{body}"
-    );
+    assert_eq!(output.lines().collect::<Vec<_>>(), expectation, "{body}");
 }
 
 #[test]
@@ -1010,7 +1128,7 @@ fn should_upload_a_pack_and_apply_transactions_in_the_simulator() {
     let line = CommandBatch::new()
         .with_compression(greybel_terminal_extension::Compression::Deflate { level: 9 })
         .write(&[Command::Image {
-            image: 5,
+            image: 0,
             width: 2,
             height: 1,
             has_pivot: false,
@@ -1026,7 +1144,7 @@ computer = get_shell.host_computer
 print(\"touch \" + computer.touch(home_dir, \"art.pak\"))
 path = home_dir + \"/art.pak\"
 computer.File(path).set_content(\"{}\")
-result = greybel.upload({{\"FILES\": [path, path + \".2\"]}})
+result = greybel.upload({{\"PACK\": scene.ImagePack.create([path, path + \".2\"], [[2, 1]])}})
 print(\"missing \" + result.is_applied + \" \" + result.reason)
 progress = function(event)
 \tprint(\"upload \" + event.name + \" \" + event.part + \"/\" + event.part_count + \" \" + (event.progress == event.total))
@@ -1037,12 +1155,13 @@ end function
 greybel.on(\"upload\", @progress)
 greybel.on(\"transaction\", @report)
 scene.palette([\"ff0000\", \"00ff00\"])
-result = greybel.upload({{\"FILES\": [path]}})
+pack = scene.ImagePack.create([path], [[2, 1]])
+result = greybel.upload({{\"PACK\": pack}})
 print(\"upload \" + result.is_applied + \" \" + result.reason)
 greybel.off(\"upload\", @progress)
 greybel.off(\"transaction\", @report)
-art = scene.Image.reserve(5, 2, 1)
-missing = scene.Image.reserve(9, 2, 1)
+art = pack.images[0]
+missing = scene.ImagePack.create([], [[2, 1]]).images[0]
 screen = scene.Image.create(2, 1, [0, 0])
 view = scene.Scene.create(0, 0, 2, 1)
 view.add_sprite(screen, 0, 0)
@@ -1087,6 +1206,34 @@ print(\"again \" + result.is_applied + \" \" + result.arrival_count)",
 }
 
 #[test]
+fn should_upload_two_packs_after_a_created_image_at_distinct_image_ids() {
+    let folder = "/home/test/pack";
+    let mut harness = Harness::with_binary_files(
+        &PackProgram::create_text_files(),
+        &PackProgram::create_images(),
+    );
+    let launch = harness.send_launch(&Launch {
+        root: Some("file:///project".into()),
+        pack: Some(PackProgram::create_settings(folder)),
+        variables: PackProgram::create_variables(folder),
+        ..create_mock_launch(false, false)
+    });
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+    let output = harness.terminal.print_log.borrow().join("\n");
+    let parity = SceneParity::replay(&harness.terminal.print_log.borrow());
+    let row: Vec<[u8; 3]> = parity
+        .pixels
+        .iter()
+        .map(|pixel| [pixel.r, pixel.g, pixel.b])
+        .collect();
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+    assert!(output.contains("ids 1 2 4\napplied 1 1"), "{output}");
+    assert!(output.contains("missing 0"), "{output}");
+    assert_eq!(row, PackProgram::ROW, "{output}");
+}
+
+#[test]
 fn should_show_upload_progress_before_the_commit_and_images_after_it() {
     let lines: Vec<String> = (0..3)
         .map(|image| {
@@ -1104,6 +1251,7 @@ fn should_show_upload_progress_before_the_commit_and_images_after_it() {
         .collect();
     let code = format!(
         "#import greybel from \"greybel:util\"
+#import scene from \"greybel:scene\"
 #import term from \"greybel:terminal\"
 greybel.init
 computer = get_shell.host_computer
@@ -1117,7 +1265,7 @@ print(\"Loading\")
 greybel.on(\"upload\", @show_progress)
 transaction = greybel.Transaction.create
 transaction.begin
-print(\"joined \" + (greybel.upload({{\"FILES\": [path]}}) == null))
+print(\"joined \" + (greybel.upload({{\"PACK\": scene.ImagePack.create([path], [[2, 1], [2, 1], [2, 1]])}}) == null))
 result = transaction.commit
 greybel.off(\"upload\", @show_progress)
 print(\"applied \" + result.is_applied + \" \" + result.arrival_count)",
@@ -1168,9 +1316,12 @@ print(\"applied \" + result.is_applied + \" \" + result.arrival_count)",
     assert_eq!(
         batches[commit]
             .iter()
-            .filter(|command| matches!(command, Command::Image { .. }))
-            .count(),
-        3
+            .filter_map(|command| match command {
+                Command::Image { image, .. } => Some(*image),
+                _ => None,
+            })
+            .collect::<Vec<_>>(),
+        [1, 2, 3]
     );
 }
 
@@ -1219,9 +1370,9 @@ fn should_stop_at_a_second_scene_until_the_first_is_destroyed() {
 }
 
 #[test]
-fn should_skip_reserved_image_ids_and_stop_at_a_second_reserve_of_an_id() {
+fn should_give_an_image_pack_the_lowest_free_range_of_image_ids() {
     let output = output_with_features(
-        "#import scene from \"greybel:scene\"\nfirst = scene.Image.create(1, 1, [0])\nwall = scene.Image.reserve(2, 64, 64)\nsecond = scene.Image.create(2, 1, [0, 0])\nprint(\"ids \" + first.id + \" \" + wall.id + \" \" + second.id)\nfloor = scene.Image.reserve(3, 64, 128)\nprint(\"after\")",
+        "#import scene from \"greybel:scene\"\nfirst = scene.Image.create(1, 1, [0])\nwalls = scene.ImagePack.create([], [[64, 64], [64, 128, 32, 120]])\nsecond = scene.Image.create(2, 1, [0, 0])\nfirst.destroy\nsingle = scene.ImagePack.create([], [[1, 1]])\npair = scene.ImagePack.create([], [[1, 1], [1, 1]])\nthird = scene.Image.create(1, 1, [0])\nfloor = walls.images[1]\nprint(\"ids \" + first.id + \" \" + walls.first + \" \" + floor.id + \" \" + second.id + \" \" + single.first + \" \" + pair.first + \" \" + third.id)\nprint(\"floor \" + floor.width + \" \" + floor.height + \" \" + floor.pivot_x + \" \" + floor.pivot_y + \" \" + (walls.images[0].pivot_x == null))",
         None,
     );
     let lines: Vec<&str> = output
@@ -1231,12 +1382,145 @@ fn should_skip_reserved_image_ids_and_stop_at_a_second_reserve_of_an_id() {
 
     assert_eq!(
         lines,
-        [
-            "ids 1 2 3",
-            "Runtime error: image 3 (64 × 128) can't be reserved: image 3 (2 × 1) has the id"
-        ],
+        ["ids 1 2 3 4 1 5 7", "floor 64 128 32 120 1"],
         "{output}"
     );
+}
+
+#[test]
+fn should_give_pack_images_and_level_screens_their_class() {
+    let output = output_with_features(
+        "#import scene from \"greybel:scene\"\nwall = scene.ImagePack.create([], [[64, 64]]).images[0]\nfloor = scene.Image.create(1, 1, [0])\nview = scene.Level.create(0, 0, 8, 8)\nprint([typeof(wall), wall.classID, typeof(floor), floor.classID, typeof(view.screen), view.screen.classID])",
+        None,
+    );
+    let lines: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandBatch::is_line(line))
+        .collect();
+
+    assert_eq!(
+        lines,
+        [r#"["Image", "Image", "Image", "Image", "Screen", "Screen"]"#],
+        "{output}"
+    );
+}
+
+fn parse_color(color: &str) -> u32 {
+    let mut color = color.to_lowercase();
+
+    if color.chars().count() == 6 {
+        color.push_str("ff");
+    }
+
+    color.chars().fold(0, |value, digit| {
+        value.wrapping_mul(16) + digit.to_digit(16).unwrap_or(0)
+    })
+}
+
+fn read_palettes(output: &str) -> Vec<Vec<u32>> {
+    output
+        .lines()
+        .filter_map(CommandBatch::read_commands)
+        .flatten()
+        .filter_map(|command| match command.expect("a command") {
+            Command::Palette { colors, .. } => Some(colors),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn should_send_the_same_palette_colors_from_the_color_cache() {
+    let colors = [
+        "FF0000", "00ff0080", "zz00zz", "12345", "abcdef", "ABCDEF", "0",
+    ];
+    let many: Vec<String> = (0..4200)
+        .map(|index| format!("{:06x}", index * 3))
+        .collect();
+    let quote = |colors: &[&str]| {
+        colors
+            .iter()
+            .map(|color| format!("\"{color}\""))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let many_colors: Vec<&str> = many.iter().map(String::as_str).collect();
+    let output = output_with_features(
+        &format!(
+            "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\ncolors = [{}]\nmany = [{}]\nscene.palette(colors)\nscene.palette(colors)\nscene.palette(many[:4096])\nscene.palette(many[4096:])\nscene.palette(many[:4096])\nscene.palette(colors)\nprint(\"done\")",
+            quote(&colors),
+            quote(&many_colors)
+        ),
+        None,
+    );
+    let expectation = |colors: &[&str]| colors.iter().map(|color| parse_color(color)).collect();
+    let small: Vec<u32> = expectation(&colors);
+    let first: Vec<u32> = expectation(&many_colors[..4096]);
+
+    assert!(output.ends_with("done"), "{output}");
+    assert_eq!(
+        small,
+        [
+            0xff00_00ff,
+            0x00ff_0080,
+            0xff,
+            0x12345,
+            0xabcd_efff,
+            0xabcd_efff,
+            0
+        ]
+    );
+    assert_eq!(
+        read_palettes(&output),
+        [
+            small.clone(),
+            small.clone(),
+            first.clone(),
+            expectation(&many_colors[4096..]),
+            first,
+            small
+        ]
+    );
+}
+
+#[test]
+fn should_stop_at_the_same_invalid_palette_color_after_cached_colors() {
+    let line_of = |text: &str| {
+        let index = include_str!("../../greybel-library/modules/scene.src")
+            .lines()
+            .position(|line| line.contains(text))
+            .expect("a scene.src line");
+
+        u32::try_from(index + 1).expect("a line number")
+    };
+
+    for (invalid, error) in [
+        ("5", "Key Not Found: 'lower' not found in map"),
+        ("[1]", "Key Not Found: 'lower' not found in map"),
+        ("null", "Type Error (while attempting to look up lower)"),
+    ] {
+        let code = format!(
+            "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\nscene.palette([\"ff0000\"])\nscene.palette([\"ff0000\", {invalid}])\nprint(\"after\")"
+        );
+        let mut harness = Harness::new(&[(MAIN, code.as_str())]);
+        let launch = harness.launch(false, false);
+        let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+        let Ok(EditorExit::Crash { message, stack }) = exit else {
+            panic!("{invalid}: {exit:?}");
+        };
+        let lines: Vec<u32> = stack.iter().map(|location| location.line).collect();
+
+        assert_eq!(message, error, "{invalid}");
+        assert_eq!(
+            lines,
+            [
+                line_of("text = color.lower"),
+                line_of("values.push(parse_color(color))"),
+                5
+            ],
+            "{invalid}"
+        );
+    }
 }
 
 #[test]
@@ -1309,6 +1593,56 @@ print(\"result \" + available + \" \" + key + \" [\" + next + \"] \" + size.widt
     assert!(output.contains("result 1 a [] 400"), "{output}");
 }
 
+/// In Grey Hack, a snapshot can replace a response; the terminal responds to the request and its resend, so the second
+/// response arrives at the next request.
+#[test]
+fn should_skip_a_response_to_an_earlier_request() {
+    let code = format!(
+        "inputs = [\"{}\", \"{}\", \"{}\", \"{}\"]
+read_input = function(prompt, is_password = 0, any_key = 0)
+\treturn inputs.pull
+end function
+globals.user_input = @read_input
+#import {{ Requests }} from \"greybel:extension\"
+#import codec from \"greybel:termbase/terminal-extension\"
+noop = function()
+end function
+requests = Requests.create({{\"flush\": @noop}})
+size = requests.send(codec.encode_text_size(4), \"size\", \"\", 0, 4)
+print(\"size \" + size.request + \" \" + size.width + \"x\" + size.height)
+result = requests.send(codec.encode_commit(6, 0), \"transaction\", \"\", 0, 6)
+print(\"transaction \" + result.result.transaction)",
+        escape(&CommandBatch::write_response(&Response::Size {
+            request: 3,
+            width: 640,
+            height: 360,
+        })),
+        escape(&CommandBatch::write_response(&Response::Size {
+            request: 4,
+            width: 640,
+            height: 312,
+        })),
+        escape(&CommandBatch::write_response(&Response::Transaction {
+            result: create_transaction_result(5),
+        })),
+        escape(&CommandBatch::write_response(&Response::Transaction {
+            result: create_transaction_result(6),
+        })),
+    );
+    let output = output_with_features(&code, None);
+
+    assert!(output.contains("size 4 640x312\ntransaction 6"), "{output}");
+}
+
+fn create_transaction_result(transaction: u32) -> TransactionResult {
+    TransactionResult {
+        transaction,
+        status: TransactionStatus::Success,
+        arrival_count: 0,
+        failures: Vec::new(),
+    }
+}
+
 #[test]
 fn should_show_a_scene_and_report_a_failing_object_change_in_the_simulator() {
     let output = output_with_features(
@@ -1371,6 +1705,195 @@ end for";
         ["keys w 1", "keys w+LeftArrow 1", "keys w 1", "keys  0"],
         "{output}"
     );
+}
+
+#[test]
+fn should_derive_active_keys_from_the_repeats_of_a_terminal_without_key_ups() {
+    let code = "#import greybel from \"greybel:util\"
+greybel.init
+for n in range(0, 45)
+\tprint(\"keys \" + greybel.active_keys.join(\"+\") + \" \" + greybel.is_key_active(\"d\") + \" \" + greybel.is_key_active(\"LeftArrow\"))
+\twait(0.1)
+end for";
+    let mut harness = Harness::new(&[(MAIN, code)]);
+    let characters = [
+        TerminalKeySource::create_characters(Key::Char('d'), 0, 1_000),
+        TerminalKeySource::create_characters(Key::Left, 1_800, 2_580),
+        vec![(2_600, Key::Char(' '))],
+    ]
+    .concat();
+
+    TerminalKeySource::serve(&harness, characters);
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(10));
+    let output = harness.terminal.print_log.borrow().join("\n");
+    let mut states: Vec<&str> = output
+        .lines()
+        .filter(|line| line.starts_with("keys"))
+        .collect();
+
+    states.dedup();
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+    assert_eq!(
+        states,
+        [
+            "keys d 1 0",
+            "keys  0 0",
+            "keys LeftArrow 0 1",
+            "keys LeftArrow+  0 1",
+            "keys  0 0"
+        ],
+        "{output}"
+    );
+}
+
+#[test]
+fn should_read_a_tap_once_and_a_key_down_while_its_repeats_arrive_from_a_terminal_without_key_ups()
+{
+    let tap = vec![(300, Key::Char('d'))];
+    let key_down = TerminalKeySource::create_characters(Key::Char('d'), 300, 1_500);
+
+    for (init, poll) in [("greybel.init", "greybel.poll_input"), ("", "poll_input")] {
+        let code = format!(
+            "#import greybel from \"greybel:util\"
+{init}
+reads = []
+t0 = time
+while time - t0 < 2.5
+\tkey = {poll}
+\tif key != \"\" then reads.push(key + \"@\" + round((time - t0) * 10) / 10)
+\twait(0.25)
+end while
+print(\"reads [\" + reads.join(\",\") + \"]\")"
+        );
+        let mut reads = Vec::new();
+
+        for characters in [tap.clone(), key_down.clone()] {
+            let mut harness = Harness::new(&[(MAIN, &code)]);
+
+            TerminalKeySource::serve(&harness, characters);
+
+            let launch = harness.launch(false, false);
+            let exit = harness.wait_with_advance(launch, Duration::from_millis(10));
+            let output = harness.terminal.print_log.borrow().join("\n");
+
+            assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+            reads.push(
+                output
+                    .lines()
+                    .find(|line| line.starts_with("reads"))
+                    .unwrap_or_default()
+                    .to_owned(),
+            );
+        }
+
+        assert_eq!(
+            reads,
+            ["reads [d@0.5]", "reads [d@0.5,d@0.8,d@1,d@1.3,d@1.6]"],
+            "{poll}"
+        );
+    }
+}
+
+#[test]
+fn should_stop_at_an_input_getter_while_the_input_section_is_off() {
+    let code = "#import greybel from \"greybel:util\"
+#import term from \"greybel:terminal\"
+greybel.init
+wait(0.3)
+print(\"keys \" + greybel.active_keys.join(\"+\"))
+greybel.disable_snapshot_sections([\"input\"])
+wait(0.3)
+state = term.state
+print(\"state \" + state.hasIndex(\"missed_press_count\") + \" \" + state.hasIndex(\"width\") + \" \" + state.hasIndex(\"memory\"))
+greybel.enable_snapshot_sections([\"input\"])
+wait(0.3)
+print(\"again \" + greybel.active_keys.join(\"+\") + \" \" + greybel.is_key_active(\"w\"))
+greybel.disable_snapshot_sections([\"input\", \"terminal\"])
+print(\"size \" + term.size.width)
+greybel.active_keys
+print(\"unreachable\")";
+    let mut harness = Harness::new(&[(MAIN, code)]);
+    let w = Key::Char('w');
+
+    harness.page().handle(move |_: PollKey, response, _next| {
+        response.respond(KeyPollResult {
+            key: Some(w),
+            presses: Some(Vec::new()),
+            active_keys: Some(vec![w]),
+        });
+    });
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+    let output = harness.terminal.print_log.borrow().join("\n");
+    let lines: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandBatch::is_line(line))
+        .collect();
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+    assert_eq!(
+        lines,
+        [
+            "keys w",
+            "state 0 1 1",
+            "again w 1",
+            "size 1000",
+            "Runtime error: snapshot section input is disabled"
+        ],
+        "{output}"
+    );
+}
+
+#[test]
+fn should_stop_at_an_unknown_snapshot_section() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"\ngreybel.init\ngreybel.disable_snapshot_sections([\"stats\", \"keys\"])\nprint(\"unreachable\")",
+        None,
+    );
+
+    assert!(
+        output.contains(
+            "Runtime error: unknown snapshot section keys; the sections are terminal, input and stats"
+        ),
+        "{output}"
+    );
+    assert!(!output.contains("unreachable"), "{output}");
+}
+
+#[test]
+fn should_commit_without_the_transaction_event_while_the_stats_section_is_off() {
+    let output = output_with_features(
+        "#import greybel from \"greybel:util\"
+#import scene from \"greybel:scene\"
+greybel.init
+events = []
+on_transaction = function(event)
+\tevents.push(event.transaction)
+end function
+greybel.on(\"transaction\", @on_transaction)
+transaction = greybel.Transaction.create
+transaction.begin
+greybel.disable_snapshot_sections([\"stats\"])
+scene.palette([\"ff0000\"])
+result = transaction.commit
+print(\"off \" + result.is_applied + \" \" + result.command_count + \" \" + events.len)
+greybel.enable_snapshot_sections([\"stats\"])
+transaction.begin
+scene.palette([\"00ff00\"])
+result = transaction.commit
+print(\"on \" + result.is_applied + \" \" + events.len)",
+        None,
+    );
+    let lines: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandBatch::is_line(line))
+        .collect();
+
+    assert_eq!(lines, ["off 1 1 0", "on 1 1"], "{output}");
 }
 
 #[test]
@@ -1462,4 +1985,274 @@ fn should_place_screen_objects_and_follow_image_pivots_in_the_simulator() {
         Some(Point { x: 0.5, y: 3.0 })
     );
     assert_eq!(model.scene().map(|scene| scene.area.x), Some(0.5));
+}
+
+const SCREEN_LAYER_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+#import term from "greybel:terminal"
+greybel.init
+scene.palette(["000000", "802020", "ff4040", "2040c0"])
+water = scene.Image.create(2, 1, [2, 3])
+view = scene.Scene.create(0, 0, 32, 16, 2)
+hills = view.add_sprite(water, 4, 4)
+hills.set_scroll(0.5, 0)
+bar = view.screen.add_rectangle(0, 12, 32, 4, "404040")
+score = view.screen.add_text("SCORE", 1, 12, 8, "f0f0f0", 1)
+view.camera.move(24, 8, 2)
+view.flash("ff000040")
+scene.palette(["40c0f0", "2060d0"], 2)
+view.show
+wait(0.3)
+print("failures " + term.state.failure_count + " " + typeof(view.screen) + " " + hills.scroll_x + " " + score.is_sharp)
+bar.set_scroll(0, 0)
+"#;
+
+#[test]
+fn should_move_scene_screen_objects_to_the_screen_layer_and_scroll_camera_objects_in_the_simulator()
+{
+    let output = output_with_features(SCREEN_LAYER_PROGRAM, None);
+    let mut model = SceneModel::default();
+
+    for command in output
+        .lines()
+        .filter_map(CommandBatch::read_commands)
+        .flatten()
+    {
+        model
+            .apply(&command.expect("a command"))
+            .expect("a valid command");
+    }
+
+    let text: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandBatch::is_line(line) && !line.is_empty())
+        .collect();
+    let objects: Vec<(u32, &str, bool, Point)> = model
+        .objects()
+        .map(|(id, object)| (id, object.content.kind(), object.is_screen, object.scroll))
+        .collect();
+    let frame = model.region_layout().scene.expect("a shown frame");
+
+    assert_eq!(
+        text,
+        [
+            "failures 0 Screen 0.5 1",
+            "Runtime error: scene object 2 is a screen object, which doesn't scroll"
+        ],
+        "{output}"
+    );
+    assert_eq!(
+        objects,
+        [
+            (1, "sprite", false, Point { x: 0.5, y: 0.0 }),
+            (2, "shape", true, Point { x: 1.0, y: 1.0 }),
+            (3, "text", true, Point { x: 1.0, y: 1.0 })
+        ]
+    );
+    assert!(matches!(
+        model.objects().nth(2).map(|(_, object)| &object.content),
+        Some(ObjectContent::Text { is_sharp: true, .. })
+    ));
+    assert_eq!(frame.level.flash.to_rgba(), 0xff00_0040);
+    assert_eq!(
+        frame.images[&1]
+            .colors
+            .iter()
+            .map(|color| color.to_rgba())
+            .collect::<Vec<_>>(),
+        [0x40c0_f0ff, 0x2060_d0ff]
+    );
+    assert_eq!(
+        read_palettes(&output),
+        [
+            vec![0x0000_00ff, 0x8020_20ff, 0xff40_40ff, 0x2040_c0ff],
+            vec![0x40c0_f0ff, 0x2060_d0ff]
+        ]
+    );
+}
+
+#[test]
+#[ignore = "simulator performance measurement"]
+fn measure_text_encoding_in_the_simulator() {
+    const COUNT: u32 = 200_000;
+    let header = "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\n#import codec from \"greybel:termbase/terminal-extension\"\ngreybel.init\nencode_text = @codec.encode_text\nencode_set_text = @codec.encode_set_text\nplain = \"SCORE 42\"\nbroken = \"FIRST\" + char(10) + \"SECOND\"\nview = scene.Scene.create(0, 0, 160, 60, 3)\nlabel = view.add_text(\"A\", 4, 4, 10)\n";
+    let bodies = [
+        ("loop", "x = i".to_owned()),
+        (
+            "encode_text plain",
+            "encode_text(1, plain, 10, 16777215, 4, 4, 0, 1, 1, 0)".to_owned(),
+        ),
+        (
+            "encode_set_text plain",
+            "encode_set_text(1, plain)".to_owned(),
+        ),
+        (
+            "encode_set_text broken",
+            "encode_set_text(1, broken)".to_owned(),
+        ),
+        (
+            "set_text plain",
+            "label.set_text(plain)\n\tif i % 200 == 0 then view.show".to_owned(),
+        ),
+    ];
+    let mut base = None;
+
+    for (name, body) in bodies {
+        let code =
+            format!("{header}for i in range(1, {COUNT})\n\t{body}\nend for\nprint(\"done\")");
+        let mut samples = Vec::new();
+
+        for _ in 0..5 {
+            let mut harness = Harness::new(&[(MAIN, code.as_str())]);
+            let start = std::time::Instant::now();
+            let launch = harness.launch(false, false);
+            let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+
+            samples.push(start.elapsed());
+
+            assert_eq!(exit, Ok(EditorExit::Completion));
+        }
+
+        samples.sort();
+
+        let median = samples[samples.len() / 2];
+        let per_call = median.as_secs_f64() * 1e9 / f64::from(COUNT);
+        let base_per_call = *base.get_or_insert(per_call);
+
+        println!(
+            "TEXT_ENCODING {name}: {per_call:.0} ns per iteration, {:.0} ns over the loop",
+            per_call - base_per_call
+        );
+    }
+}
+
+#[test]
+#[ignore = "simulator performance measurement"]
+fn measure_palette_encoding_in_the_simulator() {
+    const COUNT: u32 = 20_000;
+    const HEADER: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+greybel.init
+digits = "0123456789abcdef"
+full = []
+for index in range(0, 63)
+	full.push(digits[floor(index / 4)] + digits[index % 16] + "4080")
+end for
+water = full[40:44]
+scene.palette(full)
+"#;
+    let bodies = [
+        ("loop", "x = i"),
+        ("palette 64 colors", "scene.palette(full)"),
+        ("palette 4 colors from 40", "scene.palette(water, 40)"),
+    ];
+    let mut base = None;
+
+    for (name, body) in bodies {
+        let code = format!(
+            "{HEADER}for i in range(1, {COUNT})\n\t{body}\n\tif i % 100 == 0 then greybel.flush\nend for\nprint(\"done\")"
+        );
+        let mut samples = Vec::new();
+        let mut characters = 0_u32;
+
+        for _ in 0..5 {
+            let mut harness = Harness::new(&[(MAIN, code.as_str())]);
+            let start = std::time::Instant::now();
+            let launch = harness.launch(false, false);
+            let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+
+            samples.push(start.elapsed());
+            characters = harness
+                .terminal
+                .print_log
+                .borrow()
+                .iter()
+                .filter(|line| CommandBatch::is_line(line))
+                .map(|line| u32::try_from(line.chars().count()).expect("a line's length"))
+                .sum();
+
+            assert_eq!(exit, Ok(EditorExit::Completion));
+        }
+
+        samples.sort();
+
+        let median = samples[samples.len() / 2];
+        let per_call = median.as_secs_f64() * 1e9 / f64::from(COUNT);
+        let base_per_call = *base.get_or_insert(per_call);
+
+        println!(
+            "PALETTE_ENCODING {name}: {per_call:.0} ns per iteration, {:.0} ns over the loop, {:.1} characters per iteration",
+            per_call - base_per_call,
+            f64::from(characters) / f64::from(COUNT)
+        );
+    }
+}
+
+const LINE_BREAK_PROGRAM: &str = r#"#import greybel from "greybel:util"
+#import scene from "greybel:scene"
+if not greybel.init then exit("no extension")
+view = scene.Scene.create(0, 0, 160, 60, 3, "203060")
+view.add_rectangle(10, 30, 40, 20, "f0d020")
+view.add_text(TEXT, 4, 4, 10, "ffffff")
+view.show
+"#;
+
+#[test]
+fn should_show_a_scene_text_with_a_line_break_as_two_lines_in_the_simulator() {
+    let output = output_with_features(
+        &LINE_BREAK_PROGRAM.replace("TEXT", "\"FIRST\" + char(10) + \"SECOND\""),
+        None,
+    );
+    let text: Vec<&str> = output
+        .lines()
+        .filter(|line| !CommandBatch::is_line(line) && !line.is_empty())
+        .collect();
+    let commands: Vec<Command> = output
+        .lines()
+        .filter_map(CommandBatch::read_commands)
+        .flatten()
+        .collect::<Result<_, _>>()
+        .expect("valid commands");
+
+    assert!(text.is_empty(), "{output:?}");
+    assert!(
+        commands.iter().any(
+            |command| matches!(command, Command::Text { text, .. } if text == "FIRST\nSECOND")
+        ),
+        "{commands:?}"
+    );
+    assert!(commands.contains(&Command::Show), "{commands:?}");
+
+    let first = SceneParity::replay(&[output_with_features(
+        &LINE_BREAK_PROGRAM.replace("TEXT", "\"FIRST\""),
+        None,
+    )]);
+    let both = SceneParity::replay(&[output]);
+    let bands = both.find_white_rows();
+    let first_bands = first.find_white_rows();
+
+    assert_eq!(bands.len(), 2, "{bands:?}");
+    assert_eq!(bands[0], first_bands[0], "the first line keeps its place");
+    assert!(
+        (10..=16).contains(&(bands[1].0 - bands[0].0)),
+        "the second line is one line height lower: {bands:?}"
+    );
+
+    let end = (bands[0].1 + 1) * both.width as usize;
+    let largest = both.pixels[..end]
+        .iter()
+        .zip(&first.pixels[..end])
+        .flat_map(|(two, one)| {
+            [
+                two.r.abs_diff(one.r),
+                two.g.abs_diff(one.g),
+                two.b.abs_diff(one.b),
+            ]
+        })
+        .max();
+
+    assert!(
+        largest <= Some(2),
+        "the first line is drawn as alone, up to rounding: {largest:?}"
+    );
 }

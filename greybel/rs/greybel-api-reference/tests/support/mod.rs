@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod guide;
+pub mod library;
 pub mod reader;
 pub mod reference;
 pub mod search;

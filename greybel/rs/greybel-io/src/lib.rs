@@ -1,5 +1,6 @@
-mod batch_summary;
+mod gui;
 mod io;
+mod key_repeat;
 mod null_io;
 mod output_line_table;
 mod screen;
@@ -10,8 +11,9 @@ mod terminal_extension;
 mod text_screen;
 mod types;
 
-pub use batch_summary::BatchSummary;
+pub use gui::{GuiCensor, GuiEvent, GuiEventReport, GuiHost, GuiInbox, NullGui};
 pub use io::Io;
+pub use key_repeat::KeyRepeat;
 pub use null_io::NullIo;
 pub use output_line_table::{LineChange, LineCursor, OutputLineTable};
 pub use screen::Screen;
@@ -20,4 +22,8 @@ pub use stdout::Stdout;
 pub use stdout_buffer::{BufferedStdout, DEFAULT_CAPACITY, DEFAULT_INTERVAL};
 pub use terminal_extension::TerminalExtension;
 pub use text_screen::TextScreen;
-pub use types::{Echo, Key, KeyPollResult, Output, OutputRef, PrintOptions, ReadFailure, Side};
+pub use types::{
+    CensorMode, Echo, GameFrame, GameFrameRef, GuiEventDrop, GuiEventKind, GuiOp, GuiOpRef,
+    GuiWidget, Key, KeyPollResult, Output, OutputRef, PrintOptions, ReadFailure, Side,
+    TerminalUpdate, TerminalUpdateRef,
+};

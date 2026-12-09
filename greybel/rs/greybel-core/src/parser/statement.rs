@@ -3,21 +3,21 @@ use greybel_symbols::contextual_keywords::{
 };
 
 use super::state::PendingBlock;
-use super::{Expectation, Parser, groups};
+use super::{Expectation, ExprContext, Parser, groups};
 use crate::ast::{NodeId, NodeKind, NodeList, ScopeData};
 use crate::diagnostics::{
     BlockDiagnostic, ExpectationDiagnostic, GreybelDiagnostic, KeywordDiagnostic,
 };
 use crate::dialect::SyntaxFeatures;
 use crate::error::{ParseError, ParseResult};
-use crate::lexer::{Keyword, Punct, is_identifier_start};
+use crate::lexer::{Keyword, Lexer, Punct, TokenKind};
 use crate::position::Span;
 use crate::syntax::greybel::{
     Assert, Class, DestructuringAssignment, Enum, Export, Switch, TypeStatement,
 };
 use crate::syntax::{
-    Assignment, Chunk, Declaration, Identifier, IdentifierKind, PendingChunk,
-    parse_expression_statement,
+    Assignment, BinaryOp, CallStatement, Chunk, Declaration, Identifier, IdentifierKind,
+    PendingChunk,
 };
 
 impl Parser<'_> {
@@ -124,9 +124,9 @@ impl Parser<'_> {
         }
 
         if self.grammar().allows(SyntaxFeatures::EXPORT) && self.is_at_named_statement(EXPORT) {
-            let item = Export::parse(self)?;
-
-            self.emit_statement(depth, item, true);
+            if let Some(item) = Export::parse(self)? {
+                self.emit_statement(depth, item, true);
+            }
 
             return self.require_statement_end();
         }
@@ -139,10 +139,18 @@ impl Parser<'_> {
             return self.require_statement_end();
         }
 
-        if self.grammar().allows(SyntaxFeatures::CLASSES) && self.is_at_named_statement(CLASS) {
-            Class::open(self)?;
+        if self.grammar().allows(SyntaxFeatures::CLASSES) {
+            if self.is_at_named_statement(CLASS) {
+                Class::open(self, None)?;
 
-            return self.require_statement_end();
+                return self.require_statement_end();
+            }
+
+            if self.is_at_anonymous_class() {
+                Class::open_anonymous(self, None)?;
+
+                return self.require_statement_end();
+            }
         }
 
         if self.grammar().allows(SyntaxFeatures::SWITCH) && self.is_at_word_statement(SWITCH) {
@@ -176,7 +184,7 @@ impl Parser<'_> {
         } else if self.is_at_destructuring_assignment() {
             DestructuringAssignment::parse(self)?
         } else {
-            parse_expression_statement(self)?
+            self.parse_expression_statement()?
         };
 
         if let Some((declaration, keyword)) = declaration {
@@ -184,6 +192,101 @@ impl Parser<'_> {
         }
 
         Ok(item)
+    }
+
+    fn parse_expression_statement(&mut self) -> ParseResult<NodeId> {
+        if self.token().kind() == TokenKind::NilLiteral {
+            let span = self.token().span();
+
+            self.raise_at(KeywordDiagnostic::MisplacedNull, span)?;
+
+            return self.parse_invalid_code();
+        }
+
+        let start = self.token().span();
+        let context = ExprContext {
+            is_lvalue: true,
+            statement_start: true,
+        };
+        let target = self.parse_expr_with(None, context)?;
+
+        if self.is_at_any(groups::ASSIGNMENT_END_OF_EXPR) || self.is_at_clause_end() {
+            return Ok(target);
+        }
+
+        if self.token().is_punct(Punct::Assign) {
+            Assignment::check_target(self, target)?;
+
+            return Assignment::parse(self, target, start);
+        }
+
+        if let Some(punct) = self.token().punct()
+            && let Some(operator) = BinaryOp::from_shorthand_assign(punct)
+        {
+            Assignment::check_target(self, target)?;
+
+            return Assignment::parse_shorthand(self, target, operator);
+        }
+
+        CallStatement::parse_command(self, target, start)
+    }
+
+    pub(crate) fn parse_shorthand_statement(&mut self) -> ParseResult<NodeId> {
+        let Some(keyword) = self
+            .token()
+            .keyword()
+            .filter(|&keyword| keyword != Keyword::Not)
+        else {
+            return self.parse_expression_statement();
+        };
+
+        if let Some(rule) = self.statement_rule(keyword)
+            && let Some(item) = rule.parse_shorthand(self, keyword)?
+        {
+            return Ok(item);
+        }
+
+        let span = self.token().span();
+
+        match keyword {
+            Keyword::For | Keyword::While if self.grammar().has_shorthand_if_hints => {
+                self.raise_at(KeywordDiagnostic::LoopInShorthandIf, span)?;
+            }
+            Keyword::For | Keyword::While => self.raise_at(
+                BlockDiagnostic::UnmatchedEnd {
+                    end: Keyword::EndIf.as_str().to_owned(),
+                    block: Keyword::If.as_str(),
+                },
+                span,
+            )?,
+            Keyword::EndIf | Keyword::EndFor | Keyword::EndWhile => {
+                let block = match keyword {
+                    Keyword::EndIf => Keyword::If,
+                    Keyword::EndFor => Keyword::For,
+                    _ => Keyword::While,
+                };
+
+                self.raise_at(
+                    BlockDiagnostic::UnmatchedEnd {
+                        end: keyword.as_str().to_owned(),
+                        block: block.as_str(),
+                    },
+                    span,
+                )?;
+            }
+            Keyword::EndFunction => self.raise_at(
+                BlockDiagnostic::MissingStarter(Keyword::EndFunction.as_str()),
+                span,
+            )?,
+            _ => self.raise_at(KeywordDiagnostic::Misplacement(keyword), span)?,
+        }
+
+        self.parse_invalid_code()
+    }
+
+    pub(crate) fn is_at_clause_end(&self) -> bool {
+        self.token().is_keyword(Keyword::Else)
+            || (self.grammar().shorthand_else_if && self.token().is_keyword(Keyword::ElseIf))
     }
 
     fn declaration_prefix(&mut self) -> ParseResult<Option<(Declaration, Span)>> {
@@ -260,12 +363,59 @@ impl Parser<'_> {
             })
     }
 
-    fn is_at_named_statement(&self, word: &str) -> bool {
+    pub(crate) fn is_at_named_statement(&self, word: &str) -> bool {
         let token = self.token();
 
         token
             .as_identifier()
             .is_some_and(|identifier| identifier.name(self.source()) == word)
+            && self.has_following_name(token.span())
+    }
+
+    pub(crate) fn is_at_anonymous_class(&mut self) -> bool {
+        let start = self.token().span().start as usize;
+        let tail = &self.source()[start..];
+        let line = &tail[..tail.find('\n').unwrap_or(tail.len())];
+
+        if !line.contains(CLASS) || self.is_at_declaration() {
+            return false;
+        }
+
+        let snapshot = self.stream.tokens.snapshot();
+        let mut depth = 0usize;
+        let mut is_class = false;
+
+        while !(self.token().is_eol() || self.token().is_eof()) {
+            match self.token().punct() {
+                Some(Punct::LParen | Punct::LBracket | Punct::LBrace) => depth += 1,
+                Some(Punct::RParen | Punct::RBracket | Punct::RBrace) => {
+                    depth = depth.saturating_sub(1);
+                }
+                Some(Punct::Assign) if depth == 0 => {
+                    is_class = self.advance().is_ok() && Class::is_at_expression(self);
+
+                    break;
+                }
+                _ => {}
+            }
+
+            if self.advance().is_err() {
+                break;
+            }
+        }
+
+        self.stream.tokens.restore(snapshot);
+
+        is_class
+    }
+
+    fn is_at_declaration(&self) -> bool {
+        let token = self.token();
+
+        self.grammar().allows(SyntaxFeatures::DECLARATIONS)
+            && token.as_identifier().is_some_and(|identifier| {
+                Declaration::parse(identifier.name(self.source())).is_some()
+            })
             && self.has_following_name(token.span())
     }
 
@@ -300,7 +450,7 @@ impl Parser<'_> {
         spaces > 0
             && after
                 .get(spaces)
-                .is_some_and(|&byte| is_identifier_start(byte))
+                .is_some_and(|&byte| Lexer::is_identifier_start(byte))
     }
 
     fn is_at_destructuring_assignment(&self) -> bool {
@@ -448,7 +598,7 @@ impl Parser<'_> {
             BlockDiagnostic::MissingEnd {
                 block: name,
                 requires_end_keyword,
-                enclosing_block: parent_block,
+                outer_block: parent_block,
             },
             Span::empty(start),
         );

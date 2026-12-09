@@ -8,6 +8,8 @@ use crate::{DockSide, SceneFrame};
 pub struct RegionLayout {
     pub dock: DockSide,
     pub scene: Option<Arc<SceneFrame>>,
+    /// `fit_to` centers the scene within this height rather than its bottom edge.
+    pub region_height: Option<f32>,
 }
 
 /// Region and text-area bounds in UI pixels.
@@ -44,6 +46,7 @@ impl RegionLayout {
         Self {
             dock: DockSide::Top,
             scene: None,
+            region_height: None,
         }
     }
 
@@ -78,8 +81,10 @@ impl RegionLayout {
             };
         };
         let limit = (height - Self::MIN_TEXT_HEIGHT - Self::BAR_HEIGHT).max(0.0);
-        let region_height =
-            (scene.area.y as f32 + scene.area.height as f32 * scene.scale).clamp(0.0, limit);
+        let region_height = self
+            .region_height
+            .unwrap_or(scene.area.y as f32 + scene.area.height as f32 * scene.scale)
+            .clamp(0.0, limit);
         let text_height = (height - region_height - Self::BAR_HEIGHT).max(0.0);
         let (y, text_y) = match self.dock {
             DockSide::Top => (0.0, region_height + Self::BAR_HEIGHT),
@@ -92,6 +97,37 @@ impl RegionLayout {
             height: region_height,
             text_y,
             text_height,
+        }
+    }
+
+    #[expect(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        reason = "Terminal coordinates use f32 UI pixels"
+    )]
+    #[must_use]
+    pub fn fit_to(&self, width: f32, height: f32) -> Self {
+        let Some(scene) = &self.scene else {
+            return self.clone();
+        };
+        let right = scene.area.x as f32 + scene.area.width as f32 * scene.scale;
+        let bottom = scene.area.y as f32 + scene.area.height as f32 * scene.scale;
+        let limit = (height - Self::MIN_TEXT_HEIGHT - Self::BAR_HEIGHT).max(0.0);
+        let factor =
+            (width / right.max(f32::MIN_POSITIVE)).min(limit / bottom.max(f32::MIN_POSITIVE));
+
+        if factor >= 1.0 {
+            return self.clone();
+        }
+
+        let region_height = bottom.clamp(0.0, limit);
+        let shift_x = ((width - right * factor) / 2.0).floor().max(0.0);
+        let shift_y = ((region_height - bottom * factor) / 2.0).floor().max(0.0);
+
+        Self {
+            dock: self.dock,
+            scene: Some(Arc::new(scene.fit(factor, shift_x, shift_y))),
+            region_height: Some(region_height),
         }
     }
 

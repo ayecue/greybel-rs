@@ -1,6 +1,8 @@
 pub(super) mod check;
+pub(super) mod crash_report;
 pub(super) mod failure;
 pub(super) mod game;
+pub(super) mod gui;
 pub(super) mod login_encryption;
 pub(super) mod object;
 pub(super) mod options;

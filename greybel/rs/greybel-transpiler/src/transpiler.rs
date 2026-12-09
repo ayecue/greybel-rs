@@ -51,15 +51,14 @@ impl<'o> Transpiler<'o> {
     }
 
     fn parse_target(&self, target: &Uri, filename: &str, source: &str) -> Result<Ast> {
-        greybel_core::parse(source, self.options.load_options().parser_options(filename)).map_err(
-            |error| {
+        greybel_core::Ast::parse(source, self.options.load_options().parser_options(filename))
+            .map_err(|error| {
                 DocumentError::Parse {
                     target: target.clone(),
                     error,
                 }
                 .into()
-            },
-        )
+            })
     }
 
     fn emit_standalone<E: Emitter>(&self, emitter: &mut E, ast: &Ast) -> Result<String> {

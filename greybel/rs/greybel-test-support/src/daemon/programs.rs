@@ -15,6 +15,7 @@ pub struct TestProgramFolder {
 
 impl TestProgramFolder {
     pub const IDLE_TIMEOUT: Duration = Duration::from_secs(20);
+    pub const VERSION: &str = "0.0.1";
 
     pub fn instance() -> &'static Self {
         static FOLDER: OnceLock<TestProgramFolder> = OnceLock::new();
@@ -39,21 +40,17 @@ impl TestProgramFolder {
             port,
             token_file: self.examples.process_folder().join(format!("{port}.token")),
         };
+        let store = self.examples.create_store(Self::VERSION);
 
         ProgramLauncher::new(
             access,
             DaemonCommand::new(
-                self.program("greybel-daemon"),
-                [
-                    OsString::from("--toolchains"),
-                    self.examples
-                        .process_folder()
-                        .join("toolchains")
-                        .into_os_string(),
-                ],
+                store
+                    .join(Self::VERSION)
+                    .join(format!("greybel-daemon{}", std::env::consts::EXE_SUFFIX)),
+                [OsString::from("--toolchains"), store.into_os_string()],
                 Self::IDLE_TIMEOUT,
             ),
-            self.folder().to_owned(),
         )
     }
 

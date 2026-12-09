@@ -3,11 +3,11 @@ mod environment;
 mod extension_use;
 mod frame_sheet;
 mod function_profile;
+mod game_frame_metrics;
 mod image_file;
 mod input;
 mod inspection;
 mod key_delivery;
-mod layout_times;
 mod line_profile;
 mod notices;
 mod outcome;
@@ -16,6 +16,7 @@ mod report;
 mod run;
 mod screen;
 mod stop_report;
+mod window;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -25,33 +26,36 @@ use std::time::Duration;
 
 pub use environment::{RuntimeEnvironment, ServerRuntime};
 pub use extension_use::ExtensionUse;
-pub use frame_sheet::{FrameSheet, FrameSheetConfig};
+pub use frame_sheet::{FrameScreenshot, FrameSheet, FrameSheetConfig};
 pub use function_profile::{FrameWork, FunctionProfileTable};
+pub use game_frame_metrics::GameFrameMetrics;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
-use greybel_io::{Io, Key};
+use greybel_io::{GuiHost, Io, Key};
 use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{
     Environment, GameCapture, Launch, LaunchFailure, PROFILE_FUNCTIONS, PROFILE_LINES, TerminalArea,
 };
 use greybel_runtime_client::{RuntimeClient, RuntimeWorld};
+use greyhack_script_window::{ScheduleDriver, WindowEventClock, WindowEventEntry, WindowSchedule};
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
 use image_file::PngFile;
+use input::ScreenStdin;
 pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
 pub use inspection::{ImageComparisonRequest, TerminalInspection};
 pub use key_delivery::KeyDeliveryLog;
-pub use layout_times::LayoutTimeList;
 pub use line_profile::LineProfileTable;
 use notices::NoticeContainer;
 pub use outcome::Outcome;
 use pack_notes::PackNoteLog;
 use report::ProgramReport;
 pub use run::{ProgramEvent, ProgramRun, ProgramRuntime};
-pub use screen::{ScreenCapture, ScreenPosition};
-use screen::{ScreenStdin, ScreenStdout};
+use screen::ScreenStdout;
+pub use screen::{ScreenCapture, ScreenPosition, TerminalText, VisibleFrame};
 pub use stop_report::{StopReport, WatchOptions};
+pub use window::{WindowEventRecord, WindowPage, WindowReport};
 
-use crate::server::request::RequestProject;
+use crate::server::request::{RequestError, RequestProject};
 
 #[derive(Debug, Clone, Copy)]
 pub struct KeyPress {
@@ -71,6 +75,11 @@ pub struct PollKeyPress {
 impl PollKeyPress {
     pub const fn contains(&self, poll: u32) -> bool {
         poll >= self.first_poll && poll - self.first_poll < self.poll_count
+    }
+
+    pub const fn last_poll(&self) -> u32 {
+        self.first_poll
+            .saturating_add(self.poll_count.saturating_sub(1))
     }
 }
 
@@ -95,6 +104,7 @@ pub struct Program {
     pub memory: BTreeMap<Uri, String>,
     pub input: Vec<String>,
     pub keys: KeySchedule,
+    pub windows: ScheduleDriver,
     pub split_rule: LineSplitRule,
     pub is_interactive: bool,
     pub has_frame_log: bool,
@@ -137,6 +147,7 @@ impl Program {
             memory,
             input,
             keys: KeySchedule::default(),
+            windows: ScheduleDriver::new(&WindowSchedule::default(), WindowEventClock::default()),
             is_interactive: false,
             has_frame_log: false,
             split_rule: Self::create_split_rule(project.manifest.run.line_limits.as_ref()),
@@ -148,6 +159,28 @@ impl Program {
         self.keys = keys;
 
         self
+    }
+
+    /// Grey Hack does not report program reads, so `at_wait` is simulation-only.
+    pub fn with_window_events(
+        mut self,
+        window_events: &[WindowEventEntry],
+        window_events_from: &WindowEventClock,
+    ) -> Result<Self, RequestError> {
+        let schedule = WindowSchedule::parse(window_events)?;
+
+        if self.is_game() && schedule.has_reads() {
+            return Err(RequestError::GameWindowRead);
+        }
+
+        self.windows = ScheduleDriver::new(&schedule, window_events_from.clone());
+        self.launch.gui_reads = schedule.has_reads().then_some(true);
+
+        Ok(self)
+    }
+
+    pub const fn is_game(&self) -> bool {
+        matches!(self.launch.environment, Environment::Game { .. })
     }
 
     #[must_use]
@@ -240,14 +273,17 @@ impl Program {
         &self,
         source: &ServerRuntime,
     ) -> Result<ProgramRuntime, LaunchFailure> {
+        let is_game = matches!(self.launch.environment, Environment::Game { .. });
         let mut capture = ScreenCapture::new(self.split_rule);
 
         capture
+            .text
             .rich
             .set_extension_active(self.launch.has_terminal_extension());
+        capture.text.rich.set_failure_visible(!is_game);
 
         if self.has_frame_log {
-            capture = capture.with_frame_log();
+            capture.frames.enable_log();
         }
 
         let screen = Rc::new(RefCell::new(capture));
@@ -263,20 +299,28 @@ impl Program {
             self.input.clone(),
             self.keys.clone(),
             requests,
+            is_game,
         ));
         let (stops, stop_receiver) = tokio::sync::mpsc::unbounded_channel();
-        let io = Io {
-            stdout: Rc::new(ScreenStdout {
+        let window = WindowPage::new(self.windows.clone(), is_game);
+        let mut io = Io::new(
+            Rc::new(ScreenStdout {
                 screen: Rc::clone(&screen),
                 input: Rc::clone(&input),
+                window: Rc::clone(&window),
+                is_game,
             }),
-            stdin: Rc::new(ScreenStdin {
+            Rc::new(ScreenStdin {
                 screen: Rc::clone(&screen),
                 input: Rc::clone(&input),
                 down_key: RefCell::new(None),
                 active_keys: RefCell::default(),
             }),
-        };
+        );
+
+        io.gui = Rc::clone(&window) as Rc<dyn GuiHost>;
+
+        let window_task = window.spawn_driver();
         let runtime = RuntimeClient::start(
             &source.launcher,
             &source.world,
@@ -289,6 +333,7 @@ impl Program {
                 stops,
                 notices: Rc::clone(&notices),
                 pack_notes: Rc::clone(&source.pack_notes),
+                window: Rc::clone(&window),
             }),
         )
         .await
@@ -303,6 +348,8 @@ impl Program {
             input,
             input_requests,
             notices,
+            window,
+            window_task,
         })
     }
 

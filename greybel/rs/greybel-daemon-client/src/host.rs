@@ -32,7 +32,7 @@ impl DaemonHostClient {
                 || async move {
                     TcpStream::connect(("127.0.0.1", port))
                         .await
-                        .map_err(|_| ConnectFailure::Absent { port })
+                        .map_err(|_| ConnectFailure::from_refusal(access))
                 },
                 |stream, token| Self::open(access, stream, token),
             )
@@ -62,6 +62,15 @@ impl DaemonHostClient {
                         token_file: access.token_file.clone(),
                     });
                 }
+                Ok(Err(failure))
+                    if matches!(
+                        failure.code,
+                        ErrorCode::ClosedChannel | ErrorCode::ConnectionLoss
+                    ) =>
+                {
+                    return Err(ConnectFailure::from_closure(access));
+                }
+                Err(_) => return Err(ConnectFailure::from_timeout(access)),
                 _ => return Err(ConnectFailure::NotDaemon { port }),
             };
 
@@ -69,6 +78,19 @@ impl DaemonHostClient {
             channel,
             description,
         })
+    }
+
+    /// False when the daemon is absent, such as when a killed daemon's token file remains.
+    pub async fn stop(access: &DaemonAccess) -> Result<bool, ConnectFailure> {
+        match Self::connect(access).await {
+            Ok(host) => {
+                host.shutdown().await;
+
+                Ok(true)
+            }
+            Err(ConnectFailure::Absent { .. }) => Ok(false),
+            Err(failure) => Err(failure),
+        }
     }
 
     #[must_use]

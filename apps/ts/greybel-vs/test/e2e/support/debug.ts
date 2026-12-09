@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { findUnsavedUntitled } from './workspace';
+import { findDirtyNewDocuments } from './workspace';
 
 const TYPE = 'greyscript';
 
@@ -62,11 +62,11 @@ export class DebugRecorder {
   }
 
   async start(program: vscode.Uri, debug: boolean, profile = false): Promise<void> {
-    const untitledDocuments = findUnsavedUntitled();
+    const newDocuments = findDirtyNewDocuments();
 
-    if (untitledDocuments.length > 0) {
+    if (newDocuments.length > 0) {
       throw new Error(
-        `debug.saveBeforeStart would prompt to save ${untitledDocuments.map((document) => document.uri.toString()).join(', ')}; a test did not close it`
+        `debug.saveBeforeStart would prompt to save ${newDocuments.map((document) => document.uri.toString()).join(', ')}; a test did not close it`
       );
     }
 

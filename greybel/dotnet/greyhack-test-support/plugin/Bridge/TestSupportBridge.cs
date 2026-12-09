@@ -20,6 +20,8 @@ internal sealed class TestSupportBridge : IDisposable
     private readonly ScriptRunner scripts;
     private readonly ExploitShopFixture exploitShop;
 
+    public FrameDelay FrameDelay { get; } = new FrameDelay();
+
     public TestSupportBridge(int port)
     {
         main = new MainThread(SynchronizationContext.Current);
@@ -34,12 +36,13 @@ internal sealed class TestSupportBridge : IDisposable
         TrafficFixture traffic = new TrafficFixture(player, clock);
         GuildFixture guilds = new GuildFixture(player);
         ThemeFixture themes = new ThemeFixture();
+        WindowCover windowCover = new WindowCover(main);
         PlayerSetup setup = new PlayerSetup(
             main,
             player,
             restore,
             store,
-            [clock, accounts, npcs, traffic, bank, guilds, themes]
+            [clock, accounts, npcs, traffic, bank, guilds, themes, FrameDelay, windowCover]
         );
         join = new NetworkJoin(main, player);
         scripts = new ScriptRunner(main, player);
@@ -77,7 +80,9 @@ internal sealed class TestSupportBridge : IDisposable
                 new ZeroDayFixture(player, clock, missions),
                 new PlayerTerminalManager(main),
                 new HookDesktopManager(main),
-                themes
+                themes,
+                FrameDelay,
+                windowCover
             )
         );
     }

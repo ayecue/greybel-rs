@@ -12,10 +12,10 @@ use crate::support::{read_computers, read_router, save_copy};
 #[tokio::test]
 async fn should_update_the_older_library_files_of_the_network_to_the_reported_library() {
     let mut world = create_world().await;
-    let (public_ip, found_computers) =
+    let (public_ip, network_computers) =
         create_network_with_versions(&mut world, &["1.0.0", "1.5.0", "2.0.0"]).await;
     let (other_ip, other_computers) = create_network_with_versions(&mut world, &["1.0.0"]).await;
-    let ftp_before = version_of(&world, found_computers[0], FTP_PATH).await;
+    let ftp_before = version_of(&world, network_computers[0], FTP_PATH).await;
 
     assert_ne!(public_ip, other_ip);
 
@@ -29,19 +29,19 @@ async fn should_update_the_older_library_files_of_the_network_to_the_reported_li
 
     assert_eq!(report_result, Some(Ok(())));
     assert_eq!(
-        version_of(&world, found_computers[0], SSH_PATH).await,
+        version_of(&world, network_computers[0], SSH_PATH).await,
         "2.0.0"
     );
     assert_eq!(
-        version_of(&world, found_computers[1], SSH_PATH).await,
+        version_of(&world, network_computers[1], SSH_PATH).await,
         "2.0.0"
     );
     assert_eq!(
-        version_of(&world, found_computers[2], SSH_PATH).await,
+        version_of(&world, network_computers[2], SSH_PATH).await,
         "2.0.0"
     );
     assert_eq!(
-        version_of(&world, found_computers[0], FTP_PATH).await,
+        version_of(&world, network_computers[0], FTP_PATH).await,
         ftp_before
     );
     assert_eq!(
@@ -51,9 +51,53 @@ async fn should_update_the_older_library_files_of_the_network_to_the_reported_li
 }
 
 #[tokio::test]
+async fn should_not_apply_a_report_again_when_another_library_is_reported() {
+    let mut world = create_world().await;
+    let (public_ip, network_computers) =
+        create_network_with_versions(&mut world, &["1.0.0", "2.0.0"]).await;
+
+    world
+        .modules
+        .libraries
+        .updates
+        .report_library_update(&public_ip, SSH)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        version_of(&world, network_computers[0], SSH_PATH).await,
+        "2.0.0"
+    );
+    assert!(
+        world
+            .modules
+            .core
+            .computers
+            .hardware
+            .set_library_version(network_computers[0], SSH_PATH, "1.0.0")
+            .await
+            .unwrap()
+    );
+
+    let report_result = world
+        .modules
+        .libraries
+        .updates
+        .report_library_update(&public_ip, "libftp.so")
+        .await
+        .unwrap();
+
+    assert_eq!(report_result, Some(Ok(())));
+    assert_eq!(
+        version_of(&world, network_computers[0], SSH_PATH).await,
+        "1.0.0"
+    );
+}
+
+#[tokio::test]
 async fn should_give_the_files_the_reported_library_with_its_weaknesses() {
     let mut world = create_world().await;
-    let (public_ip, found_computers) =
+    let (public_ip, network_computers) =
         create_network_with_versions(&mut world, &["1.0.0", "2.0.0"]).await;
     let newest_library = world
         .modules
@@ -76,7 +120,7 @@ async fn should_give_the_files_the_reported_library_with_its_weaknesses() {
         .modules
         .libraries
         .generator
-        .full_file_library(found_computers[0], SSH_PATH, false)
+        .full_file_library(network_computers[0], SSH_PATH, false)
         .await
         .unwrap()
         .unwrap();
@@ -88,7 +132,7 @@ async fn should_give_the_files_the_reported_library_with_its_weaknesses() {
 #[tokio::test]
 async fn should_report_nothing_for_a_missing_network_or_an_unknown_library() {
     let mut world = create_world().await;
-    let (public_ip, found_computers) =
+    let (public_ip, network_computers) =
         create_network_with_versions(&mut world, &["1.0.0", "2.0.0"]).await;
 
     let missing_network_report = world
@@ -123,7 +167,7 @@ async fn should_report_nothing_for_a_missing_network_or_an_unknown_library() {
         Some(Err(LibraryReportFailure::UnknownLibrary))
     );
     assert_eq!(
-        version_of(&world, found_computers[0], SSH_PATH).await,
+        version_of(&world, network_computers[0], SSH_PATH).await,
         "1.0.0"
     );
 }

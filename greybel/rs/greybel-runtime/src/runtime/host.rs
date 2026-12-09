@@ -6,8 +6,8 @@ use greybel_interpreter::Clock;
 use greybel_io::Io;
 
 use crate::protocol::{
-    BreakpointReport, BreakpointResolution, GameFrame, GameLayout, HookVersionNotice,
-    LaunchFailure, LogMessage, ProfileReport, StopNotice,
+    BreakpointReport, BreakpointResolution, GameWindowCover, HookVersionNotice, LaunchFailure,
+    LogMessage, ProfileReport, StopNotice,
 };
 use crate::world::WorldFuture;
 
@@ -32,9 +32,7 @@ pub trait Host: 'static {
 
     fn report_breakpoints(&self, _report: &BreakpointReport<'_>) {}
 
-    fn report_game_frame(&self, _frame: &GameFrame) {}
-
-    fn report_game_layout(&self, _layout: &GameLayout) {}
+    fn report_game_window_cover(&self, _cover: &GameWindowCover) {}
 
     fn report_program_start(&self) {}
 

@@ -35,6 +35,17 @@ pub fn maybe(value: Option<f64>) -> Option<f64> {
 }
 
 #[native]
+pub fn collect(vm: &mut Vm, item: &Value, #[default([])] items: &Value) -> Value {
+    let Value::List(list) = items else {
+        return Value::Null;
+    };
+
+    list.items_mut(vm.heap_mut()).push(item.clone());
+
+    items.clone()
+}
+
+#[native]
 pub fn fail(message: String) -> Result<(), RuntimeError> {
     Err(RuntimeError::new(message))
 }
@@ -111,6 +122,7 @@ pub const API: Api = Api::new()
     .set_globals(natives![
         "greetUser" => greet,
         maybe,
+        collect,
         fail,
         squares,
         "asyncSquares" => async_squares

@@ -9,6 +9,11 @@ fn should_run_the_shared_transaction_cases() {
 
         assert_eq!(run.results, case.results, "{}", case.name);
         assert_eq!(run.execution_names, case.execution_names, "{}", case.name);
+        assert_eq!(run.rejection_names, case.rejection_names, "{}", case.name);
+
+        if let Some(image_ids) = &case.image_ids {
+            assert_eq!(&run.image_ids, image_ids, "{}", case.name);
+        }
     }
 }
 

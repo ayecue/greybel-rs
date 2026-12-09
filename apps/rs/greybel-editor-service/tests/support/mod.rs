@@ -12,7 +12,7 @@ use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
 
-pub const EDITOR_ORIGIN: &str = "https://editor.greyscript.org";
+pub const EDITOR_ORIGIN: &str = greybel_editor_service::endpoints::EDITOR_SITE;
 
 pub struct TestService {
     router: Router,

@@ -41,7 +41,8 @@ fn should_parse_every_code_block_as_greyscript() {
             };
             let code: String = tokens.iter().map(|token| token.text.as_str()).collect();
 
-            if let Err(error) = greybel_core::parse(&code, ParserOptions::new(Dialect::GreyScript))
+            if let Err(error) =
+                greybel_core::Ast::parse(&code, ParserOptions::new(Dialect::GreyScript))
             {
                 panic!("can't parse\n{code}\n{error:?}");
             }
@@ -53,7 +54,7 @@ fn should_parse_every_code_block_as_greyscript() {
 fn should_link_to_sections_and_chapters_that_exist() {
     let mut harness = Harness::new();
     let guide = Guide::read();
-    let anchors: Vec<&String> = guide.chapters.iter().map(|(anchor, _)| anchor).collect();
+    let anchors = guide.anchors();
     let (_, sections) = harness.fetch_reference();
 
     for markdown in guide.markdown() {
@@ -68,7 +69,7 @@ fn should_link_to_sections_and_chapters_that_exist() {
                 }
                 Link::Web { url } => assert!(url.starts_with("https://"), "{url}"),
                 Link::Page { anchor } => {
-                    assert!(anchors.contains(&&anchor), "the guide has no #{anchor}");
+                    assert!(anchors.contains(&anchor), "the guide has no #{anchor}");
                 }
             }
         }

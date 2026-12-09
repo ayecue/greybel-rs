@@ -1,15 +1,16 @@
 use std::time::Duration;
 
-use greybel_deploy::DeploySession;
+use greybel_deploy::{DeployScript, DeploySession};
 use greybel_test_support::game::headless::RUN_TIME;
+use greyhack_message_hook_client::protocol::GreybelNotification;
 use greyhack_message_hook_client::{ContextOptions, DeployEvent};
 
 use crate::support::hook_desktop::{
-    ANIMATION_DELAY_MS, BASE_THEME, CLOSE_TIMEOUT, LONG_PROGRAM_NAME, LONG_TITLE, PROGRAM_NAME,
-    THEME, TICKER, TITLE, TITLE_PIXEL, TRUNCATION_MARK, VIEWPORT_PIXEL, await_window_removal,
-    connect_hook_client, connect_test_client, create_asset_plan, create_plan, find_window,
-    run_game_desktop_test, run_game_desktop_test_with_port, run_to_end, run_until_prompt,
-    wait_for_disposal, wait_for_hook,
+    BASE_THEME, CLOSE_TIMEOUT, LONG_PROGRAM_NAME, LONG_TITLE, PROGRAM_NAME, THEME, TICKER, TITLE,
+    TITLE_PIXEL, TRUNCATION_MARK, VIEWPORT_PIXEL, await_window_removal, connect_hook_client,
+    connect_test_client, create_asset_plan, create_plan, find_window, run_game_desktop_test,
+    run_game_desktop_test_with_port, run_to_end, run_until_prompt, wait_for_disposal,
+    wait_for_hook,
 };
 use crate::support::window_image::WindowImage;
 
@@ -72,7 +73,7 @@ fn should_show_every_tray_panel_line_uncut_with_long_job_names_in_two_themes() {
             let second = connect_hook_client(port).await;
             let mut session = DeploySession::new(create_plan("/root/hookui-long"));
             let mut deployment = hook
-                .start_deployment(&session.script(), Some(LONG_TITLE))
+                .start_deployment(DeployScript::CODE, &session.arguments(), Some(LONG_TITLE))
                 .await
                 .expect("a deployment");
             let prompt = run_until_prompt(&mut deployment, &mut session, 2).await;
@@ -148,7 +149,7 @@ fn should_show_a_deploy_in_its_installer_and_the_tray_panel_and_close_it_at_the_
         let client = connect_test_client(test_port).await;
         let mut session = DeploySession::new(create_plan("/root/hookui"));
         let mut deployment = hook
-            .start_deployment(&session.script(), Some(TITLE))
+            .start_deployment(DeployScript::CODE, &session.arguments(), Some(TITLE))
             .await
             .expect("a deployment");
         let window = format!("installer:{}", deployment.id());
@@ -236,7 +237,7 @@ fn should_show_the_asset_steps_of_a_deploy_with_and_without_uploads() {
         for name in ["installer-assets-written", "installer-assets-unchanged"] {
             let mut session = DeploySession::new(create_asset_plan(&folder));
             let mut deployment = hook
-                .start_deployment(&session.script(), Some("assets"))
+                .start_deployment(DeployScript::CODE, &session.arguments(), Some("assets"))
                 .await
                 .expect("a deployment");
             let window = format!("installer:{}", deployment.id());
@@ -302,7 +303,7 @@ fn should_stop_a_deploy_from_the_installer_cancel_and_keep_it_open() {
         let client = connect_test_client(test_port).await;
         let mut session = DeploySession::new(create_plan("/root/hookui-cancel"));
         let mut deployment = hook
-            .start_deployment(&session.script(), None)
+            .start_deployment(DeployScript::CODE, &session.arguments(), None)
             .await
             .expect("a deployment");
         let window = format!("installer:{}", deployment.id());
@@ -363,6 +364,58 @@ fn should_stop_a_deploy_from_the_installer_cancel_and_keep_it_open() {
 }
 
 #[test]
+fn should_end_a_paused_program_when_its_connection_closes() {
+    run_game_desktop_test_with_port(
+        env!("CARGO_TARGET_TMPDIR"),
+        |hook, test_port, port| async move {
+            let client = connect_test_client(test_port).await;
+            let idle_processes = client.player_state().await.expect("a state").processes;
+            let runtime = connect_hook_client(port).await;
+            let mut options =
+                ContextOptions::new("x = 6 * 7\ndebugger", "/project/paused.src", "/project");
+
+            options.debug_mode = false;
+            options.program_name = PROGRAM_NAME.to_owned();
+
+            let context = runtime.create_context(options).await.expect("a context");
+            let mut events = context.events();
+
+            tokio::time::timeout(RUN_TIME, async {
+                loop {
+                    let event = events.receive().await.expect("the context runs");
+
+                    if matches!(event, GreybelNotification::ContextBreakpointRpc(_)) {
+                        return;
+                    }
+                }
+            })
+            .await
+            .expect("the program stops at debugger");
+
+            let paused = client.query_hook().await.expect("a state");
+            let paused_processes = client.player_state().await.expect("a state").processes;
+
+            drop(events);
+            drop(context);
+            drop(runtime);
+
+            let ended = wait_for_hook(&client, |state| state.badge.is_empty()).await;
+            let panel = client.open_hook_panel().await.expect("a state");
+            let ended_processes = client.player_state().await.expect("a state").processes;
+
+            client.open_hook_panel().await.expect("a state");
+            hook.shutdown().await;
+
+            assert_eq!(paused.badge, "1", "{paused:?}");
+            assert_eq!(paused_processes, idle_processes + 1);
+            assert!(ended.badge.is_empty(), "{ended:?}");
+            assert!(panel.jobs.is_empty(), "{panel:?}");
+            assert_eq!(ended_processes, idle_processes);
+        },
+    );
+}
+
+#[test]
 fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
     run_game_desktop_test(env!("CARGO_TARGET_TMPDIR"), |hook, test_port| async move {
         let client = connect_test_client(test_port).await;
@@ -388,18 +441,20 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             .press_hook_panel_entry(PROGRAM_NAME)
             .await
             .expect("a state");
-        let open_capture = client
-            .capture_desktop_after(&window, ANIMATION_DELAY_MS)
-            .await
-            .expect("an image");
+        // The animations follow the wall clock, so a long frame of a loaded machine can end one before any capture.
+        let during_run = wait_for_hook(&client, |state| {
+            state
+                .windows
+                .iter()
+                .any(|entry| entry.id == window && (entry.scale, entry.alpha) == (1.0, 1.0))
+        })
+        .await;
 
-        WindowImage::save("run-monitor-opening", &open_capture);
+        WindowImage::save(
+            "run-monitor",
+            &client.capture_desktop(&window).await.expect("an image"),
+        );
 
-        let open = client.capture_desktop(&window).await.expect("an image");
-
-        WindowImage::save("run-monitor", &open);
-
-        let during_run = client.query_hook().await.expect("a state");
         let after_collapse = client
             .press_hook_button(&window, "Collapse")
             .await
@@ -433,13 +488,6 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             .press_hook_button(&window, "Close")
             .await
             .expect("pressed");
-        let close_capture = client
-            .capture_desktop_after(&window, ANIMATION_DELAY_MS)
-            .await
-            .expect("an image");
-
-        WindowImage::save("run-monitor-closing", &close_capture);
-
         let after_end = await_window_removal(&client, &window).await;
 
         hook.shutdown().await;
@@ -451,6 +499,7 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
             "{panel:?}"
         );
         assert!(after_open.panel.is_empty(), "{after_open:?}");
+        assert_eq!(find_window(&after_open, &window).animation, "Grow");
 
         let monitor = find_window(&during_run, &window);
 
@@ -458,14 +507,6 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
         assert!(monitor.lines[0].starts_with("Running · "), "{monitor:?}");
         assert_eq!(monitor.buttons, ["Stop"]);
         assert_eq!((monitor.scale, monitor.alpha), (1.0, 1.0));
-        // The game's Grow overshoots the window's size before it settles.
-        assert!(
-            open_capture.content.width != open.content.width
-                && open_capture.content.height != open.content.height,
-            "{:?} {:?}",
-            open_capture.content,
-            open.content
-        );
         assert!(find_window(&after_collapse, &window).is_collapsed);
         assert!(!find_window(&after_expand, &window).is_collapsed);
         assert_eq!(disposal.context_id, context.id());
@@ -475,16 +516,11 @@ fn should_open_a_run_monitor_from_the_tray_panel_with_the_window_animations() {
         assert!(monitor.lines[0].starts_with("Ended · "), "{monitor:?}");
         assert_eq!(monitor.buttons, ["Close"]);
         assert!(after_stop.badge.is_empty(), "{after_stop:?}");
-        assert!(
-            find_window(&after_close, &window).is_closing,
-            "{after_close:?}"
-        );
-        assert!(
-            close_capture.content.width < open.content.width,
-            "{:?} {:?}",
-            close_capture.content,
-            open.content
-        );
+
+        let monitor = find_window(&after_close, &window);
+
+        assert!(monitor.is_closing, "{monitor:?}");
+        assert_eq!(monitor.animation, "Close");
         assert!(after_end.windows.is_empty(), "{after_end:?}");
     });
 }
@@ -500,7 +536,7 @@ fn should_color_greybel_windows_and_the_tray_panel_in_the_applied_theme() {
             .pid;
         let mut session = DeploySession::new(create_plan("/root/hookui-theme"));
         let mut deployment = hook
-            .start_deployment(&session.script(), Some(TITLE))
+            .start_deployment(DeployScript::CODE, &session.arguments(), Some(TITLE))
             .await
             .expect("a deployment");
         let window = format!("installer:{}", deployment.id());

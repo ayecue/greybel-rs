@@ -6,6 +6,7 @@ import type { FeatureContainer } from '../../src/feature-container';
 import type { FrameDescription } from '../../src/preview/editor.generated';
 import { PreviewSource } from '../../src/preview/source-list';
 import { DebugRecorder } from './support/debug';
+import { UnusedPort } from './support/port';
 import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
@@ -122,6 +123,81 @@ describe('the preview terminal extension', function () {
         rgba: Array.from({ length: 4 }, () => [0, 255, 0, 255]).flat()
       }
     );
+  });
+
+  it("should read the frame of a scene larger than the preview's terminal, shrunk to fit and centered", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+
+    await vscode.commands.executeCommand('greybel.preview');
+
+    const recorder = new DebugRecorder();
+
+    try {
+      await recorder.start(fixture('large-scene.src'), false);
+      await recorder.awaitEnd();
+    } finally {
+      recorder.dispose();
+    }
+
+    let frame: FrameDescription | undefined;
+
+    for (let attempt = 0; attempt < 400; attempt++) {
+      frame = await features.preview.readFrame();
+      if (frame.placements.length > 0 && frame.text.includes('shown')) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    assert.ok(frame?.region, frame?.text);
+
+    const viewSize = features.preview.getTerminalSize();
+
+    assert.ok(viewSize);
+
+    const placement = frame.placements[0]!;
+    const limit = viewSize.height - 50;
+    const factor = Math.min(viewSize.width / 2048, limit / 1024);
+    const regionHeight = Math.min(1024, limit);
+
+    assert.ok(factor < 1, `the preview's terminal is ${viewSize.width}x${viewSize.height}`);
+    assert.deepStrictEqual([placement.width, placement.height, placement.rgba.length], [512, 256, 512 * 256 * 4]);
+    assert.ok(Math.abs(placement.scale - 4 * factor) < 0.001, String(placement.scale));
+    assert.ok(Math.abs(placement.x - Math.floor((viewSize.width - 2048 * factor) / 2)) <= 1, String(placement.x));
+    assert.ok(Math.abs(placement.y - Math.floor((regionHeight - 1024 * factor) / 2)) <= 1, String(placement.y));
+    assert.ok(Math.abs(frame.region.height - regionHeight) < 0.01, String(frame.region.height));
+  });
+
+  it("should let the preview of an in-game run started without a preview follow the page's terminal", async function () {
+    if (vscode.env.uiKind === vscode.UIKind.Web) this.skip();
+
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const configuration = vscode.workspace.getConfiguration('greybel');
+
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await configuration.update('interpreter.environmentType', 'In-Game', vscode.ConfigurationTarget.Workspace);
+    await configuration.update('interpreter.port', await UnusedPort.find(), vscode.ConfigurationTarget.Workspace);
+
+    const recorder = new DebugRecorder();
+
+    try {
+      await recorder.start(fixture('late-preview.src'), false);
+      await recorder.awaitEnd();
+    } finally {
+      recorder.dispose();
+      await configuration.update('interpreter.environmentType', undefined, vscode.ConfigurationTarget.Workspace);
+      await configuration.update('interpreter.port', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+
+    const job = features.jobs.records[0]!;
+    const source = features.preview.sources.find((candidate) => candidate.id === job.outputSource);
+
+    assert.ok(
+      job.details.some((detail) => detail.value.startsWith('Grey Hack')),
+      JSON.stringify(job.details)
+    );
+    assert.ok(source);
+    assert.strictEqual(source.terminalSize, undefined);
+    assert.strictEqual(job.output?.terminalSize, undefined);
+    await vscode.commands.executeCommand('greybel.preview');
   });
 
   it('should show the scene and image of a run to a preview opened after it, centered and collapsed as the user left it', async () => {

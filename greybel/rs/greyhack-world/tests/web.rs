@@ -6,7 +6,7 @@ use wasm_bindgen_test::wasm_bindgen_test;
 
 #[wasm_bindgen_test]
 async fn should_open_the_world_it_saved_on_the_web() {
-    let mut world = World::generate(&WorldOptions {
+    let world = World::generate(&WorldOptions {
         seed: 7,
         networks: 2,
         player: PlayerOptions::default(),
@@ -23,7 +23,7 @@ async fn should_open_the_world_it_saved_on_the_web() {
 
     assert_eq!(
         (
-            loaded_world.seed,
+            loaded_world.seed(),
             loaded_world.player(),
             loaded_world.date()
         ),
@@ -38,7 +38,8 @@ async fn should_open_the_world_it_saved_on_the_web() {
             .modules
             .core
             .networks
-            .public_addresses()
+            .routers
+            .list_public_addresses()
             .await
             .unwrap(),
         world
@@ -46,7 +47,7 @@ async fn should_open_the_world_it_saved_on_the_web() {
             .core
             .networks
             .routers
-            .public_addresses()
+            .list_public_addresses()
             .await
             .unwrap()
     );

@@ -45,7 +45,9 @@ impl ApiReference {
             .collect();
 
         Self {
-            links: LinkTable::from_container(catalog.container()).with_entries(&overview.libraries),
+            links: LinkTable::from_container(catalog.container())
+                .with_entries(&overview.libraries)
+                .add_library(&library),
             highlighter: CodeHighlighter::new(&catalog),
             overview,
             sections: OnceLock::new(),

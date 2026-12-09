@@ -17,7 +17,6 @@ impl Project {
                     palette: entry.palette.clone(),
                     output: entry.output.clone(),
                     module: entry.module.clone(),
-                    first_image: entry.first_image,
                     level: level.unwrap_or(entry.level),
                 })
                 .collect(),
@@ -38,6 +37,7 @@ impl Project {
     pub fn pack_output_path(&self, part: &AssetFile) -> Option<String> {
         let bundle = AssetBundle {
             ingame_folder: self.asset_ingame_folder()?,
+            project_key: AssetBundle::create_project_key(&self.folder),
             files: Vec::new(),
         };
 

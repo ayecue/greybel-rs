@@ -1,8 +1,10 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
+import type { FeatureContainer } from '../../src/feature-container';
 import { ENTRY, waitForFiles } from './support/build';
-import { isSyntaxOff, readManifest, readObfuscation, removeManifest, writeManifest } from './support/project';
+import { MANIFEST, isSyntaxOff, readManifest, readObfuscation, removeManifest, writeManifest } from './support/project';
+import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe("the project's greybel.json", function () {
@@ -127,6 +129,110 @@ describe("the project's greybel.json", function () {
     } finally {
       await settings().update('profile', undefined, vscode.ConfigurationTarget.Workspace);
       await vscode.workspace.fs.delete(fixture('release'), { recursive: true }).then(undefined, () => undefined);
+    }
+  });
+
+  it("should show the active file's entry, profile and greybel.json in the Overview", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const project = () => features.overview.state.project;
+
+    await vscode.window.showTextDocument(fixture(ENTRY));
+    await waitFor(
+      'the active file as the entry, without greybel.json',
+      () => project()?.entry.path === ENTRY && project()?.manifest === null
+    );
+
+    await writeManifest({ entries: ['main.src'], profiles: { release: {} } });
+    await settings().update('profile', 'release', vscode.ConfigurationTarget.Workspace);
+
+    try {
+      await waitFor(
+        "greybel.json's entry and the selected profile",
+        () =>
+          project()?.entry.path === 'main.src' &&
+          project()?.manifest?.path === MANIFEST &&
+          project()?.profile === 'release'
+      );
+    } finally {
+      await settings().update('profile', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
+  it("should run the entry and use the profile selected in the Overview's Project pane", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const project = () => features.overview.state.project;
+    const second = 'debug/main.src';
+
+    await settings().update('interpreter.useDefaultArgs', true, vscode.ConfigurationTarget.Workspace);
+    await writeManifest({ entries: ['main.src', second], profiles: { release: {} } });
+    await vscode.window.showTextDocument(fixture('main.src'));
+    await waitFor('both entries and the profile in the Overview', () => {
+      const state = project();
+
+      return state?.entries.length === 2 && state.profiles.includes('release') && state.entry.path === 'main.src';
+    });
+
+    try {
+      await features.overview.receive({ type: 'selectEntry', uri: fixture(second).toString() });
+      await waitFor('the second entry as the entry that runs', () => project()?.entry.path === second);
+
+      await features.overview.receive({ type: 'run', command: 'greybel.debug.runRootFile' });
+      await waitFor('a run of the second entry', () => {
+        const job = features.jobs.records[0];
+
+        return (
+          job?.kind === 'run' &&
+          job.outcome !== undefined &&
+          job.details.find((detail) => detail.label === 'Entry')?.value === second
+        );
+      });
+
+      await features.overview.receive({ type: 'selectProfile', profile: 'release' });
+      await waitFor('the profile setting release', () => settings().get('profile') === 'release');
+      await waitFor('the release profile in the Overview', () => project()?.profile === 'release');
+
+      await features.overview.receive({ type: 'selectProfile', profile: null });
+      await waitFor('no profile setting', () => settings().get('profile') === '');
+    } finally {
+      await features.overview.receive({ type: 'selectEntry', uri: fixture('main.src').toString() });
+      await settings().update('profile', undefined, vscode.ConfigurationTarget.WorkspaceFolder);
+      await settings().update('profile', undefined, vscode.ConfigurationTarget.Workspace);
+      await settings().update('interpreter.useDefaultArgs', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
+  it('should build only the entries checked in the Overview', async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const project = () => features.overview.state.project;
+    const allEntries = [fixture('main.src').toString(), fixture(ENTRY).toString()];
+
+    await writeManifest({
+      entries: ['main.src', ENTRY],
+      build: { output: 'dist', autoCompile: false, installer: { active: false } }
+    });
+    await awaitSettingsSync();
+    await vscode.window.showTextDocument(fixture(ENTRY));
+    await waitFor('both entries to build', () => project()?.buildEntries.length === 2);
+
+    try {
+      await features.overview.receive({ type: 'selectBuildEntries', uris: [fixture(ENTRY).toString()] });
+      await waitFor('only the second entry to build', () => project()?.buildEntries.length === 1);
+
+      await features.overview.receive({ type: 'run', command: 'greybel.buildRootFile' });
+
+      const job = features.jobs.records[0];
+
+      assert.strictEqual(job?.kind, 'build');
+      assert.strictEqual(job.outcome, 'success', job.message);
+      assert.strictEqual(job.details.find((detail) => detail.label === 'Entries')?.value, ENTRY);
+      assert.deepStrictEqual(job.rerun, { kind: 'build', entries: [fixture(ENTRY).toString()], profile: undefined });
+      assert.deepStrictEqual((await waitForFiles(fixture('dist'), 3)).sort(), [
+        '.greybel-source-maps.json',
+        'entry.src',
+        'lib.src'
+      ]);
+    } finally {
+      await features.overview.receive({ type: 'selectBuildEntries', uris: allEntries });
     }
   });
 });

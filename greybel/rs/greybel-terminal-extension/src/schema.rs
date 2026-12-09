@@ -14,7 +14,7 @@ mod schema_types {
 
 pub use schema_types::{
     Area, BlendPixel, Column, Command, DockSide, Failure, FailureEntry, FailureHistory, FlatPlace,
-    Key, KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement, Point,
-    Response, SceneKind, SceneRectangle, ShapeArea, SpacePlace, Span, TransactionHistory,
-    TransactionResult, TransactionStatus,
+    InputSection, Key, KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement,
+    Point, Response, SceneKind, SceneRectangle, ShapeArea, SnapshotSection, SpacePlace, Span,
+    StatsSection, TerminalSection, TransactionHistory, TransactionResult, TransactionStatus,
 };

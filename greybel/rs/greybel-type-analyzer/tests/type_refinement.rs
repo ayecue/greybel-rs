@@ -1,9 +1,12 @@
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
 use crate::support::diagnostics::{messages_of_kind, to_owned_messages};
-use crate::support::narrowing::{ITEM, NULLABLE, SHELL, THREE, branches, function_locals};
+use crate::support::type_refinement::{
+    ITEM, NULLABLE, SHELL, THREE, branches, compare_switch_and_if_branches, function_locals,
+};
 use crate::support::{
-    PATH, greyscript_globals, locals, miniscript_globals, parse_markers, uri, with_document,
+    PATH, globals, greyscript_globals, locals, miniscript_globals, parse_markers, uri,
+    with_document,
 };
 
 #[test]
@@ -463,5 +466,461 @@ fn should_report_a_map_key_in_the_else_branch_of_a_has_index_guard() {
     assert_eq!(
         messages,
         to_owned_messages(&[(6, "Cannot find \"scale\" in this map.")])
+    );
+}
+
+#[test]
+fn should_narrow_switch_typeof_cases_like_an_if_chain() {
+    let source = "item = get_shell
+        if rnd then item = get_shell.host_computer
+        if rnd then item = {\"a\": 1}
+        if rnd then item = \"s\"
+        if rnd then item = 1
+        {}";
+
+    let (switch, chain) = compare_switch_and_if_branches(
+        source,
+        "typeof(item)",
+        "item",
+        &[
+            &["\"shell\""],
+            &["\"computer\"", "\"map\""],
+            &["\"string\""],
+        ],
+    );
+
+    assert_eq!(switch, chain);
+    assert_eq!(
+        chain,
+        ["shell", "computer or map", "string", "null or number"]
+    );
+}
+
+#[test]
+fn should_narrow_switch_literal_cases_like_an_if_chain() {
+    let source = "f = function(p: \"tcp\"|\"udp\"|\"icmp\"|null)
+          {}
+        end function";
+
+    let (switch, chain) =
+        compare_switch_and_if_branches(source, "p", "p", &[&["null"], &["\"tcp\"", "\"udp\""]]);
+
+    assert_eq!(switch, chain);
+    assert_eq!(chain, ["null", "\"tcp\" or \"udp\"", "\"icmp\""]);
+}
+
+#[test]
+fn should_narrow_the_access_path_of_a_switch_subject() {
+    let source = "m = {\"kind\": null}
+        if rnd then m.kind = \"s\"
+        if rnd then m.kind = 1
+        {}";
+
+    let member = compare_switch_and_if_branches(source, "m.kind", "m.kind", &[&["null"], &["1"]]);
+    let index =
+        compare_switch_and_if_branches(source, "@m[\"kind\"]", "m[\"kind\"]", &[&["null"], &["1"]]);
+    let typeof_member = compare_switch_and_if_branches(
+        source,
+        "typeof(m.kind)",
+        "m.kind",
+        &[&["\"string\""], &["\"null\""]],
+    );
+
+    assert_eq!(member.0, member.1);
+    assert_eq!(member.1, ["null", "number", "number or string"]);
+    assert_eq!(index.0, index.1);
+    assert_eq!(index.1, ["null", "number", "number or string"]);
+    assert_eq!(typeof_member.0, typeof_member.1);
+    assert_eq!(typeof_member.1, ["string", "null", "number"]);
+}
+
+#[test]
+fn should_narrow_type_cases_of_a_switch_on_an_access_path() {
+    let source = "m = {\"kind\": null}
+        if rnd then m.kind = \"s\"
+        if rnd then m.kind = [1]
+        switch m.kind
+          case is string | list
+            globals.a = m.kind
+          else
+            globals.b = m.kind
+        end switch";
+
+    let types = globals(Dialect::Greybel, source, &["a", "b"]);
+
+    assert_eq!(types, ["list<number> or string", "null"]);
+}
+
+#[test]
+fn should_narrow_nothing_by_a_switch_on_a_call() {
+    let source = format!("{ITEM}same = function(v)\n  return v\nend function\n{{}}");
+
+    let call = compare_switch_and_if_branches(&source, "same(item)", "item", &[&["\"hello\""]]);
+    let typeof_call =
+        compare_switch_and_if_branches(&source, "typeof(same(item))", "item", &[&["\"string\""]]);
+
+    assert_eq!(call.0, call.1);
+    assert_eq!(call.1, ["number or string", "number or string"]);
+    assert_eq!(typeof_call.0, typeof_call.1);
+    assert_eq!(typeof_call.1, ["number or string", "number or string"]);
+}
+
+#[test]
+fn should_narrow_after_a_switch_whose_cases_return() {
+    let source = "f = function(item: number|string|list)
+          switch typeof(item)
+            case \"string\"
+              return 1
+            case \"number\"
+              globals.number = item
+              return 2
+          end switch
+          globals.rest = item
+        end function";
+
+    let types = globals(Dialect::Greybel, source, &["number", "rest"]);
+
+    assert_eq!(types, ["number", "list<any>"]);
+}
+
+const CLASSES: &str = "class Camera
+          x = 0
+        end class
+        class Level
+        end class
+        pick = function(a, b)
+          if rnd > 0.5 then return a
+          return b
+        end function
+        w = pick(pick(Camera.create, Level.create), 1)
+        {}";
+
+#[test]
+fn should_narrow_typeof_cases_of_classes_and_basic_types_like_an_if_chain() {
+    let cases = |cases: &[&[&str]]| {
+        let (switch, chain) = compare_switch_and_if_branches(CLASSES, "typeof(w)", "w", cases);
+
+        assert_eq!(switch, chain);
+
+        chain
+    };
+
+    assert_eq!(
+        cases(&[&["\"Camera\""], &["\"Level\"", "\"number\""]]),
+        ["Camera", "Level or number", "unknown"]
+    );
+    assert_eq!(cases(&[&["\"number\""]]), ["number", "Camera or Level"]);
+    assert_eq!(
+        cases(&[&["\"Level\"", "\"number\""]]),
+        ["Level or number", "Camera"]
+    );
+    assert_eq!(
+        cases(&[&["\"number\"", "\"Camera\""], &["\"Level\""]]),
+        ["Camera or number", "Level", "unknown"]
+    );
+}
+
+#[test]
+fn should_combine_negated_typeof_tests_of_classes_and_basic_types() {
+    let source = CLASSES.replace(
+        "{}",
+        "if typeof(w) != \"Camera\" and typeof(w) != \"number\" then
+          a = w
+        else
+          b = w
+        end if
+        if not (typeof(w) == \"Level\" or typeof(w) == \"number\") then c = w
+        if typeof(w) == \"Camera\" or typeof(w) == \"Level\" then
+          if typeof(w) != \"Level\" then
+            d = w
+          else
+            e = w
+          end if
+        end if
+        if typeof(w) != \"Camera\" then
+          if typeof(w) != \"Level\" then f = w
+        end if
+        if typeof(w) == \"Camera\" and typeof(w) == \"Level\" then g = w",
+    );
+
+    let types = globals(
+        Dialect::Greybel,
+        &source,
+        &["a", "b", "c", "d", "e", "f", "g"],
+    );
+
+    assert_eq!(
+        types,
+        [
+            "Level",
+            "Camera or number",
+            "Camera",
+            "Camera",
+            "Level",
+            "number",
+            "unknown"
+        ]
+    );
+}
+
+#[test]
+fn should_keep_maps_when_typeof_is_not_a_name_nothing_has() {
+    let source =
+        "m = {}\nif rnd then m = 1\nif typeof(m) != \"Foo\" then\n  a = m\nelse\n  b = m\nend if";
+
+    let types = miniscript_globals(source, &["a", "b"]);
+
+    assert_eq!(types, ["map or number", "map"]);
+}
+
+/// API type names and classIDs from the game's `GreyObject` classes.
+const API_CLASS_IDS: [(&str, &str); 29] = [
+    ("shell", "shell"),
+    ("computer", "computer"),
+    ("file", "file"),
+    ("port", "port"),
+    ("router", "router"),
+    ("admin", "admin"),
+    ("adminNetwork", "adminNetwork"),
+    ("adminComputer", "adminComputer"),
+    ("ftpShell", "ftpshell"),
+    ("ftpComputer", "ftpComputer"),
+    ("ftpFile", "ftpFile"),
+    ("metaxploit", "MetaxploitLib"),
+    ("metaLib", "MetaLib"),
+    ("netSession", "NetSession"),
+    ("crypto", "cryptoLib"),
+    ("aptClient", "aptclientLib"),
+    ("blockchain", "blockchainLib"),
+    ("wallet", "wallet"),
+    ("coin", "coin"),
+    ("subWallet", "subwallet"),
+    ("metaMail", "MetaMail"),
+    ("service", "service"),
+    ("ctfEvent", "ctfEvent"),
+    ("smartAppliance", "SmartAppliance"),
+    ("trafficNet", "TrafficNet"),
+    ("debugLibrary", "debugLibrary"),
+    ("window", "window"),
+    ("container", "container"),
+    ("widget", "widget"),
+];
+
+#[test]
+fn should_narrow_typeof_of_each_api_class_name_typeof_returns() {
+    let names: Vec<String> = (0..API_CLASS_IDS.len())
+        .map(|index| format!("v{index}"))
+        .collect();
+    let tests: Vec<String> = API_CLASS_IDS
+        .iter()
+        .enumerate()
+        .map(|(index, (_, class_id))| format!("if typeof(x) == \"{class_id}\" then v{index} = x"))
+        .collect();
+    let source = format!("x = get_custom_object.value\n{}", tests.join("\n"));
+
+    let types = greyscript_globals(
+        &source,
+        &names.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+
+    assert_eq!(types, API_CLASS_IDS.map(|(type_name, _)| type_name));
+}
+
+const API_OBJECTS: &str = "// @return {shell|computer|metaxploit|number}
+pick = function
+end function
+x = pick
+{}";
+
+#[test]
+fn should_not_narrow_typeof_of_an_api_type_name_typeof_never_returns() {
+    let source = API_OBJECTS.replace(
+        "{}",
+        "if typeof(x) == \"metaxploit\" then
+  a = x
+else
+  b = x
+end if
+y = get_custom_object.value
+if typeof(y) == \"metaxploit\" then c = y",
+    );
+
+    let types = globals(Dialect::GreyScript, &source, &["a", "b", "c"]);
+
+    assert_eq!(
+        types,
+        [
+            "computer or metaxploit or number or shell",
+            "computer or metaxploit or number or shell",
+            "any"
+        ]
+    );
+}
+
+#[test]
+fn should_combine_typeof_tests_of_api_classes_and_basic_types() {
+    let source = API_OBJECTS.replace(
+        "{}",
+        "if typeof(x) == \"shell\" or typeof(x) == \"number\" then
+  a = x
+else
+  b = x
+end if
+if typeof(x) != \"MetaxploitLib\" and typeof(x) != \"computer\" then c = x
+if typeof(x) == \"map\" then d = x
+if typeof(x) != \"map\" then e = x",
+    );
+
+    let types = globals(Dialect::GreyScript, &source, &["a", "b", "c", "d", "e"]);
+
+    assert_eq!(
+        types,
+        [
+            "number or shell",
+            "computer or metaxploit",
+            "number or shell",
+            "unknown",
+            "computer or metaxploit or number or shell"
+        ]
+    );
+}
+
+#[test]
+fn should_narrow_typeof_cases_of_api_classes_like_an_if_chain() {
+    let cases = |cases: &[&[&str]]| {
+        let (switch, chain) = compare_switch_and_if_branches(API_OBJECTS, "typeof(x)", "x", cases);
+
+        assert_eq!(switch, chain);
+
+        chain
+    };
+
+    assert_eq!(
+        cases(&[&["\"shell\""], &["\"MetaxploitLib\"", "\"number\""]]),
+        ["shell", "metaxploit or number", "computer"]
+    );
+    assert_eq!(
+        cases(&[&["\"metaxploit\""]]),
+        [
+            "computer or metaxploit or number or shell",
+            "computer or metaxploit or number or shell"
+        ]
+    );
+}
+
+#[test]
+fn should_warn_on_a_typeof_test_of_an_api_type_name_typeof_never_returns() {
+    let source = "x = get_custom_object.value
+if typeof(x) == \"metaxploit\" then print(1)
+if \"ftpShell\" != typeof(x) then print(2)
+if typeof(x) == \"MetaxploitLib\" or typeof(x) == \"shell\" then print(3)
+switch typeof(x)
+  case \"netSession\", \"NetSession\"
+    print(4)
+end switch";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::ImpossibleTypeof);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[
+            (
+                2,
+                "typeof returns \"MetaxploitLib\" for metaxploit objects, not \"metaxploit\"."
+            ),
+            (
+                3,
+                "typeof returns \"ftpshell\" for ftpShell objects, not \"ftpShell\"."
+            ),
+            (
+                6,
+                "typeof returns \"NetSession\" for netSession objects, not \"netSession\"."
+            )
+        ])
+    );
+}
+
+#[test]
+fn should_keep_payload_maps_by_the_class_id_of_partial_objects() {
+    let source = "// @return {debugLibrary}
+debug = function
+end function
+result = debug.payload(\"0x7A69F4C3\", \"/lib/init.so\")
+if typeof(result) == \"list\" then
+  o = result[0]
+  if typeof(o) == \"pcomputer\" then
+    a = o
+  else if typeof(o) == \"pfile\" then
+    b = o
+  else
+    c = o
+  end if
+end if";
+
+    let types = greyscript_globals(source, &["a", "b", "c"]);
+
+    assert_eq!(types, ["map<any,any>", "map<any,any>", "map<any,any>"]);
+}
+
+#[test]
+fn should_keep_maps_in_both_branches_of_a_class_id_nothing_has() {
+    let source = "class Dog
+end class
+m = {\"name\": \"x\"}
+if rnd then m = 1
+if typeof(m) == \"Thing\" then
+  a = m
+else
+  b = m
+end if
+x = m
+if rnd then x = Dog.create
+if rnd then x = get_shell
+if typeof(x) == \"Thing\" then c = x
+if typeof(x) == \"Dog\" then d = x
+if typeof(x) == \"shell\" then e = x
+if typeof(x) == \"map\" then f = x
+if typeof(x) != \"map\" then g = x";
+
+    let types = globals(
+        Dialect::Greybel,
+        source,
+        &["a", "b", "c", "d", "e", "f", "g"],
+    );
+
+    assert_eq!(
+        types,
+        [
+            "map",
+            "map or number",
+            "map",
+            "Dog",
+            "shell",
+            "map",
+            "Dog or null or number or shell or string"
+        ]
+    );
+}
+
+#[test]
+fn should_keep_maps_in_typeof_cases_of_a_class_id_nothing_has_like_an_if_chain() {
+    let source = "pick = function(a, b)
+  if rnd > 0.5 then return a
+  return b
+end function
+w = pick(pick({\"a\": 1}, 1), get_shell)
+{}";
+    let cases = |cases: &[&[&str]]| {
+        let (switch, chain) = compare_switch_and_if_branches(source, "typeof(w)", "w", cases);
+
+        assert_eq!(switch, chain);
+
+        chain
+    };
+
+    assert_eq!(
+        cases(&[&["\"pcomputer\""], &["\"pfile\"", "\"number\""]]),
+        ["map", "map or number", "map or null or shell or string"]
     );
 }

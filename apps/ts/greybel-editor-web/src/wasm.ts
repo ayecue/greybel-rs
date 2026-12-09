@@ -1,7 +1,7 @@
 import { serveWasm } from 'wasm-host/worker';
 
 export type WasmPart =
-  'language server' | 'daemon' | 'transformer' | 'runtime' | 'world' | 'terminal' | 'API reference';
+  'language server' | 'daemon' | 'transformer' | 'runtime' | 'world' | 'terminal' | 'script window' | 'API reference';
 
 export interface WasmFailure {
   readonly part: WasmPart;

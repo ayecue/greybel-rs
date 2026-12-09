@@ -27,9 +27,11 @@ greybel-type-analyzer.workspace = true
 greyhack-terminal-text = { workspace = true, features = ["image"] }
 greyhack-terminal-video.workspace = true
 greyhack-behaviour.workspace = true
+greyhack-script-window = { workspace = true, features = ["schema"] }
 greyhack-message-hook-client.workspace = true
 greybel-builder-client.workspace = true
 greybel-daemon-client.workspace = true
+greybel-doctor.workspace = true
 greybel-runtime-client.workspace = true
 greyhack-setup.workspace = true
 path-slash.workspace = true
@@ -49,6 +51,8 @@ game-tests = []
 [dev-dependencies]
 base64.workspace = true
 greybel-test-support = { workspace = true, features = ["programs", "message-hook", "game"] }
+greybel-toolchain.workspace = true
+greyhack-test-support-client.workspace = true
 png.workspace = true
 typedef-core.workspace = true
 serde_json.workspace = true

@@ -1,14 +1,18 @@
 use std::ops::{BitAnd, BitAndAssign, BitOr, Not};
 
 use greybel_core::syntax::Call;
+use greybel_core::syntax::greybel::SwitchCase;
 use greybel_core::{BinaryOp, LiteralValue, LogicalOp, NodeId, NodeKind, UnaryOp};
-use greybel_symbols::names::HAS_INDEX;
+use greybel_symbols::names::{CLASS_ID, HAS_INDEX};
 use greybel_symbols::types;
 use rustc_hash::FxHashMap;
 
 use super::AccessPath;
+use crate::api::Api;
 use crate::infer::Inference;
-use crate::model::{DocumentIndex, MapId, Site, SlotId};
+use crate::model::{
+    DocumentIndex, KeyRef, MapId, MapOrigin, Site, SlotId, TypeNameId, TypeNameKind,
+};
 use crate::types::{FunctionRef, LiteralType, Type, TypeId, TypeTable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,7 +29,7 @@ impl KindSet {
     const NUMBER: Self = Self(1);
     const STRING: Self = Self(1 << 1);
 
-    pub(crate) fn from_type(ty: &Type) -> Self {
+    pub(crate) fn from_type(ty: &Type, api: Api) -> Self {
         match ty {
             Type::Number | Type::Literal(LiteralType::Number(_)) => Self::NUMBER,
             Type::String | Type::Literal(LiteralType::String(_)) => Self::STRING,
@@ -34,21 +38,21 @@ impl KindSet {
             Type::Function(_) => Self::FUNCTION,
             Type::Null => Self::NULL,
             Type::Never => Self::NONE,
+            Type::Class(class) if api.is_plain_map(class) => Self::MAP,
             Type::Class(_) => Self::CLASS,
             Type::Unknown | Type::Any | Type::Union(_) | Type::TypeParameter { .. } => Self::ALL,
         }
     }
 
-    fn from_type_name(name: &str) -> Self {
-        match name {
+    fn from_basic_name(name: &str) -> Option<Self> {
+        Some(match name {
             types::NUMBER => Self::NUMBER,
             types::STRING => Self::STRING,
             types::LIST => Self::LIST,
-            types::MAP => Self::MAP,
             types::FUNCTION => Self::FUNCTION,
             types::NULL => Self::NULL,
-            _ => Self::MAP | Self::CLASS,
-        }
+            _ => return None,
+        })
     }
 
     fn from_type_map_name(name: &str) -> Option<Self> {
@@ -111,6 +115,74 @@ impl IsaTest {
 
     pub(crate) fn or(self, other: Self) -> Self {
         if self == other { self } else { Self::Unknown }
+    }
+}
+
+/// A test of what `typeof` returns, which is the `classID` of a map that has one. The names are a union of string
+/// literal types, stored in the type table like any type; `Is(TypeId::NEVER)` matches no name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum TypeofTest {
+    #[default]
+    Unknown,
+    Is(TypeId),
+    IsNot(TypeId),
+}
+
+impl TypeofTest {
+    pub(crate) fn and(self, other: Self, types: &mut TypeTable) -> Self {
+        match (self, other) {
+            (Self::Unknown, test) | (test, Self::Unknown) => test,
+            (Self::Is(left), Self::Is(right)) => Self::Is(Self::filter(types, left, right, true)),
+            (Self::IsNot(left), Self::IsNot(right)) => Self::IsNot(types.union(left, right)),
+            (Self::Is(names), Self::IsNot(absent)) | (Self::IsNot(absent), Self::Is(names)) => {
+                Self::Is(Self::filter(types, names, absent, false))
+            }
+        }
+    }
+
+    pub(crate) fn or(self, other: Self, types: &mut TypeTable) -> Self {
+        match (self, other) {
+            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
+            (Self::Is(left), Self::Is(right)) => Self::Is(types.union(left, right)),
+            (Self::IsNot(left), Self::IsNot(right)) => {
+                Self::is_not(Self::filter(types, left, right, true))
+            }
+            (Self::Is(names), Self::IsNot(absent)) | (Self::IsNot(absent), Self::Is(names)) => {
+                Self::is_not(Self::filter(types, absent, names, false))
+            }
+        }
+    }
+
+    fn is_not(names: TypeId) -> Self {
+        if names == TypeId::NEVER {
+            Self::Unknown
+        } else {
+            Self::IsNot(names)
+        }
+    }
+
+    fn filter(
+        types: &mut TypeTable,
+        names: TypeId,
+        other: TypeId,
+        is_intersection: bool,
+    ) -> TypeId {
+        let other: Vec<TypeId> = Self::names(types, other).collect();
+        let names: Vec<TypeId> = Self::names(types, names)
+            .filter(|name| other.contains(name) == is_intersection)
+            .collect();
+
+        if names.is_empty() {
+            TypeId::NEVER
+        } else {
+            types.union_all(names)
+        }
+    }
+
+    pub(crate) fn names(types: &TypeTable, names: TypeId) -> impl Iterator<Item = TypeId> + '_ {
+        types
+            .variants(names)
+            .filter(move |_| names != TypeId::NEVER)
     }
 }
 
@@ -177,6 +249,7 @@ pub(crate) struct Restriction {
     pub isa: IsaTest,
     pub literal: VariantTest,
     pub type_name: VariantTest,
+    pub typeof_name: TypeofTest,
 }
 
 impl Restriction {
@@ -188,6 +261,7 @@ impl Restriction {
             isa: IsaTest::Unknown,
             literal: VariantTest::Unknown,
             type_name: VariantTest::Unknown,
+            typeof_name: TypeofTest::Unknown,
         }
     }
 
@@ -197,6 +271,7 @@ impl Restriction {
             isa: self.isa.and(other.isa),
             literal: self.literal.and(other.literal, types),
             type_name: self.type_name.and(other.type_name, types),
+            typeof_name: self.typeof_name.and(other.typeof_name, types),
         }
     }
 
@@ -206,6 +281,7 @@ impl Restriction {
             isa: self.isa.or(other.isa),
             literal: self.literal.or(other.literal, types),
             type_name: self.type_name.or(other.type_name, types),
+            typeof_name: self.typeof_name.or(other.typeof_name, types),
         }
     }
 }
@@ -267,6 +343,7 @@ impl GuardTable {
     pub(crate) fn restrict_to_kinds(
         &mut self,
         types: &mut TypeTable,
+        api: Api,
         ty: TypeId,
         kinds: KindSet,
     ) -> TypeId {
@@ -293,7 +370,7 @@ impl GuardTable {
             .variants(ty)
             .filter(|&variant| match types.get(variant) {
                 Type::Any => true,
-                other => KindSet::from_type(other) & kinds != KindSet::NONE,
+                other => KindSet::from_type(other, api) & kinds != KindSet::NONE,
             })
             .collect();
         let kinds_type = types.union_all(variants);
@@ -331,6 +408,7 @@ impl Guard {
             isa,
             literal: VariantTest::Unknown,
             type_name: VariantTest::Unknown,
+            typeof_name: TypeofTest::Unknown,
         };
 
         Self {
@@ -370,12 +448,42 @@ impl Guard {
         }
     }
 
+    fn from_typeof_test(path: AccessPath, kinds: KindSet, type_name: Option<TypeId>) -> Self {
+        Self {
+            true_facts: FactTable::from_path(
+                path.clone(),
+                Restriction {
+                    type_name: type_name.map_or(VariantTest::Unknown, VariantTest::Only),
+                    ..Restriction::from_kinds(kinds)
+                },
+            ),
+            false_facts: FactTable::from_path(path, Restriction::ALL),
+        }
+    }
+
+    fn with_typeof(mut self, names: TypeId) -> Self {
+        for restriction in self.true_facts.0.values_mut() {
+            restriction.typeof_name = TypeofTest::Is(names);
+        }
+
+        for restriction in self.false_facts.0.values_mut() {
+            restriction.typeof_name = TypeofTest::IsNot(names);
+        }
+
+        self
+    }
+
     fn negate(self) -> Self {
         Self {
             true_facts: self.false_facts,
             false_facts: self.true_facts,
         }
     }
+}
+
+enum TypeNameMatch {
+    Class(TypeId),
+    Other(KindSet, TypeId),
 }
 
 enum IsaOperand {
@@ -414,17 +522,7 @@ impl Inference<'_> {
 
                 guard
             }
-            NodeKind::Isa(isa) => {
-                let Some(path) = self.access_path(isa.left) else {
-                    return Guard::default();
-                };
-
-                match self.isa_operand(isa.right) {
-                    Some(IsaOperand::Kinds(kinds)) => Guard::from_kinds(path, kinds),
-                    Some(IsaOperand::Map(class)) => Guard::from_isa(path, class),
-                    None => Guard::default(),
-                }
-            }
+            NodeKind::Isa(isa) => self.isa_guard(isa.left, isa.right),
             NodeKind::Binary(binary) => {
                 self.equality_guard(binary.operator, binary.left, binary.right)
             }
@@ -459,6 +557,38 @@ impl Inference<'_> {
                 self.type_guard(path, ty)
             }
             _ => Guard::default(),
+        }
+    }
+
+    /// Uses the switch subject rather than its generated temporary.
+    pub(crate) fn switch_case_guard(&mut self, subject: NodeId, case: &SwitchCase) -> Guard {
+        let mut guard: Option<Guard> = None;
+
+        for &value in &case.values {
+            let test = if case.type_case {
+                self.isa_guard(subject, value)
+            } else {
+                self.equality_guard(BinaryOp::Equal, subject, value)
+            };
+
+            guard = Some(match guard {
+                Some(previous) => self.logical_guard(LogicalOp::Or, &previous, &test),
+                None => test,
+            });
+        }
+
+        guard.unwrap_or_default()
+    }
+
+    fn isa_guard(&mut self, left: NodeId, right: NodeId) -> Guard {
+        let Some(path) = self.access_path(left) else {
+            return Guard::default();
+        };
+
+        match self.isa_operand(right) {
+            Some(IsaOperand::Kinds(kinds)) => Guard::from_kinds(path, kinds),
+            Some(IsaOperand::Map(class)) => Guard::from_isa(path, class),
+            None => Guard::default(),
         }
     }
 
@@ -497,7 +627,7 @@ impl Inference<'_> {
             .types
             .variants(ty)
             .fold(KindSet::NONE, |kinds, variant| {
-                kinds | KindSet::from_type(self.types.get(variant))
+                kinds | KindSet::from_type(self.types.get(variant), self.program.api)
             });
 
         Guard::from_kinds(path, kinds)
@@ -544,25 +674,75 @@ impl Inference<'_> {
                 }
 
                 let name = ast.read(*name);
-                let path = self.access_path(ast.list(call.arguments)[0])?;
 
-                Some(match self.resolve_named_type(&name) {
-                    Some((kinds, type_name)) => Guard::from_type_name_test(path, kinds, type_name),
-                    None => Guard::from_kinds(path, KindSet::from_type_name(&name)),
-                })
+                if self.program.api.other_class_id(&name).is_some() {
+                    return None;
+                }
+
+                let path = self.access_path(ast.list(call.arguments)[0])?;
+                let names = self
+                    .types
+                    .insert(Type::Literal(LiteralType::String(Box::from(&*name))));
+
+                if name == types::MAP {
+                    return Some(
+                        Guard::from_typeof_test(path, KindSet::MAP, None).with_typeof(names),
+                    );
+                }
+
+                let guard = match self.resolve_typeof_name(&name) {
+                    Some(TypeNameMatch::Class(ty)) => {
+                        Guard::from_typeof_test(path, KindSet::MAP, Some(ty))
+                    }
+                    Some(TypeNameMatch::Other(kinds, type_name)) => {
+                        Guard::from_type_name_test(path, kinds, type_name)
+                    }
+                    None => match KindSet::from_basic_name(&name) {
+                        Some(kinds) => Guard::from_kinds(path, kinds),
+                        None => Guard::from_typeof_test(path, KindSet::MAP | KindSet::CLASS, None),
+                    },
+                };
+
+                Some(guard.with_typeof(names))
             }
             _ => None,
         }
     }
 
-    fn resolve_named_type(&mut self, name: &str) -> Option<(KindSet, TypeId)> {
-        if let Some(class) = self.program.api.class_name(name) {
-            return Some((KindSet::CLASS, self.types.insert(Type::Class(class))));
+    fn resolve_typeof_name(&mut self, name: &str) -> Option<TypeNameMatch> {
+        if let Some(class) = self.program.api.class_of_id(name) {
+            return Some(TypeNameMatch::Other(
+                KindSet::CLASS,
+                self.types.insert(Type::Class(class)),
+            ));
         }
 
-        let map = self.model.custom_type(name)?.map;
+        let scope = self.model.type_scope();
 
-        Some((KindSet::MAP, self.object_type(map)))
+        if let Some(id) = scope.find(self.position.document, name)
+            && scope.get(id).kind == TypeNameKind::Custom
+            && let Some(map) = scope.get(id).map
+        {
+            return Some(TypeNameMatch::Other(KindSet::MAP, self.object_type(map)));
+        }
+
+        let classes: Vec<TypeId> = self
+            .classes_of_name(name)
+            .into_iter()
+            .filter_map(|id| self.class_type(id))
+            .collect();
+
+        (!classes.is_empty()).then(|| TypeNameMatch::Class(self.types.union_all(classes)))
+    }
+
+    /// Finds class declarations across the program, regardless of visibility.
+    pub(crate) fn classes_of_name(&self, name: &str) -> Vec<TypeNameId> {
+        let scope = self.model.type_scope();
+
+        scope
+            .declarations(name)
+            .filter(|&id| scope.get(id).kind == TypeNameKind::Class)
+            .collect()
     }
 
     fn has_index_test(&mut self, call: &Call) -> Option<AccessPath> {
@@ -627,7 +807,10 @@ impl Inference<'_> {
         for variant in self.types.variants(ty) {
             match self.types.get(variant) {
                 Type::Literal(_) => has_literals = true,
-                other => other_kinds |= KindSet::from_type(other) & kinds == KindSet::NONE,
+                other => {
+                    other_kinds |=
+                        KindSet::from_type(other, self.program.api) & kinds == KindSet::NONE;
+                }
             }
         }
 
@@ -713,7 +896,7 @@ impl Inference<'_> {
             let present = self.types.variants(ty).fold(KindSet::NONE, |acc, variant| {
                 match self.types.get(variant) {
                     Type::Any | Type::Unknown => acc | KindSet::ALL,
-                    other => acc | KindSet::from_type(other),
+                    other => acc | KindSet::from_type(other, self.program.api),
                 }
             });
 
@@ -786,6 +969,140 @@ impl Inference<'_> {
         }
 
         self.types.union_all(variants)
+    }
+
+    /// Class types have no definite `typeof`; prior narrowing supplies `type_name`.
+    /// Generic maps may have arbitrary `classID` values, so an unmatched open name doesn't exclude them.
+    pub(crate) fn restrict_to_typeof(
+        &mut self,
+        ty: TypeId,
+        test: TypeofTest,
+        type_name: VariantTest,
+    ) -> TypeId {
+        let (names, is_equal) = match test {
+            TypeofTest::Unknown => return ty,
+            TypeofTest::Is(names) => (names, true),
+            TypeofTest::IsNot(names) => (names, false),
+        };
+        let classes = match type_name {
+            VariantTest::Only(classes) => classes,
+            _ => TypeId::NEVER,
+        };
+        let names: Vec<&str> = TypeofTest::names(&self.types, names)
+            .filter_map(|name| match self.types.get(name) {
+                Type::Literal(LiteralType::String(name)) => Some(&**name),
+                _ => None,
+            })
+            .collect();
+        let has_open_name = is_equal && names.iter().any(|name| self.is_open_typeof_name(name));
+        let variants: Vec<TypeId> = self
+            .types
+            .variants(ty)
+            .filter(|&variant| {
+                match self
+                    .typeof_name(variant)
+                    .or_else(|| self.class_name_for_type(variant, classes))
+                {
+                    Some(types::MAP) if has_open_name => true,
+                    Some(typeof_name) => names.contains(&typeof_name) == is_equal,
+                    None => true,
+                }
+            })
+            .collect();
+
+        self.types.union_all(variants)
+    }
+
+    /// An open name has no matching basic, API, class, or custom type.
+    fn is_open_typeof_name(&self, name: &str) -> bool {
+        let scope = self.model.type_scope();
+
+        name != types::MAP
+            && KindSet::from_basic_name(name).is_none()
+            && self.program.api.class_of_id(name).is_none()
+            && scope.declarations(name).all(|id| {
+                let declaration = scope.get(id);
+
+                match declaration.kind {
+                    TypeNameKind::Class => false,
+                    TypeNameKind::Custom => declaration.map.is_none(),
+                    _ => true,
+                }
+            })
+    }
+
+    fn class_name_for_type(&self, ty: TypeId, classes: TypeId) -> Option<&str> {
+        if classes == TypeId::NEVER || !self.types.variants(classes).any(|variant| variant == ty) {
+            return None;
+        }
+
+        self.model.class_name(self.types.object_map(ty)?)
+    }
+
+    /// Returns a name only when the type determines it; maps with a `classID` remain uncertain.
+    fn typeof_name(&self, ty: TypeId) -> Option<&str> {
+        let map = match self.types.get(ty) {
+            Type::Object(map) => *map,
+            Type::Map { .. } => return Some(types::MAP),
+            Type::List(_) => return Some(types::LIST),
+            Type::Number | Type::Literal(LiteralType::Number(_)) => return Some(types::NUMBER),
+            Type::String | Type::Literal(LiteralType::String(_)) => return Some(types::STRING),
+            Type::Function(_) => return Some(types::FUNCTION),
+            Type::Null => return Some(types::NULL),
+            Type::Class(class) if self.program.api.is_plain_map(class) => return Some(types::MAP),
+            Type::Class(class) => return self.program.api.class_id(class),
+            _ => return None,
+        };
+
+        if self.model.class_name(map).is_some() {
+            return None;
+        }
+
+        match self.model.map(map).origin {
+            MapOrigin::New(site) if self.declarations.class_create_sites.contains(&site) => {
+                return self.creator_class_name(map);
+            }
+            MapOrigin::Instance(class) => {
+                if let Some(name) = self.model.class_name(class) {
+                    return Some(name);
+                }
+            }
+            _ => {}
+        }
+
+        let has_class_id = self
+            .model
+            .isa_chain(&self.types, map)
+            .into_iter()
+            .any(|map| {
+                self.model
+                    .map(map)
+                    .own_entry(KeyRef::String(CLASS_ID))
+                    .is_some()
+            });
+
+        (!has_class_id).then_some(types::MAP)
+    }
+
+    /// The name of the class whose `create` made `map`, or `map` for an anonymous class, whose `__classID` is `null`.
+    fn creator_class_name(&self, map: MapId) -> Option<&str> {
+        let isa = self.model.slot_type(self.model.map(map).isa);
+        let mut names = self.types.object_maps(isa).map(|class| {
+            let class = match self.model.map(class).origin {
+                MapOrigin::Instance(class) => class,
+                _ => class,
+            };
+
+            self.model.class_name(class).or_else(|| {
+                self.declarations
+                    .anonymous_classes
+                    .contains(&class)
+                    .then_some(types::MAP)
+            })
+        });
+        let name = names.next()??;
+
+        names.all(|other| other == Some(name)).then_some(name)
     }
 
     pub(crate) fn restrict_to_isa(&mut self, ty: TypeId, test: IsaTest) -> TypeId {

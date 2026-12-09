@@ -61,6 +61,26 @@ async fn should_print_what_a_script_prints_on_the_games_computer() {
 }
 
 #[tokio::test]
+async fn should_report_the_players_streaming_modes_by_their_game_names() {
+    let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
+    let context = client
+        .create_context(create_script_options("print(1)"))
+        .await
+        .unwrap();
+    let modes = context.streaming_modes().to_vec();
+    let run = run_to_end(&context).await;
+
+    client.shutdown().await;
+    assert!(!run.completion.is_failed);
+    assert!(
+        modes
+            .iter()
+            .all(|mode| ["IP", "URL", "EMAIL", "BANK"].contains(&mode.as_str())),
+        "{modes:?}"
+    );
+}
+
+#[tokio::test]
 async fn should_name_the_files_a_script_was_built_from_by_its_source_map() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let mut options = create_script_options("x = 1\ny = [1][5]");
@@ -221,7 +241,7 @@ async fn should_relay_the_hidden_prompts_and_progress_lines_of_a_deploy_script()
          print(line(\"0,0,1|1|x\") + char(10) + \"sentence\")\n\
          input = user_input(\"<size=0>\" + line(\"0,0,0||\") + \"</size>\", 0, 0, 0, 0)\n\
          print(\"got \" + input)";
-    let deployment = client.start_deployment(script, None).await.unwrap();
+    let deployment = client.start_deployment(script, &[], None).await.unwrap();
     let mut prompts = Vec::new();
     let mut progress = Vec::new();
     let end = deployment
@@ -261,7 +281,7 @@ async fn should_deliver_an_input_of_the_part_limit_in_characters_gzip_cant_shrin
     let script = "line = function(body)\n\treturn \"<size=0>\" + char(27) + \"]gb;\" + body + char(7) + \"</size>\"\nend function\n\
          input = user_input(line(\"\"), 0, 0, 0, 0)\n\
          user_input(line(input.len + \",\" + md5(input)), 0, 0, 0, 0)";
-    let deployment = client.start_deployment(script, None).await.unwrap();
+    let deployment = client.start_deployment(script, &[], None).await.unwrap();
     let mut prompts = Vec::new();
     let mut sent = None;
     let mut duration = None;

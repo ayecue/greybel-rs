@@ -10,7 +10,7 @@ export class ResetWorldCommand extends Feature {
       vscode.commands.registerCommand('greybel.resetWorld', () =>
         world.reset().catch((error: unknown) => {
           vscode.window.showErrorMessage(
-            `The mock world wasn't reset: ${error instanceof Error ? error.message : String(error)}`
+            `The simulated world wasn't reset: ${error instanceof Error ? error.message : String(error)}`
           );
         })
       )

@@ -1,41 +1,18 @@
 mod check_record;
-mod install;
 mod reminder;
 
-use greybel_mcp::{ReleaseCheck, ReleaseStatus};
-use greybel_toolchain::{ReleaseFeed, ReleaseManifest};
-use greyhack_setup::{Downloader, SetupResult};
+use greybel_doctor::ReleaseLookup;
+use greybel_toolchain::ReleaseFeed;
 
-pub use self::install::SelfUpdate;
 pub use self::reminder::UpdateReminder;
-use crate::report::Failure;
 
-#[derive(Debug)]
-pub struct UpdateCheck;
+pub struct CurrentRelease;
 
-impl UpdateCheck {
+impl CurrentRelease {
     pub const USER_AGENT: &'static str = concat!("greybel/", env!("CARGO_PKG_VERSION"));
     pub const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
-    pub fn fetch_latest_release() -> Result<ReleaseManifest, Failure> {
-        Self::read_latest().map_err(|error| Failure::new("Update error", error))
-    }
-
-    fn read_latest() -> SetupResult<ReleaseManifest> {
-        let downloader = Downloader::with_user_agent(std::env::temp_dir(), Self::USER_AGENT);
-
-        ReleaseFeed::new().fetch_latest(&downloader)
-    }
-}
-
-impl ReleaseCheck for UpdateCheck {
-    fn check(&self) -> Result<ReleaseStatus, String> {
-        let latest = Self::read_latest().map_err(|error| error.to_string())?;
-
-        Ok(ReleaseStatus {
-            current_version: Self::VERSION.to_owned(),
-            has_update: latest.is_newer_than(Self::VERSION),
-            newest_version: latest.version,
-        })
+    pub fn create_lookup() -> ReleaseLookup {
+        ReleaseLookup::new(ReleaseFeed::new(), Self::USER_AGENT)
     }
 }

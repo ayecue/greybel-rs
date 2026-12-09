@@ -2,11 +2,10 @@ const esbuild = require('esbuild');
 const dotenv = require('dotenv');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
-const envObj = dotenv.config().parsed;
-// greybel-cli is released together with the extension.
-const toolchainVersion = readFileSync(resolve(__dirname, '../../../rs/greybel-cli/Cargo.toml'), 'utf8').match(
-  /^version = "([^"]+)"/m
-)[1];
+const { ToolchainName } = require('./toolchain-name.cjs');
+// `--test` builds the desktop tests' extension with the values of .env.test over .env.
+const readEnv = (name) => dotenv.parse(readFileSync(resolve(__dirname, '..', name)));
+const environment = { ...readEnv('.env'), ...(process.argv.includes('--test') ? readEnv('.env.test') : {}) };
 
 const build = async () => {
   try {
@@ -29,8 +28,8 @@ const build = async () => {
       external: ['vscode'],
       define: {
         'process.env.NODE_ENV': '"production"',
-        'process.env.GREYBEL_TOOLCHAIN_VERSION': JSON.stringify(toolchainVersion),
-        ...Object.entries(envObj).reduce((result, [key, value]) => {
+        'process.env.GREYBEL_TOOLCHAIN_NAME': JSON.stringify(ToolchainName.read()),
+        ...Object.entries(environment).reduce((result, [key, value]) => {
           result[`process.env.${key}`] = JSON.stringify(process.env[key] ?? value);
           return result;
         }, {})

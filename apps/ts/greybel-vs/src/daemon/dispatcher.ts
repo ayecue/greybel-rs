@@ -1,8 +1,8 @@
 import { Builds } from 'greybel-builder';
 import {
   ChannelRole,
+  ControlledTask,
   createRelay,
-  type DaemonSession,
   type RelayChannel,
   type ServiceUse,
   Start,
@@ -11,14 +11,16 @@ import {
 } from 'greybel-daemon-client/web';
 import { Runtime } from 'greybel-runtime';
 
-import type { WorldService } from './world';
+import { Doctor } from '../doctor/protocol.generated';
+
+import type { DaemonConnect, WorldService } from './world';
 
 const DOCUMENTS = 'greybel-documents';
 const TERMINAL_TEXT = 'greybel-terminal-text';
 const IO = 'greybel-io';
 
 interface ProgramTask {
-  readonly program: 'greybel-runtime' | 'greybel-builder';
+  readonly program: 'greybel-runtime' | 'greybel-builder' | 'greybel-doctor';
   readonly args: readonly string[];
   readonly kind: string;
   readonly title: string;
@@ -27,25 +29,24 @@ interface ProgramTask {
   readonly services?: readonly ServiceUse[];
 }
 
-/** Without `toolchain` or `folder`, the daemon uses its own program folder or worker table. */
+/** Without `toolchain`, the native daemon starts its own version's programs and the WebAssembly daemon its workers. */
 export interface ProgramSource {
   readonly toolchain?: ToolchainRequest;
-  readonly folder?: string;
 }
 
 export class ProgramDispatcher {
   readonly world: WorldService;
-  readonly #connect: () => Promise<DaemonSession>;
+  readonly #connect: DaemonConnect;
   readonly #source: ProgramSource;
 
-  constructor(connect: () => Promise<DaemonSession>, source: ProgramSource, world: WorldService) {
+  constructor(connect: DaemonConnect, source: ProgramSource, world: WorldService) {
     this.#connect = connect;
     this.#source = source;
     this.world = world;
   }
 
-  startBuilder(): Promise<DaemonSession> {
-    return this.#start({
+  startBuilder(canStartDaemon = true): Promise<ControlledTask> {
+    return this.#start(canStartDaemon, {
       program: 'greybel-builder',
       args: [],
       kind: 'build',
@@ -54,8 +55,19 @@ export class ProgramDispatcher {
     });
   }
 
-  startRuntime(seed: string | undefined, title: string): Promise<DaemonSession> {
-    return this.#start({
+  /** Native only: the WebAssembly daemon has no doctor. */
+  startDoctor(canStartDaemon = true): Promise<ControlledTask> {
+    return this.#start(canStartDaemon, {
+      program: 'greybel-doctor',
+      args: [],
+      kind: 'doctor',
+      title: 'VS Code doctor',
+      relays: [createRelay(Doctor.channel, ChannelRole.Provider)]
+    });
+  }
+
+  startRuntime(seed: string | undefined, title: string): Promise<ControlledTask> {
+    return this.#start(true, {
       program: 'greybel-runtime',
       args: [],
       services: seed === undefined ? [] : [this.world.createServiceUse(seed)],
@@ -70,14 +82,14 @@ export class ProgramDispatcher {
     });
   }
 
-  async #start(task: ProgramTask): Promise<DaemonSession> {
-    const session = await this.#connect();
+  async #start(canStartDaemon: boolean, task: ProgramTask): Promise<ControlledTask> {
+    const session = await this.#connect(canStartDaemon);
 
     try {
-      await session.channel.send(
+      return await ControlledTask.start(
+        session,
         new Start({
           program: task.program,
-          programFolder: this.#source.folder,
           toolchain: this.#source.toolchain,
           arguments: [...task.args],
           kind: task.kind,
@@ -93,8 +105,6 @@ export class ProgramDispatcher {
 
       throw new Error(`the daemon couldn't start ${task.program}: ${ProgramDispatcher.#describeError(error)}`);
     }
-
-    return session;
   }
 
   static #describeError(error: unknown): string {

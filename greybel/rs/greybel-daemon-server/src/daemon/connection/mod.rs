@@ -74,11 +74,16 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         _next: NextMessage<Service>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
+            let connection = self.connection;
             let key = message.key.into_owned();
             let task = message.task;
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
-                match daemon.services.acquire(&daemon, key, task).await {
+                match daemon
+                    .services
+                    .acquire_for_connection(&daemon, connection, key, task)
+                    .await
+                {
                     Ok(info) => responder.respond(info),
                     Err(failure) => responder.fail(failure),
                 }

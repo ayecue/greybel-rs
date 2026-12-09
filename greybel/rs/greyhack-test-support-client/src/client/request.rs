@@ -271,6 +271,11 @@ pub(super) enum RequestKind {
         pid: i32,
         title: String,
     },
+    CaptureScriptWindow {
+        pid: i32,
+        title: String,
+        focus: String,
+    },
     PressPlayerTerminalKey {
         pid: i32,
         key: String,
@@ -280,6 +285,12 @@ pub(super) enum RequestKind {
     },
     ClosePlayerTerminal {
         pid: i32,
+    },
+    PaceFrames {
+        frame_milliseconds: u32,
+    },
+    CoverWindow {
+        is_covered: bool,
     },
     QueryHook,
     OpenHookPanel,

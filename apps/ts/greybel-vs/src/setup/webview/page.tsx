@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 
-import type { PanelEvent, SetupState } from '../messages';
+import type { PanelEvent, SetupChannel, SetupState } from '../messages';
 import { SetupPlan, type SetupForm } from '../plan';
 import { StatusReportText } from '../report-text';
 import { ActionBar, ReviewDialog, type LogLine } from './action-bar';
 import { BepInExCard, HookCard, SteamLibraryCard, getPortToCheck } from './choice-cards';
-import { IconButton } from './controls';
 import { GameCard } from './game-card';
-import type { SetupChannel } from './channel';
 
 interface PortUsage {
   readonly port: number;
   readonly isInUse: boolean;
 }
 
-export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose: () => void }) {
+export function SetupPage({ channel }: { channel: SetupChannel }) {
   const [state, setState] = useState<SetupState | null>(null);
   const [form, setForm] = useState<SetupForm | null>(null);
   const [log, setLog] = useState<readonly LogLine[]>([]);
@@ -91,7 +89,6 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
   return (
     <div class="page">
       <header class="page-header">
-        <IconButton icon="arrow-left" label="Back to the control center" onClick={onClose} />
         <h1>Grey Hack Setup</h1>
       </header>
       <p class="note intro">Installs the message hook, the BepInEx plugin that connects Greybel to Grey Hack.</p>

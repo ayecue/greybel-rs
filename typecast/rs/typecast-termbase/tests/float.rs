@@ -88,7 +88,7 @@ fn should_write_float_fields_as_numbers_and_read_them_back() {
     let text = encode(&scene);
 
     assert!(
-        text.contains(",2,12.5,90,1,-0.00390625,0.0000001,0.30000000000000004|"),
+        text.contains(",2,12.5,90,1,-0.00390625,0.0000001,0.30000000000000004,"),
         "{text}"
     );
     assert_eq!(decode(&text), Ok(scene));

@@ -545,7 +545,7 @@ impl<'a> LevelRender<'a> {
     }
 
     /// Matches `Sprites/Default` alpha blending.
-    fn blend(color: Rgba, below: Rgba) -> Rgba {
+    pub(crate) fn blend(color: Rgba, below: Rgba) -> Rgba {
         let alpha = f32::from(color.a) / 255.0;
         let mix = |top: u8, bottom: u8| {
             Self::to_byte(f32::from(top) * alpha + f32::from(bottom) * (1.0 - alpha))

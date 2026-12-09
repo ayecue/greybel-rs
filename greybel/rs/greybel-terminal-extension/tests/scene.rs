@@ -205,11 +205,51 @@ fn should_give_a_collapsed_region_s_height_to_the_text_area_beside_its_bar() {
 }
 
 #[test]
+fn should_fit_a_scene_into_a_smaller_terminal_at_its_aspect_ratio_with_the_same_pixels() {
+    let layout = create_region_layout("Top", 0.0, 10.0);
+    let fitted = layout.fit_to(100.0, 300.0);
+    let (scene, fitted_scene) = (
+        layout.scene.as_ref().expect("a scene"),
+        fitted.scene.as_ref().expect("a fitted scene"),
+    );
+    let pixels = fitted_scene.pixels(|_| vec![Rgba::TRANSPARENT; 5000]);
+
+    assert_eq!(
+        (fitted_scene.area, fitted_scene.scale),
+        (
+            SceneRectangle {
+                x: 0.0,
+                y: 32.0,
+                width: 100,
+                height: 50,
+            },
+            1.0
+        )
+    );
+    assert_eq!(fitted.region_for(100.0, 300.0).height, 110.0);
+    assert!(Arc::ptr_eq(
+        &pixels,
+        &scene.pixels(|_| unreachable!("the fitted scene's pixels"))
+    ));
+    assert_eq!(layout.fit_to(1000.0, 1000.0), layout);
+}
+
+#[test]
+fn should_center_a_fitted_scene_across_a_wider_terminal() {
+    let fitted = create_region_layout("Bottom", 0.0, 10.0).fit_to(400.0, 105.0);
+    let scene = fitted.scene.as_ref().expect("a fitted scene");
+    let region = fitted.region_for(400.0, 105.0);
+
+    assert_eq!((scene.area.x, scene.area.y, scene.scale), (150.0, 5.0, 1.0));
+    assert_eq!((region.y, region.height), (50.0, 55.0));
+}
+
+#[test]
 fn should_clip_huge_lines_before_pixel_work() {
     let mut model = SceneModel::default();
 
     for command in create_commands(&json!([
-        {"Palette": {"colors": [0xffff_ffff_u32, 0xff00_00ff_u32]}},
+        {"Palette": {"first": 0, "colors": [0xffff_ffff_u32, 0xff00_00ff_u32]}},
         {"Image": {"image": 1, "width": 8, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": vec![0; 8]}},
     ])) {
         model.apply(&command).expect("an image command");
@@ -233,7 +273,7 @@ fn should_retain_the_shown_frame_when_objects_change_afterwards() {
     let mut model = SceneModel::default();
 
     for command in create_commands(&json!([
-        {"Palette": {"colors": [0xff00_00ff_u32, 0x00ff_00ff_u32]}},
+        {"Palette": {"first": 0, "colors": [0xff00_00ff_u32, 0x00ff_00ff_u32]}},
         {"Image": {"image": 1, "width": 1, "height": 1, "hasPivot": false, "pivot": {"x": 0.0, "y": 0.0}, "pixels": [0]}},
         {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 4, "height": 4}, "scale": 1.0, "background": 255}},
         {"Sprite": {"object": 1, "image": 1, "source": {"x": 0, "y": 0, "width": 1, "height": 1}, "hasPivot": true, "pivot": {"x": 0.0, "y": 0.0}, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
@@ -248,6 +288,38 @@ fn should_retain_the_shown_frame_when_objects_change_afterwards() {
 
     assert_eq!(frame.objects[0].object.placement.x, 0.0);
     assert_eq!(frame.images[&1].colors[0], Rgba::from_rgba(0xff00_00ff));
+}
+
+#[test]
+fn should_retain_the_layer_scroll_and_sharpness_of_an_object_changed_after_a_show() {
+    let mut model = SceneModel::default();
+
+    for command in create_commands(&json!([
+        {"Scene": {"kind": "Flat", "area": {"x": 0, "y": 0, "width": 8, "height": 8}, "scale": 1.0, "background": 255}},
+        {"Text": {"object": 1, "text": "a", "size": 8, "color": 0xffff_ffff_u32, "isSharp": true, "placement": {"x": 0.0, "y": 0.0, "rotation": 0.0, "scaleX": 1.0, "scaleY": 1.0}, "order": 0}},
+        {"Layer": {"object": 1, "isScreen": true}},
+        {"Scroll": {"object": 1, "x": 0.5, "y": 0.0}},
+        {"Show": {}},
+        {"SetText": {"object": 1, "text": "b"}},
+        {"Show": {}},
+    ])) {
+        model.apply(&command).expect("a scene command");
+    }
+
+    let frame = model.region_layout().scene.expect("a shown frame");
+    let object = &frame.objects[0].object;
+
+    assert!(object.is_screen);
+    assert_eq!(object.scroll, Point { x: 0.5, y: 0.0 });
+    assert_eq!(
+        object.content,
+        ObjectContent::Text {
+            text: "b".to_owned(),
+            size: 8,
+            color: Rgba::from_rgba(0xffff_ffff),
+            is_sharp: true,
+        }
+    );
 }
 
 #[test]
@@ -520,6 +592,7 @@ fn should_refuse_a_widening_or_shading_past_the_memory_limit() {
 
 fn create_wide_palette() -> Command {
     Command::Palette {
+        first: 0,
         colors: vec![0xff00_00ff; 300],
     }
 }

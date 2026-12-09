@@ -8,7 +8,9 @@ use typedef_schema::{
     SchemaLibrary, Version, VersionHistory, VersionedDefinition,
 };
 
-use crate::support::folders::{DUPLEX_DEFINITIONS, EXTERNAL_FOLDERS, collect_definition_folders};
+use crate::support::folders::{
+    DUPLEX_DEFINITIONS, EXTERNAL_FOLDERS, collect_definition_folders, create_library,
+};
 use crate::support::history::{
     PING_1_0, PING_CHANNEL, PING_DEPRECATION, PING_TIMEOUT, ProtocolFolder,
 };
@@ -25,13 +27,15 @@ fn should_read_every_protocol_version_without_source() {
     folder_paths.extend(EXTERNAL_FOLDERS.map(|folder| Path::new(env!("DUPLEX_TS")).join(folder)));
 
     for folder in &folder_paths {
-        let history = VersionHistory::<Definition>::load(folder).expect("the folder to load");
+        let history = create_library(folder)
+            .load::<Definition>(folder)
+            .expect("the folder to load");
 
         for version in history.versions() {
             let name = format!("{} {}", folder.display(), version.version);
             let entries = version.definition.to_entries();
             let footer = MajorFooter::default();
-            let mut direct_library = SchemaLibrary::new(folder.parent().map(Path::to_owned));
+            let mut direct_library = create_library(folder);
             let direct = ProtocolEntryReader::new(&entries, &footer, &footer)
                 .read(version.version, &mut direct_library)
                 .unwrap_or_else(|error| panic!("{name}: direct read: {error}"));

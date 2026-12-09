@@ -158,10 +158,8 @@ pub use npcs::admin_arrival::{AdminArrival, resolve_admin_arrival};
 pub use npcs::alarm_config::AlarmConfig;
 pub use npcs::company_align::CompanyAlign;
 pub use npcs::job_role::JobRole;
-pub use npcs::late_wake::{LateWake, plan_late_wake};
 pub use npcs::lateness::{
-    HIRED_RECENTLY_DAYS, LATE_STRIKES_TO_FIRE, Lateness, calculate_lateness,
-    calculate_pending_wake_up, is_recent_hire, requires_dismissal,
+    HIRED_RECENTLY_DAYS, LATE_STRIKES_TO_FIRE, Lateness, is_recent_hire, requires_dismissal,
 };
 pub use npcs::mail::{
     DEFAULT_MAIL_DOMAIN, MAIL_PREVIEW, MAX_MAIL_ADDRESS, MAX_MAIL_MESSAGE, MAX_MAIL_SUBJECT,

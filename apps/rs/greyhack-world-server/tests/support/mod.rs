@@ -12,6 +12,7 @@ use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_runtime_client::{WorldServerCommand, WorldService, WorldServiceFailure};
 use greybel_test_support::interpreter::{create_inline_provider, create_snapshot_options};
 use greybel_test_support::port::PortProbe;
+use greybel_toolchain::ReleaseArchive;
 use greyhack_world::PlayerOptions;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 use tokio::net::TcpStream;
@@ -125,14 +126,7 @@ pub async fn start_shared_world(idle_timeout: Duration, worlds: &Path) -> WorldS
             std::process::id()
         )),
     };
-    let program = PathBuf::from(env!("CARGO_BIN_EXE_greyhack-world-server"));
-    let options = NativeOptions {
-        access: access.clone(),
-        idle_timeout: None,
-        program_folder: program.parent().expect("the program's folder").to_owned(),
-        toolchains: None,
-        version: "test".to_owned(),
-    };
+    let options = NativeOptions::new(access.clone(), None, Some(create_store(worlds)), "0.0.1");
 
     tokio::task::spawn_local(async move {
         let _ = NativeDaemon::serve(options).await;
@@ -149,10 +143,30 @@ pub async fn start_shared_world(idle_timeout: Duration, worlds: &Path) -> WorldS
             Vec::<String>::new(),
             Duration::ZERO,
         ),
-        WorldServerCommand::new(&program, Vec::<String>::new())
-            .with_worlds(Some(worlds.to_owned())),
+        WorldServerCommand::new(Vec::<String>::new()).with_worlds(Some(worlds.to_owned())),
         idle_timeout,
     )
+}
+
+fn create_store(worlds: &Path) -> PathBuf {
+    let store = worlds.with_extension("toolchains");
+    let version = store.join("0.0.1");
+    // A new file each time: macOS can't start an executable overwritten in place.
+    let _ = std::fs::remove_dir_all(&store);
+
+    std::fs::create_dir_all(&version).expect("the version's folder is created");
+
+    for program in ReleaseArchive::PROGRAMS {
+        let path = ReleaseArchive::resolve_program_path(&version, program);
+
+        std::fs::hard_link(env!("CARGO_BIN_EXE_greyhack-world-server"), &path)
+            .or_else(|_| {
+                std::fs::copy(env!("CARGO_BIN_EXE_greyhack-world-server"), &path).map(drop)
+            })
+            .expect("the world server is linked");
+    }
+
+    store
 }
 
 pub async fn connect(

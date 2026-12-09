@@ -20,3 +20,8 @@ run = "dotnet test --solution TypecastStream.slnx"
 suite = "unit"
 cwd = "typecast-json"
 run = "dotnet test --solution TypecastJson.slnx"
+
+[tasks.typecast-termbase]
+suite = "unit"
+cwd = "typecast-termbase"
+run = "dotnet test --solution TypecastTermbase.slnx"

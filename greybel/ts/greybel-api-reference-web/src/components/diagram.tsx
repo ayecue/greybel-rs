@@ -1,3 +1,4 @@
+import { NPM_CDN } from 'greybel-endpoints';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 /** Shows the `source` until rendering succeeds, or if it fails. */
@@ -188,7 +189,7 @@ class DiagramView {
 type Mermaid = typeof import('mermaid').default;
 
 /** Matches the `mermaid` dev dependency. */
-export const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs';
+export const MERMAID_URL = `${NPM_CDN}/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs`;
 
 /** Loads Mermaid once; diagram ids are unique on the page. */
 class DiagramRenderer {

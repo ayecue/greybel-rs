@@ -65,6 +65,10 @@ impl CommandFixture {
             .collect()
     }
 
+    pub fn sequences(&self) -> &[Value] {
+        self.value["sequences"].as_array().expect("sequences")
+    }
+
     pub fn keys(&self) -> &[Value] {
         self.value["keys"].as_array().expect("keys")
     }

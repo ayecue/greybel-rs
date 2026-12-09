@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use greybel_api_reference::ApiReference;
-use greybel_api_reference::protocol::{Search, Section};
+use greybel_api_reference::protocol::{Member, Search, Section};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -31,6 +31,8 @@ struct ApiNameIndex<'a> {
 }
 
 impl<'a> ApiNameIndex<'a> {
+    /// The most types a chain of `extends` is followed through, which also ends a cycle.
+    const EXTENSION_LIMIT: usize = 16;
     const SUGGESTION_LIMIT: usize = 3;
 
     const fn new(sections: &'a [Section]) -> Self {
@@ -46,13 +48,14 @@ impl<'a> ApiNameIndex<'a> {
         match member {
             None => self.resolve_type_or_global(owner),
             Some(member) => {
+                if let Some(class) = self.find_module_class(name) {
+                    return Ok(Self::write_page(class));
+                }
+
                 let section = self.section(owner)?;
 
-                section
-                    .members
-                    .iter()
-                    .find(|candidate| candidate.name == member)
-                    .map(|member| member.to_markdown(section.member_owner(), LANGUAGE))
+                self.find_member(section, member)
+                    .map(|(owner, member)| member.to_markdown(owner.member_owner(), LANGUAGE))
                     .ok_or_else(|| ApiError::UnknownMember {
                         suggestion: Self::format_name_suggestion(
                             member,
@@ -63,6 +66,39 @@ impl<'a> ApiNameIndex<'a> {
                     })
             }
         }
+    }
+
+    fn find_member<'b>(
+        &'b self,
+        section: &'b Section,
+        name: &str,
+    ) -> Option<(&'b Section, &'b Member)> {
+        std::iter::successors(Some(section), |owner| {
+            self.find_type(owner.extends.as_deref()?)
+        })
+        .take(Self::EXTENSION_LIMIT)
+        .find_map(|owner| {
+            owner
+                .members
+                .iter()
+                .find(|member| member.name == name)
+                .map(|member| (owner, member))
+        })
+    }
+
+    fn find_type(&self, name: &str) -> Option<&'a Section> {
+        let reference = ApiReference::instance();
+
+        self.sections
+            .iter()
+            .find(|section| section.name == name)
+            .or_else(|| {
+                reference.overview().libraries.iter().find_map(|library| {
+                    reference
+                        .module_sections(&library.name)
+                        .find(|section| section.name == name)
+                })
+            })
     }
 
     fn resolve_type_or_global(&self, owner: &str) -> Result<String, ApiError> {
@@ -130,16 +166,23 @@ impl<'a> ApiNameIndex<'a> {
         text
     }
 
+    /// An exact type name or a library module's binding, such as `scene` for `greybel:scene`, comes before a type
+    /// whose name differs only in case, such as `Scene`.
     fn section(&self, owner: &str) -> Result<&Section, ApiError> {
         self.sections
             .iter()
-            .find(|section| section.name.eq_ignore_ascii_case(owner))
+            .find(|section| section.name == owner)
             .or_else(|| {
                 self.sections
                     .iter()
                     .find(|section| section.binding.as_deref() == Some(owner))
             })
             .or_else(|| self.find_module_class(owner))
+            .or_else(|| {
+                self.sections
+                    .iter()
+                    .find(|section| section.name.eq_ignore_ascii_case(owner))
+            })
             .ok_or_else(|| ApiError::UnknownType {
                 suggestion: Self::format_name_suggestion(
                     owner,

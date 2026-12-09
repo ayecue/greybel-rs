@@ -89,6 +89,7 @@ public sealed class MessageProxy : IDisposable
             System.Threading.Interlocked.Decrement(ref connectionCount);
             log.LogInfo("Proxy - a channel closed as " + reason);
             router.DisposeDeploySessions();
+            router.DisposeContexts();
         };
     }
 
@@ -129,6 +130,7 @@ public sealed class MessageProxy : IDisposable
     {
         private readonly MessageProxy proxy;
         private readonly HashSet<string> deploySessions = new HashSet<string>();
+        private readonly HashSet<string> contexts = new HashSet<string>();
 
         public GameRouter(MessageProxy proxy)
         {
@@ -145,6 +147,12 @@ public sealed class MessageProxy : IDisposable
                 case DisposeDeploySessionRpc dispose:
                     deploySessions.Remove(dispose.SessionId);
                     break;
+                case CreateContextRpc context:
+                    contexts.Add(context.ContextId);
+                    break;
+                case DisposeContextRpc dispose:
+                    contexts.Remove(dispose.ContextId);
+                    break;
             }
             proxy.Receive(message);
         }
@@ -160,6 +168,18 @@ public sealed class MessageProxy : IDisposable
                 proxy.Receive(new DisposeDeploySessionRpc(session));
             }
             deploySessions.Clear();
+        }
+
+        public void DisposeContexts()
+        {
+            foreach (string context in contexts)
+            {
+                proxy.log.LogInfo(
+                    "Proxy - disposing context " + context + " of the closed channel"
+                );
+                proxy.Receive(new DisposeContextRpc(context));
+            }
+            contexts.Clear();
         }
     }
 }

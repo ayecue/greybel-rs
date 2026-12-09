@@ -4,6 +4,7 @@ use crate::error::ParseResult;
 impl Parser<'_> {
     pub(crate) fn parse_statement(&mut self) -> ParseResult<()> {
         self.stream.statement_start = Some(self.token().span().start);
+        self.begin_statement_comments();
 
         if !self.stream.is_unsafe() {
             self.parse_statement_inner()?;

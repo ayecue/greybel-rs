@@ -225,7 +225,7 @@ fn should_report_per_line_geometry() {
 
     assert_eq!(
         geometry,
-        "Top is the viewport y at the current scroll position; heights include Grey Hack's 24 px minimum. Each row lists its layout top, baseline and drawn glyph bounds.\n\
+        "Top is the viewport y at the current scroll position; heights include Grey Hack's 24 px minimum. Each row lists its layout top, baseline and the drawn bounds of its glyphs and marks.\n\
          1: top=10px height=24px rows=2 drawn height=19.55px visible characters=6 tag characters=29\n  row 1: top=12.59px baseline=20.47px drawn top=16.25px bottom=20.81px\n  row 2: top=21.34px baseline=29.22px drawn top=24.99px bottom=29.55px\n\
          2: top=34.01px height=24px rows=1 drawn height=21.75px visible characters=5 tag characters=0\n  row 1: top=35.62px baseline=51.88px drawn top=39.58px bottom=55.76px"
     );
@@ -604,5 +604,26 @@ fn should_leave_out_overlaps_with_overlap_glyphs() {
     assert_eq!(
         report.diagnostics(),
         ["Line 2: 'd' over 'c'; overlapping glyph pairs 3."]
+    );
+}
+
+#[test]
+fn should_count_marks_in_the_content_height_of_half_block_lines() {
+    let prefix = "<size=9.6><line-height=11.3px><cspace=-0.75px><#0000>█<pos=0px>";
+    let with_marks = format!("{prefix}<#203060><mark=#d03030>▀▀▀<br><#203060><mark=#d03030>▀▀▀");
+    let without_marks = format!("{prefix}<#203060>▀▀▀<br><#203060>▀▀▀");
+    let report = create_report(&[&with_marks, &without_marks], 600.0);
+
+    let summary = report.summary();
+    let geometry = report.geometry();
+
+    assert!(!summary.contains("Line 1:"), "{summary}");
+    assert!(
+        summary.contains("\nLine 2: drawn height 18.93 px;"),
+        "{summary}"
+    );
+    assert!(
+        geometry.contains("1: top=10px height=24.11px rows=2 drawn height=24.11px"),
+        "{geometry}"
     );
 }

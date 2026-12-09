@@ -15,6 +15,7 @@ import {
   type Scene,
   type Vector4
 } from '../protocol.generated.js';
+import { REGION_BAR_COLOR, REGION_BAR_HEIGHT, getRegionBarLayout } from '../region-bar.js';
 import { RenderError } from './render-error.js';
 import { SampleTargetContainer } from './sample-target-container.js';
 import { ShaderProgram } from './shader-program.js';
@@ -110,6 +111,8 @@ export class WebGlRenderer {
     gl.uniform1i(this.#resolve.getUniformLocation('u_count'), samples.length);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.#drawPlacements(frame, placements, region);
+    if (placements.length === 0 || region === undefined) return;
+    this.#drawRegionBar(frame, region);
   }
 
   delete(): void {
@@ -194,6 +197,17 @@ export class WebGlRenderer {
     }
 
     gl.bindVertexArray(null);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  #drawRegionBar(frame: Frame, region: Region): void {
+    const gl = this.#gl;
+    const { left, top, width } = getRegionBarLayout(region, frame.width / WebGlRenderer.#findPixelRatio(frame));
+    const { r, g, b } = REGION_BAR_COLOR;
+
+    this.#scissor(frame, left, top, width, REGION_BAR_HEIGHT);
+    gl.clearColor(r / 255, g / 255, b / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
   }
 

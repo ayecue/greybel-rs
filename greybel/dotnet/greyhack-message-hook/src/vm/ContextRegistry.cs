@@ -84,12 +84,20 @@ namespace GreyHackMessageHook
             /// <summary>Terminal images drawn from the program's first output; width and height 0 draw none.</summary>
             public (int Width, int Height, bool Frames) Capture;
 
+            /// <summary>False makes the program's terminal vanilla, as Greybel's <c>features: []</c> does.</summary>
+            public bool HasTerminalExtension = true;
+
             /// <summary>The source line of the last pause, for the run monitor.</summary>
             public volatile int PauseLine;
 
             private readonly System.Diagnostics.Stopwatch clock =
                 new System.Diagnostics.Stopwatch();
+            private TimeSpan coverTimeAtStart;
             private volatile bool hasEnded;
+
+            private int endClaim;
+
+            public TimeSpan CoverTime { get; private set; }
             private volatile bool hasFailure;
 
             public TimeSpan GetDuration()
@@ -193,6 +201,7 @@ namespace GreyHackMessageHook
 
                 string home = Home;
                 clock.Start();
+                coverTimeAtStart = GreyHackMessageHook.CoverTime.Game.Measure();
                 Pid = Computer.AddProcess(
                     ProgramName,
                     ActiveUser,
@@ -345,9 +354,15 @@ namespace GreyHackMessageHook
                 );
             }
 
+            /// <summary>Allows only one of completion and disposal to release the context.</summary>
+            private bool TryClaimEnd()
+            {
+                return Interlocked.CompareExchange(ref endClaim, 1, 0) == 0;
+            }
+
             public void Finish(bool isFailure)
             {
-                if (Pid == -1)
+                if (Pid == -1 || !TryClaimEnd())
                 {
                     return;
                 }
@@ -390,17 +405,30 @@ namespace GreyHackMessageHook
                     });
                     captureReady.Wait(Compilation);
                 }
-                DisposeContext(contextId);
-                PlayerServerEx.SendData(new ContextCompletionRpc(contextId, isFailure), player);
+                Release();
+                contextRegistry.TryRemove(contextId, out _);
+                PlayerServerEx.SendData(
+                    new ContextCompletionRpc(contextId, isFailure, ToMicroseconds(CoverTime)),
+                    player
+                );
             }
 
             public void Dispose()
+            {
+                if (TryClaimEnd())
+                {
+                    Release();
+                }
+            }
+
+            private void Release()
             {
                 if (Pid == -1)
                 {
                     return;
                 }
                 clock.Stop();
+                CoverTime = GreyHackMessageHook.CoverTime.Game.Measure() - coverTimeAtStart;
                 hasEnded = true;
 
                 ContextTerminal terminal = Terminal;
@@ -460,7 +488,8 @@ namespace GreyHackMessageHook
             bool safeTerminal = false,
             bool profile = false,
             bool profileLines = false,
-            (int Width, int Height, bool Frames) capture = default
+            (int Width, int Height, bool Frames) capture = default,
+            bool hasTerminalExtension = true
         )
         {
             ServerAccess.Require();
@@ -486,17 +515,22 @@ namespace GreyHackMessageHook
             )
             {
                 Capture = capture,
+                HasTerminalExtension = hasTerminalExtension,
             };
 
             // AppInstance.Start may precede the process.Start return, so register its terminal first.
-            if (!contextRegistry.TryAdd(id, process))
-            {
-                throw new InvalidOperationException($"Context already exists: {id}");
-            }
-
+            Add(process);
             process.Start();
 
             return id;
+        }
+
+        public static void Add(ContextProcess process)
+        {
+            if (!contextRegistry.TryAdd(process.ContextId, process))
+            {
+                throw new InvalidOperationException($"Context already exists: {process.ContextId}");
+            }
         }
 
         public static void CaptureTerminal(CaptureTerminalRpc request)
@@ -526,7 +560,7 @@ namespace GreyHackMessageHook
                     pid = print.WindowPid;
                     if (TerminalExtension.TerminalExtensionHost.HasSession(pid))
                     {
-                        action = terminal => terminal.CountPrint();
+                        action = terminal => terminal.ReceivePrint();
                         break;
                     }
                     string text = TerminalExtension.TerminalPrint.Read(print).Text;
@@ -599,19 +633,25 @@ namespace GreyHackMessageHook
             return process;
         }
 
-        /// <summary>
-        /// Ends the context as Greybel's <c>DisposeContextRpc</c> does and tells Greybel that it ended; false for an
-        /// unknown context.
-        /// </summary>
+        /// <summary>Stops a context and reports its disposal, including after concurrent completion; false for an unknown context.</summary>
         public static bool Stop(string id)
         {
             ContextProcess process = GetContext(id);
-            if (process == null || !DisposeContext(id))
+            if (process == null)
             {
                 return false;
             }
-            PlayerServerEx.SendData(new ContextDisposalRpc(id), process.Player);
+            DisposeContext(id);
+            PlayerServerEx.SendData(
+                new ContextDisposalRpc(id, ToMicroseconds(process.CoverTime)),
+                process.Player
+            );
             return true;
+        }
+
+        private static long ToMicroseconds(TimeSpan time)
+        {
+            return time.Ticks / (TimeSpan.TicksPerMillisecond / 1000);
         }
 
         public static int GetCount()

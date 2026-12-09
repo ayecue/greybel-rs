@@ -1,9 +1,9 @@
-use std::collections::BTreeSet;
+use std::cell::RefCell;
 
 use fancy_regex::{Regex, RegexBuilder};
 use rustc_hash::FxHashMap;
 
-use super::ast::{Assertion, Condition, GroupKind, Matcher, Node};
+use super::ast::{Assertion, Condition, GroupKind, Matcher, Node, Set, SetKind};
 use super::capture::CaptureSet;
 use super::emit::emit;
 use super::groups::GroupTable;
@@ -12,38 +12,57 @@ use crate::RegexError;
 
 #[derive(Debug)]
 pub struct LookbehindRegex {
-    node: Node,
+    /// Boxed so that every node retains its address, which keys `matchers`.
+    node: Box<Node>,
     backtrack_limit: usize,
+    /// Compiled once per node and stored between calls, as compiling a class such as `\w` costs
+    /// more than matching a line.
+    matchers: RefCell<FxHashMap<usize, Regex>>,
 }
 
 impl LookbehindRegex {
     pub fn new(node: Node, backtrack_limit: usize) -> Self {
         Self {
-            node,
+            node: Box::new(node),
             backtrack_limit,
+            matchers: RefCell::default(),
         }
     }
 
+    /// Look-behinds that capture or back-reference depend on the right-to-left order .NET
+    /// matches them in, which fancy-regex doesn't follow.
     pub fn requires(node: &Node) -> bool {
-        let mut references = BTreeSet::new();
-
-        Self::collect_references(node, &mut references);
-        if references.is_empty() {
-            return false;
+        match node {
+            Node::Group {
+                kind: GroupKind::Lookbehind | GroupKind::NegativeLookbehind,
+                body,
+            } => !body.captures().is_empty() || Self::has_reference(body),
+            Node::Group { body, .. } | Node::Repeat { node: body, .. } => Self::requires(body),
+            Node::Conditional {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                matches!(condition, Condition::Expression(condition) if Self::requires(condition))
+                    || Self::requires(true_branch)
+                    || false_branch.as_deref().is_some_and(Self::requires)
+            }
+            Node::Concat(nodes) | Node::Alternation(nodes) => nodes.iter().any(Self::requires),
+            Node::Match { .. } | Node::Assertion(_) => false,
         }
-
-        Self::has_stateful_variable(node, &references)
     }
 
-    pub fn captures(
+    pub fn collect_captures(
         &self,
         input: &str,
         groups: &GroupTable,
     ) -> Result<Vec<CaptureSet>, RegexError> {
+        let mut matchers = self.matchers.borrow_mut();
+        let mut session = self.create_session(input, groups, &mut matchers);
         let mut captures = Vec::new();
         let mut position = 0;
 
-        while let Some(result) = self.find(input, groups, position)? {
+        while let Some(result) = self.find(&mut session, position)? {
             let (start, end) = result.span(0).expect("group 0 is the match");
 
             position = if start == end {
@@ -63,234 +82,149 @@ impl LookbehindRegex {
     }
 
     pub fn is_match(&self, input: &str, groups: &GroupTable) -> Result<bool, RegexError> {
-        self.find(input, groups, 0).map(|result| result.is_some())
+        let mut matchers = self.matchers.borrow_mut();
+        let mut session = self.create_session(input, groups, &mut matchers);
+
+        self.find(&mut session, 0).map(|result| result.is_some())
+    }
+
+    fn create_session<'r>(
+        &self,
+        input: &'r str,
+        groups: &'r GroupTable,
+        matchers: &'r mut FxHashMap<usize, Regex>,
+    ) -> Session<'r> {
+        Session {
+            input,
+            groups,
+            search_position: 0,
+            backtrack_limit: self.backtrack_limit,
+            steps: 0,
+            matchers,
+        }
     }
 
     fn find(
         &self,
-        input: &str,
-        groups: &GroupTable,
+        session: &mut Session<'_>,
         position: usize,
     ) -> Result<Option<CaptureSet>, RegexError> {
-        let mut session = Session {
-            input,
-            groups,
-            search_position: position,
-            backtrack_limit: self.backtrack_limit,
-            steps: 0,
-            matchers: FxHashMap::default(),
-        };
+        let input = session.input;
+        let first = Self::find_first_matcher(&self.node);
+        let mut captures = CaptureSet::new(session.groups.indices().count() + 1);
+        let mut start = position;
 
-        for start in Self::positions(input)
-            .into_iter()
-            .filter(|&start| start >= position)
-        {
-            let state = State {
-                position: start,
-                captures: CaptureSet::new(groups.indices().count() + 1),
+        session.search_position = position;
+        session.steps = 0;
+
+        loop {
+            if let Some(first) = first {
+                let Some(candidate) = session.find_candidate(first, start)? else {
+                    return Ok(None);
+                };
+
+                start = candidate;
+            }
+
+            let mut end = None;
+
+            captures.clear();
+            if session.eval(
+                &self.node,
+                start,
+                &mut captures,
+                Direction::Forward,
+                &mut |_, position, _| {
+                    end = Some(position);
+
+                    Ok(true)
+                },
+            )? {
+                captures.set(0, start, end.expect("a match has an end"));
+
+                return Ok(Some(captures));
+            }
+
+            let Some(character) = input[start..].chars().next() else {
+                return Ok(None);
             };
 
-            if let Some(mut result) = session.eval(&self.node, state)?.into_iter().next() {
-                result.captures.set(0, start, result.position);
-
-                return Ok(Some(result.captures));
-            }
-        }
-
-        Ok(None)
-    }
-
-    fn collect_references(node: &Node, references: &mut BTreeSet<u32>) {
-        match node {
-            Node::Match {
-                matcher: Matcher::Backreference(number),
-                ..
-            } => {
-                references.insert(*number);
-            }
-            Node::Group { body, .. } | Node::Repeat { node: body, .. } => {
-                Self::collect_references(body, references);
-            }
-            Node::Conditional {
-                condition,
-                true_branch,
-                false_branch,
-            } => {
-                if let Condition::Expression(condition) = condition {
-                    Self::collect_references(condition, references);
-                }
-
-                Self::collect_references(true_branch, references);
-                if let Some(false_branch) = false_branch {
-                    Self::collect_references(false_branch, references);
-                }
-            }
-            Node::Concat(nodes) | Node::Alternation(nodes) => {
-                for node in nodes {
-                    Self::collect_references(node, references);
-                }
-            }
-            Node::Match { .. } | Node::Assertion(_) => {}
+            start += character.len_utf8();
         }
     }
 
-    fn has_stateful_variable(node: &Node, references: &BTreeSet<u32>) -> bool {
+    /// The matcher that the first character of every match must satisfy, so that start
+    /// positions where it fails are skipped without evaluating the pattern.
+    fn find_first_matcher(node: &Node) -> Option<&Node> {
         match node {
+            Node::Match { matcher, .. } if !matches!(matcher, Matcher::Backreference(_)) => {
+                Some(node)
+            }
             Node::Group {
-                kind: GroupKind::Lookbehind | GroupKind::NegativeLookbehind,
+                kind: GroupKind::Capture(_) | GroupKind::NonCapture | GroupKind::Atomic,
                 body,
-            } => {
-                if Self::width(body).is_variable()
-                    && (body
-                        .captures()
-                        .into_iter()
-                        .any(|number| references.contains(&number))
-                        || {
-                            let mut inner_references = BTreeSet::new();
+            } => Self::find_first_matcher(body),
+            Node::Repeat { node, min, .. } if *min > 0 => Self::find_first_matcher(node),
+            Node::Concat(nodes) => nodes
+                .iter()
+                .find(|node| !Self::is_zero_width(node))
+                .and_then(Self::find_first_matcher),
+            _ => None,
+        }
+    }
 
-                            Self::collect_references(body, &mut inner_references);
-
-                            !inner_references.is_empty()
-                        })
-                {
-                    return true;
+    fn is_zero_width(node: &Node) -> bool {
+        matches!(
+            node,
+            Node::Assertion(_)
+                | Node::Group {
+                    kind: GroupKind::Lookahead
+                        | GroupKind::NegativeLookahead
+                        | GroupKind::Lookbehind
+                        | GroupKind::NegativeLookbehind,
+                    ..
                 }
+        )
+    }
 
-                Self::has_stateful_variable(body, references)
-            }
-            Node::Group { body, .. } | Node::Repeat { node: body, .. } => {
-                Self::has_stateful_variable(body, references)
-            }
+    fn has_reference(node: &Node) -> bool {
+        match node {
+            Node::Match { matcher, .. } => matches!(matcher, Matcher::Backreference(_)),
+            Node::Group { body, .. } | Node::Repeat { node: body, .. } => Self::has_reference(body),
             Node::Conditional {
                 condition,
                 true_branch,
                 false_branch,
             } => {
-                condition
-                    .as_expression()
-                    .is_some_and(|condition| Self::has_stateful_variable(condition, references))
-                    || Self::has_stateful_variable(true_branch, references)
-                    || false_branch.as_ref().is_some_and(|false_branch| {
-                        Self::has_stateful_variable(false_branch, references)
-                    })
+                matches!(condition, Condition::Expression(condition) if Self::has_reference(condition))
+                    || Self::has_reference(true_branch)
+                    || false_branch.as_deref().is_some_and(Self::has_reference)
             }
-            Node::Concat(nodes) | Node::Alternation(nodes) => nodes
-                .iter()
-                .any(|node| Self::has_stateful_variable(node, references)),
-            Node::Match { .. } | Node::Assertion(_) => false,
+            Node::Concat(nodes) | Node::Alternation(nodes) => nodes.iter().any(Self::has_reference),
+            Node::Assertion(_) => false,
         }
-    }
-
-    fn width(node: &Node) -> Width {
-        match node {
-            Node::Match { .. } => Width::constant(1),
-            Node::Assertion(_)
-            | Node::Group {
-                kind:
-                    GroupKind::Lookahead
-                    | GroupKind::NegativeLookahead
-                    | GroupKind::Lookbehind
-                    | GroupKind::NegativeLookbehind,
-                ..
-            } => Width::constant(0),
-            Node::Group { body, .. } => Self::width(body),
-            Node::Conditional {
-                true_branch,
-                false_branch,
-                ..
-            } => {
-                let true_width = Self::width(true_branch);
-                let false_width = false_branch
-                    .as_ref()
-                    .map_or(Width::constant(0), |branch| Self::width(branch));
-
-                Width::alternate(true_width, false_width)
-            }
-            Node::Repeat { node, min, max, .. } => Self::width(node).repeat(*min, *max),
-            Node::Concat(nodes) => nodes.iter().fold(Width::constant(0), |width, node| {
-                width.concat(Self::width(node))
-            }),
-            Node::Alternation(nodes) => nodes
-                .iter()
-                .map(Self::width)
-                .reduce(Width::alternate)
-                .unwrap_or(Width::constant(0)),
-        }
-    }
-
-    fn positions(input: &str) -> Vec<usize> {
-        let mut positions: Vec<usize> = input.char_indices().map(|(index, _)| index).collect();
-
-        positions.push(input.len());
-
-        positions
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Width {
+/// .NET matches look-behind bodies right to left, so captures and back-references inside them
+/// resolve in reverse order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Direction {
+    Forward,
+    Backward,
+}
+
+struct Repeat<'n> {
+    node: &'n Node,
     min: usize,
-    max: Option<usize>,
+    max: usize,
+    is_lazy: bool,
 }
 
-impl Width {
-    fn constant(size: usize) -> Self {
-        Self {
-            min: size,
-            max: Some(size),
-        }
-    }
-
-    fn is_variable(self) -> bool {
-        self.max != Some(self.min)
-    }
-
-    fn concat(self, other: Self) -> Self {
-        Self {
-            min: self.min.saturating_add(other.min),
-            max: match (self.max, other.max) {
-                (Some(left), Some(right)) => Some(left.saturating_add(right)),
-                _ => None,
-            },
-        }
-    }
-
-    fn alternate(self, other: Self) -> Self {
-        Self {
-            min: self.min.min(other.min),
-            max: match (self.max, other.max) {
-                (Some(left), Some(right)) => Some(left.max(right)),
-                _ => None,
-            },
-        }
-    }
-
-    fn repeat(self, min: u32, max: Option<u32>) -> Self {
-        Self {
-            min: self.min.saturating_mul(min as usize),
-            max: match (self.max, max) {
-                (Some(size), Some(max)) => Some(size.saturating_mul(max as usize)),
-                _ if max == Some(0) => Some(0),
-                _ => None,
-            },
-        }
-    }
-}
-
-impl Condition {
-    fn as_expression(&self) -> Option<&Node> {
-        match self {
-            Self::Expression(node) => Some(node),
-            Self::Group(_) => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-struct State {
-    position: usize,
-    captures: CaptureSet,
-}
+/// Receives the position and captures after a node matched and matches the remainder of the pattern;
+/// `true` ends the search with that match, `false` makes the node try its next alternative.
+type Continuation<'n, 'r> =
+    dyn FnMut(&mut Session<'r>, usize, &mut CaptureSet) -> Result<bool, RegexError> + 'n;
 
 struct Session<'r> {
     input: &'r str,
@@ -298,127 +232,308 @@ struct Session<'r> {
     search_position: usize,
     backtrack_limit: usize,
     steps: usize,
-    matchers: FxHashMap<usize, Regex>,
+    matchers: &'r mut FxHashMap<usize, Regex>,
 }
 
-impl Session<'_> {
-    fn eval(&mut self, node: &Node, state: State) -> Result<Vec<State>, RegexError> {
-        self.steps += 1;
-        if self.steps > self.backtrack_limit {
-            return Err(RegexError::Timeout);
-        }
+/// Backtracks depth first like .NET, changing one capture set in place and restoring each capture
+/// when the remainder of the pattern fails after it.
+impl<'r> Session<'r> {
+    fn eval(
+        &mut self,
+        node: &Node,
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        self.count_steps(1)?;
 
         match node {
             Node::Match {
+                matcher: Matcher::Backreference(number),
+                ignores_case,
+            } => {
+                match self.step_reference(*number, *ignores_case, position, captures, direction)? {
+                    Some(position) => next(self, position, captures),
+                    None => Ok(false),
+                }
+            }
+            Node::Match {
                 matcher,
                 ignores_case,
-            } => self.eval_matcher(node, matcher, *ignores_case, state),
-            Node::Assertion(assertion) => Ok(if self.matches_assertion(*assertion, &state) {
-                vec![state]
-            } else {
-                Vec::new()
-            }),
-            Node::Group { kind, body } => self.eval_group(*kind, body, state),
+            } => match self.step_character(node, matcher, *ignores_case, position, direction)? {
+                Some(position) => next(self, position, captures),
+                None => Ok(false),
+            },
+            Node::Assertion(assertion) => {
+                if self.matches_assertion(*assertion, position) {
+                    next(self, position, captures)
+                } else {
+                    Ok(false)
+                }
+            }
+            Node::Group { kind, body } => {
+                self.eval_group(*kind, body, position, captures, direction, next)
+            }
             Node::Conditional {
                 condition,
                 true_branch,
                 false_branch,
-            } => self.eval_conditional(condition, true_branch, false_branch.as_deref(), state),
+            } => self.eval_conditional(
+                condition,
+                (true_branch, false_branch.as_deref()),
+                position,
+                captures,
+                direction,
+                next,
+            ),
             Node::Repeat {
                 node,
                 min,
                 max,
                 is_lazy,
-            } => self.eval_repeat(node, *min, *max, *is_lazy, state),
-            Node::Concat(nodes) => {
-                let mut states = vec![state];
+            } => {
+                let repeat = Repeat {
+                    node,
+                    min: *min as usize,
+                    max: max.map_or(usize::MAX, |max| max as usize),
+                    is_lazy: *is_lazy,
+                };
 
-                for node in nodes {
-                    let mut next_states = Vec::new();
-
-                    for state in states {
-                        next_states.extend(self.eval(node, state)?);
-                    }
-
-                    if next_states.is_empty() {
-                        return Ok(next_states);
-                    }
-
-                    states = next_states;
-                }
-
-                Ok(states)
+                self.eval_repeat(&repeat, position, captures, direction, next)
             }
+            Node::Concat(nodes) => self.eval_sequence(nodes, position, captures, direction, next),
             Node::Alternation(branches) => {
-                let mut states = Vec::new();
-
                 for branch in branches {
-                    states.extend(self.eval(branch, state.clone())?);
+                    if self.eval(branch, position, captures, direction, next)? {
+                        return Ok(true);
+                    }
                 }
 
-                Ok(states)
+                Ok(false)
             }
         }
     }
 
-    fn eval_matcher(
+    fn count_steps(&mut self, count: usize) -> Result<(), RegexError> {
+        self.steps = self.steps.saturating_add(count);
+        if self.steps > self.backtrack_limit {
+            return Err(RegexError::Timeout);
+        }
+
+        Ok(())
+    }
+
+    fn eval_sequence(
+        &mut self,
+        nodes: &[Node],
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        let split = match direction {
+            Direction::Forward => nodes.split_first(),
+            Direction::Backward => nodes.split_last(),
+        };
+        let Some((node, remainder)) = split else {
+            return next(self, position, captures);
+        };
+
+        if remainder.is_empty() {
+            return self.eval(node, position, captures, direction, next);
+        }
+
+        self.eval(
+            node,
+            position,
+            captures,
+            direction,
+            &mut |session, position, captures| {
+                session.eval_sequence(remainder, position, captures, direction, next)
+            },
+        )
+    }
+
+    fn step_reference(
+        &self,
+        number: u32,
+        ignores_case: bool,
+        position: usize,
+        captures: &CaptureSet,
+        direction: Direction,
+    ) -> Result<Option<usize>, RegexError> {
+        let Some((start, end)) = self
+            .groups
+            .find_index(number)
+            .and_then(|index| captures.span(index))
+        else {
+            return Ok(None);
+        };
+        let value = &self.input[start..end];
+
+        if ignores_case {
+            return self.match_literal(value, position, direction);
+        }
+
+        Ok(match direction {
+            Direction::Forward => self.input[position..]
+                .starts_with(value)
+                .then(|| position + value.len()),
+            Direction::Backward => self.input[..position]
+                .ends_with(value)
+                .then(|| position - value.len()),
+        })
+    }
+
+    fn step_character(
         &mut self,
         node: &Node,
         matcher: &Matcher,
         ignores_case: bool,
-        mut state: State,
-    ) -> Result<Vec<State>, RegexError> {
-        if let Matcher::Backreference(number) = matcher {
-            let Some(index) = self.groups.find_index(*number) else {
-                return Ok(Vec::new());
-            };
-            let Some((start, end)) = state.captures.span(index) else {
-                return Ok(Vec::new());
-            };
+        position: usize,
+        direction: Direction,
+    ) -> Result<Option<usize>, RegexError> {
+        let character = match direction {
+            Direction::Forward => self.input[position..].chars().next(),
+            Direction::Backward => self.input[..position].chars().next_back(),
+        };
+        let Some(character) = character else {
+            return Ok(None);
+        };
 
-            if ignores_case {
-                let value = self.input[start..end].to_owned();
+        if !self.matches_character(node, matcher, ignores_case, character)? {
+            return Ok(None);
+        }
 
-                return self.match_literal(&value, state);
+        Ok(Some(match direction {
+            Direction::Forward => position + character.len_utf8(),
+            Direction::Backward => position - character.len_utf8(),
+        }))
+    }
+
+    fn undo_character(&self, position: usize, direction: Direction) -> usize {
+        match direction {
+            Direction::Forward => {
+                let character = self.input[..position]
+                    .chars()
+                    .next_back()
+                    .expect("a step_end character precedes the position");
+
+                position - character.len_utf8()
             }
+            Direction::Backward => {
+                let character = self.input[position..]
+                    .chars()
+                    .next()
+                    .expect("a step_end character follows the position");
 
-            let value = &self.input[start..end];
-
-            if self.input[state.position..].starts_with(value) {
-                state.position += value.len();
-
-                return Ok(vec![state]);
+                position + character.len_utf8()
             }
+        }
+    }
 
-            return Ok(Vec::new());
+    /// A matcher other than a back-reference consumes one character, so it's tested against that
+    /// character alone rather than searched for in the input.
+    fn matches_character(
+        &mut self,
+        node: &Node,
+        matcher: &Matcher,
+        ignores_case: bool,
+        character: char,
+    ) -> Result<bool, RegexError> {
+        match matcher {
+            Matcher::Char(literal) if !ignores_case => return Ok(character == *literal),
+            Matcher::Any { matches_newline } => {
+                return Ok(*matches_newline || character != '\n');
+            }
+            Matcher::Set(Set {
+                kind: SetKind::Word,
+                negated,
+            }) if character.is_ascii() => {
+                return Ok((character.is_ascii_alphanumeric() || character == '_') != *negated);
+            }
+            _ => {}
         }
 
         let key = std::ptr::from_ref(node) as usize;
 
         if !self.matchers.contains_key(&key) {
             let source = emit(node, self.groups, false).map_err(|error| to_failure(&error))?;
-            let regex = RegexBuilder::new(&format!(r"\G(?:{source})"))
-                .backtrack_limit(self.backtrack_limit)
-                .build()
-                .map_err(|error| to_compile_error(&error))?;
 
-            self.matchers.insert(key, regex);
+            self.matchers.insert(key, self.compile_matcher(&source)?);
         }
 
-        let result = self.matchers[&key]
-            .find_from_pos(self.input, state.position)
-            .map_err(|error| to_match_error(&error))?;
-
-        if let Some(result) = result.filter(|result| result.start() == state.position) {
-            state.position = result.end();
-
-            return Ok(vec![state]);
-        }
-
-        Ok(Vec::new())
+        self.matchers[&key]
+            .is_match(character.encode_utf8(&mut [0; 4]))
+            .map_err(|error| to_match_error(&error))
     }
 
-    fn match_literal(&self, value: &str, mut state: State) -> Result<Vec<State>, RegexError> {
+    fn find_candidate(&mut self, first: &Node, start: usize) -> Result<Option<usize>, RegexError> {
+        let Node::Match {
+            matcher,
+            ignores_case,
+        } = first
+        else {
+            return Ok(Some(start));
+        };
+
+        if let Matcher::Char(literal) = matcher
+            && !*ignores_case
+        {
+            return Ok(self.input[start..]
+                .find(*literal)
+                .map(|offset| start + offset));
+        }
+
+        for (offset, character) in self.input[start..].char_indices() {
+            if self.matches_character(first, matcher, *ignores_case, character)? {
+                return Ok(Some(start + offset));
+            }
+        }
+
+        Ok(None)
+    }
+
+    fn step_span(
+        &self,
+        position: usize,
+        count: usize,
+        direction: Direction,
+    ) -> Option<(usize, usize)> {
+        match direction {
+            Direction::Forward => self.input[position..]
+                .char_indices()
+                .map(|(index, _)| position + index)
+                .chain(std::iter::once(self.input.len()))
+                .nth(count)
+                .map(|end| (position, end)),
+            Direction::Backward if count == 0 => Some((position, position)),
+            Direction::Backward => self.input[..position]
+                .char_indices()
+                .rev()
+                .nth(count - 1)
+                .map(|(index, _)| (index, position)),
+        }
+    }
+
+    /// Matches only an entire haystack, which callers cut to the characters a step consumes.
+    fn compile_matcher(&self, source: &str) -> Result<Regex, RegexError> {
+        RegexBuilder::new(&format!(r"\A(?:{source})\z"))
+            .backtrack_limit(self.backtrack_limit)
+            .build()
+            .map_err(|error| to_compile_error(&error))
+    }
+
+    fn match_literal(
+        &self,
+        value: &str,
+        position: usize,
+        direction: Direction,
+    ) -> Result<Option<usize>, RegexError> {
+        let Some((start, end)) = self.step_span(position, value.chars().count(), direction) else {
+            return Ok(None);
+        };
         let nodes = value
             .chars()
             .map(|character| Node::Match {
@@ -428,182 +543,310 @@ impl Session<'_> {
             .collect();
         let source =
             emit(&Node::concat(nodes), self.groups, false).map_err(|error| to_failure(&error))?;
-        let regex = RegexBuilder::new(&format!(r"\G(?:{source})"))
-            .backtrack_limit(self.backtrack_limit)
-            .build()
-            .map_err(|error| to_compile_error(&error))?;
-        let result = regex
-            .find_from_pos(self.input, state.position)
+        let is_match = self
+            .compile_matcher(&source)?
+            .is_match(&self.input[start..end])
             .map_err(|error| to_match_error(&error))?;
 
-        if let Some(result) = result.filter(|result| result.start() == state.position) {
-            state.position = result.end();
-
-            return Ok(vec![state]);
-        }
-
-        Ok(Vec::new())
+        Ok(is_match.then_some(match direction {
+            Direction::Forward => end,
+            Direction::Backward => start,
+        }))
     }
 
     fn eval_group(
         &mut self,
         kind: GroupKind,
         body: &Node,
-        state: State,
-    ) -> Result<Vec<State>, RegexError> {
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
         match kind {
             GroupKind::Capture(number) => {
-                let start = state.position;
                 let index = self
                     .groups
                     .find_index(number)
                     .expect("the parser defines capture indices");
-                let states = self.eval(body, state)?;
 
-                Ok(states
-                    .into_iter()
-                    .map(|mut state| {
-                        state.captures.set(index, start, state.position);
+                self.eval(
+                    body,
+                    position,
+                    captures,
+                    direction,
+                    &mut |session, end, captures| {
+                        let previous = captures.span(index);
 
-                        state
-                    })
-                    .collect())
+                        captures.set(index, position.min(end), position.max(end));
+                        if next(session, end, captures)? {
+                            return Ok(true);
+                        }
+
+                        captures.restore(index, previous);
+
+                        Ok(false)
+                    },
+                )
             }
-            GroupKind::NonCapture => self.eval(body, state),
+            GroupKind::NonCapture => self.eval(body, position, captures, direction, next),
             GroupKind::Lookahead => {
-                let position = state.position;
-                let mut states = self.eval(body, state)?;
-
-                if let Some(state) = states.first_mut() {
-                    state.position = position;
-
-                    return Ok(vec![state.clone()]);
-                }
-
-                Ok(Vec::new())
+                self.eval_lookaround(body, Direction::Forward, false, position, captures, next)
             }
             GroupKind::NegativeLookahead => {
-                let states = self.eval(body, state.clone())?;
-
-                Ok(if states.is_empty() {
-                    vec![state]
-                } else {
-                    Vec::new()
-                })
+                self.eval_lookaround(body, Direction::Forward, true, position, captures, next)
             }
-            GroupKind::Lookbehind => self.eval_lookbehind(body, state, false),
-            GroupKind::NegativeLookbehind => self.eval_lookbehind(body, state, true),
-            GroupKind::Atomic => Ok(self.eval(body, state)?.into_iter().take(1).collect()),
+            GroupKind::Lookbehind => {
+                self.eval_lookaround(body, Direction::Backward, false, position, captures, next)
+            }
+            GroupKind::NegativeLookbehind => {
+                self.eval_lookaround(body, Direction::Backward, true, position, captures, next)
+            }
+            GroupKind::Atomic => {
+                let snapshot = captures.clone();
+                let mut end = None;
+
+                if !self.eval(
+                    body,
+                    position,
+                    captures,
+                    direction,
+                    &mut |_, position, _| {
+                        end = Some(position);
+
+                        Ok(true)
+                    },
+                )? {
+                    return Ok(false);
+                }
+
+                if next(self, end.expect("a match has an end"), captures)? {
+                    return Ok(true);
+                }
+
+                *captures = snapshot;
+
+                Ok(false)
+            }
         }
     }
 
-    fn eval_lookbehind(
+    /// Retains the captures of the body's first match, as .NET doesn't backtrack into a
+    /// look-around.
+    fn eval_lookaround(
         &mut self,
         body: &Node,
-        state: State,
-        negative: bool,
-    ) -> Result<Vec<State>, RegexError> {
-        let position = state.position;
+        body_direction: Direction,
+        is_negative: bool,
+        position: usize,
+        captures: &mut CaptureSet,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        let snapshot = captures.clone();
+        let is_match = self.eval(body, position, captures, body_direction, &mut |_, _, _| {
+            Ok(true)
+        })?;
 
-        for start in LookbehindRegex::positions(self.input)
-            .into_iter()
-            .filter(|&start| start <= position)
-        {
-            let probe = State {
-                position: start,
-                captures: state.captures.clone(),
-            };
-            let states = self.eval(body, probe)?;
+        if is_negative {
+            if is_match {
+                *captures = snapshot;
 
-            if let Some(mut result) = states.into_iter().find(|state| state.position == position) {
-                if negative {
-                    return Ok(Vec::new());
-                }
-
-                result.position = position;
-
-                return Ok(vec![result]);
+                return Ok(false);
             }
+
+            return next(self, position, captures);
         }
 
-        Ok(if negative { vec![state] } else { Vec::new() })
+        if !is_match {
+            return Ok(false);
+        }
+
+        if next(self, position, captures)? {
+            return Ok(true);
+        }
+
+        *captures = snapshot;
+
+        Ok(false)
     }
 
     fn eval_conditional(
         &mut self,
         condition: &Condition,
-        true_branch: &Node,
-        false_branch: Option<&Node>,
-        state: State,
-    ) -> Result<Vec<State>, RegexError> {
+        branches: (&Node, Option<&Node>),
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
         match condition {
             Condition::Group(number) => {
-                let active = self
+                let is_active = self
                     .groups
                     .find_index(*number)
-                    .and_then(|index| state.captures.span(index))
+                    .and_then(|index| captures.span(index))
                     .is_some();
 
-                self.eval_branch(active, true_branch, false_branch, state)
+                self.eval_branch(is_active, branches, position, captures, direction, next)
             }
             Condition::Expression(condition) => {
-                let position = state.position;
-                let states = self.eval(condition, state.clone())?;
+                let snapshot = captures.clone();
 
-                if let Some(mut result) = states.into_iter().next() {
-                    result.position = position;
-
-                    self.eval(true_branch, result)
-                } else {
-                    self.eval_branch(false, true_branch, false_branch, state)
+                if !self.eval(condition, position, captures, direction, &mut |_, _, _| {
+                    Ok(true)
+                })? {
+                    return self.eval_branch(false, branches, position, captures, direction, next);
                 }
+
+                if self.eval(branches.0, position, captures, direction, next)? {
+                    return Ok(true);
+                }
+
+                *captures = snapshot;
+
+                Ok(false)
             }
         }
     }
 
     fn eval_branch(
         &mut self,
-        active: bool,
-        true_branch: &Node,
-        false_branch: Option<&Node>,
-        state: State,
-    ) -> Result<Vec<State>, RegexError> {
-        if active {
-            self.eval(true_branch, state)
+        is_active: bool,
+        (true_branch, false_branch): (&Node, Option<&Node>),
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        if is_active {
+            self.eval(true_branch, position, captures, direction, next)
         } else if let Some(false_branch) = false_branch {
-            self.eval(false_branch, state)
+            self.eval(false_branch, position, captures, direction, next)
         } else {
-            Ok(vec![state])
+            next(self, position, captures)
         }
     }
 
     fn eval_repeat(
         &mut self,
-        node: &Node,
-        min: u32,
-        max: Option<u32>,
-        lazy: bool,
-        state: State,
-    ) -> Result<Vec<State>, RegexError> {
-        let mut levels = vec![vec![state]];
-        let max = max.map_or(usize::MAX, |max| max as usize);
+        repeat: &Repeat<'_>,
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        match repeat.node {
+            Node::Match {
+                matcher,
+                ignores_case,
+            } if !matches!(matcher, Matcher::Backreference(_)) => self.eval_character_repeat(
+                repeat,
+                (matcher, *ignores_case),
+                position,
+                captures,
+                direction,
+                next,
+            ),
+            _ => self.eval_level_repeat(repeat, position, captures, direction, next),
+        }
+    }
 
-        for count in 0..max {
+    /// Avoids one nested call per character for single-character repeats.
+    fn eval_character_repeat(
+        &mut self,
+        repeat: &Repeat<'_>,
+        (matcher, ignores_case): (&Matcher, bool),
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        let mut count = 0;
+        let mut end = position;
+
+        if repeat.is_lazy {
+            loop {
+                if count >= repeat.min && next(self, end, captures)? {
+                    return Ok(true);
+                }
+
+                if count == repeat.max {
+                    return Ok(false);
+                }
+
+                let Some(step_end) =
+                    self.step_character(repeat.node, matcher, ignores_case, end, direction)?
+                else {
+                    return Ok(false);
+                };
+
+                self.count_steps(1)?;
+                end = step_end;
+                count += 1;
+            }
+        }
+
+        while count < repeat.max {
+            let Some(step_end) =
+                self.step_character(repeat.node, matcher, ignores_case, end, direction)?
+            else {
+                break;
+            };
+
+            self.count_steps(1)?;
+            end = step_end;
+            count += 1;
+        }
+
+        while count >= repeat.min {
+            if next(self, end, captures)? {
+                return Ok(true);
+            }
+
+            if count == repeat.min {
+                break;
+            }
+
+            end = self.undo_character(end, direction);
+            count -= 1;
+        }
+
+        Ok(false)
+    }
+
+    /// Avoids one nested call per repetition.
+    fn eval_level_repeat(
+        &mut self,
+        repeat: &Repeat<'_>,
+        position: usize,
+        captures: &mut CaptureSet,
+        direction: Direction,
+        next: &mut Continuation<'_, 'r>,
+    ) -> Result<bool, RegexError> {
+        let mut levels = vec![vec![(position, captures.clone())]];
+
+        for count in 0..repeat.max {
             let mut next_level = Vec::new();
 
-            for state in &levels[count] {
-                for next in self.eval(node, state.clone())? {
-                    if next.position != state.position || count == 0 || count < min as usize {
-                        next_level.push(next);
-                    }
-                }
+            for (start, state) in &levels[count] {
+                let (start, mut state) = (*start, state.clone());
+
+                self.eval(
+                    repeat.node,
+                    start,
+                    &mut state,
+                    direction,
+                    &mut |_, end, captures| {
+                        if end != start || count == 0 || count < repeat.min {
+                            next_level.push((end, captures.clone()));
+                        }
+
+                        Ok(false)
+                    },
+                )?;
             }
 
-            self.steps = self.steps.saturating_add(next_level.len());
-            if self.steps > self.backtrack_limit {
-                return Err(RegexError::Timeout);
-            }
-
+            self.count_steps(next_level.len())?;
             if next_level.is_empty() {
                 break;
             }
@@ -611,17 +854,27 @@ impl Session<'_> {
             levels.push(next_level);
         }
 
-        let eligible = levels.into_iter().skip(min as usize);
-
-        if lazy {
-            Ok(eligible.flatten().collect())
+        let snapshot = captures.clone();
+        let eligible = levels.into_iter().skip(repeat.min);
+        let states: Vec<_> = if repeat.is_lazy {
+            eligible.flatten().collect()
         } else {
-            Ok(eligible.rev().flatten().collect())
+            eligible.rev().flatten().collect()
+        };
+
+        for (end, state) in states {
+            *captures = state;
+            if next(self, end, captures)? {
+                return Ok(true);
+            }
         }
+
+        *captures = snapshot;
+
+        Ok(false)
     }
 
-    fn matches_assertion(&self, assertion: Assertion, state: &State) -> bool {
-        let position = state.position;
+    fn matches_assertion(&self, assertion: Assertion, position: usize) -> bool {
         let previous = self.input[..position].chars().next_back();
         let next = self.input[position..].chars().next();
 

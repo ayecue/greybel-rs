@@ -256,6 +256,74 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
 }
 
 #[test]
+fn should_compile_every_entry_of_an_installer_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/installer{}", std::process::id());
+        let entries = [
+            "file:///project/src/main.src",
+            "file:///project/src/gc_details.src",
+            "file:///project/src/tools/scan.src",
+        ];
+        let main = "print 1\n".repeat(400);
+        let files = [
+            (entries[0], main.as_str()),
+            (entries[1], "print 2"),
+            (entries[2], "print 3"),
+        ];
+        // Each part runs as a program of its own, which it deletes at its end.
+        let program = "get_shell.host_computer.touch(parent_path(program_path), program_path.split(\"/\")[-1])";
+        let check = format!(
+            "folder = get_shell.host_computer.File(\"{folder}\")\nfor file in folder.get_folders + folder.get_files\n  print(file.name + \" \" + file.is_binary)\nend for"
+        );
+
+        for (count, installer_length, part_count) in [(2, 160_000, 1), (3, 5_000, 3)] {
+            let mut harness = Harness::new(&files);
+            let build_result = harness
+                .request_on_io(&Build {
+                    root: Some("file:///project".into()),
+                    ingame_directory: folder.clone().into(),
+                    auto_compile: Some(AutoCompile {
+                        allow_import: false,
+                    }),
+                    ..build(&entries[..count], Some(installer_length), None)
+                })
+                .await
+                .expect("built");
+            let mut code = String::new();
+
+            for script in &build_result.installer {
+                code.push_str(program);
+                code.push('\n');
+                code.push_str(&script.code);
+                code.push('\n');
+            }
+
+            code.push_str(&check);
+
+            let _ = write!(code, "\nget_shell.host_computer.File(\"{folder}\").delete");
+
+            let (complete, print_log) = run_in_game(port, &code).await;
+            let lines: Vec<&str> = print_log.iter().flat_map(|text| text.lines()).collect();
+            let end = lines
+                .iter()
+                .position(|line| *line == format!("Build done in {folder}"))
+                .unwrap_or_else(|| panic!("{count} entries: {lines:#?}"));
+            let mut programs = lines[end + 1..].to_vec();
+
+            programs.sort_unstable();
+
+            assert!(complete, "{lines:#?}");
+            assert_eq!(build_result.installer.len(), part_count);
+            assert_eq!(
+                programs,
+                ["gc_details 1", "main 1", "scan 1"][..count],
+                "{count} entries"
+            );
+        }
+    });
+}
+
+#[test]
 fn should_import_files_into_the_game_as_they_are() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/import{}", std::process::id());

@@ -6,7 +6,7 @@ use super::{PendingToken, Token, TokenKind};
 use crate::ast::TextSpan;
 use crate::diagnostics::LexerDiagnostic;
 use crate::error::ParseError;
-use crate::lexer::{LexResult, Lexer, TokenStream, is_end_of_line, to_offset};
+use crate::lexer::{LexResult, Lexer, TokenStream};
 use crate::position::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl StringLiteral {
 
     #[must_use]
     pub fn text(&self) -> TextSpan {
-        let quote = to_offset(QUOTE.len());
+        let quote = Span::to_offset(QUOTE.len());
         let start = self.span.start + quote + u32::from(self.template);
         let inner = Span::new(start, self.span.end.saturating_sub(quote).max(start));
 
@@ -91,7 +91,7 @@ impl<'src> Lexer<'src> {
             } else if self.starts_with(stream, QUOTE) {
                 has_closing_quote = true;
                 break;
-            } else if !multiline && is_end_of_line(self.code_at(stream, 0)) {
+            } else if !multiline && Lexer::is_end_of_line(self.code_at(stream, 0)) {
                 break;
             } else {
                 stream.cursor.advance(1);
@@ -188,9 +188,9 @@ impl<'a> TemplateScan<'a> {
             } else if tail[0] == b'{' {
                 let end = self.placeholder_end(index + 1)?;
 
-                placeholders.push(Span::new(to_offset(index + 1), to_offset(end)));
+                placeholders.push(Span::new(Span::to_offset(index + 1), Span::to_offset(end)));
                 index = end + 1;
-            } else if !self.multiline && is_end_of_line(tail[0]) {
+            } else if !self.multiline && Lexer::is_end_of_line(tail[0]) {
                 return None;
             } else {
                 index += 1;
@@ -221,7 +221,7 @@ impl<'a> TemplateScan<'a> {
 
                 depth -= 1;
                 index += 1;
-            } else if !self.multiline && is_end_of_line(tail[0]) {
+            } else if !self.multiline && Lexer::is_end_of_line(tail[0]) {
                 return None;
             } else {
                 index += 1;
@@ -241,7 +241,7 @@ impl<'a> TemplateScan<'a> {
                 index += ESCAPED_QUOTE.len();
             } else if tail.starts_with(QUOTE.as_bytes()) {
                 return Some(index + QUOTE.len());
-            } else if !self.multiline && is_end_of_line(tail[0]) {
+            } else if !self.multiline && Lexer::is_end_of_line(tail[0]) {
                 return None;
             } else {
                 index += 1;

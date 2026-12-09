@@ -133,17 +133,32 @@ impl Server {
         };
 
         let mut module_notes = String::new();
+        let bundle_module = project
+            .manifest
+            .build
+            .assets
+            .bundle
+            .as_ref()
+            .map(|bundle| bundle.module.as_str());
 
         for file in result.modules.as_deref().unwrap_or_default() {
             let path = FsProvider::path(&project.folder)
                 .unwrap_or_default()
                 .join(&file.path);
 
-            std::fs::write(&path, &file.code).map_err(|error| {
-                BuildError::ModuleWrite(format!("Can't write {}: {error}", path.display()))
-            })?;
+            path.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&path, &file.code))
+                .map_err(|error| {
+                    BuildError::ModuleWrite(format!("Can't write {}: {error}", path.display()))
+                })?;
 
-            let _ = writeln!(module_notes, "Rewrote the build.pack module {}.", file.path);
+            let setting = if bundle_module == Some(file.path.as_ref()) {
+                "build.assets.bundle"
+            } else {
+                "build.pack"
+            };
+            let _ = writeln!(module_notes, "Rewrote the {setting} module {}.", file.path);
         }
 
         let text = match params.output {

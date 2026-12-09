@@ -38,6 +38,7 @@ impl Inference<'_> {
         }
 
         self.declare_types();
+        self.declare_statement_types();
         for &document in &reachable {
             self.position.document = document;
             self.declare_document();

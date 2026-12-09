@@ -1,4 +1,5 @@
 use greybel_documents::Uri;
+use vscode_uri::UriChange;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Destination {
@@ -24,17 +25,47 @@ impl Destination {
         }
     }
 
+    /// Hashes all path spellings of a folder identically.
+    #[must_use]
+    pub fn hash_folder(folder: &Uri) -> String {
+        let mut segments: Vec<&str> = Vec::new();
+
+        for segment in folder.path().split('/') {
+            match segment {
+                "" | "." => {}
+                ".." => {
+                    segments.pop();
+                }
+                segment => segments.push(segment),
+            }
+        }
+
+        let folder = folder
+            .with(UriChange {
+                path: Some(format!("/{}", segments.join("/"))),
+                ..UriChange::default()
+            })
+            .unwrap_or_else(|_| folder.clone());
+
+        Self::hash_texts(&[folder.to_string().trim_end_matches('/')])
+    }
+
     fn hash_project(directory: &str, entries: &[Uri]) -> String {
         let mut entries: Vec<String> = entries.iter().map(Uri::to_string).collect();
 
         entries.sort();
 
+        let texts: Vec<&str> = std::iter::once(directory)
+            .chain(entries.iter().map(String::as_str))
+            .collect();
+
+        Self::hash_texts(&texts)
+    }
+
+    fn hash_texts(texts: &[&str]) -> String {
         let mut hash = 0xcbf2_9ce4_8422_2325_u64;
 
-        for byte in std::iter::once(directory.as_bytes())
-            .chain(entries.iter().map(String::as_bytes))
-            .flat_map(|text| text.iter().copied().chain([0]))
-        {
+        for byte in texts.iter().flat_map(|text| text.bytes().chain([0])) {
             hash ^= u64::from(byte);
             hash = hash.wrapping_mul(0x0100_0000_01b3);
         }

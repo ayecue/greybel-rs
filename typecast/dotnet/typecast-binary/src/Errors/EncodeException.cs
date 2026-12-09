@@ -11,5 +11,11 @@ public sealed class EncodeException : Exception
         Failure = failure;
     }
 
+    public EncodeException(EncodeFailure failure, string message)
+        : base(message)
+    {
+        Failure = failure;
+    }
+
     public EncodeFailure Failure { get; }
 }

@@ -137,10 +137,10 @@ impl NetworkConnectService {
             return Ok(Some(ServiceFailure::MainRouterDown));
         }
 
-        if !self.startup.is_valid_library(&file).await? {
-            return Ok(Some(ServiceFailure::UnexpectedLibrary(
-                file.name().to_owned(),
-            )));
+        let library = service.library();
+
+        if !self.startup.is_valid_library(&file, &library).await? {
+            return Ok(Some(ServiceFailure::UnexpectedLibrary(library)));
         }
 
         if firewall

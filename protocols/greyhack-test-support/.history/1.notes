@@ -11,6 +11,8 @@
 + struct HookStateReply
 + struct HookWindowState
 + struct WindowImageReply
++ struct ScriptWindowImageReply
++ struct ScriptWidgetArea
 + struct ImageArea
 + struct NetworkConnectionReply
 + struct PlayerReadyReply

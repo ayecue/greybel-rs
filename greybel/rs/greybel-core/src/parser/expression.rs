@@ -3,10 +3,11 @@ use greybel_symbols::contextual_keywords::AS;
 use super::rules::{Associativity, ExprContext};
 use super::{MAX_NODE_DEPTH, Parser, Precedence};
 use crate::ast::{IdentifierKind, NodeId};
-use crate::diagnostics::{DepthDiagnostic, ExpectationDiagnostic};
+use crate::diagnostics::{DepthDiagnostic, ExpectationDiagnostic, GreybelDiagnostic};
 use crate::dialect::SyntaxFeatures;
 use crate::error::ParseResult;
 use crate::lexer::{Keyword, Punct};
+use crate::syntax::greybel::Class;
 use crate::syntax::{Function, Identifier, InvalidCodeExpression, Literal};
 
 impl Parser<'_> {
@@ -125,6 +126,12 @@ impl Parser<'_> {
         }
 
         if self.token().is_identifier() {
+            if self.grammar().allows(SyntaxFeatures::CLASSES) && Class::is_at_expression(self) {
+                let span = self.token().span();
+
+                self.raise_at(GreybelDiagnostic::ClassExpression, span)?;
+            }
+
             return Identifier::parse(self, IdentifierKind::Variable);
         }
 

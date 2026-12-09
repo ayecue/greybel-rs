@@ -1,8 +1,10 @@
 use std::path::Path;
+use std::time::Duration;
 
 use duplex_test_support::local::run_local;
 use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::Game;
+use greyhack_test_support_client::{TestClient, TestClientOptions};
 
 use super::editor::{SourceBreakpoint, Variable, Variables};
 use super::runtime::create_breakpoints_request;
@@ -67,6 +69,30 @@ pub fn run_game_image_test<F: Future<Output = ()>>(
 
         client.shutdown().await;
         test(game.port()).await;
+    });
+}
+
+/// Every frame of the game takes `frame`, as on macOS while its window is behind other windows.
+pub fn run_game_frame_interval_test<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    frame: Duration,
+    test: impl FnOnce(u16) -> F,
+) {
+    run_local(async {
+        let (game, client) =
+            Game::start_with_display_and_player(folder, GameDisplay::Offscreen).await;
+
+        let test_client = TestClient::connect(TestClientOptions::with_port(game.test_port()))
+            .await
+            .expect("the test-support client connects");
+
+        test_client
+            .pace_frames(frame)
+            .await
+            .expect("the game's frames slow down");
+        client.shutdown().await;
+        test(game.port()).await;
+        test_client.shutdown();
     });
 }
 

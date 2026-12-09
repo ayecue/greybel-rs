@@ -1,62 +1,30 @@
-import { spawn } from 'child_process';
-import { createInterface } from 'readline';
-
-import { JsonReader } from 'typecast-json';
-
-import type { GreybelProgram } from '../daemon/greybel-program';
-import { SetupEvent, type StatusReport } from './setup.generated';
+import { DoctorClient } from '../doctor/client';
+import { ChangeGame, DescribeGame, type GameChange } from '../doctor/protocol.generated';
+import type { StatusReport } from './setup.generated';
 
 export class SetupTool {
-  readonly #program: GreybelProgram;
+  readonly #client: DoctorClient;
 
-  constructor(program: GreybelProgram) {
-    this.#program = program;
+  constructor(client: DoctorClient) {
+    this.#client = client;
   }
 
-  readStatus(folder?: string): Promise<StatusReport> {
-    return this.run(['status'], folder, () => {});
+  readStatus(folder?: string, canStartDaemon = true): Promise<StatusReport> {
+    return this.#client.send(
+      (doctor) => doctor.send(new DescribeGame({ game: DoctorClient.resolveGameFolder(folder) })),
+      undefined,
+      canStartDaemon
+    );
   }
 
-  run(
-    args: readonly string[],
+  change(
+    change: GameChange,
     folder: string | undefined,
     reportProgress: (message: string) => void
   ): Promise<StatusReport> {
-    const child = spawn(
-      this.#program.path,
-      ['setup', ...args, '--json', '--yes', ...(folder === undefined ? [] : ['--game', folder])],
-      { stdio: ['ignore', 'pipe', 'pipe'] }
+    return this.#client.send(
+      (doctor) => doctor.send(new ChangeGame({ game: DoctorClient.resolveGameFolder(folder), change })),
+      reportProgress
     );
-    let report: StatusReport | undefined;
-    let failure: string | undefined;
-    let errorOutput = '';
-
-    child.stderr.on('data', (chunk: Buffer) => (errorOutput += chunk.toString()));
-    createInterface({ input: child.stdout }).on('line', (line) => {
-      if (!line.startsWith('{')) {
-        errorOutput += `${line}\n`;
-
-        return;
-      }
-
-      const event = SetupEvent.readJson(JsonReader.parse(line));
-
-      if (event instanceof SetupEvent.Progress) reportProgress(event.message);
-      else if (event instanceof SetupEvent.Error) failure = event.message;
-      else if (event instanceof SetupEvent.Status || event instanceof SetupEvent.Done) report = event.value;
-    });
-
-    return new Promise((resolve, reject) => {
-      child.on('error', reject);
-      child.on('close', (code) => {
-        if (report === undefined || code !== 0) {
-          reject(new Error(failure ?? (errorOutput.trim() || `greybel setup exited with code ${code}`)));
-
-          return;
-        }
-
-        resolve(report);
-      });
-    });
   }
 }

@@ -1,3 +1,4 @@
+import { LOGO, REPOSITORY } from 'greybel-endpoints';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 
 import { Builder } from '../builder.js';
@@ -18,9 +19,6 @@ import { Splitter } from './splitter.js';
 import { TransformPanel } from './transform-panel.js';
 
 const NOTICE_TIME = 10_000;
-
-const REPOSITORY_URL = 'https://github.com/ayecue/greybel-rs';
-const LOGO_URL = 'https://greybel-assets.fra1.digitaloceanspaces.com/brand/greybel-logo.png';
 
 const HINT =
   'This environment is a simulation and may not fully replicate every detail of the real in-game environment. ' +
@@ -117,7 +115,7 @@ export function App({ content, folder, onOpen, onClear }: AppConfiguration) {
     <div class="editor-app">
       <header class="toolbar">
         <h1>
-          <img class="logo" src={LOGO_URL} alt="" />
+          <img class="logo" src={LOGO} alt="" />
           <span class="title-text">Greybel Editor</span>
         </h1>
         <button
@@ -165,7 +163,7 @@ export function App({ content, folder, onOpen, onClear }: AppConfiguration) {
         <span class="hint">{HINT}</span>
         <a
           class="star-link"
-          href={REPOSITORY_URL}
+          href={REPOSITORY}
           target="_blank"
           rel="noopener noreferrer"
           title="Star on GitHub"

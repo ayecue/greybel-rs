@@ -1,8 +1,9 @@
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use duplex_test_support::binary::{decode, encode_bytes};
-use greybel_io::{Echo, Key, Output};
-use greybel_io_web::protocol::{OutputBatch, ReadKey, ReadLine};
+use greybel_io::{CensorMode, Echo, GuiEventKind, GuiOp, GuiWidget, Key, Output};
+use greybel_io_web::protocol::{ApplyGuiOps, GuiEvent, OutputBatch, ReadKey, ReadLine};
 use greybel_test_support::editor::io::print;
 
 use crate::support::{keys, read_fixture};
@@ -17,9 +18,7 @@ fn should_lay_out_the_messages_as_the_fixture() {
     ];
     let output = OutputBatch {
         entries: Cow::Borrowed(&entries),
-        prints: None,
-        replacement: None,
-        work_microseconds: None,
+        update: None,
     };
     let read_line = ReadLine {
         prompt: Cow::Borrowed("password: "),
@@ -72,4 +71,83 @@ fn should_lay_out_keys_as_the_fixture_replies() {
     for ((case, _), encoded_key) in cases.into_iter().zip(encoded_keys) {
         assert_eq!(encoded_key, read_fixture(&["keys", case]), "{case}");
     }
+}
+
+fn create_gui_ops() -> ApplyGuiOps<'static> {
+    ApplyGuiOps {
+        ops: Cow::Owned(vec![
+            GuiOp::CreateWindow {
+                window: 1,
+                title: "Login".to_owned(),
+                program: "/home/test/login".to_owned(),
+                width: 400,
+                height: 300,
+            },
+            GuiOp::AddWidget {
+                window: 1,
+                id: "user".to_owned(),
+                widget: GuiWidget::Input,
+                parent: Some("row".to_owned()),
+                text: Some("name".to_owned()),
+                value: None,
+                items: Some(vec!["a".to_owned(), "b".to_owned()]),
+                rows: Some(3),
+                enabled: Some(false),
+                visible: None,
+                color: Some("#ff0000".to_owned()),
+            },
+            GuiOp::SetWidget {
+                window: 1,
+                id: "user".to_owned(),
+                text: None,
+                value: Some("bob".to_owned()),
+                items: None,
+                enabled: Some(true),
+                visible: Some(false),
+                color: None,
+            },
+            GuiOp::ShowWindow { window: 1 },
+            GuiOp::RemoveWidget {
+                window: 1,
+                id: "user".to_owned(),
+            },
+            GuiOp::CloseWindow { window: 1 },
+        ]),
+        censor: Some(Cow::Owned(vec![CensorMode::Ip, CensorMode::Bank])),
+    }
+}
+
+fn create_gui_event() -> GuiEvent<'static> {
+    GuiEvent {
+        window: 1,
+        id: Some(Cow::Borrowed("user")),
+        kind: GuiEventKind::Submit,
+        values: BTreeMap::from([
+            ("cb".to_owned(), "1".to_owned()),
+            ("user".to_owned(), "bob".to_owned()),
+        ]),
+    }
+}
+
+#[test]
+fn should_lay_out_the_window_messages_as_the_fixture() {
+    assert_eq!(
+        [
+            encode_bytes(&create_gui_ops()),
+            encode_bytes(&create_gui_event())
+        ],
+        [read_fixture(&["applyGuiOps"]), read_fixture(&["guiEvent"])]
+    );
+}
+
+#[test]
+fn should_read_the_window_messages_of_the_fixture() {
+    assert_eq!(
+        decode::<ApplyGuiOps<'static>>(&read_fixture(&["applyGuiOps"])),
+        Ok(create_gui_ops())
+    );
+    assert_eq!(
+        decode::<GuiEvent<'static>>(&read_fixture(&["guiEvent"])),
+        Ok(create_gui_event())
+    );
 }

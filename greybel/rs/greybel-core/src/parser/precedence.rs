@@ -61,6 +61,11 @@ impl PrecedenceTable {
         Some(self.ranks[level.index()]).filter(|&rank| rank != 0)
     }
 
+    pub(crate) fn resolve_rank(&self, level: Precedence) -> u8 {
+        self.rank(level)
+            .unwrap_or_else(|| panic!("precedence level `{level}` is not in the dialect's table"))
+    }
+
     fn position(&self, level: Precedence) -> usize {
         self.levels
             .iter()

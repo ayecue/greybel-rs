@@ -1,5 +1,6 @@
 import { ReferenceTab, openApiReference } from 'greybel-api-reference-web';
 import wasm from 'greybel-api-reference-web/greybel-api-reference-web.wasm?url';
+import { LOGO, REPOSITORY } from 'greybel-endpoints';
 
 const EXCLUDED_TAGS = 'excludedTags';
 
@@ -46,8 +47,8 @@ class ReferencePage {
       tab,
       anchor: address.hash === '' ? undefined : decodeURIComponent(address.hash.slice(1)),
       onTabChange: (nextTab) => this.#showTab(nextTab),
-      repositoryUrl: 'https://github.com/ayecue/greybel-rs',
-      logoUrl: 'https://greybel-assets.fra1.digitaloceanspaces.com/brand/greybel-logo.png'
+      repositoryUrl: REPOSITORY,
+      logoUrl: LOGO
     });
   }
 

@@ -84,6 +84,21 @@ fn should_report_a_path_separated_by_backslashes() {
 }
 
 #[test]
+fn should_report_a_pack_module_separated_by_backslashes() {
+    let error = FileTable(&BTreeMap::from([(
+        "/work/greybel.json",
+        r#"{ "build": { "pack": [{ "files": ["art/*.png"], "palette": "art/palette.txt", "output": "art.pak", "module": "src\\art.src" }] } }"#,
+    )]))
+    .open("/work/main.src")
+    .expect_err("a backslash");
+
+    assert_eq!(
+        error.to_string(),
+        r#"file:///work/greybel.json: build.pack[0].module "src\art.src": greybel.json paths are separated by "/", also on Windows"#
+    );
+}
+
+#[test]
 fn should_report_a_path_on_a_drive_in_a_profile() {
     let error = FileTable(&BTreeMap::from([(
         "/work/greybel.json",

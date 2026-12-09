@@ -14,6 +14,14 @@ pub enum Error {
     Field(FieldFailure),
     #[error("a value couldn't be encoded: a number isn't finite")]
     NonFinite,
+    #[error(
+        "a value couldn't be encoded: `{item}` needs minor {since}, but the writer writes minor {minor}"
+    )]
+    Unavailable {
+        item: &'static str,
+        since: u16,
+        minor: u16,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -45,7 +53,9 @@ impl From<ValidationError> for Error {
 impl CodecError for Error {
     fn into_failure(self) -> CodecFailure {
         match self {
-            Self::Encode(EncodeFailure::Unavailable) => CodecFailure::Unavailable,
+            Self::Encode(EncodeFailure::Unavailable) | Self::Unavailable { .. } => {
+                CodecFailure::Unavailable
+            }
             Self::Encode(failure) => CodecFailure::Encode(failure.to_string()),
             Self::Decode(failure) => CodecFailure::Decode(failure.to_string()),
             Self::Field(failure) => CodecFailure::Decode(failure.to_string()),

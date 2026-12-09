@@ -276,15 +276,9 @@ impl Inference<'_> {
             return parameter;
         }
 
-        if let Some(ty) = self.alias_type(name, &arguments) {
-            return ty;
-        }
-
-        if let Some(ty) = self.custom_type(name, arguments) {
-            return ty;
-        }
-
-        if let Some(&ty) = self.declarations.enum_types.get(name) {
+        if let Some(id) = self.model.type_scope().find(self.position.document, name)
+            && let Some(ty) = self.resolve_declaration_type(id, arguments)
+        {
             return ty;
         }
 

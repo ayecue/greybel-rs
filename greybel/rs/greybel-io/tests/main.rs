@@ -1,3 +1,5 @@
+mod gui;
+mod key_repeat;
 mod screen_output;
 mod stdout_buffer;
 mod support;

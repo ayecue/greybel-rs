@@ -93,7 +93,7 @@ export interface DebugRerun {
 
 export interface BuildRerun {
   readonly kind: 'build';
-  readonly entry: string;
+  readonly entries: readonly string[];
   readonly profile?: string;
 }
 

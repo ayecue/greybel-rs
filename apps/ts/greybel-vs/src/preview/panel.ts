@@ -110,6 +110,10 @@ export class Preview extends Feature implements SourceListObserver {
     });
   }
 
+  get viewColumn(): vscode.ViewColumn | undefined {
+    return this.#panel?.viewColumn;
+  }
+
   get sources(): readonly PreviewSource[] {
     return this.#sources.sources;
   }

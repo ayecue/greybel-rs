@@ -148,7 +148,7 @@ public class SceneModelTests
     public void ShouldClipHugeLinesBeforePixelWork()
     {
         SceneModel model = SceneFixture.Apply(
-            new Command.Palette(new uint[] { 0xffffffff, 0xff0000ff }),
+            new Command.Palette(0, new uint[] { 0xffffffff, 0xff0000ff }),
             new Command.Image(1, 8, 1, false, NoPivot, new ushort[8])
         );
         var watch = Stopwatch.StartNew();
@@ -178,7 +178,7 @@ public class SceneModelTests
     public void ShouldRetainTheShownFrameWhenObjectsChangeAfterwards()
     {
         SceneModel model = SceneFixture.Apply(
-            new Command.Palette(new uint[] { 0xff0000ff, 0x00ff00ff }),
+            new Command.Palette(0, new uint[] { 0xff0000ff, 0x00ff00ff }),
             new Command.Image(1, 1, 1, false, NoPivot, new ushort[] { 0 }),
             new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 4, 4), 1, 255),
             new Command.Sprite(1, 1, new Area(0, 0, 1, 1), true, NoPivot, Identity, 0),
@@ -198,6 +198,30 @@ public class SceneModelTests
         Assert.Same(firstObject.Content, next.Objects[0].Object.Content);
         Assert.Equal(512, next.Objects[0].Object.X);
         Assert.True(next.Images[1].Version > frame.Images[1].Version);
+    }
+
+    [Fact]
+    public void ShouldRetainTheLayerScrollAndSharpnessOfAnObjectChangedAfterAShow()
+    {
+        SceneModel model = SceneFixture.Apply(
+            new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 8, 8), 1, 255),
+            new Command.Text(1, "a", 8, 0xffffffff, true, Identity, 0),
+            new Command.Layer(1, true),
+            new Command.Scroll(1, 0.5, 0),
+            new Command.Show()
+        );
+        SceneObject first = model.GetRegionLayout().Scene!.Objects[0].Object;
+
+        model.Apply(new Command.SetText(1, "b"));
+        model.Apply(new Command.Show());
+        SceneObject next = model.GetRegionLayout().Scene!.Objects[0].Object;
+
+        Assert.NotSame(first, next);
+        Assert.Equal("a", ((TextContent)first.Content).Text);
+        Assert.True(next.IsScreen);
+        Assert.Equal((0.5, 0.0), (next.ScrollX, next.ScrollY));
+        Assert.Equal("b", ((TextContent)next.Content).Text);
+        Assert.True(((TextContent)next.Content).IsSharp);
     }
 
     [Fact]
@@ -223,7 +247,7 @@ public class SceneModelTests
         SceneModel model = ShowOnePixel();
         FrameImage previous = model.GetRegionLayout().Scene!.Images[1];
 
-        model.Apply(new Command.Palette(new uint[] { 0x0000ffff, 0x00ff00ff }));
+        model.Apply(new Command.Palette(0, new uint[] { 0x0000ffff, 0x00ff00ff }));
         model.Apply(new Command.Fill(1, new Area(0, 0, 1, 1), 1));
         model.Apply(new Command.Show());
         FrameImage next = model.GetRegionLayout().Scene!.Images[1];
@@ -260,10 +284,30 @@ public class SceneModelTests
     }
 
     [Fact]
+    public void ShouldOmitAHiddenSpriteFromTheFrameWhileAnotherSpriteUsesItsImage()
+    {
+        SceneModel model = SceneFixture.Apply(
+            new Command.Palette(0, new uint[] { 0x000000ff, 0xd03030ff }),
+            new Command.Image(1, 1, 1, false, NoPivot, new ushort[] { 1 }),
+            new Command.Scene(SceneKind.Flat, new SceneRectangle(0, 0, 160, 60), 4, 255),
+            new Command.Sprite(1, 1, new Area(0, 0, 1, 1), true, NoPivot, Identity, 0),
+            new Command.Sprite(2, 1, new Area(0, 0, 1, 1), true, NoPivot, Identity, 0),
+            new Command.Show()
+        );
+
+        model.Apply(new Command.Visibility(1, false));
+        Assert.True(model.Apply(new Command.Show()));
+        SceneFrame frame = model.GetRegionLayout().Scene!;
+
+        Assert.Equal(new uint[] { 2 }, frame.Objects.Select(entry => entry.Id));
+        Assert.Equal(new uint[] { 1 }, frame.Images.Keys);
+    }
+
+    [Fact]
     public void ShouldReportOnlyAShowThatMadeANewFrame()
     {
         SceneModel model = SceneFixture.Apply(
-            new Command.Palette(new uint[] { 0xff0000ff }),
+            new Command.Palette(0, new uint[] { 0xff0000ff }),
             new Command.Image(1, 1, 1, false, NoPivot, new ushort[] { 0 }),
             new Command.Scene(SceneKind.Level, new SceneRectangle(0, 0, 4, 4), 1, 255)
         );

@@ -1,5 +1,5 @@
 import { ExtensionContext, Uri } from 'vscode';
-import { DaemonFailure } from 'greybel-daemon-client';
+import { DaemonAccess, DaemonFailure } from 'greybel-daemon-client';
 
 import { FeatureContainer } from './feature-container';
 import { ImportCommand } from './commands/import';
@@ -7,53 +7,64 @@ import { LanguageServer } from './language-server/native-client';
 import { GreybelProgram } from './daemon/greybel-program';
 import { NativeDaemon } from './daemon/native';
 import { ExtensionToolchain } from './daemon/toolchain/installation';
-import { ToolchainOffer } from './daemon/toolchain/offer';
+import { ToolchainPrompt } from './daemon/toolchain/prompt';
 import { ToolchainVersion } from './daemon/toolchain/version';
-import { DaemonUpdate } from './daemon/update';
 import { WebAssemblyDaemon } from './daemon/web-assembly/host';
 import { NodeWorkerFactory } from './daemon/web-assembly/node-worker';
 import { WebAssemblyNotice } from './daemon/web-assembly/notice';
 import { SetupSession } from './setup/session';
 import { SetupTool } from './setup/tool';
+import { DoctorClient } from './doctor/client';
+import { DaemonUpdate } from './doctor/daemon-update';
+import { DaemonUpdatePrompt } from './doctor/daemon-update-prompt';
+import { DoctorTool } from './doctor/tool';
 import { UnavailableCommand } from './commands/unavailable';
+import { Configuration } from './settings/configuration';
 
 export async function activate(context: ExtensionContext) {
   const { extensionUri } = context;
   const toolchain = new ExtensionToolchain();
-  const offer = new ToolchainOffer(toolchain, context.globalState);
+  const toolchainPrompt = new ToolchainPrompt(toolchain, context.globalState);
+  const getAccess = () => DaemonAccess.createForPort(new Configuration().getSettings().daemon.port);
+  const daemonUpdate = new DaemonUpdate(getAccess);
   let program: GreybelProgram | undefined;
   let startError: Error | undefined;
 
-  // Android refuses to run files in an app's folders and folders can be mounted noexec; WebAssembly programs then
-  // run in Node workers. The daemon can also be a version the window can't use.
+  // WebAssembly workers run when native programs cannot; daemon startup is deferred until first use.
   try {
-    program = await GreybelProgram.find(extensionUri, toolchain);
-    startError = program === undefined ? undefined : await program.tryLaunch();
+    program = await toolchain.find();
+    await program?.probe();
   } catch (error) {
     startError = error instanceof Error ? error : new Error(String(error));
   }
 
   const nativeProgram = program !== undefined && startError === undefined ? program : undefined;
 
-  context.subscriptions.push(offer);
+  context.subscriptions.push(toolchainPrompt);
 
   if (nativeProgram === undefined) {
     const workers = new NodeWorkerFactory(Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js'));
     const daemon = new WebAssemblyDaemon(extensionUri, workers);
     const languageServer = new LanguageServer(extensionUri, workers);
+    const isDevelopment = ToolchainVersion.isDevelopment(toolchain.version);
+    const absence = isDevelopment ? "a development build that isn't installed" : "which isn't installed";
     const reason =
       startError === undefined
-        ? `greybel ${ToolchainVersion.VERSION}, which isn't installed`
-        : `greybel, which can't run on this system (${startError.message})`;
+        ? `greybel ${toolchain.version}, ${absence}`
+        : `the native programs, which can't run on this system (${startError.message})`;
     const features = FeatureContainer.create(
       extensionUri,
       daemon.dispatcher,
       languageServer,
       undefined,
       context.workspaceState,
-      { unavailability: `Grey Hack needs ${reason}.` }
+      {
+        unavailability: `Grey Hack needs ${reason}.`,
+        doctorUnavailability: `Greybel's checks need ${reason}.`,
+        canInstall: startError === undefined && !isDevelopment
+      }
     );
-    const daemonUpdate = new DaemonUpdate(true);
+    const daemonUpdatePrompt = new DaemonUpdatePrompt(daemonUpdate, true);
 
     context.subscriptions.push(
       daemon,
@@ -61,13 +72,13 @@ export async function activate(context: ExtensionContext) {
       features,
       new UnavailableCommand('greybel.import', `Importing into Grey Hack needs ${reason}.`),
       new UnavailableCommand('greybel.setupGame', `Setting up Grey Hack needs ${reason}.`),
-      daemonUpdate
+      daemonUpdatePrompt
     );
 
     if (startError instanceof DaemonFailure && startError.versionRefusal?.isProviderUpdate) {
-      daemonUpdate.offer(startError);
+      daemonUpdatePrompt.show(startError);
     } else if (startError === undefined) {
-      void offer.show();
+      void toolchainPrompt.show();
     } else {
       void new WebAssemblyNotice(context.globalState).show(startError.message);
     }
@@ -75,21 +86,23 @@ export async function activate(context: ExtensionContext) {
     return features;
   }
 
-  const daemonUpdate = new DaemonUpdate();
-  const daemon = new NativeDaemon(nativeProgram, (failure) => daemonUpdate.offer(failure));
+  const daemonUpdatePrompt = new DaemonUpdatePrompt(daemonUpdate);
+  const daemon = new NativeDaemon(nativeProgram, (failure) => daemonUpdatePrompt.show(failure), getAccess);
+  const doctorClient = new DoctorClient(daemon.dispatcher);
+  const doctorTool = new DoctorTool(doctorClient, daemonUpdate, toolchain.folder);
   const languageServer = new LanguageServer(extensionUri, nativeProgram);
-  const setupTool = new SetupTool(nativeProgram);
+  const setupTool = new SetupTool(doctorClient);
   const features = FeatureContainer.create(
     extensionUri,
     daemon.dispatcher,
     languageServer,
     daemon.worldStorage,
     context.workspaceState,
-    { tool: setupTool, createSetup: (post) => new SetupSession(setupTool, post) }
+    { setupTool, doctorTool, createSetup: (post) => new SetupSession(setupTool, post) }
   );
 
   context.subscriptions.push(
-    daemonUpdate,
+    daemonUpdatePrompt,
     languageServer,
     features,
     new ImportCommand(features.builderTasks, features.projects, features.jobs)

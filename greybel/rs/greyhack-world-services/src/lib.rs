@@ -35,6 +35,7 @@ impl ServicesModule {
             registry.request(),
             registry.request(),
             registry.request(),
+            registry.request(),
         ));
         let apt = Rc::new(Apt::new(
             repositories,

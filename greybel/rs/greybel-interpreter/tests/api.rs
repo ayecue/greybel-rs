@@ -30,6 +30,14 @@ fn should_fill_in_a_default_string_argument() {
 }
 
 #[test]
+fn should_share_one_empty_list_default_and_keep_an_explicit_null() {
+    let code = "log collect(1)\nlog collect(2)\nlog collect(3, [])\nlog collect(4, null)";
+    let log = run_for_log(code);
+
+    assert_eq!(log, ["[1]", "[1, 2]", "[3]", "null"]);
+}
+
+#[test]
 fn should_take_and_return_optional_values() {
     let code = "log maybe(2)\nlog maybe(null)";
     let log = run_for_log(code);

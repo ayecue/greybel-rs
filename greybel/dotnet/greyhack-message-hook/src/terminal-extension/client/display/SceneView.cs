@@ -14,15 +14,26 @@ namespace GreyHackMessageHook.TerminalExtension
     /// Draws a terminal's <see cref="SceneFrame"/> with Unity into a point-filtered <see cref="RenderTexture"/> of the
     /// scene's size. A <c>Flat</c> scene: a disabled orthographic camera rendered by hand, objects as meshes with the
     /// built-in <c>Sprites/Default</c> shader (texture times vertex color times the tint, alpha-blended, no depth) and
-    /// texts as TextMesh Pro texts in the terminal's font. Objects sit on <see cref="Layer"/> in a slice of world space
-    /// far along z that only this view's camera sees, and are drawn by <c>sortingOrder</c>, the frame's drawing order.
-    /// A <c>Level</c> or <c>Space</c> scene: <see cref="LevelView"/>, then its screen layer, the 2D objects, drawn as a
-    /// <c>Flat</c> scene's by the same camera at the scene's center over the view. At most one render per Unity frame.
+    /// texts as TextMesh Pro texts in the terminal's font. Objects sit in a slice of world space far along z that only
+    /// this view's camera sees, and are drawn by <c>sortingOrder</c>, the frame's drawing order. Camera-layer objects
+    /// sit on <see cref="Layer"/>, moved by their scroll factors times the camera's movement from the scene's center;
+    /// the flash follows them. A <c>Level</c> or <c>Space</c> scene: <see cref="LevelView"/>. Then the screen layer, on
+    /// <see cref="ScreenLayer"/>: a <c>Flat</c> scene's screen-layer objects or a level's 2D objects, drawn by the same
+    /// camera at the scene's center. At most one render per Unity frame.
     /// </summary>
     public sealed class SceneView : IDisposable
     {
         /// <summary>A layer that neither the game's code nor its scenes use (it names 0 to 11 and uses 21 and 23).</summary>
         public const int Layer = 30;
+
+        /// <summary>Unused by the game; rendered after the camera layer.</summary>
+        public const int ScreenLayer = 31;
+
+        /// <summary>
+        /// Multiplies a sharp text's distance-field gradient through the shader's <c>_ScaleX</c> and <c>_ScaleY</c>, so
+        /// its alpha is 0 or 1 except within 1/16384 of a pixel of the edge where smoothed text has alpha 0.5.
+        /// </summary>
+        private const float SharpScale = 16384f;
 
         /// <summary>Beyond the game cameras' far planes.</summary>
         private const float Depth = 100000f;
@@ -41,6 +52,9 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly Camera camera;
         private readonly Material material;
         private readonly TMP_FontAsset font;
+        private readonly Material sharpTextMaterial;
+        private FlashView flashView;
+        private CommandBuffer flashBuffer;
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
         private readonly Dictionary<uint, ObjectEntry> entries =
             new Dictionary<uint, ObjectEntry>();
@@ -83,6 +97,12 @@ namespace GreyHackMessageHook.TerminalExtension
             camera.allowMSAA = false;
             shader ??= Shader.Find("Sprites/Default");
             material = new Material(shader);
+            if (font != null)
+            {
+                sharpTextMaterial = new Material(font.material);
+                sharpTextMaterial.SetFloat("_ScaleX", SharpScale);
+                sharpTextMaterial.SetFloat("_ScaleY", SharpScale);
+            }
         }
 
         public long RenderMicroseconds { get; private set; }
@@ -116,26 +136,20 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 levelView ??= new LevelView();
                 levelView.Render(frame, target, FindTexture);
-                PlaceObjects(frame);
-                if (entries.Count > 0)
-                {
-                    PlaceCamera(
-                        frame,
-                        new SceneCamera(frame.Area.Width / 2.0, frame.Area.Height / 2.0, 1)
-                    );
-                    // The view's depths would hide the screen layer.
-                    camera.clearFlags = CameraClearFlags.Depth;
-                    camera.Render();
-                }
+                // The view's depths would hide the screen layer.
+                RenderScreenLayer(frame, PlaceObjects(frame), CameraClearFlags.Depth);
             }
             else
             {
                 levelView?.Dispose();
                 levelView = null;
-                PlaceObjects(frame);
+                int screenCount = PlaceObjects(frame);
                 PlaceCamera(frame, frame.Camera);
+                camera.cullingMask = 1 << Layer;
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.Render();
+                DrawFlash(frame);
+                RenderScreenLayer(frame, screenCount, CameraClearFlags.Nothing);
             }
             textureFrame = frame;
             lastRenderFrame = Time.frameCount;
@@ -152,6 +166,8 @@ namespace GreyHackMessageHook.TerminalExtension
             entries.Clear();
             levelView?.Dispose();
             levelView = null;
+            flashView?.Dispose();
+            flashBuffer?.Release();
             foreach (TextureEntry texture in textures.Values)
             {
                 Object.Destroy(texture.Texture);
@@ -164,6 +180,10 @@ namespace GreyHackMessageHook.TerminalExtension
                 target = null;
             }
             Object.Destroy(material);
+            if (sharpTextMaterial != null)
+            {
+                Object.Destroy(sharpTextMaterial);
+            }
             if (owner != null)
             {
                 Object.Destroy(owner);
@@ -283,8 +303,41 @@ namespace GreyHackMessageHook.TerminalExtension
             image.WriteColors((Rgba*)NativeArrayUnsafeUtility.GetUnsafePtr(pixels));
         }
 
-        private void PlaceObjects(SceneFrame frame)
+        private void RenderScreenLayer(
+            SceneFrame frame,
+            int screenCount,
+            CameraClearFlags clearFlags
+        )
         {
+            if (screenCount == 0)
+            {
+                return;
+            }
+            PlaceCamera(frame, new SceneCamera(frame.Area.Width / 2.0, frame.Area.Height / 2.0, 1));
+            camera.cullingMask = 1 << ScreenLayer;
+            camera.clearFlags = clearFlags;
+            camera.Render();
+        }
+
+        private void DrawFlash(SceneFrame frame)
+        {
+            if (frame.Level.Flash.A == 0)
+            {
+                return;
+            }
+            flashView ??= new FlashView();
+            flashBuffer ??= new CommandBuffer { name = "GreybelFlash" };
+            flashBuffer.Clear();
+            flashBuffer.SetRenderTarget(target);
+            flashView.Draw(flashBuffer, frame);
+            Graphics.ExecuteCommandBuffer(flashBuffer);
+        }
+
+        private int PlaceObjects(SceneFrame frame)
+        {
+            int screenCount = 0;
+            double cameraX = frame.Camera.X - frame.Area.Width / 2.0;
+            double cameraY = frame.Camera.Y - frame.Area.Height / 2.0;
             visibleIds.Clear();
             for (int index = 0; index < frame.Objects.Count; index++)
             {
@@ -311,15 +364,21 @@ namespace GreyHackMessageHook.TerminalExtension
                     || !ReferenceEquals(entry.ImagePivot, imagePivot)
                 )
                 {
-                    entry.Build(sceneObject.Content, font, frame.Images);
+                    entry.Build(sceneObject.Content, font, sharpTextMaterial, frame.Images);
                     entry.ImagePivot = imagePivot;
                 }
+                bool isScreen = frame.Kind != SceneKind.Flat || sceneObject.IsScreen;
+                // A camera-layer object moves by its scroll factor of the camera's movement.
+                double scrollOffsetX = isScreen ? 0 : (1 - sceneObject.ScrollX) * cameraX;
+                double scrollOffsetY = isScreen ? 0 : (1 - sceneObject.ScrollY) * cameraY;
                 if (
                     !ReferenceEquals(entry.Source, sceneObject)
                     || !ReferenceEquals(entry.Texture, texture)
+                    || entry.ScrollOffsetX != scrollOffsetX
+                    || entry.ScrollOffsetY != scrollOffsetY
                 )
                 {
-                    entry.Place(sceneObject);
+                    entry.Place(sceneObject, scrollOffsetX, scrollOffsetY);
                     if (entry.Text != null)
                     {
                         entry.Text.color = Multiply(
@@ -342,6 +401,11 @@ namespace GreyHackMessageHook.TerminalExtension
                     entry.Texture = texture;
                 }
                 entry.Renderer.sortingOrder = index;
+                entry.SetLayer(isScreen ? ScreenLayer : Layer);
+                if (isScreen)
+                {
+                    screenCount++;
+                }
             }
             removals.Clear();
             foreach (uint id in entries.Keys)
@@ -356,6 +420,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 entries[id].Dispose();
                 entries.Remove(id);
             }
+            return screenCount;
         }
 
         private Texture FindTexture(uint image)
@@ -421,6 +486,9 @@ namespace GreyHackMessageHook.TerminalExtension
 
             public Point ImagePivot;
             public SceneObject Source;
+
+            public double ScrollOffsetX;
+            public double ScrollOffsetY;
             public Texture Texture;
             public Renderer Renderer;
             public TextMeshPro Text;
@@ -436,6 +504,7 @@ namespace GreyHackMessageHook.TerminalExtension
             public void Build(
                 ObjectContent content,
                 TMP_FontAsset font,
+                Material sharpTextMaterial,
                 IReadOnlyDictionary<uint, FrameImage> images
             )
             {
@@ -443,7 +512,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 Source = null;
                 if (content is TextContent text)
                 {
-                    BuildText(text, font);
+                    BuildText(text, font, sharpTextMaterial);
                     return;
                 }
                 if (Text != null || Renderer == null)
@@ -463,11 +532,13 @@ namespace GreyHackMessageHook.TerminalExtension
                 new MeshBuilder(content, images).Fill(mesh);
             }
 
-            public void Place(SceneObject sceneObject)
+            public void Place(SceneObject sceneObject, double scrollOffsetX, double scrollOffsetY)
             {
+                ScrollOffsetX = scrollOffsetX;
+                ScrollOffsetY = scrollOffsetY;
                 transform.localPosition = new Vector3(
-                    (float)sceneObject.X,
-                    (float)-sceneObject.Y,
+                    (float)(sceneObject.X + scrollOffsetX),
+                    (float)-(sceneObject.Y + scrollOffsetY),
                     0f
                 );
                 transform.localRotation = Quaternion.Euler(0f, 0f, (float)-sceneObject.Rotation);
@@ -478,16 +549,34 @@ namespace GreyHackMessageHook.TerminalExtension
                 );
             }
 
+            public void SetLayer(int layer)
+            {
+                if (owner.layer == layer)
+                {
+                    return;
+                }
+                foreach (Transform part in owner.GetComponentsInChildren<Transform>(true))
+                {
+                    part.gameObject.layer = layer;
+                }
+            }
+
             public void Dispose()
             {
                 if (mesh != null)
                 {
                     Object.Destroy(mesh);
                 }
+                // Destroy waits for the frame's end, after the camera renders in this frame.
+                owner.SetActive(false);
                 Object.Destroy(owner);
             }
 
-            private void BuildText(TextContent content, TMP_FontAsset font)
+            private void BuildText(
+                TextContent content,
+                TMP_FontAsset font,
+                Material sharpTextMaterial
+            )
             {
                 if (Text == null)
                 {
@@ -504,6 +593,14 @@ namespace GreyHackMessageHook.TerminalExtension
                     Text.rectTransform.sizeDelta = new Vector2(100000f, 1000f);
                     Renderer = Text.renderer;
                     Renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                Material textMaterial =
+                    content.IsSharp && sharpTextMaterial != null
+                        ? sharpTextMaterial
+                        : font.material;
+                if (Text.fontSharedMaterial != textMaterial)
+                {
+                    Text.fontSharedMaterial = textMaterial;
                 }
                 Text.fontSize = content.Size;
                 Text.text = content.Text;

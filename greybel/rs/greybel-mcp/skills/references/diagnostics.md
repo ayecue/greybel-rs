@@ -17,14 +17,14 @@ The analyzer infers types from the code and from documentation comments. It does
 
 For a file on disk:
 
-1. `quick_fixes` with `path`, and optionally `line`, numbers the fixes the editor would offer, such as `4. Change to "name" for main.src:2:18: Cannot find "nme".`
+1. `quick_fixes` with `path`, and optionally `line`, numbers the fixes the editor shows, such as `4. Change to "name" for main.src:2:18: Cannot find "nme".`
 2. `apply_fix` with the same `path` and `line` (if one was given) and the fix's `fix` number writes it. `dry_run: true` shows the edits first.
 
 Numbers change once a file changes, so call `quick_fixes` again after every `apply_fix` or edit.
 
 ## Ignoring a diagnostic
 
-Fix the code rather than hiding a diagnostic. When a diagnostic is wrong for a good reason, `// @ignore <code>` on the line above (or at the end of the line) silences it, and `// @ignore-file <code>` silences it in the file. `quick_fixes` offers these comments with the right code. `diagnostics` in `greybel.json` changes a code's severity or turns it off for the project; change it only on the user's request.
+Fix the code rather than hiding a diagnostic. When a diagnostic is wrong for a good reason, `// @ignore <code>` on the line above (or at the end of the line) silences it, and `// @ignore-file <code>` silences it in the file. `quick_fixes` lists these comments with the right code. `diagnostics` in `greybel.json` changes a code's severity or turns it off for the project; change it only on the user's request.
 
 ## Strict mode and syntax features
 

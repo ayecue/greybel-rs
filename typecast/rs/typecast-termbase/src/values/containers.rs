@@ -30,3 +30,23 @@ impl<T: Decode<Termbase>> Decode<Termbase> for Vec<T> {
         Ok(items)
     }
 }
+
+/// A presence flag, 1 or 0, then the value when present.
+impl<T: Encode<Termbase>> Encode<Termbase> for Option<T> {
+    fn encode(&self, writer: &mut TermbaseWriter) -> Result<(), Error> {
+        Encode::<Termbase>::encode(&self.is_some(), writer)?;
+
+        self.as_ref()
+            .map_or(Ok(()), |value| Encode::<Termbase>::encode(value, writer))
+    }
+}
+
+impl<T: Decode<Termbase>> Decode<Termbase> for Option<T> {
+    fn decode(reader: &mut TermbaseReader<'_>) -> Result<Self, Error> {
+        if <bool as Decode<Termbase>>::decode(reader)? {
+            <T as Decode<Termbase>>::decode(reader).map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+}

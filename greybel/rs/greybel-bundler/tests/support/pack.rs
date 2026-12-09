@@ -63,7 +63,6 @@ impl PackProject {
             palette: "art/palette.txt".to_owned(),
             output: "art.pak".to_owned(),
             module: "src/art.src".to_owned(),
-            first_image: 100,
             level,
         }
     }
@@ -82,7 +81,13 @@ impl PackProject {
         bundle
             .parts
             .iter()
-            .flat_map(|part| part.content.split('\n'))
+            .flat_map(|part| Self::read_part_commands(&part.content))
+            .collect()
+    }
+
+    pub fn read_part_commands(content: &str) -> Vec<Command> {
+        content
+            .split('\n')
             .flat_map(|line| CommandBatch::read_commands(line).expect("a command line"))
             .map(|command| command.expect("a valid command"))
             .collect()

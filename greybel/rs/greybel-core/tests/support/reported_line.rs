@@ -1,4 +1,4 @@
-use greybel_core::{Dialect, ParserOptions, parse};
+use greybel_core::{Ast, Dialect, ParserOptions};
 
 pub fn parse_reported_line(source: &str) -> u32 {
     let options = ParserOptions {
@@ -6,7 +6,7 @@ pub fn parse_reported_line(source: &str) -> u32 {
         ..ParserOptions::new(Dialect::GreyScript)
     };
 
-    parse(source, options)
+    Ast::parse(source, options)
         .unwrap_err()
         .reported_line
         .expect("a reported line")

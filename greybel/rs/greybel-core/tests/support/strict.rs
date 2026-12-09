@@ -1,4 +1,4 @@
-use greybel_core::{Dialect, ParserOptions, Version, parse};
+use greybel_core::{Ast, Dialect, ParserOptions, Version};
 
 pub const GREYBEL_SYNTAX: [&str; 39] = [
     "x = 5 & 3",
@@ -49,5 +49,5 @@ pub fn parses(source: &str, dialect: Dialect, version: Version, strict_mode: boo
         ..ParserOptions::new(dialect)
     };
 
-    parse(source, options).is_ok()
+    Ast::parse(source, options).is_ok()
 }

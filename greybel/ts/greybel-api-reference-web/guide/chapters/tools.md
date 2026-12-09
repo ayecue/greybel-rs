@@ -31,12 +31,18 @@ A project stores shared settings in `greybel.json`. The CLI, MCP server, languag
 {
   "entries": ["src/main.src"],
   "extensions": ["src", "gs", "ms"],
-  "build": { "mode": "Uglify", "installer": { "active": true } },
+  "build": {
+    "mode": "Uglify",
+    "installer": { "active": true },
+    "variables": { "files": [".env"], "values": { "RENDERER": "scene" } }
+  },
   "run": { "seed": "test", "params": ["--verbose"], "memoryLimit": 1024, "variables": { "files": [".env"] } }
 }
 ```
 
 `entries` specifies the default starting files for `greybel build` and `greybel execute` when no file argument is supplied. Editors complete and validate the file.
+
+`build.variables` sets the values of `#envar` and `#if` for builds and `check`, and `run.variables` those of runs. Each has two fields: `files`, project files of `NAME=value` lines (default `[".env"]`), and `values`, names mapped to text, which override the files. Names go inside `values`: `"variables": { "RENDERER": "scene" }` is rejected, `"variables": { "values": { "RENDERER": "scene" } }` sets it.
 
 ### Assets
 
@@ -55,7 +61,7 @@ Data that a program reads at run time, such as maps, level tables or pictures en
 map = get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content
 ```
 
-A build copies the assets into its output folder and its installer, and deploys them with an in-game build; auto-compilation does not copy them. Every run, in the simulated world or the game, writes them before the program starts. Each asset folder contains `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game is written again when its hash differs from the project asset. Deleting `.greybel-assets` does not force unchanged assets to be written. An older message hook gets every asset each time. Simulated runs start as a normal user by default, who can't read `/root`; use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
+A build copies the assets into its output folder and its installer, and deploys them with an in-game build; auto-compilation does not copy them. Every run, in the simulated world or the game, writes them before the program starts. Each asset folder contains one `.greybel-assets-<key>` per project, Greybel's record of the assets that project uploaded and a hash of each one's content; `<key>` derives from the project folder. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those its record lists, never other files, so projects can share an asset folder), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game is written again when its hash differs from the project asset. Deleting the record does not force unchanged assets to be written. Simulated runs start as a normal user by default, who can't read `/root`; use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
 
 ## Running a program
 

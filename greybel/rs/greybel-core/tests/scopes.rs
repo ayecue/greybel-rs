@@ -1,4 +1,4 @@
-use greybel_core::{Parser, parse_unsafe};
+use greybel_core::{ParseOutput, Parser};
 
 use crate::support::create_greybel_options;
 use crate::support::scopes::{collect_function_scopes, collect_names};
@@ -30,7 +30,7 @@ fn should_record_the_definitions_of_a_function_and_its_outer_scope() {
 fn should_keep_a_closed_function_scope_when_its_end_statement_is_undone() {
     let source = "f = function\n  a = 1\nend function )\n  b = 2\nend function\n";
 
-    let output = parse_unsafe(source, create_greybel_options());
+    let output = ParseOutput::parse_unsafe(source, create_greybel_options());
 
     assert!(output.all_errors().next().is_some());
 
@@ -52,7 +52,7 @@ fn should_keep_a_closed_function_scope_when_its_end_statement_is_undone() {
 fn should_drop_the_scope_of_a_function_opened_by_an_undone_statement() {
     let source = "f = function )\nx = 1\n";
 
-    let output = parse_unsafe(source, create_greybel_options());
+    let output = ParseOutput::parse_unsafe(source, create_greybel_options());
 
     assert!(output.all_errors().next().is_some());
     assert!(collect_function_scopes(&output.ast).is_empty());

@@ -1,6 +1,4 @@
-use greyhack_behaviour::{
-    NpcSchedule, Rng, SECONDS_PER_DAY, calculate_pending_wake_up, day_of_year,
-};
+use greyhack_behaviour::{AlarmConfig, Lateness, NpcSchedule, Rng, SECONDS_PER_DAY};
 
 use crate::support::npc_schedule::create_schedule;
 
@@ -81,50 +79,91 @@ fn should_be_at_work_through_the_break_between_work_blocks() {
 }
 
 #[test]
-fn should_wake_up_on_the_alarm_day_when_it_is_still_ahead() {
+fn should_be_late_from_the_commute_of_the_late_day_until_its_end() {
     let monday = 946_857_600;
-    let today = day_of_year(monday);
+    let commute = 7 * 3_600;
+    let late_until = Some(monday + SECONDS_PER_DAY + 10 * 3_600);
+    let is_late = |at| Lateness::calculate(late_until, commute, at);
 
     assert_eq!(
-        calculate_pending_wake_up(Some(3_600), today, monday),
-        Some(monday + 3_600)
+        is_late(monday + 8 * 3_600),
+        Lateness {
+            is_late: false,
+            is_complete: false
+        }
+    );
+    assert!(!is_late(monday + SECONDS_PER_DAY + commute - 1).is_late);
+    assert!(is_late(monday + SECONDS_PER_DAY + commute).is_late);
+    assert_eq!(
+        is_late(monday + SECONDS_PER_DAY + 10 * 3_600),
+        Lateness {
+            is_late: false,
+            is_complete: true
+        }
     );
     assert_eq!(
-        calculate_pending_wake_up(Some(3_600), today + 1, monday),
-        Some(monday + SECONDS_PER_DAY + 3_600)
+        Lateness::calculate(None, commute, monday),
+        Lateness {
+            is_late: false,
+            is_complete: false
+        }
     );
-    assert_eq!(
-        calculate_pending_wake_up(Some(3_600), today + 2, monday),
-        None
-    );
-    assert_eq!(
-        calculate_pending_wake_up(Some(3_600), today, monday + 3_600),
-        None
-    );
-    assert_eq!(calculate_pending_wake_up(None, today, monday), None);
 }
 
 #[test]
-fn should_look_at_the_npc_at_the_earliest_of_boundary_forced_login_and_wake_up() {
+fn should_be_late_until_the_alarm_at_most_three_hours_after_the_commute() {
     let monday = 946_857_600;
-    let today = day_of_year(monday);
+    let work_start = 7 * 3_600 + 1_800;
+    let create_alarm = |hour, minute, is_deleted| AlarmConfig {
+        hour,
+        minute,
+        is_modified: true,
+        is_deleted,
+    };
+
+    assert_eq!(
+        create_alarm(7, 30, false).calculate_late_until(work_start, monday + 6 * 3_600),
+        None
+    );
+    assert_eq!(
+        create_alarm(9, 0, false).calculate_late_until(work_start, monday + 6 * 3_600),
+        Some(monday + 9 * 3_600)
+    );
+    assert_eq!(
+        create_alarm(11, 0, false).calculate_late_until(work_start, monday + 6 * 3_600),
+        Some(monday + 10 * 3_600)
+    );
+    assert_eq!(
+        create_alarm(0, 0, true).calculate_late_until(work_start, monday + 7 * 3_600),
+        Some(monday + 10 * 3_600)
+    );
+    assert_eq!(
+        create_alarm(0, 0, true).calculate_late_until(work_start, monday + 7 * 3_600 + 1),
+        Some(monday + SECONDS_PER_DAY + 10 * 3_600)
+    );
+}
+
+#[test]
+fn should_look_at_the_npc_at_the_earliest_of_boundary_forced_login_and_late_until() {
+    let monday = 946_857_600;
     let schedule = create_schedule(true, 0, 0);
     let boundary = schedule.find_next_boundary(monday);
 
+    assert_eq!(schedule.find_next_switch(None, None, monday), boundary);
     assert_eq!(
-        schedule.find_next_switch(None, None, today, monday),
-        boundary
-    );
-    assert_eq!(
-        schedule.find_next_switch(Some(monday + 60), None, today, monday),
+        schedule.find_next_switch(Some(monday + 60), None, monday),
         monday + 60
     );
     assert_eq!(
-        schedule.find_next_switch(Some(monday), None, today, monday),
+        schedule.find_next_switch(Some(monday), None, monday),
         boundary
     );
     assert_eq!(
-        schedule.find_next_switch(None, Some(120), today, monday),
+        schedule.find_next_switch(None, Some(monday + 120), monday),
         monday + 120
+    );
+    assert_eq!(
+        schedule.find_next_switch(Some(monday + 60), Some(monday), monday),
+        monday + 60
     );
 }

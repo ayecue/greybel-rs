@@ -1,4 +1,4 @@
-export const REPOSITORY = 'ayecue/greybel-rs';
+import { GITHUB_REPOSITORY, MARKETPLACE_PAGE, OPEN_VSX_PAGE } from 'greybel-endpoints';
 
 export interface GitHubRelease {
   readonly tag_name: string;
@@ -33,8 +33,8 @@ export const PRODUCTS: readonly Product[] = [
     description:
       'Highlighting, completion, diagnostics, a debugger, builds and Grey Hack import in VS Code, also in VS Code for the Web.',
     links: [
-      { label: 'Marketplace', url: 'https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs' },
-      { label: 'Open VSX', url: 'https://open-vsx.org/extension/ayecue/greybel-vs' }
+      { label: 'Marketplace', url: MARKETPLACE_PAGE },
+      { label: 'Open VSX', url: OPEN_VSX_PAGE }
     ]
   },
   {
@@ -101,7 +101,7 @@ export class ReleaseFeed {
 
   /** GitHub lists releases newest first. */
   async #download(): Promise<GitHubRelease[]> {
-    const response = await this.#fetch(`https://api.github.com/repos/${REPOSITORY}/releases?per_page=50`, {
+    const response = await this.#fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50`, {
       headers: { Accept: 'application/vnd.github.html+json' }
     });
 

@@ -1,6 +1,6 @@
 use greybel_terminal_extension::{
-    Batch, BatchError, Command, CommandBatch, CommandError, Compression, Point, Response,
-    SceneModel, TerminalKey,
+    Batch, BatchError, Command, CommandBatch, CommandError, Compression, LineSequence, Point,
+    Response, ResponseMinor, SceneModel, TerminalKey,
 };
 use serde_json::Value;
 
@@ -13,13 +13,15 @@ fn should_write_and_read_the_shared_command_lines() {
 
     for batch in fixture.batches() {
         let commands: Vec<Command> = CommandFixture::decode_json(&batch["commands"]);
+        let sequence = u32::try_from(batch["sequence"].as_u64().unwrap_or(0)).expect("a u32");
         let line = match batch["compression"]["level"].as_u64() {
             Some(level) => CommandBatch::new()
+                .with_sequence(sequence)
                 .with_compression(Compression::Deflate {
                     level: u8::try_from(level).expect("a level"),
                 })
                 .write(&commands),
-            None => CommandBatch::write_commands(&commands),
+            None => CommandBatch::new().with_sequence(sequence).write(&commands),
         };
         let read = CommandBatch::read_commands(&line)
             .expect("a command line")
@@ -28,6 +30,12 @@ fn should_write_and_read_the_shared_command_lines() {
             .expect("valid commands");
 
         assert_eq!(read, commands, "{}", batch["name"]);
+        assert_eq!(
+            CommandBatch::read_sequence(&line),
+            Some(sequence),
+            "{}",
+            batch["name"]
+        );
         lines.push(Value::from(line));
     }
 
@@ -103,12 +111,54 @@ fn should_read_valid_lines() {
 
     for case in fixture.valid_lines() {
         let commands: Vec<Command> = CommandFixture::decode_json(&case["commands"]);
-        let read = CommandBatch::read_commands(&CommandFixture::create_line(case))
+        let line = CommandFixture::create_line(case);
+        let read = CommandBatch::read_commands(&line)
             .expect("a command line")
             .into_iter()
             .collect::<Result<Vec<_>, _>>();
 
         assert_eq!(read, Ok(commands), "{}", case["name"]);
+        assert_eq!(
+            CommandBatch::read_sequence(&line).map(u64::from),
+            case["sequence"].as_u64(),
+            "{}",
+            case["name"]
+        );
+    }
+}
+
+#[test]
+fn should_count_the_shared_missing_lines() {
+    for case in CommandFixture::read().sequences() {
+        let mut sequence = LineSequence::new();
+        let mut counts = Vec::new();
+
+        for event in case["events"].as_array().expect("events") {
+            match event.as_str() {
+                Some("hello") => sequence.start(),
+                Some("end") => sequence.end(),
+                Some(event) => panic!("unknown event {event}"),
+                None => counts.push(Value::from(
+                    sequence.read(u32::try_from(event.as_u64().expect("a number")).expect("a u32")),
+                )),
+            }
+        }
+
+        assert_eq!(&Value::from(counts), &case["missing"], "{}", case["name"]);
+    }
+}
+
+#[test]
+fn should_read_no_sequence_number_from_other_headers() {
+    for line in [
+        CommandBatch::write_response(&Response::Error {
+            message: "a".to_owned(),
+        }),
+        Batch::write(0, &[0, 1], "27", ""),
+        Batch::write(0, &[1, 0, 1, 2, 3], "", ""),
+        "text".to_owned(),
+    ] {
+        assert_eq!(CommandBatch::read_sequence(&line), None, "{line:?}");
     }
 }
 
@@ -149,7 +199,7 @@ fn should_ignore_non_command_lines() {
 
 #[test]
 fn should_write_a_header_the_numbers_and_the_strings() {
-    let line = CommandBatch::write_commands(&[
+    let line = CommandBatch::new().with_sequence(3).write(&[
         Command::Fill {
             image: 1,
             area: greybel_terminal_extension::Area {
@@ -165,7 +215,7 @@ fn should_write_a_header_the_numbers_and_the_strings() {
         },
     ]);
 
-    assert_eq!(line, "\u{1b}]gb;0,0,2|18,1,-3,4,100,16383,7,7,3|a|b\u{7}");
+    assert_eq!(line, "\u{1b}]gb;0,3,0,2|18,1,-3,4,100,16383,7,7,3|a|b\u{7}");
 }
 
 #[test]
@@ -228,7 +278,7 @@ fn should_refuse_a_batch_that_inflates_past_the_scene_memory_limit() {
 
     assert_eq!(
         CommandBatch::read_commands(&format!(
-            "{}0,1,1,{}||{}{}",
+            "{}0,1,1,1,{}||{}{}",
             Batch::PREFIX,
             deflate_data.len(),
             writer.buffer(),
@@ -270,10 +320,64 @@ fn should_give_every_command_the_variant_index_its_line_carries() {
         let line = CommandBatch::write_commands(std::slice::from_ref(&command));
         let index = line
             .split(['|', ','])
-            .nth(3)
+            .nth(4)
             .and_then(|index| index.parse::<u32>().ok());
 
         assert_eq!(index, Some(command.index()), "{command:?}");
         assert_eq!(Command::find_name(command.index()), Some(command.name()));
     }
+}
+
+#[test]
+fn should_respond_at_the_minor_of_the_programs_last_request_line() {
+    let hello = |minor| Batch::write(minor, &[0, 0, 1], "0,1,1", "");
+    let mut minor = ResponseMinor::new(1);
+    let response = Response::Size {
+        request: 1,
+        width: 2,
+        height: 3,
+    };
+
+    assert_eq!(minor.minor(), 1);
+
+    minor.read_line(&hello(0));
+    assert_eq!(minor.minor(), 0);
+    assert_eq!(
+        CommandBatch::write_response_at(&response, minor.minor()),
+        "\u{1b}]gb;0,0,1|0,1,2,3|\u{7}"
+    );
+
+    for line in [
+        hello(2),
+        "text".to_owned(),
+        "\u{1b}]gb;x,0,1||\u{7}".to_owned(),
+    ] {
+        minor.read_line(&line);
+        assert_eq!(minor.minor(), 0, "{line:?}");
+    }
+
+    minor.read_line(&hello(1));
+    assert_eq!(minor.minor(), 1);
+
+    minor.read_line(&hello(0));
+    minor.reset();
+    assert_eq!(minor.minor(), 1);
+    assert_eq!(CommandBatch::read_minor(&hello(7)), Some(7));
+}
+
+#[test]
+fn should_read_a_line_up_to_the_newest_minor_of_the_terminal() {
+    let line = Batch::write(1, &[0, 0, 1], "27", "");
+
+    assert_eq!(
+        CommandBatch::read_commands_up_to(&line, 1),
+        Some(vec![Ok(Command::Show)])
+    );
+    assert_eq!(
+        CommandBatch::read_commands_up_to(&line, 0),
+        Some(vec![Err(BatchError::ExtensionMinor {
+            minor: 1,
+            newest: 0
+        })])
+    );
 }

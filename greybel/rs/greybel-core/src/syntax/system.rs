@@ -1,7 +1,16 @@
-use crate::ast::{AstNode, DumpContext, NodeFieldContainer};
+use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId};
+use crate::parser::Parser;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, NodeFieldContainer)]
 pub struct EmptyExpression;
+
+impl EmptyExpression {
+    pub(crate) fn alloc_at_prev(parser: &mut Parser<'_>) -> NodeId {
+        let span = parser.prev().span();
+
+        parser.alloc(Self, span)
+    }
+}
 
 impl AstNode for EmptyExpression {
     fn type_name(&self) -> &'static str {

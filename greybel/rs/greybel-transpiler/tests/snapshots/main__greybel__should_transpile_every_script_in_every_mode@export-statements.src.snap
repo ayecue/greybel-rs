@@ -4,7 +4,6 @@ expression: out
 input_file: greybel-transpiler/tests/fixtures/greybel/scripts/export-statements.src
 ---
 === default
-module.exports={}
 twice=function(n)
 return n*2
 end function
@@ -18,7 +17,6 @@ LIMIT=4
 module.exports.LIMIT=@LIMIT
 === uglify
 globals.I=globals
-H.exports={}
 J=function(O)
 return O*2
 end function
@@ -31,7 +29,6 @@ H.exports.total=@M
 N=4
 H.exports.LIMIT=@N
 === beautify
-module.exports = {}
 twice = function(n)
 	return n * 2
 end function

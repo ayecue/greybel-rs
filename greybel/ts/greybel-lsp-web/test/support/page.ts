@@ -1,7 +1,7 @@
 import { ErrorCode, type NextHandler } from 'duplex-core';
 import { WorkerHost } from 'duplex-driver-worker';
 import { serveWasm } from 'wasm-host/worker';
-import { createMessageConnection, type MessageConnection } from 'vscode-jsonrpc/browser.js';
+import { CancellationTokenSource, createMessageConnection, type MessageConnection } from 'vscode-jsonrpc/browser.js';
 
 import {
   ClientChannel,
@@ -118,6 +118,43 @@ class EditorClient {
     });
   }
 
+  /**
+   * Adds many functions to the document, then cancels a hover as soon as it is sent and hovers again. The worker analyzes
+   * the changed document while the hover and its cancellation arrive.
+   */
+  async cancelHover(
+    path: string,
+    line: number,
+    character: number
+  ): Promise<{ errorCode: number | undefined; hover: Hover | null }> {
+    const documentUri = toUri(path);
+    const functions = Array.from(
+      { length: 5000 },
+      (_, index) => `f${index} = function(x)\n\treturn x + ${index}\nend function\n`
+    ).join('');
+
+    void this.#rpc.sendNotification('textDocument/didChange', {
+      textDocument: { uri: documentUri, version: 2 },
+      contentChanges: [{ text: `${this.#files.get(documentUri) ?? ''}${functions}` }]
+    });
+
+    const source = new CancellationTokenSource();
+    const hoverRequest = this.#rpc.sendRequest<Hover | null>(
+      'textDocument/hover',
+      { textDocument: { uri: documentUri }, position: { line, character } },
+      source.token
+    );
+
+    source.cancel();
+
+    const errorCode = await hoverRequest.then(
+      () => undefined,
+      (error: { code?: number }) => error.code
+    );
+
+    return { errorCode, hover: await this.hover(path, line, character) };
+  }
+
   async exit(): Promise<ErrorCode> {
     await this.#rpc.sendRequest('shutdown');
     await this.#rpc.sendNotification('exit');
@@ -162,6 +199,19 @@ export function hover(project: Project, path: string, line: number, character: n
     await client.open(path);
 
     return client.hover(path, line, character);
+  });
+}
+
+export function cancelHover(
+  project: Project,
+  path: string,
+  line: number,
+  character: number
+): Promise<{ errorCode: number | undefined; hover: Hover | null }> {
+  return runWithClient(project, async (client) => {
+    await client.open(path);
+
+    return client.cancelHover(path, line, character);
   });
 }
 

@@ -39,6 +39,37 @@ public static class TypeWebSearchCodec
     }
 }
 
+public enum GuiEventType : uint
+{
+    Click = 0,
+    Close = 1,
+    Submit = 2,
+    Change = 3,
+}
+
+public static class GuiEventTypeCodec
+{
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
+        "GuiEventType",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Click", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Close", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Submit", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Change", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
+
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, GuiEventType value)
+    {
+        writer.WriteU32((uint)value);
+    }
+
+    public static GuiEventType Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var value = reader.ReadU32();
+        switch (value)
+        {
+            case 0: case 1: case 2: case 3: return (GuiEventType)value;
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `GuiEventType`");
+        }
+    }
+}
+
 public enum ServicioID : uint
 {
     Ssh = 0,
@@ -9260,10 +9291,10 @@ public sealed class CreateContextRpc : global::Duplex.Message
         write: (message, writer) => CreateContextRpcCodec.Write(writer, (CreateContextRpc)message),
         read: reader => CreateContextRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1000u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).ProgramName), new global::Typedef.Core.Tags.FieldType("source", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("params", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Params), new global::Typedef.Core.Tags.FieldType("source_map", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).SourceMap), new global::Typedef.Core.Tags.FieldType("strict_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).StrictMode), new global::Typedef.Core.Tags.FieldType("debug_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).DebugMode), new global::Typedef.Core.Tags.FieldType("breakpoints", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Breakpoints), new global::Typedef.Core.Tags.FieldType("profile", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).Profile), new global::Typedef.Core.Tags.FieldType("profile_lines", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).ProfileLines), new global::Typedef.Core.Tags.FieldType("capture_width", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((CreateContextRpc)instance).CaptureWidth), new global::Typedef.Core.Tags.FieldType("capture_height", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((CreateContextRpc)instance).CaptureHeight), new global::Typedef.Core.Tags.FieldType("capture_frames", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).CaptureFrames) },
-        create: values => new CreateContextRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (byte[])values[4]!, (byte[])values[5]!, (byte[])values[6]!, (bool)values[7]!, (bool)values[8]!, (byte[])values[9]!, (bool)values[10]!, (bool)values[11]!, (int)values[12]!, (int)values[13]!, (bool)values[14]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((CreateContextRpc)instance).ProgramName), new global::Typedef.Core.Tags.FieldType("source", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("params", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Params), new global::Typedef.Core.Tags.FieldType("source_map", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).SourceMap), new global::Typedef.Core.Tags.FieldType("strict_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).StrictMode), new global::Typedef.Core.Tags.FieldType("debug_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).DebugMode), new global::Typedef.Core.Tags.FieldType("breakpoints", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((CreateContextRpc)instance).Breakpoints), new global::Typedef.Core.Tags.FieldType("profile", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).Profile), new global::Typedef.Core.Tags.FieldType("profile_lines", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).ProfileLines), new global::Typedef.Core.Tags.FieldType("capture_width", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((CreateContextRpc)instance).CaptureWidth), new global::Typedef.Core.Tags.FieldType("capture_height", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((CreateContextRpc)instance).CaptureHeight), new global::Typedef.Core.Tags.FieldType("capture_frames", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).CaptureFrames), new global::Typedef.Core.Tags.FieldType("has_terminal_extension", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((CreateContextRpc)instance).HasTerminalExtension) },
+        create: values => new CreateContextRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (byte[])values[4]!, (byte[])values[5]!, (byte[])values[6]!, (bool)values[7]!, (bool)values[8]!, (byte[])values[9]!, (bool)values[10]!, (bool)values[11]!, (int)values[12]!, (int)values[13]!, (bool)values[14]!, (bool)values[15]!));
 
-    public CreateContextRpc(string contextId, string filepath, string basepath, string programName, byte[] source, byte[] @params, byte[] sourceMap, bool strictMode, bool debugMode, byte[] breakpoints, bool profile = false, bool profileLines = false, int captureWidth = 0, int captureHeight = 0, bool captureFrames = false)
+    public CreateContextRpc(string contextId, string filepath, string basepath, string programName, byte[] source, byte[] @params, byte[] sourceMap, bool strictMode, bool debugMode, byte[] breakpoints, bool profile = false, bool profileLines = false, int captureWidth = 0, int captureHeight = 0, bool captureFrames = false, bool hasTerminalExtension = true)
     {
         ContextId = contextId;
         Filepath = filepath;
@@ -9280,6 +9311,7 @@ public sealed class CreateContextRpc : global::Duplex.Message
         CaptureWidth = captureWidth;
         CaptureHeight = captureHeight;
         CaptureFrames = captureFrames;
+        HasTerminalExtension = hasTerminalExtension;
     }
 
     public string ContextId { get; }
@@ -9319,6 +9351,12 @@ public sealed class CreateContextRpc : global::Duplex.Message
 
     public bool CaptureFrames { get; }
 
+    /// <summary>
+    /// The hook answers the program's terminal-extension registration and runs its commands; false makes the
+    /// terminal vanilla, as for a player without the hook.
+    /// </summary>
+    public bool HasTerminalExtension { get; }
+
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
 
@@ -9326,7 +9364,7 @@ public static class CreateContextRpcCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, CreateContextRpc value)
     {
-        writer.WriteByte((byte)((value.StrictMode ? 1 : 0) | (value.DebugMode ? 2 : 0) | (value.Profile ? 4 : 0) | (value.ProfileLines ? 8 : 0) | (value.CaptureFrames ? 16 : 0)));
+        writer.WriteByte((byte)((value.StrictMode ? 1 : 0) | (value.DebugMode ? 2 : 0) | (value.Profile ? 4 : 0) | (value.ProfileLines ? 8 : 0) | (value.CaptureFrames ? 16 : 0) | (value.HasTerminalExtension ? 32 : 0)));
         writer.WriteString(value.ContextId);
         writer.WriteString(value.Filepath);
         writer.WriteString(value.Basepath);
@@ -9341,7 +9379,7 @@ public static class CreateContextRpcCodec
 
     public static CreateContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
-        var flags0 = reader.ReadFlags(31);
+        var flags0 = reader.ReadFlags(63);
         string fieldContextId = reader.ReadString();
         string fieldFilepath = reader.ReadString();
         string fieldBasepath = reader.ReadString();
@@ -9357,7 +9395,8 @@ public static class CreateContextRpcCodec
         int fieldCaptureWidth = reader.ReadI32();
         int fieldCaptureHeight = reader.ReadI32();
         bool fieldCaptureFrames = (flags0 & 16) != 0;
-        return new CreateContextRpc(fieldContextId, fieldFilepath, fieldBasepath, fieldProgramName, fieldSource, fieldParams, fieldSourceMap, fieldStrictMode, fieldDebugMode, fieldBreakpoints, fieldProfile, fieldProfileLines, fieldCaptureWidth, fieldCaptureHeight, fieldCaptureFrames);
+        bool fieldHasTerminalExtension = (flags0 & 32) != 0;
+        return new CreateContextRpc(fieldContextId, fieldFilepath, fieldBasepath, fieldProgramName, fieldSource, fieldParams, fieldSourceMap, fieldStrictMode, fieldDebugMode, fieldBreakpoints, fieldProfile, fieldProfileLines, fieldCaptureWidth, fieldCaptureHeight, fieldCaptureFrames, fieldHasTerminalExtension);
     }
 }
 
@@ -9725,13 +9764,14 @@ public sealed class DeploySessionRpc : global::Duplex.Message
         write: (message, writer) => DeploySessionRpcCodec.Write(writer, (DeploySessionRpc)message),
         read: reader => DeploySessionRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1100u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("session_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((DeploySessionRpc)instance).SessionId), new global::Typedef.Core.Tags.FieldType("script", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((DeploySessionRpc)instance).Script), new global::Typedef.Core.Tags.FieldType("title", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((DeploySessionRpc)instance).Title) },
-        create: values => new DeploySessionRpc((string)values[0]!, (byte[])values[1]!, (string?)values[2]));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("session_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((DeploySessionRpc)instance).SessionId), new global::Typedef.Core.Tags.FieldType("script", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((DeploySessionRpc)instance).Script), new global::Typedef.Core.Tags.FieldType("arguments", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]") }, instance => ((DeploySessionRpc)instance).Arguments), new global::Typedef.Core.Tags.FieldType("title", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((DeploySessionRpc)instance).Title) },
+        create: values => new DeploySessionRpc((string)values[0]!, (byte[])values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (string?)values[3]));
 
-    public DeploySessionRpc(string sessionId, byte[] script, string? title)
+    public DeploySessionRpc(string sessionId, byte[] script, global::System.Collections.Generic.IReadOnlyList<string> arguments, string? title)
     {
         SessionId = sessionId;
         Script = script;
+        Arguments = arguments;
         Title = title;
     }
 
@@ -9741,6 +9781,12 @@ public sealed class DeploySessionRpc : global::Duplex.Message
     /// The deploy script's code, gzip-compressed UTF-8.
     /// </summary>
     public byte[] Script { get; }
+
+    /// <summary>
+    /// The deploy script's program arguments, which the hook types after the program's path, each after a
+    /// single space, as Grey Hack splits a command line into `params`. None is empty or contains a space.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<string> Arguments { get; }
 
     /// <summary>
     /// The name of the deployed project, which the installer window shows.
@@ -9757,6 +9803,12 @@ public static class DeploySessionRpcCodec
         writer.WriteByte((byte)((value.Title != null ? 1 : 0)));
         writer.WriteString(value.SessionId);
         writer.WriteBytes(value.Script);
+        var items0 = value.Arguments;
+        writer.WriteLength(items0.Count);
+        foreach (var item1 in items0)
+        {
+            writer.WriteString(item1);
+        }
         if (value.Title != null)
         {
             writer.WriteString(value.Title!);
@@ -9768,13 +9820,20 @@ public static class DeploySessionRpcCodec
         var flags0 = reader.ReadFlags(1);
         string fieldSessionId = reader.ReadString();
         byte[] fieldScript = reader.ReadBytes();
+        var value1 = new global::System.Collections.Generic.List<string>();
+        var count2 = reader.ReadLength();
+        for (var index3 = 0; index3 < count2; index3++)
+        {
+            value1.Add(reader.ReadString());
+        }
+        global::System.Collections.Generic.IReadOnlyList<string> fieldArguments = value1;
         string? fieldTitle = null;
         if ((flags0 & 1) != 0)
         {
-            var value1 = reader.ReadString();
-            fieldTitle = value1;
+            var value4 = reader.ReadString();
+            fieldTitle = value4;
         }
-        return new DeploySessionRpc(fieldSessionId, fieldScript, fieldTitle);
+        return new DeploySessionRpc(fieldSessionId, fieldScript, fieldArguments, fieldTitle);
     }
 }
 
@@ -10118,6 +10177,221 @@ public static class TerminalSizeRpcCodec
     public static TerminalSizeRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new TerminalSizeRpc();
+    }
+}
+
+/// <summary>
+/// The keys Greybel sends to a context's program, as a player's keyboard would: with key capture (after
+/// `greybel.init`) the hook records `presses` and `activeKeys` in the program's snapshots, several keys down
+/// at once; without it the hook sends `pollInput` to Grey Hack's terminal as `InputUserServerRpc` does. Its
+/// response is `TerminalKeyCaptureRpc`.
+/// </summary>
+public sealed class TerminalKeysRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "TerminalKeysRpc",
+        id: 189,
+        since: 0,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => TerminalKeysRpcCodec.Write(writer, (TerminalKeysRpc)message),
+        read: reader => TerminalKeysRpcCodec.Read(reader),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1209u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalKeysRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("poll_input", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalKeysRpc)instance).PollInput), new global::Typedef.Core.Tags.FieldType("has_poll_input", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((TerminalKeysRpc)instance).HasPollInput), new global::Typedef.Core.Tags.FieldType("has_key_state", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((TerminalKeysRpc)instance).HasKeyState), new global::Typedef.Core.Tags.FieldType("presses", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]") }, instance => ((TerminalKeysRpc)instance).Presses), new global::Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]") }, instance => ((TerminalKeysRpc)instance).ActiveKeys), new global::Typedef.Core.Tags.FieldType("repeat_keys", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalKeysRpc)instance).RepeatKeys) },
+        create: values => new TerminalKeysRpc((string)values[0]!, (string)values[1]!, (bool)values[2]!, (bool)values[3]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!, (global::System.Collections.Generic.IReadOnlyList<string>?)values[6]));
+
+    public TerminalKeysRpc(string contextId, string pollInput, bool hasPollInput, bool hasKeyState, global::System.Collections.Generic.IReadOnlyList<string> presses, global::System.Collections.Generic.IReadOnlyList<string> activeKeys, global::System.Collections.Generic.IReadOnlyList<string>? repeatKeys)
+    {
+        ContextId = contextId;
+        PollInput = pollInput;
+        HasPollInput = hasPollInput;
+        HasKeyState = hasKeyState;
+        Presses = presses;
+        ActiveKeys = activeKeys;
+        RepeatKeys = repeatKeys;
+    }
+
+    public string ContextId { get; }
+
+    /// <summary>
+    /// The text `poll_input` reads without key capture: the latest key down, empty when none is.
+    /// </summary>
+    public string PollInput { get; }
+
+    /// <summary>
+    /// `pollInput` changed or is due again when a key repeats; a terminal without key capture gets it only
+    /// then.
+    /// </summary>
+    public bool HasPollInput { get; }
+
+    /// <summary>
+    /// `presses` and `activeKeys` describe the keys; false sends only `pollInput`, which key capture then
+    /// records as the one key down.
+    /// </summary>
+    public bool HasKeyState { get; }
+
+    /// <summary>
+    /// Every key that went down since the previous message, oldest first, as `poll_input` names it.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<string> Presses { get; }
+
+    /// <summary>
+    /// Every key down now, in press order.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<string> ActiveKeys { get; }
+
+    /// <summary>
+    /// Only for keys from a terminal that reports no key releases, whose `activeKeys` are derived from the
+    /// keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as
+    /// down.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<string>? RepeatKeys { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class TerminalKeysRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TerminalKeysRpc value)
+    {
+        writer.WriteByte((byte)((value.HasPollInput ? 1 : 0) | (value.HasKeyState ? 2 : 0) | (value.RepeatKeys != null ? 4 : 0)));
+        writer.WriteString(value.ContextId);
+        writer.WriteString(value.PollInput);
+        var items0 = value.Presses;
+        writer.WriteLength(items0.Count);
+        foreach (var item1 in items0)
+        {
+            writer.WriteString(item1);
+        }
+        var items2 = value.ActiveKeys;
+        writer.WriteLength(items2.Count);
+        foreach (var item3 in items2)
+        {
+            writer.WriteString(item3);
+        }
+        if (value.RepeatKeys != null)
+        {
+            var items4 = value.RepeatKeys!;
+            writer.WriteLength(items4.Count);
+            foreach (var item5 in items4)
+            {
+                writer.WriteString(item5);
+            }
+        }
+    }
+
+    public static TerminalKeysRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var flags0 = reader.ReadFlags(7);
+        string fieldContextId = reader.ReadString();
+        string fieldPollInput = reader.ReadString();
+        bool fieldHasPollInput = (flags0 & 1) != 0;
+        bool fieldHasKeyState = (flags0 & 2) != 0;
+        var value1 = new global::System.Collections.Generic.List<string>();
+        var count2 = reader.ReadLength();
+        for (var index3 = 0; index3 < count2; index3++)
+        {
+            value1.Add(reader.ReadString());
+        }
+        global::System.Collections.Generic.IReadOnlyList<string> fieldPresses = value1;
+        var value4 = new global::System.Collections.Generic.List<string>();
+        var count5 = reader.ReadLength();
+        for (var index6 = 0; index6 < count5; index6++)
+        {
+            value4.Add(reader.ReadString());
+        }
+        global::System.Collections.Generic.IReadOnlyList<string> fieldActiveKeys = value4;
+        global::System.Collections.Generic.IReadOnlyList<string>? fieldRepeatKeys = null;
+        if ((flags0 & 4) != 0)
+        {
+            var value7 = new global::System.Collections.Generic.List<string>();
+            var count8 = reader.ReadLength();
+            for (var index9 = 0; index9 < count8; index9++)
+            {
+                value7.Add(reader.ReadString());
+            }
+            fieldRepeatKeys = value7;
+        }
+        return new TerminalKeysRpc(fieldContextId, fieldPollInput, fieldHasPollInput, fieldHasKeyState, fieldPresses, fieldActiveKeys, fieldRepeatKeys);
+    }
+}
+
+/// <summary>
+/// Handled by `GreyScriptHelperServer.GuiEventServerRpc`.
+/// </summary>
+public sealed class GuiEventServerRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "GuiEventServerRpc",
+        id: 190,
+        since: 0,
+        sender: global::Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => GuiEventServerRpcCodec.Write(writer, (GuiEventServerRpc)message),
+        read: reader => GuiEventServerRpcCodec.Read(reader),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 173u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((GuiEventServerRpc)instance).TerminalPid), new global::Typedef.Core.Tags.FieldType("window_id", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((GuiEventServerRpc)instance).WindowId), new global::Typedef.Core.Tags.FieldType("widget_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((GuiEventServerRpc)instance).WidgetId), new global::Typedef.Core.Tags.FieldType("event_type", typeof(GuiEventType), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "ScriptGui.GuiEventType") }, instance => ((GuiEventServerRpc)instance).EventType), new global::Typedef.Core.Tags.FieldType("values", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.Dictionary`2[[System.String],[System.String]]") }, instance => ((GuiEventServerRpc)instance).Values) },
+        create: values => new GuiEventServerRpc((int)values[0]!, (int)values[1]!, (string)values[2]!, (GuiEventType)values[3]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, string>)values[4]!));
+
+    public GuiEventServerRpc(int terminalPid, int windowId, string widgetId, GuiEventType eventType, global::System.Collections.Generic.IReadOnlyDictionary<string, string> values)
+    {
+        TerminalPid = terminalPid;
+        WindowId = windowId;
+        WidgetId = widgetId;
+        EventType = eventType;
+        Values = values;
+    }
+
+    public int TerminalPid { get; }
+
+    public int WindowId { get; }
+
+    public string WidgetId { get; }
+
+    public GuiEventType EventType { get; }
+
+    public global::System.Collections.Generic.IReadOnlyDictionary<string, string> Values { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class GuiEventServerRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, GuiEventServerRpc value)
+    {
+        writer.WriteI32(value.TerminalPid);
+        writer.WriteI32(value.WindowId);
+        writer.WriteString(value.WidgetId);
+        GuiEventTypeCodec.Write(writer, value.EventType);
+        var record0 = value.Values;
+        writer.WriteLength(record0.Count);
+        foreach (var entry1 in record0)
+        {
+            writer.WriteString(entry1.Key);
+            writer.WriteString(entry1.Value);
+        }
+    }
+
+    public static GuiEventServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        int fieldTerminalPid = reader.ReadI32();
+        int fieldWindowId = reader.ReadI32();
+        string fieldWidgetId = reader.ReadString();
+        GuiEventType fieldEventType = GuiEventTypeCodec.Read(reader);
+        var value0 = new global::System.Collections.Generic.Dictionary<string, string>();
+        var count1 = reader.ReadLength();
+        for (var index2 = 0; index2 < count1; index2++)
+        {
+            var key3 = reader.ReadString();
+            var item4 = reader.ReadString();
+            value0[key3] = item4;
+        }
+        global::System.Collections.Generic.IReadOnlyDictionary<string, string> fieldValues = value0;
+        return new GuiEventServerRpc(fieldTerminalPid, fieldWindowId, fieldWidgetId, fieldEventType, fieldValues);
     }
 }
 
@@ -16303,18 +16577,25 @@ public sealed class ContextCreationRpc : global::Duplex.Message
         write: (message, writer) => ContextCreationRpcCodec.Write(writer, (ContextCreationRpc)message),
         read: reader => ContextCreationRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1000u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextCreationRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, instance => ((ContextCreationRpc)instance).TerminalPid) },
-        create: values => new ContextCreationRpc((string)values[0]!, (int)values[1]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextCreationRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, instance => ((ContextCreationRpc)instance).TerminalPid), new global::Typedef.Core.Tags.FieldType("streaming_modes", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((ContextCreationRpc)instance).StreamingModes) },
+        create: values => new ContextCreationRpc((string)values[0]!, (int)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>?)values[2]));
 
-    public ContextCreationRpc(string contextId, int terminalPid)
+    public ContextCreationRpc(string contextId, int terminalPid, global::System.Collections.Generic.IReadOnlyList<string>? streamingModes)
     {
         ContextId = contextId;
         TerminalPid = terminalPid;
+        StreamingModes = streamingModes;
     }
 
     public string ContextId { get; }
 
     public int TerminalPid { get; }
+
+    /// <summary>
+    /// The player's streaming modes, as `OS.StreamingMode` names, whose `CensorAddress` the player's windows
+    /// apply; absent from older hooks.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<string>? StreamingModes { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
@@ -16323,15 +16604,37 @@ public static class ContextCreationRpcCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ContextCreationRpc value)
     {
+        writer.WriteByte((byte)((value.StreamingModes != null ? 1 : 0)));
         writer.WriteString(value.ContextId);
         writer.WriteI32(value.TerminalPid);
+        if (value.StreamingModes != null)
+        {
+            var items0 = value.StreamingModes!;
+            writer.WriteLength(items0.Count);
+            foreach (var item1 in items0)
+            {
+                writer.WriteString(item1);
+            }
+        }
     }
 
     public static ContextCreationRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
+        var flags0 = reader.ReadFlags(1);
         string fieldContextId = reader.ReadString();
         int fieldTerminalPid = reader.ReadI32();
-        return new ContextCreationRpc(fieldContextId, fieldTerminalPid);
+        global::System.Collections.Generic.IReadOnlyList<string>? fieldStreamingModes = null;
+        if ((flags0 & 1) != 0)
+        {
+            var value1 = new global::System.Collections.Generic.List<string>();
+            var count2 = reader.ReadLength();
+            for (var index3 = 0; index3 < count2; index3++)
+            {
+                value1.Add(reader.ReadString());
+            }
+            fieldStreamingModes = value1;
+        }
+        return new ContextCreationRpc(fieldContextId, fieldTerminalPid, fieldStreamingModes);
     }
 }
 
@@ -16348,18 +16651,24 @@ public sealed class ContextCompletionRpc : global::Duplex.Message
         write: (message, writer) => ContextCompletionRpcCodec.Write(writer, (ContextCompletionRpc)message),
         read: reader => ContextCompletionRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1002u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextCompletionRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("is_failed", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((ContextCompletionRpc)instance).IsFailed) },
-        create: values => new ContextCompletionRpc((string)values[0]!, (bool)values[1]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextCompletionRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("is_failed", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((ContextCompletionRpc)instance).IsFailed), new global::Typedef.Core.Tags.FieldType("covered_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((ContextCompletionRpc)instance).CoveredMicroseconds) },
+        create: values => new ContextCompletionRpc((string)values[0]!, (bool)values[1]!, (long?)values[2]));
 
-    public ContextCompletionRpc(string contextId, bool isFailed)
+    public ContextCompletionRpc(string contextId, bool isFailed, long? coveredMicroseconds)
     {
         ContextId = contextId;
         IsFailed = isFailed;
+        CoveredMicroseconds = coveredMicroseconds;
     }
 
     public string ContextId { get; }
 
     public bool IsFailed { get; }
+
+    /// <summary>
+    /// Time the game's window was covered during the run, as macOS reports it; absent from older hooks.
+    /// </summary>
+    public long? CoveredMicroseconds { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
@@ -16368,16 +16677,26 @@ public static class ContextCompletionRpcCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ContextCompletionRpc value)
     {
-        writer.WriteByte((byte)((value.IsFailed ? 1 : 0)));
+        writer.WriteByte((byte)((value.IsFailed ? 1 : 0) | (value.CoveredMicroseconds != null ? 2 : 0)));
         writer.WriteString(value.ContextId);
+        if (value.CoveredMicroseconds != null)
+        {
+            writer.WriteI64(value.CoveredMicroseconds.Value);
+        }
     }
 
     public static ContextCompletionRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
-        var flags0 = reader.ReadFlags(1);
+        var flags0 = reader.ReadFlags(3);
         string fieldContextId = reader.ReadString();
         bool fieldIsFailed = (flags0 & 1) != 0;
-        return new ContextCompletionRpc(fieldContextId, fieldIsFailed);
+        long? fieldCoveredMicroseconds = null;
+        if ((flags0 & 2) != 0)
+        {
+            var value1 = reader.ReadI64();
+            fieldCoveredMicroseconds = value1;
+        }
+        return new ContextCompletionRpc(fieldContextId, fieldIsFailed, fieldCoveredMicroseconds);
     }
 }
 
@@ -16665,15 +16984,21 @@ public sealed class ContextDisposalRpc : global::Duplex.Message
         write: (message, writer) => ContextDisposalRpcCodec.Write(writer, (ContextDisposalRpc)message),
         read: reader => ContextDisposalRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1020u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextDisposalRpc)instance).ContextId) },
-        create: values => new ContextDisposalRpc((string)values[0]!));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((ContextDisposalRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("covered_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((ContextDisposalRpc)instance).CoveredMicroseconds) },
+        create: values => new ContextDisposalRpc((string)values[0]!, (long?)values[1]));
 
-    public ContextDisposalRpc(string contextId)
+    public ContextDisposalRpc(string contextId, long? coveredMicroseconds)
     {
         ContextId = contextId;
+        CoveredMicroseconds = coveredMicroseconds;
     }
 
     public string ContextId { get; }
+
+    /// <summary>
+    /// Time the game's window was covered during the run, as macOS reports it; absent from older hooks.
+    /// </summary>
+    public long? CoveredMicroseconds { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
@@ -16682,13 +17007,25 @@ public static class ContextDisposalRpcCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ContextDisposalRpc value)
     {
+        writer.WriteByte((byte)((value.CoveredMicroseconds != null ? 1 : 0)));
         writer.WriteString(value.ContextId);
+        if (value.CoveredMicroseconds != null)
+        {
+            writer.WriteI64(value.CoveredMicroseconds.Value);
+        }
     }
 
     public static ContextDisposalRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
+        var flags0 = reader.ReadFlags(1);
         string fieldContextId = reader.ReadString();
-        return new ContextDisposalRpc(fieldContextId);
+        long? fieldCoveredMicroseconds = null;
+        if ((flags0 & 1) != 0)
+        {
+            var value1 = reader.ReadI64();
+            fieldCoveredMicroseconds = value1;
+        }
+        return new ContextDisposalRpc(fieldContextId, fieldCoveredMicroseconds);
     }
 }
 
@@ -17002,6 +17339,10 @@ public static class TerminalImageRpcCodec
     }
 }
 
+/// <summary>
+/// Report of a game frame in which a context's terminal received output, sent after the frame's prints.
+/// Layout, text and terminal-extension measurements require a terminal capture.
+/// </summary>
 public sealed class TerminalFrameRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -17015,27 +17356,62 @@ public sealed class TerminalFrameRpc : global::Duplex.Message
         write: (message, writer) => TerminalFrameRpcCodec.Write(writer, (TerminalFrameRpc)message),
         read: reader => TerminalFrameRpcCodec.Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1202u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalFrameRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("time_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalFrameRpc)instance).TimeMicroseconds), new global::Typedef.Core.Tags.FieldType("png", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((TerminalFrameRpc)instance).Png), new global::Typedef.Core.Tags.FieldType("print_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).PrintCount) },
-        create: values => new TerminalFrameRpc((string)values[0]!, (long)values[1]!, (byte[])values[2]!, (int?)values[3]));
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalFrameRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("time_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalFrameRpc)instance).TimeMicroseconds), new global::Typedef.Core.Tags.FieldType("layout_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).LayoutMicroseconds), new global::Typedef.Core.Tags.FieldType("character_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).CharacterCount), new global::Typedef.Core.Tags.FieldType("extension_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).ExtensionMicroseconds), new global::Typedef.Core.Tags.FieldType("command_character_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).CommandCharacterCount), new global::Typedef.Core.Tags.FieldType("show_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).ShowCount), new global::Typedef.Core.Tags.FieldType("png", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).Png), new global::Typedef.Core.Tags.FieldType("capture_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalFrameRpc)instance).CaptureMicroseconds) },
+        create: values => new TerminalFrameRpc((string)values[0]!, (long)values[1]!, (long?)values[2], (int?)values[3], (long?)values[4], (int?)values[5], (int?)values[6], (byte[]?)values[7], (long?)values[8]));
 
-    public TerminalFrameRpc(string contextId, long timeMicroseconds, byte[] png, int? printCount)
+    public TerminalFrameRpc(string contextId, long timeMicroseconds, long? layoutMicroseconds, int? characterCount, long? extensionMicroseconds, int? commandCharacterCount, int? showCount, byte[]? png, long? captureMicroseconds)
     {
         ContextId = contextId;
         TimeMicroseconds = timeMicroseconds;
+        LayoutMicroseconds = layoutMicroseconds;
+        CharacterCount = characterCount;
+        ExtensionMicroseconds = extensionMicroseconds;
+        CommandCharacterCount = commandCharacterCount;
+        ShowCount = showCount;
         Png = png;
-        PrintCount = printCount;
+        CaptureMicroseconds = captureMicroseconds;
     }
 
     public string ContextId { get; }
 
     public long TimeMicroseconds { get; }
 
-    public byte[] Png { get; }
+    /// <summary>
+    /// Time the off-screen terminal, built from Grey Hack's own terminal components, took to lay out the
+    /// printed text of the frame.
+    /// </summary>
+    public long? LayoutMicroseconds { get; }
 
     /// <summary>
-    /// Prints of the program the image shows.
+    /// Characters in the printed text laid out for the frame.
     /// </summary>
-    public int? PrintCount { get; }
+    public int? CharacterCount { get; }
+
+    /// <summary>
+    /// Time to decode and execute the frame's terminal-extension commands.
+    /// </summary>
+    public long? ExtensionMicroseconds { get; }
+
+    /// <summary>
+    /// Characters in the frame's terminal-extension command lines.
+    /// </summary>
+    public int? CommandCharacterCount { get; }
+
+    /// <summary>
+    /// Scene `show` commands Grey Hack ran during the frame.
+    /// </summary>
+    public int? ShowCount { get; }
+
+    /// <summary>
+    /// Image of the terminal at the end of the frame, when frame images are enabled and the frame is within
+    /// the hook's time budget for images.
+    /// </summary>
+    public byte[]? Png { get; }
+
+    /// <summary>
+    /// Time the game's main thread spent drawing and encoding `png`, which lengthens the frame.
+    /// </summary>
+    public long? CaptureMicroseconds { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 }
@@ -17044,29 +17420,87 @@ public static class TerminalFrameRpcCodec
 {
     public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TerminalFrameRpc value)
     {
-        writer.WriteByte((byte)((value.PrintCount != null ? 1 : 0)));
+        writer.WriteByte((byte)((value.LayoutMicroseconds != null ? 1 : 0) | (value.CharacterCount != null ? 2 : 0) | (value.ExtensionMicroseconds != null ? 4 : 0) | (value.CommandCharacterCount != null ? 8 : 0) | (value.ShowCount != null ? 16 : 0) | (value.Png != null ? 32 : 0) | (value.CaptureMicroseconds != null ? 64 : 0)));
         writer.WriteString(value.ContextId);
         writer.WriteI64(value.TimeMicroseconds);
-        writer.WriteBytes(value.Png);
-        if (value.PrintCount != null)
+        if (value.LayoutMicroseconds != null)
         {
-            writer.WriteI32(value.PrintCount.Value);
+            writer.WriteI64(value.LayoutMicroseconds.Value);
+        }
+        if (value.CharacterCount != null)
+        {
+            writer.WriteI32(value.CharacterCount.Value);
+        }
+        if (value.ExtensionMicroseconds != null)
+        {
+            writer.WriteI64(value.ExtensionMicroseconds.Value);
+        }
+        if (value.CommandCharacterCount != null)
+        {
+            writer.WriteI32(value.CommandCharacterCount.Value);
+        }
+        if (value.ShowCount != null)
+        {
+            writer.WriteI32(value.ShowCount.Value);
+        }
+        if (value.Png != null)
+        {
+            writer.WriteBytes(value.Png!);
+        }
+        if (value.CaptureMicroseconds != null)
+        {
+            writer.WriteI64(value.CaptureMicroseconds.Value);
         }
     }
 
     public static TerminalFrameRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
-        var flags0 = reader.ReadFlags(1);
+        var flags0 = reader.ReadFlags(127);
         string fieldContextId = reader.ReadString();
         long fieldTimeMicroseconds = reader.ReadI64();
-        byte[] fieldPng = reader.ReadBytes();
-        int? fieldPrintCount = null;
+        long? fieldLayoutMicroseconds = null;
         if ((flags0 & 1) != 0)
         {
-            var value1 = reader.ReadI32();
-            fieldPrintCount = value1;
+            var value1 = reader.ReadI64();
+            fieldLayoutMicroseconds = value1;
         }
-        return new TerminalFrameRpc(fieldContextId, fieldTimeMicroseconds, fieldPng, fieldPrintCount);
+        int? fieldCharacterCount = null;
+        if ((flags0 & 2) != 0)
+        {
+            var value2 = reader.ReadI32();
+            fieldCharacterCount = value2;
+        }
+        long? fieldExtensionMicroseconds = null;
+        if ((flags0 & 4) != 0)
+        {
+            var value3 = reader.ReadI64();
+            fieldExtensionMicroseconds = value3;
+        }
+        int? fieldCommandCharacterCount = null;
+        if ((flags0 & 8) != 0)
+        {
+            var value4 = reader.ReadI32();
+            fieldCommandCharacterCount = value4;
+        }
+        int? fieldShowCount = null;
+        if ((flags0 & 16) != 0)
+        {
+            var value5 = reader.ReadI32();
+            fieldShowCount = value5;
+        }
+        byte[]? fieldPng = null;
+        if ((flags0 & 32) != 0)
+        {
+            var value6 = reader.ReadBytes();
+            fieldPng = value6;
+        }
+        long? fieldCaptureMicroseconds = null;
+        if ((flags0 & 64) != 0)
+        {
+            var value7 = reader.ReadI64();
+            fieldCaptureMicroseconds = value7;
+        }
+        return new TerminalFrameRpc(fieldContextId, fieldTimeMicroseconds, fieldLayoutMicroseconds, fieldCharacterCount, fieldExtensionMicroseconds, fieldCommandCharacterCount, fieldShowCount, fieldPng, fieldCaptureMicroseconds);
     }
 }
 
@@ -17225,122 +17659,11 @@ public static class TerminalSizeReportRpcCodec
     }
 }
 
-/// <summary>
-/// Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch
-/// of a context: the time Grey Hack's terminal spends drawing that output. An extension-only update has zero
-/// layout time and characters.
-/// </summary>
-public sealed class TerminalLayoutRpc : global::Duplex.Message
-{
-    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
-        "TerminalLayoutRpc",
-        id: 134,
-        since: 0,
-        sender: global::Duplex.Role.Provider,
-        limit: 16777216,
-        hasResponse: false,
-        hasStream: false,
-        write: (message, writer) => TerminalLayoutRpcCodec.Write(writer, (TerminalLayoutRpc)message),
-        read: reader => TerminalLayoutRpcCodec.Read(reader),
-        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1209u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalLayoutRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("time_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).TimeMicroseconds), new global::Typedef.Core.Tags.FieldType("layout_microseconds", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, instance => ((TerminalLayoutRpc)instance).LayoutMicroseconds), new global::Typedef.Core.Tags.FieldType("character_count", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, instance => ((TerminalLayoutRpc)instance).CharacterCount), new global::Typedef.Core.Tags.FieldType("extension_microseconds", typeof(long?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).ExtensionMicroseconds), new global::Typedef.Core.Tags.FieldType("command_character_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).CommandCharacterCount), new global::Typedef.Core.Tags.FieldType("show_count", typeof(int?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, instance => ((TerminalLayoutRpc)instance).ShowCount) },
-        create: values => new TerminalLayoutRpc((string)values[0]!, (long)values[1]!, (long)values[2]!, (int)values[3]!, (long?)values[4], (int?)values[5], (int?)values[6]));
-
-    public TerminalLayoutRpc(string contextId, long timeMicroseconds, long layoutMicroseconds, int characterCount, long? extensionMicroseconds, int? commandCharacterCount, int? showCount)
-    {
-        ContextId = contextId;
-        TimeMicroseconds = timeMicroseconds;
-        LayoutMicroseconds = layoutMicroseconds;
-        CharacterCount = characterCount;
-        ExtensionMicroseconds = extensionMicroseconds;
-        CommandCharacterCount = commandCharacterCount;
-        ShowCount = showCount;
-    }
-
-    public string ContextId { get; }
-
-    public long TimeMicroseconds { get; }
-
-    public long LayoutMicroseconds { get; }
-
-    public int CharacterCount { get; }
-
-    /// <summary>
-    /// Time to decode and execute terminal-extension commands, absent from older hooks and text-only updates.
-    /// </summary>
-    public long? ExtensionMicroseconds { get; }
-
-    /// <summary>
-    /// Characters in the update's terminal-extension command lines, absent from older hooks and text-only
-    /// updates.
-    /// </summary>
-    public int? CommandCharacterCount { get; }
-
-    /// <summary>
-    /// Scene `show` commands in this terminal update, absent from older hooks.
-    /// </summary>
-    public int? ShowCount { get; }
-
-    public override global::Duplex.MessageType GetMessageType() => MessageType;
-}
-
-public static class TerminalLayoutRpcCodec
-{
-    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TerminalLayoutRpc value)
-    {
-        writer.WriteByte((byte)((value.ExtensionMicroseconds != null ? 1 : 0) | (value.CommandCharacterCount != null ? 2 : 0) | (value.ShowCount != null ? 4 : 0)));
-        writer.WriteString(value.ContextId);
-        writer.WriteI64(value.TimeMicroseconds);
-        writer.WriteI64(value.LayoutMicroseconds);
-        writer.WriteI32(value.CharacterCount);
-        if (value.ExtensionMicroseconds != null)
-        {
-            writer.WriteI64(value.ExtensionMicroseconds.Value);
-        }
-        if (value.CommandCharacterCount != null)
-        {
-            writer.WriteI32(value.CommandCharacterCount.Value);
-        }
-        if (value.ShowCount != null)
-        {
-            writer.WriteI32(value.ShowCount.Value);
-        }
-    }
-
-    public static TerminalLayoutRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
-    {
-        var flags0 = reader.ReadFlags(7);
-        string fieldContextId = reader.ReadString();
-        long fieldTimeMicroseconds = reader.ReadI64();
-        long fieldLayoutMicroseconds = reader.ReadI64();
-        int fieldCharacterCount = reader.ReadI32();
-        long? fieldExtensionMicroseconds = null;
-        if ((flags0 & 1) != 0)
-        {
-            var value1 = reader.ReadI64();
-            fieldExtensionMicroseconds = value1;
-        }
-        int? fieldCommandCharacterCount = null;
-        if ((flags0 & 2) != 0)
-        {
-            var value2 = reader.ReadI32();
-            fieldCommandCharacterCount = value2;
-        }
-        int? fieldShowCount = null;
-        if ((flags0 & 4) != 0)
-        {
-            var value3 = reader.ReadI32();
-            fieldShowCount = value3;
-        }
-        return new TerminalLayoutRpc(fieldContextId, fieldTimeMicroseconds, fieldLayoutMicroseconds, fieldCharacterCount, fieldExtensionMicroseconds, fieldCommandCharacterCount, fieldShowCount);
-    }
-}
-
 public sealed class ContextProfileRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ContextProfileRpc",
-        id: 135,
+        id: 134,
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 16777216,
@@ -17407,7 +17730,7 @@ public sealed class ContextWorkRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ContextWorkRpc",
-        id: 136,
+        id: 135,
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 16777216,
@@ -17455,7 +17778,7 @@ public sealed class ContextErrorRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "ContextErrorRpc",
-        id: 137,
+        id: 136,
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 16777216,
@@ -17514,7 +17837,7 @@ public sealed class RequestRefusalRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
         "RequestRefusalRpc",
-        id: 138,
+        id: 137,
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 16777216,
@@ -17566,6 +17889,104 @@ public static class RequestRefusalRpcCodec
     }
 }
 
+/// <summary>
+/// Responds to `TerminalKeysRpc` with whether the context's terminal captures keys, so Greybel sends and lists
+/// the keys as its program reads them.
+/// </summary>
+public sealed class TerminalKeyCaptureRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "TerminalKeyCaptureRpc",
+        id: 138,
+        since: 0,
+        sender: global::Duplex.Role.Provider,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => TerminalKeyCaptureRpcCodec.Write(writer, (TerminalKeyCaptureRpc)message),
+        read: reader => TerminalKeyCaptureRpcCodec.Read(reader),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1209u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, instance => ((TerminalKeyCaptureRpc)instance).ContextId), new global::Typedef.Core.Tags.FieldType("has_key_capture", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, instance => ((TerminalKeyCaptureRpc)instance).HasKeyCapture) },
+        create: values => new TerminalKeyCaptureRpc((string)values[0]!, (bool)values[1]!));
+
+    public TerminalKeyCaptureRpc(string contextId, bool hasKeyCapture)
+    {
+        ContextId = contextId;
+        HasKeyCapture = hasKeyCapture;
+    }
+
+    public string ContextId { get; }
+
+    public bool HasKeyCapture { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class TerminalKeyCaptureRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TerminalKeyCaptureRpc value)
+    {
+        writer.WriteByte((byte)((value.HasKeyCapture ? 1 : 0)));
+        writer.WriteString(value.ContextId);
+    }
+
+    public static TerminalKeyCaptureRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        var flags0 = reader.ReadFlags(1);
+        string fieldContextId = reader.ReadString();
+        bool fieldHasKeyCapture = (flags0 & 1) != 0;
+        return new TerminalKeyCaptureRpc(fieldContextId, fieldHasKeyCapture);
+    }
+}
+
+/// <summary>
+/// Handled by `PlayerClientMethods.GuiOpsClientRpc`.
+/// </summary>
+public sealed class GuiOpsClientRpc : global::Duplex.Message
+{
+    public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
+        "GuiOpsClientRpc",
+        id: 139,
+        since: 0,
+        sender: global::Duplex.Role.Provider,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => GuiOpsClientRpcCodec.Write(writer, (GuiOpsClientRpc)message),
+        read: reader => GuiOpsClientRpcCodec.Read(reader),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 116u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_ops", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, instance => ((GuiOpsClientRpc)instance).ZipOps), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, instance => ((GuiOpsClientRpc)instance).WindowPid) },
+        create: values => new GuiOpsClientRpc((byte[])values[0]!, (int)values[1]!));
+
+    public GuiOpsClientRpc(byte[] zipOps, int windowPid)
+    {
+        ZipOps = zipOps;
+        WindowPid = windowPid;
+    }
+
+    public byte[] ZipOps { get; }
+
+    public int WindowPid { get; }
+
+    public override global::Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class GuiOpsClientRpcCodec
+{
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, GuiOpsClientRpc value)
+    {
+        writer.WriteBytes(value.ZipOps);
+        writer.WriteI32(value.WindowPid);
+    }
+
+    public static GuiOpsClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
+    {
+        byte[] fieldZipOps = reader.ReadBytes();
+        int fieldWindowPid = reader.ReadI32();
+        return new GuiOpsClientRpc(fieldZipOps, fieldWindowPid);
+    }
+}
+
 public static class GreyHack
 {
     public static readonly global::Duplex.ProtocolDefinition Definition = new global::Duplex.ProtocolDefinition(
@@ -17573,11 +17994,11 @@ public static class GreyHack
         channelId: 3501595719u,
         version: new global::Duplex.VersionNumber(2, 0),
         core: new global::Duplex.VersionNumber(1, 0),
-        versions: new[] { new global::Duplex.VersionInfo(3285908084u, null, false) },
-        messages: new[] { new[] { SendTerminalWaitingClientRpc.MessageType, SendMissionsCTFClientRpc.MessageType, EnableEthernetClientRpc.MessageType, SendConfigOSClientRpc.MessageType, PrepAutoRunClientRpc.MessageType, ResumeRecordClientRpc.MessageType, MsgDisconnectGameClientRpc.MessageType, AdminMsgClientRpc.MessageType, ActiveGameOverClientRpc.MessageType, NotifyTraceMonitorClientRpc.MessageType, CrearPlayerPcClientRpc.MessageType, DisconnPlayersClientRpc.MessageType, InviteLinkClientRpc.MessageType, SendChatMsgClientRpc.MessageType, SendPrivateMsgClientRpc.MessageType, NickNameClientRpc.MessageType, SendChatUsersClientRpc.MessageType, ExitGuildClientRpc.MessageType, SendChatLogClientRpc.MessageType, CheckInicioClientRpc.MessageType, PlayerRecibeMailAlterClientRpc.MessageType, UpdateRepClientRpc.MessageType, RefreshBankPageClientRpc.MessageType, UpdateMailClientRpc.MessageType, LeerFichaClientRpc.MessageType, ConfigLanClientRpc.MessageType, SendMsgClientsClientRpc.MessageType, GuildInfoClientRpc.MessageType, ResumeTransactionClientRpc.MessageType, ErrorTransactionClientRpc.MessageType, ScanLanClientRpc.MessageType, SendPDFClientRpc.MessageType, SendImageClientRpc.MessageType, ScanIPClientRpc.MessageType, VisualRoutersCercClientRpc.MessageType, MapComputerAddClientRpc.MessageType, HardwareReadyClientRpc.MessageType, CheckStoreHardwareClientRpc.MessageType, ShowNotificationClientRpc.MessageType, SendExploitsShopClientRpc.MessageType, CustomMessageClientRpc.MessageType, EndDownloadClientRpc.MessageType, SendRouterFirewallClientRpc.MessageType, BuyHardwareClientRpc.MessageType, SendLocalWebClientRpc.MessageType, PlayerLoginBankClientRpc.MessageType, ResumeRegMailClientRpc.MessageType, ResumeRegistroClientRpc.MessageType, ShowMessageClientRpc.MessageType, SendMissionsInfoClientRpc.MessageType, AdminMonitorClientRpc.MessageType, OpenPanelToolsClientRpc.MessageType, FilesShopClientRpc.MessageType, SendRouterConfigClientRpc.MessageType, AcessWebClientRpc.MessageType, AccessCctvClientRpc.MessageType, ShowCctvPassClientRpc.MessageType, ResumeSearchWebClientRpc.MessageType, SuccessWindowClientRpc.MessageType, SendTextClientRpc.MessageType, DisconnectMessageClientRpc.MessageType, CrearNuevoPlayerClientRpc.MessageType, PassiveGameOverClientRpc.MessageType, PlayerLoadClientRpc.MessageType, SyncRentalServersClientRpc.MessageType, CloseConnectionClientRpc.MessageType, IwconfigClientRpc.MessageType, SendCommandClientRpc.MessageType, CdTerminalClientRpc.MessageType, SendOutputClientRpc.MessageType, CancelCommandClientRpc.MessageType, CancelClientCommandClientRpc.MessageType, SendFileSizeClientRpc.MessageType, FailedDiskClientRpc.MessageType, DecipherTimeClientRpc.MessageType, FailedProcessClientRpc.MessageType, ClearScreenClientRpc.MessageType, InputSentClientRpc.MessageType, PrintSentClientRpc.MessageType, SendPendingFoldersClientRpc.MessageType, UpdateWidgetsClientRpc.MessageType, CloseProgramClientRpc.MessageType, EndDecipherClientRpc.MessageType, RoutersCercanosClientRpc.MessageType, ResumeDeleteMailClientRpc.MessageType, PlayerRecibeMailClientRpc.MessageType, SendPrevIpClientRpc.MessageType, UpdateWindowClientRpc.MessageType, CloseChatOtherClientRpc.MessageType, AutoCompleteClientRpc.MessageType, BrowserCTFClientRpc.MessageType, RegCTFAccountClientRpc.MessageType, TrafficNetLinkClientRpc.MessageType, TrafficNetLocClientRpc.MessageType, SendManualDeviceClientRpc.MessageType, SendNpcAccidentClientRpc.MessageType, SendStockCompClientRpc.MessageType, GetCompaniesForHiringClientRpc.MessageType, GetNpcsForHiringClientRpc.MessageType, SendHardwareForSaleClientRpc.MessageType, SendDebugToolsOfferClientRpc.MessageType, SendBankLogClientRpc.MessageType, SendConfigClockPhoneClientRpc.MessageType, SendWarningUserClientRpc.MessageType, UpdateTerminalRemoteClientRpc.MessageType, SendRebootClientRpc.MessageType, CloseWindowsClientRpc.MessageType, SendScanLanInfoClientRpc.MessageType, SendChatHistClientRpc.MessageType, SendGiftFileInfoClientRpc.MessageType, ConfigChatPlayerClientRpc.MessageType, SetPollInputModeClientRpc.MessageType, ResumeDeleteAllMailClientRpc.MessageType, GuildBankInfoClientRpc.MessageType, SendGuildRankingClientRpc.MessageType, AdminCompanyRestoreClientRpc.MessageType, ContextCreationRpc.MessageType, ContextCompletionRpc.MessageType, ContextRuntimeStateClientRpc.MessageType, ContextBreakpointRpc.MessageType, ContextOpenInternalFileRpc.MessageType, ContextUnexpectedErrorRpc.MessageType, ContextEvaluationRpc.MessageType, ContextDisposalRpc.MessageType, DeployPromptRpc.MessageType, DeployCompletionRpc.MessageType, DeployProgressRpc.MessageType, StatusRpc.MessageType, InvalidAction.MessageType, TerminalImageRpc.MessageType, TerminalFrameRpc.MessageType, TerminalImageSupportRpc.MessageType, ProfileSupportRpc.MessageType, TerminalSizeReportRpc.MessageType, TerminalLayoutRpc.MessageType, ContextProfileRpc.MessageType, ContextWorkRpc.MessageType, ContextErrorRpc.MessageType, RequestRefusalRpc.MessageType }, new[] { UserLoginServerRpc.MessageType, AcceptMissionCTFServerRpc.MessageType, RateCTFServerRpc.MessageType, GetMissionsCTFServerRpc.MessageType, CreateCoinServerRpc.MessageType, DeleteStorageHwServerRpc.MessageType, DisconnectFromNetworkServerRpc.MessageType, EnableEthernetServerRpc.MessageType, UpdateNetSpeedServerRpc.MessageType, DeleteNetworkServerRpc.MessageType, GetRentalServersIPs.MessageType, AutorunServerRpc.MessageType, RestoreRentedPayServerRpc.MessageType, CancelTradeServerRpc.MessageType, PublishOfferServerRpc.MessageType, GetStocksInfoRpc.MessageType, CrearPlayerPcServerRpc.MessageType, CreateInviteLinkServerRpc.MessageType, JoinGuildServerRpc.MessageType, AcceptGuildInviteServerRpc.MessageType, RegisterGuildServerRpc.MessageType, GuildInfoServerRpc.MessageType, SendChatMSgServerRpc.MessageType, SendPrivateMsgServerRpc.MessageType, NickNameServerRpc.MessageType, JoinChannelChatServerRpc.MessageType, CloseChatTabServerRpc.MessageType, ExitGuildServerRpc.MessageType, GetConfigChatServerRpc.MessageType, ModifyLogServerRpc.MessageType, GetLogFileServerRpc.MessageType, FileCapServerRpc.MessageType, CancelDecipherServerRpc.MessageType, EndDecipherServerRpc.MessageType, CheckIniErrorServerRpc.MessageType, DelRemoteConnsServerRpc.MessageType, SendMailServerRpc.MessageType, DeleteMailServerRpc.MessageType, ChangeSpamFilterServerRpc.MessageType, CreateMailConfigServerRpc.MessageType, ReadMailServerRpc.MessageType, LoginMailServerRpc.MessageType, DelMailBlackListServerRpc.MessageType, AddMailBlackListServerRpc.MessageType, RemoveRoleUserServerRpc.MessageType, RemoveRoleGuildServerRpc.MessageType, UnMuteChatUserServerRpc.MessageType, MuteChatUserServerRpc.MessageType, CheckChatUserServerRpc.MessageType, KickUserGuildServerRpc.MessageType, AddRoleUserServerRpc.MessageType, UpdateFichaServerRpc.MessageType, LeerFichaServerRpc.MessageType, RemoveFichaServerRpc.MessageType, ConfigLanServerRpc.MessageType, RestoreNetworkOrigServerRpc.MessageType, AddRoleGuildServerRpc.MessageType, EditRoleServerRpc.MessageType, RemoveFileServerRpc.MessageType, EnableAdminServerRpc.MessageType, GetUsersServerRpc.MessageType, BankTransactionServerRpc.MessageType, ScanLanServerRpc.MessageType, DeleteRouterEntriesServerRpc.MessageType, InputUserServerRpc.MessageType, GetPDFServerRpc.MessageType, EmptyTrashServerRpc.MessageType, FolderContentsTrashServerRpc.MessageType, CrearArchivoServerRpc.MessageType, ModifyFileServerRpc.MessageType, GetImgFileServerRpc.MessageType, BuildScriptServerRpc.MessageType, ScanIPServerRpc.MessageType, AcceptMissionServerRpc.MessageType, VisualRoutersCercServerRpc.MessageType, AddMapAccountServerRpc.MessageType, RemoveMapAccountServerRpc.MessageType, SaveRouterConfigServerRpc.MessageType, GetSettingsServerRpc.MessageType, InstallHardwareServerRpc.MessageType, CheckStorageHardwareServerRpc.MessageType, ExploitReportServerRpc.MessageType, CancelDownloadServerRpc.MessageType, BuyItemServerRpc.MessageType, DownloadAttachMailServerRpc.MessageType, CheckMoveFileServerRpc.MessageType, CreaThemeFileServerRpc.MessageType, GetExploitListServerRpc.MessageType, CheckScpUploadServerRpc.MessageType, EndDownloadServerRpc.MessageType, SaveRouterFwServerRpc.MessageType, RenameFicheroServerRpc.MessageType, CrearCarpetaServerRpc.MessageType, DeleteFwEntriesServerRpc.MessageType, ReportCrimeServerRpc.MessageType, BuyItemHwServerRpc.MessageType, GetLocalWebContentServerRpc.MessageType, AddBookmarkServerRpc.MessageType, DeleteBookmarkServerRpc.MessageType, UpdateSettingsFichaServerRpc.MessageType, LoginBankServerRpc.MessageType, RegisterMailServerRpc.MessageType, ResetTutorialServerRpc.MessageType, RegisterBankServerRpc.MessageType, RentServerServerRpc.MessageType, RentISPServerRpc.MessageType, GetMissionsServerRpc.MessageType, AdminMonitorServerRpc.MessageType, OpenPanelToolsServerRpc.MessageType, ShowItemsShopServerRpc.MessageType, AccessWebServerRpc.MessageType, SearchWebServerRpc.MessageType, GetConfigFileServerRpc.MessageType, IwconfigUIServerRpc.MessageType, PrepareCommandServerRpc.MessageType, ApplyLanServerRpc.MessageType, FolderContentsServerRpc.MessageType, CloseProgramServerRpc.MessageType, CancelScriptServerRpc.MessageType, AutoCompleteServerRpc.MessageType, CatServerRpc.MessageType, CreateCTFAccountServerRpc.MessageType, CreateCTFServerRpc.MessageType, PublishCTFServerRpc.MessageType, DeleteCTFServerRpc.MessageType, LockMissionCTF.MessageType, GetConfigDataPlayerServerRpc.MessageType, SearchManualDeviceServerRpc.MessageType, GetStocksCompServerRpc.MessageType, PurchaseStockServerRpc.MessageType, RemoveStocksOfferServerRpc.MessageType, GetCompaniesForHiringServerRpc.MessageType, GetNpcsForHiringServerRpc.MessageType, HireNpcServerRpc.MessageType, FireNpcServerRpc.MessageType, WithDrawStocksServerRpc.MessageType, SellHardwareServerRpc.MessageType, GetHardwareForSaleServerRpc.MessageType, RemoveSellHardwareServerRpc.MessageType, CreateSymLinkServerRpc.MessageType, GetRumorServerRpc.MessageType, BackupNetworkServerRpc.MessageType, RestoreNetworkServerRpc.MessageType, GetOfferDebugToolsCredsServerRpc.MessageType, BuyDebugToolsCredsServerRpc.MessageType, SellDebugToolsCredsServerRpc.MessageType, ModifyBankLogServerRpc.MessageType, GetConfigClockPhoneServerRpc.MessageType, ModifyClockPhoneServerRpc.MessageType, EnableCarAccidentServerRpc.MessageType, PurchaseStockHwServerRpc.MessageType, PrepareTerminalServerRpc.MessageType, HireAdminRentalServerRpc.MessageType, FireAdminRentalServerRpc.MessageType, AddPlayerBlackListServerRpc.MessageType, RemovePlayerBlackListServerRpc.MessageType, UpdatePermissionsFileServerRpc.MessageType, UpdateOwnerFileServerRpc.MessageType, UpdateGroupFileServerRpc.MessageType, GetGuildBankInfoServerRpc.MessageType, BuyGuildPerkServerRpc.MessageType, GetGuildRankingServerRpc.MessageType, GetAdminCompanyCompaniesServerRpc.MessageType, AdminCompanyNetworkServerRpc.MessageType, AdminCompanyOpenRshellServerRpc.MessageType, AdminCompanySetAdminRestoreServerRpc.MessageType, AdminCompanyUpdateNetSpeedServerRpc.MessageType, GetNewsServerRpc.MessageType, DonateGuildBankServerRpc.MessageType, HireCrownShieldServerRpc.MessageType, ReturnStocksToCompanyServerRpc.MessageType, CreateContextRpc.MessageType, ContextRuntimeStateServerRpc.MessageType, ContextStepRpc.MessageType, ContextDebugModeRpc.MessageType, ContextInjectCodeRpc.MessageType, ContextPassBreakpointRpc.MessageType, ContextSetBreakpointsRpc.MessageType, ContextEvaluateRpc.MessageType, DisposeContextRpc.MessageType, DeploySessionRpc.MessageType, DeployInputRpc.MessageType, DisposeDeploySessionRpc.MessageType, HealthCheckRpc.MessageType, CaptureTerminalRpc.MessageType, TerminalFrameConfigRpc.MessageType, TerminalImageCapabilityRpc.MessageType, ProfileCapabilityRpc.MessageType, TerminalSizeRpc.MessageType } },
+        versions: new[] { new global::Duplex.VersionInfo(2032205671u, null, false) },
+        messages: new[] { new[] { SendTerminalWaitingClientRpc.MessageType, SendMissionsCTFClientRpc.MessageType, EnableEthernetClientRpc.MessageType, SendConfigOSClientRpc.MessageType, PrepAutoRunClientRpc.MessageType, ResumeRecordClientRpc.MessageType, MsgDisconnectGameClientRpc.MessageType, AdminMsgClientRpc.MessageType, ActiveGameOverClientRpc.MessageType, NotifyTraceMonitorClientRpc.MessageType, CrearPlayerPcClientRpc.MessageType, DisconnPlayersClientRpc.MessageType, InviteLinkClientRpc.MessageType, SendChatMsgClientRpc.MessageType, SendPrivateMsgClientRpc.MessageType, NickNameClientRpc.MessageType, SendChatUsersClientRpc.MessageType, ExitGuildClientRpc.MessageType, SendChatLogClientRpc.MessageType, CheckInicioClientRpc.MessageType, PlayerRecibeMailAlterClientRpc.MessageType, UpdateRepClientRpc.MessageType, RefreshBankPageClientRpc.MessageType, UpdateMailClientRpc.MessageType, LeerFichaClientRpc.MessageType, ConfigLanClientRpc.MessageType, SendMsgClientsClientRpc.MessageType, GuildInfoClientRpc.MessageType, ResumeTransactionClientRpc.MessageType, ErrorTransactionClientRpc.MessageType, ScanLanClientRpc.MessageType, SendPDFClientRpc.MessageType, SendImageClientRpc.MessageType, ScanIPClientRpc.MessageType, VisualRoutersCercClientRpc.MessageType, MapComputerAddClientRpc.MessageType, HardwareReadyClientRpc.MessageType, CheckStoreHardwareClientRpc.MessageType, ShowNotificationClientRpc.MessageType, SendExploitsShopClientRpc.MessageType, CustomMessageClientRpc.MessageType, EndDownloadClientRpc.MessageType, SendRouterFirewallClientRpc.MessageType, BuyHardwareClientRpc.MessageType, SendLocalWebClientRpc.MessageType, PlayerLoginBankClientRpc.MessageType, ResumeRegMailClientRpc.MessageType, ResumeRegistroClientRpc.MessageType, ShowMessageClientRpc.MessageType, SendMissionsInfoClientRpc.MessageType, AdminMonitorClientRpc.MessageType, OpenPanelToolsClientRpc.MessageType, FilesShopClientRpc.MessageType, SendRouterConfigClientRpc.MessageType, AcessWebClientRpc.MessageType, AccessCctvClientRpc.MessageType, ShowCctvPassClientRpc.MessageType, ResumeSearchWebClientRpc.MessageType, SuccessWindowClientRpc.MessageType, SendTextClientRpc.MessageType, DisconnectMessageClientRpc.MessageType, CrearNuevoPlayerClientRpc.MessageType, PassiveGameOverClientRpc.MessageType, PlayerLoadClientRpc.MessageType, SyncRentalServersClientRpc.MessageType, CloseConnectionClientRpc.MessageType, IwconfigClientRpc.MessageType, SendCommandClientRpc.MessageType, CdTerminalClientRpc.MessageType, SendOutputClientRpc.MessageType, CancelCommandClientRpc.MessageType, CancelClientCommandClientRpc.MessageType, SendFileSizeClientRpc.MessageType, FailedDiskClientRpc.MessageType, DecipherTimeClientRpc.MessageType, FailedProcessClientRpc.MessageType, ClearScreenClientRpc.MessageType, InputSentClientRpc.MessageType, PrintSentClientRpc.MessageType, SendPendingFoldersClientRpc.MessageType, UpdateWidgetsClientRpc.MessageType, CloseProgramClientRpc.MessageType, EndDecipherClientRpc.MessageType, RoutersCercanosClientRpc.MessageType, ResumeDeleteMailClientRpc.MessageType, PlayerRecibeMailClientRpc.MessageType, SendPrevIpClientRpc.MessageType, UpdateWindowClientRpc.MessageType, CloseChatOtherClientRpc.MessageType, AutoCompleteClientRpc.MessageType, BrowserCTFClientRpc.MessageType, RegCTFAccountClientRpc.MessageType, TrafficNetLinkClientRpc.MessageType, TrafficNetLocClientRpc.MessageType, SendManualDeviceClientRpc.MessageType, SendNpcAccidentClientRpc.MessageType, SendStockCompClientRpc.MessageType, GetCompaniesForHiringClientRpc.MessageType, GetNpcsForHiringClientRpc.MessageType, SendHardwareForSaleClientRpc.MessageType, SendDebugToolsOfferClientRpc.MessageType, SendBankLogClientRpc.MessageType, SendConfigClockPhoneClientRpc.MessageType, SendWarningUserClientRpc.MessageType, UpdateTerminalRemoteClientRpc.MessageType, SendRebootClientRpc.MessageType, CloseWindowsClientRpc.MessageType, SendScanLanInfoClientRpc.MessageType, SendChatHistClientRpc.MessageType, SendGiftFileInfoClientRpc.MessageType, ConfigChatPlayerClientRpc.MessageType, SetPollInputModeClientRpc.MessageType, ResumeDeleteAllMailClientRpc.MessageType, GuildBankInfoClientRpc.MessageType, SendGuildRankingClientRpc.MessageType, AdminCompanyRestoreClientRpc.MessageType, ContextCreationRpc.MessageType, ContextCompletionRpc.MessageType, ContextRuntimeStateClientRpc.MessageType, ContextBreakpointRpc.MessageType, ContextOpenInternalFileRpc.MessageType, ContextUnexpectedErrorRpc.MessageType, ContextEvaluationRpc.MessageType, ContextDisposalRpc.MessageType, DeployPromptRpc.MessageType, DeployCompletionRpc.MessageType, DeployProgressRpc.MessageType, StatusRpc.MessageType, InvalidAction.MessageType, TerminalImageRpc.MessageType, TerminalFrameRpc.MessageType, TerminalImageSupportRpc.MessageType, ProfileSupportRpc.MessageType, TerminalSizeReportRpc.MessageType, ContextProfileRpc.MessageType, ContextWorkRpc.MessageType, ContextErrorRpc.MessageType, RequestRefusalRpc.MessageType, TerminalKeyCaptureRpc.MessageType, GuiOpsClientRpc.MessageType }, new[] { UserLoginServerRpc.MessageType, AcceptMissionCTFServerRpc.MessageType, RateCTFServerRpc.MessageType, GetMissionsCTFServerRpc.MessageType, CreateCoinServerRpc.MessageType, DeleteStorageHwServerRpc.MessageType, DisconnectFromNetworkServerRpc.MessageType, EnableEthernetServerRpc.MessageType, UpdateNetSpeedServerRpc.MessageType, DeleteNetworkServerRpc.MessageType, GetRentalServersIPs.MessageType, AutorunServerRpc.MessageType, RestoreRentedPayServerRpc.MessageType, CancelTradeServerRpc.MessageType, PublishOfferServerRpc.MessageType, GetStocksInfoRpc.MessageType, CrearPlayerPcServerRpc.MessageType, CreateInviteLinkServerRpc.MessageType, JoinGuildServerRpc.MessageType, AcceptGuildInviteServerRpc.MessageType, RegisterGuildServerRpc.MessageType, GuildInfoServerRpc.MessageType, SendChatMSgServerRpc.MessageType, SendPrivateMsgServerRpc.MessageType, NickNameServerRpc.MessageType, JoinChannelChatServerRpc.MessageType, CloseChatTabServerRpc.MessageType, ExitGuildServerRpc.MessageType, GetConfigChatServerRpc.MessageType, ModifyLogServerRpc.MessageType, GetLogFileServerRpc.MessageType, FileCapServerRpc.MessageType, CancelDecipherServerRpc.MessageType, EndDecipherServerRpc.MessageType, CheckIniErrorServerRpc.MessageType, DelRemoteConnsServerRpc.MessageType, SendMailServerRpc.MessageType, DeleteMailServerRpc.MessageType, ChangeSpamFilterServerRpc.MessageType, CreateMailConfigServerRpc.MessageType, ReadMailServerRpc.MessageType, LoginMailServerRpc.MessageType, DelMailBlackListServerRpc.MessageType, AddMailBlackListServerRpc.MessageType, RemoveRoleUserServerRpc.MessageType, RemoveRoleGuildServerRpc.MessageType, UnMuteChatUserServerRpc.MessageType, MuteChatUserServerRpc.MessageType, CheckChatUserServerRpc.MessageType, KickUserGuildServerRpc.MessageType, AddRoleUserServerRpc.MessageType, UpdateFichaServerRpc.MessageType, LeerFichaServerRpc.MessageType, RemoveFichaServerRpc.MessageType, ConfigLanServerRpc.MessageType, RestoreNetworkOrigServerRpc.MessageType, AddRoleGuildServerRpc.MessageType, EditRoleServerRpc.MessageType, RemoveFileServerRpc.MessageType, EnableAdminServerRpc.MessageType, GetUsersServerRpc.MessageType, BankTransactionServerRpc.MessageType, ScanLanServerRpc.MessageType, DeleteRouterEntriesServerRpc.MessageType, InputUserServerRpc.MessageType, GetPDFServerRpc.MessageType, EmptyTrashServerRpc.MessageType, FolderContentsTrashServerRpc.MessageType, CrearArchivoServerRpc.MessageType, ModifyFileServerRpc.MessageType, GetImgFileServerRpc.MessageType, BuildScriptServerRpc.MessageType, ScanIPServerRpc.MessageType, AcceptMissionServerRpc.MessageType, VisualRoutersCercServerRpc.MessageType, AddMapAccountServerRpc.MessageType, RemoveMapAccountServerRpc.MessageType, SaveRouterConfigServerRpc.MessageType, GetSettingsServerRpc.MessageType, InstallHardwareServerRpc.MessageType, CheckStorageHardwareServerRpc.MessageType, ExploitReportServerRpc.MessageType, CancelDownloadServerRpc.MessageType, BuyItemServerRpc.MessageType, DownloadAttachMailServerRpc.MessageType, CheckMoveFileServerRpc.MessageType, CreaThemeFileServerRpc.MessageType, GetExploitListServerRpc.MessageType, CheckScpUploadServerRpc.MessageType, EndDownloadServerRpc.MessageType, SaveRouterFwServerRpc.MessageType, RenameFicheroServerRpc.MessageType, CrearCarpetaServerRpc.MessageType, DeleteFwEntriesServerRpc.MessageType, ReportCrimeServerRpc.MessageType, BuyItemHwServerRpc.MessageType, GetLocalWebContentServerRpc.MessageType, AddBookmarkServerRpc.MessageType, DeleteBookmarkServerRpc.MessageType, UpdateSettingsFichaServerRpc.MessageType, LoginBankServerRpc.MessageType, RegisterMailServerRpc.MessageType, ResetTutorialServerRpc.MessageType, RegisterBankServerRpc.MessageType, RentServerServerRpc.MessageType, RentISPServerRpc.MessageType, GetMissionsServerRpc.MessageType, AdminMonitorServerRpc.MessageType, OpenPanelToolsServerRpc.MessageType, ShowItemsShopServerRpc.MessageType, AccessWebServerRpc.MessageType, SearchWebServerRpc.MessageType, GetConfigFileServerRpc.MessageType, IwconfigUIServerRpc.MessageType, PrepareCommandServerRpc.MessageType, ApplyLanServerRpc.MessageType, FolderContentsServerRpc.MessageType, CloseProgramServerRpc.MessageType, CancelScriptServerRpc.MessageType, AutoCompleteServerRpc.MessageType, CatServerRpc.MessageType, CreateCTFAccountServerRpc.MessageType, CreateCTFServerRpc.MessageType, PublishCTFServerRpc.MessageType, DeleteCTFServerRpc.MessageType, LockMissionCTF.MessageType, GetConfigDataPlayerServerRpc.MessageType, SearchManualDeviceServerRpc.MessageType, GetStocksCompServerRpc.MessageType, PurchaseStockServerRpc.MessageType, RemoveStocksOfferServerRpc.MessageType, GetCompaniesForHiringServerRpc.MessageType, GetNpcsForHiringServerRpc.MessageType, HireNpcServerRpc.MessageType, FireNpcServerRpc.MessageType, WithDrawStocksServerRpc.MessageType, SellHardwareServerRpc.MessageType, GetHardwareForSaleServerRpc.MessageType, RemoveSellHardwareServerRpc.MessageType, CreateSymLinkServerRpc.MessageType, GetRumorServerRpc.MessageType, BackupNetworkServerRpc.MessageType, RestoreNetworkServerRpc.MessageType, GetOfferDebugToolsCredsServerRpc.MessageType, BuyDebugToolsCredsServerRpc.MessageType, SellDebugToolsCredsServerRpc.MessageType, ModifyBankLogServerRpc.MessageType, GetConfigClockPhoneServerRpc.MessageType, ModifyClockPhoneServerRpc.MessageType, EnableCarAccidentServerRpc.MessageType, PurchaseStockHwServerRpc.MessageType, PrepareTerminalServerRpc.MessageType, HireAdminRentalServerRpc.MessageType, FireAdminRentalServerRpc.MessageType, AddPlayerBlackListServerRpc.MessageType, RemovePlayerBlackListServerRpc.MessageType, UpdatePermissionsFileServerRpc.MessageType, UpdateOwnerFileServerRpc.MessageType, UpdateGroupFileServerRpc.MessageType, GetGuildBankInfoServerRpc.MessageType, BuyGuildPerkServerRpc.MessageType, GetGuildRankingServerRpc.MessageType, GetAdminCompanyCompaniesServerRpc.MessageType, AdminCompanyNetworkServerRpc.MessageType, AdminCompanyOpenRshellServerRpc.MessageType, AdminCompanySetAdminRestoreServerRpc.MessageType, AdminCompanyUpdateNetSpeedServerRpc.MessageType, GetNewsServerRpc.MessageType, DonateGuildBankServerRpc.MessageType, HireCrownShieldServerRpc.MessageType, ReturnStocksToCompanyServerRpc.MessageType, CreateContextRpc.MessageType, ContextRuntimeStateServerRpc.MessageType, ContextStepRpc.MessageType, ContextDebugModeRpc.MessageType, ContextInjectCodeRpc.MessageType, ContextPassBreakpointRpc.MessageType, ContextSetBreakpointsRpc.MessageType, ContextEvaluateRpc.MessageType, DisposeContextRpc.MessageType, DeploySessionRpc.MessageType, DeployInputRpc.MessageType, DisposeDeploySessionRpc.MessageType, HealthCheckRpc.MessageType, CaptureTerminalRpc.MessageType, TerminalFrameConfigRpc.MessageType, TerminalImageCapabilityRpc.MessageType, ProfileCapabilityRpc.MessageType, TerminalSizeRpc.MessageType, TerminalKeysRpc.MessageType, GuiEventServerRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
-        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_version", "0.9.7403") });
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_version", "0.9.7445") });
 }
 
 public abstract class MessageHookRouter : global::Duplex.Router
@@ -17960,6 +18381,10 @@ public abstract class MessageHookRouter : global::Duplex.Router
 
     public virtual void HandleTerminalSizeRpc(TerminalSizeRpc message) { }
 
+    public virtual void HandleTerminalKeysRpc(TerminalKeysRpc message) { }
+
+    public virtual void HandleGuiEventServerRpc(GuiEventServerRpc message) { }
+
     public override void Notify(global::Duplex.Message message)
     {
         switch (message)
@@ -18153,6 +18578,8 @@ public abstract class MessageHookRouter : global::Duplex.Router
             case TerminalImageCapabilityRpc notification: HandleTerminalImageCapabilityRpc(notification); return;
             case ProfileCapabilityRpc notification: HandleProfileCapabilityRpc(notification); return;
             case TerminalSizeRpc notification: HandleTerminalSizeRpc(notification); return;
+            case TerminalKeysRpc notification: HandleTerminalKeysRpc(notification); return;
+            case GuiEventServerRpc notification: HandleGuiEventServerRpc(notification); return;
         }
     }
 }
@@ -18429,8 +18856,6 @@ public sealed class MessageHookChannel : global::Duplex.ProviderChannel
 
     public void Send(TerminalSizeReportRpc message) => base.Send(message);
 
-    public void Send(TerminalLayoutRpc message) => base.Send(message);
-
     public void Send(ContextProfileRpc message) => base.Send(message);
 
     public void Send(ContextWorkRpc message) => base.Send(message);
@@ -18438,4 +18863,8 @@ public sealed class MessageHookChannel : global::Duplex.ProviderChannel
     public void Send(ContextErrorRpc message) => base.Send(message);
 
     public void Send(RequestRefusalRpc message) => base.Send(message);
+
+    public void Send(TerminalKeyCaptureRpc message) => base.Send(message);
+
+    public void Send(GuiOpsClientRpc message) => base.Send(message);
 }

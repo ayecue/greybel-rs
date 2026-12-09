@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::pin::pin;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use clap::Args;
@@ -10,7 +11,7 @@ use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
 
 use super::CommandRuntime;
-use super::options::{ProjectOptions, Simulation, SourceOptions, WorldOptions};
+use super::options::{GuiModeOptions, ProjectOptions, Simulation, SourceOptions, WorldOptions};
 use crate::report::Failure;
 use crate::terminal::{RichTextScreen, TerminalLine, TerminalRuntime};
 
@@ -33,6 +34,8 @@ pub struct ReplCommand {
     sources: SourceOptions,
     #[command(flatten)]
     world: WorldOptions,
+    #[command(flatten)]
+    gui: GuiModeOptions,
 }
 
 impl ReplCommand {
@@ -53,6 +56,7 @@ impl ReplCommand {
             ..ParserOptions::new(Dialect::GreyScript)
         });
 
+        let windows = self.gui.create_windows();
         let terminal = TerminalRuntime {
             launcher: self.world.launcher()?,
             world: self.world.runtime_world()?,
@@ -62,9 +66,10 @@ impl ReplCommand {
             capture: None,
             feed: None,
             is_extension_active: launch.has_terminal_extension(),
+            windows: Rc::clone(&windows),
         };
 
-        Failure::check_exit(runtime.block_on(async move {
+        let exit = runtime.block_on(async move {
             let (controller, mut stops, _) =
                 terminal.start(&launch.environment).await.map_err(|error| {
                     LaunchFailure::Unreachable {
@@ -103,7 +108,11 @@ impl ReplCommand {
                 Ok(Exit::Termination) => Ok(Exit::Completion),
                 exit => exit,
             }
-        }))
+        });
+
+        runtime.block_on(windows.finish());
+
+        Failure::check_exit(exit)
     }
 }
 
@@ -152,7 +161,7 @@ impl ReplInput {
     }
 
     fn is_incomplete(&self, code: &str) -> bool {
-        let Err(error) = greybel_core::parse(code, self.parser.clone()) else {
+        let Err(error) = greybel_core::Ast::parse(code, self.parser.clone()) else {
             return false;
         };
 

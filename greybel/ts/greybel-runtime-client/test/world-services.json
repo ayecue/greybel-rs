@@ -13,10 +13,10 @@
     "key": "world:[\"test\"]",
     "name": "shared",
     "program": "greyhack-world-server",
-    "programFolder": "/programs",
     "scope": "shared",
     "seed": "test",
     "title": "World of seed \"test\"",
+    "toolchain": "1.2.3",
     "worlds": null
   },
   {
@@ -35,10 +35,10 @@
     "key": "world:[\"a \\\"quoted\\\" seed\",\"/tmp/worlds\"]",
     "name": "worlds folder",
     "program": "greyhack-world-server",
-    "programFolder": "/programs",
     "scope": "shared",
     "seed": "a \"quoted\" seed",
     "title": "World of seed \"a \"quoted\" seed\"",
+    "toolchain": "1.2.3",
     "worlds": "/tmp/worlds"
   },
   {
@@ -56,10 +56,10 @@
     "key": "world:[\"test\",\"/tmp/worlds\"]",
     "name": "own world",
     "program": "greyhack-world-server",
-    "programFolder": "/programs",
     "scope": "task",
     "seed": "test",
     "title": "Own world of seed \"test\"",
+    "toolchain": "1.2.3",
     "worlds": "/tmp/worlds"
   }
 ]

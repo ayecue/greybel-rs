@@ -36,8 +36,13 @@ namespace GreyHackMessageHook
         private Vector2Int programSize;
         private Vector2Int? restoreSize;
         private bool frames;
-        private bool hasFrameRequest;
-        private int printCount;
+        private readonly FrameImageSchedule imageSchedule = new FrameImageSchedule();
+        private bool hasFrameReport;
+        private long frameLayoutMicroseconds;
+        private int frameCharacterCount;
+        private long frameExtensionMicroseconds;
+        private int frameCommandCharacterCount;
+        private int frameShowCount;
         private bool hasScrollLock;
         private RegionLayout region = RegionLayout.Empty;
         private readonly List<ITerminalView> views = new List<ITerminalView>();
@@ -159,7 +164,7 @@ namespace GreyHackMessageHook
         private IEnumerator RunDecipher(float seconds, int typeError)
         {
             yield return new WaitForSeconds(0.25f);
-            yield return new WaitForEndOfFrame();
+            yield return FrameEnd.Wait();
 
             int target = typeError == 0 ? 100 : UnityEngine.Random.Range(1, 20);
             float percent = 0f;
@@ -276,17 +281,14 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Text of a print the terminal extension split; the print is counted by <see cref="CountPrint"/>.</summary>
         public void AddText(string text, bool replace)
         {
             AppendOutput(text, replace);
-            RequestFrame();
         }
 
-        public void CountPrint()
+        public void ReceivePrint()
         {
-            System.Threading.Interlocked.Increment(ref printCount);
-            RequestFrame();
+            RequestFrameReport();
         }
 
         public void RemoveLines(int count)
@@ -309,7 +311,6 @@ namespace GreyHackMessageHook
             {
                 view.ShowRegion(regionLayout);
             }
-            RequestFrame();
         }
 
         public void SetScrollLock(bool lockScroll)
@@ -405,7 +406,7 @@ namespace GreyHackMessageHook
         public void AddOutput(string text, bool replace)
         {
             AppendOutput(text, replace);
-            CountPrint();
+            ReceivePrint();
         }
 
         private void AppendOutput(string text, bool replace)
@@ -419,19 +420,9 @@ namespace GreyHackMessageHook
             {
                 long start = Stopwatch.GetTimestamp();
                 mirror.AddText(text, replace);
-                long layoutMicroseconds =
+                frameLayoutMicroseconds +=
                     (Stopwatch.GetTimestamp() - start) * 1000000L / Stopwatch.Frequency;
-                Proxy.Publish(
-                    new TerminalLayoutRpc(
-                        contextId,
-                        GetTimeMicroseconds(),
-                        layoutMicroseconds,
-                        text.Length,
-                        null,
-                        null,
-                        0
-                    )
-                );
+                frameCharacterCount += text.Length;
             }
         }
 
@@ -444,13 +435,14 @@ namespace GreyHackMessageHook
             {
                 view.ClearScreen();
             }
-            RequestFrame();
+            RequestFrameReport();
         }
 
         public byte[] ConfigureFrames(int width, int height, bool enableFrames)
         {
             byte[] png = Capture(width, height);
             frames = enableFrames;
+            imageSchedule.Start();
             return png;
         }
 
@@ -464,7 +456,10 @@ namespace GreyHackMessageHook
             {
                 EnsureMirror(programSize.x, programSize.y);
             }
-            return mirror.Capture(region);
+            long start = Stopwatch.GetTimestamp();
+            byte[] png = mirror.Capture(region);
+            imageSchedule.ReportImage(start, Stopwatch.GetTimestamp());
+            return png;
         }
 
         public long GetTimeMicroseconds()
@@ -477,27 +472,15 @@ namespace GreyHackMessageHook
             return mirror != null;
         }
 
-        public void PublishExtensionTime(
+        public void AddExtensionTime(
             long extensionMicroseconds,
             int commandCharacterCount,
             int showCount
         )
         {
-            if (mirror == null)
-            {
-                return;
-            }
-            Proxy.Publish(
-                new TerminalLayoutRpc(
-                    contextId,
-                    GetTimeMicroseconds(),
-                    0,
-                    0,
-                    extensionMicroseconds,
-                    commandCharacterCount,
-                    showCount
-                )
-            );
+            frameExtensionMicroseconds += extensionMicroseconds;
+            frameCommandCharacterCount += commandCharacterCount;
+            frameShowCount += showCount;
         }
 
         public void PublishFinalImage()
@@ -509,16 +492,9 @@ namespace GreyHackMessageHook
 
             try
             {
-                int printSnapshot = System.Threading.Volatile.Read(ref printCount);
                 byte[] png = mirror.Capture(region);
 
-                if (frames && hasFrameRequest)
-                {
-                    hasFrameRequest = false;
-                    Proxy.Publish(
-                        new TerminalFrameRpc(contextId, GetTimeMicroseconds(), png, printSnapshot)
-                    );
-                }
+                PublishFrameReport(frames ? png : null, null);
                 Proxy.Publish(new TerminalImageRpc(contextId, GetTimeMicroseconds(), png, ""));
             }
             catch (Exception error)
@@ -548,7 +524,6 @@ namespace GreyHackMessageHook
             {
                 Replay(view, new OutputEvent { Command = command });
             }
-            RequestFrame();
         }
 
         private void ExecuteLineCommand(Command command)
@@ -604,7 +579,6 @@ namespace GreyHackMessageHook
                 return;
             }
             EnsureMirror(size.x, size.y);
-            RequestFrame();
         }
 
         private void EnsureMirror(int width, int height)
@@ -616,6 +590,7 @@ namespace GreyHackMessageHook
 
             mirror?.Dispose();
             mirror = new TerminalMirror(width, height, false);
+            imageSchedule.ReportNewTerminal();
             mirror.SetScrollLock(hasScrollLock);
             mirrorWidth = width;
             mirrorHeight = height;
@@ -636,43 +611,83 @@ namespace GreyHackMessageHook
             }
         }
 
-        private void RequestFrame()
+        /// <summary>
+        /// Reports after the game frame's prints; a terminal capture provides layout and terminal-extension
+        /// measurements.
+        /// </summary>
+        private void RequestFrameReport()
         {
-            if (!frames || hasFrameRequest || mirror == null)
+            if (hasFrameReport)
             {
                 return;
             }
 
-            hasFrameRequest = true;
-            Start(CaptureFrame());
+            hasFrameReport = true;
+            Start(ReportFrame());
         }
 
-        private IEnumerator CaptureFrame()
+        private IEnumerator ReportFrame()
         {
-            yield return new WaitForEndOfFrame();
-            hasFrameRequest = false;
-            if (!frames || mirror == null)
+            yield return FrameEnd.Wait();
+
+            byte[] png = null;
+            long? captureMicroseconds = null;
+            if (
+                frames
+                && mirror != null
+                && hasFrameReport
+                && imageSchedule.IsDue(Stopwatch.GetTimestamp())
+            )
             {
-                yield break;
+                long start = Stopwatch.GetTimestamp();
+                try
+                {
+                    png = mirror.Capture(region);
+                }
+                catch (Exception error)
+                {
+                    Logger.LogError("Terminal frame capture failed: " + error);
+                }
+                long end = Stopwatch.GetTimestamp();
+                imageSchedule.ReportImage(start, end);
+                captureMicroseconds = png == null ? (long?)null : ToMicroseconds(end - start);
+            }
+            PublishFrameReport(png, captureMicroseconds);
+        }
+
+        private static long ToMicroseconds(long ticks)
+        {
+            return ticks * 1000000L / Stopwatch.Frequency;
+        }
+
+        /// <summary>Layout and terminal-extension measurements require the off-screen terminal.</summary>
+        private void PublishFrameReport(byte[] png, long? captureMicroseconds)
+        {
+            if (!hasFrameReport)
+            {
+                return;
             }
 
-            try
-            {
-                int printSnapshot = System.Threading.Volatile.Read(ref printCount);
-
-                Proxy.Publish(
-                    new TerminalFrameRpc(
-                        contextId,
-                        GetTimeMicroseconds(),
-                        mirror.Capture(region),
-                        printSnapshot
-                    )
-                );
-            }
-            catch (Exception error)
-            {
-                Logger.LogError("Terminal frame capture failed: " + error);
-            }
+            hasFrameReport = false;
+            bool hasMeasurements = mirror != null;
+            Proxy.Publish(
+                new TerminalFrameRpc(
+                    contextId,
+                    GetTimeMicroseconds(),
+                    hasMeasurements ? frameLayoutMicroseconds : null,
+                    hasMeasurements ? frameCharacterCount : null,
+                    hasMeasurements ? frameExtensionMicroseconds : null,
+                    hasMeasurements ? frameCommandCharacterCount : null,
+                    hasMeasurements ? frameShowCount : null,
+                    png,
+                    captureMicroseconds
+                )
+            );
+            frameLayoutMicroseconds = 0;
+            frameCharacterCount = 0;
+            frameExtensionMicroseconds = 0;
+            frameCommandCharacterCount = 0;
+            frameShowCount = 0;
         }
 
         private void Print(string line)

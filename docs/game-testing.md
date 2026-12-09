@@ -55,6 +55,11 @@ captures need; `window` opens a 1280×800 window. The runtime's `game::parity`
 test starts its own `offscreen` copy and compares Grey Hack's terminal with the
 simulator's for each layout in `greyhack-test-support-client`'s fixtures; on a
 difference it writes both images and an overlay to `target/game-parity/`. The
+`game::script_window` test runs each GUI program of
+`greybel-runtime/tests/game/script_window/` in a player Terminal and records the
+game's script window as `target/game-parity/script-window/<fixture>.png`, with
+the dialog, content and widget areas in `<fixture>.json`, as references for the
+window core's renderer. The
 `game::images` test launches through the runtime and checks game screenshots and
 per-batch frames. The message hook owns the live mirror; the test-support plugin
 uses the same implementation and requests the default theme for parity. Runtime
@@ -80,7 +85,7 @@ one JSON line:
 ```
 
 `port` serves `protocols/greyhack`; `testPort` serves the independent
-`protocols/greyhack-test-support`. `game run` keeps the game alive until stdin
+`protocols/greyhack-test-support`. `game run` exits when stdin
 closes, SIGINT/SIGTERM arrives, or the game exits. Startup diagnostics and log
 tails on failure go to stderr.
 
@@ -137,7 +142,7 @@ closing stdin shuts the bridge down.
 
 The JSON format is `{"method":ID,"params":[...]}` with positional parameters,
 not the obsolete `ID`/`strValues` representation. For example, a test acting
-as the game can answer a health-check request with the matching extension
+as the game can respond to a health-check request with the matching extension
 message ID and its positional fields. Generated protocol metadata supplies the
 IDs and parameter types.
 

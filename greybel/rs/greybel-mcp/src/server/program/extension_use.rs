@@ -15,6 +15,21 @@ pub struct ExtensionUse {
 impl ExtensionUse {
     const BYTES_PER_MEGABYTE: f64 = 1_000_000.0;
 
+    pub fn record_text(&mut self, text: &str) -> usize {
+        let show_count = self.command_log.count(CommandLog::SHOW);
+
+        self.has_command_lines = true;
+        self.command_log.record_text(text);
+
+        self.command_log.count(CommandLog::SHOW) - show_count
+    }
+
+    pub fn record_model_failures(&mut self, failures: Vec<String>) {
+        if !failures.is_empty() {
+            self.command_log.record_model_failures(failures);
+        }
+    }
+
     pub fn format(&self) -> String {
         if !self.has_command_lines {
             return String::new();

@@ -43,7 +43,8 @@ impl UpdateService {
         self.libraries
             .set_network_library_choice(router.network, newest.0, newest.1)
             .await?;
-        self.apply_reported_library_updates(router.network).await?;
+        self.apply_reported_library_update_to_network(router.network, newest.0, newest.1)
+            .await?;
 
         Ok(Some(Ok(())))
     }
@@ -366,18 +367,21 @@ impl UpdateService {
             .map(|library| (kind, library)))
     }
 
-    pub async fn apply_reported_library_updates(&self, network: NetworkId) -> Result<()> {
-        let updates = self.libraries.network_library_updates(network).await?;
-
+    /// A computer applies only the reports newer than the last one it applied (Grey Hack
+    /// `ConfigOS.libUpdatesRevision`); it applies each report when it's made, so only this one is new.
+    pub async fn apply_reported_library_update_to_network(
+        &self,
+        network: NetworkId,
+        kind: LibraryKind,
+        update: LibraryId,
+    ) -> Result<()> {
         for computer in self.computers.list_computers_in(network).await? {
             if computer.id == self.world.player() {
                 continue;
             }
 
-            for (kind, update) in &updates {
-                self.apply_reported_library_update(computer.id, *kind, *update)
-                    .await?;
-            }
+            self.apply_reported_library_update(computer.id, kind, update)
+                .await?;
         }
 
         Ok(())

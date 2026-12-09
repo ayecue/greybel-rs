@@ -49,7 +49,7 @@ impl ProgramSession {
             }
         }
 
-        let output = self.output.take_new_output(&self.program_run.screen());
+        let output = self.output.take_new_output(&self.program_run.screen().text);
 
         self.compose_reply(format!("{text}{output}"), false)
     }

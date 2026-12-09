@@ -1,5 +1,7 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -10,6 +12,7 @@ import {
   buildExamples,
   createDaemonCommand,
   createUnusedPortAccess,
+  escapeRegExp,
   shutdown
 } from './support/daemon.js';
 
@@ -98,6 +101,53 @@ describe('the connection to the daemon', () => {
       await new Promise((resolve) => server.close(resolve));
     }
   });
+
+  it('should start one daemon for connections that start it at once', async () => {
+    const access = await createUnusedPortAccess();
+    const spawnLog = join(dirname(access.tokenFile), 'spawns');
+
+    process.env.GREYBEL_TEST_SPAWN_LOG = spawnLog;
+
+    try {
+      const connections = await Promise.all(
+        Array.from({ length: 4 }, () => DaemonConnection.openOrStart(access, createDaemonCommand()))
+      );
+
+      try {
+        expect([
+          new Set(connections.map((connection) => connection.info.pid)).size,
+          readFileSync(spawnLog, 'utf8').trim().split('\n').length
+        ]).toEqual([1, 1]);
+      } finally {
+        connections.forEach((connection) => connection.close());
+        await shutdown(access);
+      }
+    } finally {
+      delete process.env.GREYBEL_TEST_SPAWN_LOG;
+    }
+  }, 60_000);
+
+  it("should report a started daemon that doesn't respond in time and start the next one", async () => {
+    const access = await createUnusedPortAccess();
+    const command = createDaemonCommand();
+
+    process.env.GREYBEL_TEST_DAEMON_BLOCK = 'start';
+
+    const failure = await DaemonConnection.openOrStart(access, command)
+      .catch((error: unknown) => error)
+      .finally(() => delete process.env.GREYBEL_TEST_DAEMON_BLOCK);
+
+    expect((failure as DaemonFailure).message).toMatch(
+      new RegExp(
+        `^the daemon couldn't start: ${escapeRegExp(command.program)} didn't respond within 30 s and was stopped; see `
+      )
+    );
+
+    const connection = await DaemonConnection.openOrStart(access, command);
+
+    connection.close();
+    await shutdown(access);
+  }, 90_000);
 
   it('should report that no daemon runs', async () => {
     const failure = await DaemonConnection.open(await createUnusedPortAccess()).catch((error: unknown) => error);

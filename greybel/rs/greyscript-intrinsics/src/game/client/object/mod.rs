@@ -41,6 +41,8 @@ pub(crate) enum GameObject {
     Admin,
     AdminNetwork(String),
     AdminComputer(ComputerAddress),
+    /// Script object serial used by `GuiState`.
+    Gui(u64),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -60,6 +62,7 @@ pub(crate) enum ObjectKey {
         public_ip: String,
         lan_ip: String,
     },
+    Gui(u64),
 }
 
 impl GameObject {
@@ -75,6 +78,7 @@ impl GameObject {
                 visible: port.visible,
             },
             (None, Self::AdminNetwork(public_ip)) => ObjectKey::AdminNetwork(public_ip.clone()),
+            (None, Self::Gui(serial)) => ObjectKey::Gui(*serial),
             (None, Self::AdminComputer(address)) => ObjectKey::AdminComputer {
                 public_ip: address.public_ip.clone(),
                 lan_ip: address.lan_ip.clone(),
@@ -103,7 +107,11 @@ impl GameObject {
             | Self::SmartAppliance(handle)
             | Self::TrafficNet(handle)
             | Self::DebugLibrary(handle) => Some(handle.reference()),
-            Self::Port(_) | Self::Admin | Self::AdminNetwork(_) | Self::AdminComputer(_) => None,
+            Self::Port(_)
+            | Self::Admin
+            | Self::AdminNetwork(_)
+            | Self::AdminComputer(_)
+            | Self::Gui(_) => None,
         }
     }
 }

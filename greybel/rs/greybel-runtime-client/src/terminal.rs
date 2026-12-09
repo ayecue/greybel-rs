@@ -1,10 +1,9 @@
 use std::rc::Rc;
-use std::time::Duration;
 
 use duplex_core::{Channel, Driver};
-use greybel_io::{BatchSummary, KeyPollResult, Output, ReadFailure, Stdin, Stdout};
+use greybel_io::{KeyPollResult, Output, ReadFailure, Stdin, Stdout};
 use greybel_io_web::protocol::{
-    OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine, TextRevision, TransactionEnd,
+    OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine, TransactionEnd,
 };
 use greybel_terminal_extension::{Failure, TransactionResult, TransactionStatus};
 
@@ -24,26 +23,21 @@ impl TerminalServer {
 
                 for entry in batch.entries.into_owned() {
                     match entry {
-                        Output::Print { text, options } => stdout.print(&text, options),
+                        Output::Print {
+                            text,
+                            options,
+                            original: Some(original),
+                        } => stdout.print_revision(&text, &original, options),
+                        Output::Print { text, options, .. } => stdout.print(&text, options),
                         Output::Clear => stdout.clear(),
                     }
                 }
 
-                stdout.report_output_batch(BatchSummary {
-                    prints: batch
-                        .prints
-                        .map(|prints| usize::try_from(prints).unwrap_or(usize::MAX)),
-                    is_replacement: batch.replacement,
-                    work_time: batch.work_microseconds.map(Duration::from_micros),
-                });
-
-                stdout.flush();
+                match batch.update {
+                    Some(update) => stdout.end_update(update),
+                    None => stdout.flush(),
+                }
             }
-        });
-        channel.subscribe::<TextRevision>({
-            let stdout = Rc::clone(stdout);
-
-            move |text, _next| stdout.report_text_revision(text.original)
         });
         channel.subscribe::<TransactionEnd>({
             let stdout = Rc::clone(stdout);
@@ -100,16 +94,31 @@ impl TerminalServer {
                 });
             }
         });
-        channel.handle(move |_: PollKey, response, _next| {
+        channel.handle(move |request: PollKey, response, _next| {
+            if !request.has_key_capture {
+                let key = stdin.try_read_key("");
+
+                tokio::task::spawn_local(async move {
+                    response.respond(KeyPollResult {
+                        key: key.await.ok().flatten(),
+                        presses: None,
+                        active_keys: None,
+                    });
+                });
+
+                return;
+            }
+
             let poll = stdin.try_read_keys("");
 
             tokio::task::spawn_local(async move {
                 let poll = poll.await.unwrap_or_default();
 
+                // Keys derived from the keyboard's repeat are derived again by the runtime, from the presses.
                 response.respond(KeyPollResult {
                     key: poll.key,
                     presses: Some(poll.presses),
-                    active_keys: Some(poll.active_keys),
+                    active_keys: poll.repeat_keys.is_none().then_some(poll.active_keys),
                 });
             });
         });

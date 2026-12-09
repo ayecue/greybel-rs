@@ -1,6 +1,6 @@
 {
   "$meta": {
-    "description": "A `ftpFile` object can be acquired by using [File](#FTPCOMPUTER_FILE). The `classID` used for this object is `\"ftpFile\"`. Game objects compare and hash by identity, and repeated retrieval of the same underlying file returns the same object. Path operations require execute permission on each parent folder."
+    "description": "A `ftpFile` object can be acquired by using [File](#FTPCOMPUTER_FILE). Game objects compare and hash by identity, and repeated retrieval of the same underlying file returns the same object. Path operations require execute permission on each parent folder."
   },
   "copy": {
     "description": "Copies a file or folder and returns one on success. Argument and path validation failures return error strings. If some nested items cannot be copied, returns `\"Warning: one or more files or folders cannot be copied.\"`. Read access is required, including execute permission on every parent folder; SSH encryption still raises.",

@@ -117,7 +117,7 @@ fn should_replace_multiline_strings_in_project_builds() {
         "print(\"one¶two\".replace(\"¶\",char(10)))"
     );
 
-    greybel_core::parse(
+    greybel_core::Ast::parse(
         &outputs[0].code,
         greybel_core::ParserOptions {
             strict_mode: true,

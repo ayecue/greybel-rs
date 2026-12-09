@@ -76,6 +76,44 @@ public class CallProfilerTest
     }
 
     [Fact]
+    public void ShouldCountUserInputAsWaiting()
+    {
+        long now = 0;
+        var profiler = new CallProfiler(() => now += 1);
+        profiler.PushScript("main.src", 1);
+        profiler.StartIntrinsic("user_input", 1);
+        now += 50000;
+        profiler.FinishIntrinsic(false);
+        profiler.Pop();
+
+        IReadOnlyList<ProfileEntry> profile = profiler.GetProfile();
+        ProfileEntry input = GetNative(profile, "user_input");
+        ProfileEntry caller = GetScript(profile, 1);
+
+        Assert.True(input.WaitMicroseconds >= 50000);
+        Assert.True(input.SelfMicroseconds < 10);
+        Assert.True(caller.WaitMicroseconds >= 50000);
+    }
+
+    [Fact]
+    public void ShouldCountWaitEventAsWaiting()
+    {
+        long now = 0;
+        var profiler = new CallProfiler(() => now += 1);
+        profiler.PushScript("main.src", 1);
+        profiler.StartIntrinsic("wait_event", 1);
+        now += 50000;
+        profiler.FinishIntrinsic(false);
+        profiler.Pop();
+
+        IReadOnlyList<ProfileEntry> profile = profiler.GetProfile();
+        ProfileEntry waitEvent = GetNative(profile, "wait_event");
+
+        Assert.True(waitEvent.WaitMicroseconds >= 50000);
+        Assert.True(waitEvent.SelfMicroseconds < 10);
+    }
+
+    [Fact]
     public void ShouldFinishActiveProfileFramesAfterAnError()
     {
         long now = 0;

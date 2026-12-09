@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::{GuildSetup, RequestKind, TestClient};
 use crate::TestClientError;
 use crate::protocol::test_support::{
@@ -7,8 +9,8 @@ use crate::protocol::test_support::{
     KernelReplacementReply, LibraryReleaseReply, LibraryReportReply, MemoryReply, MissionReply,
     NetworkConnectionReply, NetworkCreationReply, NetworkSnapshot, NetworkStateReply,
     PairExecutionResultReply, PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply,
-    TracesReply, TrafficReadyReply, WindowImageReply, WordListsReply, ZeroDayRumorReply,
-    ZeroDayStateReply,
+    ScriptWindowImageReply, TracesReply, TrafficReadyReply, WindowImageReply, WordListsReply,
+    ZeroDayRumorReply, ZeroDayStateReply,
 };
 
 impl TestClient {
@@ -234,6 +236,26 @@ impl TestClient {
         }
     }
 
+    /// Empty `focus` selects no widget.
+    pub async fn capture_script_window(
+        &self,
+        pid: i32,
+        title: &str,
+        focus: &str,
+    ) -> Result<ScriptWindowImageReply, TestClientError> {
+        match self
+            .request(RequestKind::CaptureScriptWindow {
+                pid,
+                title: title.to_owned(),
+                focus: focus.to_owned(),
+            })
+            .await?
+        {
+            Reply::ScriptWindowImage(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("ScriptWindowImage")),
+        }
+    }
+
     pub async fn press_player_terminal_key(
         &self,
         pid: i32,
@@ -264,6 +286,31 @@ impl TestClient {
     pub async fn close_player_terminal(&self, pid: i32) -> Result<(), TestClientError> {
         match self
             .request(RequestKind::ClosePlayerTerminal { pid })
+            .await?
+        {
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
+        }
+    }
+
+    /// Blocks the game's main thread for `frame` in every frame until `Duration::ZERO` or the client's shutdown.
+    pub async fn pace_frames(&self, frame: Duration) -> Result<(), TestClientError> {
+        let frame_milliseconds = u32::try_from(frame.as_millis()).unwrap_or(u32::MAX);
+
+        match self
+            .request(RequestKind::PaceFrames { frame_milliseconds })
+            .await?
+        {
+            Reply::Application => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Application")),
+        }
+    }
+
+    /// Makes the message hook report the game's window covered, as macOS does while other windows hide it, or follow
+    /// macOS's report again with `false`; the client's shutdown also restores it.
+    pub async fn cover_window(&self, is_covered: bool) -> Result<(), TestClientError> {
+        match self
+            .request(RequestKind::CoverWindow { is_covered })
             .await?
         {
             Reply::Application => Ok(()),

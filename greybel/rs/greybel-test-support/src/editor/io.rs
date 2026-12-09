@@ -138,6 +138,7 @@ pub fn print(text: &str, new_line: bool, replace: bool) -> Output {
     Output::Print {
         text: text.to_owned(),
         options: PrintOptions { new_line, replace },
+        original: None,
     }
 }
 
@@ -146,5 +147,6 @@ pub fn create_line(text: &str) -> Output {
     Output::Print {
         text: text.to_owned(),
         options: PrintOptions::default(),
+        original: None,
     }
 }

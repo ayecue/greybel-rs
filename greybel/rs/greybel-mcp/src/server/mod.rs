@@ -4,11 +4,11 @@ mod request;
 mod tools;
 
 use std::rc::Rc;
-use std::sync::Arc;
 
 use game_queue::GameQueue;
 use greybel_builder::protocol::BuildFailure;
 use greybel_builder_client::{BuilderClient, DeployReport};
+use greybel_doctor::DoctorOptions;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
@@ -25,7 +25,6 @@ use rmcp::model::{
 use rmcp::service::RequestContext;
 use rmcp::{RoleServer, ServerHandler, ServiceExt as _, tool_handler};
 use tools::SessionTable;
-pub use tools::{ReleaseCheck, ReleaseStatus};
 
 use crate::skills::SkillLibrary;
 
@@ -38,7 +37,7 @@ code (transform), build projects with what they import (build) and translate lin
 that share a world; run_tests for several cases), drive \
 programs interactively in sessions that accept input on request, pause, step and evaluate code (session_start \
 with kind run, debug or repl, then session_input, session_wait, session_evaluate and session_end), look at the simulated world's networks and computers (world) \
-and read Grey Hack's setup for Greybel (game_setup_status). In the simulated world, `get_shell(\"root\", \"test\")` is \
+and check Greybel and Grey Hack's setup for it (doctor). In the simulated world, `get_shell(\"root\", \"test\")` is \
 the local root shell. Workflows for these tools are skills, readable as resources: greyscript-coder (writing code), \
 greyscript-reviewer (reviewing), greyscript-qa (testing and debugging), greyscript-architect (project structure and \
 builds), greyhack-assistant (responding to questions about the player's game by running code in it, and game setup) and greyhack-qa (testing in the game), each at \
@@ -50,8 +49,7 @@ pub struct ServerOptions {
     pub port: u16,
     pub version: &'static str,
     pub runtime: RuntimeEnvironment,
-    /// Without it, `update_check` is not offered.
-    pub release_check: Option<Arc<dyn ReleaseCheck>>,
+    pub doctor: DoctorOptions,
 }
 
 #[derive(Clone)]
@@ -78,21 +76,18 @@ impl Server {
             + Self::session_router()
             + Self::guide_router()
             + Self::world_router()
-            + Self::setup_status_router();
+            + Self::doctor_router();
 
         if options.allow_game {
             tool_router += Self::import_router();
-            tool_router += Self::game_setup_router();
-        }
-
-        if options.release_check.is_some() {
-            tool_router += Self::update_router();
+            tool_router += Self::game_router();
         }
 
         for route in tool_router.map.values_mut() {
             let mut schema = (*route.attr.input_schema).clone();
 
             EnumSchema::rewrite(&mut schema);
+            ArgumentCheck::open_objects(&mut schema);
             route.attr.input_schema = std::sync::Arc::new(schema);
         }
 

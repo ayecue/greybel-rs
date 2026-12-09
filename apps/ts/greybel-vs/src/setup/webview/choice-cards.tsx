@@ -1,7 +1,10 @@
 import { SetupPlan, type BepInExChoice, type HookChoice, type SetupForm } from '../plan';
 import { BepInExMajor, type StatusReport } from '../setup.generated';
-import { Note, Option, Pane, PathLabel } from './controls';
-import type { SetupChannel } from './channel';
+import { Note } from '../../webview/ui/note';
+import { Option } from '../../webview/ui/option';
+import { Pane } from '../../webview/ui/pane';
+import { PathLabel } from '../../webview/ui/path-label';
+import type { SetupChannel } from '../messages';
 
 interface ChoiceCardInput {
   report: StatusReport;

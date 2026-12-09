@@ -1,3 +1,5 @@
+use greyhack_behaviour::{CLOCK_PROGRAM_PATH, DeviceKind, FileData, LIBRARY_FOLDER};
+use greyhack_world_creation::NetworkOptions;
 use greyhack_world_guilds::{AdminRestoreFailure, GuildDraft, GuildLayout, GuildsLayout};
 use greyhack_world_libraries::LibraryReportFailure;
 
@@ -5,6 +7,7 @@ use crate::support::admin_restore::{
     LEVEL_EIGHT, LEVEL_FOUR, create_company, create_guild, versions,
 };
 use crate::support::library_updates::{SSH, create_world};
+use crate::support::{read_computer, read_computers};
 
 #[tokio::test]
 async fn should_turn_admin_restore_off_for_no_more_companies_than_the_perks_allow() {
@@ -163,13 +166,13 @@ async fn should_turn_admin_restore_on_for_a_company_that_has_it_on() {
 
     create_guild(&mut world, "Owls", "owls-bank", LEVEL_FOUR, 0).await;
 
-    let (owned_company, _) = create_company(&mut world, "owls-bank").await;
+    let (company, _) = create_company(&mut world, "owls-bank").await;
 
     let enable_result = world
         .modules
         .guilds
         .guilds
-        .set_admin_restore("Owls", &owned_company, true)
+        .set_admin_restore("Owls", &company, true)
         .await
         .unwrap();
 
@@ -179,7 +182,7 @@ async fn should_turn_admin_restore_on_for_a_company_that_has_it_on() {
             .modules
             .guilds
             .guilds
-            .is_admin_restore_off(&owned_company)
+            .is_admin_restore_off(&company)
             .await
             .unwrap()
     );
@@ -191,13 +194,13 @@ async fn should_forget_the_switch_of_a_company_the_guild_sold() {
 
     create_guild(&mut world, "Owls", "owls-bank", LEVEL_EIGHT, 1).await;
 
-    let (owned_company, _) = create_company(&mut world, "owls-bank").await;
+    let (company, _) = create_company(&mut world, "owls-bank").await;
 
     world
         .modules
         .guilds
         .guilds
-        .set_admin_restore("Owls", &owned_company, false)
+        .set_admin_restore("Owls", &company, false)
         .await
         .unwrap()
         .unwrap();
@@ -206,14 +209,14 @@ async fn should_forget_the_switch_of_a_company_the_guild_sold() {
         .modules
         .guilds
         .guilds
-        .set_company_shares(&owned_company, "owls-bank", 0)
+        .set_company_shares(&company, "owls-bank", 0)
         .await
         .unwrap();
     world
         .modules
         .guilds
         .guilds
-        .set_company_shares(&owned_company, "owls-bank", 2_000_000)
+        .set_company_shares(&company, "owls-bank", 2_000_000)
         .await
         .unwrap();
 
@@ -222,7 +225,86 @@ async fn should_forget_the_switch_of_a_company_the_guild_sold() {
             .modules
             .guilds
             .guilds
-            .is_admin_restore_off(&owned_company)
+            .is_admin_restore_off(&company)
+            .await
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn should_forget_the_switch_of_a_company_the_guild_sold_control_of() {
+    let mut world = create_world().await;
+
+    create_guild(&mut world, "Owls", "owls-bank", LEVEL_EIGHT, 1).await;
+
+    let (company, _) = create_company(&mut world, "owls-bank").await;
+
+    world
+        .modules
+        .guilds
+        .guilds
+        .set_admin_restore("Owls", &company, false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    world
+        .modules
+        .guilds
+        .guilds
+        .set_company_shares(&company, "owls-bank", 1)
+        .await
+        .unwrap();
+    world
+        .modules
+        .guilds
+        .guilds
+        .set_company_shares(&company, "owls-bank", 2_000_000)
+        .await
+        .unwrap();
+
+    assert!(
+        !world
+            .modules
+            .guilds
+            .guilds
+            .is_admin_restore_off(&company)
+            .await
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn should_keep_the_switch_of_a_company_the_guild_still_controls() {
+    let mut world = create_world().await;
+
+    create_guild(&mut world, "Owls", "owls-bank", LEVEL_EIGHT, 1).await;
+
+    let (company, _) = create_company(&mut world, "owls-bank").await;
+
+    world
+        .modules
+        .guilds
+        .guilds
+        .set_admin_restore("Owls", &company, false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    world
+        .modules
+        .guilds
+        .guilds
+        .set_company_shares(&company, "owls-bank", 1_500_000)
+        .await
+        .unwrap();
+
+    assert!(
+        world
+            .modules
+            .guilds
+            .guilds
+            .is_admin_restore_off(&company)
             .await
             .unwrap()
     );
@@ -234,14 +316,14 @@ async fn should_skip_the_library_update_while_the_guild_has_admin_restore_off() 
 
     create_guild(&mut world, "Owls", "owls-bank", LEVEL_EIGHT, 1).await;
 
-    let (owned_company, computers) = create_company(&mut world, "owls-bank").await;
+    let (company, computers) = create_company(&mut world, "owls-bank").await;
     let versions_before = versions(&world, &computers).await;
 
     world
         .modules
         .guilds
         .guilds
-        .set_admin_restore("Owls", &owned_company, false)
+        .set_admin_restore("Owls", &company, false)
         .await
         .unwrap()
         .unwrap();
@@ -250,14 +332,14 @@ async fn should_skip_the_library_update_while_the_guild_has_admin_restore_off() 
         .modules
         .libraries
         .updates
-        .report_library_update(&owned_company, SSH)
+        .report_library_update(&company, SSH)
         .await
         .unwrap();
     let unknown_library_report = world
         .modules
         .libraries
         .updates
-        .report_library_update(&owned_company, "libnothing.so")
+        .report_library_update(&company, "libnothing.so")
         .await
         .unwrap();
     let kept_versions = versions(&world, &computers).await;
@@ -266,7 +348,7 @@ async fn should_skip_the_library_update_while_the_guild_has_admin_restore_off() 
         .modules
         .guilds
         .guilds
-        .set_admin_restore("Owls", &owned_company, true)
+        .set_admin_restore("Owls", &company, true)
         .await
         .unwrap()
         .unwrap();
@@ -275,7 +357,7 @@ async fn should_skip_the_library_update_while_the_guild_has_admin_restore_off() 
         .modules
         .libraries
         .updates
-        .report_library_update(&owned_company, SSH)
+        .report_library_update(&company, SSH)
         .await
         .unwrap();
     let versions_after = versions(&world, &computers).await;
@@ -299,14 +381,14 @@ async fn should_not_skip_the_update_of_a_company_another_guild_turned_off() {
 
     create_guild(&mut world, "Owls", "owls-bank", LEVEL_EIGHT, 1).await;
 
-    let (owned_company, _) = create_company(&mut world, "owls-bank").await;
+    let (company, _) = create_company(&mut world, "owls-bank").await;
     let (foreign_company, _) = create_company(&mut world, "someone").await;
 
     world
         .modules
         .guilds
         .guilds
-        .set_admin_restore("Owls", &owned_company, false)
+        .set_admin_restore("Owls", &company, false)
         .await
         .unwrap()
         .unwrap();
@@ -325,7 +407,7 @@ async fn should_not_skip_the_update_of_a_company_another_guild_turned_off() {
 #[tokio::test]
 async fn should_mirror_the_admin_restore_state_of_the_guilds() {
     let mut world = create_world().await;
-    let (owned_company, computers) = create_company(&mut world, "owls-bank").await;
+    let (company, computers) = create_company(&mut world, "owls-bank").await;
     let versions_before = versions(&world, &computers).await;
     let layout = GuildsLayout {
         guilds: vec![GuildLayout {
@@ -338,7 +420,7 @@ async fn should_mirror_the_admin_restore_state_of_the_guilds() {
                 is_player_member: false,
                 is_player_owner: false,
             },
-            admin_restore_off_ips: vec![owned_company.clone()],
+            admin_restore_off_ips: vec![company.clone()],
             has_crown: false,
             crown_shield_public_ip: String::new(),
         }],
@@ -358,7 +440,7 @@ async fn should_mirror_the_admin_restore_state_of_the_guilds() {
             .modules
             .guilds
             .guilds
-            .is_admin_restore_off(&owned_company)
+            .is_admin_restore_off(&company)
             .await
             .unwrap()
     );
@@ -371,10 +453,92 @@ async fn should_mirror_the_admin_restore_state_of_the_guilds() {
             .modules
             .libraries
             .updates
-            .report_library_update(&owned_company, SSH)
+            .report_library_update(&company, SSH)
             .await
             .unwrap(),
         Some(Err(LibraryReportFailure::AdminRestoreOff))
     );
     assert_eq!(versions(&world, &computers).await, versions_before);
+}
+
+#[tokio::test]
+async fn should_restore_an_npc_smartphone_with_the_network() {
+    let world = create_world().await;
+    let router = world
+        .modules
+        .creation
+        .network_generation
+        .add_network(&NetworkOptions {
+            computers: Some(3),
+            ..NetworkOptions::default()
+        })
+        .await
+        .unwrap();
+    let phones: Vec<_> = read_computers(&world)
+        .await
+        .into_iter()
+        .filter(|computer| {
+            computer.router == Some(router)
+                && computer.kind == DeviceKind::Smartphone
+                && computer.npc_owner.is_some()
+        })
+        .collect();
+    let (phone, other_phone) = (&phones[0], &phones[1]);
+    let files = &world.modules.core.files;
+
+    files
+        .changes
+        .write_file(
+            other_phone.id,
+            "/root/note.txt",
+            FileData::from_text("kept"),
+        )
+        .await
+        .unwrap();
+
+    let library_folder = files
+        .lookup
+        .find_folder(phone.id, LIBRARY_FOLDER, false)
+        .await
+        .unwrap()
+        .expect("the smartphone's libraries");
+
+    // A missing /lib is one of the game's ShouldRestore triggers (`RedGlobal.ShouldRestore`).
+    files.changes.remove_node(&library_folder).await.unwrap();
+    world
+        .modules
+        .creation
+        .restores
+        .restore_admin_network(phone.id)
+        .await
+        .unwrap();
+
+    assert!(
+        files
+            .lookup
+            .find_folder(phone.id, LIBRARY_FOLDER, false)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        files
+            .lookup
+            .find_file(phone.id, CLOCK_PROGRAM_PATH, false)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(
+        read_computer(&world, phone.id).await.npc_owner,
+        phone.npc_owner
+    );
+    assert!(
+        files
+            .lookup
+            .find_file(other_phone.id, "/root/note.txt", false)
+            .await
+            .unwrap()
+            .is_some()
+    );
 }

@@ -105,7 +105,7 @@ struct SnippetLayout {
 impl SnippetLayout {
     /// The generated loop's lines from the end of `setup` to the start of `body`.
     const BODY_OFFSET: usize = 13;
-    const PROGRAM_NAME: &str = "code.src:";
+    const PROGRAM_NAME: &str = "code.src";
 
     fn new(setup: &str, body: &str) -> Self {
         let setup_count = setup.split('\n').count();
@@ -133,29 +133,37 @@ impl SnippetLayout {
 
         while let Some(index) = remainder.find(Self::PROGRAM_NAME) {
             let path_start = remainder[..index]
-                .rfind(char::is_whitespace)
+                .rfind(|character: char| character.is_whitespace() || character == '[')
                 .map_or(0, |separator| separator + 1);
             let after = &remainder[index + Self::PROGRAM_NAME.len()..];
-            let digit_count = after.chars().take_while(char::is_ascii_digit).count();
-
-            let Ok(line) = after[..digit_count].parse::<usize>() else {
+            let Some((line, tail)) = after
+                .strip_prefix(':')
+                .or_else(|| after.strip_prefix(" line "))
+                .and_then(Self::split_index)
+            else {
                 result.push_str(&remainder[..index + Self::PROGRAM_NAME.len()]);
                 remainder = after;
 
                 continue;
             };
-            let column_count = after[digit_count..].strip_prefix(':').map_or(0, |column| {
-                1 + column.chars().take_while(char::is_ascii_digit).count()
-            });
 
             result.push_str(&remainder[..path_start]);
             result.push_str(&self.describe(line));
-            remainder = &after[digit_count + column_count..];
+            remainder = tail
+                .strip_prefix(':')
+                .and_then(Self::split_index)
+                .map_or(tail, |(_, tail)| tail);
         }
 
         result.push_str(remainder);
 
         result
+    }
+
+    fn split_index(text: &str) -> Option<(usize, &str)> {
+        let digit_count = text.chars().take_while(char::is_ascii_digit).count();
+
+        Some((text[..digit_count].parse().ok()?, &text[digit_count..]))
     }
 }
 
@@ -251,10 +259,17 @@ impl Server {
         let is_game_available = !params.in_game && self.is_game_available().await;
 
         Measurement::parse(&outcome.rich_lines)
-            .map(|measurement| measurement.format(params.in_game, is_game_available))
+            .map(|measurement| {
+                let text = measurement.format(params.in_game, is_game_available);
+
+                match outcome.describe_window_cover() {
+                    Some(note) => format!("{text}\n{note}"),
+                    None => text,
+                }
+            })
             .ok_or(BenchmarkError::MissingMeasurement {
                 summary: lines.relabel(&summary),
-                screen: outcome.screen,
+                screen: lines.relabel(&outcome.screen),
             })
     }
 }

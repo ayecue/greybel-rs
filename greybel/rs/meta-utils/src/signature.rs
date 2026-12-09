@@ -10,6 +10,9 @@ pub struct SignaturePayload {
     #[serde(rename = "type")]
     pub type_name: String,
     pub extends: Option<String>,
+    /// What `typeof` returns for an object of the type: its `classID` entry.
+    #[serde(rename = "classID")]
+    pub class_id: Option<String>,
     pub hidden: Option<bool>,
     #[serde(rename = "typeParameters")]
     pub type_parameters: Option<Vec<String>>,
@@ -20,6 +23,7 @@ pub struct SignaturePayload {
 pub struct Signature {
     type_name: String,
     extends: Option<String>,
+    class_id: Option<String>,
     concealment: bool,
     type_parameters: Vec<String>,
     definitions: IndexMap<String, Definition>,
@@ -31,6 +35,7 @@ impl Signature {
         Self {
             type_name,
             extends: None,
+            class_id: None,
             concealment: false,
             type_parameters: Vec::new(),
             definitions: IndexMap::new(),
@@ -46,6 +51,21 @@ impl Signature {
     #[must_use]
     pub fn extends(&self) -> Option<&str> {
         self.extends.as_deref()
+    }
+
+    #[must_use]
+    pub fn class_id(&self) -> Option<&str> {
+        self.class_id.as_deref()
+    }
+
+    #[must_use]
+    pub fn class_id_description(&self) -> Option<String> {
+        let class_id = self.class_id()?;
+
+        Some(format!(
+            "`typeof` returns `\"{class_id}\"` for `{}` objects.",
+            self.type_name
+        ))
     }
 
     #[must_use]
@@ -112,6 +132,10 @@ impl Signature {
     pub(crate) fn merge(&mut self, payload: SignaturePayload) {
         if let Some(extends) = payload.extends {
             self.extends = Some(extends);
+        }
+
+        if let Some(class_id) = payload.class_id {
+            self.class_id = Some(class_id);
         }
 
         if let Some(concealment) = payload.hidden {

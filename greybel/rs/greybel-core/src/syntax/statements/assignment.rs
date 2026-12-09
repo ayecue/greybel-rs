@@ -1,8 +1,8 @@
 use greybel_symbols::contextual_keywords::{CONST, LET};
 
-use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId};
+use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId, NodeKind, NodeStore, UnaryOp};
+use crate::diagnostics::{GreybelDiagnostic, StatementDiagnostic};
 use crate::error::ParseResult;
-use crate::lexer::Punct;
 use crate::parser::Parser;
 use crate::position::Span;
 use crate::syntax::{Binary, BinaryOp, InvalidCodeExpression, Parenthesis};
@@ -61,18 +61,6 @@ impl AstNode for Assignment {
             ctx.child(self.init)
         )
     }
-}
-
-pub(crate) fn shorthand_operator(punct: Punct) -> Option<BinaryOp> {
-    Some(match punct {
-        Punct::PlusAssign => BinaryOp::Add,
-        Punct::MinusAssign => BinaryOp::Subtract,
-        Punct::AsteriskAssign => BinaryOp::Multiply,
-        Punct::SlashAssign => BinaryOp::Divide,
-        Punct::CaretAssign => BinaryOp::Power,
-        Punct::PercentAssign => BinaryOp::Modulo,
-        _ => return None,
-    })
 }
 
 impl Assignment {
@@ -140,6 +128,20 @@ impl Assignment {
         Ok(assignment)
     }
 
+    pub(crate) fn check_target(parser: &mut Parser<'_>, target: NodeId) -> ParseResult<()> {
+        let span = parser.stream.nodes.get(target).span;
+
+        if parser.stream.nodes.has_optional_link(target) {
+            return parser.raise_at(GreybelDiagnostic::OptionalChainAssignment, span);
+        }
+
+        if parser.stream.nodes.is_assignable(target) {
+            return Ok(());
+        }
+
+        parser.raise_at(StatementDiagnostic::InvalidAssignmentTarget, span)
+    }
+
     fn finish(
         parser: &mut Parser<'_>,
         assignment: NodeId,
@@ -163,6 +165,33 @@ impl Assignment {
         parser.stream.scopes.replace_assignment(previous_assignment);
         if let Some(scope) = scope.and_then(|s| parser.stream.scopes.pending_mut(s)) {
             scope.definitions.push(assignment);
+        }
+    }
+}
+
+impl NodeStore {
+    fn has_optional_link(&self, id: NodeId) -> bool {
+        let (optional, base) = match &self.get(id).kind {
+            NodeKind::Member(member) => (member.optional, member.base),
+            NodeKind::Index(index) => (index.optional, index.base),
+            NodeKind::Slice(slice) => (slice.optional, slice.base),
+            NodeKind::Call(call) => (call.optional, call.base),
+            _ => return false,
+        };
+
+        optional || self.has_optional_link(base)
+    }
+
+    fn is_assignable(&self, id: NodeId) -> bool {
+        match &self.get(id).kind {
+            NodeKind::Identifier(_)
+            | NodeKind::Member(_)
+            | NodeKind::Index(_)
+            | NodeKind::Literal(_) => true,
+            NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
+                self.is_assignable(unary.argument)
+            }
+            _ => false,
         }
     }
 }

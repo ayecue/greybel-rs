@@ -21,8 +21,8 @@ impl<'w> Analyzer<'w> {
                 "The project's build sets `{name}` to \"{value}\"; the build writes that text here."
             ),
             None => format!(
-                "The project doesn't set `{name}`, so the build writes null here. Set it in `build.variables` of \
-                 greybel.json or in a variables file it names."
+                "The project doesn't set `{name}`, so the build writes null here. {}",
+                Self::format_setting_hint(&name)
             ),
         };
 
@@ -88,9 +88,16 @@ impl<'w> Analyzer<'w> {
             ast.lines(),
             span,
             format!(
-                "The project doesn't set `{name}`; set it in `build.variables` of greybel.json or a variables file \
-                 it names."
+                "The project doesn't set `{name}`. {}",
+                Self::format_setting_hint(name)
             ),
+        )
+    }
+
+    fn format_setting_hint(name: &str) -> String {
+        format!(
+            "Set it in `build.variables.values` of greybel.json, as in `\"variables\": {{\"values\": {{\"{name}\": \
+             \"1\"}}}}`, or as a `{name}=1` line in a file of `build.variables.files` (default `.env`)."
         )
     }
 

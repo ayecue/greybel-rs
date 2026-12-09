@@ -1006,6 +1006,7 @@ dependencies = [
  "typecast-core",
  "typecast-macros",
  "typedef-core",
+ "typedef-schema",
  "typedef-test-support",
 ]
 
@@ -1032,6 +1033,7 @@ name = "typecast-termbase-layout"
 version = "0.1.0"
 dependencies = [
  "typedef-schema",
+ "typedef-test-support",
 ]
 
 [[package]]

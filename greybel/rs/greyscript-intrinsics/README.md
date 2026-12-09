@@ -8,12 +8,36 @@ The main pieces are:
 
 - This crate: program-side natives, object behavior, builds and launches, input
   and terminal handling, and the interpreter host.
-- [`greyhack-world`](../greyhack-world): seeded world generation, subsystem
-  logic, deterministic routines, and Turso/SQLite persistence, independent of
-  the interpreter.
-- [`greyhack-world-operations`](../greyhack-world-operations): the duplex
-  protocol server that serializes operations from connected programs against
-  one world.
+- [`greyhack-world`](../greyhack-world): the seed-generated, persistent world
+  and its module assembly.
+- Foundation crates: [`greyhack-world-core`](../greyhack-world-core) for world
+  state and lifecycle, [`greyhack-world-storage`](../greyhack-world-storage)
+  for databases and schemas, [`greyhack-world-effects`](../greyhack-world-effects)
+  for events and routine scheduling, and
+  [`greyhack-world-modules`](../greyhack-world-modules) for module registration
+  and capabilities.
+- Domain crates: [`greyhack-world-creation`](../greyhack-world-creation) for
+  generated content, [`greyhack-world-economy`](../greyhack-world-economy) for
+  banking and trade, [`greyhack-world-guilds`](../greyhack-world-guilds) for
+  guilds and companies, [`greyhack-world-intrusion`](../greyhack-world-intrusion)
+  for cryptography and network attacks,
+  [`greyhack-world-libraries`](../greyhack-world-libraries) for libraries and
+  exploits, [`greyhack-world-missions`](../greyhack-world-missions) for mission
+  models and content, [`greyhack-world-npcs`](../greyhack-world-npcs) for NPCs
+  and jobs, [`greyhack-world-player`](../greyhack-world-player) for accounts and
+  CTF, [`greyhack-world-services`](../greyhack-world-services) for repositories
+  and services, [`greyhack-world-shell`](../greyhack-world-shell) for shells and
+  builds, [`greyhack-world-smart-devices`](../greyhack-world-smart-devices) for
+  appliances and CCTV, and [`greyhack-world-traces`](../greyhack-world-traces)
+  for administrator traces and player strikes.
+- Runtime and server crates: [`greyhack-world-programs`](../greyhack-world-programs)
+  for launch trees and object handles,
+  [`greyhack-world-router`](../greyhack-world-router) for operation routes,
+  [`greyhack-world-operations`](../greyhack-world-operations) for serialized
+  operations and the duplex server,
+  [`greyhack-world-operations-web`](../greyhack-world-operations-web) for browser
+  message-port connections, and [`greyhack-world-host`](../greyhack-world-host)
+  for the machine-shared loopback TCP server.
 - [`greyhack-world-assets`](../../../assets/rs/greyhack-world-assets): embedded
   base filesystem data, command and service scripts, service definitions,
   names, address data, websites, and English game text.
@@ -95,13 +119,16 @@ host drives it:
 seconds, runs due routines, and returns the new elapsed-second value. It does
 not make the host clock part of world generation.
 
-Persistent `Routine` values are `ServiceRestart`, `NpcSwitch`, and `CoinRound`.
-They retain due times across saves. Due routines run by type priority, due time,
-and ID, with aging to prevent starvation; the server applies a per-tick budget.
-`TickReport` contains executed routines, NPC events, and routine failures. The
-server also performs daily upkeep for coin prices and due bank subscriptions.
-When its host is late, it processes a bounded catch-up window and jumps over
-older ticks rather than trying to run an unbounded backlog.
+`Routine` is a trait with persistent implementations `ServiceRestart`,
+`NpcSwitch`, `CoinRound`, `DailyUpkeep`, `Payment`, `LibraryCheck`,
+`ActiveTraceRoutine`, and `PassiveTraceRoutine`. They retain due times across
+saves. Due routines run by type priority, due time, and ID, with aging to
+prevent starvation; the server applies a per-tick budget. `TickReport` contains
+executed routines, NPC events, and routine failures. `DailyUpkeep` updates coin
+prices, `Payment` processes due bank subscriptions, and the trace routines run
+active and passive administrator traces. When its host is late, it processes a
+bounded catch-up window and jumps over older ticks rather than trying to run an
+unbounded backlog.
 
 VM timing is related but separate. `wait`, `poll_input`'s 250 ms suppression,
 Wi-Fi reconnection, camera-link throttling, and MetaMail's two-second cooldown
@@ -117,15 +144,18 @@ CTF and debug state, routines, RNG state, world clock, and traffic cooldown.
 boundaries and `admin.snapshot` requests an explicit save when a backing
 database exists.
 
-Native `Database::open(path)` supports file-backed or in-memory databases. Web
-builds always use in-memory storage, including when passed a path. The world
-still has explicit commit points; browser storage is not durable across a page
-reload unless the host exports and later restores the rows.
+Native `Database::open(path, schema)` supports file-backed or in-memory
+databases. Web builds always use in-memory storage, including when passed a
+path. The world still has explicit commit points; browser storage is not
+durable across a page reload unless the host exports and later restores the
+rows.
 
-Opening a database creates missing tables with `CREATE TABLE IF NOT EXISTS`.
-There is no column-level migration or schema-version mechanism: an older
-database that lacks a column needs an explicit migration outside this schema
-initializer; the save/load tests use the current schema.
+Opening a database creates missing tables and records one schema version per
+domain in `schema_versions`. An older version runs the domain's migrations in
+order. Opening fails when a domain is newer than supported or has no migration
+path. The world host renames a world that fails migration or loading to
+`.outdated` or `.unreadable` and regenerates it; newer layouts are not
+modified.
 
 Reopening deliberately removes state tied to live programs:
 

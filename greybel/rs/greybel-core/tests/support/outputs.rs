@@ -116,19 +116,24 @@ fn comments_to_json(ast: &Ast, columns: ColumnSettings) -> Value {
             let type_name = node.kind.type_name();
             let start = ast.lines().position(node.span.start, columns);
 
-            entries.push((
-                start.line,
-                start.character,
-                type_name,
-                json!({
-                    "type": type_name,
-                    "line": start.line,
-                    "character": start.character,
-                    "leading": collect_texts(&comments.leading_comments),
-                    "trailing": collect_texts(&comments.trailing_comments),
-                    "endTrailing": collect_texts(&comments.end_trailing_comments),
-                }),
-            ));
+            let mut entry = json!({
+                "type": type_name,
+                "line": start.line,
+                "character": start.character,
+                "leading": collect_texts(&comments.leading_comments),
+                "trailing": collect_texts(&comments.trailing_comments),
+                "endTrailing": collect_texts(&comments.end_trailing_comments),
+            });
+
+            if !comments.open_bracket_comments.is_empty() {
+                entry["openBracket"] = json!(collect_texts(&comments.open_bracket_comments));
+            }
+
+            if !comments.close_bracket_comments.is_empty() {
+                entry["closeBracket"] = json!(collect_texts(&comments.close_bracket_comments));
+            }
+
+            entries.push((start.line, start.character, type_name, entry));
         }
 
         stack.extend(ast.children(id));

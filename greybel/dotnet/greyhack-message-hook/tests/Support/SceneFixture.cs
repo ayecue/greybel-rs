@@ -14,6 +14,7 @@ internal static class SceneFixture
         "scene",
         "objects",
         "frame",
+        "frame_images",
     };
 
     public static IEnumerable<JObject> ReadAll()
@@ -53,6 +54,8 @@ internal static class SceneFixture
                 return new JArray(
                     model.GetObjects().Select(pair => DescribeObject(pair.Key, pair.Value))
                 );
+            case "frame_images":
+                return DescribeFrameImages(model.GetRegionLayout().Scene);
             default:
                 return DescribeFrame(model.GetRegionLayout().Scene);
         }
@@ -144,7 +147,25 @@ internal static class SceneFixture
         {
             value["level"] = DescribeLevel(frame.Level);
         }
+        else if (frame.Level.Flash.A > 0)
+        {
+            value["flash"] = DescribeColor(frame.Level.Flash);
+        }
         return value;
+    }
+
+    private static JToken DescribeFrameImages(SceneFrame? frame)
+    {
+        if (frame == null)
+        {
+            return JValue.CreateNull();
+        }
+        var images = new JObject();
+        foreach (KeyValuePair<uint, FrameImage> pair in frame.Images.OrderBy(pair => pair.Key))
+        {
+            images[pair.Key.ToString()] = new JArray(pair.Value.GetColors().Select(DescribeColor));
+        }
+        return images;
     }
 
     private static JObject DescribeObject(uint id, SceneObject sceneObject)
@@ -164,6 +185,14 @@ internal static class SceneFixture
             ["tint"] = DescribeColor(sceneObject.Tint),
             ["isVisible"] = sceneObject.IsVisible,
         };
+        if (sceneObject.IsScreen)
+        {
+            value["isScreen"] = true;
+        }
+        if (sceneObject.ScrollX != 1 || sceneObject.ScrollY != 1)
+        {
+            value["scroll"] = new JArray(sceneObject.ScrollX, sceneObject.ScrollY);
+        }
         switch (sceneObject.Content)
         {
             case SpriteContent sprite:
@@ -188,6 +217,10 @@ internal static class SceneFixture
                 value["text"] = text.Text;
                 value["size"] = text.Size;
                 value["color"] = DescribeColor(text.Color);
+                if (text.IsSharp)
+                {
+                    value["isSharp"] = true;
+                }
                 break;
             case TilemapContent map:
                 value["image"] = map.Image;

@@ -80,6 +80,15 @@ internal sealed class TextMeshExtractor(GameData game)
                     .ToArray()
             )
         );
+        using (var fieldReader = new ManagedFieldReader(game, game.ManagedFolder))
+        {
+            files.Add(
+                (
+                    ScriptWindowExtractor.FileName,
+                    new ScriptWindowExtractor(game, fieldReader).Extract()
+                )
+            );
+        }
         foreach (var (file, contents) in FontSourceCatalog.Load(cache))
         {
             files.Add(($"fonts/{file}", contents));
@@ -327,7 +336,7 @@ internal sealed class TextMeshExtractor(GameData game)
         return rgba;
     }
 
-    private static string Decode(byte[] data)
+    internal static string Decode(byte[] data)
     {
         System.Text.Encoding encoding = data switch
         {
