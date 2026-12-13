@@ -20,18 +20,12 @@ tar.workspace = true
 thiserror.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typedef-core.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
 greybel-test-support.workspace = true
-oxc_allocator.workspace = true
 sha2 = { workspace = true, features = ["std"] }
-typecast-json-ts.workspace = true
-typecast-ts.workspace = true
-typedef-schema.workspace = true
-typedef-ts.workspace = true
 
 [[test]]
 name = "main"

@@ -1,13 +1,13 @@
-import { MessageTargetDriver, WorkerHost, type MessageTarget } from 'duplex-driver-worker';
+import { MessageTargetDriver, WorkerHost, type MessageTarget } from '@typeport/duplex-driver-worker';
 import { render } from 'preact';
 import { serveWasm, type WasmSource } from 'wasm-host/worker';
 
 import styles from './api-reference.css?inline';
 import { App } from './components/app.js';
 import { ReferenceTab } from './components/tabs.js';
-import { Link } from './protocol.generated.js';
-import { ReaderChannel } from './reader.generated.js';
-import { OpenDocument, PageChannel } from './workbench-page.generated.js';
+import { Link } from './api-reference.client.generated.js';
+import { ReaderChannel } from './api-reference.client.generated.js';
+import { OpenDocument, PageChannel } from './workbench.client.generated.js';
 import ApiReferenceWorker from './worker.ts?worker&inline';
 
 const STYLE_ID = 'api-reference-styles';

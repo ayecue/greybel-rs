@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio as ProcessStdio;
 use std::time::Instant;
 
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use futures_channel::mpsc::{self, UnboundedSender};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::{Child, Command};

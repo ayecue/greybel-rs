@@ -6,7 +6,7 @@ use duplex_core::Channel;
 use duplex_test_support::{Memory, MemoryQueue};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_host_provider::HostProvider;
-use greybel_documents_host_provider::protocol::{Editor, ReadFile};
+use greybel_documents_host_provider::protocol::{Editor, ReadFile, Server};
 use greybel_test_support::editor::files::FileEditor;
 
 /// The editor channel stays open for the harness lifetime.
@@ -28,7 +28,7 @@ pub fn connect(files: &[(&str, &str)]) -> HostHarness {
 }
 
 pub fn connect_with_resolution(files: &[(&str, &str)], extensions: &[&str]) -> HostHarness {
-    let (editor, provider, queue) = Memory::create_connected_pair::<Editor>();
+    let (provider, editor, queue) = Memory::create_connected_pair::<Server, Editor>();
     let files = FileEditor::serve(&editor, files);
     let provider = HostProvider::new(provider, PathResolution::new(extensions.iter().copied()))
         .with_folders([parse_uri("file:///work")]);
@@ -46,7 +46,7 @@ pub fn connect_with_extensions() -> HostHarness {
 }
 
 pub fn connect_to_failing_editor() -> (HostProvider<Memory>, MemoryQueue, Channel<Editor, Memory>) {
-    let (editor, provider, queue) = Memory::create_connected_pair::<Editor>();
+    let (provider, editor, queue) = Memory::create_connected_pair::<Server, Editor>();
 
     editor.handle(|_: ReadFile, response, _next| drop(response));
 

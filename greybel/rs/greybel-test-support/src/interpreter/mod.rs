@@ -3,13 +3,13 @@ pub mod test_api;
 
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use greybel_documents::AsyncResourceProvider;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::{
     Clock, InstructionBudget, Interpreter, InterpreterError, InterpreterOptions, Register,
     RunResult, RuntimeError, Scheduler, Stdout,
 };
-use scheduler::ManualClock;
 
 use crate::editor::io::{CapturedStdout, MarkedStdout, PrintLog};
 use crate::future::block_on;

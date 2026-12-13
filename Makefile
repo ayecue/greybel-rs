@@ -1,5 +1,5 @@
 DOTNET ?= dotnet
-REMAN ?= cargo run --quiet --manifest-path tools/reman/Cargo.toml --
+REMAN ?= reman
 REMAN_FLAGS ?=
 
 OP_LINT_ROOT ?= ../op-lint
@@ -7,6 +7,11 @@ export OP_LINT_ROOT
 
 .PHONY: all
 all: lint test
+
+.PHONY: install-tools
+install-tools:
+	cargo install --locked $$(sed -n '/^\[cargo\]$$/,/^\[/s/^\([a-z-]*\) = "\(.*\)"$$/\1@\2/p' tools.toml)
+	$(REMAN) plugins install
 
 .PHONY: install
 install:
@@ -102,8 +107,9 @@ setup-wizard:
 
 .PHONY: help
 help:
-	@echo "Targets (each runs reman: tools/reman; REMAN_FLAGS=--since, --dry-run, --no-fail-fast):"
+	@echo "Targets (each runs reman, from make install-tools; REMAN_FLAGS=--since, --dry-run, --no-fail-fast):"
 	@echo "  all                    - lint, then test (default)"
+	@echo "  install-tools          - cargo install tools.toml's reman and typeport, then reman.lock's plugins"
 	@echo "  install                - pnpm install in every TypeScript workspace, dotnet tool restore"
 	@echo "  install-toolchain      - build the programs and install them in the toolchain store as dev/<branch>; TOOLCHAIN_PROFILE=debug: debug build"
 	@echo "  generate               - rewrite generated Rust, TypeScript, C#, TextMate and GreyScript files, then rebuild what reads them"

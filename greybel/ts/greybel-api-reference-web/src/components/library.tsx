@@ -1,4 +1,4 @@
-import { Link, type Entry, type Section } from '../protocol.generated.js';
+import { Link, type Entry, type Section } from '../api-reference.client.generated.js';
 import type { Visibility } from '../state/api-search.js';
 import { LinkTo } from './link.js';
 import { SectionView } from './section.js';

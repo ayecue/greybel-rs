@@ -1,10 +1,7 @@
-# Build from the repository root so the schema and generator crates are available.
+# Build from the repository root, whose .cargo/config.toml places the build in /repository/target.
 FROM rust:1.93-slim-bookworm AS build
 WORKDIR /repository
 COPY .cargo/config.toml .cargo/config.toml
-COPY schemas schemas
-COPY typedef/rs typedef/rs
-COPY typecast/rs typecast/rs
 COPY apps/rs/greybel-editor-service/Cargo.toml apps/rs/greybel-editor-service/Cargo.lock apps/rs/greybel-editor-service/
 COPY apps/rs/greybel-editor-service/migrations apps/rs/greybel-editor-service/migrations
 COPY apps/rs/greybel-editor-service/src apps/rs/greybel-editor-service/src

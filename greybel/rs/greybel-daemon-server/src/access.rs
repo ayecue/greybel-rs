@@ -48,9 +48,9 @@ impl DaemonAccess {
     pub fn write_token(&self) -> io::Result<String> {
         use std::fmt::Write as _;
 
-        let token = duplex_tokio::generate_random_bytes()
+        let token = duplex_tokio::RandomBytes::generate()
             .iter()
-            .chain(duplex_tokio::generate_random_bytes().iter())
+            .chain(duplex_tokio::RandomBytes::generate().iter())
             .fold(String::with_capacity(64), |mut text, byte| {
                 let _ = write!(text, "{byte:02x}");
 

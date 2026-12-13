@@ -4,7 +4,7 @@ use std::pin::pin;
 use std::task::Poll;
 
 use duplex_core::{Channel, ConnectionState, Peer, Protocol, Transport};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
     ChannelRole, RelayChannel, ServiceUse, Start, Stdio, TaskChange, TaskDescription, TaskEnd,

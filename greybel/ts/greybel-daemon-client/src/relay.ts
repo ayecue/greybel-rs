@@ -1,4 +1,4 @@
-import { ChannelRole, RelayChannel } from './client.generated.js';
+import { ChannelRole, RelayChannel } from './daemon.client.generated.js';
 
 export function createRelay(name: string, programRole: ChannelRole): RelayChannel {
   return new RelayChannel({ channel: computeChannelId(name), programRole });

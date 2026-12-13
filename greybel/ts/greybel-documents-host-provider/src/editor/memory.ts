@@ -1,6 +1,6 @@
 import picomatch from 'picomatch';
 
-import { EditorRouter, type FindFiles, type ReadBinaryFile, type ReadFile } from '../editor.generated.js';
+import { EditorRouter, type FindFiles, type ReadBinaryFile, type ReadFile } from '../documents.provider.generated.js';
 
 export class MemoryEditor extends EditorRouter {
   readonly files: Map<string, string>;

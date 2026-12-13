@@ -1,6 +1,6 @@
 import { ApplyGuiOps } from 'greybel-io-web';
 import { mount, type WindowAction } from 'greyhack-script-window-web';
-import { BinaryReader } from 'typecast-binary';
+import { BinaryReader } from '@typeport/typecast-binary';
 
 import { WebviewChannel } from '../webview/channel';
 import { loadPageWasm } from '../webview/wasm';

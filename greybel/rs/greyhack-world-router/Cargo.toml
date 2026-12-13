@@ -18,13 +18,5 @@ greyhack-world-programs.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 
-[dev-dependencies]
-duplex-ts.workspace = true
-greybel-test-support.workspace = true
-
 [lints]
 workspace = true
-
-[[test]]
-name = "main"
-path = "tests/main.rs"

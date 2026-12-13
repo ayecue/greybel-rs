@@ -199,7 +199,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
     /// Output and completion can arrive before the PID is available: contexts start inside
     /// <c>ContextRegistry.CreateContext</c>.
     /// </summary>
-    public void Handle(Duplex.Message message)
+    public void Handle(Typeport.Duplex.Message message)
     {
         switch (message)
         {

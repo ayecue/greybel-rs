@@ -1,5 +1,15 @@
 mod language_server;
 pub mod protocol;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod language_server_provider;
+}
 
 use duplex_driver_web::WorkerScope;
 use wasm_bindgen::prelude::wasm_bindgen;

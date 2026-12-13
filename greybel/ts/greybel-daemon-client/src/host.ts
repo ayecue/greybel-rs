@@ -1,7 +1,7 @@
 import type { Socket } from 'node:net';
 
-import { ChannelError, ErrorCode, Transport } from 'duplex-core';
-import { StreamDriver } from 'duplex-driver-stdio';
+import { ChannelError, ErrorCode, Transport } from '@typeport/duplex-core';
+import { StreamDriver } from '@typeport/duplex-driver-stream';
 
 import type { DaemonAccess } from './connection.js';
 import {
@@ -12,7 +12,7 @@ import {
   Update,
   UpdateFailure,
   type UpdateResult
-} from './host-admin.generated.js';
+} from './daemon-host.client.generated.js';
 import { DaemonFailure } from './session.js';
 import { TokenHandshake } from './token-handshake.js';
 

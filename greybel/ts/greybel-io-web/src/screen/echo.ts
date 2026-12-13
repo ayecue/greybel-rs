@@ -1,4 +1,4 @@
-import { Echo } from '../protocol.generated.js';
+import { Echo } from '../io.generated.js';
 
 const MASK_CHARACTER = '*';
 

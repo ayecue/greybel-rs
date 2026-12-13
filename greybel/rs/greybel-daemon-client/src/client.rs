@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode, Transport};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_server::protocol::client::{
     Attach, AttachFailure, Client, ConnectService, DaemonCredentials, DaemonInfo, Describe, Detach,
     FindToolchain, List, OpenWorkspace, ProgramPath, RelayChannel, RemoveToolchain, Service,

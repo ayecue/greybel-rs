@@ -1132,7 +1132,7 @@ namespace GreyHackMessageHook.TerminalExtension
             {
                 return value > 0 ? "inf" : "-inf";
             }
-            return Typecast.Termbase.FloatText.Write(value);
+            return Typeport.Typecast.Termbase.FloatText.Write(value);
         }
 
         private static void CheckSize(uint width, uint height)

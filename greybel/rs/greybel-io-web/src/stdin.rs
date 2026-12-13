@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, Driver, Error};
 use duplex_driver_web::PostMessageDriver;
+use duplex_scheduler::Clock as _;
 use greybel_io::{Echo, InputFuture, Key, KeyPoll, KeyRepeat, ReadFailure, Stdin, Stdout};
-use scheduler::Clock as _;
 
 use crate::protocol::{PollKey, Program, ReadKey, ReadLine};
 

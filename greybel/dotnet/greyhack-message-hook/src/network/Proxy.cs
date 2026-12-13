@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
-using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
+using Typeport.Duplex;
 
 namespace GreyHackMessageHook
 {

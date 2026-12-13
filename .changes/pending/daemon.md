@@ -9,7 +9,6 @@ duplex/daemon: patch
 duplex/task: patch
 duplex/documents: minor
 ts/greybel-daemon-client: minor
-rs/duplex-core: minor
 rs/greybel-cli: major
 rs/greybel-mcp: minor
 rs/greybel-runtime: major
@@ -35,8 +34,6 @@ ts/greybel-daemon-web: minor
 rs/greybel-runtime-web: minor
 rs/greybel-builder-web: minor
 rs/greyhack-world-operations-web: minor
-ts/duplex-core: minor
-rs/duplex-driver-stdio: none
 rs/greybel-io: minor
 rs/greybel-project: patch
 rs/greyhack-terminal-web: patch

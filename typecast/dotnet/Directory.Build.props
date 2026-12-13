@@ -1,6 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <TypecastDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</TypecastDotnet>
-    <TypedefDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../typedef/dotnet/'))</TypedefDotnet>
-  </PropertyGroup>
-</Project>

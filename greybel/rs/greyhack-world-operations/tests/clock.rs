@@ -1,12 +1,12 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use greyhack_behaviour::{START_DATE, SubscriptionKind, TIME_SCALE};
 use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
 use greyhack_world_operations::{TickOptions, WorldServer};
-use scheduler::ManualClock;
 
 use crate::support::clock::current_date;
 use crate::support::program::{PlayerCurrentDate, ProgramThrottle};

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 
-import { Link } from '../protocol.generated.js';
+import { Link } from '../api-reference.client.generated.js';
 import { ReferenceContext, getLinkedId } from './reference-context.js';
 
 export function LinkTo({

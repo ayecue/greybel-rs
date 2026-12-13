@@ -21,7 +21,7 @@ use std::any::TypeId;
 use std::future::Future;
 use std::rc::Rc;
 
-use ::scheduler::Clock;
+use ::duplex_scheduler::Clock;
 pub use collector::Pin;
 pub use context::{ContextEndFn, ContextEntry, ContextExit};
 pub use debug::{DebugControl, FrameView, StepMode, StopReason};

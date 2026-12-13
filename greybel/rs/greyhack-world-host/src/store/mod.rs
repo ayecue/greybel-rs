@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use duplex_scheduler::Clock;
 use greybel_data_manager::DataManager;
 use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::{Database, WorldError};
 use greyhack_world_operations::WorldServer;
-use scheduler::Clock;
 use sha2::{Digest, Sha256};
 
 use self::index::{SavedWorld, WorldFormat, WorldIndex};
@@ -502,7 +502,7 @@ impl WorldStore {
 
 #[cfg(test)]
 mod tests {
-    use scheduler::TokioScheduler;
+    use duplex_scheduler::TokioScheduler;
 
     use super::*;
 

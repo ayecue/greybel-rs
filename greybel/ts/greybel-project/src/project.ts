@@ -31,7 +31,7 @@ import {
   RunUser,
   SyntaxFeature,
   type VariableSettings
-} from './manifest.generated.js';
+} from './greybel.generated.js';
 import { ManifestError } from './manifest-error.js';
 import { ManifestText } from './manifest-text.js';
 import { ProfileChain } from './profile-chain.js';

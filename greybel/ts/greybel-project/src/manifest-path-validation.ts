@@ -1,4 +1,4 @@
-import type { BuildSettings, Manifest, VariableSettings } from './manifest.generated.js';
+import type { BuildSettings, Manifest, VariableSettings } from './greybel.generated.js';
 import { ManifestError } from './manifest-error.js';
 import { ProfileChain } from './profile-chain.js';
 

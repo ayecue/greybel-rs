@@ -15,11 +15,9 @@ members = ["."]
 [dependencies]
 axum = "0.8"
 sha2 = "0.10"
-typecast-core = { path = "../../../typecast/rs/typecast-core" }
-typecast-json = { path = "../../../typecast/rs/typecast-json" }
-typecast-macros = { path = "../../../typecast/rs/typecast-macros" }
-typedef-core = { path = "../../../typedef/rs/typedef-core" }
-typedef-macros = { path = "../../../typedef/rs/typedef-macros" }
+typecast-core = "0.1.2"
+typecast-json = "0.1.2"
+typedef-core = "0.1.2"
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-webpki", "uuid", "chrono", "migrate", "macros"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
@@ -30,12 +28,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"]
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
-oxc_allocator = "0.155"
 serde_json = "1"
-typecast-json-ts = { path = "../../../typecast/rs/typecast-json-ts" }
-typecast-ts = { path = "../../../typecast/rs/typecast-ts" }
-typedef-schema = { path = "../../../typedef/rs/typedef-schema" }
-typedef-ts = { path = "../../../typedef/rs/typedef-ts" }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 

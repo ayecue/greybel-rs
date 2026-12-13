@@ -13,8 +13,6 @@ rs/greyhack-message-hook-client: major
 rs/greybel-source-map: major
 rs/greybel-builder: minor
 rs/greybel-runtime: patch
-rs/typedef-schema: minor
-rs/typedef-rs: patch
 ts/greybel-builder: minor
 dotnet/GreyHackMessageHook: major
 rs/greyhack-world-missions: none

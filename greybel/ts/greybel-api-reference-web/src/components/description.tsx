@@ -1,6 +1,6 @@
 import { useContext } from 'preact/hooks';
 
-import { Block, Link, Style, type Span, type TableCell } from '../protocol.generated.js';
+import { Block, Link, Style, type Span, type TableCell } from '../api-reference.client.generated.js';
 import { Example } from './example.js';
 import { LinkTo } from './link.js';
 import { ReferenceContext } from './reference-context.js';

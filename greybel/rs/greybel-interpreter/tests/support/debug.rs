@@ -12,7 +12,9 @@ pub const PROGRAM: &str =
 pub fn create_debug_interpreter(code: &str) -> (CodeInterpreter, PrintLog, Rc<DebugControl>) {
     let options = InterpreterOptions {
         debug: true,
-        ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+        ..InterpreterOptions::new(std::rc::Rc::new(
+            duplex_scheduler::ManualClock::new_constant(),
+        ))
     };
     let (mut interpreter, output) = create_interpreter_with_options(code, options);
 

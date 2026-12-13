@@ -7,6 +7,16 @@ mod state;
 mod trees;
 
 pub mod protocol;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod world_provider;
+}
 
 pub use error::{RouteError, RouteResult};
 pub use object::{

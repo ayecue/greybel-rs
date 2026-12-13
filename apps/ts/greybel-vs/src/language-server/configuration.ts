@@ -1,5 +1,5 @@
 import { LanguageServerSection, LanguageServerSettings, VsCodeSettingTable } from 'greybel-project';
-import { JsonDecodeError, JsonReader, JsonValidationError } from 'typecast-json';
+import { JsonDecodeError, JsonReader, JsonValidationError } from '@typeport/typecast-json';
 import vscode, { Disposable, Uri } from 'vscode';
 import type { BaseLanguageClient, Middleware } from 'vscode-languageclient/lib/common/api';
 import { DidChangeConfigurationNotification } from 'vscode-languageclient/lib/common/api';

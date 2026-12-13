@@ -1,7 +1,7 @@
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 
 import type { ApiReference } from '../../src/index.js';
-import { EditorChannel, EditorRouter, type OpenDocument } from '../../src/workbench-editor.generated.js';
+import { EditorChannel, EditorRouter, type OpenDocument } from '../../src/workbench.provider.generated.js';
 
 class EditorRecorder extends EditorRouter {
   readonly #record: (message: OpenDocument) => void;

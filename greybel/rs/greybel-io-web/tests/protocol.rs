@@ -2,8 +2,14 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use duplex_test_support::binary::{decode, encode_bytes};
-use greybel_io::{CensorMode, Echo, GuiEventKind, GuiOp, GuiWidget, Key, Output};
-use greybel_io_web::protocol::{ApplyGuiOps, GuiEvent, OutputBatch, ReadKey, ReadLine};
+use greybel_io::{
+    CensorMode, Echo, GameFrame, GuiEventDrop, GuiEventKind, GuiOp, GuiWidget, Key, KeyPollResult,
+    Output, PrintOptions, Side, TerminalUpdate,
+};
+use greybel_io_web::protocol::{
+    ApplyGuiOps, GuiEvent, GuiEventReport, OutputBatch, OutputLimit, PollKey, ProgramStart,
+    ReadGuiEvents, ReadKey, ReadLine, ShowScreen, TransactionEnd,
+};
 use greybel_test_support::editor::io::print;
 
 use crate::support::{keys, read_fixture};
@@ -149,5 +155,123 @@ fn should_read_the_window_messages_of_the_fixture() {
     assert_eq!(
         decode::<GuiEvent<'static>>(&read_fixture(&["guiEvent"])),
         Ok(create_gui_event())
+    );
+}
+
+fn create_entries() -> Vec<Output> {
+    vec![
+        print("10%", true, false),
+        Output::Print {
+            text: "20%".to_owned(),
+            options: PrintOptions {
+                new_line: true,
+                replace: true,
+            },
+            original: Some("orig".to_owned()),
+        },
+        Output::Clear,
+        print("", false, false),
+    ]
+}
+
+fn create_update() -> TerminalUpdate {
+    TerminalUpdate {
+        prints: Some(3),
+        replacement: Some(true),
+        work_microseconds: Some(500),
+        game_frame: Some(GameFrame {
+            time_microseconds: 1_234_567,
+            layout_microseconds: Some(12),
+            character_count: Some(300),
+            extension_microseconds: None,
+            command_character_count: Some(7),
+            show_count: None,
+            png: Some(vec![1, 2, 3].into()),
+            capture_microseconds: Some(99),
+        }),
+    }
+}
+
+fn create_key_poll_result() -> KeyPollResult {
+    let presses = vec![
+        Key::Char('é'),
+        Key::Enter,
+        Key::Escape,
+        Key::Tab,
+        Key::Backspace,
+        Key::Delete,
+        Key::Insert,
+        Key::Home,
+        Key::End,
+        Key::PageUp,
+        Key::PageDown,
+        Key::Up,
+        Key::Down,
+        Key::Left,
+        Key::Right,
+        Key::F(12),
+        Key::Shift(Side::Left),
+        Key::Control(Side::Right),
+        Key::Alt(Side::Left),
+    ];
+
+    KeyPollResult {
+        key: Some(Key::Up),
+        presses: Some(presses),
+        active_keys: Some(vec![Key::Shift(Side::Left)]),
+    }
+}
+
+/// The fixture records the 1.1 encoding of each message; `outputUpdate` and `showScreen` record the 2.0 encoding,
+/// which writes `Output.Print.original` and `OutputBatch.update` in the first field block.
+#[test]
+fn should_lay_out_the_terminal_messages_as_the_fixture() {
+    let entries = create_entries();
+    let encoded_messages = [
+        encode_bytes(&OutputBatch {
+            entries: Cow::Borrowed(&entries),
+            update: Some(create_update()),
+        }),
+        encode_bytes(&ShowScreen {
+            entries: Cow::Borrowed(&entries),
+        }),
+        encode_bytes(&PollKey {
+            has_key_capture: true,
+        }),
+        encode_bytes(&OutputLimit {
+            excess_units: 1 << 40,
+        }),
+        encode_bytes(&ProgramStart {}),
+        encode_bytes(&TransactionEnd {
+            transaction: 7,
+            status: Cow::Borrowed("Success"),
+            arrival_count: 2,
+            failures: Cow::Borrowed(&[1, 4]),
+        }),
+        encode_bytes(&ReadGuiEvents { count: 300 }),
+        encode_bytes(&GuiEventReport {
+            window: 2,
+            id: Some(Cow::Borrowed("ok")),
+            kind: GuiEventKind::Change,
+            values: Some(Cow::Borrowed("{\"a\": 1}")),
+            drop: Some(GuiEventDrop::WrongWidget),
+        }),
+        encode_bytes(&create_key_poll_result()),
+    ];
+
+    assert_eq!(
+        encoded_messages,
+        [
+            "outputUpdate",
+            "showScreen",
+            "pollKey",
+            "outputLimit",
+            "programStart",
+            "transactionEnd",
+            "readGuiEvents",
+            "guiEventReport",
+            "keyPollResult",
+        ]
+        .map(|name| read_fixture(&[name]))
     );
 }

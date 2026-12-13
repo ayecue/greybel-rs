@@ -13,9 +13,9 @@
       "default": "./dist/index.js"
     },
     "./editor": {
-      "source": "./src/workbench-editor.generated.ts",
-      "types": "./dist/workbench-editor.generated.d.ts",
-      "default": "./dist/workbench-editor.generated.js"
+      "source": "./src/workbench.provider.generated.ts",
+      "types": "./dist/workbench.provider.generated.d.ts",
+      "default": "./dist/workbench.provider.generated.js"
     },
     "./greybel-api-reference-web.wasm": "./dist/greybel-api-reference-web.wasm"
   },
@@ -28,12 +28,12 @@
     "test": "vite build --mode test && vitest run"
   },
   "dependencies": {
-    "duplex-core": "^0.1.0",
-    "duplex-driver-worker": "^0.1.0",
+    "@typeport/duplex-core": "^0.1.2",
+    "@typeport/duplex-driver-worker": "^0.1.2",
+    "@typeport/typecast-binary": "^0.1.2",
+    "@typeport/typedef-core": "^0.1.2",
     "greybel-endpoints": "workspace:^",
-    "preact": "^11.1.1",
-    "typecast-binary": "^0.1.0",
-    "typedef-core": "^0.1.0"
+    "preact": "^11.1.1"
   },
   "devDependencies": {
     "esbuild": "0.21.0",

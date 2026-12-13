@@ -1,1 +1,1 @@
-duplex_core::include_protocol!("$PROTOCOLS/world-host", major = 1, role = provider);
+pub use crate::bindings::world_host_provider::*;

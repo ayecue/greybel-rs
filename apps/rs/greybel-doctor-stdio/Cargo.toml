@@ -19,7 +19,7 @@ greybel-toolchain.workspace = true
 
 [dev-dependencies]
 duplex-core.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 greybel-daemon-client.workspace = true
 greybel-daemon-server = { workspace = true, features = ["protocol"] }
 greybel-test-support.workspace = true

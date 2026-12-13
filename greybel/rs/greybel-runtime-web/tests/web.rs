@@ -1,5 +1,16 @@
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod runtime_client;
+}
+
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -10,6 +21,7 @@ use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_web::EventLoop;
+use duplex_scheduler::{Clock as _, WebScheduler};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
 use greybel_documents_host_provider::protocol::Editor;
@@ -23,11 +35,10 @@ use greyhack_world::{PlayerOptions, World, WorldOptions};
 use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::ServerConnection;
 use greyscript_intrinsics::protocol::Program;
-use scheduler::{Clock as _, WebScheduler};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 mod editor {
-    duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = client);
+    pub use crate::bindings::runtime_client::*;
 }
 
 const MAIN: &str = "file:///project/main.src";

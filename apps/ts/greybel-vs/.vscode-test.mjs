@@ -101,10 +101,7 @@ const WORLDS = Checkout.join('worlds');
 
 /** The install stops this store's daemon of the same build before it replaces the programs. */
 function installStore() {
-  // `REMAN` avoids a nested `cargo reman`, which cannot replace its executable on Windows.
-  const [program, ...prefix] = process.env.REMAN === undefined ? ['cargo', 'reman'] : [process.env.REMAN];
-
-  execFileSync(program, [...prefix, 'run', 'generate', '--task', 'toolchain'], {
+  execFileSync(process.env.REMAN ?? 'reman', ['run', 'generate', '--task', 'toolchain'], {
     cwd: REPOSITORY,
     env: {
       ...process.env,

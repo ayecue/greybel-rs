@@ -1,4 +1,4 @@
-import type { Overview, SearchResult } from '../protocol.generated.js';
+import type { Overview, SearchResult } from '../api-reference.client.generated.js';
 
 export interface Visibility {
   readonly hiddenTypes: ReadonlySet<string>;

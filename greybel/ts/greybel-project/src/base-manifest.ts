@@ -1,4 +1,4 @@
-import { Manifest } from './manifest.generated.js';
+import { Manifest } from './greybel.generated.js';
 
 export class BaseManifest {
   readonly entries: readonly string[];

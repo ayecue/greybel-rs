@@ -8,9 +8,6 @@ overrides:
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
   wasm-host: link:../../common/ts/wasm-host
-  duplex-core: link:../../duplex/ts/duplex-core
-  duplex-driver-stdio: link:../../duplex/ts/duplex-driver-stdio
-  duplex-driver-worker: link:../../duplex/ts/duplex-driver-worker
   greybel-api-reference-web: link:../../greybel/ts/greybel-api-reference-web
   greybel-builder: link:../../greybel/ts/greybel-builder
   greybel-builder-web: link:../../greybel/ts/greybel-builder-web
@@ -31,9 +28,6 @@ overrides:
   greyhack-world-operations: link:../../greybel/ts/greyhack-world-operations
   greyhack-world-operations-web: link:../../greybel/ts/greyhack-world-operations-web
   greyscript-textmate: link:../../greybel/ts/greyscript-textmate
-  typecast-binary: link:../../typecast/ts/typecast-binary
-  typecast-json: link:../../typecast/ts/typecast-json
-  typedef-core: link:../../typedef/ts/typedef-core
 
 allowBuilds:
   '@playwright/browser-chromium': true
@@ -41,3 +35,7 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
   keytar: false
+
+# Install new @typeport releases without pnpm's minimum-release-age delay.
+minimumReleaseAgeExclude:
+  - '@typeport/*'

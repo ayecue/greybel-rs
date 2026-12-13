@@ -1,5 +1,5 @@
 import type { SetupChannel, SetupState } from '../messages';
-import { Readiness, type StatusReport } from '../setup.generated';
+import { Readiness, type StatusReport } from '../../doctor/greyhack-setup.generated';
 import { Icon, IconButton } from '../../webview/ui/icon';
 import { Pane } from '../../webview/ui/pane';
 import { PathLabel } from '../../webview/ui/path-label';

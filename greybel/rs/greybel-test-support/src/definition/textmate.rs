@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-use duplex_test_support::generated::GeneratedFolder;
+use duplex_test_support::generation::OutputFolder;
 use meta_utils::Container;
 use serde_json::Value;
 
@@ -19,7 +19,7 @@ pub fn assert_grammar_api(
     let folder = Path::new(env!("GREYBEL_TS")).join(textmate).join("src");
     let grammar = fs::read_to_string(folder.join(file)).expect("the grammar reads");
 
-    GeneratedFolder::create_typescript(folder, package)
+    OutputFolder::create_typescript(folder, package)
         .assert_up_to_date(file, inject_api_into_grammar(&grammar, container));
 }
 

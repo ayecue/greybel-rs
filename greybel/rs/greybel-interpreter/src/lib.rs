@@ -16,13 +16,13 @@ pub use api::{
 };
 pub use bytecode::{CodeId, Location, Program, StopLineIndex};
 pub use compiler::CompileOptions;
+pub use duplex_scheduler::{Clock, Sleep};
 pub use error::{
     CompileError, IsaDepthLimit, NativeError, NativeFailure, RuntimeError, RuntimeErrorKind,
 };
 pub use greybel_interpreter_macros::native;
 pub use greybel_io::{Echo, InputFuture, Key, PrintOptions, Side, Stdin, Stdout};
 pub use interpreter::{Interpreter, InterpreterError, InterpreterOptions};
-pub use scheduler::{Clock, Sleep};
 pub use value::{
     Closure, EncodedText, Function, FunctionBody, Heap, HeapRef, ItemsMut, List, Map, Param, Text,
     TextUnitView, Value, ValueMap,

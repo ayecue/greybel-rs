@@ -34,6 +34,15 @@ sys.stdout.write("\0".join(json.load(open(sys.argv[1], encoding="utf-8-sig")).ge
 ' "$REQUEST_PATH" "$1"
 }
 
+# The request's crates of tools.toml as <name>@<version>, separated by NUL characters.
+read_request_cargo_tools() {
+  python3 -c '
+import json, sys
+tools = (json.load(open(sys.argv[1], encoding="utf-8-sig")).get("toolchain") or {}).get("cargo") or {}
+sys.stdout.write("\0".join(f"{name}@{version}" for name, version in tools.items()))
+' "$REQUEST_PATH"
+}
+
 write_status() {
   printf '{"stage":"%s","code":%d}' "$1" "$2" > "$(read_request status)"
 }

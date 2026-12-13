@@ -9,6 +9,16 @@ mod schema;
 mod script;
 mod session;
 mod target;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod deploy;
+}
 
 pub use deployer::{DeployStep, Deployer};
 pub use failure::{DeployFailure, DeploySubject, TargetFailure};

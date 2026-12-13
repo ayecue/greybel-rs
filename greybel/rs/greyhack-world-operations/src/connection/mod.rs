@@ -5,6 +5,7 @@ use std::rc::{Rc, Weak};
 use duplex_core::{
     Channel, Dispatch, Driver, NextMessage, NextNotification, NotificationMessage, Responder,
 };
+use duplex_scheduler::{LocalTask, Scheduler};
 use greyhack_world::World;
 use greyhack_world_core::WorldError;
 use greyhack_world_programs::protocol::{
@@ -14,7 +15,6 @@ use greyhack_world_router::{
     Call, CycleAccess, Operation, OperationResponse, ResponderOf, RouteCall, RouteContext,
     RouteKind,
 };
-use scheduler::{LocalTask, Scheduler};
 use typecast_binary::Binary;
 use typecast_core::{ValidatedDecode, ValidatedEncode};
 

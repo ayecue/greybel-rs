@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 using Miniscript;
 using Newtonsoft.Json;
+using Typeport.Duplex;
 using Util;
 using static GreyHackMessageHook.Greybel.RuntimeMetadata;
 using Roles = GreyHackMessageHook.Protocol.Roles;

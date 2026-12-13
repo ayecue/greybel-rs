@@ -1,7 +1,7 @@
-import { BODY } from 'typedef-core';
-import { JsonDecodeError, JsonReader, JsonValidationError, JsonWriter } from 'typecast-json';
+import { BODY } from '@typeport/typedef-core';
+import { JsonDecodeError, JsonReader, JsonValidationError, JsonWriter } from '@typeport/typecast-json';
 
-import { BuildSettings, Manifest } from './manifest.generated.js';
+import { BuildSettings, Manifest } from './greybel.generated.js';
 import { ManifestError, ProfileError } from './manifest-error.js';
 import { ManifestPathValidation } from './manifest-path-validation.js';
 import { ProfileChain } from './profile-chain.js';

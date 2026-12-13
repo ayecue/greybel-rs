@@ -11,6 +11,20 @@ mod world_host;
 mod world_list;
 #[cfg(feature = "program")]
 mod world_server_program;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod world_host_provider;
+    #[cfg(feature = "program")]
+    pub mod world_index;
+    #[cfg(feature = "protocol")]
+    pub mod world_list;
+}
 
 #[cfg(feature = "program")]
 pub use loopback_server::{LoopbackWorldServer, ServeError};

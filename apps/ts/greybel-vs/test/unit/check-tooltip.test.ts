@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 
 import { DoctorCheckTable } from '../../src/doctor/check-table';
-import { Area, Check, CheckId, CheckState, DoctorReport } from '../../src/doctor/report.generated';
+import { Area, Check, CheckId, CheckState, DoctorReport } from '../../src/doctor/doctor.generated';
 import { createCheckTooltip } from '../../src/overview/webview/panes/health/check-tooltip';
 
 function createReport(manual: string | null): DoctorReport {

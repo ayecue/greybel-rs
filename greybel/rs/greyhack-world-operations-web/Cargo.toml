@@ -18,7 +18,7 @@ futures-util.workspace = true
 greyhack-world.workspace = true
 greyhack-world-host = { workspace = true, default-features = false, features = ["host"] }
 greyhack-world-operations.workspace = true
-scheduler = { workspace = true, features = ["web"] }
+duplex-scheduler = { workspace = true, features = ["web"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 

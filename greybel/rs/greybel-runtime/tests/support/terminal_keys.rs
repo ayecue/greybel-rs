@@ -1,9 +1,9 @@
 use std::cell::{Cell, OnceCell};
 
 use duplex_core::Driver as _;
+use duplex_scheduler::Clock as _;
 use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
-use scheduler::Clock as _;
 
 use super::Harness;
 

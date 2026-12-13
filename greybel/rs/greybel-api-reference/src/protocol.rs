@@ -1,1 +1,1 @@
-duplex_core::include_protocol!("$PROTOCOLS/api-reference", major = 1, role = provider);
+pub use crate::bindings::api_reference_provider::*;

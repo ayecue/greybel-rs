@@ -1,5 +1,5 @@
-import { Transport } from 'duplex-core';
-import { MessageTargetDriver, type WorkerLike } from 'duplex-driver-worker';
+import { Transport } from '@typeport/duplex-core';
+import { MessageTargetDriver, type WorkerLike } from '@typeport/duplex-driver-worker';
 
 import { DaemonSession } from './session.js';
 

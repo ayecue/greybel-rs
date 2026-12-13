@@ -6,6 +6,18 @@ pub mod protocol;
 mod screen;
 #[cfg(feature = "program")]
 mod stdin;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    use greybel_io::schema as io;
+
+    pub mod io_client;
+}
 
 #[cfg(feature = "program")]
 use duplex_driver_web::PostMessageDriver;

@@ -3,7 +3,7 @@ use std::future::Future;
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_client::{LaunchError, ProgramConnection, ProgramLauncher, ProgramRequest};
 use greybel_daemon_server::protocol::client::ChannelRole;
 use greybel_documents_fs_provider::{DocumentServer, FsProvider};

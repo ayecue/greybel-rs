@@ -16,14 +16,14 @@ greybel-data-manager.workspace = true
 duplex-core.workspace = true
 futures-channel = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true, features = ["alloc"] }
-scheduler = { workspace = true, optional = true }
+duplex-scheduler = { workspace = true, optional = true }
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true, features = ["env"] }
-duplex-driver-stdio = { workspace = true, optional = true }
+duplex-driver-stream = { workspace = true, optional = true }
 duplex-tokio = { workspace = true, optional = true }
 greybel-toolchain = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
@@ -48,8 +48,8 @@ program = [
     "protocol",
     "dep:futures-channel",
     "dep:futures-util",
-    "dep:scheduler",
-    "dep:duplex-driver-stdio",
+    "dep:duplex-scheduler",
+    "dep:duplex-driver-stream",
     "dep:duplex-tokio",
     "dep:greybel-toolchain",
     "dep:thiserror",
@@ -62,7 +62,7 @@ program = [
 launch = ["protocol", "dep:tokio", "dep:rustix", "dep:windows-sys"]
 web = [
     "program",
-    "scheduler/web",
+    "duplex-scheduler/web",
     "dep:duplex-driver-web",
     "dep:js-sys",
     "dep:wasm-bindgen",
@@ -70,14 +70,13 @@ web = [
 ]
 
 [dev-dependencies]
-duplex-ts.workspace = true
 duplex-test-support.workspace = true
 flate2.workspace = true
 greybel-builder = { workspace = true, features = ["program"] }
 greybel-daemon-client.workspace = true
 greybel-test-support = { workspace = true, features = ["examples"] }
 greybel-toolchain.workspace = true
-scheduler = { workspace = true, features = ["tokio"] }
+duplex-scheduler = { workspace = true, features = ["tokio"] }
 sha2 = { workspace = true, features = ["std"] }
 tar.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "net", "process", "io-std", "io-util", "sync", "time"] }

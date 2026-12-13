@@ -58,9 +58,9 @@ cd ../../rs
 cargo nextest run -p greyhack-message-hook-client --features dotnet
 ```
 
-After changing `protocols/greyhack`, regenerate the C# bindings from
-`greybel/rs`:
+After changing `protocols/greyhack`, regenerate the C# bindings from the
+repository root:
 
 ```sh
-UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::
+typeport generate cs
 ```

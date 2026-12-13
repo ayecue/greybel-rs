@@ -1,7 +1,7 @@
 source "$(dirname "$0")/common.sh"
 
-# Node's and .NET's major versions follow .github/workflows; pnpm and wasm-bindgen come from the request, which reads
-# them from the repository.
+# Node's and .NET's major versions follow .github/workflows; pnpm, wasm-bindgen and tools.toml's crates come from the
+# request, which reads them from the repository.
 NODE_MAJOR=24
 DOTNET_CHANNEL=10.0
 
@@ -63,6 +63,12 @@ install_rust() {
   if [[ "$(wasm-bindgen --version 2> /dev/null || true)" != *"$wasm_bindgen_version"* ]]; then
     cargo install wasm-bindgen-cli --version "$wasm_bindgen_version" --locked --force
   fi
+
+  # `cargo install` skips a crate already installed at its version.
+  local crate
+  while IFS= read -r -d '' crate; do
+    cargo install --locked "$crate"
+  done < <(read_request_cargo_tools)
 }
 
 enter_build_environment
@@ -70,7 +76,7 @@ install_node
 install_dotnet
 install_rust
 
-for tool in git clang node pnpm dotnet rustc wasm-bindgen; do
+for tool in git clang node pnpm dotnet rustc wasm-bindgen reman typeport; do
   echo "vm: $tool $("$tool" --version | head -n 1)"
 done
 echo "vm: cargo-nextest $(cargo-nextest nextest --version | head -n 1)"

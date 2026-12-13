@@ -1,4 +1,4 @@
-use crate::types::PrintOptions;
+use crate::schema::PrintOptions;
 
 const NEW_LINE: char = '\n';
 

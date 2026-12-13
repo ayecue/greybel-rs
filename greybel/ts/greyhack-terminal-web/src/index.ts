@@ -16,7 +16,7 @@ export {
   type Atlas,
   type Image,
   type TextureSet
-} from './protocol.generated.js';
+} from './terminal.client.generated.js';
 export { RenderError } from './webgl/render-error.js';
 export { TerminalPage } from './terminal-page.js';
 export type { TextureImage } from './webgl/texture.js';

@@ -1,6 +1,6 @@
 import { ApplyGuiOps, type GuiEvent } from 'greybel-io-web';
 import { mount, type DisplayList, type ScriptWindowMount } from 'greyhack-script-window-web';
-import { BinaryReader } from 'typecast-binary';
+import { BinaryReader } from '@typeport/typecast-binary';
 
 export class WindowPage {
   readonly #status: HTMLElement;

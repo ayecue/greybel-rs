@@ -52,6 +52,8 @@ pub struct SyncRequest {
 pub struct ToolchainSelection {
     pub pnpm: String,
     pub wasm_bindgen: String,
+    /// `tools.toml`'s crates and their versions.
+    pub cargo: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

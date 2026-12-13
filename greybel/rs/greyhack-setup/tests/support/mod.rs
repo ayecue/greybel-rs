@@ -1,4 +1,3 @@
-pub mod bindings;
 pub mod download;
 
 use std::io::Write;

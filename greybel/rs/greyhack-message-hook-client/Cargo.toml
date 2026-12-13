@@ -10,7 +10,7 @@ autotests = false
 
 [features]
 default = ["client"]
-client = ["dep:duplex-driver-stdio", "dep:futures-core", "dep:tokio"]
+client = ["dep:duplex-driver-stream", "dep:futures-core", "dep:tokio"]
 provider = []
 # Requires the .NET SDK.
 dotnet = []
@@ -19,7 +19,7 @@ game = []
 
 [dependencies]
 duplex-core.workspace = true
-duplex-driver-stdio = { workspace = true, optional = true }
+duplex-driver-stream = { workspace = true, optional = true }
 greybel-source-map = { workspace = true, features = ["json"] }
 thiserror.workspace = true
 flate2.workspace = true
@@ -28,14 +28,12 @@ tokio = { workspace = true, optional = true, features = ["net", "io-util", "sync
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [dev-dependencies]
 base64.workspace = true
 duplex-core.workspace = true
-duplex-cs.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
 fastrand.workspace = true
 greybel-deploy.workspace = true
@@ -44,12 +42,12 @@ greyhack-message-hook-client = { path = ".", features = ["provider"] }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 typecast-binary-cs.workspace = true
+typecast-binary-layout.workspace = true
 typecast-binary-layout-cs.workspace = true
 typecast-cs.workspace = true
 typecast-json-cs.workspace = true
 typecast-termbase-cs.workspace = true
 typecast-termbase-layout.workspace = true
-typecast-binary-layout.workspace = true
 typedef-cs.workspace = true
 typedef-schema.workspace = true
 

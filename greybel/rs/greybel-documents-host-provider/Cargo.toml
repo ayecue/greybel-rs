@@ -25,7 +25,6 @@ program = ["protocol", "dep:greybel-documents"]
 
 [dev-dependencies]
 duplex-test-support.workspace = true
-duplex-ts.workspace = true
 greybel-core.workspace = true
 greybel-test-support = { workspace = true, features = ["file-editor"] }
 

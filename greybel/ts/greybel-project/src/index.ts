@@ -1,7 +1,7 @@
 export { BaseManifest } from './base-manifest.js';
 export * from './language-server.generated.js';
 export { LanguageServerSection } from './language-server-section.js';
-export * from './manifest.generated.js';
+export * from './greybel.generated.js';
 export { ManifestError, ProfileError } from './manifest-error.js';
 export { ManifestText } from './manifest-text.js';
 export { ProfileChain } from './profile-chain.js';

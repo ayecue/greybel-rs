@@ -1,41 +1,9 @@
 //! Set `UPDATE_TS=1` to regenerate the files.
 
-use std::path::Path;
-
 use greybel_test_support::definition::protocols::create_typescript;
-use oxc_allocator::Allocator;
 use serde_json::{Value, json};
-use typecast_json_ts::JsonCodec;
-use typecast_ts::TsRequirementBuilder;
-use typedef_schema::{RequirementTable, Schema, VersionHistory};
-use typedef_ts::{Ts, TsDeclarationBuilder, TsTypeMapper};
 
-use crate::support::ts::{MANIFEST_HEADER, ProjectCase, read_case};
-
-#[test]
-fn should_generate_the_manifest_types_of_the_typescript_package() {
-    let folder = Path::new(env!("SCHEMAS")).join("greybel");
-    let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
-    let version = history.latest().expect("a version");
-    let schema = &version.definition;
-    let requirements = RequirementTable::new(schema);
-    let allocator = Allocator::default();
-    let ts = Ts::new(&allocator);
-    let arguments = TsRequirementBuilder::new(&ts, &requirements);
-    let codec = JsonCodec::new(&ts, schema, &version.additions, &arguments);
-    let types = TsTypeMapper::new(&ts);
-    let mut statements = arguments.generate_patterns();
-
-    statements.extend(
-        TsDeclarationBuilder::new(&types, schema)
-            .with_codec(&codec)
-            .generate_declarations(),
-    );
-    create_typescript("greybel-project").assert_up_to_date(
-        "src/manifest.generated.ts",
-        format!("{MANIFEST_HEADER}{}", ts.print(statements)),
-    );
-}
+use crate::support::ts::{ProjectCase, read_case};
 
 #[test]
 fn should_describe_the_manifest_cases_of_the_typescript_package() {

@@ -1,4 +1,4 @@
-export * from './world-host-admin.generated.js';
+export * from './world-host.client.generated.js';
 export { WorldListEntry } from './world-list.generated.js';
 export {
   WorldAdministrationFailure,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FindFiles, ReadFile } from './server.generated.js';
+import { FindFiles, ReadFile } from './documents.client.generated.js';
 import { connect, FILES } from './support/editor.js';
 
 describe('MemoryEditor', () => {

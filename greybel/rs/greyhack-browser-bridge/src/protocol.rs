@@ -1,13 +1,13 @@
 use duplex_core::{Channel, Message, OutboundMessage, Peer};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use typecast_binary::Binary;
 
 pub mod bridge {
-    duplex_core::include_protocol!("$PROTOCOLS/browser", major = 1, role = client);
+    pub use crate::bindings::browser_client::*;
 }
 
 pub mod renderer {
-    duplex_core::include_protocol!("$PROTOCOLS/browser", major = 1, role = provider);
+    pub use crate::bindings::browser_provider::*;
 }
 
 type ChannelSend<P> = dyn FnOnce(&Channel<P, StreamDriver>) -> bool + Send;

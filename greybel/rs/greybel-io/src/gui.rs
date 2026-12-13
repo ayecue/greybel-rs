@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::task::{Poll, Waker};
 
-use crate::types::{CensorMode, GuiEventDrop, GuiEventKind, GuiOp};
+use crate::schema::{CensorMode, GuiEventDrop, GuiEventKind, GuiOp};
 
 pub trait GuiHost {
     /// Applies `GuiState.TakePendingOps` in order; `censor` selects addresses to censor.

@@ -7,6 +7,18 @@ mod semantic_tokens;
 mod server;
 mod settings;
 mod to_lsp;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    use greybel_project as greybel;
+
+    pub mod language_server;
+}
 
 pub use client_requests::{
     FileRead, FileSearch, FindFilesRequest, ImportSearch, ImportSearchRequest, LibraryModuleRead,

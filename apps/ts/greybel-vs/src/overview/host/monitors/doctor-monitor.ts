@@ -1,7 +1,7 @@
 import vscode from 'vscode';
 import { DaemonFailure } from 'greybel-daemon-client/web';
 
-import type { DoctorReport } from '../../../doctor/report.generated';
+import type { DoctorReport } from '../../../doctor/doctor.generated';
 import { DoctorCheckTable } from '../../../doctor/check-table';
 import type { DoctorTool } from '../../../doctor/tool';
 import type { DoctorState } from '../../messages';

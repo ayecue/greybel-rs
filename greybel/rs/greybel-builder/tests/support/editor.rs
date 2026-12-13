@@ -1,1 +1,1 @@
-duplex_core::include_protocol!("$PROTOCOLS/builder", major = 2, role = client);
+pub use crate::bindings::builder_client::*;

@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use greybel_interpreter::{Key, Side};
 use greybel_test_support::future::block_on;
 use greyhack_behaviour::{DeviceKind, FirewallRule, LanFailure};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_core::{ConnectionFailure, LoginFailure};
-use scheduler::ManualClock;
 
 use crate::support::network::{SERVICE_SEED, find_first_remote_service, format_literal};
 use crate::support::scripts::{run_code, run_code_in, run_game_with_io, run_on_host};

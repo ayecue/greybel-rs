@@ -1,4 +1,4 @@
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 import {
   ChannelRole,
   computeChannelId,
@@ -20,9 +20,9 @@ import {
   TaskInfo,
   type ToolchainRequest
 } from 'greybel-daemon-client/web';
-import { JsonReader } from 'typecast-json';
+import { JsonReader } from '@typeport/typecast-json';
 
-import { AdminChannel, Reset, ResetFailure } from './world-host-admin.generated.js';
+import { AdminChannel, Reset, ResetFailure } from './world-host.client.generated.js';
 import { WorldListEntry } from './world-list.generated.js';
 
 const WORLD = 'greyhack-world';

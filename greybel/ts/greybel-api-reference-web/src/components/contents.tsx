@@ -1,4 +1,4 @@
-import { Link, type Entry } from '../protocol.generated.js';
+import { Link, type Entry } from '../api-reference.client.generated.js';
 import type { GuideVisibility } from '../state/guide-search.js';
 import type { Visibility } from '../state/api-search.js';
 import type { ChapterStructure } from './chapter.js';

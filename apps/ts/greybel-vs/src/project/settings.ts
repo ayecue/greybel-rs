@@ -1,6 +1,6 @@
 import { type Manifest, ManifestError, ManifestText, ProjectError, VsCodeSettingTable } from 'greybel-project';
 import { isEqual, isPlainObject } from 'lodash-es';
-import { JsonDecodeError, JsonReader } from 'typecast-json';
+import { JsonDecodeError, JsonReader } from '@typeport/typecast-json';
 import type { JsonObject, JsonValue } from 'type-fest';
 import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 

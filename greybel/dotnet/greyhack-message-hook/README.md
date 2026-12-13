@@ -67,14 +67,14 @@ The proxy converts generated messages to `NetworkMessages.RpcMessage` JSON:
 mapping from protocol metadata. Deploy sessions and contexts remain
 notifications; clients correlate them using `session_id` and `context_id`.
 
-After a game update, from `greybel/dotnet` and then `greybel/rs`:
+After a game update, from `greybel/dotnet` and then the repository root:
 
 ```sh
 make contracts
 make message-hook
 make test-message-hook
 
-UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::
+typeport generate
 ```
 
 The last command regenerates the proxy's C# bindings. Review

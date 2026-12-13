@@ -7,6 +7,17 @@ pub mod exports;
 pub mod protocol;
 pub mod renderer;
 mod renderer_program;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod browser_client;
+    pub mod browser_provider;
+}
 
 pub use renderer::{Asset, AssetFolder};
 pub use renderer_program::RendererProgram;

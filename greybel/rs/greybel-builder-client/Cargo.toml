@@ -13,7 +13,7 @@ doctest = false
 
 [dependencies]
 duplex-core.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 greybel-builder = { workspace = true, features = ["protocol"] }
 greybel-daemon-client.workspace = true
 greybel-daemon-server = { workspace = true, features = ["protocol"] }

@@ -5,10 +5,10 @@ use std::rc::Rc;
 
 use duplex_core::Transport;
 use duplex_driver_web::PostMessageDriver;
+use duplex_scheduler::WebScheduler;
 use futures_channel::mpsc;
 use futures_util::future::LocalBoxFuture;
 use launcher::WorkerLauncher;
-use scheduler::WebScheduler;
 use wasm_bindgen::JsCast;
 use web_sys::{MessageChannel, MessagePort};
 

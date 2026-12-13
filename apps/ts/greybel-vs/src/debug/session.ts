@@ -11,7 +11,7 @@ import {
   Thread
 } from '@vscode/debugadapter';
 import { DebugProtocol } from '@vscode/debugprotocol';
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 import type { ControlledTask } from 'greybel-daemon-client/web';
 import type { Project } from 'greybel-project';
 import {
@@ -53,7 +53,7 @@ import { RuntimeConnection } from '../runtime/connection';
 import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { ErrorReporter } from '../runtime/error-message';
 import { Configuration } from '../settings/configuration';
-import { Environment } from '../settings/extension-settings.generated';
+import { Environment } from '../settings/greybel-vs.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { GameSetupPrompt } from '../setup/prompt';
 import { LibraryUri } from '../language-server/library-uri';

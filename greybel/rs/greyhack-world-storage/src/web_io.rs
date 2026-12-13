@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use scheduler::{Clock as _, WebScheduler};
+use duplex_scheduler::{Clock as _, WebScheduler};
 use turso::core::{
     Clock, File, IO, MemoryIO, MonotonicInstant, OpenFlags, Result, WallClockInstant,
 };

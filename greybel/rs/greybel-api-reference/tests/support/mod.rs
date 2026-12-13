@@ -5,7 +5,6 @@ pub mod library;
 pub mod reader;
 pub mod reference;
 pub mod search;
-pub mod ts;
 
 use std::future::Future;
 use std::pin::Pin;

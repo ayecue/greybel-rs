@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="src/TypecastJson.csproj" />
-  <Project Path="tests/TypecastJson.Tests.csproj" />
-</Solution>

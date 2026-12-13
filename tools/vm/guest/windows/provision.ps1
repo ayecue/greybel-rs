@@ -2,8 +2,8 @@ param([Parameter(Mandatory)][string]$RequestPath)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-# Node's and .NET's major versions follow .github/workflows; pnpm and wasm-bindgen come from the request, which reads
-# them from the repository.
+# Node's and .NET's major versions follow .github/workflows; pnpm, wasm-bindgen and tools.toml's crates come from the
+# request, which reads them from the repository.
 $NodeMajor = '24'
 $DotnetChannel = '10.0'
 $LlvmVersion = '23.1.6'
@@ -37,7 +37,7 @@ function Install-Git {
   Invoke-Step $archive @('-y', "-o$PortableGitFolder")
 }
 
-function Install-Rust([string]$WasmBindgenVersion) {
+function Install-Rust([string]$WasmBindgenVersion, $CargoTools) {
   $rustup = Join-Path $CargoFolder 'rustup.exe'
   if (-not (Test-Path $rustup)) {
     $hostTriple = if ($isArm) { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
@@ -57,6 +57,11 @@ function Install-Rust([string]$WasmBindgenVersion) {
   $bindgen = Join-Path $CargoFolder 'wasm-bindgen.exe'
   if (-not (Test-Path $bindgen) -or -not ((& $bindgen --version) -match [regex]::Escape($WasmBindgenVersion))) {
     Invoke-Step $cargo @('install', 'wasm-bindgen-cli', '--version', $WasmBindgenVersion, '--locked', '--force')
+  }
+
+  # `cargo install` skips a crate already installed at its version.
+  foreach ($tool in $CargoTools.PSObject.Properties) {
+    Invoke-Step $cargo @('install', '--locked', "$($tool.Name)@$($tool.Value)")
   }
 }
 
@@ -120,9 +125,9 @@ try {
   Install-Node $request.toolchain.pnpm
   Install-Dotnet
   Enter-BuildEnvironment
-  Install-Rust $request.toolchain.wasmBindgen
+  Install-Rust $request.toolchain.wasmBindgen $request.toolchain.cargo
 
-  foreach ($tool in @('git', 'clang', 'node', 'pnpm', 'dotnet', 'rustc', 'cargo-nextest', 'wasm-bindgen')) {
+  foreach ($tool in @('git', 'clang', 'node', 'pnpm', 'dotnet', 'rustc', 'cargo-nextest', 'wasm-bindgen', 'reman', 'typeport')) {
     $version = if ($tool -eq 'cargo-nextest') { & $tool nextest --version } else { & $tool --version }
     $log.WriteLine("vm: $tool $(@($version)[0])")
   }

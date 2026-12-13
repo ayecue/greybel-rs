@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use clap::Args;
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use tokio::sync::mpsc;
 use tokio::task::LocalSet;
 use tokio::time::MissedTickBehavior;

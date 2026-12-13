@@ -1,6 +1,12 @@
-import { ChannelError, type ConnectionFailure, ErrorCode, type Transport, type VersionRefusal } from 'duplex-core';
+import {
+  ChannelError,
+  type ConnectionFailure,
+  ErrorCode,
+  type Transport,
+  type VersionRefusal
+} from '@typeport/duplex-core';
 
-import { ClientChannel, DaemonCredentials, type DaemonInfo } from './client.generated.js';
+import { ClientChannel, DaemonCredentials, type DaemonInfo } from './daemon.client.generated.js';
 
 const RESPONSE_TIMEOUT = 10_000;
 

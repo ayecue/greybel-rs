@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::admin::{
     Admin, DaemonDescription, HostCredentials, Shutdown, Update, UpdateFailure, UpdateResult,

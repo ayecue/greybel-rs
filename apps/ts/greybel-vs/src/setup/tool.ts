@@ -1,6 +1,6 @@
 import { DoctorClient } from '../doctor/client';
-import { ChangeGame, DescribeGame, type GameChange } from '../doctor/protocol.generated';
-import type { StatusReport } from './setup.generated';
+import { ChangeGame, DescribeGame, type GameChange } from '../doctor/doctor.client.generated';
+import type { StatusReport } from '../doctor/greyhack-setup.generated';
 
 export class SetupTool {
   readonly #client: DoctorClient;

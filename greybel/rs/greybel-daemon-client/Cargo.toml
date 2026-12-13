@@ -22,7 +22,7 @@ wasm-bindgen = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = ["EventTarget", "MessageEvent"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 greybel-daemon-server = { workspace = true, features = ["launch"] }
 greybel-toolchain.workspace = true
 thiserror.workspace = true

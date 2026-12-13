@@ -418,7 +418,7 @@ namespace GreyHackMessageHook
 
         private static string[] Describe()
         {
-            Duplex.VersionNumber version = GreyHack.Definition.Version;
+            Typeport.Duplex.VersionNumber version = GreyHack.Definition.Version;
             return new[]
             {
                 "Grey Hack " + GameVersion.Current + HookStyle.Separator + DescribeMode(),

@@ -2,10 +2,10 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
 
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
+use duplex_scheduler::TokioScheduler;
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_operations::WorldServer;
-use scheduler::TokioScheduler;
 use tokio::net::TcpListener;
 use tokio::task::LocalSet;
 

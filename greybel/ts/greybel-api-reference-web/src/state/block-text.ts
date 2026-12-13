@@ -1,4 +1,4 @@
-import { Block, type Span } from '../protocol.generated.js';
+import { Block, type Span } from '../api-reference.client.generated.js';
 
 export class BlockText {
   readonly #blocks: readonly Block[];

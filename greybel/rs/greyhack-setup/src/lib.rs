@@ -9,6 +9,16 @@ pub mod hook;
 mod platform;
 mod setup;
 mod status;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod greyhack_setup;
+}
 
 pub use self::download::Downloader;
 pub use self::error::{SetupError, SetupResult};

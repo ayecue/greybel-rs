@@ -1,5 +1,4 @@
 mod bepinex;
-mod bindings;
 mod download;
 mod game;
 mod hook;

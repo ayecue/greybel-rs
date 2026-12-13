@@ -64,39 +64,30 @@ greyscript-meta = { path = "greyscript-meta" }
 meta-utils = { path = "meta-utils" }
 miniscript-meta = { path = "miniscript-meta" }
 
-scheduler = { path = "../../common/rs/scheduler" }
+duplex-scheduler = "0.1.2"
 thin-str = { path = "../../common/rs/thin-str" }
 vscode-uri = { path = "../../common/rs/vscode-uri" }
-duplex-core = { path = "../../duplex/rs/duplex-core" }
-typecast-binary = { path = "../../typecast/rs/typecast-binary" }
-typecast-core = { path = "../../typecast/rs/typecast-core" }
-typecast-json = { path = "../../typecast/rs/typecast-json" }
-typecast-termbase = { path = "../../typecast/rs/typecast-termbase" }
-typecast-termbase-layout = { path = "../../typecast/rs/typecast-termbase-layout" }
-typecast-termbase-greyscript = { path = "../../typecast/rs/typecast-termbase-greyscript" }
-typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
-typecast-binary-layout-ts = { path = "../../typecast/rs/typecast-binary-layout-ts" }
-typecast-binary-ts = { path = "../../typecast/rs/typecast-binary-ts" }
-typecast-macros = { path = "../../typecast/rs/typecast-macros" }
-typecast-ts = { path = "../../typecast/rs/typecast-ts" }
-typecast-json-ts = { path = "../../typecast/rs/typecast-json-ts" }
-typedef-core = { path = "../../typedef/rs/typedef-core" }
-typedef-macros = { path = "../../typedef/rs/typedef-macros" }
-typedef-ts = { path = "../../typedef/rs/typedef-ts" }
-typedef-cs = { path = "../../typedef/rs/typedef-cs" }
-typecast-cs = { path = "../../typecast/rs/typecast-cs" }
-typecast-binary-cs = { path = "../../typecast/rs/typecast-binary-cs" }
-typecast-binary-layout-cs = { path = "../../typecast/rs/typecast-binary-layout-cs" }
-typecast-json-cs = { path = "../../typecast/rs/typecast-json-cs" }
-typecast-termbase-cs = { path = "../../typecast/rs/typecast-termbase-cs" }
-typedef-schema = { path = "../../typedef/rs/typedef-schema" }
-duplex-cs = { path = "../../duplex/rs/duplex-cs" }
-duplex-driver-memory = { path = "../../duplex/rs/duplex-driver-memory" }
-duplex-driver-stdio = { path = "../../duplex/rs/duplex-driver-stdio" }
-duplex-tokio = { path = "../../duplex/rs/duplex-tokio" }
-duplex-driver-web = { path = "../../duplex/rs/duplex-driver-web" }
-duplex-test-support = { path = "../../duplex/rs/duplex-test-support" }
-duplex-ts = { path = "../../duplex/rs/duplex-ts" }
+duplex-core = "0.1.2"
+typecast-binary = "0.1.2"
+typecast-core = "0.1.2"
+typecast-json = "0.1.2"
+typecast-termbase = "0.1.2"
+typecast-termbase-layout = "0.1.2"
+typecast-binary-layout = "0.1.2"
+typecast-binary-layout-cs = "0.1.2"
+typecast-binary-cs = "0.1.2"
+typecast-termbase-cs = "0.1.2"
+typecast-termbase-greyscript = "0.1.2"
+typedef-core = "0.1.2"
+typedef-cs = "0.1.2"
+typecast-cs = "0.1.2"
+typecast-json-cs = "0.1.2"
+typedef-schema = "0.1.2"
+duplex-driver-memory = "0.1.2"
+duplex-driver-stream = "0.1.2"
+duplex-tokio = "0.1.2"
+duplex-driver-web = "0.1.2"
+duplex-test-support = "0.1.2"
 greyhack-text-mesh-assets = { path = "../../assets/rs/greyhack-text-mesh-assets" }
 asset-bundle = { path = "../../assets/rs/asset-bundle" }
 greyhack-behaviour = { path = "greyhack-behaviour" }

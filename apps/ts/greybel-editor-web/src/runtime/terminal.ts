@@ -1,5 +1,5 @@
-import { ChannelError } from 'duplex-core';
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { ChannelError } from '@typeport/duplex-core';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import {
   formatEcho,
   Key,

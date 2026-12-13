@@ -17,7 +17,7 @@ internal static class GenerateCommand
         Option<FileInfo> output = new("--output", "-o")
         {
             Description =
-                "The protocol model to write, protocols/greyhack/model.protocol; `duplex commit` records its versions",
+                "The protocol model to write, protocols/greyhack/model.protocol; `typeport commit` records its versions",
             Required = true,
         };
 

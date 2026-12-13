@@ -550,7 +550,7 @@ namespace GreyHackMessageHook
             );
         }
 
-        public static void HandleTerminalMessage(Duplex.Message message)
+        public static void HandleTerminalMessage(Typeport.Duplex.Message message)
         {
             int pid;
             Action<ContextTerminal> action;

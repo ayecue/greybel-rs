@@ -1,4 +1,4 @@
-import type { Region } from './protocol.generated.js';
+import type { Region } from './terminal.client.generated.js';
 
 /** Matches `RegionLayout::BAR_HEIGHT` in greybel-terminal-extension. */
 export const REGION_BAR_HEIGHT = 16;

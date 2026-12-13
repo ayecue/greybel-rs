@@ -1,9 +1,0 @@
-packages:
-  - '*'
-
-# Install the linked workspaces before installing this workspace.
-overrides:
-  presets: link:../../common/ts/presets
-
-allowBuilds:
-  esbuild: true

@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard};
 
 use duplex_core::{Channel, Message, OutboundMessage};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use typecast_binary::Binary;
 
 use crate::protocol::Delivery;

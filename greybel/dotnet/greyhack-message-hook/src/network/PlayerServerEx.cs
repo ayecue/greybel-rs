@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
 using BepInEx;
-using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Greybel;
 using GreyHackMessageHook.Payloads;
@@ -12,7 +11,8 @@ using HarmonyLib;
 using Miniscript;
 using NetworkMessages;
 using Newtonsoft.Json;
-using Message = Duplex.Message;
+using Typeport.Duplex;
+using Message = Typeport.Duplex.Message;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
 #endif
@@ -174,7 +174,7 @@ namespace GreyHackMessageHook
                         SourceMap sourceMap = SourceMap.CreateFromLineMap(
                             ContextPayloadTable.SourceMap.Read(
                                 StringCompressor.Unzip(request.SourceMap),
-                                new SourceMaps.LineMap()
+                                new Payloads.LineMap()
                             )
                         );
                         PlayerComputer computer = server.GetComputer();

@@ -9,9 +9,9 @@ pub enum KeywordDiagnostic {
     Misplacement(Keyword),
     #[error("unexpected keyword '{0}' at start of line")]
     UnexpectedKeyword(String),
-    #[error("loop is invalid within single-line 'if'")]
+    #[error("loop is invalid within a shorthand 'if'")]
     LoopInShorthandIf,
-    #[error("a single-line 'if' can't continue with 'else if'")]
+    #[error("a shorthand 'if' can't continue with 'else if'")]
     ElseIfInShorthandIf,
     #[error("unmatched block opener")]
     UnmatchedBreak,

@@ -240,7 +240,9 @@ fn should_read_and_write_through_the_hosts_stdin_and_stdout() {
     let stdin = ScriptedStdin::new(&["bob", "secret"]);
     let options = InterpreterOptions {
         stdin: Rc::new(stdin),
-        ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+        ..InterpreterOptions::new(std::rc::Rc::new(
+            duplex_scheduler::ManualClock::new_constant(),
+        ))
     };
     let (interpreter, output) = create_interpreter_with_options(
         "write userInput(\"name: \")\nwrite userInput(\"pw: \", true)\nwrite userKey",
@@ -258,7 +260,9 @@ fn should_flush_stdout_before_waiting_where_it_yields_and_at_the_end() {
     let options = InterpreterOptions {
         stdout: Rc::new(recorder.clone()),
         stdin: Rc::new(recorder.clone()),
-        ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+        ..InterpreterOptions::new(std::rc::Rc::new(
+            duplex_scheduler::ManualClock::new_constant(),
+        ))
     };
     let mut interpreter = greybel_interpreter::Interpreter::new(
         options,

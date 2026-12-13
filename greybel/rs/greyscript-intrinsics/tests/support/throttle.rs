@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_memory::MemoryDriver;
+use duplex_scheduler::{ManualClock, TokioScheduler};
 use greyhack_world_programs::protocol::{
     EndProgram, GameServer, ObjectId, ProgramId, ProgramSession, ProgramThrottle, StartProgram,
 };
 use greyscript_intrinsics::ServerConnection;
-use scheduler::{ManualClock, TokioScheduler};
 
 const PROGRAM: ProgramId = ProgramId { id: 7 };
 

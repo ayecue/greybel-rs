@@ -13,7 +13,7 @@ doctest = false
 
 [dependencies]
 duplex-core.workspace = true
-scheduler = { workspace = true, optional = true }
+duplex-scheduler = { workspace = true, optional = true }
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }
 greybel-documents-host-provider = { workspace = true, optional = true, features = ["program"] }
@@ -38,9 +38,9 @@ typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true }
-duplex-driver-stdio = { workspace = true, optional = true }
+duplex-driver-stream = { workspace = true, optional = true }
 greybel-daemon-client = { workspace = true, optional = true }
-scheduler = { workspace = true, optional = true, features = ["tokio"] }
+duplex-scheduler = { workspace = true, optional = true, features = ["tokio"] }
 tokio = { workspace = true, optional = true, features = ["net", "time", "process", "io-util", "rt"] }
 
 [features]
@@ -48,7 +48,7 @@ default = ["program"]
 protocol = []
 program = [
     "protocol",
-    "dep:scheduler",
+    "dep:duplex-scheduler",
     "dep:greybel-core",
     "dep:greybel-documents",
     "dep:greybel-documents-host-provider",
@@ -65,7 +65,7 @@ program = [
     "dep:futures-util",
     "dep:thiserror",
     "dep:tokio",
-    "dep:duplex-driver-stdio",
+    "dep:duplex-driver-stream",
     "dep:clap",
     "dep:greybel-daemon-client",
 ]
@@ -75,9 +75,8 @@ game-tests = ["game"]
 
 [dev-dependencies]
 greybel-daemon-client.workspace = true
-scheduler = { workspace = true, features = ["tokio"] }
+duplex-scheduler = { workspace = true, features = ["tokio"] }
 duplex-test-support = { workspace = true, features = ["tokio"] }
-duplex-ts.workspace = true
 greybel-documents-memory-provider.workspace = true
 greybel-library.workspace = true
 greybel-scene-render.workspace = true
@@ -89,7 +88,6 @@ png.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
 typecast-core.workspace = true
-typecast-macros.workspace = true
 typecast-termbase.workspace = true
 typecast-termbase-greyscript.workspace = true
 typecast-termbase-layout.workspace = true

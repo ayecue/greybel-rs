@@ -1,4 +1,4 @@
-import { JsonWriter } from 'typecast-json';
+import { JsonWriter } from '@typeport/typecast-json';
 
 import type { LanguageServerSettings } from './language-server.generated.js';
 

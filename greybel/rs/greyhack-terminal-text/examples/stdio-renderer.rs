@@ -1,4 +1,4 @@
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greyhack_terminal_text::Renderer;
 use tokio::task::LocalSet;
 

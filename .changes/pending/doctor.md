@@ -6,8 +6,6 @@ duplex/doctor: patch
 schema/greyhack-setup: patch
 rs/greyhack-setup: minor
 rs/greybel-toolchain: minor
-rs/typedef-rs: minor
-rs/duplex-macros: minor
 rs/greybel-cli: major
 rs/greybel-mcp: major
 rs/greyhack-setup-wizard: minor
@@ -26,7 +24,6 @@ ts/greybel-api-reference-web: patch
 - **Setup wizard:** a Greybel card shows the doctor's checks of the toolchain store and the daemon, and its fixes join the review before **Apply**. The message hook card has a switch for the terminal extension.
 - **Doctor program:** `greybel-doctor`, a new program of the release and the toolchain, serves the new `doctor` protocol as a task of the daemon: the doctor's checks and fixes and the setup page's changes to Grey Hack, for editors without the `greybel` CLI. It doesn't report `update-greybel` for an editor's programs, which are updated with the editor.
 - **VS Code:** the Overview's Health pane shows the doctor's checks and applies a fix with its **Fix** button, and the **Set up Grey Hack** page reads and changes the game, both through the daemon's `greybel-doctor`; the extension never starts the `greybel` CLI. It starts only `greybel-daemon`, whose start error names a program the system blocks. A daemon older than the extension is replaced by the extension through the daemon-host protocol after one confirmation; the command **Greybel: Update the daemon** is removed.
-- `include_protocol!`, `include_types!` and `include_migration!` take `roots = ["$SCHEMAS"]` to read a protocol's imports from other folders than the one next to it.
 - The schemas `doctor` and `greyhack-setup` have binary codecs in Rust and greybel-vs's TypeScript, for the `doctor` protocol.
 - **MCP:** `doctor` returns the report and `doctor_fix` applies one of its fixes; `game_setup_status` and `update_check` are removed, and `game_setup` is `game`, with `set_features`. The skills describe how to set up Greybel and the message hook with them.
 - `ProgramBlock::unblock_command` names the command that removes the download mark, and `HookConnection::probe` connects to the message hook once with a short timeout.

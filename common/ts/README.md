@@ -6,7 +6,7 @@ other workspaces.
 
 Other TypeScript workspaces reference these packages through `link:` overrides
 in their `pnpm-workspace.yaml`. Install this workspace before its dependents;
-for example, install `common/ts` and `duplex/ts` before `greybel/ts`.
+for example, install `common/ts` before `greybel/ts`.
 
 ```sh
 pnpm install

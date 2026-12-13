@@ -1,6 +1,6 @@
-import { Tag, type FieldMetadata, type StructMetadata, type ValueType } from 'typedef-core';
+import { Tag, type FieldMetadata, type StructMetadata, type ValueType } from '@typeport/typedef-core';
 
-import { ListFormat, Manifest } from './manifest.generated.js';
+import { ListFormat, Manifest } from './greybel.generated.js';
 
 const SETTING_TAG = 'vscode_setting';
 const SECTION_TAG = 'vscode_section';

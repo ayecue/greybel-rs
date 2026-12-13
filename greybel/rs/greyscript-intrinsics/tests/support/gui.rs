@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use greybel_interpreter::{Clock, InterpreterError, InterpreterOptions};
 use greybel_io::{CensorMode, GuiEvent, GuiEventKind, GuiHost, GuiInbox, GuiOp};
@@ -13,7 +14,6 @@ use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
 use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::{GreyHackError, GreyHackInterpreter};
-use scheduler::ManualClock;
 
 /// Test GUI host with timed flushes and events triggered by `ShowWindow`.
 pub struct ScriptPage {

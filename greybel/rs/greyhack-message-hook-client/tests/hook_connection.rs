@@ -1,11 +1,11 @@
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use duplex_test_support::local::run_local;
 use greyhack_message_hook_client::{ClientOptions, HookConnection};
 use tokio::net::TcpListener;
 
 mod greyhack_1 {
-    duplex_core::include_protocol!("$PROTOCOLS/greyhack", major = 1, role = provider);
+    pub use crate::bindings::greyhack_provider::*;
 }
 
 fn start_hook_1() -> u16 {

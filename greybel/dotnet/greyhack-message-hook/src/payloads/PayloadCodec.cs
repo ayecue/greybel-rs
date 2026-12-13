@@ -1,7 +1,7 @@
 #nullable enable
-using Typecast.Json.Read;
-using Typecast.Json.Values;
-using Typecast.Json.Write;
+using Typeport.Typecast.Json.Read;
+using Typeport.Typecast.Json.Values;
+using Typeport.Typecast.Json.Write;
 
 namespace GreyHackMessageHook.Payloads;
 

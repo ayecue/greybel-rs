@@ -1,9 +1,11 @@
 const esbuild = require('esbuild');
 const { polyfillNode } = require('esbuild-plugin-polyfill-node');
 const { ToolchainName } = require('./toolchain-name.cjs');
+const { TypeportPackages } = require('./typeport-packages.cjs');
 
 const shared = {
   bundle: true,
+  plugins: [TypeportPackages.PLUGIN],
   format: 'cjs',
   target: 'ES2022',
   sourcemap: true,
@@ -48,7 +50,7 @@ Promise.all([
     outfile: 'out/test/web/index.js',
     platform: 'browser',
     // Web tests import but do not run the Node worker factory.
-    plugins: [polyfillNode({ globals: { process: true }, polyfills: { worker_threads: 'empty' } })]
+    plugins: [TypeportPackages.PLUGIN, polyfillNode({ globals: { process: true }, polyfills: { worker_threads: 'empty' } })]
   })
 ]).catch((err) => {
   console.error('Failed building the tests', { err });

@@ -13,6 +13,19 @@ mod observer;
 pub mod protocol;
 mod source_map_index;
 mod stale_output;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    use greybel_source_map as source_map;
+
+    pub mod builder_provider;
+    pub mod greybel_build;
+}
 
 #[cfg(feature = "program")]
 pub use build::BuildRun;

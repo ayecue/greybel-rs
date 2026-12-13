@@ -1,4 +1,4 @@
-import { WorkerHost, type WorkerLike } from 'duplex-driver-worker';
+import { WorkerHost, type WorkerLike } from '@typeport/duplex-driver-worker';
 import { ClientChannel, LanguageServerConnection } from 'greybel-lsp-web';
 import { Uri } from 'vscode';
 import type { BaseLanguageClient, MessageTransports } from 'vscode-languageclient';

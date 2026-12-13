@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use greyhack_behaviour::{DeviceKind, ServiceId, hash_password};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_operations::WorldServer;
-use scheduler::ManualClock;
 use serde_json::json;
 
 use crate::support::admin_computer::create_player_server;

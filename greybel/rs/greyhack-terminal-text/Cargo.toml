@@ -33,9 +33,8 @@ typedef-core.workspace = true
 png.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
-duplex-ts.workspace = true
 greybel-test-support.workspace = true
 tokio = { workspace = true, features = ["rt"] }
 

@@ -7,4 +7,14 @@ mod progress;
 mod source_map_index;
 mod stale_output;
 mod support;
-mod ts;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod builder_client;
+    pub mod runtime_client;
+}

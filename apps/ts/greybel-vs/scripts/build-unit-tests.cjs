@@ -1,6 +1,7 @@
 const esbuild = require('esbuild');
 const { readdirSync } = require('fs');
 const { join } = require('path');
+const { TypeportPackages } = require('./typeport-packages.cjs');
 
 const FOLDER = './test/unit';
 
@@ -10,6 +11,7 @@ esbuild
       .filter((name) => name.endsWith('.test.ts'))
       .map((name) => join(FOLDER, name)),
     bundle: true,
+    plugins: [TypeportPackages.PLUGIN],
     format: 'cjs',
     target: 'ES2022',
     platform: 'node',

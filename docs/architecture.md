@@ -1,16 +1,14 @@
 # Architecture
 
-Greybel is organized into independent Rust, TypeScript, and .NET workspaces. Each workspace declares its own build and test commands. Local path dependencies connect workspaces without requiring published packages.
+Greybel is organized into independent Rust, TypeScript, and .NET workspaces. Each workspace declares its own build and test commands. Local path dependencies connect workspaces; [typeport](https://github.com/ayecue/typeport)'s duplex, typedef and typecast libraries come from crates.io, npm and NuGet.
 
 ## Dependency boundaries
 
 Dependencies point from applications toward libraries:
 
 - `apps/` uses the other projects; no library depends on `apps/`.
-- `greybel/` uses `duplex/`, `typecast/`, `typedef/`, `text-mesh/`, `assets/`, `mono/`, and `common/`.
+- `greybel/` uses `text-mesh/`, `assets/`, `mono/`, `common/` and typeport's packages.
 - `assets/` uses `text-mesh/`.
-- `duplex/` uses `typecast/`, `typedef/` and `common/`.
-- `typecast/` uses `typedef/`.
 
 These boundaries describe library dependencies. The VS Code extension packages the WebAssembly programs and downloads the native toolchain after the user approves it; development builds use the same store: `make install-toolchain` installs a checkout's programs as `dev/<branch>`, which a development extension and `greybel` request instead of a version.
 
@@ -103,66 +101,9 @@ The world crates are listed in layer order: base behavior and infrastructure, co
 
 See [Grey Hack integration](greyhack-integration.md) and [Headless game testing](game-testing.md).
 
-## Duplex
+## Protocols and schemas
 
-Duplex multiplexes versioned request/response and streaming protocols over a transport.
-
-| Project | Responsibility |
-|---|---|
-| `duplex-protocol` | Parse protocols on top of typedef-schema, check the compatibility of their messages and handshake on top of typedef's type comparison, and build generator plans. |
-| `duplex-core` | Channels, messages, streams, batching, routing, security, and connection lifetime. Frames are duplex's own binary layout; the payloads in them (messages, responses, stream items, failures, open/acknowledgement/refusal values) are written with the codec a channel is created with, `Channel<P, D, C = Binary>`, so duplex works with any typecast `Codec`. TypeScript and C# channels take a `PayloadCodec` (`IPayloadCodec` in C#) in their options, `BinaryPayloadCodec` by default. |
-| `duplex-macros` | Generate Rust bindings: typedef-rs declarations with typecast-binary-layout-rs's codec for `Binary`, then message bodies, peers and migrations. |
-| `duplex-ts` | Generate TypeScript bindings: typedef-ts declarations with typecast-binary-layout-ts's codec for `Binary`, then message bodies and protocol APIs. |
-| `duplex-cs` | Generate C# bindings: typedef-cs declarations with typecast-binary-layout-cs's codec for `Binary`, then message bodies and protocol APIs. |
-| `duplex-driver-*` | In-memory, worker, stdio/TCP, HTTP, and WebSocket transports. |
-| `duplex-tokio` | Shared Tokio scheduling, acceptance, and read gating. |
-| `duplex-test-support` | Manual scheduling, in-memory transports, fixtures, and conformance services. |
-
-The [duplex specification](../duplex/SPEC.md) defines runtime behavior. [Protocol definitions](../protocols/README.md) defines the declaration language and versioning rules. Language-specific usage is documented in [`duplex/ts`](../duplex/ts/README.md) and [`duplex/dotnet`](../duplex/dotnet/README.md).
-
-## Typedef
-
-Typedef is the type language duplex protocols are written in: structs, unions, enumerations, constants and tags, in `.schema` files of their own or inside a protocol definition.
-
-| Project | Responsibility |
-|---|---|
-| `typedef-schema-definition` | Parse and check `.schema` files; `SchemaParser` and `SchemaCheck` parse and check the types of languages built on it, such as duplex definitions. `TypeShape` resolves a type reference, `RequirementTable` contains what a schema's values are validated against, and `Name` converts names between cases. `Version`, `AdditionTable` and migration rule data live beside the model because `Field::fill` contains a `FillSource`. `Schema::parse` rejects imports; `Schema::parse_in` resolves them through the crate's `ImportResolver` trait without file I/O. `use typedef 1.0;` declares generator tags such as `@overlay`, whose generated `apply(original)` applies an overlay's changes. |
-| `typedef-schema-history` | Read and write `.history` folders without a typecast dependency. `HistoryDefinition` exposes a definition's entries and newest-version footer; `SchemaEntryReader` and `SchemaEntryWriter` construct and record schema models. `MajorData` reads and writes the frozen format 4 `M.data`: a `TDH` header, length-delimited record and footer regions, typed literal data, codec-neutral fields, and a reserved encoding revision in each hashed record header. A byte-level change requires a format 5 converter, and golden fixtures reject drift. FNV-1a hash chains link each record to its predecessor. `HistoryFolder` verifies and replays records; `MajorChangelog` generates `M.notes` for every commit and lock. |
-| `typedef-schema` | The interface and compatibility facade, re-exporting the definition and history crates. `SchemaLibrary` implements `ImportResolver` by loading only root and transitive `.data` files and resolves `use name;`, `use name M;` and `use name M.m;` imports. After loading, it hashes raw root/imported model bytes with normalized line endings and rejects uncommitted edits with the exact commit command; it never parses those bytes. `VersionHistory` constructs every locked or open version directly from replayed entries and footers, derives addition minors from patches, and applies recorded migrations without reparsing source or rerunning semantic comparison. `DefinitionHistory`, `TypeComparison` and `VersionedDefinition` parse the current model only for commit/check, compare it with the newest locked version, and commit and lock versions. The `typedef` command (`typedef-cli`) and the `duplex` command (`duplex-cli`) run `status`, `commit`, `lock`, `check`, `diff` and `show`. A major's first version records `VersionMigration` from `MigrationSurvey` responses; a minor can record constant, copy or exhaustive map fills for mandatory additions. Generated decoders apply `Field::fill` when a minor block or JSON key is absent. `TypeMigration` pairs items of consecutive majors and decides which conversions are automatic, hand-written or unavailable. |
-| `typedef-rs` | Generate Rust declarations of typedef types: structs, enums and constants with derives, `Default`, validation and tag metadata. `RustDeclarationBuilder` writes them, and a codec adds its implementations to each type through `RustCodec`, as duplex-macros adds the binary codec. `RustMigrationBuilder` generates the conversions between two majors as trait methods `up_x`/`down_x` returning `Result<_, MigrationError>`, with a body when the conversion is automatic. |
-| `typedef-macros` | `include_schema!("$SCHEMAS/name", major = 1)` declares the typedef-rs declarations of the newest minor of a major of a `.schema` folder, read through typedef-rs' `DefinitionFolder`, and makes Cargo rebuild when its own or an imported model or `.data` file changes; `imports = { name = path }` names the module declaring the types of each imported schema (`ImportModuleTable`), which the generated code references instead of declaring them again. |
-| `typedef-ts` | Generate TypeScript declarations of typedef types as an oxc AST: classes for structs and union variants, enums with namespaces, constants, field interfaces, defaults and tag tables. A codec adds its members through `TsCodec`, as duplex-ts adds the binary codec. `TsMigrationBuilder` generates the conversions between two majors as methods `upX`/`downX` of an abstract class, abstract where a conversion is written by hand. |
-| `typedef-cs` | Generate C# declarations of typedef types: classes for structs and union variants that carry only data, enums, constants, properties, defaults and `typedef-core` type metadata. Each type has a static codec class named after it (`ProgressCodec`, with a nested class per variant) that contains an enumeration's metadata and the members a codec adds through `CsCodec`, as duplex-cs adds the binary codec; so a variant or field may be named `Write` or `Read`. |
-| `typedef-core` (Rust, TypeScript, C#) | What generated declarations use apart from their codec: tag tables, `Bytes`/`Fixed32`/`Fixed64` or `Optional`, the `BODY` key, pattern tables, and validation with its `Requirement` and `ValidationError` (`ValidationException` in C#). Packages with generated bindings depend on it. |
-
-## Typecast
-
-Typecast turns typedef values into raw form and back.
-
-| Project | Responsibility |
-|---|---|
-| `typecast-core` (Rust, TypeScript, C#) | The contracts of the codecs: in Rust a `Codec` with its writer, reader and error and the `Encode<C>`, `Decode<C>`, `BorrowDecode<'de, C>` and `ValidatedDecode<C>` traits generated values implement for it; a `Envelope` (`IEnvelope` in C#) finds where a record of a byte stream ends and writes what goes before and after it; `StreamError` (`StreamException` in C#) reports a stream that doesn't separate its records correctly. |
-| `typecast-stream` (Rust, TypeScript, C#) | Records of byte streams for any envelope: `RecordStream` reads records from reads of any size and retains an incomplete record until its remainder arrives, and `ChunkAssembler` joins the chunks of a record split for transmission, dropping records refused or over their limit. In Rust, `Record` is a range of a shared read buffer, `BufferPool` reuses read buffers and `OutboundRecord` reserves room for its envelope. Duplex drivers read and write batches with it, and duplex channels join fragments with it. |
-| `typecast-binary` (Rust, TypeScript, C#) | Binary encoding: fields after their flags in declaration order, varints, zigzag integers, version-gated variants and members, validation while reading, and in Rust reads that borrow their input. `LengthEnvelope` separates binary records with a varuint of their length. `BinaryReader`, `BinaryWriter` and in Rust the `Binary` codec. Duplex frames and generated codecs use it; packages with generated bindings depend on it. |
-| `typecast-json` (Rust, TypeScript, C#) | JSON encoding: the `Json` codec with `JsonWriter` and `JsonReader`. Fields are camelCase and absent when optional and unset, nullable values are `null`, 64-bit integers are strings, bytes are base64, members and variants are their names, a union value is an object with one entry named after its variant, and records are objects. Reads report the path, line and column of a value that fails, such as `` `lineLimits.textPerLine` at line 3, column 20 ``. `JsonStruct` writes and reads the fields of a struct into an object, for `flatten` fields; `NewlineEnvelope` separates JSON records with a newline. |
-| `typecast-termbase` (Rust, C#) | Termbase encoding: typedef values as text of characters U+4000 to U+BFFF, 15 bits each, for channels that carry only printable text such as a Grey Hack print. Values follow the binary layout: varints in 14-bit groups, so values below 16,384 take one character, presence and Boolean bits 15 per character, strings as their UTF-16 length and their text. `TermbaseReader`, `TermbaseWriter` and in Rust the `Termbase` codec; Greybel's terminal extension prints its commands with it. Writers write at a minor, omitting later fields and refusing later members and variants; readers read at the data's minor and give later fields their fill or default. |
-| `typecast-binary-layout` | The binary layout of a schema's types for the code generators: field blocks by the minor that introduced them, flag bits in units of a codec's flag width (`FlagWidth`: 8 for binary's bytes, 15 for termbase's characters), variant and member numbers. |
-| `typecast-rs` | What the Rust codec generators share: `RustImportMinorBuilder` writes imported types at their own schema's minor. |
-| `typecast-binary-layout-rs` | Generate the Rust codec of a binary-layout codec as a typedef-rs `RustCodec`: `BinaryCodec` (`Encode<C>`, `Decode<C>`, `ValidatedDecode<C>`, `BorrowDecode<C>` of the `Ref` types), from `BinaryTypeMapper`, for the reader, writer and flag units of a `BinaryLayoutCodec`. |
-| `typecast-binary-rs` | Binary's `BinaryLayoutCodec` for Rust (`Binary`): `typecast_binary`'s reader and writer, flags in bytes. |
-| `typecast-termbase-rs` | Termbase's `BinaryLayoutCodec` for Rust (`Termbase`): `typecast_termbase`'s reader and writer, flags in 15-bit units. |
-| `typecast-json-rs` | Generate the Rust JSON codec as a typedef-rs `RustCodec`: `JsonCodec` (`Encode<Json>`, `Decode<Json>`, `ValidatedDecode<Json>`, `JsonStruct` for structs). |
-| `typecast-macros` | `include_schema!("$SCHEMAS/name", major = 1, codecs = [binary, json])`, or `termbase` among the codecs: the declarations of typedef-macros with typecast-binary-rs's, typecast-termbase-rs's and typecast-json-rs's codecs; greybel-project declares `greybel.json`'s types with it. |
-| `typecast-ts` | What the TypeScript codec generators share: `TsRequirementBuilder` writes the requirement arguments and pattern constants. |
-| `typecast-binary-layout-ts` | Generate the TypeScript codec of a binary-layout codec as a typedef-ts `TsCodec`: the `write`/`read` members of classes (`BinaryCodec`), for the reader, writer and flag units of a `BinaryLayoutCodec`. |
-| `typecast-binary-ts` | Binary's `BinaryLayoutCodec` for TypeScript (`Binary`): `BinaryReader` and `BinaryWriter`, flags in bytes. |
-| `typecast-json-ts` | Generate the TypeScript JSON codec as a typedef-ts `TsCodec`: the JSON `writeJson`/`readJson` members with `jsonFields` (`JsonCodec`). |
-| `typecast-cs` | What the C# codec generators share: `CsRequirementBuilder` writes the requirement arguments and `Patterns` class. |
-| `typecast-binary-layout-cs` | Generate the C# codec of a binary-layout codec as a typedef-cs `CsCodec`: the `Write(writer, value)`/`Read(reader)` members of the codec classes (`BinaryCodec`), for the reader, writer and flag units of a `BinaryLayoutCodec`. |
-| `typecast-binary-cs` | Binary's `BinaryLayoutCodec` for C# (`Binary`): `Typecast.Binary`'s reader and writer, flags in bytes. |
-| `typecast-termbase-cs` | Generate the C# termbase codec as a typedef-cs `CsCodec` (`TermbaseCodec`): `Write(writer, value)`/`Read(reader)` members of the codec classes that take `Typecast.Termbase`'s writer and reader. |
-| `typecast-termbase-greyscript` | Generate GreyScript encoders and decoders of chosen unions in the termbase codec from a layout of 15-bit flag units (`GreyScriptCodec`), with the items of one minor and decoders of lines of that minor only; greybel-library's `greybel:termbase` (the helpers, `GreyScriptCodec::RUNTIME`) and `greybel:termbase/terminal-extension` (a schema's codec, `new termbase`) are its output. |
-| `typecast-json-cs` | Generate the C# JSON codec as a typedef-cs `CsCodec`: `Write(writer, value)`/`Read(reader)` members of the codec classes that take a `JsonWriter`/`JsonReader`, and an enumeration's `Json` codec (`JsonCodec`). |
+[typeport](https://github.com/ayecue/typeport) supplies the protocol and schema languages, their version histories, the duplex runtimes and drivers (Rust, TypeScript and C#), the typedef and typecast codecs, and the `typeport` command that records versions and generates code. Greybel uses its published crates, `@typeport/*` packages and `Typeport.*` NuGet packages; the message hook compiles the `Typeport.*.Sources` packages into its one assembly, because Unity loads one assembly per plugin. typeport's [protocol definitions](https://github.com/ayecue/typeport/blob/main/docs/protocols.md) and [duplex specification](https://github.com/ayecue/typeport/blob/main/libs/duplex/SPEC.md) define the languages and the runtime behaviour.
 
 ## Rendering and assets
 
@@ -179,13 +120,12 @@ Typecast turns typedef values into raw form and back.
 
 ## Shared utilities
 
-- `common/rs/scheduler` supplies clocks, deferred tasks, and timers for Tokio, browsers, and tests.
 - `common/rs/thin-str` provides compact shared immutable strings.
 - `common/rs/vscode-uri` implements VS Code-compatible URI and path handling.
 - [`common/ts`](../common/ts/README.md) contains shared TypeScript event, error, configuration, and WebAssembly helpers.
 
 ## Protocol and generated-code boundaries
 
-Application protocols are declared in `protocols/<name>/model.protocol`, with their versions recorded in `protocols/<name>/.history`. Duplex's own frame layout is the schema `duplex/core` (`model.schema`), which `duplex-core` declares with typecast-macros' `include_schema!` and whose TypeScript and C# bindings typecast-binary-layout-ts and typecast-binary-layout-cs write with binary's `BinaryLayoutCodec`; `use core M.m;` in a protocol names the core version it is written for.
+Application protocols are declared in `protocols/<name>/model.protocol` and schemas in `schemas/<name>/model.schema`, with their versions recorded in their `.history` folders; `use core M.m;` in a protocol names the version of typeport's duplex core it is written for. The data types that several roles or crates share live in schemas, which protocols import.
 
-The definitions are the source of truth. Rust, TypeScript, and C# generators produce their types and codecs from the same versioned plans. Generated files are refreshed by their owning tests or build commands rather than edited independently.
+The definitions are the source of truth. `typeport generate` writes the checked-in Rust, TypeScript, C# and GreyScript files that the root `typeport.toml` lists; a few files it can't describe are written by their owning tests. Generated files are never edited by hand.

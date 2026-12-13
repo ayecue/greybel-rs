@@ -26,25 +26,13 @@ thiserror.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typedef-core.workspace = true
 ureq.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
 greybel-test-support.workspace = true
-oxc_allocator.workspace = true
 serde_json.workspace = true
-typecast-binary-layout.workspace = true
-typecast-binary-layout-ts.workspace = true
-typecast-binary-ts.workspace = true
-typecast-cs.workspace = true
-typecast-json-cs.workspace = true
-typecast-json-ts.workspace = true
-typecast-ts.workspace = true
-typedef-cs.workspace = true
-typedef-schema.workspace = true
-typedef-ts.workspace = true
 zip.workspace = true
 
 [[test]]

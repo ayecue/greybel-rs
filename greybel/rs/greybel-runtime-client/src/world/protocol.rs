@@ -1,7 +1,7 @@
 pub(super) mod admin {
-    duplex_core::include_protocol!("$PROTOCOLS/world-host", major = 1, role = client);
+    pub use crate::bindings::world_host_client::*;
 }
 
 pub(super) mod world {
-    duplex_core::include_protocol!("$PROTOCOLS/world", major = 1, role = client);
+    pub use crate::bindings::world_client::*;
 }

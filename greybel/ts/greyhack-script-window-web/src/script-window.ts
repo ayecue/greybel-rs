@@ -1,5 +1,5 @@
 import { ApplyGuiOps, GuiEvent, type GuiEventKind, type GuiOp } from 'greybel-io-web';
-import { BinaryWriter } from 'typecast-binary';
+import { BinaryWriter } from '@typeport/typecast-binary';
 
 import type { FontFileReader, WindowCore } from './core.js';
 import type { DisplayList, HitPart, WindowAction } from './display-list.js';

@@ -1,8 +1,8 @@
-import { type DoctorReport, Fix } from './report.generated';
+import { type DoctorReport, Fix } from './doctor.generated';
 import { Configuration } from '../settings/configuration';
 import { DoctorClient } from './client';
 import type { DaemonUpdate } from './daemon-update';
-import { ApplyFix, Check } from './protocol.generated';
+import { ApplyFix, Check } from './doctor.client.generated';
 
 export class DoctorTool {
   readonly #client: DoctorClient;

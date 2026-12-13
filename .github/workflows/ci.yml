@@ -55,11 +55,11 @@ jobs:
           echo "sha=$base" >> "$GITHUB_OUTPUT"
           echo "measured from $base"
       - name: Change files
-        run: cargo reman check --since "${{ steps.base.outputs.sha }}"
+        run: reman check --since "${{ steps.base.outputs.sha }}"
       - id: impact
         name: Projects the changes reach
         run: |
-          cargo reman impact --since "${{ steps.base.outputs.sha }}" | tee impact.txt
+          reman impact --since "${{ steps.base.outputs.sha }}" | tee impact.txt
           has() { grep -qE "$1" impact.txt && echo true || echo false; }
           {
             if [ "${{ github.event_name }}" != workflow_dispatch ]; then
@@ -96,11 +96,12 @@ jobs:
           nightly: 'true'
           node: 'true'
           dotnet: 'true'
-      - name: rustfmt, clippy, ESLint and Prettier, generated TypeScript files, CSharpier
+      - name: rustfmt, clippy, ESLint and Prettier, generated files, histories, CSharpier
         run: >-
-          cargo reman lint --no-fail-fast
+          reman lint --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
-          --task rustfmt --task clippy --task format --task generated --task csharpier
+          --task rustfmt --task clippy --task format --task generated --task typeport-generated --task histories
+          --task csharpier
 
   rust:
     needs: changes
@@ -120,7 +121,7 @@ jobs:
         env:
           NEXTEST_FAILURE_OUTPUT: immediate-final
         run: >-
-          cargo reman test unit integration --language rust --no-fail-fast
+          reman test unit integration --language rust --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
 
   dotnet:
@@ -137,7 +138,7 @@ jobs:
           ultralight: 'true'
       - name: Unit tests
         run: >-
-          cargo reman test unit --language dotnet --no-fail-fast
+          reman test unit --language dotnet --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
 
   typescript:
@@ -153,20 +154,20 @@ jobs:
           wasm: 'true'
           node: 'true'
       - name: Build every workspace's packages
-        run: cargo reman run build --language typescript
+        run: reman run build --language typescript
       - name: Package the extension as the release does
         working-directory: apps/ts/greybel-vs
         run: node scripts/package.cjs
       - name: Chromium for the browser tests
         # No --with-deps, since the runner has Chromium's libraries and xvfb.
-        run: cargo reman run install --task browsers
+        run: reman run install --task browsers
       - name: Unit tests
         run: >-
-          cargo reman test unit --language typescript --no-fail-fast
+          reman test unit --language typescript --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
       - name: greybel-vs in VS Code, desktop and web
         run: >-
-          xvfb-run -a cargo reman test integration --language typescript --no-fail-fast
+          xvfb-run -a reman test integration --language typescript --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
       - uses: actions/upload-artifact@v4
         with:

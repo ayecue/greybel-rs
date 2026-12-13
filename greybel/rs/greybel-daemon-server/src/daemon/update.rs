@@ -3,8 +3,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use duplex_core::Protocol;
+use duplex_scheduler::Clock as _;
 use futures_util::future::select;
-use scheduler::Clock as _;
 
 use super::{Daemon, Platform};
 use crate::protocol::host::{DaemonDescription, UpdateFailure, UpdateResult};

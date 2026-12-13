@@ -1,7 +1,7 @@
 import { rm } from 'fs/promises';
 import { join } from 'path';
 import { FileType, Uri, workspace } from 'vscode';
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 import {
   DaemonAccess,
   DaemonConnection,

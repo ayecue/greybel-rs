@@ -1,5 +1,4 @@
 pub mod package_json;
-pub mod ts;
 pub mod vscode_settings;
 
 use std::path::{Path, PathBuf};

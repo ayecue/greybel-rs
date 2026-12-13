@@ -80,7 +80,9 @@ fn create_interpreter(name: &str, source: &str) -> (Bench, PrintLog) {
     let sink = Rc::clone(&print_log);
     let options = InterpreterOptions {
         target: name.to_owned(),
-        ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+        ..InterpreterOptions::new(std::rc::Rc::new(
+            duplex_scheduler::ManualClock::new_constant(),
+        ))
     };
     let interpreter = Interpreter::new(options, Source(source.to_owned()))
         .with_api(move |vm: &mut Vm| register_natives(vm, &sink));

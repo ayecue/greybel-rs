@@ -49,7 +49,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Outside the working tree: publish refuses to tag with untracked files.
-          cargo reman release publish --draft > "$RUNNER_TEMP/publications.json"
+          reman release publish --draft > "$RUNNER_TEMP/publications.json"
           jq . "$RUNNER_TEMP/publications.json"
           echo "publications=$(jq -c . "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
           for pair in vs=ts/greybel-vs cli=rs/greybel-cli lsp=rs/greybel-lsp-stdio \
@@ -75,7 +75,7 @@ jobs:
           wasm: 'true'
           node: 'true'
       - name: Build every workspace's packages
-        run: cargo reman run build --language typescript
+        run: reman run build --language typescript
       - uses: actions/upload-artifact@v4
         with:
           name: window-page
@@ -220,7 +220,7 @@ jobs:
           wasm: 'true'
           node: 'true'
       - name: Build every workspace's packages
-        run: cargo reman run build --language typescript
+        run: reman run build --language typescript
       - name: Package the extension
         working-directory: apps/ts/greybel-vs
         run: |

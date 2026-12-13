@@ -11,9 +11,9 @@
     "test": "vite build && vitest run"
   },
   "dependencies": {
+    "@typeport/typecast-binary": "^0.1.2",
     "greybel-io-web": "workspace:*",
-    "greyhack-script-window-web": "workspace:*",
-    "typecast-binary": "^0.1.0"
+    "greyhack-script-window-web": "workspace:*"
   },
   "devDependencies": {
     "playwright": "1.64.1"

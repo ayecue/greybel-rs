@@ -25,5 +25,5 @@ cargo nextest run -p greybel-doctor
 
 The tests check and fix fake program folders, toolchain stores, game layouts, a fake daemon host and a mock message
 hook; the CLI's tests cover the update of greybel itself, and greybel-doctor-stdio's tests the protocol through a real
-daemon that starts the `greybel-doctor` program. `UPDATE_TS=1` regenerates greybel-vs's report types and protocol
+daemon that starts the `greybel-doctor` program. `typeport generate` regenerates greybel-vs's report types and protocol
 modules.

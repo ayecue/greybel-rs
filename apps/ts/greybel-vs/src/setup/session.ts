@@ -5,7 +5,7 @@ import { Configuration, SECTION } from '../settings/configuration';
 import type { FileTarget, PageRequest, PanelEvent } from './messages';
 import { SetupPlan, type SetupForm } from './plan';
 import { StatusReportText } from './report-text';
-import type { StatusReport } from './setup.generated';
+import type { StatusReport } from '../doctor/greyhack-setup.generated';
 import type { SetupTool } from './tool';
 
 const FILE_DIALOGS: Record<FileTarget, vscode.OpenDialogOptions> = {

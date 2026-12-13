@@ -3,7 +3,7 @@ import { join } from 'path';
 import * as vscode from 'vscode';
 
 import { ToolchainVersion } from '../../src/daemon/toolchain/version';
-import { CheckId } from '../../src/doctor/report.generated';
+import { CheckId } from '../../src/doctor/doctor.generated';
 import type { FeatureContainer } from '../../src/feature-container';
 import { UnusedPort } from './support/port';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';

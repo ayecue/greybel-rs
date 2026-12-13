@@ -2,8 +2,8 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
-import { Transport } from 'duplex-core';
-import { StreamDriver } from 'duplex-driver-stdio';
+import { Transport } from '@typeport/duplex-core';
+import { StreamDriver } from '@typeport/duplex-driver-stream';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import { inject } from 'vitest';
 

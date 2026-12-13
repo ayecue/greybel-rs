@@ -1,4 +1,4 @@
-duplex_core::include_protocol!("$PROTOCOLS/terminal", major = 1, role = provider);
+pub use crate::bindings::terminal_provider::*;
 
 impl LineLimits {
     #[must_use]

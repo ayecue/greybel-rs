@@ -1,7 +1,7 @@
-import { JsonWriter } from 'typecast-json';
-import type { MemberMetadata } from 'typedef-core';
+import { JsonWriter } from '@typeport/typecast-json';
+import type { MemberMetadata } from '@typeport/typedef-core';
 
-import { Area, CheckId, CheckState, type DoctorReport, type Fix } from './report.generated';
+import { Area, CheckId, CheckState, type DoctorReport, type Fix } from './doctor.generated';
 import type { DoctorCheck } from '../overview/messages';
 
 export class DoctorCheckTable {

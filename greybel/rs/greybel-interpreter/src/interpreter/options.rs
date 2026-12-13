@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 
+use duplex_scheduler::Clock;
 use greybel_core::{Dialect, PositionEncoding, SyntaxFeatures};
 use greybel_documents::NativeImportMode;
 use greybel_io::{GuiHost, NullGui, Stdin, Stdout};
 use greybel_symbols::names::UNNAMED_SOURCE;
-use scheduler::Clock;
 
 use crate::vm::{ProfileFlags, VmOptions};
 

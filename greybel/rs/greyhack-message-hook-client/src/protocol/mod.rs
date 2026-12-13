@@ -12,12 +12,12 @@ use typedef_core::{Metadata, Tag};
 pub use window::WindowPidKind;
 
 pub mod greyhack {
-    duplex_core::include_protocol!("$PROTOCOLS/greyhack", major = 2, role = client);
+    pub use crate::bindings::greyhack_client::*;
 }
 
 #[cfg(feature = "provider")]
 pub mod provider {
-    duplex_core::include_protocol!("$PROTOCOLS/greyhack", major = 2, role = provider);
+    pub use crate::bindings::greyhack_provider::*;
 }
 
 pub use greyhack::{DEFAULT_PORT, GreybelNotification};

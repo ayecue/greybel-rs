@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use duplex_core::{Channel, ChannelOptions, Message};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use duplex_test_support::local::run_local;
 use greyhack_message_hook_client::protocol::provider::{
     MessageHook, MessageHookNotification, StatusRpc,

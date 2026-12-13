@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ApplyGuiOps, CensorMode, GuiEvent, GuiEventKind, GuiOp } from 'greybel-io-web';
-import { BinaryWriter } from 'typecast-binary';
+import { BinaryWriter } from '@typeport/typecast-binary';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { KeyRoute, routeKey } from '../src/index.js';

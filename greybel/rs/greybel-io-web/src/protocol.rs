@@ -1,6 +1,1 @@
-duplex_core::include_protocol!(
-    "$PROTOCOLS/io",
-    major = 1,
-    role = client,
-    types = greybel_io
-);
+pub use crate::bindings::io_client::*;

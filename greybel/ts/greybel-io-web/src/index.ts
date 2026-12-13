@@ -3,27 +3,20 @@ export { KeyboardInput } from './keyboard/input.js';
 export { KeyMap } from './keyboard/key-map.js';
 export { KeyPoll } from './keyboard/key-poll.js';
 export {
-  ApplyGuiOps,
   CensorMode,
   Echo,
   GameFrame,
-  GuiEvent,
   GuiEventKind,
   GuiOp,
   GuiWidget,
-  Io,
-  OutputBatch,
-  IoPeer,
   Key,
   KeyPollResult,
   Output,
-  PollKey,
   PrintOptions,
   ReadFailure,
-  ReadKey,
-  ReadLine,
   Side,
   TerminalUpdate
-} from './protocol.generated.js';
-export { PageChannel, PageRouter } from './page.generated.js';
+} from './io.generated.js';
+export { ApplyGuiOps, GuiEvent, Io, IoPeer, OutputBatch, PollKey, ReadKey, ReadLine } from './io.provider.generated.js';
+export { PageChannel, PageRouter } from './io.provider.generated.js';
 export { formatEcho } from './screen/echo.js';

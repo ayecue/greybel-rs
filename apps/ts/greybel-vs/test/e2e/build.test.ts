@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { SourceMapIndex } from 'greybel-builder';
-import { JsonReader } from 'typecast-json';
+import { JsonReader } from '@typeport/typecast-json';
 import * as vscode from 'vscode';
 
 import type { FeatureContainer } from '../../src/feature-container';

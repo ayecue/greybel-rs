@@ -1,11 +1,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use greybel_interpreter::InterpreterOptions;
 use greybel_test_support::interpreter::{create_inline_provider, create_snapshot_options};
 use greyscript_intrinsics::GreyHackInterpreter;
-use scheduler::ManualClock;
 
 use crate::support::throttle::{create_throttling_server, pass, settle};
 

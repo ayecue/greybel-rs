@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use greybel_terminal_extension::TransactionResult;
 
-use crate::types::{PrintOptions, TerminalUpdate};
+use crate::schema::{PrintOptions, TerminalUpdate};
 
 impl PrintOptions {
     pub const OPEN_LINE: Self = Self {

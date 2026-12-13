@@ -1,6 +1,6 @@
 import vscode, { Uri } from 'vscode';
-import { Transport } from 'duplex-core';
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { Transport } from '@typeport/duplex-core';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import type { Output } from 'greybel-io-web';
 import { OutputBatch, ProgramChannel, ShowScreen } from 'greybel-io-web/program';
 import type { TerminalLineLimits } from 'greybel-project';
@@ -23,7 +23,7 @@ import {
   type FrameDescription,
   type ResizeTerminal,
   type SelectSource
-} from './editor.generated';
+} from './preview.provider.generated';
 import { createPreviewPage } from './page';
 import { type PreviewSource, PreviewSourceList, type SourceListObserver } from './source-list';
 import { WebviewTarget } from '../webview/target';

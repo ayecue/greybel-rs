@@ -1,8 +1,8 @@
 using GreyHackMessageHook.TerminalExtension;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using JsonReader = Typecast.Json.Read.JsonReader;
-using JsonWriter = Typecast.Json.Write.JsonWriter;
+using JsonReader = Typeport.Typecast.Json.Read.JsonReader;
+using JsonWriter = Typeport.Typecast.Json.Write.JsonWriter;
 
 namespace GreyHackMessageHook.Tests.Support;
 

@@ -128,7 +128,7 @@ pub fn read_pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
 }
 
 pub mod page {
-    duplex_core::include_protocol!("$PROTOCOLS/terminal", major = 1, role = client);
+    pub use crate::bindings::terminal_client::*;
 }
 
 pub const VIEWPORT: Viewport = Viewport {

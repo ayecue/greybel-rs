@@ -1,4 +1,4 @@
-// Generated from schemas/deploy by greybel-deploy's tests (`cargo reman generate`); edit the schema instead.
+// Generated from schemas/deploy by typeport; edit the schema instead.
 #import termbase from "greybel:termbase"
 
 const { units as _units, escape as _escape, escape_list as _escape_list, unescape as _unescape, ESCAPE_PATTERN as _ESCAPE_PATTERN } = termbase
@@ -338,7 +338,6 @@ end function
 type Command = CheckCommand|WriteCommand|CompileCommand|CleanupCommand|FinishCommand|PlanCommand
 COMMAND_DECODERS = {0: @decode_check, 1: @decode_write, 2: @decode_compile, 3: @decode_cleanup, 4: @decode_finish, 5: @decode_plan}
 
-// The `Command` at `_cursor`: its variant index, then the variant's fields.
 read_command = function(_values: list<string>, _texts: string, _cursor: list<number>): Command|null
 	if _cursor[0] >= _values.len then return null
 	_variant = val(_values[_cursor[0]])
@@ -348,8 +347,6 @@ read_command = function(_values: list<string>, _texts: string, _cursor: list<num
 	return _decode(_values, _texts, _cursor)
 end function
 
-// The `Command` values of a line, in order, from the text between its prefix and its end: exactly the
-// header's count of them, an empty list for count 0; null when the text isn't such a line.
 export decode_command = function(text: string): list<Command>|null
 	_end = text.indexOf("|")
 	if _end == null then return null

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { GUIDE } from '../guide.js';
-import { Link, type Section } from '../protocol.generated.js';
-import type { ReaderChannel } from '../reader.generated.js';
+import { Link, type Section } from '../api-reference.client.generated.js';
+import type { ReaderChannel } from '../api-reference.client.generated.js';
 import { useGuide } from '../state/use-guide.js';
 import { useReference, type ReferenceProgress } from '../state/use-reference.js';
 import { useSearch } from '../state/use-search.js';

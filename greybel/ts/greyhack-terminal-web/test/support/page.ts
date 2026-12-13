@@ -1,7 +1,8 @@
 const PIXEL_LIMIT = 8;
 
-import { MessageTargetDriver } from 'duplex-driver-worker';
-import { Output, OutputBatch, ProgramChannel, ShowScreen } from 'greybel-io-web/program';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
+import { Output } from 'greybel-io-web';
+import { OutputBatch, ProgramChannel, ShowScreen } from 'greybel-io-web/program';
 
 import type { Image, LineLimits, Scene, TerminalPage } from '../../src/index.js';
 

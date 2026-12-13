@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { KeyboardInput, KeyMap } from '../src/index.js';
-import { Echo, ReadKey, ReadLine } from '../src/program.generated.js';
+import { Echo } from '../src/io.generated.js';
+import { ReadKey, ReadLine } from '../src/io.client.generated.js';
 import {
   connect,
   FixtureInputRouter,

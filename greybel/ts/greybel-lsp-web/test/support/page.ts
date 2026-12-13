@@ -1,5 +1,5 @@
-import { ErrorCode, type NextHandler } from 'duplex-core';
-import { WorkerHost } from 'duplex-driver-worker';
+import { ErrorCode, type NextHandler } from '@typeport/duplex-core';
+import { WorkerHost } from '@typeport/duplex-driver-worker';
 import { serveWasm } from 'wasm-host/worker';
 import { CancellationTokenSource, createMessageConnection, type MessageConnection } from 'vscode-jsonrpc/browser.js';
 

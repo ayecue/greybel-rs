@@ -8,7 +8,7 @@ import { ProjectFailureReporter } from '../project/failure-reporter';
 import type { ProjectReader } from '../project/reader';
 import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { Configuration } from '../settings/configuration';
-import { Environment } from '../settings/extension-settings.generated';
+import { Environment } from '../settings/greybel-vs.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { RuntimeDebugSession, parseUri } from './session';
 

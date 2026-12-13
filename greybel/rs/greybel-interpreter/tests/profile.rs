@@ -1,6 +1,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::ManualClock;
 use greybel_core::Dialect;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::{
@@ -10,7 +11,6 @@ use greybel_interpreter::{
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::capture_stdout;
 use greybel_test_support::interpreter::test_api::TEST_API;
-use scheduler::ManualClock;
 
 use crate::support::greyscript::MAIN;
 

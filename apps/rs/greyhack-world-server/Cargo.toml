@@ -15,7 +15,7 @@ greyhack-world-host = { workspace = true, features = ["program"] }
 
 [dev-dependencies]
 duplex-core.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
 greybel-daemon-client.workspace = true
 greybel-daemon-server = { workspace = true, features = ["program"] }

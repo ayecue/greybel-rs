@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using Duplex;
 using GreyHackMessageHook.Payloads;
 using HarmonyLib;
 using Miniscript;
 using Newtonsoft.Json;
+using Typeport.Duplex;
 
 namespace GreyHackMessageHook.Greybel
 {

@@ -1,6 +1,6 @@
 import { useContext } from 'preact/hooks';
 
-import { Highlight, type Token } from '../protocol.generated.js';
+import { Highlight, type Token } from '../api-reference.client.generated.js';
 import { Diagram } from './diagram.js';
 import { LinkTo } from './link.js';
 import { ReferenceContext } from './reference-context.js';

@@ -28,12 +28,11 @@ greyhack-message-hook-client = { workspace = true, optional = true }
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true }
-duplex-driver-stdio = { workspace = true, optional = true }
+duplex-driver-stream = { workspace = true, optional = true }
 greybel-daemon-client = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true, features = ["sync", "rt", "macros"] }
 
@@ -53,7 +52,7 @@ program = [
     "dep:thiserror",
     "dep:tokio",
     "dep:clap",
-    "dep:duplex-driver-stdio",
+    "dep:duplex-driver-stream",
     "dep:greybel-daemon-client",
 ]
 game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client"]
@@ -63,18 +62,12 @@ game-tests = ["game"]
 [dev-dependencies]
 png.workspace = true
 greybel-daemon-client.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
-duplex-ts.workspace = true
 greybel-io-web = { workspace = true, features = ["program"] }
 greybel-runtime = { workspace = true, features = ["game"] }
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
-oxc_allocator.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
-typecast-json-ts.workspace = true
-typecast-ts.workspace = true
-typedef-schema.workspace = true
-typedef-ts.workspace = true
 
 [[test]]
 name = "main"

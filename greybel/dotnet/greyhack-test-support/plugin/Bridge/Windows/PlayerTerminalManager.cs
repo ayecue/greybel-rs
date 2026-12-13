@@ -300,7 +300,7 @@ internal sealed class PlayerTerminalManager(MainThread main)
     private static async Task Build(Terminal terminal, string folder, string name, string source)
     {
         int pid = terminal.GetPID();
-        Task<Duplex.Message> result = Proxy.WaitForReceivedMessage(
+        Task<Typeport.Duplex.Message> result = Proxy.WaitForReceivedMessage(
             message =>
                 message is GameProtocol.ShowNotificationClientRpc notification
                     && notification.WindowPid == pid

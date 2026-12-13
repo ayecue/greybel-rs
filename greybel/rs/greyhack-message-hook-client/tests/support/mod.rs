@@ -1,6 +1,5 @@
 #![allow(dead_code)]
 
-pub mod cs;
 pub mod game;
 pub mod host;
 

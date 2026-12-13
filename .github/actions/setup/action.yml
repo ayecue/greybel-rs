@@ -5,7 +5,7 @@ description: >-
 
 inputs:
   reman:
-    description: Build reman and install the selected languages' dependencies through it.
+    description: Install reman, its typeport worker and typeport, and the selected languages' dependencies through reman.
     default: 'true'
   rust-targets:
     description: Rust targets to add besides the host's, space-separated.
@@ -64,7 +64,6 @@ runs:
         workspaces: |
           apps/rs -> ../../target
           greybel/rs -> ../../target
-          tools/reman -> ../../target
         key: ${{ inputs.cache-key }}
         cache-on-failure: true
 
@@ -133,17 +132,21 @@ runs:
       with:
         dotnet-version: 10.0.x
 
+    # tools.toml pins reman and typeport, reman.lock the worker that `reman plugins install` downloads.
     - name: reman
       if: inputs.reman == 'true'
       shell: bash
-      run: cargo reman --help > /dev/null
+      run: |
+        crates=$(sed -n '/^\[cargo\]$/,/^\[/s/^\([a-z-]*\) = "\(.*\)"$/\1@\2/p' tools.toml)
+        cargo install --locked $crates
+        reman plugins install
 
     - name: TypeScript packages
       if: inputs.reman == 'true' && inputs.node == 'true'
       shell: bash
-      run: cargo reman install --language typescript
+      run: reman install --language typescript
 
     - name: .NET tools
       if: inputs.reman == 'true' && inputs.dotnet == 'true'
       shell: bash
-      run: cargo reman install --language dotnet
+      run: reman install --language dotnet

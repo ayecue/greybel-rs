@@ -7,8 +7,14 @@ import { hoverTooltip, type Tooltip } from '@codemirror/view';
 import type { SyntaxNode, Tree } from '@lezer/common';
 import { get } from 'lodash-es';
 import type { JsonValue } from 'type-fest';
-import { JsonEnumerationCodec } from 'typecast-json';
-import type { EnumerationMetadata, FieldMetadata, MemberMetadata, StructMetadata, ValueType } from 'typedef-core';
+import { JsonEnumerationCodec } from '@typeport/typecast-json';
+import type {
+  EnumerationMetadata,
+  FieldMetadata,
+  MemberMetadata,
+  StructMetadata,
+  ValueType
+} from '@typeport/typedef-core';
 
 import type { ManifestProblem } from '../project/manifest-problem.js';
 

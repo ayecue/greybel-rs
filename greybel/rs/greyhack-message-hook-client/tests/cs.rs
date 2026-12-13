@@ -1,7 +1,8 @@
-//! Set `UPDATE_CS=1` to regenerate the C# protocol files.
+//! Set `UPDATE_CS=1` to regenerate the C# files that typeport.toml can't describe.
 
-use duplex_cs::Module;
-use greybel_test_support::definition::protocols::{create_csharp, load_major};
+use std::path::Path;
+
+use greybel_test_support::definition::protocols::create_csharp;
 use typecast_binary_cs::Binary;
 use typecast_binary_layout::BinaryLayout;
 use typecast_binary_layout_cs::{BinaryCodec, BinaryStatementBuilder};
@@ -10,54 +11,20 @@ use typecast_json_cs::JsonCodec;
 use typecast_termbase_cs::TermbaseCodec;
 use typecast_termbase_layout::TermbaseLayout;
 use typedef_cs::{CsCode, CsDeclarationBuilder};
-use typedef_schema::{RequirementTable, TypeKind};
+use typedef_schema::{RequirementTable, Schema, SchemaLibrary, TypeKind, VersionHistory};
 
-use crate::support::cs::SchemaGenerator;
+fn load_history(folder: &str) -> VersionHistory<Schema> {
+    let schemas = Path::new(env!("SCHEMAS"));
 
-#[test]
-fn should_generate_the_protocol_for_the_plugin() {
-    let major = load_major("greyhack", 2);
-
-    let module = Module::generate_protocol(major, "GreyHackMessageHook.Protocol");
-
-    create_csharp(
-        "greyhack-message-hook-proxy/src/Protocol",
-        "greyhack-message-hook-client",
-    )
-    .assert_up_to_date("Protocol.g.cs", module);
-}
-
-#[test]
-fn should_generate_the_line_map_for_the_plugin() {
-    create_csharp(
-        "greyhack-message-hook/src/payloads",
-        "greyhack-message-hook-client",
-    )
-    .assert_up_to_date(
-        "LineMap.g.cs",
-        SchemaGenerator::load("source-map").generate("GreyHackMessageHook.SourceMaps", &[]),
-    );
-}
-
-#[test]
-fn should_generate_the_context_payloads_for_the_plugin() {
-    create_csharp(
-        "greyhack-message-hook/src/payloads",
-        "greyhack-message-hook-client",
-    )
-    .assert_up_to_date(
-        "ContextPayloads.g.cs",
-        SchemaGenerator::load("message-hook").generate(
-            "GreyHackMessageHook.Payloads",
-            &[("source_map", "GreyHackMessageHook.SourceMaps")],
-        ),
-    );
+    SchemaLibrary::new([schemas.to_owned()])
+        .load::<Schema>(&schemas.join(folder))
+        .unwrap_or_else(|error| panic!("schemas/{folder} loads: {error}"))
 }
 
 #[test]
 fn should_generate_the_terminal_extension_for_the_plugin() {
-    let generator = SchemaGenerator::load("terminal-extension");
-    let version = generator.history.latest().expect("a version");
+    let history = load_history("terminal-extension");
+    let version = history.latest().expect("a version");
     let schema = &version.definition;
     let binary_layout =
         BinaryLayout::at_revision(schema, &version.additions, version.encoding_revision)
@@ -81,6 +48,12 @@ fn should_generate_the_terminal_extension_for_the_plugin() {
     );
     code.write_line("#nullable enable");
     code.write_line("");
+    code.write_runtime_markers(&[
+        "Typeport.Typedef.Core",
+        "Typeport.Typecast.Binary",
+        "Typeport.Typecast.Termbase",
+        "Typeport.Typecast.Json",
+    ]);
     code.write_line("namespace GreyHackMessageHook.TerminalExtension;");
     code.write_line("");
     statements.requirements().generate_patterns(&mut code);
@@ -124,8 +97,8 @@ fn should_generate_the_terminal_extension_for_the_plugin() {
 
 #[test]
 fn should_generate_the_deploy_progress_for_the_plugin() {
-    let generator = SchemaGenerator::load("deploy");
-    let version = generator.history.latest().expect("a version");
+    let history = load_history("deploy");
+    let version = history.latest().expect("a version");
     let schema = &version.definition;
     let layout = TermbaseLayout::new(schema, &version.additions)
         .expect("the deploy schema has a termbase layout");
@@ -138,6 +111,7 @@ fn should_generate_the_deploy_progress_for_the_plugin() {
     );
     code.write_line("#nullable enable");
     code.write_line("");
+    code.write_runtime_markers(&["Typeport.Typedef.Core", "Typeport.Typecast.Termbase"]);
     code.write_line("namespace GreyHackMessageHook.Deploy;");
     code.write_line("");
     declarations.write_type(

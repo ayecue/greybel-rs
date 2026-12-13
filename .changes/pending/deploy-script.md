@@ -12,7 +12,6 @@ rs/greybel-project: minor
 rs/greyhack-message-hook-client: major
 rs/greyscript-intrinsics: major
 rs/greybel-library: minor
-rs/typecast-termbase-greyscript: major
 rs/greybel-cli: minor
 rs/greybel-mcp: minor
 ts/greybel-builder: minor

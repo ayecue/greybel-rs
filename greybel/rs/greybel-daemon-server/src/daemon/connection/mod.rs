@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::rc::Weak;
 
 use duplex_core::{NextMessage, NextNotification, PendingConnection, Responder};
-use scheduler::Scheduler as _;
+use duplex_scheduler::Scheduler as _;
 pub(super) use table::ConnectionTable;
 
 use super::{Daemon, Platform, ToolchainInstallMode};

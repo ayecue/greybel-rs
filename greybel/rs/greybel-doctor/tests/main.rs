@@ -1,4 +1,3 @@
-mod bindings;
 mod daemon;
 mod data_folder;
 mod game;

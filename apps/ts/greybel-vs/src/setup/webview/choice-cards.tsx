@@ -1,5 +1,5 @@
 import { SetupPlan, type BepInExChoice, type HookChoice, type SetupForm } from '../plan';
-import { BepInExMajor, type StatusReport } from '../setup.generated';
+import { BepInExMajor, type StatusReport } from '../../doctor/greyhack-setup.generated';
 import { Note } from '../../webview/ui/note';
 import { Option } from '../../webview/ui/option';
 import { Pane } from '../../webview/ui/pane';

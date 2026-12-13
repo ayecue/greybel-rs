@@ -1,7 +1,8 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { ChannelError, ErrorCode } from 'duplex-core';
-import { Echo, ReadLine } from 'greybel-io-web/program';
+import { ChannelError, ErrorCode } from '@typeport/duplex-core';
+import { Echo } from 'greybel-io-web';
+import { ReadLine } from 'greybel-io-web/program';
 
 import type { FeatureContainer } from '../../src/feature-container';
 import { PreviewSourceList } from '../../src/preview/source-list';

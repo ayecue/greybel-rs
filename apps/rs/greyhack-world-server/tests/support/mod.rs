@@ -6,7 +6,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_client::{DaemonClient, DaemonCommand};
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
 use greybel_runtime_client::{WorldServerCommand, WorldService, WorldServiceFailure};

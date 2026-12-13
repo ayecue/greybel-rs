@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use greybel_interpreter::{PrintOptions, Stdout};
-use scheduler::ManualClock;
 
 use super::super::TerminalOutput;
 

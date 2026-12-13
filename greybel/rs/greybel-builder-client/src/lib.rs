@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_builder::protocol::{
     Build, BuildFailure, BuildResult, CheckGame, DeployProgress, Editor, GameSession,
     HookVersionNotice, Import, Transform,

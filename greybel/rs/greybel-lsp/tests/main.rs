@@ -8,5 +8,4 @@ mod library;
 mod lifecycle;
 mod projects;
 mod support;
-mod ts;
 mod workspace;

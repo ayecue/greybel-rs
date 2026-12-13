@@ -29,9 +29,6 @@ rs/greybel-runtime: minor
 rs/greybel-runtime-client: minor
 rs/greybel-daemon-client: patch
 rs/greybel-daemon-server: patch
-rs/duplex-core: patch
-ts/duplex-core: patch
-dotnet/DuplexCore: patch
 rs/greybel-type-analyzer: minor
 ts/greybel-runtime: minor
 duplex/runtime: minor
@@ -65,8 +62,8 @@ Elsewhere:
 - A single-line `if` followed by `else if` (`if a then b else if c then d`), which Grey Hack rejects, reports `a single-line 'if' can't continue with 'else if'` with a hint to write a block.
 - The type analyzer warns when a map with dynamic keys calls an unknown method.
 - Auto-compile resource folders have stable names derived from the project across repeated builds.
-- Rust, TypeScript and C# transport batching preserve fragment offsets when a batch also contains complete frames, which broke large relayed messages. Runtime connection failures include the process exit, the runtime log or the end of the daemon log.
-- Rust, TypeScript and C# duplex cores handle messages and deliver responses that arrive after the first fragment of a notification, on any channel, only after that notification, so a program's exit or stop no longer passes its last large output.
+- Large relayed messages no longer break when a batch also contains complete frames. Runtime connection failures include the process exit, the runtime log or the end of the daemon log.
+- A program's exit or stop no longer passes its last large output.
 - A failed `run` with a screenshot or `compare_image` says that its images show the terminal when the program failed (`TerminalInspection::describe_failure_images`).
 - Breakpoint results separate statements that were never reached from conditions that were never true, with reach and condition counts. The runtime sends these counts in the runtime protocol 1.1 message `BreakpointReport`.
 - `performance` notes a program that draws more than two scene frames or replacing prints per terminal update, in simulated runs and in-game, with the frames it drew against the updates the run measured, since the terminal shows only the last frame of each update.

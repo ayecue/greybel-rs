@@ -1,7 +1,7 @@
 use std::io;
 use std::rc::Rc;
 
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use futures_channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use futures_channel::oneshot;
 use futures_util::StreamExt as _;

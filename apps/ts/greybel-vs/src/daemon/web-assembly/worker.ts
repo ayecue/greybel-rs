@@ -1,4 +1,4 @@
-import type { WorkerLike } from 'duplex-driver-worker';
+import type { WorkerLike } from '@typeport/duplex-driver-worker';
 import { Uri } from 'vscode';
 import { serveWasm } from 'wasm-host/worker';
 

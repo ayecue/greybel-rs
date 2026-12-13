@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using Typecast.Binary.Errors;
-using Typecast.Termbase;
-using Typecast.Termbase.Read;
-using Typecast.Termbase.Write;
+using Typeport.Typecast.Binary.Errors;
+using Typeport.Typecast.Termbase;
+using Typeport.Typecast.Termbase.Read;
+using Typeport.Typecast.Termbase.Write;
 
 namespace GreyHackMessageHook.TerminalExtension
 {
@@ -585,7 +585,10 @@ namespace GreyHackMessageHook.TerminalExtension
                 return new List<Result> { new Result(error) };
             }
 
-            var reader = new Typecast.Binary.Read.BinaryReader(bytes) { Minor = termbase.Minor };
+            var reader = new Typeport.Typecast.Binary.Read.BinaryReader(bytes)
+            {
+                Minor = termbase.Minor,
+            };
             var results = new List<Result>();
             try
             {

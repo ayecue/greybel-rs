@@ -13,6 +13,16 @@ mod runtime_program;
 mod uri;
 #[cfg(feature = "program")]
 mod world;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod runtime_provider;
+}
 
 #[cfg(feature = "program")]
 pub use editor::EditorHost;

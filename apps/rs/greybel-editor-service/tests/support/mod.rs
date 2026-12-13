@@ -1,4 +1,3 @@
-pub mod bindings;
 pub mod logs;
 
 use std::time::Duration;

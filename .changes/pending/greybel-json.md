@@ -3,12 +3,6 @@ rs/greybel-project: major
 rs/greybel-mcp: none
 rs/greybel-cli: none
 rs/greybel-lsp: major
-rs/duplex-cs: none
-rs/duplex-driver-memory: none
-rs/duplex-driver-web: none
-rs/duplex-macros: none
-rs/duplex-protocol: none
-rs/duplex-ts: none
 rs/greyhack-world-storage: none
 ts/greybel-vs: minor
 ts/greybel-editor-web: minor
@@ -19,7 +13,7 @@ schema/greybel: patch
 schema/language-server: patch
 ---
 
-- `greybel.json` is defined by the typedef schema `schemas/greybel/model.schema`; no JSON Schema is generated or published. `greybel-project` (Rust, and the new TypeScript package) reads it with typecast-json: defaults apply, values are checked against their bounds, unknown settings, diagnostic codes and syntax features fail, and errors name the path, line and column. A `$schema` key is accepted and ignored; `format.indentationSpaces` is 1–16.
+- `greybel.json` is defined by the typedef schema `schemas/greybel/model.schema`; no JSON Schema is generated or published. `greybel-project` (Rust, and the new TypeScript package) reads it: defaults apply, values are checked against their bounds, unknown settings, diagnostic codes and syntax features fail, and errors name the path, line and column. A `$schema` key is accepted and ignored; `format.indentationSpaces` is 1–16.
 - `build.split` (`{ "active": false, "maxChars": 160000 }`) splits oversized build output at line breaks into files joined by `import_code`; VS Code exposes the same settings as `greybel.transpiler.split.active` and `.maxChars`.
 - `build.assets` (`{ "files": [], "exclude": [], "ingameFolder": "assets" }`) copies data files matching glob patterns unchanged into the build output, the simulated world and the game; each must be text of at most 160,000 characters, and programs find the folder through `#envar ASSET_FOLDER`. A per-project `.greybel-assets-<key>` MD5 record makes launches and in-game builds write only missing or changed assets and delete removed ones, in single-player and multiplayer. VS Code exposes the settings as `greybel.transpiler.assets.*`.
 - `build.assets.bundle` (`{ "module": "assets-bundle.src" }`) joins the assets into files of at most 160,000 characters (`.greybel-bundle-<key>.1`, ..., with the same per-project key as the asset record, so projects bundling into one folder retain their own parts), filled in path order without splitting an asset, and generates `module` before transpiling: it exports `FILES`, `TABLE` (each asset's file, offset and length) and `read(path)`, which returns an asset's content without the message hook or the terminal extension. `greybel`, the MCP, VS Code and the web editor build, import and run a bundled project with its bundle files instead of the separate assets.

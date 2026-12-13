@@ -1,6 +1,6 @@
-import { BODY } from 'typedef-core';
+import { BODY } from '@typeport/typedef-core';
 
-import { Manifest, type Profile } from './manifest.generated.js';
+import { Manifest, type Profile } from './greybel.generated.js';
 import { ProfileError } from './manifest-error.js';
 import { ManifestText } from './manifest-text.js';
 

@@ -1,4 +1,4 @@
-import type { MessageListener, MessageTarget } from 'duplex-driver-worker';
+import type { MessageListener, MessageTarget } from '@typeport/duplex-driver-worker';
 
 import type { VsCodeApi } from './vscode-api';
 

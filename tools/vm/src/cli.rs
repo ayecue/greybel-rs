@@ -30,7 +30,7 @@ pub enum Command {
         #[arg(last = true, required = true)]
         command: Vec<String>,
     },
-    /// Syncs, then runs `cargo reman test <arguments>` in the guest.
+    /// Syncs, then runs `reman test <arguments>` in the guest, after downloading reman.lock's plugins.
     Test {
         machine: String,
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -62,13 +62,19 @@ impl Cli {
                 command,
             } => Self::open(&root, &config, &machine)?.run(command, directory)?,
             Command::Test { machine, arguments } => {
-                let command = ["cargo", "reman", "test"]
+                let session = Self::open(&root, &config, &machine)?;
+                let install = ["reman", "plugins", "install"].map(str::to_owned).to_vec();
+                let command = ["reman", "test"]
                     .into_iter()
                     .map(str::to_owned)
                     .chain(arguments)
                     .collect();
 
-                Self::open(&root, &config, &machine)?.run(command, None)?
+                // reman.lock pins the plugin binaries; `plugins install` downloads those the guest lacks.
+                match session.run(install, None)? {
+                    0 => session.run(command, None)?,
+                    code => code,
+                }
             }
             Command::Clean { machine } => Self::open(&root, &config, &machine)?.clean()?,
             Command::Scan { machine, paths } => {

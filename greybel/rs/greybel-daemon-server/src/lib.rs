@@ -9,6 +9,21 @@ mod native;
 pub mod protocol;
 #[cfg(all(feature = "web", target_family = "wasm"))]
 mod web;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod daemon_client;
+    pub mod daemon_host_client;
+    pub mod daemon_host_provider;
+    pub mod daemon_provider;
+    pub mod task_client;
+    pub mod task_provider;
+}
 
 pub use access::DaemonAccess;
 #[cfg(feature = "program")]

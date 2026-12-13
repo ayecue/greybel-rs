@@ -2,13 +2,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
+use duplex_scheduler::Scheduler;
 use futures_util::future::LocalBoxFuture;
 use greybel_interpreter::Clock;
 use greybel_runtime::{LaunchWorld, WorldFactory};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::ServerConnection;
-use scheduler::Scheduler;
 
 pub struct LocalWorld {
     server: WorldServer,

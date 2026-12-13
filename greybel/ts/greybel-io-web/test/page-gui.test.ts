@@ -1,10 +1,10 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { MessageTargetDriver } from 'duplex-driver-worker';
-import { BinaryWriter } from 'typecast-binary';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
+import { BinaryWriter } from '@typeport/typecast-binary';
 
 import { CensorMode, GuiEventKind, GuiOp, PageChannel, PageGui, type GuiBatch } from '../src/index.js';
-import * as programProtocol from '../src/program.generated.js';
+import * as programProtocol from '../src/io.client.generated.js';
 import { fixtures, read } from './support/protocol.js';
 
 interface Connection {

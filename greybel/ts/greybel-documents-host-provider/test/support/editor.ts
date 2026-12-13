@@ -1,8 +1,8 @@
 import { onTestFinished } from 'vitest';
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 
 import { EditorChannel, MemoryEditor } from '../../src/index.js';
-import { ServerChannel } from '../server.generated.js';
+import { ServerChannel } from '../documents.client.generated.js';
 
 export const FILES: Array<[string, string]> = [
   ['file:///work/main.src', 'print 1'],

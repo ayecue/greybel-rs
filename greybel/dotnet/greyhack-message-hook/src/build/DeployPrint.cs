@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using GreyHackMessageHook.Deploy;
 using GreyHackMessageHook.TerminalExtension;
-using Typecast.Binary.Errors;
-using Typecast.Termbase;
-using Typecast.Termbase.Read;
+using Typeport.Typecast.Binary.Errors;
+using Typeport.Typecast.Termbase;
+using Typeport.Typecast.Termbase.Read;
 
 namespace GreyHackMessageHook
 {

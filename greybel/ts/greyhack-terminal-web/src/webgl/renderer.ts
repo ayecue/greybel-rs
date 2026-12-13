@@ -14,7 +14,7 @@ import {
   type Mesh,
   type Scene,
   type Vector4
-} from '../protocol.generated.js';
+} from '../terminal.client.generated.js';
 import { REGION_BAR_COLOR, REGION_BAR_HEIGHT, getRegionBarLayout } from '../region-bar.js';
 import { RenderError } from './render-error.js';
 import { SampleTargetContainer } from './sample-target-container.js';

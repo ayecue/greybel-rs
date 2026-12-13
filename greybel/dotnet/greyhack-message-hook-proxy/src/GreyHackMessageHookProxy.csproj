@@ -13,10 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(DuplexDotnet)duplex-core/src/DuplexCore.csproj" />
-    <ProjectReference Include="$(TypecastDotnet)typecast-binary/src/TypecastBinary.csproj" />
-    <ProjectReference Include="$(TypecastDotnet)typecast-core/src/TypecastCore.csproj" />
-    <ProjectReference Include="$(TypecastDotnet)typecast-stream/src/TypecastStream.csproj" />
-    <ProjectReference Include="$(TypedefDotnet)typedef-core/src/TypedefCore.csproj" />
+    <PackageReference Include="Typeport.Duplex.Core" Version="$(TypeportVersion)" />
+    <PackageReference Include="Typeport.Duplex.Driver.Stream" Version="$(TypeportVersion)" />
+    <PackageReference Include="Typeport.Typecast.Binary" Version="$(TypeportVersion)" />
+    <PackageReference Include="Typeport.Typecast.Core" Version="$(TypeportVersion)" />
+    <PackageReference Include="Typeport.Typecast.Stream" Version="$(TypeportVersion)" />
+    <PackageReference Include="Typeport.Typedef.Core" Version="$(TypeportVersion)" />
   </ItemGroup>
 </Project>

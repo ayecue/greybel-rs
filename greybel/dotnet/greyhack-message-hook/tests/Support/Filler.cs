@@ -1,6 +1,6 @@
 using System.Reflection;
-using Duplex;
-using Typedef.Core.Tags;
+using Typeport.Duplex;
+using Typeport.Typedef.Core.Tags;
 
 namespace GreyHackMessageHook.Tests.Support;
 
@@ -8,7 +8,7 @@ internal sealed class Filler
 {
     private int next = 1;
 
-    public static Duplex.Message CreateMessage(MessageType type)
+    public static Typeport.Duplex.Message CreateMessage(MessageType type)
     {
         var filler = new Filler();
         return type.Create(type.Fields.Select(field => filler.CreateValue(field.Type)).ToArray());

@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
-using Duplex;
 using GreyHackMessageHook;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
+using Typeport.Duplex;
 
 namespace GreyHackTestSupport.Proxy;
 

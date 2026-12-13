@@ -1,4 +1,4 @@
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 import { BuildFailure } from 'greybel-builder';
 import vscode from 'vscode';
 

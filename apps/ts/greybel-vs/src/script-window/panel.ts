@@ -1,6 +1,6 @@
 import type { ApplyGuiOps, GuiEvent } from 'greybel-io-web';
 import type { WindowAction } from 'greyhack-script-window-web';
-import { BinaryWriter } from 'typecast-binary';
+import { BinaryWriter } from '@typeport/typecast-binary';
 import type { Disposable, ViewColumn, WebviewPanel } from 'vscode';
 
 import type { PageMessage, PanelMessage, WindowDescription } from './messages';

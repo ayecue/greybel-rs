@@ -1,7 +1,7 @@
 # CI and releases
 
 GitHub Actions runs reman's tasks, deploys the sites and the editor service, and releases the apps. The workflows
-are in `.github/workflows`; `.github/actions/setup` installs the toolchains, caches and packages each job needs.
+are in `.github/workflows`; `.github/actions/setup` installs the toolchains, caches and packages each job needs, and reman and typeport at the versions of `tools.toml`.
 
 ## CI (`ci.yml`)
 
@@ -9,16 +9,16 @@ Runs on pull requests, on pushes to `main` and manually.
 
 | Job | Runs |
 |---|---|
-| `changes` | `cargo reman check --since <base>` and `cargo reman impact --since <base>` |
-| `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale |
-| `rust` | `cargo reman test unit integration --language rust`, with `NEXTEST_FAILURE_OUTPUT=immediate-final` so each workspace's run repeats the output of its failed tests at its end |
-| `dotnet` | `cargo reman test unit --language dotnet` |
-| `typescript` | `cargo reman run build --language typescript`, Playwright's Chromium (`cargo reman run install --task browsers`), the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
+| `changes` | `reman check --since <base>` and `reman impact --since <base>` |
+| `lint` | `reman lint --task rustfmt --task clippy --task format --task generated --task typeport-generated --task histories --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale; `typeport-generated` fails when a file of `typeport.toml` is, and `histories` when a protocol or schema model differs from its history |
+| `rust` | `reman test unit integration --language rust`, with `NEXTEST_FAILURE_OUTPUT=immediate-final` so each workspace's run repeats the output of its failed tests at its end |
+| `dotnet` | `reman test unit --language dotnet` |
+| `typescript` | `reman run build --language typescript`, Playwright's Chromium (`reman run install --task browsers`), the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
 | `deploy` | `deploy.yml`, once the jobs above passed |
 
 `<base>` is a pull request's base commit, or for a push the commit of `main`'s last successful CI run, so the changes
 of a failed or cancelled run are tested and deployed again by the next push. Pull requests and pushes run only the jobs and
-tasks of the projects their changes reach; running CI manually runs everything. Tests against the installed game (`cargo reman
+tasks of the projects their changes reach; running CI manually runs everything. Tests against the installed game (`reman
 test game`) are not part of CI.
 
 A test that fails only under load can be repeated locally with nextest's stress options, for example
@@ -48,10 +48,10 @@ CI deploys what its push reaches, or every site and the service when CI is run m
 
 ## Releases (`release.yml`)
 
-Runs when a push to `main` changes `.changes/release.toml`, which `cargo reman release prepare` writes
+Runs when a push to `main` changes `.changes/release.toml`, which `reman release prepare` writes
 ([Development](development.md#releases)), and manually.
 
-1. **publish:** once approved (environment `github-release`), `cargo reman release publish --draft` tags each app
+1. **publish:** once approved (environment `github-release`), `reman release publish --draft` tags each app
    whose version is not released yet and creates a draft release from its changelog section.
 2. **native:** builds `greybel`, `greybel-lsp` and, for its own release, `greyhack-setup` for each platform. Linux
    uses `cargo zigbuild` against glibc 2.28 (VS Code's minimum) or musl. greybel-vs carries no native programs: it

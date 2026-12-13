@@ -148,7 +148,7 @@ fn should_refuse_a_connection_without_the_daemons_token() {
         let stream = TcpStream::connect(("127.0.0.1", daemon.access.port))
             .await
             .expect("connects");
-        let transport = duplex_driver_stdio::StreamDriver::from_tcp(stream).expect("a transport");
+        let transport = duplex_driver_stream::StreamDriver::from_tcp(stream).expect("a transport");
         let channel = Channel::<Client, _>::open(
             &transport,
             ChannelOptions::default(),

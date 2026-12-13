@@ -22,7 +22,9 @@ pub fn interpreter_with_environment(
             .iter()
             .map(|&(name, value)| (name.to_owned(), value.to_owned()))
             .collect(),
-        ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+        ..InterpreterOptions::new(std::rc::Rc::new(
+            duplex_scheduler::ManualClock::new_constant(),
+        ))
     });
     let interpreter = Interpreter::new(options, files.iter().copied().collect::<MemoryProvider>())
         .with_api(TEST_API);

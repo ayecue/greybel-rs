@@ -1,5 +1,5 @@
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
-use duplex_test_support::fixtures::user;
+use duplex_test_support::fixtures::calculator_client as user;
 use greybel_daemon_server::protocol::client::{ChannelRole, Stdio, TaskEnd};
 
 use crate::support::builder::{self, Editor, TranspileMode, TranspileSettings};

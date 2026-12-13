@@ -65,7 +65,7 @@ internal sealed class NetworkJoin(MainThread main, Player player)
         );
     }
 
-    public void Handle(Duplex.Message message)
+    public void Handle(Typeport.Duplex.Message message)
     {
         switch (message)
         {

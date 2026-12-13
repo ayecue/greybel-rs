@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BepInEx;
-using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
 using HarmonyLib;
 using NetworkMessages;
 using Newtonsoft.Json;
 using ProgramVisual;
-using Message = Duplex.Message;
+using Typeport.Duplex;
+using Message = Typeport.Duplex.Message;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
 #endif

@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { ApplyGuiOps, CensorMode, GuiEvent, GuiEventKind, GuiOp, GuiWidget } from 'greybel-io-web';
-import { BinaryReader, BinaryWriter } from 'typecast-binary';
+import { BinaryReader, BinaryWriter } from '@typeport/typecast-binary';
 
 import type { PageMessage, PanelMessage } from '../../src/script-window/messages';
 import { ScriptWindowManager } from '../../src/script-window/manager';

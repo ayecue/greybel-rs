@@ -11,5 +11,14 @@ mod service;
 mod start;
 mod support;
 mod toolchain;
-mod ts;
 mod update;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod builder_client;
+}

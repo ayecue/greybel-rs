@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -7,17 +8,21 @@ use crate::request::ToolchainSelection;
 
 const PACKAGE_MANIFEST: &str = "apps/ts/package.json";
 const CARGO_LOCK: &str = "greybel/rs/Cargo.lock";
+const TOOLS: &str = "tools.toml";
 
 impl ToolchainSelection {
     pub fn read(root: &Path) -> Result<Self> {
         let manifest = Self::read_file(root, PACKAGE_MANIFEST)?;
         let lock = Self::read_file(root, CARGO_LOCK)?;
+        let tools = Self::read_file(root, TOOLS)?;
 
         Ok(Self {
             pnpm: Self::parse_package_manager(&manifest)
                 .with_context(|| format!("{PACKAGE_MANIFEST} names no pnpm version"))?,
             wasm_bindgen: Self::parse_locked_version(&lock, "wasm-bindgen")
                 .with_context(|| format!("{CARGO_LOCK} has no wasm-bindgen"))?,
+            cargo: Self::parse_cargo_tools(&tools)
+                .with_context(|| format!("{TOOLS} has no [cargo] table of versions"))?,
         })
     }
 
@@ -41,6 +46,17 @@ impl ToolchainSelection {
             (entry.get("name")?.as_str()? == package)
                 .then(|| entry.get("version")?.as_str().map(str::to_owned))?
         })
+    }
+
+    pub fn parse_cargo_tools(tools: &str) -> Option<BTreeMap<String, String>> {
+        let value: toml::Table = toml::from_str(tools).ok()?;
+
+        value
+            .get("cargo")?
+            .as_table()?
+            .iter()
+            .map(|(name, version)| Some((name.clone(), version.as_str()?.to_owned())))
+            .collect()
     }
 
     fn read_file(root: &Path, path: &str) -> Result<String> {

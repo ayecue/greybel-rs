@@ -1,6 +1,6 @@
 import '@vscode/codicons/dist/codicon.css';
-import { Transport } from 'duplex-core';
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { Transport } from '@typeport/duplex-core';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import { openTerminal, type Image, type Scene } from 'greyhack-terminal-web';
 
 import { ExtensionTarget } from '../webview/extension-target';
@@ -20,7 +20,7 @@ import {
   type SetTerminalSize,
   type ShowSources,
   type Source
-} from './page.generated';
+} from './preview.client.generated';
 
 const canvas = document.getElementById('terminal') as HTMLCanvasElement;
 const titleText = document.getElementById('window-title-text')!;

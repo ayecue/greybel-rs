@@ -16,6 +16,16 @@ export default defineConfig(({ mode }) => ({
         : { relative: true }
   },
   envPrefix: ['VITE_', 'EDITOR_SERVICE_URL'],
+  // Resolve each runtime once so class and symbol identity is consistent across packages.
+  resolve: {
+    dedupe: [
+      '@typeport/duplex-core',
+      '@typeport/duplex-driver-worker',
+      '@typeport/typecast-binary',
+      '@typeport/typecast-json',
+      '@typeport/typedef-core'
+    ]
+  },
   build: {
     outDir: mode === 'test' ? 'dist-test' : 'dist',
     target: 'es2022',

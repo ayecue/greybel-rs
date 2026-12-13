@@ -1,4 +1,4 @@
-import { ErrorCode, type NextHandler } from 'duplex-core';
+import { ErrorCode, type NextHandler } from '@typeport/duplex-core';
 import {
   AbstractMessageReader,
   AbstractMessageWriter,
@@ -9,7 +9,12 @@ import {
   type MessageWriter
 } from 'vscode-jsonrpc';
 
-import { ClientMessage, ClientRouter, type ClientChannel, type ServerMessage } from './client.generated.js';
+import {
+  ClientMessage,
+  ClientRouter,
+  type ClientChannel,
+  type ServerMessage
+} from './language-server.client.generated.js';
 
 class ServerReader extends AbstractMessageReader implements MessageReader {
   #callback: DataCallback | undefined;

@@ -9,14 +9,6 @@ overrides:
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
   wasm-host: link:../../common/ts/wasm-host
-  typecast-binary: link:../../typecast/ts/typecast-binary
-  typecast-core: link:../../typecast/ts/typecast-core
-  typecast-json: link:../../typecast/ts/typecast-json
-  typecast-stream: link:../../typecast/ts/typecast-stream
-  typedef-core: link:../../typedef/ts/typedef-core
-  duplex-core: link:../../duplex/ts/duplex-core
-  duplex-driver-stdio: link:../../duplex/ts/duplex-driver-stdio
-  duplex-driver-worker: link:../../duplex/ts/duplex-driver-worker
 
 importers:
 
@@ -42,31 +34,31 @@ importers:
         version: 7.3.7(@types/node@24.19.2)(tsx@4.23.0)
       vitest:
         specifier: ^5.0.5
-        version: 5.0.5(@types/node@24.19.2)(jsdom@27.4.0)(vite@7.3.7(@types/node@24.19.2)(tsx@4.23.0))
+        version: 5.0.5(@types/node@24.19.2)(jsdom@27.4.0(@noble/hashes@2.5.0))(vite@7.3.7(@types/node@24.19.2)(tsx@4.23.0))
       wasm-host:
         specifier: link:../../common/ts/wasm-host
         version: link:../../common/ts/wasm-host
 
   greybel-api-reference-web:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-endpoints:
         specifier: workspace:^
         version: link:../greybel-endpoints
       preact:
         specifier: ^11.1.1
         version: 11.1.1
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       esbuild:
         specifier: 0.21.0
@@ -83,22 +75,22 @@ importers:
 
   greybel-builder:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typecast-json:
-        specifier: link:../../../typecast/ts/typecast-json
-        version: link:../../../typecast/ts/typecast-json
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-json':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
-      duplex-driver-stdio:
-        specifier: link:../../../duplex/ts/duplex-driver-stdio
-        version: link:../../../duplex/ts/duplex-driver-stdio
+      '@typeport/duplex-driver-stream':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-documents-host-provider:
         specifier: workspace:*
         version: link:../greybel-documents-host-provider
@@ -107,21 +99,21 @@ importers:
 
   greybel-daemon-client:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      duplex-driver-stdio:
-        specifier: link:../../../duplex/ts/duplex-driver-stdio
-        version: link:../../../duplex/ts/duplex-driver-stdio
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/duplex-driver-stream':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -131,40 +123,44 @@ importers:
 
   greybel-documents-host-provider:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       picomatch:
         specifier: ^4.0.3
         version: 4.0.7
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
     devDependencies:
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@types/picomatch':
         specifier: ^4.0.2
         version: 4.0.3
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
 
   greybel-editor-service-client:
     dependencies:
-      typecast-json:
-        specifier: link:../../../typecast/ts/typecast-json
-        version: link:../../../typecast/ts/typecast-json
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/typecast-json':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
 
   greybel-endpoints:
+    dependencies:
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -172,38 +168,38 @@ importers:
 
   greybel-io-web:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
 
   greybel-lsp-web:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       vscode-jsonrpc:
         specifier: 8.2.0
         version: 8.2.0
     devDependencies:
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
       esbuild:
         specifier: 0.21.0
         version: 0.21.0
@@ -216,53 +212,53 @@ importers:
 
   greybel-project:
     dependencies:
+      '@typeport/typecast-json':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-builder:
         specifier: workspace:^
         version: link:../greybel-builder
       greybel-runtime:
         specifier: workspace:^
         version: link:../greybel-runtime
-      typecast-json:
-        specifier: link:../../../typecast/ts/typecast-json
-        version: link:../../../typecast/ts/typecast-json
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
       vscode-uri:
         specifier: ^3.2.0
         version: 3.2.0
     devDependencies:
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/duplex-driver-stream':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      duplex-driver-stdio:
-        specifier: link:../../../duplex/ts/duplex-driver-stdio
-        version: link:../../../duplex/ts/duplex-driver-stdio
       greybel-documents-host-provider:
         specifier: workspace:*
         version: link:../greybel-documents-host-provider
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
 
   greybel-runtime:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
-      duplex-driver-stdio:
-        specifier: link:../../../duplex/ts/duplex-driver-stdio
-        version: link:../../../duplex/ts/duplex-driver-stdio
+      '@typeport/duplex-driver-stream':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-documents-host-provider:
         specifier: workspace:*
         version: link:../greybel-documents-host-provider
@@ -272,21 +268,21 @@ importers:
 
   greybel-runtime-client:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-json':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-daemon-client:
         specifier: workspace:^
         version: link:../greybel-daemon-client
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typecast-json:
-        specifier: link:../../../typecast/ts/typecast-json
-        version: link:../../../typecast/ts/typecast-json
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -296,15 +292,15 @@ importers:
 
   greyhack-script-window-page:
     dependencies:
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-io-web:
         specifier: workspace:*
         version: link:../greybel-io-web
       greyhack-script-window-web:
         specifier: workspace:*
         version: link:../greyhack-script-window-web
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
     devDependencies:
       playwright:
         specifier: 1.64.1
@@ -312,19 +308,19 @@ importers:
 
   greyhack-script-window-web:
     dependencies:
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-io-web:
         specifier: workspace:*
         version: link:../greybel-io-web
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
     devDependencies:
       esbuild:
         specifier: 0.21.0
         version: 0.21.0
       jsdom:
         specifier: ^27.0.0
-        version: 27.4.0
+        version: 27.4.0(@noble/hashes@2.5.0)
       playwright:
         specifier: 1.64.1
         version: 1.64.1
@@ -334,37 +330,37 @@ importers:
 
   greyhack-terminal-text:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
     devDependencies:
-      duplex-driver-stdio:
-        specifier: link:../../../duplex/ts/duplex-driver-stdio
-        version: link:../../../duplex/ts/duplex-driver-stdio
+      '@typeport/duplex-driver-stream':
+        specifier: ^0.1.2
+        version: 0.1.2
 
   greyhack-terminal-web:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      duplex-driver-worker:
-        specifier: link:../../../duplex/ts/duplex-driver-worker
-        version: link:../../../duplex/ts/duplex-driver-worker
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/duplex-driver-worker':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
       greybel-io-web:
         specifier: workspace:*
         version: link:../greybel-io-web
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       esbuild:
         specifier: 0.21.0
@@ -378,15 +374,15 @@ importers:
 
   greyhack-world-operations:
     dependencies:
-      duplex-core:
-        specifier: link:../../../duplex/ts/duplex-core
-        version: link:../../../duplex/ts/duplex-core
-      typecast-binary:
-        specifier: link:../../../typecast/ts/typecast-binary
-        version: link:../../../typecast/ts/typecast-binary
-      typedef-core:
-        specifier: link:../../../typedef/ts/typedef-core
-        version: link:../../../typedef/ts/typedef-core
+      '@typeport/duplex-core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typecast-binary':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@typeport/typedef-core':
+        specifier: ^0.1.2
+        version: 0.1.2
 
   greyhack-world-operations-web: {}
 
@@ -854,6 +850,18 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@noble/ciphers@2.5.0':
+    resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/curves@2.5.0':
+    resolution: {integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
+
   '@rollup/rollup-android-arm-eabi@4.64.12':
     resolution: {integrity: sha512-Z8lz+5UOiCJLonjeqwJlhUtHA/Sr6R1AidkccQxdWF0nigNzP81aLoU+udgOaGfL5s1uzFXzcux/pCwGAMu0lw==}
     cpu: [arm]
@@ -991,6 +999,36 @@ packages:
     resolution: {integrity: sha512-j5rXD4R/4DM5+V991AA9xOnG2Rwu2g3p5TPgu1Eu7apju0NUrLl+Bn/KpWc6wYJtlXqzwz1r+LNV1JeBU4VGvw==}
     cpu: [x64]
     os: [win32]
+
+  '@typeport/duplex-core@0.1.2':
+    resolution: {integrity: sha512-NuJH6QsAScgZEyYr5xjlIPe+Q9fJJzPMRhPe0EemG/y3AXJ1I/BGsRJ1rMCvJKit5Qj+LCPvKVHDOMczPv/50A==}
+
+  '@typeport/duplex-driver-stream@0.1.2':
+    resolution: {integrity: sha512-E2EbpuzwNSS0QlWbRIyj3k4NmcfIFEaPt/exHXeZ+0jkDQcVGyybBgRq1yzJeM2QcGZBM8Iis4T06MxBkAy+nQ==}
+
+  '@typeport/duplex-driver-worker@0.1.2':
+    resolution: {integrity: sha512-woryZ491uJcTCNMxJ2lDPHbrXzWW95XKJi0CaoJ9tRLFx54ZhY2l9bGDOlmeGK3vK4Su+W5N8fth7zk1ROcTRg==}
+
+  '@typeport/emitter@0.1.2':
+    resolution: {integrity: sha512-sAFl5fZ55/KGK9ijqI/9SF3RUxAhrJOJVa4FncObZZzKNrAHJ9aJ+RXh3/oGq1+eMxAMmPbmaeOdK2c4ergvMA==}
+
+  '@typeport/handle-error@0.1.2':
+    resolution: {integrity: sha512-JOX8DcjjmjfzsUccMxba+zisAUnm4yoJf8lxhDRSwBfEhRTrHOGLN3CfI9l7uFHYWXc+Ix4Gq3G1WUBFD/97bA==}
+
+  '@typeport/typecast-binary@0.1.2':
+    resolution: {integrity: sha512-ewBtrbviO1XwGqmOn2fvXEaic0hnGUxk9GKrmEfoqRC8Q+vGwGiw1G0TpD3jx9HAjfWuxfSUgdaDrVFks22qig==}
+
+  '@typeport/typecast-core@0.1.2':
+    resolution: {integrity: sha512-WMDHiG1Garui4py4E6l/0NICj6uHcgbCK5chCeV79UlBPAxUYvBvD4jdnk3e+iGBe8Mft1iW6AwQRQ9xOF/eEQ==}
+
+  '@typeport/typecast-json@0.1.2':
+    resolution: {integrity: sha512-h57C3MB0jpxhvWEdBclZx93VQIWJL8rclbBxqCZMpi4U2TT7xjrKyltwgHjmlBpA1XpJqtYGZFKww2HVSEywZA==}
+
+  '@typeport/typecast-stream@0.1.2':
+    resolution: {integrity: sha512-qr7OnyuwbU2svHav4Kf7BLvGzMTxzCUMsjc+Rwirl8ND89lHgkwD+bcLshJDibSlsEMh4YkoEPDVW7Sf4055NA==}
+
+  '@typeport/typedef-core@0.1.2':
+    resolution: {integrity: sha512-RLDO+vTmE9eB/Ozu2eNdmcZbQeFahON8AuVltXvicxtHG67CPXyPGWChyYHqn3tLF97908EMsoqsLbSYqm1ZzQ==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -2334,7 +2372,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0': {}
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
+    optionalDependencies:
+      '@noble/hashes': 2.5.0
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2383,6 +2423,14 @@ snapshots:
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true
+
+  '@noble/ciphers@2.5.0': {}
+
+  '@noble/curves@2.5.0':
+    dependencies:
+      '@noble/hashes': 2.5.0
+
+  '@noble/hashes@2.5.0': {}
 
   '@rollup/rollup-android-arm-eabi@4.64.12':
     optional: true
@@ -2458,6 +2506,51 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.64.12':
     optional: true
+
+  '@typeport/duplex-core@0.1.2':
+    dependencies:
+      '@noble/ciphers': 2.5.0
+      '@noble/curves': 2.5.0
+      '@noble/hashes': 2.5.0
+      '@typeport/emitter': 0.1.2
+      '@typeport/handle-error': 0.1.2
+      '@typeport/typecast-binary': 0.1.2
+      '@typeport/typecast-stream': 0.1.2
+      '@typeport/typedef-core': 0.1.2
+
+  '@typeport/duplex-driver-stream@0.1.2':
+    dependencies:
+      '@typeport/duplex-core': 0.1.2
+      '@typeport/typecast-binary': 0.1.2
+      '@typeport/typecast-stream': 0.1.2
+
+  '@typeport/duplex-driver-worker@0.1.2':
+    dependencies:
+      '@typeport/duplex-core': 0.1.2
+
+  '@typeport/emitter@0.1.2':
+    dependencies:
+      '@typeport/handle-error': 0.1.2
+
+  '@typeport/handle-error@0.1.2': {}
+
+  '@typeport/typecast-binary@0.1.2':
+    dependencies:
+      '@typeport/typecast-core': 0.1.2
+      '@typeport/typedef-core': 0.1.2
+
+  '@typeport/typecast-core@0.1.2': {}
+
+  '@typeport/typecast-json@0.1.2':
+    dependencies:
+      '@typeport/typecast-core': 0.1.2
+      '@typeport/typedef-core': 0.1.2
+
+  '@typeport/typecast-stream@0.1.2':
+    dependencies:
+      '@typeport/typecast-core': 0.1.2
+
+  '@typeport/typedef-core@0.1.2': {}
 
   '@types/chai@5.2.3':
     dependencies:
@@ -3132,9 +3225,9 @@ snapshots:
 
   hookified@2.2.0: {}
 
-  html-encoding-sniffer@6.0.0:
+  html-encoding-sniffer@6.0.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -3176,15 +3269,15 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  jsdom@27.4.0:
+  jsdom@27.4.0(@noble/hashes@2.5.0):
     dependencies:
       '@acemir/cssom': 0.9.33
       '@asamuzakjp/dom-selector': 6.8.1
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       cssstyle: 5.3.7
       data-urls: 6.0.1
       decimal.js: 10.6.0
-      html-encoding-sniffer: 6.0.0
+      html-encoding-sniffer: 6.0.0(@noble/hashes@2.5.0)
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
       is-potential-custom-element-name: 1.0.1
@@ -3491,7 +3584,7 @@ snapshots:
       fsevents: 2.3.3
       tsx: 4.23.0
 
-  vitest@5.0.5(@types/node@24.19.2)(jsdom@27.4.0)(vite@7.3.7(@types/node@24.19.2)(tsx@4.23.0)):
+  vitest@5.0.5(@types/node@24.19.2)(jsdom@27.4.0(@noble/hashes@2.5.0))(vite@7.3.7(@types/node@24.19.2)(tsx@4.23.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.0.5(vite@7.3.7(@types/node@24.19.2)(tsx@4.23.0))
@@ -3509,7 +3602,7 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 24.19.2
-      jsdom: 27.4.0
+      jsdom: 27.4.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - msw
 

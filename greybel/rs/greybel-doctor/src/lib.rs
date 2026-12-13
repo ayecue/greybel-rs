@@ -14,6 +14,19 @@ mod report;
 mod runtime;
 mod server;
 mod toolchain;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    use ::greyhack_setup::schema as greyhack_setup;
+
+    pub mod doctor;
+    pub mod doctor_provider;
+}
 
 pub use daemon::{DaemonHost, DaemonState, LocalDaemonHost, TaskPolicy};
 pub use data_folder::{DataFolder, DataFolderRole, DataFolderSource};

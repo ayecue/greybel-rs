@@ -1,6 +1,6 @@
 import { memo } from 'preact/compat';
 
-import type { Section } from '../protocol.generated.js';
+import type { Section } from '../api-reference.client.generated.js';
 import { Description } from './description.js';
 import { Example } from './example.js';
 import { TypeName } from './link.js';

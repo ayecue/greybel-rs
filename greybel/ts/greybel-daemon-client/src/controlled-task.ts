@@ -1,4 +1,4 @@
-import { type ConnectionState, ConnectionStateKind } from 'duplex-core';
+import { type ConnectionState, ConnectionStateKind } from '@typeport/duplex-core';
 
 import {
   ClientRouter,
@@ -9,7 +9,7 @@ import {
   type TaskInfo,
   type TaskOverview,
   Watch
-} from './client.generated.js';
+} from './daemon.client.generated.js';
 import type { DaemonSession } from './session.js';
 
 export class TaskStartupFailure extends Error {}

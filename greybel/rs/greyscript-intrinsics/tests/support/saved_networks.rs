@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use greybel_test_support::future::block_on;
 use greyhack_world::World;
 use greyhack_world_core::RouterId;
 use greyhack_world_creation::NetworkOptions;
-use scheduler::ManualClock;
 
 use super::network::format_literal;
 use super::read_router;

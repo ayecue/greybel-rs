@@ -1,7 +1,7 @@
 use std::rc::Weak;
 
 use duplex_core::{NextMessage, NextNotification, PendingConnection, Responder};
-use scheduler::Scheduler as _;
+use duplex_scheduler::Scheduler as _;
 
 use super::{Daemon, Platform};
 use crate::protocol::host::{

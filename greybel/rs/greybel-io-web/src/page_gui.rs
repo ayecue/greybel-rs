@@ -2,8 +2,8 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
+use duplex_scheduler::Scheduler as _;
 use greybel_io::{GuiEventReport, GuiHost, GuiInbox};
-use scheduler::Scheduler as _;
 
 use crate::protocol::{self, ApplyGuiOps, GuiEvent, Page, ReadGuiEvents};
 

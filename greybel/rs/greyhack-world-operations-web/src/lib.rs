@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
 use duplex_driver_web::WorkerScope;
+use duplex_scheduler::WebScheduler;
 use futures_util::StreamExt;
 use greybel_daemon_client::{TaskReporter, WorkerParameterTable};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_host::protocol::ResetFailure;
 use greyhack_world_host::{WorldGeneration, WorldHost, WorldSource};
 use greyhack_world_operations::WorldServer;
-use scheduler::WebScheduler;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 const DEFAULT_SEED: &str = "test";

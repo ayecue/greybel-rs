@@ -1,4 +1,4 @@
-// Generated from schemas/terminal-extension; do not edit.
+// Generated from schemas/terminal-extension by typeport; do not edit.
 #import termbase from "greybel:termbase"
 
 const { units as _units, escape as _escape, escape_list as _escape_list, unescape as _unescape, ESCAPE_PATTERN as _ESCAPE_PATTERN } = termbase
@@ -954,7 +954,6 @@ end function
 type Response = SizeResponse|SnapshotResponse|TransactionResponse|ErrorResponse
 RESPONSE_DECODERS = {0: @decode_size, 1: @decode_snapshot, 2: @decode_transaction, 3: @decode_error}
 
-// The `Response` at `_cursor`: its variant index, then the variant's fields.
 read_response = function(_values: list<string>, _texts: string, _cursor: list<number>): Response|null
 	if _cursor[0] >= _values.len then return null
 	_variant = val(_values[_cursor[0]])
@@ -964,8 +963,6 @@ read_response = function(_values: list<string>, _texts: string, _cursor: list<nu
 	return _decode(_values, _texts, _cursor)
 end function
 
-// The `Response` values of a line, in order, from the text between its prefix and its end: exactly the
-// header's count of them, an empty list for count 0; null when the text isn't such a line.
 export decode_response = function(text: string): list<Response>|null
 	_end = text.indexOf("|")
 	if _end == null then return null

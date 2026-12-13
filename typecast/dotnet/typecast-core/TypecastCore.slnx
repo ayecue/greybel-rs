@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="src/TypecastCore.csproj" />
-  <Project Path="tests/TypecastCore.Tests.csproj" />
-</Solution>

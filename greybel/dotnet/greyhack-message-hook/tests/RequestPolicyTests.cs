@@ -1,6 +1,6 @@
-using Duplex;
 using GreyHackMessageHook.Protocol;
-using Typedef.Core.Tags;
+using Typeport.Duplex;
+using Typeport.Typedef.Core.Tags;
 
 namespace GreyHackMessageHook.Tests;
 

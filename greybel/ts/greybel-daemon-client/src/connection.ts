@@ -4,12 +4,12 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 
-import { Transport } from 'duplex-core';
-import { StreamDriver } from 'duplex-driver-stdio';
+import { Transport } from '@typeport/duplex-core';
+import { StreamDriver } from '@typeport/duplex-driver-stream';
 
 import { DaemonHost } from './host.js';
 import { ProgramBlock } from './program-block.js';
-import { DEFAULT_PORT } from './protocol.generated.js';
+import { DEFAULT_PORT } from './daemon.client.generated.js';
 import { DaemonFailure, DaemonSession } from './session.js';
 import { TokenHandshake } from './token-handshake.js';
 

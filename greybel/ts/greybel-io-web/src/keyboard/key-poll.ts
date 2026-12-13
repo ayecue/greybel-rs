@@ -1,4 +1,4 @@
-import { Key, KeyPollResult } from '../protocol.generated.js';
+import { Key, KeyPollResult } from '../io.generated.js';
 import { KeyMap } from './key-map.js';
 
 /** Grey Hack polls return the latest press, otherwise the current key; presses between polls are not queued. */

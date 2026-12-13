@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::thread;
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::LocalSet;

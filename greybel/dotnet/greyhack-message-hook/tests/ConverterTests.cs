@@ -1,7 +1,7 @@
-using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Tests.Support;
 using NetworkMessages;
+using Typeport.Duplex;
 using static GreyHackMessageHook.Tests.Support.ConverterSetup;
 
 namespace GreyHackMessageHook.Tests;
@@ -138,7 +138,7 @@ public class ConverterTests
     public void ShouldWriteEveryMessageAsTheGamesReaderReadsIt(string name)
     {
         MessageType type = MessageTypeTable.GetMessageType(name);
-        Duplex.Message message = Filler.CreateMessage(type);
+        Typeport.Duplex.Message message = Filler.CreateMessage(type);
 
         RawMessage raw = Proxy.Converter.Encode(message);
         NetworkMessages.RpcMessage game =
@@ -155,9 +155,9 @@ public class ConverterTests
     public void ShouldReadEveryMessageBackAsWritten(string name)
     {
         MessageType type = MessageTypeTable.GetMessageType(name);
-        Duplex.Message message = Filler.CreateMessage(type);
+        Typeport.Duplex.Message message = Filler.CreateMessage(type);
 
-        Duplex.Message? roundTrip = Proxy.Converter.Decode(
+        Typeport.Duplex.Message? roundTrip = Proxy.Converter.Decode(
             Proxy.Converter.Encode(message),
             type.Sender
         );

@@ -23,11 +23,11 @@
     "test": "vite build --mode test && vitest run"
   },
   "dependencies": {
-    "duplex-core": "^0.1.0",
-    "duplex-driver-worker": "^0.1.0",
-    "greybel-io-web": "workspace:*",
-    "typecast-binary": "^0.1.0",
-    "typedef-core": "^0.1.0"
+    "@typeport/duplex-core": "^0.1.2",
+    "@typeport/duplex-driver-worker": "^0.1.2",
+    "@typeport/typecast-binary": "^0.1.2",
+    "@typeport/typedef-core": "^0.1.2",
+    "greybel-io-web": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "0.21.0",

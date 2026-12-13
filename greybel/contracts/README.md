@@ -24,7 +24,7 @@ in the protocol. Besides `name`, `fieldType`, `optional` and `window`, a message
 or field takes a `doc` string, written as `///` comments wrapped at 119 columns,
 and a field takes a JSON `default` value (`false`, `0`, ...).
 
-`make generate` runs `duplex commit` to record the new version.
+`make generate` runs `typeport commit` to record the new version.
 Only additive changes belong in a minor version; changed or removed messages
 require a new major.
 

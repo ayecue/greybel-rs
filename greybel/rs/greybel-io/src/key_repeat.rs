@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::types::Key;
+use crate::schema::Key;
 
 /// The keys down at a terminal that sends characters and no key-ups, derived from the keyboard's repeat: a key that
 /// stays down sends its character, again after the repeat delay, and then at the repeat rate. A key is down from its

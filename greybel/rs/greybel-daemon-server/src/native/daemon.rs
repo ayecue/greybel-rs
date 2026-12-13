@@ -7,11 +7,11 @@ use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use duplex_core::Transport;
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
+use duplex_scheduler::TokioScheduler;
 use futures_util::future::LocalBoxFuture;
 use greybel_data_manager::DataManager;
 use greybel_toolchain::{ReleaseFeed, ReleaseVersion, ToolchainStore};
-use scheduler::TokioScheduler;
 use tokio::net::TcpSocket;
 
 use super::block::ProgramBlock;

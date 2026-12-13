@@ -11,14 +11,14 @@ publish = false
 doctest = false
 
 [features]
-interpreter = ["io", "dep:scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
+interpreter = ["io", "dep:duplex-scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
 greyhack = ["interpreter", "world", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:duplex-core", "duplex-test-support/tokio"]
-runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-interpreter", "dep:greybel-runtime", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:scheduler"]
+runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-interpreter", "dep:greybel-runtime", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:duplex-scheduler"]
 examples = ["dep:serde_json", "dep:greybel-toolchain"]
 programs = ["examples", "dep:greybel-daemon-client", "dep:greybel-daemon-server"]
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
 game = ["dep:greyhack-message-hook-client", "dep:serde_json", "dep:tokio", "tokio/time"]
-message-hook = ["dep:greyhack-message-hook-client", "dep:typecast-binary", "greyhack-message-hook-client/provider", "dep:duplex-core", "dep:duplex-driver-stdio", "dep:tokio", "duplex-test-support/tokio", "tokio/net", "tokio/sync", "tokio/macros"]
+message-hook = ["dep:greyhack-message-hook-client", "dep:typecast-binary", "greyhack-message-hook-client/provider", "dep:duplex-core", "dep:duplex-driver-stream", "dep:tokio", "duplex-test-support/tokio", "tokio/net", "tokio/sync", "tokio/macros"]
 file-editor = ["dep:duplex-core", "dep:greybel-documents", "dep:greybel-documents-host-provider"]
 lsp = ["dep:serde_json"]
 terminal = ["io", "dep:duplex-core", "dep:greybel-io-web"]
@@ -30,7 +30,7 @@ node-depth = ["dep:greybel-core"]
 
 [dependencies]
 duplex-core = { workspace = true, optional = true }
-duplex-driver-stdio = { workspace = true, optional = true }
+duplex-driver-stream = { workspace = true, optional = true }
 duplex-test-support.workspace = true
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }
@@ -54,7 +54,7 @@ greyhack-world-effects = { workspace = true, optional = true }
 greyhack-world-libraries = { workspace = true, optional = true }
 greyhack-world-traces = { workspace = true, optional = true }
 greyhack-world-operations = { workspace = true, optional = true }
-scheduler = { workspace = true, optional = true, features = ["manual"] }
+duplex-scheduler = { workspace = true, optional = true, features = ["manual"] }
 indexmap = { workspace = true, optional = true }
 meta-utils = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

@@ -4,9 +4,7 @@
     <GreybelDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</GreybelDotnet>
     <GreybelRust>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../rs'))</GreybelRust>
     <GreybelContracts>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../contracts'))</GreybelContracts>
-    <DuplexDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../duplex/dotnet/'))</DuplexDotnet>
-    <TypecastDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../typecast/dotnet/'))</TypecastDotnet>
-    <TypedefDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../typedef/dotnet/'))</TypedefDotnet>
+    <TypeportVersion>0.1.2</TypeportVersion>
     <AssetsDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../assets/dotnet/'))</AssetsDotnet>
   </PropertyGroup>
 

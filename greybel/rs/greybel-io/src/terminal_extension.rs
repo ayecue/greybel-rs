@@ -2,12 +2,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::Clock;
 use greybel_terminal_extension::{
     Command, CommandBatch, Failure, ImageOffsetReader, LineSequence, Response, ResponseMinor,
     SceneModel, SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalSize, TerminalState,
     TransactionBuffer, TransactionResult, TransactionStep,
 };
-use scheduler::Clock;
 
 use crate::{Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout, TerminalUpdate};
 

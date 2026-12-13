@@ -29,7 +29,7 @@ greybel-io-web = { workspace = true, features = ["protocol"] }
 greybel-test-support = { workspace = true, features = ["file-editor", "terminal"] }
 greyhack-world.workspace = true
 greyhack-world-operations.workspace = true
-scheduler = { workspace = true, features = ["manual", "web"] }
+duplex-scheduler = { workspace = true, features = ["manual", "web"] }
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true

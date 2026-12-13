@@ -9,4 +9,4 @@ pub(crate) mod profile;
 mod step_mode;
 mod window_cover;
 
-duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = provider);
+pub use crate::bindings::runtime_provider::*;

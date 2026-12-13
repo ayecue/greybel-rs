@@ -146,7 +146,7 @@ namespace GreyHackMessageHook
 
         public static void ProcessReceivedData(RawMessage raw, PlayerClient playerClient)
         {
-            Duplex.Message message = Proxy.Decode(raw);
+            Typeport.Duplex.Message message = Proxy.Decode(raw);
             if (message is GreyHackMessageHook.Protocol.ClearScreenClientRpc clear)
             {
                 TerminalExtension.TerminalExtensionHost.ProcessClear(clear.TerminalPid);
@@ -186,7 +186,7 @@ namespace GreyHackMessageHook
                 return;
             }
 
-            if (!Proxy.Converter.IsExtension(raw, Duplex.Role.Provider))
+            if (!Proxy.Converter.IsExtension(raw, Typeport.Duplex.Role.Provider))
             {
                 MessageClient gameMessage = raw.ToGameMessage<MessageClient>();
                 ThreadingHelper.Instance.StartSyncInvoke(() =>

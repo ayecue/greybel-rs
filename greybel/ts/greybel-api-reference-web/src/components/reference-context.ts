@@ -1,6 +1,6 @@
 import { createContext } from 'preact';
 
-import { Link } from '../protocol.generated.js';
+import { Link } from '../api-reference.client.generated.js';
 
 export interface ReferenceContextValue {
   readonly reveal: (link: Link) => void;

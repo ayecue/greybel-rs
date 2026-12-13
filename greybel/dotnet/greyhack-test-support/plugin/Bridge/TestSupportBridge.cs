@@ -93,7 +93,7 @@ internal sealed class TestSupportBridge : IDisposable
         proxy.Dispose();
     }
 
-    private void HandleGameMessage(Duplex.Message message)
+    private void HandleGameMessage(Typeport.Duplex.Message message)
     {
         main.Post(() =>
         {

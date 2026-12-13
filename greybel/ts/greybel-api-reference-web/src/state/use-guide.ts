@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import type { Guide } from '../guide.js';
-import { Render, type Block } from '../protocol.generated.js';
-import type { ReaderChannel } from '../reader.generated.js';
+import { Render, type Block } from '../api-reference.client.generated.js';
+import type { ReaderChannel } from '../api-reference.client.generated.js';
 
 export interface ChapterContent {
   readonly anchor: string;

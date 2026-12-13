@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { Build } from 'greybel-builder';
 import { Launch } from 'greybel-runtime';
-import { BinaryReader, BinaryWriter } from 'typecast-binary';
+import { BinaryReader, BinaryWriter } from '@typeport/typecast-binary';
 import { describe, expect, test } from 'vitest';
 import { URI, Utils } from 'vscode-uri';
 

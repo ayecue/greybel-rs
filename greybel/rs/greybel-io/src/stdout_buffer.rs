@@ -2,12 +2,12 @@ use std::cell::{Cell, RefCell};
 use std::mem;
 use std::time::Duration;
 
+use duplex_scheduler::Clock;
 use greybel_terminal_extension::TransactionResult;
-use scheduler::Clock;
 
+use crate::schema::{Output, PrintOptions, TerminalUpdate};
 use crate::screen::Screen;
 use crate::stdout::Stdout;
-use crate::types::{Output, PrintOptions, TerminalUpdate};
 
 pub const DEFAULT_INTERVAL: Duration = Duration::from_millis(16);
 pub const DEFAULT_CAPACITY: usize = 64 * 1024;

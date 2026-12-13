@@ -7,13 +7,13 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
 import { DaemonAccess, DaemonConnection, DaemonHost, Start, Stdio } from 'greybel-daemon-client';
-import { JsonWriter } from 'typecast-json';
+import { JsonWriter } from '@typeport/typecast-json';
 
 import { GreybelProgram } from '../../src/daemon/greybel-program';
 import { ExtensionToolchain } from '../../src/daemon/toolchain/installation';
 import { ToolchainPrompt } from '../../src/daemon/toolchain/prompt';
 import { ReleaseFeed } from '../../src/daemon/toolchain/release-feed';
-import { ReleaseAsset, ReleaseManifest } from '../../src/daemon/toolchain/release.generated';
+import { ReleaseAsset, ReleaseManifest } from '../../src/daemon/toolchain/greybel-release.generated';
 import { ToolchainVersion } from '../../src/daemon/toolchain/version';
 import { UnusedPort } from './support/port';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';

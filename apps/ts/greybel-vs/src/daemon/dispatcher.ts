@@ -11,7 +11,7 @@ import {
 } from 'greybel-daemon-client/web';
 import { Runtime } from 'greybel-runtime';
 
-import { Doctor } from '../doctor/protocol.generated';
+import { Doctor } from '../doctor/doctor.client.generated';
 
 import type { DaemonConnect, WorldService } from './world';
 

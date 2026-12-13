@@ -10,10 +10,10 @@ MESSAGE_HOOK_PROXY = greyhack-message-hook-proxy
 UTIL = $(DOTNET) run --project greyhack-util/src --
 
 CONTRACTS = ../contracts
-# `duplex commit` records an update that only adds messages as a new minor, any other change as a new major.
+# `typeport commit` records an update that only adds messages as a new minor, any other change as a new major.
 PROTOCOL_FOLDER = $(abspath ../../protocols/greyhack)
 PROTOCOL = $(PROTOCOL_FOLDER)/model.protocol
-DUPLEX = cargo run --quiet --manifest-path ../../duplex/rs/Cargo.toml -p duplex-cli --
+TYPEPORT ?= typeport
 
 .PHONY: all
 all: message-hook
@@ -44,8 +44,7 @@ message-hook-debug:
 	$(DOTNET) build $(MESSAGE_HOOK) --configuration Debug-BepInEx5
 	$(DOTNET) build $(MESSAGE_HOOK) --configuration Debug-BepInEx6
 
-# Protocol.g.cs is written by `UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::` in
-# greybel/rs.
+# Protocol.g.cs is written by `typeport generate cs` from the repository root.
 .PHONY: contracts
 contracts: extract generate
 
@@ -67,7 +66,7 @@ assets:
 generate:
 	@mkdir -p $(PROTOCOL_FOLDER)
 	$(UTIL) generate --contracts $(CONTRACTS) --output $(PROTOCOL)
-	$(DUPLEX) commit $(PROTOCOL_FOLDER)
+	$(TYPEPORT) commit $(PROTOCOL_FOLDER)
 
 # The proxy is tested by greyhack-message-hook-client's tests with the feature `dotnet`.
 .PHONY: test

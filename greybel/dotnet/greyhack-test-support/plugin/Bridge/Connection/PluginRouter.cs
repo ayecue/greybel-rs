@@ -303,10 +303,13 @@ internal sealed class PluginRouter(
     public override void HandleRunPaymentRpc(RunPaymentRpc message) =>
         Respond(message.Request, message, () => bank.RunPayment(message));
 
-    private void Respond(uint request, Duplex.Message message, System.Func<Reply> operation) =>
-        main.Respond(CreateRequester(request, message), operation);
+    private void Respond(
+        uint request,
+        Typeport.Duplex.Message message,
+        System.Func<Reply> operation
+    ) => main.Respond(CreateRequester(request, message), operation);
 
-    private Requester CreateRequester(uint request, Duplex.Message message)
+    private Requester CreateRequester(uint request, Typeport.Duplex.Message message)
     {
         UnityEngine.Debug.Log($"GreyHackTestSupport - request {request}: {message.GetType().Name}");
         return new Requester(connection, request);

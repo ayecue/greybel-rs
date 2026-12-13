@@ -3,10 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using Duplex;
 using GreyHackMessageHook.Game;
 using Newtonsoft.Json.Linq;
-using Typedef.Core.Tags;
+using Typeport.Duplex;
+using Typeport.Typedef.Core.Tags;
 
 namespace GreyHackMessageHook.Protocol;
 

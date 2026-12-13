@@ -7,21 +7,15 @@ use typecast_termbase_greyscript::GreyScriptCodec;
 use typecast_termbase_layout::TermbaseLayout;
 use typedef_schema::{Schema, VersionHistory};
 
-typecast_macros::include_schema!(
-    "$TYPECAST/rs/typecast-termbase/tests/fixtures/minors",
-    major = 1,
-    codecs = [termbase]
-);
+pub use crate::bindings::minors::*;
 
-/// typecast-termbase's fixture of items that minor 1 adds, with GreyScript encoders of `Shape` and a decoder of
-/// `Report`.
 pub struct MinorCodec;
 
 impl MinorCodec {
     pub const URI: &str = "file:///project/minors.src";
 
     pub fn generate(minor: u16) -> String {
-        let folder = Path::new(env!("TYPECAST")).join("rs/typecast-termbase/tests/fixtures/minors");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/minors");
         let history = VersionHistory::<Schema>::load(&folder).expect("the fixture loads");
         let version = history.latest().expect("a version");
         let layout = TermbaseLayout::new(&version.definition, &version.additions)

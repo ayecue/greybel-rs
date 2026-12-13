@@ -1,6 +1,6 @@
 import { Output } from 'greybel-io-web';
 import type { TerminalLineLimits } from 'greybel-project';
-import { BinaryReader, BinaryWriter } from 'typecast-binary';
+import { BinaryReader, BinaryWriter } from '@typeport/typecast-binary';
 
 import type { JobOutput } from '../jobs/job';
 

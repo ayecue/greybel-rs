@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use duplex_scheduler::{Clock, TokioScheduler};
 use greybel_daemon_client::{LaunchError, ProgramLauncher};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
@@ -14,7 +15,6 @@ use greybel_runtime::protocol::{
 use greybel_runtime_client::{RuntimeClient, RuntimeReport, RuntimeWorld};
 use greyhack_terminal_text::LineSplitRule;
 use greyhack_terminal_video::FrameFeed;
-use scheduler::{Clock, TokioScheduler};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 use super::screen::RichTextScreen;

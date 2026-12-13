@@ -21,6 +21,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@typeport/typedef-core": "^0.1.2"
+  },
   "devDependencies": {
     "@types/node": "^24.19.2"
   }

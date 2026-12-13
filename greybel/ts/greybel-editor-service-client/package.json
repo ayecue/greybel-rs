@@ -22,8 +22,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "typecast-json": "^0.1.0",
-    "typedef-core": "^0.1.0"
+    "@typeport/typecast-json": "^0.1.2",
+    "@typeport/typedef-core": "^0.1.2"
   },
   "devDependencies": {
     "@types/node": "^24.19.2"

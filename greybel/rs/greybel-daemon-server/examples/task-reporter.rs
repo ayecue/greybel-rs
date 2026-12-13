@@ -1,4 +1,4 @@
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_client::TaskReporter;
 use tokio::task::LocalSet;
 

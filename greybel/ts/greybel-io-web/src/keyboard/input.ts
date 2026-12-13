@@ -1,5 +1,5 @@
-import { PageRouter } from '../page.generated.js';
-import { Key, type KeyPollResult } from '../protocol.generated.js';
+import { PageRouter } from '../io.provider.generated.js';
+import { Key, type KeyPollResult } from '../io.generated.js';
 import { KeyMap } from './key-map.js';
 import { KeyPoll } from './key-poll.js';
 

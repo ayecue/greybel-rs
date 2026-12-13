@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use greybel_test_support::future::block_on;
 use greybel_test_support::greyhack;
@@ -9,7 +10,6 @@ use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
 use greyhack_world_economy::TransferFailure;
 use greyhack_world_operations::WorldServer;
-use scheduler::ManualClock;
 
 use crate::support::economy::{
     add_subwallet, create_subwallet, create_test_owned_ether_world, find_ether, parse_minutes,

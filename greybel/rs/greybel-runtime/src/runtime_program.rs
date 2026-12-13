@@ -3,9 +3,9 @@ use std::rc::Rc;
 
 use clap::Args;
 use duplex_core::Transport;
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
+use duplex_scheduler::TokioScheduler;
 use greybel_daemon_client::TaskReporter;
-use scheduler::TokioScheduler;
 use tokio::task::LocalSet;
 
 use crate::{Runtime, WorldFactory, connect_over_tcp};

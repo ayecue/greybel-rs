@@ -49,45 +49,30 @@
 
   <!-- Unity loads one assembly per plugin, so the sources are compiled in. -->
   <ItemGroup>
+    <PackageReference
+      Include="Typeport.Duplex.Core.Sources"
+      Version="$(TypeportVersion)"
+      PrivateAssets="all"
+    />
+    <PackageReference
+      Include="Typeport.Duplex.Driver.Stream.Sources"
+      Version="$(TypeportVersion)"
+      PrivateAssets="all"
+    />
+    <PackageReference
+      Include="Typeport.Typecast.Json.Sources"
+      Version="$(TypeportVersion)"
+      PrivateAssets="all"
+    />
+    <PackageReference
+      Include="Typeport.Typecast.Termbase.Sources"
+      Version="$(TypeportVersion)"
+      PrivateAssets="all"
+    />
     <Compile
       Include="$(GreybelDotnet)greyhack-message-hook-proxy/src/**/*.cs"
       Exclude="$(GreybelDotnet)greyhack-message-hook-proxy/src/obj/**;$(GreybelDotnet)greyhack-message-hook-proxy/src/bin/**"
       LinkBase="proxy"
-    />
-    <Compile
-      Include="$(DuplexDotnet)duplex-core/src/**/*.cs"
-      Exclude="$(DuplexDotnet)duplex-core/src/obj/**;$(DuplexDotnet)duplex-core/src/bin/**"
-      LinkBase="duplex"
-    />
-    <Compile
-      Include="$(TypecastDotnet)typecast-binary/src/**/*.cs"
-      Exclude="$(TypecastDotnet)typecast-binary/src/obj/**;$(TypecastDotnet)typecast-binary/src/bin/**"
-      LinkBase="typecast"
-    />
-    <Compile
-      Include="$(TypecastDotnet)typecast-termbase/src/**/*.cs"
-      Exclude="$(TypecastDotnet)typecast-termbase/src/obj/**;$(TypecastDotnet)typecast-termbase/src/bin/**"
-      LinkBase="typecast"
-    />
-    <Compile
-      Include="$(TypecastDotnet)typecast-core/src/**/*.cs"
-      Exclude="$(TypecastDotnet)typecast-core/src/obj/**;$(TypecastDotnet)typecast-core/src/bin/**"
-      LinkBase="typecast"
-    />
-    <Compile
-      Include="$(TypecastDotnet)typecast-json/src/**/*.cs"
-      Exclude="$(TypecastDotnet)typecast-json/src/obj/**;$(TypecastDotnet)typecast-json/src/bin/**"
-      LinkBase="typecast"
-    />
-    <Compile
-      Include="$(TypecastDotnet)typecast-stream/src/**/*.cs"
-      Exclude="$(TypecastDotnet)typecast-stream/src/obj/**;$(TypecastDotnet)typecast-stream/src/bin/**"
-      LinkBase="typecast"
-    />
-    <Compile
-      Include="$(TypedefDotnet)typedef-core/src/**/*.cs"
-      Exclude="$(TypedefDotnet)typedef-core/src/obj/**;$(TypedefDotnet)typedef-core/src/bin/**"
-      LinkBase="typedef"
     />
   </ItemGroup>
 

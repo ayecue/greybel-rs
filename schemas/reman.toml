@@ -1,4 +1,2 @@
 [workspace]
-language = "duplex"
-# Schema names repeat protocol names, such as language-server: `schema/<name>` keeps their ids apart.
-prefix = "schema"
+language = "schema"

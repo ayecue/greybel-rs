@@ -1,5 +1,5 @@
 import { LSPClient, languageServerExtensions } from '@codemirror/lsp-client';
-import { WorkerHost } from 'duplex-driver-worker';
+import { WorkerHost } from '@typeport/duplex-driver-worker';
 import { ClientChannel } from 'greybel-lsp-web';
 import serverScript from 'greybel-lsp-web/worker.js?url';
 import serverWasm from 'greybel-lsp-web/greybel-lsp-web.wasm?url';

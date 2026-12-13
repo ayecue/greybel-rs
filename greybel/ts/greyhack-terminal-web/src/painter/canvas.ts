@@ -1,5 +1,5 @@
-import { Paint, type Image, type PageChannel, type Viewport } from '../page.generated.js';
-import type { Region } from '../protocol.generated.js';
+import { Paint, type Image, type PageChannel, type Viewport } from '../terminal.client.generated.js';
+import type { Region } from '../terminal.client.generated.js';
 import { REGION_BAR_COLOR, REGION_BAR_HEIGHT, getRegionBarLayout } from '../region-bar.js';
 import type { TerminalPainter } from './terminal.js';
 

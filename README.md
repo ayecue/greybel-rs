@@ -82,15 +82,12 @@ Each language workspace builds independently. Path dependencies connect the work
 |---|---|
 | [`apps/`](apps) | CLI and server binaries, VS Code extension, web applications, and setup wizard. |
 | [`greybel/`](greybel) | Language libraries, runtimes, intrinsics, editor services, and Grey Hack integrations. |
-| [`duplex/`](duplex) | Versioned typed messaging, transport drivers, generators, and conformance tests. |
 | [`protocols/`](protocols) | Protocol definitions used by Greybel applications and services. |
 | [`text-mesh/`](text-mesh) | TextMesh Pro-compatible parsing, layout, and rendering. |
 | [`assets/`](assets) | Asset-bundle support and embedded assets. |
 | [`mono/`](mono) | Grey Hack-compatible Mono number, string, collection, random, and regex behavior. |
 | [`common/`](common) | Shared utilities. |
-| [`tools/`](tools) | Repository tooling, including the reman release and task manager. |
-| [`typedef/`](typedef) | The type language and its schema, history, code generators, and [developer VS Code highlighter](typedef/vscode/README.md#install). |
-| [`typecast/`](typecast) | Codecs that encode typedef values as binary, JSON, or termbase text. |
+| [`tools/`](tools) | Repository tooling: the VM test runner. |
 | [`schemas/`](schemas) | Shared typedef schemas for project settings and protocol payloads. |
 
 Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and prompts to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
@@ -107,14 +104,15 @@ Library dependencies point toward the supporting workspaces. The VS Code extensi
 - [CI and releases](docs/ci.md)
 - [GreyScript emulation](greybel/rs/greyscript-intrinsics/README.md)
 - [Protocol definitions](protocols/README.md)
-- [Duplex specification](duplex/SPEC.md)
-- [reman task and release manager](tools/reman/README.md)
+- [typeport](https://github.com/ayecue/typeport): protocols, schemas, duplex and the code generators
+- [reman](https://github.com/ayecue/reman): the task and release manager
 
 ## Development
 
 Install Rust, Node.js with pnpm, and the .NET SDK for the components you work on. Then run the repository checks through `make`:
 
 ```sh
+make install-tools
 make install
 make lint
 make test

@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { Output } from 'greybel-io-web';
 
 import type { FeatureContainer } from '../../src/feature-container';
-import type { FrameDescription } from '../../src/preview/editor.generated';
+import type { FrameDescription } from '../../src/preview/preview.provider.generated';
 import { PreviewSource } from '../../src/preview/source-list';
 import { DebugRecorder } from './support/debug';
 import { UnusedPort } from './support/port';

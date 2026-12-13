@@ -40,14 +40,13 @@ greyhack-setup = { workspace = true, features = ["cli"] }
 greyhack-terminal-text = { workspace = true, features = ["image"] }
 greyhack-terminal-video.workspace = true
 rmcp.workspace = true
-scheduler = { workspace = true, features = ["tokio"] }
+duplex-scheduler = { workspace = true, features = ["tokio"] }
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "sync", "net", "time", "io-util"] }
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [build-dependencies]
@@ -58,7 +57,7 @@ flate2.workspace = true
 tar.workspace = true
 zip.workspace = true
 sha2.workspace = true
-duplex-driver-stdio.workspace = true
+duplex-driver-stream.workspace = true
 greybel-test-support = { workspace = true, features = ["message-hook"] }
 greyhack-world.workspace = true
 greyhack-world-operations.workspace = true

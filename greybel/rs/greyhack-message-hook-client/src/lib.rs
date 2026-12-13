@@ -14,6 +14,18 @@ pub mod protocol;
 
 #[cfg(feature = "client")]
 mod client;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod greyhack_client;
+    pub mod greyhack_provider;
+    pub mod message_hook;
+}
 
 #[cfg(feature = "client")]
 pub use client::{

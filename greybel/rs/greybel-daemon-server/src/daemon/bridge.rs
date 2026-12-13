@@ -3,8 +3,8 @@ use std::future::{Future, poll_fn};
 use std::task::Poll;
 
 use duplex_core::{Driver, Port, Role, Transport};
+use duplex_scheduler::Scheduler as _;
 use futures_util::future::{AbortHandle, Abortable};
-use scheduler::Scheduler as _;
 
 use crate::protocol::server::{ChannelRole, RelayChannel};
 

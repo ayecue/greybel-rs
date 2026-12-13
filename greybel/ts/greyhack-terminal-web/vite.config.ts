@@ -23,6 +23,6 @@ export default defineConfig(({ mode }) => ({
       name: 'greyhackTerminalWeb',
       fileName: (format) => (format === 'es' ? 'index.js' : `index.${format}.js`)
     },
-    rollupOptions: mode === 'test' ? {} : { external: [/^duplex-/, /^greybel-io-web/, /^typecast-/, /^typedef-/] }
+    rollupOptions: mode === 'test' ? {} : { external: [/^@typeport\//, /^greybel-io-web/] }
   }
 }));

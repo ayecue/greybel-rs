@@ -61,11 +61,11 @@ duplex-driver-memory.workspace = true
 mono-random.workspace = true
 greybel-test-support = { workspace = true, features = ["greyhack"] }
 insta.workspace = true
-scheduler = { workspace = true, features = ["manual", "tokio"] }
+duplex-scheduler = { workspace = true, features = ["manual", "tokio"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dev-dependencies]
 wasm-bindgen-test.workspace = true
-scheduler = { workspace = true, features = ["manual", "web"] }
+duplex-scheduler = { workspace = true, features = ["manual", "web"] }
 
 [[test]]
 name = "main"

@@ -83,7 +83,7 @@ fn collect_world_traces_while_waiting(
         let options = InterpreterOptions {
             stdout: Rc::clone(&stdout) as Rc<dyn Stdout>,
             stdin: Rc::new(SteppedStdin { requests }),
-            ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+            ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
         };
         let path = format!("/home/{user}/{PROGRAM_NAME}");
         let observed_traces = RefCell::new(None);

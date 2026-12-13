@@ -6,8 +6,6 @@
     )
 )]
 
-mod cs;
-
 #[cfg(feature = "game")]
 mod game;
 #[cfg(feature = "game")]

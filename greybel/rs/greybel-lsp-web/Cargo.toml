@@ -23,13 +23,5 @@ typedef-core.workspace = true
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 
-[dev-dependencies]
-duplex-ts.workspace = true
-greybel-test-support.workspace = true
-
-[[test]]
-name = "main"
-path = "tests/main.rs"
-
 [lints]
 workspace = true

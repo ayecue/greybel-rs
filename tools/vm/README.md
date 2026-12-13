@@ -1,7 +1,7 @@
 # vm
 
 Runs repository commands in virtual machines, so Windows and Linux can be tested from the Mac without a workspace per
-run. The guest runs the same `cargo reman` tasks as the host and CI; `vm` copies the working tree into the guest, runs
+run. The guest runs the same `reman` tasks as the host and CI; `vm` copies the working tree into the guest, runs
 one command there, prints its log as it is written and exits with the command's exit code.
 
 ```mermaid
@@ -14,7 +14,7 @@ flowchart LR
   subgraph "Guest (Windows)"
     D["guest/windows/run.ps1<br/>or guest/linux/run.sh"] --> E["fetch the bundle into its own clone,<br/>check out the snapshot"]
     E --> F["the build environment<br/>(MSVC, LLVM, Node, .NET, Git's sh)"]
-    F --> G["cargo reman test ..."]
+    F --> G["reman test ..."]
   end
   C -- "shared folder \\Mac\greybel-rs" --> D
   A -- "prlctl exec" --> D
@@ -49,7 +49,7 @@ debug info, which is most of a build folder's size.
 | --- | --- |
 | `cargo vm sync <machine>` | Copies the working tree into the guest's clone. |
 | `cargo vm run <machine> [--directory DIR] -- <command>` | Syncs, then runs `<command>` in the clone or its folder `DIR`. |
-| `cargo vm test <machine> [suites and options]` | Syncs, then runs `cargo reman test ...`, for example `install build unit integration --no-fail-fast`. |
+| `cargo vm test <machine> [suites and options]` | Syncs, then runs `reman test ...`, for example `install build unit integration --no-fail-fast`. |
 | `cargo vm clean <machine>` | Ends the test processes a run left behind: the repository's programs, the game, `dotnet`, Node, VS Code and browsers. |
 | `cargo vm scan windows <paths>` | Scans executables with Windows Defender (exit code 2 when it finds threats); Windows only. |
 | `cargo vm provision <machine>` | Installs or updates the toolchains, then syncs. |

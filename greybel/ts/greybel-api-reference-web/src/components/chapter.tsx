@@ -1,6 +1,6 @@
 import { memo } from 'preact/compat';
 
-import { Block } from '../protocol.generated.js';
+import { Block } from '../api-reference.client.generated.js';
 import { BlockText } from '../state/block-text.js';
 import type { ChapterContent } from '../state/use-guide.js';
 import { Description } from './description.js';

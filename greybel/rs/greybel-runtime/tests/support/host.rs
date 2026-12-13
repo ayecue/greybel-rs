@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use duplex_scheduler::TokioScheduler;
 use greybel_documents::PathResolution;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::Clock;
@@ -14,7 +15,6 @@ use greybel_runtime::{Host, LaunchWorld, WorldFuture};
 use greybel_test_support::editor::io::{CapturedStdout, PrintLog, ScriptedStdin};
 use greybel_test_support::world::local::LocalWorld;
 use greyscript_intrinsics::ServerConnection;
-use scheduler::TokioScheduler;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::LocalSet;
 

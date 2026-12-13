@@ -1,6 +1,6 @@
 use duplex_core::Transport;
 use duplex_driver_memory::MemoryDriver;
-use scheduler::Scheduler;
+use duplex_scheduler::Scheduler;
 
 use super::WorldServer;
 
@@ -16,7 +16,7 @@ impl WorldServer {
 
     #[cfg(not(target_family = "wasm"))]
     #[must_use]
-    pub fn connect_on_tokio(&self) -> Transport<MemoryDriver<scheduler::TokioScheduler>> {
-        self.connect(scheduler::TokioScheduler::new())
+    pub fn connect_on_tokio(&self) -> Transport<MemoryDriver<duplex_scheduler::TokioScheduler>> {
+        self.connect(duplex_scheduler::TokioScheduler::new())
     }
 }

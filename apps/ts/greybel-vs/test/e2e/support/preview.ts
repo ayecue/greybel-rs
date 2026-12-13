@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import { ProgramChannel } from 'greybel-io-web/program';
 
 import { createPreviewPage } from '../../../src/preview/page';

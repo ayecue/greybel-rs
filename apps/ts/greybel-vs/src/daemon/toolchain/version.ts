@@ -10,7 +10,10 @@ export class ToolchainVersion {
     return version.startsWith(ToolchainVersion.DEVELOPMENT_PREFIX);
   }
 
-  /** A release accepts a newer version of the same minor for 0.x; a development build only itself. */
+  /**
+   * A release accepts a newer version of the same minor for 0.x; a development build only itself. A protocol major
+   * without a migration from its predecessor ships only outside this range (protocols/README.md, Versions).
+   */
   static createRequest(version = ToolchainVersion.VERSION): ToolchainRequest {
     return new ToolchainRequest({
       version,

@@ -5,10 +5,8 @@ and TextMate resources for GreyScript and MiniScript. The VS Code extension,
 web editor, API reference, and home site applications live in
 [`apps/ts`](../../apps/ts/).
 
-The workspace uses packages from [`common/ts`](../../common/ts/),
-[`typedef/ts`](../../typedef/ts/), [`typecast/ts`](../../typecast/ts/) and
-[`duplex/ts`](../../duplex/ts/) through the `overrides` in
-`pnpm-workspace.yaml`. Install those workspaces first, in that order, then install this one.
+The workspace uses packages from [`common/ts`](../../common/ts/) through the `overrides` in
+`pnpm-workspace.yaml`, and typeport's `@typeport/*` packages from npm. Install `common/ts` first, then this one.
 Run these commands in each workspace:
 
 ```sh
@@ -43,16 +41,16 @@ queued until instantiation completes. Tests locate external folders through
 
 ## Generated TypeScript and grammars
 
-The corresponding Rust crate tests check generated TypeScript files and the
-API-name rules in the TextMate grammars. From `greybel/rs`:
+`typeport generate` writes the protocol and schema modules of the root `typeport.toml`. Rust crate tests check the
+API-name rules in the TextMate grammars and the few modules typeport can't describe. From `greybel/rs`:
 
 ```sh
 cargo test -p <crate>                 # check generated files
 UPDATE_TS=1 cargo test -p <crate>     # rewrite generated files
 ```
 
-From the repository root, `cargo reman generate --since HEAD` rewrites the generated files of every changed crate and
-its dependents, then rebuilds the packages that read them and greybel-vs's `dist/toolchains`.
+From the repository root, `reman generate --since HEAD` rewrites the generated files of every changed crate and its
+dependents, then rebuilds the packages that read them and greybel-vs's `dist/toolchains`.
 
 For the grammars, use `greyscript-meta` or `miniscript-meta`; see
 [`greyscript-textmate`](greyscript-textmate/README.md) and

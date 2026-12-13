@@ -1,7 +1,7 @@
 import { RELEASE_FEED } from 'greybel-endpoints';
-import { JsonReader } from 'typecast-json';
+import { JsonReader } from '@typeport/typecast-json';
 
-import { ReleaseManifest, type ReleaseAsset } from './release.generated';
+import { ReleaseManifest, type ReleaseAsset } from './greybel-release.generated';
 import { ToolchainVersion } from './version';
 
 export class ReleaseFeed {

@@ -1,4 +1,4 @@
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import { openApiReference } from 'greybel-api-reference-web';
 import { EditorChannel, EditorRouter, type OpenDocument } from 'greybel-api-reference-web/editor';
 import referenceWasm from 'greybel-api-reference-web/greybel-api-reference-web.wasm?url';

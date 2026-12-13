@@ -3,9 +3,9 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use duplex_core::Driver as _;
+use duplex_scheduler::Clock as _;
 use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
-use scheduler::Clock as _;
 
 use crate::support::editor::{Exit, LaunchFailure};
 use crate::support::game::{run_game_frame_interval_test, run_game_test};

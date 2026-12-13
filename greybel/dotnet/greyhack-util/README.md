@@ -23,7 +23,7 @@ From `greybel/dotnet`, the repository-path equivalents are:
 
 ```sh
 make extract
-make generate                 # writes the model; `duplex commit` records its version
+make generate                 # writes the model; `typeport commit` records its version
 make contracts                # extract + generate
 make assets
 make test
@@ -92,17 +92,17 @@ Metadata carries the game mapping:
 - `game_param_optional` for absent trailing parameters, distinct from null;
 - `pid` and `game_field_name` for window routing and struct JSON.
 
-The proxy and Rust client consume these tags. Regenerate the proxy's C# bindings
-from `greybel/rs` after generation:
+The proxy and Rust client consume these tags. Regenerate their bindings from the
+repository root after generation:
 
 ```sh
-UPDATE_CS=1 cargo test -p greyhack-message-hook-client --test main cs::
+typeport generate
 ```
 
 Message IDs in the duplex protocol are positions in their role blocks. For an
 addition-only minor version, the writer preserves the previous major's order
 and appends new messages. Removed messages or other incompatible changes fail
-generation and require a new major, which `duplex commit` records.
+generation and require a new major, which `typeport commit` records.
 
 See the [contracts README](../../contracts/README.md) and
 [message format guide](../../../docs/greyhack-integration.md#message-proxy-and-message-format).

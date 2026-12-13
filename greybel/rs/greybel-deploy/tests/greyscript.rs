@@ -1,44 +1,25 @@
 use std::path::Path;
 
-use duplex_test_support::generated::GeneratedFolder;
+use duplex_test_support::generation::OutputFolder;
 use greybel_deploy::{DeployLine, LineError, Progress};
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_terminal_extension::{Batch, BatchError};
 use greybel_transpiler::{BuildMode, TranspileOptions, UglifyOptions};
-use typecast_termbase_greyscript::GreyScriptCodec;
-use typecast_termbase_layout::TermbaseLayout;
 use typedef_schema::{Schema, VersionHistory};
 
 use crate::support::build_with_provider;
 
-const CODEC_HEADER: &str = "// Generated from schemas/deploy by greybel-deploy's tests (`cargo reman generate`); edit the schema instead.
-#import termbase from \"greybel:termbase\"
-
-";
 const SCRIPT_HEADER: &str =
-    "// Generated from script/main.src by greybel-deploy's tests (`cargo reman generate`).\n";
+    "// Generated from script/main.src by greybel-deploy's tests (`reman generate`).\n";
 const CODEC: &str = "/script/codec.src";
 const MAIN: &str = "/script/main.src";
 
 #[test]
-fn should_generate_the_deploy_script() {
-    let schema_folder = Path::new(env!("SCHEMAS")).join("deploy");
-    let history = VersionHistory::<Schema>::load(&schema_folder).expect("schemas/deploy loads");
-    let version = history.latest().expect("a version");
-    let layout = TermbaseLayout::new(&version.definition, &version.additions)
-        .expect("the deploy schema has a termbase layout");
-    let codec = format!(
-        "{CODEC_HEADER}{}",
-        GreyScriptCodec::new(&layout, version.version.minor)
-            .generate(&["Response", "Progress"], &["Command"])
-            .expect("the schema has only GreyScript-encodable items")
-    );
-    let provider: MemoryProvider = [
-        (CODEC, codec.as_str()),
-        (MAIN, include_str!("../script/main.src")),
-    ]
-    .into_iter()
-    .collect();
+fn should_build_the_deploy_script() {
+    let codec = include_str!("../script/codec.src");
+    let provider: MemoryProvider = [(CODEC, codec), (MAIN, include_str!("../script/main.src"))]
+        .into_iter()
+        .collect();
     let options = greybel_bundler::BuildOptions {
         transpile: TranspileOptions {
             mode: BuildMode::Uglify(UglifyOptions::default()),
@@ -49,9 +30,8 @@ fn should_generate_the_deploy_script() {
     let output =
         build_with_provider(options, &provider, &[MAIN]).expect("the deploy script builds");
     let output_folder =
-        GeneratedFolder::create_greyscript(Path::new(env!("CARGO_MANIFEST_DIR")), "greybel-deploy");
+        OutputFolder::create_greyscript(Path::new(env!("CARGO_MANIFEST_DIR")), "greybel-deploy");
 
-    output_folder.assert_up_to_date("script/codec.src", codec);
     output_folder.assert_up_to_date(
         "script/script.src",
         format!("{SCRIPT_HEADER}{}\n", output.files[0].code),

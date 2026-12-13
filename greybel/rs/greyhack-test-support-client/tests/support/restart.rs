@@ -124,7 +124,7 @@ fn run_in_snapshot(
                     let stdout = Rc::new(MarkedStdout::default());
                     let options = InterpreterOptions {
                         stdout: Rc::clone(&stdout) as Rc<dyn Stdout>,
-                        ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+                        ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
                     };
                     let safe_terminal = match phase {
                         Phase::TerminalScript(_, safe_terminal) => *safe_terminal,

@@ -219,7 +219,7 @@ fn run_reports_in_snapshot(
                     let stdout = Rc::new(MarkedStdout::default());
                     let options = InterpreterOptions {
                         stdout: Rc::clone(&stdout) as Rc<dyn Stdout>,
-                        ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+                        ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
                     };
                     let error =
                         run_in_server_at_path(&server, script, user, true, &path, options).await;

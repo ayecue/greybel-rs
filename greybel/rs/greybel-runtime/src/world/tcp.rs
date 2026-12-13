@@ -1,5 +1,5 @@
 use duplex_core::{Channel, ChannelOptions};
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greyscript_intrinsics::ServerConnection;
 use greyscript_intrinsics::protocol::Program;
 use tokio::net::TcpStream;

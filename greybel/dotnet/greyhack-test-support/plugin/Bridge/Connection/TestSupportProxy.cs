@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
-using Duplex;
 using GreyHackTestSupport.Protocol;
+using Typeport.Duplex;
+using Typeport.Duplex.Driver.Stream;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Connection;
 

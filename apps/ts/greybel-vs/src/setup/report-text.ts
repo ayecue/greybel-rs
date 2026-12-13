@@ -1,6 +1,6 @@
-import { JsonReader, JsonWriter } from 'typecast-json';
+import { JsonReader, JsonWriter } from '@typeport/typecast-json';
 
-import { StatusReport } from './setup.generated';
+import { StatusReport } from '../doctor/greyhack-setup.generated';
 
 /** A status report as the JSON text the extension posts to its pages, which receive no class instances. */
 export class StatusReportText {

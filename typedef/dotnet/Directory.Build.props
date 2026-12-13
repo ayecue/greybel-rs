@@ -1,5 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <TypedefDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</TypedefDotnet>
-  </PropertyGroup>
-</Project>

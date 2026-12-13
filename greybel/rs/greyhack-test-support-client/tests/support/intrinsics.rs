@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use duplex_scheduler::ManualClock;
 use greybel_interpreter::{InputFuture, InterpreterOptions, Key, Stdin, Stdout};
 use greybel_test_support::editor::io::MarkedStdout;
 use greybel_test_support::future::block_on;
@@ -21,7 +22,6 @@ use greyhack_world_npcs::{Email, MailSpamConfig};
 use greyhack_world_operations::WorldServer;
 use greyhack_world_player::CtfEvent;
 use greyhack_world_smart_devices::TrafficNet;
-use scheduler::ManualClock;
 
 use super::mirror::to_economy_layout;
 
@@ -103,7 +103,7 @@ pub fn run_many_in_snapshot_real_time(
         scripts,
         user,
         build_world_from_snapshot(user, snapshot),
-        || InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new())),
+        || InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new())),
     )
 }
 
@@ -182,7 +182,7 @@ pub async fn run_interactive_in_snapshot_world_async(
         snapshot,
         InterpreterOptions {
             stdin: Rc::new(InteractiveStdin::new(inputs)),
-            ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+            ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
         },
     )
     .await
@@ -286,7 +286,7 @@ pub fn run_interactive_in_snapshot(
         snapshot,
         InterpreterOptions {
             stdin: Rc::new(InteractiveStdin::new(inputs)),
-            ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+            ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
         },
     )
 }
@@ -313,7 +313,7 @@ pub fn run_interactive_action_in_snapshot(
                         let _ = block_on(action_world.database().conn.execute("COMMIT", ()));
                     }),
                 )),
-                ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+                ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
             }
         });
 
@@ -748,7 +748,7 @@ pub fn run_pair_in_snapshot(
         let second_stdout = Rc::new(MarkedStdout::default());
         let options = |stdout: &Rc<MarkedStdout>| InterpreterOptions {
             stdout: Rc::clone(stdout) as Rc<dyn Stdout>,
-            ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
+            ..InterpreterOptions::new(Rc::new(duplex_scheduler::TokioScheduler::new()))
         };
         let (first_error, second_error) = tokio::join!(
             run_in_server(&server, first, user, true, options(&first_stdout)),

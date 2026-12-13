@@ -6,6 +6,16 @@ mod scene;
 mod schema;
 mod snapshot;
 mod transaction;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod terminal_extension;
+}
 
 pub use codec::{Batch, BatchError, CommandBatch, Compression, LineSequence, ResponseMinor};
 pub use command::CommandError;

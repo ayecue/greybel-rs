@@ -1,6 +1,6 @@
 use greybel_terminal_extension::TransactionResult;
 
-use crate::types::{Output, TerminalUpdate};
+use crate::schema::{Output, TerminalUpdate};
 
 pub trait Screen {
     fn show(&self, batch: &[Output]);

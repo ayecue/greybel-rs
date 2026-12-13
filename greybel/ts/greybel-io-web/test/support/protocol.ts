@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { inject, onTestFinished } from 'vitest';
 
-import { MessageTargetDriver } from 'duplex-driver-worker';
-import { BinaryReader } from 'typecast-binary';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
+import { BinaryReader } from '@typeport/typecast-binary';
 
 import { Echo, Key, KeyboardInput, PageChannel, PageRouter, ReadKey, ReadLine } from '../../src/index.js';
-import * as programProtocol from '../../src/program.generated.js';
+import * as programProtocol from '../../src/io.client.generated.js';
 import { RecordedPage } from './recorded-page.js';
 
 interface FixtureSet {

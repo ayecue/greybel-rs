@@ -18,6 +18,6 @@ export default defineConfig(({ mode }) => ({
       name: 'greyhackScriptWindowWeb',
       fileName: (format) => (format === 'es' ? 'index.js' : `index.${format}.js`)
     },
-    rollupOptions: mode === 'test' ? {} : { external: [/^greybel-io-web/, /^typecast-/, /^typedef-/, /^duplex-/] }
+    rollupOptions: mode === 'test' ? {} : { external: [/^greybel-io-web/, /^@typeport\//] }
   }
 }));

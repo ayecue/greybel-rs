@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use duplex_driver_stdio::StreamDriver;
+use duplex_driver_stream::StreamDriver;
 use greybel_daemon_client::TaskReporter;
 use tokio::sync::Notify;
 use tokio::task::LocalSet;

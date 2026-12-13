@@ -1,4 +1,4 @@
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 import { ChannelRole, type DaemonSession, createRelay } from 'greybel-daemon-client/web';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import { PageChannel } from 'greybel-io-web';

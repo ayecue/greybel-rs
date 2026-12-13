@@ -1,7 +1,7 @@
 import { GITHUB_REPOSITORY } from 'greybel-endpoints';
 
-import * as doctor from '../doctor/protocol.generated';
-import { BepInExMajor, Readiness, type StatusReport } from './setup.generated';
+import * as doctor from '../doctor/doctor.client.generated';
+import { BepInExMajor, Readiness, type StatusReport } from '../doctor/greyhack-setup.generated';
 
 export type BepInExChoice =
   | { readonly kind: 'retain' }

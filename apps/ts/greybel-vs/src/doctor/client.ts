@@ -1,7 +1,7 @@
-import { ChannelError } from 'duplex-core';
+import { ChannelError } from '@typeport/duplex-core';
 
 import type { ProgramDispatcher } from '../daemon/dispatcher';
-import { DoctorFailure, EditorChannel, EditorRouter, type Progress } from './editor.generated';
+import { DoctorFailure, EditorChannel, EditorRouter, type Progress } from './doctor.client.generated';
 
 class ProgressEditor extends EditorRouter {
   readonly #reportProgress: (text: string) => void;

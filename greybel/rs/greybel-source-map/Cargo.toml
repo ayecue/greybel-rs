@@ -12,12 +12,11 @@ autotests = false
 doctest = false
 
 [features]
-json = ["dep:typecast-core", "dep:typecast-json", "dep:typecast-macros", "dep:typedef-core"]
+json = ["dep:typecast-core", "dep:typecast-json", "dep:typedef-core"]
 
 [dependencies]
 typecast-core = { workspace = true, optional = true }
 typecast-json = { workspace = true, optional = true }
-typecast-macros = { workspace = true, optional = true }
 typedef-core = { workspace = true, optional = true }
 
 [dev-dependencies]

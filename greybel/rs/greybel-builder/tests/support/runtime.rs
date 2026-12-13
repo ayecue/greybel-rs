@@ -18,7 +18,7 @@ use super::MAIN;
 use super::requests::EXTENSIONS;
 
 pub mod editor {
-    duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = client);
+    pub use crate::bindings::runtime_client::*;
 }
 
 pub use editor::{Exit, RunUser};

@@ -4,8 +4,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use duplex_core::Driver;
+use duplex_scheduler::{Clock as _, Scheduler as _};
 use futures_channel::oneshot;
-use scheduler::{Clock as _, Scheduler as _};
 
 use super::super::bridge::ChannelBridge;
 use super::super::platform::ProgramEnd;

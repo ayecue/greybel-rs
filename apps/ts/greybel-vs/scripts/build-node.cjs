@@ -3,6 +3,7 @@ const dotenv = require('dotenv');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { ToolchainName } = require('./toolchain-name.cjs');
+const { TypeportPackages } = require('./typeport-packages.cjs');
 // `--test` builds the desktop tests' extension with the values of .env.test over .env.
 const readEnv = (name) => dotenv.parse(readFileSync(resolve(__dirname, '..', name)));
 const environment = { ...readEnv('.env'), ...(process.argv.includes('--test') ? readEnv('.env.test') : {}) };
@@ -12,6 +13,7 @@ const build = async () => {
     await esbuild.build({
       entryPoints: ['./out/extension.js'],
       bundle: true,
+      plugins: [TypeportPackages.PLUGIN],
       outfile: 'dist/extension.js',
       globalName: 'greyscript',
       sourcemap: false,
@@ -38,6 +40,7 @@ const build = async () => {
     await esbuild.build({
       entryPoints: ['./out/daemon/web-assembly/node-worker-scope.js'],
       bundle: true,
+      plugins: [TypeportPackages.PLUGIN],
       outfile: 'dist/node-worker-scope.js',
       minify: true,
       target: 'ESNext',

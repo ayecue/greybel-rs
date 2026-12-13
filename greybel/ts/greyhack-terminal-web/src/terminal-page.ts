@@ -1,5 +1,5 @@
-import { WorkerHost, type WorkerLike } from 'duplex-driver-worker';
-import type { Transport } from 'duplex-core';
+import { WorkerHost, type WorkerLike } from '@typeport/duplex-driver-worker';
+import type { Transport } from '@typeport/duplex-core';
 import { Io, IoPeer } from 'greybel-io-web';
 
 import { REGION_BAR_HEIGHT, getRegionBarLayout } from './region-bar.js';
@@ -16,7 +16,7 @@ import {
   type Redraw,
   type Scene,
   type ScreenText
-} from './page.generated.js';
+} from './terminal.client.generated.js';
 import { CanvasPainter } from './painter/canvas.js';
 import type { TerminalPainter } from './painter/terminal.js';
 import { WebGlPainter } from './painter/webgl.js';

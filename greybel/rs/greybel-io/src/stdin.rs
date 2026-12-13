@@ -2,7 +2,7 @@ use std::future::Future;
 use std::io;
 use std::pin::Pin;
 
-use crate::types::{Echo, Key};
+use crate::schema::{Echo, Key};
 
 pub type InputFuture<T> = Pin<Box<dyn Future<Output = io::Result<T>>>>;
 

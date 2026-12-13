@@ -3,18 +3,18 @@ use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions, NextNotification};
 use duplex_driver_memory::MemoryDriver;
+use duplex_scheduler::{Clock, ManualClock, TokioScheduler};
 use greyhack_behaviour::hash_password;
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_core::Process;
 use greyhack_world_operations::WorldServer;
-use scheduler::{Clock, ManualClock, TokioScheduler};
 
 pub mod admin_computer;
 pub mod clock;
 pub mod server;
 
 pub mod program {
-    duplex_core::include_protocol!("$PROTOCOLS/world", major = 1, role = client);
+    pub use crate::bindings::world_client::*;
 }
 
 use greybel_test_support::future::block_on;

@@ -1,5 +1,5 @@
-import { Transport } from 'duplex-core';
-import { MessageTargetDriver, type MessageTarget } from 'duplex-driver-worker';
+import { Transport } from '@typeport/duplex-core';
+import { MessageTargetDriver, type MessageTarget } from '@typeport/duplex-driver-worker';
 import { serveWasm, type WasmSource } from 'wasm-host/worker';
 
 import { TerminalPage } from './terminal-page.js';

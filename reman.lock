@@ -1,0 +1,39 @@
+# Written by `reman plugins update`; `reman plugins install` downloads the binaries it pins.
+
+version = 1
+
+[plugins.typeport]
+source = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-plugin.json"
+version = "0.1.2"
+
+[plugins.typeport.binaries.aarch64-apple-darwin]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-aarch64-apple-darwin"
+sha256 = "274b846b5ba89d51a7076c12cc2534b848e18c2843df7fdb72e7e248038a7879"
+
+[plugins.typeport.binaries.aarch64-pc-windows-msvc]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-aarch64-pc-windows-msvc.exe"
+sha256 = "fbc7628e05140951e1589416ce34b4c61424132141faddc598ef3ff2f40699f2"
+
+[plugins.typeport.binaries.aarch64-unknown-linux-gnu]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-aarch64-unknown-linux-gnu"
+sha256 = "6713e9d46074a8fbf8aac64d69dbd9c225eb22f759fd140fde5d11d89d6eb93d"
+
+[plugins.typeport.binaries.aarch64-unknown-linux-musl]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-aarch64-unknown-linux-musl"
+sha256 = "99319e64bcae636d561438b930e627af01e1ce5de1dcd443ffeb2ddead0685bf"
+
+[plugins.typeport.binaries.x86_64-apple-darwin]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-x86_64-apple-darwin"
+sha256 = "27d01031cbadf040fb5ab8ed7e9861306c39e29c08ea85d311f8b87b3673be15"
+
+[plugins.typeport.binaries.x86_64-pc-windows-msvc]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-x86_64-pc-windows-msvc.exe"
+sha256 = "f1c05697541bf023ead3cc84be00ab534b4041917c54bc76b34f8df4489cccf6"
+
+[plugins.typeport.binaries.x86_64-unknown-linux-gnu]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-x86_64-unknown-linux-gnu"
+sha256 = "2f130464551a316cd8c3a8d74689f9f0b53ab7cd28ac49506c4cdec97e12d0ad"
+
+[plugins.typeport.binaries.x86_64-unknown-linux-musl]
+url = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-typeport-worker-x86_64-unknown-linux-musl"
+sha256 = "3eb3b9cc020acbb3c219a0a0b130be96762aabb54664b1eb6abb020b1808a552"

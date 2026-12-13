@@ -575,7 +575,9 @@ fn should_collect_lists_grown_in_place() {
     let live_after = |code: &str| {
         let options = InterpreterOptions {
             collection_threshold: 64 << 10,
-            ..InterpreterOptions::new(std::rc::Rc::new(scheduler::ManualClock::new_constant()))
+            ..InterpreterOptions::new(std::rc::Rc::new(
+                duplex_scheduler::ManualClock::new_constant(),
+            ))
         };
         let (mut interpreter, _) = create_interpreter_with_options(code, options);
 

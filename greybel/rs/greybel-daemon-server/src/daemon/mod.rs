@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use connection::{ConnectionHandler, ConnectionTable};
 use duplex_core::{Channel, ChannelOptions, Transport};
+use duplex_scheduler::Clock as _;
 use futures_channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use futures_util::StreamExt as _;
 use futures_util::future::{Either, select};
@@ -23,7 +24,6 @@ pub use platform::{
     ProgramLocation, ServiceLink, TextLine, TextStream, ToolchainInstallMode, ToolchainProvider,
     UnavailableFeature, UpdateTarget,
 };
-use scheduler::Clock as _;
 use service::ServiceRegistry;
 use task::{RelayRequest, TaskTable};
 use toolchain::ToolchainService;

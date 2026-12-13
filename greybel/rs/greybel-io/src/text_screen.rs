@@ -3,7 +3,7 @@ use greybel_terminal_extension::{
 };
 
 use crate::output_line_table::{LineChange, LineCursor, OutputLineTable};
-use crate::types::{Output, PrintOptions};
+use crate::schema::{Output, PrintOptions};
 
 const NEW_LINE: char = '\n';
 

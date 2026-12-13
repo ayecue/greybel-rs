@@ -27,11 +27,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "duplex-core": "^0.1.0",
-    "duplex-driver-stdio": "^0.1.0",
-    "duplex-driver-worker": "^0.1.0",
-    "typecast-binary": "^0.1.0",
-    "typedef-core": "^0.1.0"
+    "@typeport/duplex-core": "^0.1.2",
+    "@typeport/duplex-driver-stream": "^0.1.2",
+    "@typeport/duplex-driver-worker": "^0.1.2",
+    "@typeport/typecast-binary": "^0.1.2",
+    "@typeport/typedef-core": "^0.1.2"
   },
   "devDependencies": {
     "@types/node": "^24.19.2"

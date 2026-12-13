@@ -1,7 +1,8 @@
-import type { NextHandler } from 'duplex-core';
+import type { NextHandler } from '@typeport/duplex-core';
 
-import { PageRouter, type PageChannel } from '../page.generated.js';
-import { GuiEvent, type ApplyGuiOps, type CensorMode, type GuiOp } from '../protocol.generated.js';
+import type { CensorMode, GuiOp } from '../io.generated.js';
+import { PageRouter, type PageChannel } from '../io.provider.generated.js';
+import { GuiEvent, type ApplyGuiOps } from '../io.provider.generated.js';
 
 /** `censor` is empty when the protocol message omits it. */
 export interface GuiBatch {

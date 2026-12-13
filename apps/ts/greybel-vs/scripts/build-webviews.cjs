@@ -1,5 +1,6 @@
 const esbuild = require('esbuild');
 const { NPM_CDN } = require('greybel-endpoints');
+const { TypeportPackages } = require('./typeport-packages.cjs');
 
 esbuild
   .build({
@@ -9,6 +10,7 @@ esbuild
       'api-reference': './src/api-reference/webview.ts'
     },
     bundle: true,
+    plugins: [TypeportPackages.PLUGIN],
     outdir: 'dist',
     format: 'iife',
     platform: 'browser',
@@ -51,7 +53,7 @@ esbuild
     jsxImportSource: 'preact',
     loader: { '.ttf': 'file' },
     assetNames: '[name]',
-    plugins: [preactFromJsDelivr]
+    plugins: [TypeportPackages.PLUGIN, preactFromJsDelivr]
   })
   .catch((err) => {
     console.error('Failed building the Overview and the setup page', { err });

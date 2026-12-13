@@ -7,8 +7,8 @@ use duplex_core::{
     Channel, ChannelOptions, ConnectionEnd, Driver, ErrorCode, NextMessage, PendingConnection,
     Responder, Transport,
 };
+use duplex_scheduler::Scheduler;
 use greyhack_world_operations::WorldServer;
-use scheduler::Scheduler;
 
 use crate::protocol::{self, Host, HostInfo, HostRouter, Reset, ResetFailure};
 

@@ -13,9 +13,9 @@
       "default": "./dist/index.js"
     },
     "./program": {
-      "source": "./src/program.generated.ts",
-      "types": "./dist/program.generated.d.ts",
-      "default": "./dist/program.generated.js"
+      "source": "./src/io.client.generated.ts",
+      "types": "./dist/io.client.generated.d.ts",
+      "default": "./dist/io.client.generated.js"
     }
   },
   "files": [
@@ -27,11 +27,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "duplex-core": "^0.1.0",
-    "typecast-binary": "^0.1.0",
-    "typedef-core": "^0.1.0"
+    "@typeport/duplex-core": "^0.1.2",
+    "@typeport/typecast-binary": "^0.1.2",
+    "@typeport/typedef-core": "^0.1.2"
   },
   "devDependencies": {
-    "duplex-driver-worker": "^0.1.0"
+    "@typeport/duplex-driver-worker": "^0.1.2"
   }
 }

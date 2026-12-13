@@ -1,4 +1,4 @@
-import { Key, Side } from '../protocol.generated.js';
+import { Key, Side } from '../io.generated.js';
 
 type ModifierKey = typeof Key.Shift | typeof Key.Control | typeof Key.Alt;
 

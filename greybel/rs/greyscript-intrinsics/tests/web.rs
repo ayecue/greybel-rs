@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
+use duplex_scheduler::{ManualClock, WebScheduler};
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::{InterpreterOptions, Stdout};
 use greybel_symbols::names::UNNAMED_SOURCE;
@@ -10,7 +11,6 @@ use greyhack_world::{PlayerOptions, World, WorldOptions};
 use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::protocol::Program;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
-use scheduler::{ManualClock, WebScheduler};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 #[path = "support/web.rs"]

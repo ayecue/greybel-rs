@@ -1,6 +1,6 @@
-duplex_core::include_protocol!("$PROTOCOLS/terminal-text", major = 1, role = provider);
-
 use text_mesh_core::LineSplitRule;
+
+pub use crate::bindings::terminal_text_provider::*;
 
 impl LineLimits {
     #[must_use]

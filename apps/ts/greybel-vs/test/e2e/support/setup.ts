@@ -8,7 +8,7 @@ import { ExtensionToolchain } from '../../../src/daemon/toolchain/installation';
 import { DoctorClient } from '../../../src/doctor/client';
 import type { PanelEvent, SetupState } from '../../../src/setup/messages';
 import { StatusReportText } from '../../../src/setup/report-text';
-import type { StatusReport } from '../../../src/setup/setup.generated';
+import type { StatusReport } from '../../../src/doctor/greyhack-setup.generated';
 import { SetupSession } from '../../../src/setup/session';
 import { SetupTool } from '../../../src/setup/tool';
 

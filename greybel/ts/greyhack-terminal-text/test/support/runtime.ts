@@ -2,7 +2,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
-import { StreamDriver } from 'duplex-driver-stdio';
+import { StreamDriver } from '@typeport/duplex-driver-stream';
 import { inject } from 'vitest';
 
 import { TerminalChannel } from '../../src/index.js';

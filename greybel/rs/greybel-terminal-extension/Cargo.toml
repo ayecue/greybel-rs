@@ -18,7 +18,6 @@ thiserror.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typecast-json.workspace = true
-typecast-macros.workspace = true
 typecast-termbase.workspace = true
 typedef-core.workspace = true
 

@@ -2,8 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
-using Duplex;
 using GreyHackMessageHook.Protocol;
+using Typeport.Duplex;
+using Typeport.Duplex.Driver.Stream;
 
 namespace GreyHackMessageHook;
 

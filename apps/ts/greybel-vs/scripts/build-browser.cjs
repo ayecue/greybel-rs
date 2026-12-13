@@ -1,6 +1,7 @@
 const esbuild = require('esbuild');
 const dotenv = require('dotenv');
 const { ToolchainName } = require('./toolchain-name.cjs');
+const { TypeportPackages } = require('./typeport-packages.cjs');
 const envObj = dotenv.config().parsed;
 
 const build = async () => {
@@ -8,6 +9,7 @@ const build = async () => {
     await esbuild.build({
       entryPoints: ['./out/extension-browser.js'],
       bundle: true,
+      plugins: [TypeportPackages.PLUGIN],
       outfile: 'dist/extension.browser.js',
       globalName: 'greyscript',
       sourcemap: false,

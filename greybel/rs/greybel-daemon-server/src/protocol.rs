@@ -1,23 +1,23 @@
 pub mod server {
-    duplex_core::include_protocol!("$PROTOCOLS/daemon", major = 1, role = provider);
+    pub use crate::bindings::daemon_provider::*;
 }
 
 pub mod client {
-    duplex_core::include_protocol!("$PROTOCOLS/daemon", major = 1, role = client);
+    pub use crate::bindings::daemon_client::*;
 }
 
 pub mod host {
-    duplex_core::include_protocol!("$PROTOCOLS/daemon-host", major = 1, role = provider);
+    pub use crate::bindings::daemon_host_provider::*;
 }
 
 pub mod admin {
-    duplex_core::include_protocol!("$PROTOCOLS/daemon-host", major = 1, role = client);
+    pub use crate::bindings::daemon_host_client::*;
 }
 
 pub mod supervisor {
-    duplex_core::include_protocol!("$PROTOCOLS/task", major = 1, role = provider);
+    pub use crate::bindings::task_provider::*;
 }
 
 pub mod program {
-    duplex_core::include_protocol!("$PROTOCOLS/task", major = 1, role = client);
+    pub use crate::bindings::task_client::*;
 }

@@ -6,8 +6,8 @@ use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::Clock as _;
 use futures_util::future::{Either, select};
-use scheduler::Clock as _;
 use table::{ServiceClaim, ServiceTable};
 
 use super::bridge::ChannelBridge;

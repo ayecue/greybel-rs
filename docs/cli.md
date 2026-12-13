@@ -218,7 +218,7 @@ Outside strict mode, the parser and transpiler additionally support:
 
 - `/* ... */` block comments;
 - bitwise operators `|`, `&`, `<<`, `>>`, and `>>>` (`^` remains exponentiation);
-- single-line `for` and `while` bodies;
+- shorthand `for` and `while` loops with their body on the same line;
 - trailing commas in call argument lists;
 - multiline string literals, which builds convert to Grey Hack-compatible code;
 - parameter defaults that aren't literals, such as `function(items = [], count = items.len)`. The default is evaluated in the function on each call that omits the argument or passes `null`; builds write it as `if @items == null then items = []` at the start of the function;

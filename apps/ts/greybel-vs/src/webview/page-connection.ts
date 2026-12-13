@@ -1,4 +1,4 @@
-import { MessageTargetDriver } from 'duplex-driver-worker';
+import { MessageTargetDriver } from '@typeport/duplex-driver-worker';
 import type { WebviewPanel } from 'vscode';
 
 import { WebviewTarget } from './target';

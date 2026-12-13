@@ -1,9 +1,9 @@
 import { VsCodeSettingTable } from 'greybel-project';
-import { JsonDecodeError, JsonReader, JsonValidationError } from 'typecast-json';
+import { JsonDecodeError, JsonReader, JsonValidationError } from '@typeport/typecast-json';
 import vscode, { type Uri } from 'vscode';
 
 import { BindingTable } from './binding';
-import { ExtensionSettings } from './extension-settings.generated';
+import { ExtensionSettings } from './greybel-vs.generated';
 
 export const SECTION = 'greybel';
 

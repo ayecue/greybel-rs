@@ -1,3 +1,8 @@
+# `reman plugins update` records the worker release in reman.lock.
+[plugins.typeport]
+source = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-plugin.json"
+ecosystems = ["schema", "duplex"]
+
 [repository]
 github = "ayecue/greybel-rs"
 tag = "{name}/v{version}"
@@ -23,7 +28,16 @@ run = "\"$REMAN\" dependencies check"
 
 [tasks.histories]
 suite = "lint"
-run = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- check schemas/*/ protocols/*/ duplex/core duplex/fixtures/*/ typedef/fixtures/*/ duplex/ts/duplex-driver-worker/test/support/*/"
+run = "typeport check schemas/*/ protocols/*/"
+
+[tasks.typeport]
+suite = "generate"
+run = "typeport generate"
+
+[tasks.typeport-generated]
+suite = "lint"
+run = "typeport generate --check"
+fix = "typeport generate"
 
 [tasks.csharpier]
 suite = "lint"
@@ -71,12 +85,15 @@ run = "cargo nextest run {packages} --no-tests=warn --test '*'"
 
 [languages.rust.tasks.bindings]
 suite = "generate"
-run = "cargo nextest run {packages} --no-tests=pass --test '*' -E 'test(/^(rs|ts|cs|textmate|greyscript)::/)'"
-env = { UPDATE_RS = "1", UPDATE_TS = "1", UPDATE_CS = "1", UPDATE_GREYSCRIPT = "1" }
+run = "cargo nextest run {packages} --no-tests=pass --test '*' -E 'test(/^(ts|cs|textmate|greyscript)::/)'"
+env = { UPDATE_TS = "1", UPDATE_CS = "1", UPDATE_GREYSCRIPT = "1" }
 
 # `release prepare` locks the open version of each planned definition and of the schemas it imports.
 [languages.duplex]
-lock = "cargo run --quiet --manifest-path duplex/rs/Cargo.toml -p duplex-cli -- lock --with-imports --root schemas --root duplex {folders}"
+lock = "typeport lock --with-imports --root schemas {folders}"
+
+[languages.schema]
+lock = "typeport lock --with-imports {folders}"
 
 [languages.typescript]
 select = { all = "-r", each = "--filter {name}" }
@@ -102,7 +119,7 @@ fix = "pnpm {packages} run --if-present generate"
 [languages.typescript.tasks.build]
 suite = "build"
 run = "pnpm {packages} run --if-present build"
-after = ["bindings", "assets", "generate"]
+after = ["typeport", "bindings", "assets", "generate"]
 
 [languages.typescript.tasks.unit]
 suite = "unit"

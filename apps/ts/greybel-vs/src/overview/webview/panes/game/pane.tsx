@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 
 import { StatusReportText } from '../../../../setup/report-text';
-import { Readiness } from '../../../../setup/setup.generated';
+import { Readiness } from '../../../../doctor/greyhack-setup.generated';
 import { IconButton } from '../../../../webview/ui/icon';
 import { ListRow } from '../../../../webview/ui/list-row';
 import { Pane } from '../../../../webview/ui/pane';

@@ -16,7 +16,10 @@
 
   <ItemGroup>
     <ProjectReference Include="$(GreybelDotnet)greyhack-message-hook-proxy/src/GreyHackMessageHookProxy.csproj" />
-    <ProjectReference Include="$(TypecastDotnet)typecast-json/src/TypecastJson.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Typeport.Typecast.Json" Version="$(TypeportVersion)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,8 +2,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::{Clock, Sleep};
 use greybel_io::{BufferedStdout, Output, PrintOptions, Screen, Stdout, TerminalUpdate};
-use scheduler::{Clock, Sleep};
 
 #[derive(Default)]
 pub struct BatchRecorder {

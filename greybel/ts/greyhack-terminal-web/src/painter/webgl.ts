@@ -1,4 +1,4 @@
-import { Draw, Textures, type PageChannel, type Scene, type Viewport } from '../page.generated.js';
+import { Draw, Textures, type PageChannel, type Scene, type Viewport } from '../terminal.client.generated.js';
 import { WebGlRenderer } from '../webgl/renderer.js';
 import type { TerminalPainter } from './terminal.js';
 

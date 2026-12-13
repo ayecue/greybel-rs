@@ -1,4 +1,4 @@
-import { JsonReader, JsonWriter } from 'typecast-json';
+import { JsonReader, JsonWriter } from '@typeport/typecast-json';
 
 import { ProjectDocument } from './editor-service.generated.js';
 

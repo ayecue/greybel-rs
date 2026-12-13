@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use duplex_test_support::Memory;
 use greybel_io::{CensorMode, GuiEvent, GuiEventKind, GuiHost, GuiInbox, GuiOp};
-use greybel_io_web::protocol::{self, Page};
+use greybel_io_web::protocol::{self, Page, Program};
 use greybel_io_web::{PageGuiChannel, PageGuiServer};
 
 #[derive(Default)]
@@ -35,7 +35,7 @@ fn create_click(window: u32, id: &str) -> GuiEvent {
 
 #[test]
 fn should_send_each_flush_to_the_page_with_its_streaming_modes() {
-    let (page, program, queue) = Memory::create_connected_pair::<Page>();
+    let (program, page, queue) = Memory::create_connected_pair::<Program, Page>();
     let recorder = Rc::new(PageRecorder::default());
     let _server = PageGuiServer::serve(&page, Rc::clone(&recorder) as Rc<dyn GuiHost>);
     let gui = PageGuiChannel::new(&program).start();
@@ -61,7 +61,7 @@ fn should_send_each_flush_to_the_page_with_its_streaming_modes() {
 
 #[test]
 fn should_take_the_pages_events_within_the_games_limits() {
-    let (page, program, queue) = Memory::create_connected_pair::<Page>();
+    let (program, page, queue) = Memory::create_connected_pair::<Program, Page>();
     let inbox = PageGuiChannel::new(&program).start().inbox();
     let long_id = "x".repeat(33);
 
@@ -82,7 +82,7 @@ fn should_take_the_pages_events_within_the_games_limits() {
 
 #[test]
 fn should_start_each_run_with_an_empty_inbox_and_close_the_previous_one() {
-    let (page, program, queue) = Memory::create_connected_pair::<Page>();
+    let (program, page, queue) = Memory::create_connected_pair::<Program, Page>();
     let recorder = Rc::new(PageRecorder::default());
     let _server = PageGuiServer::serve(&page, Rc::clone(&recorder) as Rc<dyn GuiHost>);
     let channel = PageGuiChannel::new(&program);
@@ -103,7 +103,7 @@ fn should_start_each_run_with_an_empty_inbox_and_close_the_previous_one() {
 
 #[test]
 fn should_end_the_forwarding_when_the_server_drops() {
-    let (page, program, queue) = Memory::create_connected_pair::<Page>();
+    let (program, page, queue) = Memory::create_connected_pair::<Program, Page>();
     let recorder = Rc::new(PageRecorder::default());
     let server = PageGuiServer::serve(&page, Rc::clone(&recorder) as Rc<dyn GuiHost>);
     let inbox = PageGuiChannel::new(&program).start().inbox();

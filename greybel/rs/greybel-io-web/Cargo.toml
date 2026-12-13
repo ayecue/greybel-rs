@@ -16,7 +16,7 @@ greybel-io.workspace = true
 greybel-terminal-extension.workspace = true
 duplex-core.workspace = true
 duplex-driver-web = { workspace = true, optional = true }
-scheduler.workspace = true
+duplex-scheduler.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
 typedef-core.workspace = true
@@ -28,7 +28,6 @@ program = ["protocol", "dep:duplex-driver-web"]
 
 [dev-dependencies]
 duplex-test-support.workspace = true
-duplex-ts.workspace = true
 greybel-test-support = { workspace = true, features = ["io", "terminal"] }
 serde_json.workspace = true
 

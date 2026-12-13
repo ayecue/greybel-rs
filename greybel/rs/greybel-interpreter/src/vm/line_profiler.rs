@@ -1,8 +1,8 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use duplex_scheduler::Clock;
 use rustc_hash::FxHashMap;
-use scheduler::Clock;
 
 use crate::bytecode::{CodeId, FileId, Location, Program};
 

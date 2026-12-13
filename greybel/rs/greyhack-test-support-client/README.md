@@ -54,8 +54,9 @@ From `greybel/rs`:
 ```sh
 cargo test -p greyhack-test-support-client --features game
 cargo test -p greyhack-test-support-client --features game --test main parity_
-UPDATE_CS=1 cargo test -p greyhack-test-support-client --test main cs::
 ```
+
+The plugin's `TestSupportProtocol.g.cs` comes from `typeport generate cs` at the repository root.
 
 Game tests need .NET, Grey Hack and logged-in Steam. Stop a shared session with `greyhack-test-support game stop` and the
 same work folder; idle sessions also expire.

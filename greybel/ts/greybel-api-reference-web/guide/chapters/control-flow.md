@@ -19,7 +19,7 @@ end if
 
 The block form requires `then` after each condition and a final `end if`. Each `else if`, `else`, and `end if` appears on its own line.
 
-A single-line `if` contains one statement after `then` and optionally one statement after `else`; it has no `end if`. Use the block form for multiple statements or an `else if` chain.
+A shorthand `if` contains one statement on the same line after `then` and optionally one statement after `else`; it has no `end if`. Use the block form for multiple statements or an `else if` chain.
 
 ```
 level = 7

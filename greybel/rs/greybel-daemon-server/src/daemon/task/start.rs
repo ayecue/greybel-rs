@@ -1,8 +1,8 @@
 use std::rc::{Rc, Weak};
 
 use duplex_core::{Channel, ChannelOptions, Transport};
+use duplex_scheduler::Scheduler as _;
 use futures_util::StreamExt as _;
-use scheduler::Scheduler as _;
 
 use super::super::bridge::ChannelBridge;
 use super::super::platform::{ProgramInstance, ProgramLocation, ServiceLink, TextStream};

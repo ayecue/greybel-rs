@@ -12,4 +12,14 @@ mod support;
 mod termbase_minor;
 mod terminal_extension;
 mod time;
-mod ts;
+#[allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    reason = "the modules of `typeport generate`, from typeport.toml"
+)]
+#[rustfmt::skip]
+mod bindings {
+    pub mod minors;
+    pub mod runtime_client;
+}

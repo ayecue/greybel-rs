@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
 use duplex_core::{Error, ErrorCode};
+use duplex_scheduler::ManualClock;
 use duplex_test_support::local::run_local;
 use futures_util::FutureExt;
 use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
 use greyhack_world_operations::WorldServer;
-use scheduler::ManualClock;
 
 use crate::support::program::{
     ClientEnd, EconomyFailure, EndProgram, EndReason, Failure, FileContent, FileGetContent,
