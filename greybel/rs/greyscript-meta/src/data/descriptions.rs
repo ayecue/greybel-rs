@@ -34,4 +34,6 @@ pub(super) const DESCRIPTIONS_EN: [(&str, &str); 34] = [
     ("debug-library", "debugLibrary"),
     ("traffic-net", "trafficNet"),
     ("smart-appliance", "smartAppliance"),
+    ("window", "window"),
+    ("widget", "widget"),
 ];

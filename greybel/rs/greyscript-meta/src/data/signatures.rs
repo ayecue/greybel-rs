@@ -34,4 +34,6 @@ pub(super) const SIGNATURES: [&str; 34] = [
     "debug-library",
     "traffic-net",
     "smart-appliance",
+    "window",
+    "widget",
 ];

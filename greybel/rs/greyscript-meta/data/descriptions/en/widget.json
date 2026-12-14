@@ -1,0 +1,156 @@
+{
+  "$meta": {
+    "description": ""
+  },
+  "get_value": {
+    "description": "Returns the value the widget had in the last event received with wait_event or poll_event. It is a `string` in a text field or a text area and a number in a checkbox, a dropdown, a list or a progress bar. Returns `null` if the widget has no value or the window is closed.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "input = window.add_input(\"input\", \"Starting value\", 0)",
+      "",
+      "// Gets the value of the input",
+      "value = input.get_value()"
+    ]
+  },
+  "remove": {
+    "description": "Removes the widget from the window. If it is a row or a column, the widgets it contains are removed too. The id of every removed widget becomes available for a new one, and its methods return `null` from then on. Returns 1, or `null` if the window is closed or the widget had already been removed.",
+    "example": [
+      "window = create_window(\"Tasks\", 300, 240)",
+      "window.add_button(\"add\", \"Add task\")",
+      "window.add_button(\"del\", \"Remove last\")",
+      "window.show()",
+      "tasks = []",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"add\" then tasks.push(window.add_label(\"task\" + tasks.len, \"Task \" + (tasks.len + 1)))",
+      "    if evt.id == \"del\" and tasks.len > 0 then tasks.pop.remove()",
+      "end while",
+      "window.close()"
+    ]
+  },
+  "set_color": {
+    "description": "Changes the background color of a button, a row or a column, or the fill color of a progress bar. color is a `string` with the format #RRGGBB, as in the color tags of rich text, and it does not accept transparency. A button with its own color gets lighter when the mouse is over it and when it has the focus. The color of the button text does not change, to change it use color tags in the text itself. A row or a column with a color leaves a small margin between its edge and the widgets it contains. Returns 1, or `null` if the window is closed. The other widgets do not accept a color.",
+    "example": [
+      "window = create_window(\"Backup\", 300, 160)",
+      "bar = window.add_progress(\"bar\", 0.3)",
+      "bar.set_color(\"#C62828\")",
+      "",
+      "ok = window.add_button(\"ok\", \"Finish\")",
+      "ok.set_color(\"#2E7D32\")",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"ok\" then",
+      "        bar.set_value(1)",
+      "        bar.set_color(\"#2E7D32\")",
+      "    end if",
+      "end while",
+      "",
+      "window.close()"
+    ]
+  },
+  "set_enabled": {
+    "description": "Enables or disables a button, a text field, a checkbox, a dropdown or a list. If enabled is false the widget is disabled. It stays visible but dimmed, and the player cannot use it and the program stops receiving its events. Its value can still be read with get_value. If enabled is true the widget is enabled again. Returns 1, or `null` if the window is closed. Labels, progress bars and containers cannot be disabled.",
+    "example": [
+      "window = create_window(\"Confirm\", 300, 160)",
+      "window.add_checkbox(\"sure\", \"I am sure\")",
+      "ok = window.add_button(\"ok\", \"Delete files\")",
+      "ok.set_enabled(false)",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"sure\" then ok.set_enabled(evt.values.sure)",
+      "end while",
+      "",
+      "window.close()"
+    ]
+  },
+  "set_items": {
+    "description": "Replaces the options of a dropdown or the rows of a list. items is an `array` with up to 100 elements, each one a `string` of at most 64 characters. If the selection is lost the dropdown goes back to its first option and the list is left with no row selected. Returns 1, or `null` if the window is closed",
+    "example": [
+      "window = create_window(\"Files\", 300, 220)",
+      "names = [\"notes.txt\", \"todo.txt\"]",
+      "files = win.add_list(\"files\", names)",
+      "window.add_button(\"add\", \"Add file\")",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"add\" then",
+      "        names.push(\"file\" + names.len + \".txt\")",
+      "        files.set_items(names)",
+      "    end if",
+      "end while",
+      "",
+      "window.close()"
+    ]
+  },
+  "set_text": {
+    "description": "Changes the text of a label, of a button or of the caption of a checkbox. The text is limited to 4000 characters. Returns 1, or `null` if the window is closed.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "label = window.add_label(\"label\", \"Labels text\")",
+      "",
+      "window.show()",
+      "",
+      "// You can set the lebels value later by doing this",
+      "label.set_text(\"The new labels text\")",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "    end if",
+      "end while"
+    ]
+  },
+  "set_value": {
+    "description": "Changes the value of the widget. The value it expects depends on the type of widget:\n\n- TextField: a `string` of up to 256 characters with no line breaks.\n- TextArea: a `string` of up to 2000 characters, which can contain line breaks.\n- Checkbox: 1 to check it or 0 to uncheck it.\n- Dropdown: the index of the option, starting at 0.\n- List: the index of the row, starting at 0, or -1 to leave it with no selection.\n- Progress bar: a number from 0 (empty) to 1 (full)\n\nReturns 1, or `null` if the window is closed. Labels, buttons and containers have no value.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "input = window.add_input(\"input\", \"Inputs value\")",
+      "",
+      "window.show()",
+      "",
+      "// You can set the lebels value later by doing this",
+      "input.set_value(\"The new inputs value\")",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "    end if",
+      "end while"
+    ]
+  },
+  "set_visible": {
+    "description": "Shows or hides the widget. If visible is false the widget is no longer shown and takes up no space, and the rest of the window is rearranged. When it is shown again it appears in the same place and with the same content. Hiding a row or a column also hides the widgets it contains. The program stops receiving the events of a hidden widget, but its value can still be read with get_value. Returns 1, or `null` if the window is closed.",
+    "example": [
+      "window = create_window(\"Options\", 300, 200)",
+      "window.add_checkbox(\"more\", \"Show advanced options\")",
+      "advanced = window.add_column(\"advanced\")",
+      "advanced.add_input(\"proxy\", \"none\")",
+      "advanced.add_checkbox(\"log\", \"Save log\")",
+      "advanced.set_visible(false)",
+      "window.add_button(\"ok\", \"Accept\")",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"more\" then advanced.set_visible(evt.values.more)",
+      "end while",
+      "",
+      "window.close()"
+    ]
+  }
+}
+

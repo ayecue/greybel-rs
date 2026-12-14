@@ -1,0 +1,328 @@
+{
+  "type": "window",
+  "extends": "map",
+  "definitions": {
+    "add_button": {
+      "id": "add_button",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "text",
+          "type": "string",
+          "default": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_checkbox": {
+      "id": "add_checkbox",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "text",
+          "type": "string",
+          "default": {
+            "type": "string",
+            "value": ""
+          }
+        },
+        {
+          "label": "value",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 0
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_column": {
+      "id": "add_checkbox",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_dropdown": {
+      "id": "add_dropdown",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "array",
+          "type": {
+            "type": "list",
+            "valueType": "string",
+            "default": {
+              "type": "list",
+              "value": "[]"
+            }
+          }
+        },
+        {
+          "label": "value",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 0
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_input": {
+      "id": "add_input",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "value",
+          "type": "string",
+          "default": {
+            "type": "string",
+            "value": ""
+          }
+        },
+        {
+          "label": "isPassword",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 0
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_label": {
+      "id": "add_label",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "value",
+          "type": "string",
+          "default": {
+            "type": "string",
+            "value": ""
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_list": {
+      "id": "add_list",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "array",
+          "type": {
+            "type": "list",
+            "valueType": "string",
+            "default": {
+              "type": "list",
+              "value": "[]"
+            }
+          }
+        },
+        {
+          "label": "value",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": -1
+          }
+        },
+        {
+          "label": "rows",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 5
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_progress": {
+      "id": "add_progress",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "value",
+          "type": "float",
+          "default": {
+            "type": "float",
+            "value": 0
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_row": {
+      "id": "add_row",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "add_textarea": {
+      "id": "add_textarea",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "id",
+          "type": "string"
+        },
+        {
+          "label": "value",
+          "type": "string",
+          "default": {
+            "type": "string",
+            "value": ""
+          }
+        },
+        {
+          "label": "rows",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 0
+          }
+        }
+      ],
+      "returns": [
+        "widget"
+      ]
+    },
+    "close": {
+      "id": "close",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "pool_event": {
+      "id": "pool_event",
+      "type": "function",
+      "tags": [
+        "function"
+      ],
+      "returns": [
+        "object",
+        "null"
+      ]
+    },
+    "show": {
+      "id": "show",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "wait_event": {
+      "id": "wait_event",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "returns": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}
