@@ -1,0 +1,210 @@
+{
+  "$meta": {
+    "description": ""
+  },
+  "add_button": {
+    "description": "Adds a button and returns its widget. When the player presses it, the program receives a click event with the id of the button.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "window.add_button(\"button\", \"Button\")",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "       if event.id == \"close\" then",
+      "            window.close()",
+      "           break",
+      "       else if event.id == \"button\" then",
+      "           // trigged code here",
+      "       end if",
+      "   end if",
+      "end while"
+    ]
+  },
+  "add_checkbox": {
+    "description": "Adds a checkbox with a caption and returns its widget. Its value is 1 when it is checked and 0 when it is not. When the player toggles it, the program receives a change event with the id of the checkbox.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "checkbox = window.add_checkbox(\"checkbox\", \"Checkbox\", 0)",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "       if event.id == \"close\" then",
+      "            window.close()",
+      "           break",
+      "       else if event.id == \"checkbox\" then",
+      "           // Trigged code here",
+      "           // You can get the value by doing this.",
+      "           value = checkbox.get_value()",
+      "       end if",
+      "   end if",
+      "end while"
+    ]
+  },
+  "add_column": {
+    "description": "Adds a container that stacks its widgets from top to bottom and returns it. The container has the same add_ methods as the window. It also has the methods set_color, which gives it a background color, set_visible, which hides or shows it, and remove, which removes it from the window with what it contains. Inside a row it is used to `build` columns.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "column = window.add_column(\"column\")",
+      "column.add_button(\"scan_ports\", \"Scan Ports\")",
+      "",
+      "window.show()"
+    ]
+  },
+  "add_dropdown": {
+    "description": "Adds a dropdown and returns its widget. items is an `array` with up to 100 options, each one a `string` of at most 64 characters. Its value is the index of the selected option, starting at 0. When the player chooses an option, the program receives a change event with the id of the dropdown.",
+    "example": [
+      ""
+    ]
+  },
+  "add_input": {
+    "description": "Adds a single-line text field and returns its widget. If isPassword is true, the content is masked with asterisks. The content is limited to 256 characters and cannot contain line breaks. Pressing enter in the field sends a submit event with the id of the field. The text typed by the player is obtained with wait_event or poll_event. The `map` they return includes in values the content of every field, indexed by its id. The text can also be read with the get_value method of the field.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "input = window.add_input(\"input\", \"Starting value\", 0)",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "       if event.id == \"close\" then",
+      "            window.close()",
+      "           break",
+      "       else if event.id == \"input\" then",
+      "           // Trigged code here",
+      "           // You can get the value by doing this.",
+      "           value = input.get_value()",
+      "       end if",
+      "   end if",
+      "end while"
+    ]
+  },
+  "add_label": {
+    "description": "Adds a text label and returns its widget. The text accepts the same rich text tags as print and is limited to 4000 characters.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "label = window.add_label(\"label\", \"Labels text\")",
+      "",
+      "window.show()",
+      "",
+      "// You can set the lebels value later by doing this",
+      "label.set_text(\"The new labels text\")",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "    end if",
+      "end while"
+    ]
+  },
+  "add_list": {
+    "description": "Adds a list of selectable rows and returns its widget. items is an `array` with up to 100 rows, each one a `string` of at most 64 characters. The lists of a window cannot add up to more than 400 rows in total. Its value is the index of the selected row, or -1 if no row is selected. When the player selects or deselects a row, the program receives a change event with the id of the list. rows is the number of rows the list shows at once and sets its height. It accepts from 3 to 20, and a value outside that range is adjusted to the nearest limit. When there are more rows than can be displayed, scrolling is enabled.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "listItems = [\"item1\",\"item2\"]",
+      "list = window.add_label(\"list\", listItems, 1)",
+      "",
+      "",
+      "window.show()",
+      "",
+      "// You can change the list later by doing this",
+      "newListItems = [\"item2\",\"item3\"]",
+      "list.set_items(newListItems)",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "    end if",
+      "end while"
+    ]
+  },
+  "add_textarea": {
+    "description": "Adds a multi-line text area and returns its widget. The content is limited to 2000 characters and can contain line breaks. rows sets the visible lines, between 3 and 20. Pressing enter inserts a line break and sends no event. The text typed by the player is obtained with wait_event or poll_event when the event of another widget arrives, or with the get_value method of the text area.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "textarea = window.add_textarea(\"textarea\", \"First line\" + char(10) + \"Second line\")",
+      "window.add_button(\"button\", \"Button\")",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "        if evt.id == \"button\" then print(evt.values.textarea)",
+      "    end if",
+      "end while"
+    ]
+  },
+  "close": {
+    "description": "Closes the window. After that, the window and its widgets stop working and their methods return `null`. Returns 1, or `null` if the window was already closed.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "",
+      "window.show()",
+      "",
+      "window.close()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "        if evt == null or evt.type == \"close\" then break",
+      "    end if",
+      "end while"
+    ]
+  },
+  "pool_event": {
+    "description": "Returns the next pending event of the window without putting the program on hold, or `null` if there is `none`. The event has the same format as in wait_event. New events are requested once every 100 milliseconds at most, so calls made before that interval return `null` unless an event was already pending.",
+    "example": [
+      "window = create_window(\"Download\", 400, 300)",
+      "",
+      "progress = win.add_progress(\"progress\")",
+      "",
+      "window.show()",
+      "",
+      "for step in range(1, 20)",
+      "    evt = win.poll_event",
+      "    if evt != null then break",
+      "    progress.set_value(step / 20)",
+      "    wait(0.2)",
+      "end for",
+      "window.close()"
+    ]
+  },
+  "show": {
+    "description": "Shows the window on the screen of the player who is running the program. Returns 1, or `null` if the window is closed.",
+    "example": [
+      "window = create_window(\"Example\", 400, 300)",
+      "",
+      "window.show()",
+      "",
+      "while true",
+      "    event = window.wait_event",
+      "    if event then",
+      "        if evt == null or evt.type == \"close\" then break",
+      "    end if",
+      "end while"
+    ]
+  },
+  "wait_event": {
+    "description": "Puts the program on hold until the player interacts with the window and returns a `map` with the event:\n- type: click (button), submit (enter in a text field), change (checkbox, dropdown or list) or close (close button of the window).\n- id: id of the widget that produced the event, or `null` in a close event.\n- values: `map` with the current value of every editable widget of the window, indexed by id.\n\nThe close button closes the window right away and the program receives the close event with the window already closed, so from then on its methods return `null`. Returns `null` if the window is closed or the program is interrupted while waiting.",
+    "example": [
+      "window = create_window(\"Login\")",
+      "window.add_input(\"user\")",
+      "window.add_input(\"pass\", \"\", true)",
+      "window.add_button(\"ok\", \"Connect\")",
+      "window.show()",
+      "while true",
+      "    evt = window.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    if evt.id == \"ok\" then print(\"User: \" + evt.values.user)",
+      "end while",
+      "win.close"
+    ]
+  }
+}

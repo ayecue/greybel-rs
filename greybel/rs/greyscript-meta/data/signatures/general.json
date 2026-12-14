@@ -6850,6 +6850,38 @@
         "string",
         "null"
       ]
+    },
+    "create_window": {
+      "id": "create_window",
+      "type": "function",
+      "tags": [
+        "function"
+      ],
+      "arguments": [
+        {
+          "label": "title",
+          "type": "string"
+        },
+        {
+          "label": "width",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 400
+          }
+        },
+        {
+          "label": "height",
+          "type": "number",
+          "default": {
+            "type": "number",
+            "value": 300
+          }
+        }
+      ],
+      "returns": [
+        "window"
+      ]
     }
   }
 }

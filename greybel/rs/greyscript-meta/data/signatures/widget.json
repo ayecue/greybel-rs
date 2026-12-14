@@ -1,0 +1,137 @@
+{
+  "type": "widget",
+  "extends": "map",
+  "definitions": {
+    "get_value": {
+      "id": "get_value",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "returns": [
+        "string",
+        "null"
+      ]
+    },
+    "remove": {
+      "id": "remove",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "returns": [
+        "string",
+        "null"
+      ]
+    },
+    "set_color": {
+      "id": "set_color",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "color",
+          "type": "string"
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "set_enabled": {
+      "id": "set_enabled",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "enabled",
+          "type": "number"
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "set_items": {
+      "id": "set_items",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "array",
+          "type": {
+            "type": "list",
+            "valueType": "string",
+            "default": {
+              "type": "list",
+              "value": "[]"
+            }
+          }
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "set_text": {
+      "id": "set_text",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "text",
+          "type": "string"
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "set_value": {
+      "id": "set_value",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "value",
+          "type": "object"
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    },
+    "set_visible": {
+      "id": "set_visible",
+      "type": "function",
+      "tags": [
+        "method"
+      ],
+      "arguments": [
+        {
+          "label": "visible",
+          "type": "number"
+        }
+      ],
+      "returns": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}

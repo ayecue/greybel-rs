@@ -2727,5 +2727,25 @@
       "input = poll_input",
       "if input != \"\" then print(input)"
     ]
+  },
+  "create_window": {
+    "description": "Creates a window for the program and returns it. The window stays hidden until show is called and closes by itself when the program ends or its `terminal` is closed. A `terminal` can only have one window open at a time. The title bar shows a warning icon to tell it apart from the windows of the system. The size is given in pixels and is adjusted to stay between 200x120 and 1600x1000. Every widget is created with an id that is unique inside the window. A window can hold up to 64 widgets.",
+    "example": [
+      "window = create_window(\"Demo\", 360, 220)",
+      "out = window.add_label(\"out\", \"Press the button\")",
+      "window.add_button(\"hit\", \"Press\")",
+      "",
+      "window.show()",
+      "",
+      "count = 0",
+      "while true",
+      "    evt = win.wait_event",
+      "    if evt == null or evt.type == \"close\" then break",
+      "    count = count + 1",
+      "    out.set_text(\"Clicks: \" + count)",
+      "end while",
+      "",
+      "window.close()"
+    ]
   }
 }
