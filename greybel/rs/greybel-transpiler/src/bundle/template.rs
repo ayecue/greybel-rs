@@ -72,10 +72,11 @@ pub(crate) fn emit_multiline_string_function<'a, E: Emitter>(
     let rewrites = options.multiline_strings != MultilineStringStyle::Replace
         && LineBreakStyle::of(options, helper).rewrites()
         && asts.any(|ast| {
-            ast.literals.iter().any(|&id| {
-                matches!(ast.kind(id), NodeKind::Literal(literal) if matches!(literal.value, LiteralValue::String(_)))
-                    && LiteralText::is_multiline(ast.text(id).unwrap_or_default())
-            })
+            !ast.injects.is_empty()
+                || ast.literals.iter().any(|&id| {
+                    matches!(ast.kind(id), NodeKind::Literal(literal) if matches!(literal.value, LiteralValue::String(_)))
+                        && LiteralText::is_multiline(ast.text(id).unwrap_or_default())
+                })
         });
 
     if !rewrites {

@@ -4,9 +4,9 @@ use std::cell::OnceCell;
 use greybel_core::ast::NodeList;
 use greybel_core::syntax::greybel::{Class, ClassMember};
 use greybel_core::syntax::{Literal, Member};
-use greybel_core::{Ast, Atom, NodeId, NodeKind, Span, TextSpan};
+use greybel_core::{Ast, Atom, LiteralValue, NodeId, NodeKind, Span, TextSpan};
 use greybel_documents::{Module, ModuleGraph, ModuleId};
-use greybel_symbols::delimiters::QUOTE;
+use greybel_symbols::delimiters::{ESCAPED_QUOTE, QUOTE};
 use greybel_symbols::names::UNNAMED_SOURCE;
 use greybel_symbols::{Keyword, Punct};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -360,6 +360,17 @@ impl<'a> EmitState<'a> {
         self.output.push(QUOTE);
         self.output.push(text);
         self.output.push(QUOTE);
+    }
+
+    pub fn write_injected_text(&mut self, id: NodeId, content: &str, helper: &str) {
+        let escaped = content.replace(QUOTE, ESCAPED_QUOTE);
+        let source = format!("{QUOTE}{escaped}{QUOTE}");
+        let literal = Literal {
+            value: LiteralValue::String(TextSpan::new(Span::default())),
+            negated: false,
+        };
+
+        self.literal(id, &literal, &source, LiteralStyle::Output, helper);
     }
 
     pub fn eol(&mut self) {

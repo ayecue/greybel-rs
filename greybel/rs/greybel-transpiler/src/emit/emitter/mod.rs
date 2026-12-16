@@ -12,7 +12,7 @@ use greybel_core::syntax::{
 use greybel_core::{IfClauseKind, NodeId, NodeKind};
 use greybel_symbols::contextual_keywords::{SWITCH, TYPE};
 use greybel_symbols::delimiters::{
-    ESCAPED_QUOTE, LINE_COMMENT, MAP_KEY_SEPARATOR, QUOTE, SLICE_SEPARATOR, STATEMENT_SEPARATOR,
+    LINE_COMMENT, MAP_KEY_SEPARATOR, QUOTE, SLICE_SEPARATOR, STATEMENT_SEPARATOR,
 };
 use greybel_symbols::literals::NULL;
 use greybel_symbols::{Keyword, Punct};
@@ -639,7 +639,11 @@ pub trait Emitter: Sized {
         };
 
         match module.injection(id) {
-            Some(content) => s.write_quoted_text(&content.replace(QUOTE, ESCAPED_QUOTE)),
+            Some(content) => s.write_injected_text(
+                id,
+                content,
+                self.runtime_name(multiline_string_helper(s.options())),
+            ),
             None => s.push(NULL),
         }
 
