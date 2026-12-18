@@ -159,7 +159,12 @@ runs:
       run: |
         crates=$(sed -n '/^\[cargo\]$/,/^\[/s/^\([a-z-]*\) = "\(.*\)"$/\1@\2/p' tools.toml)
         cargo install --locked $crates
-        reman workers install
+        # Downloads from GitHub releases are sometimes refused on runners.
+        for attempt in 1 2 3 4; do
+          reman workers install && break
+          [ "$attempt" = 4 ] && exit 1
+          sleep 15
+        done
 
     - name: TypeScript packages
       if: inputs.reman == 'true' && inputs.node == 'true'

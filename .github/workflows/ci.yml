@@ -118,6 +118,12 @@ jobs:
           dotnet: 'true'
           mono-regex: 'true'
           # No Ultralight: these jobs omit suite `browser` while the browser plugin has `release = false`.
+      # greybel-cli embeds the script window page when it is built; its `--gui browser` tests need it.
+      - name: Script window page
+        run: reman run build --language typescript
+      # The rust cache restores target/tmp/greybel-examples without the hard-linked example programs.
+      - name: Remove restored example programs
+        run: rm -rf target/tmp/greybel-examples
       - name: Unit and integration tests
         env:
           NEXTEST_FAILURE_OUTPUT: immediate-final
