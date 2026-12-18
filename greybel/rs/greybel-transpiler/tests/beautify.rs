@@ -98,3 +98,10 @@ fn should_keep_comments_after_class_and_switch_headers_and_ends() {
 
     assert_eq!(transpile(source, &create_formatter_options()), source);
 }
+
+#[test]
+fn should_format_directive_comment_forms_without_changes() {
+    let source = "//include \"a.src\"\n//include_once \"e.src\"\n//import b from \"b.src\"\n#include \"c.src\";\n#include_once \"f.src\";\n#import d from \"d.src\";";
+
+    assert_eq!(transpile(source, &create_formatter_options()), source);
+}

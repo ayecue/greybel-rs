@@ -17,7 +17,8 @@ pub struct SymbolTarget {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub symbol: Option<String>,
     /// File of the symbol or position, or a folder of the project. The project is the nearest `greybel.json` at
-    /// or above it, else its folder; the current folder when absent.
+    /// or above it, else its folder; the current folder when absent. A folder in it with its own `greybel.json` is
+    /// another project.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// One-based line of the position in `path`.

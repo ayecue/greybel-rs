@@ -6,47 +6,32 @@ use std::pin::pin;
 use std::rc::Rc;
 
 use duplex_core::{Driver, Transport};
-use futures_util::future::{join, select};
+use futures_util::future::select;
 use router::BuilderHandler;
 pub(crate) use state::BuilderState;
-use task::{GameCheck, ResultResponder as _, Task};
+use task::{ResultResponder as _, Task};
 use tokio::sync::mpsc::{self, UnboundedReceiver};
 
-use crate::GameProbe;
 use crate::protocol::BuilderRouter as _;
 
 pub struct Builder<D: Driver> {
     state: Rc<BuilderState<D>>,
     tasks: UnboundedReceiver<Task>,
-    checks: UnboundedReceiver<GameCheck>,
 }
 
 impl<D: Driver> Builder<D> {
     #[must_use]
     pub fn new(transport: &Transport<D>) -> Self {
         let (task_sender, tasks) = mpsc::unbounded_channel();
-        let (check_sender, checks) = mpsc::unbounded_channel();
         let state = Rc::new(BuilderState::new(transport));
 
-        BuilderHandler {
-            tasks: task_sender,
-            checks: check_sender,
-        }
-        .attach(&state.builder);
+        BuilderHandler { tasks: task_sender }.attach(&state.builder);
 
-        Self {
-            state,
-            tasks,
-            checks,
-        }
+        Self { state, tasks }
     }
 
     pub async fn serve(self) {
-        let Self {
-            state,
-            mut tasks,
-            mut checks,
-        } = self;
+        let Self { state, mut tasks } = self;
         let close_event = pin!(state.builder.close_event());
         let builds = async {
             while let Some(task) = tasks.recv().await {
@@ -68,14 +53,7 @@ impl<D: Driver> Builder<D> {
                 }
             }
         };
-        let game_checks = async {
-            let mut probe = GameProbe::default();
 
-            while let Some(GameCheck(check, responder)) = checks.recv().await {
-                responder.settle(probe.check(check.port).await);
-            }
-        };
-
-        select(pin!(join(builds, game_checks)), close_event).await;
+        select(pin!(builds), close_event).await;
     }
 }

@@ -54,8 +54,12 @@ internal static class SetupTool
     public static void SetPort(GameLayout game, int port) =>
         Run(["configure", "--port", port.ToString(), "--game", game.Folder]);
 
-    public static void SetFeatures(GameLayout game, string features) =>
-        Run(["configure", "--features", features, "--game", game.Folder]);
+    /// <summary>
+    /// <paramref name="features"/> are names as greyhack-setup's <c>--features</c> takes them; an empty list enables
+    /// none.
+    /// </summary>
+    public static void SetFeatures(GameLayout game, IReadOnlyList<string> features) =>
+        Run(["configure", "--features", .. features, "--game", game.Folder]);
 
     private static StatusReport Run(IEnumerable<string> arguments)
     {
@@ -75,12 +79,8 @@ internal static class SetupTool
             ]
         );
         StatusReport? last = null;
-        foreach (string line in run.Output.Split('\n'))
+        foreach (string line in run.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!line.StartsWith('{'))
-            {
-                continue;
-            }
             switch (JsonReader.Parse(line).ReadDocument(SetupEventCodec.Read))
             {
                 case SetupEvent.Error error:
@@ -95,7 +95,7 @@ internal static class SetupTool
         }
         return run.IsSuccess && last is { } report
             ? report
-            : throw new TestSupportException($"greyhack-setup failed:\n{run.Output}");
+            : throw new TestSupportException($"greyhack-setup failed:\n{run.Error}");
     }
 
     private static GameLayout ReadGame(StatusReport report) =>

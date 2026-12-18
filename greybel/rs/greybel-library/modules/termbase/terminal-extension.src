@@ -677,6 +677,17 @@ type InputSection
 	// Only for keys from a terminal that reports no key releases, whose `active_keys` are derived from the
 	// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
 	repeat_keys: list<number>|null
+	// For terminals without key-up events: the inferred release time of each active key without a repeat. Another
+	// character supersedes that time; a repeated key is released by a later snapshot.
+	releases: list<KeyRelease>|null
+end type
+
+// An inferred key release for a terminal without key-up events.
+type KeyRelease
+	// A key code, as in `active_keys`.
+	key: number
+	// Release time in milliseconds on the snapshot's clock.
+	time: number
 end type
 
 // The failures, transactions, truncations, missing lines and memory of a snapshot.
@@ -767,7 +778,7 @@ decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<
 	_i = _i + 1
 	if _present == 1 then
 		_value0 = {}
-		if _i + 4 > _values.len then return null
+		if _i + 5 > _values.len then return null
 		_count1 = val(_values[_i])
 		_i = _i + 1
 		if _count1 < 0 or _i + _count1 > _values.len then return null
@@ -777,7 +788,7 @@ decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<
 		end for
 		_i = _i + _count1
 		_value0.active_keys = _items1
-		if _i + 3 > _values.len then return null
+		if _i + 4 > _values.len then return null
 		_value1 = {}
 		if _i + 2 > _values.len then return null
 		_count2 = val(_values[_i])
@@ -797,7 +808,7 @@ decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<
 		_value1.is_truncated = val(_values[_i]) == 1
 		_i = _i + 1
 		_value0.key_history = _value1
-		if _i + 1 > _values.len then return null
+		if _i + 2 > _values.len then return null
 		_present = val(_values[_i])
 		_i = _i + 1
 		if _present == 1 then
@@ -814,6 +825,27 @@ decode_snapshot = function(_values: list<string>, _texts: string, _cursor: list<
 		else
 			if _present != 0 then return null
 			_value0.repeat_keys = null
+		end if
+		if _i + 1 > _values.len then return null
+		_present = val(_values[_i])
+		_i = _i + 1
+		if _present == 1 then
+			if _i + 1 > _values.len then return null
+			_count1 = val(_values[_i])
+			_i = _i + 1
+			if _count1 < 0 or _i + _count1 * 2 > _values.len then return null
+			_items1 = []
+			while _items1.len < _count1
+				_value2 = {}
+				_value2.key = val(_values[_i])
+				_value2.time = val(_values[_i + 1])
+				_items1.push(_value2)
+				_i = _i + 2
+			end while
+			_value0.releases = _items1
+		else
+			if _present != 0 then return null
+			_value0.releases = null
 		end if
 		_value.input = _value0
 	else

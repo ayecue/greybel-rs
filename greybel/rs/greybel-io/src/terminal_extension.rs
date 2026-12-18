@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use duplex_scheduler::Clock;
 use greybel_terminal_extension::{
-    Command, CommandBatch, Failure, ImageOffsetReader, LineSequence, Response, ResponseMinor,
-    SceneModel, SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalSize, TerminalState,
-    TransactionBuffer, TransactionResult, TransactionStep,
+    Command, CommandBatch, Failure, ImageOffsetReader, KeyRelease, LineSequence, Response,
+    ResponseMinor, SceneModel, SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalSize,
+    TerminalState, TransactionBuffer, TransactionResult, TransactionStep,
 };
 
 use crate::{Echo, InputFuture, Io, Key, KeyPoll, PrintOptions, Stdin, Stdout, TerminalUpdate};
@@ -424,6 +424,18 @@ impl TerminalExtension {
 
         recorder.set_active_keys(Self::to_codes(&poll.active_keys));
         recorder.set_repeat_keys(poll.repeat_keys.as_deref().map(Self::to_codes));
+        recorder.set_releases(poll.repeat_keys.as_ref().map(|_| {
+            poll.release_delays
+                .iter()
+                .filter_map(|&(key, delay)| {
+                    Some(KeyRelease {
+                        key: Self::to_code(key)?,
+                        time: time
+                            .wrapping_add(u32::try_from(delay.as_millis()).unwrap_or(u32::MAX)),
+                    })
+                })
+                .collect()
+        }));
 
         if let Some(snapshot) = recorder.take_push(self.read_state(), time) {
             *self.snapshot.borrow_mut() =

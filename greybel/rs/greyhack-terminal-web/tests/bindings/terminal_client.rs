@@ -3273,47 +3273,6 @@ where
     }
 }
 
-pub trait ViewChannel {
-    fn send_redraw(
-        &self,
-        message: &Redraw,
-    ) -> Result<<<Redraw as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_screen_text(
-        &self,
-        message: &ScreenText<'_>,
-    ) -> Result<
-        <<ScreenText<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> ViewChannel for Channel<View, D, C>
-where
-    for<'a> Redraw: Message<Sender = View, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ScreenText<
-        'a,
-    >: Message<Sender = View, Exchange = NoResponse> + OutboundMessage<C>,
-{
-    fn send_redraw(
-        &self,
-        message: &Redraw,
-    ) -> Result<
-        <<Redraw as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_screen_text(
-        &self,
-        message: &ScreenText<'_>,
-    ) -> Result<
-        <<ScreenText<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum PageNotification {
     Redraw(Redraw),

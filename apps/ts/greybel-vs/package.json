@@ -634,7 +634,11 @@
                 "module-top-level-read",
                 "module-global-read",
                 "ambiguous-typeof",
-                "impossible-typeof"
+                "impossible-typeof",
+                "export-outside-module",
+                "import-code-in-block",
+                "mixed-once-load",
+                "misplaced-include-once"
               ]
             },
             "additionalProperties": {
@@ -704,12 +708,19 @@
             "description": "With greybel.interpreter.lineLimits.textPerLine: also cuts lines whose tags take more than this many characters. Empty for no limit.",
             "minimum": 0
           },
+          "greybel.interpreter.keyReleaseDelay": {
+            "scope": "resource",
+            "type": "integer",
+            "default": 300,
+            "description": "Milliseconds a key without a repeat counts as down after its last character, as VS Code's terminal reports no key-up events. A value below the keyboard's repeat delay releases a key that stays down until its first repeat arrives.",
+            "minimum": 0
+          },
           "greybel.daemon.port": {
             "type": "integer",
             "default": 41741,
             "minimum": 0,
             "maximum": 65535,
-            "description": "Port of this machine's Greybel daemon, which runs one world server per seed that the windows and greybel commands share. When none runs there, the first debug session starts it. 0 starts a world server for this window instead."
+            "description": "Port of this machine's Greybel daemon, which runs one world server per seed that the windows and greybel commands share. When none runs there, the desktop extension starts it when it activates and stays connected to it while the window is open. 0 starts a world server for this window instead."
           },
           "greybel.daemon.autoUpdate": {
             "type": "boolean",
@@ -725,7 +736,7 @@
           "greybel.world.folder": {
             "type": "string",
             "default": "",
-            "description": "Folder in which world servers this window starts save the world of each seed. Empty for greybel/worlds in the user's data folder."
+            "description": "Folder in which world servers this window starts save the world of each seed: a full path, or a path relative to the first workspace folder (`~` is not expanded). Empty for `GREYBEL_WORLDS`, which must be a full path, or else greybel/worlds in the user's data folder."
           },
           "greybel.interpreter.user": {
             "scope": "resource",
@@ -881,7 +892,7 @@
             "scope": "resource",
             "type": "boolean",
             "default": false,
-            "description": "Also shorten names accessed as strings, including map keys, during uglification."
+            "description": "Let shortened names use an expanded set that includes non-ASCII characters during uglification."
           },
           "greybel.transpiler.ingameDirectoryPrompt": {
             "type": "boolean",
@@ -1087,9 +1098,9 @@
     "@vscode/debugprotocol": "^1.68.0",
     "ansi-escapes": "^4.3.2",
     "crlf-normalize": "^1.0.20",
-    "@typeport/duplex-core": "^0.1.2",
-    "@typeport/duplex-driver-stream": "^0.1.2",
-    "@typeport/duplex-driver-worker": "^0.1.2",
+    "@typeport/duplex-core": "^0.5.0",
+    "@typeport/duplex-driver-stream": "^0.5.0",
+    "@typeport/duplex-driver-worker": "^0.5.0",
     "greybel-api-reference-web": "^0.1.0",
     "greybel-builder": "^0.1.0",
     "greybel-builder-web": "^0.1.0",
@@ -1111,9 +1122,9 @@
     "greyhack-world-operations-web": "^0.1.0",
     "greyscript-textmate": "^3.0.0",
     "lodash-es": "^4.18.1",
-    "@typeport/typecast-binary": "^0.1.2",
-    "@typeport/typecast-json": "^0.1.2",
-    "@typeport/typedef-core": "^0.1.2",
+    "@typeport/typecast-binary": "^0.5.0",
+    "@typeport/typecast-json": "^0.5.0",
+    "@typeport/typedef-core": "^0.5.0",
     "vscode-languageclient": "^9.0.1",
     "vscode-uri": "^3.2.0"
   },

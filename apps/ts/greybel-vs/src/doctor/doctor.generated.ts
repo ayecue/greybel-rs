@@ -11,6 +11,7 @@ import { GENERATED_CODE_0_1 as TYPECAST_JSON_0_1 } from "@typeport/typecast-json
   TYPECAST_JSON_0_1
 ];
 
+import * as setup from "./greyhack-setup.generated.js";
 /** The checks of `greybel doctor`, which `greybel doctor --json` prints. */
 export class DoctorReport {
   static readonly docs: string = "The checks of `greybel doctor`, which `greybel doctor --json` prints.";
@@ -867,14 +868,20 @@ export namespace Fix {
       return new Fix.RemoveDuplicateSteamApi();
     }
   }
-  /** Sets the message hook's enabled features to `features`, a comma-separated list. */
+  /** Sets the message hook's enabled features to `features`. */
   export class SetFeatures extends Fix {
-    static readonly docs: string = "Sets the message hook's enabled features to `features`, a comma-separated list.";
+    static readonly docs: string = "Sets the message hook's enabled features to `features`.";
     static readonly tags: ReadonlyArray<Tag> = [];
     static readonly fields: ReadonlyArray<FieldMetadata> = [{
       name: "features",
       property: "features",
-      type: { kind: "string" },
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => setup.Feature
+        }
+      },
       tags: []
     }];
     protected readonly [BODY]: Fix.SetFeatures.Fields;
@@ -882,21 +889,28 @@ export namespace Fix {
       super();
       this[BODY] = body;
     }
-    get features(): string {
+    get features(): setup.Feature[] {
       return this[BODY].features;
     }
     override write(writer: BinaryWriter): void {
       writer.writeU32(7);
       const body = this[BODY];
-      writer.writeString(body.features);
+      const items0 = body.features;
+      writer.writeLength(items0.length);
+      for (const item1 of items0) {
+        setup.Feature.write(writer, item1);
+      }
     }
     static read(reader: BinaryReader): Fix.SetFeatures {
-      const fieldFeatures = reader.readString();
+      const fieldFeatures: setup.Feature[] = [];
+      for (let count0 = reader.readLength(); count0 > 0; count0--) {
+        fieldFeatures.push(setup.Feature.read(reader));
+      }
       return new Fix.SetFeatures({ features: fieldFeatures });
     }
     static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
       property: "features",
-      codec: JsonValue.string,
+      codec: JsonValue.createList(JsonValue.createEnumeration("Feature", () => setup.Feature)),
       mandatory: true
     }];
     static readonly jsonStruct: JsonStruct<Fix.SetFeatures> = new JsonStruct(this, "Fix.SetFeatures");
@@ -909,7 +923,7 @@ export namespace Fix {
   }
   export namespace SetFeatures {
     export interface Fields {
-      features: string;
+      features: setup.Feature[];
     }
   }
 }

@@ -13,7 +13,10 @@ use rustix::termios::{self, InputModes, LocalModes};
 
 const PROGRAM_VARIABLE: &str = "GREYBEL_KEY_POLL_PROGRAM";
 const PROGRAM_TEST: &str = "key_input::key_poll_program";
+const RELEASE_DELAY_VARIABLE: &str = "GREYBEL_KEY_RELEASE_DELAY";
+const RELEASE_PROGRAM_TEST: &str = "key_input::key_release_program";
 const POLL_PAUSE: Duration = Duration::from_millis(300);
+const RELEASE_PAUSE: Duration = Duration::from_millis(600);
 const RUN_TIMEOUT: Duration = Duration::from_secs(30);
 const READY: &str = "ready";
 const END: &str = "end";
@@ -52,6 +55,47 @@ fn key_poll_program() {
     poll();
     drop(stdin);
     println!("{END}");
+}
+
+#[test]
+fn key_release_program() {
+    let Some(release_delay) = env::var_os(RELEASE_DELAY_VARIABLE) else {
+        return;
+    };
+    let release_delay = Duration::from_millis(release_delay.to_str().unwrap().parse().unwrap());
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let stdin = TerminalStdin::new(Rc::new(NullIo)).with_key_release_delay(release_delay);
+    let poll = || runtime.block_on(stdin.try_read_keys("")).unwrap();
+
+    poll();
+    println!("{READY}");
+    thread::sleep(POLL_PAUSE);
+
+    let press = poll();
+
+    thread::sleep(RELEASE_PAUSE);
+    println!("keys {:?} {:?}", press.active_keys, poll().active_keys);
+    drop(stdin);
+    println!("{END}");
+}
+
+#[test]
+fn should_count_a_tap_as_down_for_the_key_release_delay() {
+    let run = |release_delay: &str| {
+        ProgramRun::start_with(
+            RELEASE_PROGRAM_TEST,
+            (RELEASE_DELAY_VARIABLE, release_delay),
+            &[b"d"],
+        )
+        .output
+    };
+    let short = run("100");
+    let long = run("2000");
+
+    assert!(short.contains("keys [Char('d')] []"), "{short:?}");
+    assert!(long.contains("keys [Char('d')] [Char('d')]"), "{long:?}");
 }
 
 #[test]
@@ -105,6 +149,10 @@ struct ProgramRun {
 
 impl ProgramRun {
     fn start(keys: &[&[u8]]) -> Self {
+        Self::start_with(PROGRAM_TEST, (PROGRAM_VARIABLE, "1"), keys)
+    }
+
+    fn start_with(test: &str, variable: (&str, &str), keys: &[&[u8]]) -> Self {
         let controller = pty::openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
 
         pty::grantpt(&controller).unwrap();
@@ -117,8 +165,8 @@ impl ProgramRun {
             .open(name.to_str().unwrap())
             .unwrap();
         let mut child = Command::new(env::current_exe().unwrap())
-            .args([PROGRAM_TEST, "--exact", "--nocapture", "--test-threads=1"])
-            .env(PROGRAM_VARIABLE, "1")
+            .args([test, "--exact", "--nocapture", "--test-threads=1"])
+            .env(variable.0, variable.1)
             .stdin(terminal.try_clone().unwrap())
             .stdout(terminal.try_clone().unwrap())
             .stderr(Stdio::null())

@@ -2,9 +2,10 @@ use greybel_lsp::types::{self as lsp, Request as _};
 use serde_json::json;
 
 use crate::support::{
-    Client, LIBRARY, MAIN, create_lsp_position, create_project,
+    Client, LIBRARY, MAIN, create_label, create_lsp_position, create_project,
     create_project_with_definition_links, create_project_with_greet_completion,
-    create_project_with_greet_rename, create_project_with_open_main, create_uri, inlay_hints,
+    create_project_with_greet_rename, create_project_with_menu, create_project_with_open_main,
+    create_project_with_slots, create_uri, inlay_hints, list_document_edits, rename_delete,
     rename_greet,
 };
 
@@ -83,6 +84,108 @@ fn should_rename_in_closed_files_including_the_library() {
             create_uri("tool.src")
         ]
     );
+}
+
+#[test]
+fn should_ask_to_confirm_renaming_uses_on_receivers_of_unknown_type() {
+    let mut client = create_project_with_slots(true);
+    let edit = client
+        .request_value(lsp::RenameRequest::METHOD.as_str(), rename_delete("remove"))
+        .expect("an edit");
+
+    assert!(edit.get("changes").is_none(), "{edit}");
+    assert_eq!(
+        list_document_edits(&edit),
+        [
+            (create_uri("launcher.src"), 8, None),
+            (create_uri("main.src"), 6, Some("possible-use".to_owned())),
+            (create_uri("save_slots.src"), 6, None),
+        ]
+    );
+    assert_eq!(
+        edit["changeAnnotations"]["possible-use"]["needsConfirmation"],
+        json!(true)
+    );
+}
+
+#[test]
+fn should_not_rename_in_library_modules() {
+    let mut client = create_project_with_menu();
+    let edit = client
+        .request_value(
+            lsp::RenameRequest::METHOD.as_str(),
+            json!({
+                "textDocument": { "uri": create_uri("main.src") },
+                "position": { "line": 2, "character": 6 },
+                "newName": "step_choice"
+            }),
+        )
+        .expect("an edit");
+
+    assert_eq!(
+        list_document_edits(&edit),
+        [
+            (create_uri("main.src"), 2, None),
+            (create_uri("main.src"), 6, Some("possible-use".to_owned())),
+        ]
+    );
+}
+
+#[test]
+fn should_refuse_to_rename_a_function_of_a_library_module() {
+    let mut client = create_project_with_menu();
+    let error = client
+        .request_value(
+            lsp::RenameRequest::METHOD.as_str(),
+            json!({
+                "textDocument": { "uri": create_uri("main.src") },
+                "position": { "line": 8, "character": 10 },
+                "newName": "place"
+            }),
+        )
+        .expect_err("a refusal");
+
+    assert!(
+        error.message.starts_with("Can't rename: greybel:terminal:"),
+        "{}",
+        error.message
+    );
+}
+
+#[test]
+fn should_leave_uses_on_receivers_of_unknown_type_and_say_so_without_change_annotations() {
+    let mut client = create_project_with_slots(false);
+    let edit = client
+        .request::<lsp::RenameRequest>(rename_delete("remove"))
+        .expect("an edit");
+    let mut files: Vec<String> = edit
+        .changes
+        .expect("changes")
+        .into_keys()
+        .map(|uri| uri.0)
+        .collect();
+    let references = client
+        .request::<lsp::ReferencesRequest>(json!({
+            "textDocument": { "uri": create_uri("save_slots.src") },
+            "position": { "line": 6, "character": 12 },
+            "context": { "includeDeclaration": true }
+        }))
+        .expect("references");
+
+    files.sort();
+    assert_eq!(
+        files,
+        [create_uri("launcher.src"), create_uri("save_slots.src")]
+    );
+    assert!(
+        client
+            .messages
+            .iter()
+            .any(|message| message.starts_with("Not renamed: 1 possible uses")),
+        "{:?}",
+        client.messages
+    );
+    assert_eq!(references.len(), 3);
 }
 
 #[test]
@@ -529,5 +632,234 @@ fn should_rename_and_find_an_exported_class_through_named_imports_in_closed_file
             (hero, 3, 4),
             (level, 0, 13)
         ]
+    );
+}
+
+#[test]
+fn should_rename_and_find_a_method_with_its_override() {
+    const ANIMALS: &str = "class Animal\n  sound()\n    return \"...\"\n  end function\n  announce()\n    return self.sound\n  end function\nend class\nclass Dog extends Animal\n  sound()\n    return \"woof\"\n  end function\nend class\nprint Dog.create.announce\nprint Animal.create.announce\n";
+    let mut client = Client::start(&[("main.src", ANIMALS)]);
+
+    client.open("main.src", ANIMALS);
+
+    let edit = client
+        .request::<lsp::RenameRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "position": { "line": 9, "character": 3 },
+            "newName": "noise"
+        }))
+        .expect("an edit");
+    let references = client
+        .request::<lsp::ReferencesRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "position": { "line": 1, "character": 3 },
+            "context": { "includeDeclaration": true }
+        }))
+        .expect("references");
+    let mut edits: Vec<(u32, u32)> = edit
+        .changes
+        .expect("changes")
+        .into_values()
+        .flatten()
+        .map(|edit| (edit.range.start.line, edit.range.start.character))
+        .collect();
+    let mut places: Vec<(u32, u32)> = references
+        .into_iter()
+        .map(|location| (location.range.start.line, location.range.start.character))
+        .collect();
+
+    edits.sort_unstable();
+    places.sort_unstable();
+
+    assert_eq!(edits, [(1, 2), (5, 16), (9, 2)]);
+    assert_eq!(places, [(1, 2), (5, 16), (9, 2)]);
+}
+
+#[test]
+fn should_rename_and_find_the_methods_that_one_call_reaches() {
+    const TALK: &str = "class Cat\n  describe()\n    return \"mew\"\n  end function\nend class\nclass Robot\n  describe()\n    return \"beep\"\n  end function\nend class\ntalk = function(thing)\n  return thing.describe\nend function\nprint talk(Cat.create)\nprint talk(Robot.create)\n";
+    let mut client = Client::start(&[("main.src", TALK)]);
+
+    client.open("main.src", TALK);
+
+    let edit = client
+        .request::<lsp::RenameRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "position": { "line": 1, "character": 3 },
+            "newName": "meow"
+        }))
+        .expect("an edit");
+    let references = client
+        .request::<lsp::ReferencesRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "position": { "line": 6, "character": 3 },
+            "context": { "includeDeclaration": true }
+        }))
+        .expect("references");
+    let mut edits: Vec<(u32, u32)> = edit
+        .changes
+        .expect("changes")
+        .into_values()
+        .flatten()
+        .map(|edit| (edit.range.start.line, edit.range.start.character))
+        .collect();
+    let mut places: Vec<(u32, u32)> = references
+        .into_iter()
+        .map(|location| (location.range.start.line, location.range.start.character))
+        .collect();
+
+    edits.sort_unstable();
+    places.sort_unstable();
+
+    assert_eq!(edits, [(1, 2), (6, 2), (11, 15)]);
+    assert_eq!(places, [(1, 2), (6, 2), (11, 15)]);
+}
+
+#[test]
+fn should_refuse_to_rename_a_method_whose_use_also_calls_a_builtin_method() {
+    const STACK: &str = "class Stack\n  push(value)\n    return value\n  end function\nend class\nadd = function(target, value)\n  target.push(value)\nend function\nadd(Stack.create, 1)\nadd([], 2)\n";
+    let mut client = Client::start(&[("main.src", STACK)]);
+
+    client.open("main.src", STACK);
+
+    let error = client
+        .request_value(
+            lsp::RenameRequest::METHOD.as_str(),
+            json!({
+                "textDocument": { "uri": create_uri("main.src") },
+                "position": { "line": 1, "character": 3 },
+                "newName": "add"
+            }),
+        )
+        .expect_err("a refusal");
+
+    assert_eq!(
+        error.message,
+        format!(
+            "Can't rename: `target.push` at {}:7 also calls the list method `push`.",
+            create_label("main.src")
+        )
+    );
+}
+
+#[test]
+fn should_find_and_rename_uses_in_unreachable_files() {
+    const MAIN: &str = "class Character\n  equipped(kind)\n    return kind\n  end function\nend class\ndescribe = function(who)\n  return who.equipped(\"weapon\")\nend function\nprint describe(Character.create)\n";
+    const POTION: &str =
+        "export coat = function(owner)\n  return owner.equipped(\"weapon\")\nend function\n";
+    const HELPERS: &str =
+        "weapon = function(holder)\n  return holder.equipped(\"weapon\")\nend function\n";
+    let mut client = Client::new(&[
+        ("main.src", MAIN),
+        ("potion.src", POTION),
+        ("helpers.src", HELPERS),
+    ]);
+
+    client.change_annotations = true;
+    client.initialize();
+    client.open("main.src", MAIN);
+
+    let references = client
+        .request::<lsp::ReferencesRequest>(json!({
+            "textDocument": { "uri": create_uri("main.src") },
+            "position": { "line": 1, "character": 3 },
+            "context": { "includeDeclaration": true }
+        }))
+        .expect("references");
+    let edit = client
+        .request_value(
+            lsp::RenameRequest::METHOD.as_str(),
+            json!({
+                "textDocument": { "uri": create_uri("main.src") },
+                "position": { "line": 1, "character": 3 },
+                "newName": "worn"
+            }),
+        )
+        .expect("an edit");
+    let mut places: Vec<(String, u32, u32)> = references
+        .into_iter()
+        .map(|location| {
+            (
+                location.uri.0,
+                location.range.start.line,
+                location.range.start.character,
+            )
+        })
+        .collect();
+
+    places.sort();
+
+    assert_eq!(
+        places,
+        [
+            (create_uri("helpers.src"), 1, 16),
+            (create_uri("main.src"), 1, 2),
+            (create_uri("main.src"), 6, 13),
+            (create_uri("potion.src"), 1, 15),
+        ]
+    );
+    assert_eq!(
+        list_document_edits(&edit),
+        [
+            (
+                create_uri("helpers.src"),
+                1,
+                Some("possible-use".to_owned())
+            ),
+            (create_uri("main.src"), 1, None),
+            (create_uri("main.src"), 6, None),
+            (create_uri("potion.src"), 1, Some("possible-use".to_owned())),
+        ]
+    );
+}
+
+#[test]
+fn should_link_hover_complete_and_fold_include_once_paths() {
+    let main = "#include_once \"lib/greet.src\"\n//include_once \"lib/greet.src\"\n#include_once \"lib/\"\nprint greet(\"you\")\n";
+    let mut client = Client::new(&[("lib/greet.src", LIBRARY), ("main.src", main)]);
+
+    client.definition_links = true;
+    client.initialize();
+    client.open("main.src", main);
+
+    for line in [0, 1] {
+        let definition = client.request::<lsp::DefinitionRequest>(Client::create_position_params(
+            "main.src", line, 20,
+        ));
+        let Some(lsp::DefinitionResponse::DefinitionLinkList(links)) = definition else {
+            panic!("definition links on line {line}");
+        };
+
+        assert_eq!(links[0].target_uri.0, create_uri("lib/greet.src"), "{line}");
+    }
+
+    let hover: Option<lsp::Hover> =
+        client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 0, 20));
+    let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
+        panic!("markup");
+    };
+
+    assert!(
+        content.value.contains("Import statement for lib/greet.src"),
+        "{}",
+        content.value
+    );
+
+    let completion = client.completion("main.src", 2, 19, "lib/greet.src");
+
+    assert_eq!(completion.kind, Some(lsp::CompletionItemKind::File));
+
+    let folds = client
+        .request::<lsp::FoldingRangeRequest>(
+            json!({ "textDocument": { "uri": create_uri("main.src") } }),
+        )
+        .expect("folding ranges");
+
+    assert_eq!(
+        folds
+            .iter()
+            .map(|fold| (fold.start_line, fold.end_line, fold.kind.clone()))
+            .collect::<Vec<_>>(),
+        [(0, 2, Some(lsp::FoldingRangeKind::Imports))]
     );
 }

@@ -11,7 +11,8 @@ all: lint test
 .PHONY: install-tools
 install-tools:
 	cargo install --locked $$(sed -n '/^\[cargo\]$$/,/^\[/s/^\([a-z-]*\) = "\(.*\)"$$/\1@\2/p' tools.toml)
-	$(REMAN) plugins install
+	$(REMAN) workers install
+	git config diff.typeport-history.textconv "typeport show"
 
 .PHONY: install
 install:
@@ -109,11 +110,11 @@ setup-wizard:
 help:
 	@echo "Targets (each runs reman, from make install-tools; REMAN_FLAGS=--since, --dry-run, --no-fail-fast):"
 	@echo "  all                    - lint, then test (default)"
-	@echo "  install-tools          - cargo install tools.toml's reman and typeport, then reman.lock's plugins"
+	@echo "  install-tools          - install reman, typeport and reman's workers; configure text diffs for typeport history"
 	@echo "  install                - pnpm install in every TypeScript workspace, dotnet tool restore"
 	@echo "  install-toolchain      - build the programs and install them in the toolchain store as dev/<branch>; TOOLCHAIN_PROFILE=debug: debug build"
 	@echo "  generate               - rewrite generated Rust, TypeScript, C#, TextMate and GreyScript files, then rebuild what reads them"
-	@echo "  check                  - files agree with each other; every project changed since the last release has a change file"
+	@echo "  check                  - files agree with each other; every project changed since its last release has a change file"
 	@echo "  lint                   - lint-op, lint-rust, lint-ts, lint-cs, schema and protocol histories, dependency versions; checking only"
 	@echo "  lint-op                - op-lint: names, structure, padding ($(OP_LINT_ROOT))"
 	@echo "  lint-rust              - rustfmt --check (nightly) and clippy -D warnings, every Cargo workspace"

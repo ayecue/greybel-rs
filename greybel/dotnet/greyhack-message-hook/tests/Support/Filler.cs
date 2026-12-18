@@ -33,12 +33,22 @@ internal sealed class Filler
             return new[] { (byte)n, (byte)(n + 1) };
         if (type == typeof(double))
             return n + 0.25;
-        if (type == typeof(IReadOnlyList<int>))
-            return new[] { n, n + 100 };
-        if (type == typeof(IReadOnlyList<string>))
-            return new[] { "item" + n, "item" + (n + 100) };
-        if (type == typeof(IReadOnlyDictionary<string, string>))
-            return new Dictionary<string, string> { ["key" + n] = "value" + n };
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+        {
+            Type item = type.GetGenericArguments()[0];
+            var items = Array.CreateInstance(item, 2);
+            items.SetValue(CreateValue(item), 0);
+            items.SetValue(CreateValue(item), 1);
+            return items;
+        }
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))
+        {
+            Type[] arguments = type.GetGenericArguments();
+            var entries = (System.Collections.IDictionary)
+                Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(arguments))!;
+            entries.Add(CreateValue(arguments[0]), CreateValue(arguments[1]));
+            return entries;
+        }
         if (Nullable.GetUnderlyingType(type) is Type inner)
             return CreateValue(inner);
         if (type.IsEnum)

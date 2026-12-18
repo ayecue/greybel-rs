@@ -9,6 +9,7 @@ use futures_channel::oneshot;
 
 use super::super::bridge::ChannelBridge;
 use super::super::platform::ProgramEnd;
+use super::super::service::ServiceIdentity;
 use super::super::{Daemon, Platform};
 use super::{TaskEntry, TaskReport};
 use crate::protocol::host::TaskSummary;
@@ -124,10 +125,11 @@ impl<D: Driver> TaskTable<D> {
         receiver
     }
 
+    /// `false` means refusal or no response through the task connection.
     pub(in crate::daemon) fn retain_service(
         &self,
         id: u64,
-    ) -> impl Future<Output = Option<bool>> + 'static {
+    ) -> impl Future<Output = bool> + 'static {
         let request = self
             .entries
             .borrow()
@@ -135,7 +137,12 @@ impl<D: Driver> TaskTable<D> {
             .and_then(|entry| entry.reports.as_ref())
             .and_then(|reports| reports.send(&supervisor::Retain {}).ok());
 
-        async move { request?.await.ok() }
+        async move {
+            match request {
+                Some(request) => request.await.unwrap_or(false),
+                None => false,
+            }
+        }
     }
 
     pub(in crate::daemon) fn release_service(&self, id: u64) {
@@ -162,9 +169,7 @@ impl<D: Driver> TaskTable<D> {
             .get_mut(&id)
             .filter(|entry| entry.info.end.is_none())?;
 
-        if let Some(bridge) = &entry.bridge {
-            bridge.release();
-        }
+        entry.bridge.release();
 
         entry.controller = None;
         entry.info.has_controller = false;
@@ -184,11 +189,11 @@ impl<D: Driver> TaskTable<D> {
             return Err(AttachFailure::Inactive);
         }
 
-        let bridge = entry
-            .bridge
-            .clone()
-            .filter(|bridge| !bridge.is_empty())
-            .ok_or(AttachFailure::NoRelay)?;
+        if entry.bridge.is_empty() {
+            return Err(AttachFailure::NoRelay);
+        }
+
+        let bridge = Rc::clone(&entry.bridge);
         let previous_controller = entry.controller.replace(connection);
 
         entry.info.has_controller = true;
@@ -207,9 +212,7 @@ impl<D: Driver> TaskTable<D> {
             return Err(TaskFailure::NoControl);
         }
 
-        if let Some(bridge) = &entry.bridge {
-            bridge.release();
-        }
+        entry.bridge.release();
 
         entry.controller = None;
         entry.info.has_controller = false;
@@ -304,9 +307,7 @@ impl<D: Driver> TaskTable<D> {
         entry.info.has_controller = false;
         entry.kill_callback = None;
 
-        if let Some(bridge) = &entry.bridge {
-            bridge.release();
-        }
+        entry.bridge.release();
 
         entry.reports = None;
         entry.ready_sender = None;
@@ -349,10 +350,6 @@ impl<D: Driver> TaskTable<D> {
                 entry.log.push(text);
                 entry.info.log = entry.log.lines();
             }
-            TaskReport::OutputLine(text) => {
-                entry.output.push(text);
-                entry.info.output = Some(entry.output.text());
-            }
             TaskReport::Ready(endpoint) => {
                 if let Some(ready_sender) = entry.ready_sender.take() {
                     let _ = ready_sender.send(endpoint);
@@ -392,13 +389,13 @@ impl<D: Driver> TaskTable<D> {
     pub(in crate::daemon) fn create_ready_receiver(
         &self,
         id: u64,
-        key: &str,
+        key: &ServiceIdentity,
     ) -> oneshot::Receiver<Option<String>> {
         let (sender, receiver) = oneshot::channel();
 
         if let Some(entry) = self.entries.borrow_mut().get_mut(&id) {
             entry.ready_sender = Some(sender);
-            entry.info.service = Some(key.to_owned());
+            entry.info.service = Some(key.key().clone());
         }
 
         receiver

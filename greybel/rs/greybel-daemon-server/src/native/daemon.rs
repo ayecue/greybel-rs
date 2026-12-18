@@ -363,14 +363,15 @@ impl ProgramLauncher for NativeDaemon {
                 requirement: None,
             };
 
-            Ok(self
+            let toolchain = self
                 .locator
-                .locate(
-                    &task.program,
+                .locate_toolchain(
                     task.toolchain.as_ref().unwrap_or(&own_version),
                     ToolchainInstallMode::Install,
                 )
-                .await?)
+                .await?;
+
+            ProgramLocator::find_program(&toolchain, task.program)
         })
     }
 
@@ -395,16 +396,12 @@ impl ProgramLauncher for NativeDaemon {
             .toolchain_version
             .as_deref()
             .and_then(|version| self.locator.acquire_lease(version));
-        let mut instance = ProgramProcess::start(
-            &program.path,
-            &description.arguments,
-            folder,
-            description.stdio,
-            task,
-        )
-        .map_err(|error| StartFailure::Spawn {
-            message: ProgramBlock::describe_spawn_error(&program.path, &error),
-        })?;
+        let mut instance =
+            ProgramProcess::start(&program.path, &description.arguments, folder, task).map_err(
+                |error| StartFailure::Spawn {
+                    message: ProgramBlock::describe_spawn_error(&program.path, &error),
+                },
+            )?;
         let end = instance.end;
 
         instance.end = Box::pin(async move {
@@ -439,21 +436,20 @@ impl ToolchainProvider for NativeDaemon {
         Box::pin(self.locator.list())
     }
 
-    fn resolve_program_path<'a>(
+    fn locate<'a>(
         &'a self,
-        program: &'a str,
         toolchain: &'a ToolchainRequest,
         install_mode: ToolchainInstallMode,
     ) -> LocalBoxFuture<'a, Result<ToolchainInfo, ToolchainLookupFailure>> {
         Box::pin(async move {
-            let location = self
+            let toolchain = self
                 .locator
-                .locate(program, toolchain, install_mode)
+                .locate_toolchain(toolchain, install_mode)
                 .await?;
 
             Ok(ToolchainInfo {
-                version: location.toolchain_version.unwrap_or_default(),
-                program_path: location.path.display().to_string(),
+                version: toolchain.version,
+                folder: toolchain.folder.display().to_string(),
                 last_use: 0,
             })
         })

@@ -1,5 +1,5 @@
 import vscode from 'vscode';
-import type { DaemonFailure } from 'greybel-daemon-client';
+import type { DaemonFailure, TaskSummary } from 'greybel-daemon-client';
 
 import { ToolchainVersion } from '../daemon/toolchain/version';
 import { Feature } from '../feature';
@@ -14,6 +14,14 @@ export class DaemonUpdatePrompt extends Feature {
     super();
     this.#daemonUpdate = daemonUpdate;
     this.#isReloadRequired = isReloadRequired;
+  }
+
+  static async requestTaskStop(message: string, tasks: readonly TaskSummary[]): Promise<boolean> {
+    const label = tasks.length === 1 ? 'Stop the task and update' : `Stop ${tasks.length} tasks and update`;
+
+    return (
+      (await vscode.window.showWarningMessage(`${message} Stop them and update?`, { modal: true }, label)) === label
+    );
   }
 
   show(failure: DaemonFailure): void {

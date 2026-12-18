@@ -1312,93 +1312,6 @@ export namespace SourceLocation {
     character: number;
   }
 }
-export class GameSession {
-  static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldMetadata> = [
-    {
-      name: "hook_version",
-      property: "hookVersion",
-      type: { kind: "string" },
-      tags: []
-    },
-    {
-      name: "target_hook_version",
-      property: "targetHookVersion",
-      type: { kind: "string" },
-      tags: []
-    },
-    {
-      name: "game_version",
-      property: "gameVersion",
-      type: { kind: "string" },
-      tags: []
-    },
-    {
-      name: "has_player",
-      property: "hasPlayer",
-      type: { kind: "bool" },
-      docs: "A player is in a single-player or online session, not on the title screen.",
-      tags: []
-    },
-    {
-      name: "is_single_player",
-      property: "isSinglePlayer",
-      type: { kind: "bool" },
-      tags: []
-    }
-  ];
-  protected readonly [BODY]: GameSession.Fields;
-  constructor(body: GameSession.Fields) {
-    this[BODY] = body;
-  }
-  get hookVersion(): string {
-    return this[BODY].hookVersion;
-  }
-  get targetHookVersion(): string {
-    return this[BODY].targetHookVersion;
-  }
-  get gameVersion(): string {
-    return this[BODY].gameVersion;
-  }
-  /** A player is in a single-player or online session, not on the title screen. */
-  get hasPlayer(): boolean {
-    return this[BODY].hasPlayer;
-  }
-  get isSinglePlayer(): boolean {
-    return this[BODY].isSinglePlayer;
-  }
-  write(writer: BinaryWriter): void {
-    const body = this[BODY];
-    writer.writeByte((body.hasPlayer ? 1 : 0) | (body.isSinglePlayer ? 2 : 0));
-    writer.writeString(body.hookVersion);
-    writer.writeString(body.targetHookVersion);
-    writer.writeString(body.gameVersion);
-  }
-  static read(reader: BinaryReader): GameSession {
-    const flags0 = reader.readFlags(3);
-    const fieldHookVersion = reader.readString();
-    const fieldTargetHookVersion = reader.readString();
-    const fieldGameVersion = reader.readString();
-    const fieldHasPlayer = (flags0 & 1) !== 0;
-    const fieldIsSinglePlayer = (flags0 & 2) !== 0;
-    return new GameSession({
-      hookVersion: fieldHookVersion,
-      targetHookVersion: fieldTargetHookVersion,
-      gameVersion: fieldGameVersion,
-      hasPlayer: fieldHasPlayer,
-      isSinglePlayer: fieldIsSinglePlayer
-    });
-  }
-}
-export namespace GameSession {
-  export interface Fields {
-    hookVersion: string;
-    targetHookVersion: string;
-    gameVersion: string;
-    hasPlayer: boolean;
-    isSinglePlayer: boolean;
-  }
-}
 export enum BuildsPeer {
   Editor = 0,
   Builder = 1
@@ -1835,55 +1748,6 @@ export namespace Transform {
     transpile: TranspileSettings;
   }
 }
-/** Fails with `Unreachable` when nothing responds. */
-export class CheckGame extends Message<BuildsPeer.Editor, CheckGame.Fields, ValueResponse<GameSession, BuildFailure>> {
-  static readonly id = 3;
-  static readonly since = 0;
-  static readonly sender = BuildsPeer.Editor;
-  constructor(body: CheckGame.Fields) {
-    super(body);
-  }
-  static override readonly limit = 16777216;
-  static override readonly docs: string = "Fails with `Unreachable` when nothing responds.";
-  static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "port",
-    property: "port",
-    type: { kind: "number" },
-    tags: []
-  }];
-  get port(): number {
-    return this[BODY].port;
-  }
-  write(writer: BinaryWriter): void {
-    const body = this[BODY];
-    writer.writeU16(body.port);
-  }
-  static read(reader: BinaryReader): CheckGame {
-    const fieldPort = reader.readU16();
-    return new CheckGame({ port: fieldPort });
-  }
-  static override readonly hasResponse = true;
-  static writeResponseEnd(writer: BinaryWriter, value: GameSession): void {
-    value.write(writer);
-  }
-  static readResponseEnd(reader: BinaryReader): GameSession {
-    const value = GameSession.read(reader);
-    return value;
-  }
-  static writeFailure(writer: BinaryWriter, value: BuildFailure): void {
-    value.write(writer);
-  }
-  static readFailure(reader: BinaryReader): BuildFailure {
-    const value = BuildFailure.read(reader);
-    return value;
-  }
-}
-export namespace CheckGame {
-  export interface Fields {
-    port: number;
-  }
-}
 /** The operation continues despite the mismatch. */
 export class HookVersionNotice extends Message<BuildsPeer.Builder, HookVersionNotice.Fields> {
   static readonly id = 0;
@@ -2070,13 +1934,12 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1837770958 }],
+  versions: [{ fingerprint: 925755282 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,
     Import,
-    Transform,
-    CheckGame
+    Transform
   ]],
   tags: [],
   requiredCapabilities: Capabilities.PERSISTENT

@@ -1,10 +1,13 @@
 use gen_lsp_types as lsp;
 use greybel_core::Position;
+use greybel_library::Library;
 
 use super::{AnalyzedDocument, Server};
 use crate::error::{ResponseError, Result};
 use crate::from_lsp::FromLsp;
-use crate::to_lsp::{DefinitionLink, DocumentHighlight, IncomingCall, OutgoingCall, ToLsp};
+use crate::to_lsp::{
+    AnnotatedWorkspaceEdit, DefinitionLink, DocumentHighlight, IncomingCall, OutgoingCall, ToLsp,
+};
 
 impl Server {
     pub(in crate::server) fn definition(
@@ -75,11 +78,27 @@ impl Server {
             return Ok(None);
         };
 
+        let analyzer = &document.analyzer;
+        let project = self
+            .projects
+            .select(&document.uri)
+            .map(|project| &project.folder);
+        let possible: Vec<_> = analyzer
+            .possible_references(&document.uri, position)
+            .into_iter()
+            .filter(|location| {
+                self.projects
+                    .select(&location.uri)
+                    .map(|project| &project.folder)
+                    == project
+            })
+            .collect();
+
         Ok(Some(
-            document
-                .analyzer
+            analyzer
                 .references(&document.uri, position)
                 .iter()
+                .chain(&possible)
                 .map(ToLsp::to_lsp)
                 .collect(),
         ))
@@ -140,16 +159,88 @@ impl Server {
             return Ok(None);
         }
 
-        match document
+        let Some(mut edit) = document
             .analyzer
             .rename(&document.uri, position, &params.new_name)
-        {
-            Some(edit) => Ok(Some(edit.to_lsp())),
-            None => Err(ResponseError::create_request_failure(format!(
+        else {
+            return Err(ResponseError::create_request_failure(format!(
                 "\"{}\" is not a valid name.",
                 params.new_name
-            ))),
+            )));
+        };
+        let library = edit.extract_files(Library::is_module);
+
+        if let Some((source, edits)) = library.changes.iter().next() {
+            let line = edits.first().map_or(0, |change| change.range.start.line);
+
+            return Err(ResponseError::create_request_failure(format!(
+                "Can't rename: {}:{line} uses it, and library modules can't be edited.",
+                source.label()
+            )));
         }
+
+        let project = self
+            .projects
+            .select(&document.uri)
+            .map(|project| &project.folder);
+        let outside_project = edit.extract_files(|uri| {
+            self.projects.select(uri).map(|project| &project.folder) != project
+        });
+
+        if let Some((source, edits)) = outside_project.changes.iter().next() {
+            let line = edits.first().map_or(0, |change| change.range.start.line);
+
+            return Err(ResponseError::create_request_failure(format!(
+                "Can't rename: {}:{line} uses it, and it belongs to another project.",
+                source.label()
+            )));
+        }
+
+        if let Some(builtin) = edit.builtin_uses.first() {
+            return Err(ResponseError::create_request_failure(format!(
+                "Can't rename: `{}` at {}:{} also calls the {} {} `{}`.",
+                builtin.text,
+                builtin.location.uri.label(),
+                builtin.location.range.start.line,
+                builtin.type_names.join(" and "),
+                if builtin.type_names.len() > 1 {
+                    "methods"
+                } else {
+                    "method"
+                },
+                builtin.name
+            )));
+        }
+
+        if edit.possible_changes.is_empty() {
+            return Ok(Some(edit.to_lsp()));
+        }
+
+        if self.client.change_annotations {
+            return Ok(Some(AnnotatedWorkspaceEdit(&edit).to_lsp()));
+        }
+
+        let places: Vec<String> = edit
+            .possible_changes
+            .iter()
+            .flat_map(|(source, edits)| {
+                edits
+                    .iter()
+                    .map(move |change| format!("{}:{}", source.label(), change.range.start.line))
+            })
+            .collect();
+
+        self.outbound
+            .notify::<lsp::ShowMessageNotification>(lsp::ShowMessageParams {
+                kind: lsp::MessageType::Warning,
+                message: format!(
+                    "Not renamed: {} possible uses, whose receiver type is unknown, at {}. Check them and rename them by hand.",
+                    places.len(),
+                    places.join(", ")
+                ),
+            });
+
+        Ok(Some(edit.to_lsp()))
     }
 
     pub(in crate::server) fn prepare_call_hierarchy(

@@ -1,9 +1,10 @@
+#[cfg(windows)]
 use std::ffi::OsString;
 
 pub struct RendererEnvironment;
 
 impl RendererEnvironment {
-    const NAMES: [&str; 22] = [
+    pub(super) const NAMES: [&str; 22] = [
         "APPDATA",
         "COMSPEC",
         "FONTCONFIG_FILE",
@@ -28,6 +29,7 @@ impl RendererEnvironment {
         "XDG_DATA_HOME",
     ];
 
+    #[cfg(windows)]
     pub fn variables() -> Vec<(OsString, OsString)> {
         std::env::vars_os()
             .filter(|(name, _)| {

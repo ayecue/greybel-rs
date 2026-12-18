@@ -3,14 +3,12 @@ use std::rc::Rc;
 use duplex_driver_web::WorkerScope;
 use duplex_scheduler::WebScheduler;
 use futures_util::StreamExt;
-use greybel_daemon_client::{TaskReporter, WorkerParameterTable};
+use greybel_daemon_client::{TaskReporter, WorkerLaunch};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_host::protocol::ResetFailure;
-use greyhack_world_host::{WorldGeneration, WorldHost, WorldSource};
+use greyhack_world_host::{ServeOptions, WorldGeneration, WorldHost, WorldSource};
 use greyhack_world_operations::WorldServer;
 use wasm_bindgen::prelude::wasm_bindgen;
-
-const DEFAULT_SEED: &str = "test";
 
 struct MemoryWorldSource {
     seed: String,
@@ -42,14 +40,14 @@ impl WorldSource for MemoryWorldSource {
 fn serve() {
     WorkerScope::report_panics();
 
-    let parameters = WorkerParameterTable::accept();
+    let launch = WorkerLaunch::accept();
     let mut connections = WorkerScope::listen();
 
     wasm_bindgen_futures::spawn_local(async move {
-        let parameters = parameters.await;
-        let source = MemoryWorldSource {
-            seed: parameters.get("seed").unwrap_or(DEFAULT_SEED).to_owned(),
-        };
+        let launch = launch.await;
+        let options = ServeOptions::try_parse(&launch.arguments)
+            .unwrap_or_else(|error| panic!("the world server's arguments are invalid: {error}"));
+        let source = MemoryWorldSource { seed: options.seed };
         let world = source.generate().await.expect("the world generates");
         let host = WorldHost::new(
             source.seed.clone(),
@@ -61,7 +59,7 @@ fn serve() {
         let Some(first_connection) = connections.next().await else {
             return;
         };
-        let reporter = TaskReporter::from_parameters(&parameters, first_connection.transport());
+        let reporter = TaskReporter::from_launch(&launch, first_connection.transport());
 
         host.attach(first_connection.transport());
         reporter.report_ready(None);

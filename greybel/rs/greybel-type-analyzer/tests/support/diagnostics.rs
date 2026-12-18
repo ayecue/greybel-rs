@@ -1,5 +1,5 @@
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_type_analyzer::{Analyzer, Database, DiagnosticKind, Severity, Workspace};
+use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticKind, Severity, Workspace};
 
 use super::{PATH, uri};
 
@@ -31,8 +31,8 @@ pub fn messages_of_kind(
         .collect()
 }
 
-pub fn to_owned_messages(expected: &[(u32, &str)]) -> Vec<(u32, String)> {
-    expected
+pub fn to_owned_messages(messages: &[(u32, &str)]) -> Vec<(u32, String)> {
+    messages
         .iter()
         .map(|&(line, message)| (line, message.to_owned()))
         .collect()
@@ -97,7 +97,46 @@ pub fn with_module_scope() -> MemoryProvider {
     ])
 }
 
-pub const UNUSED: &str = "f = function(unused)\n  local = 1\nend function";
+pub const EXPORT_ENTRY: &str =
+    "export result = function()\n\treturn 42\nend function\nprint(result)";
+
+pub const EXPORT_MAIN: &str =
+    "#import lib from \"lib.src\"\n#include \"part.src\"\nprint(lib.result)";
+
+pub const EXPORT_LIBRARY: &str =
+    "#include \"lib_part.src\"\nexport result = 42\nexport class Item\nend class";
+
+pub const EXPORT_LIBRARY_PART: &str = "export size = 1";
+
+pub const EXPORT_PART: &str = "x = 1\nexport class Part\nend class";
+
+pub fn with_exports() -> MemoryProvider {
+    MemoryProvider::from_iter([
+        ("/entry.src", EXPORT_ENTRY),
+        ("/main.src", EXPORT_MAIN),
+        ("/lib.src", EXPORT_LIBRARY),
+        ("/lib_part.src", EXPORT_LIBRARY_PART),
+        ("/part.src", EXPORT_PART),
+    ])
+}
+
+pub fn export_reports(diagnostics: Vec<Diagnostic>) -> Vec<(Severity, u32, u32, u32, String)> {
+    diagnostics
+        .into_iter()
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::ExportOutsideModule)
+        .map(|diagnostic| {
+            (
+                diagnostic.severity,
+                diagnostic.range.start.line,
+                diagnostic.range.start.character,
+                diagnostic.range.end.character,
+                diagnostic.message,
+            )
+        })
+        .collect()
+}
+
+pub const IDLE_NAMES: &str = "f = function(unused)\n  local = 1\nend function";
 
 pub const TEMPLATE_BOUNDS: &str = r#"// @template T extends string
         // @param {T} value

@@ -6,7 +6,9 @@ mod daemon;
     not(target_family = "wasm")
 ))]
 mod native;
+mod program;
 pub mod protocol;
+mod task_kind;
 #[cfg(all(feature = "web", target_family = "wasm"))]
 mod web;
 #[allow(
@@ -29,13 +31,13 @@ pub use access::DaemonAccess;
 #[cfg(feature = "program")]
 pub use daemon::{
     ConnectionPolicy, Daemon, DaemonReplacement, Platform, ProgramEnd, ProgramInstance,
-    ProgramLauncher, ProgramLocation, ServiceLink, TextLine, TextStream, ToolchainInstallMode,
-    ToolchainProvider, UnavailableFeature, UpdateTarget,
+    ProgramLauncher, ProgramLocation, ServiceLink, ToolchainInstallMode, ToolchainProvider,
+    UnavailableFeature, UpdateTarget,
 };
 #[cfg(all(feature = "launch", not(target_family = "wasm")))]
 pub use native::{
-    BlockCause, DaemonControl, DaemonLaunch, DaemonProcess, DaemonRun, LockFile, LockGuard,
-    ProgramBlock,
+    BlockCause, DaemonControl, DaemonLaunch, DaemonProcess, DaemonRun, DaemonShutdown, LockFile,
+    LockGuard, ProgramBlock,
 };
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 pub use native::{DaemonProgram, NativeDaemon, NativeOptions, ServeError};

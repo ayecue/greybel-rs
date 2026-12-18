@@ -1,4 +1,4 @@
-use greyhack_behaviour::path;
+use greyhack_behaviour::{SYSTEM_SERVICE_DAEMONS, path};
 
 use super::computer::{COMPUTER_UNAVAILABLE, format_process_failure};
 use crate::protocol::{ImportFailure, LaunchFailure, ShellFailure};
@@ -13,6 +13,12 @@ pub(in crate::game) fn format_launch_failure(failure: &LaunchFailure) -> String 
     match failure {
         LaunchFailure::CommandNotFound(path) => format!("{path}: command not found"),
         LaunchFailure::NotExecutable(name) => format!("{name} is not an executable file."),
+        LaunchFailure::NotScript(command) if SYSTEM_SERVICE_DAEMONS.contains(&command.as_str()) => {
+            format!("{command}: this service cannot be started or stopped manually.")
+        }
+        LaunchFailure::NotScript(_) => {
+            "Error: only script-based commands can be used with this method.".to_owned()
+        }
         LaunchFailure::NoPermission => "Can't launch program. Permission denied.".to_owned(),
         LaunchFailure::GuiUnavailable => "Error: Desktop GUI is not running.".to_owned(),
         LaunchFailure::InvalidParameter(token) => {

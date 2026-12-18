@@ -28,6 +28,9 @@ pub struct TerminalKeyState {
     pub active_keys: Vec<String>,
     /// `None` when the terminal reports key releases.
     pub repeat_keys: Option<Vec<String>>,
+    /// With `repeat_keys`: milliseconds until each active key without a repeat is released, by key name. Another
+    /// character supersedes the delay.
+    pub release_delays: BTreeMap<String, i32>,
 }
 
 /// Placeholder terminal PID before `ContextCreationRpc`; actual game PIDs are positive.
@@ -332,6 +335,10 @@ impl Context {
             presses: keys.presses.clone().into(),
             active_keys: keys.active_keys.clone().into(),
             repeat_keys: keys.repeat_keys.clone().map(Into::into),
+            release_delays: keys
+                .repeat_keys
+                .as_ref()
+                .map(|_| keys.release_delays.clone()),
         };
 
         self.client.send(&request).await

@@ -93,6 +93,7 @@ impl Project {
                     .collect::<Vec<_>>()
                     .into()
             }),
+            key_release_delay: Some(run.key_release_delay),
         }
     }
 

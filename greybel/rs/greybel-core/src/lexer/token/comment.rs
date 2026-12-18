@@ -86,7 +86,8 @@ impl<'src> Lexer<'src> {
 
         if rules.commented_directives
             && (self.starts_with_word(stream, Keyword::ImportWithComment.as_str())
-                || self.starts_with_word(stream, Keyword::IncludeWithComment.as_str()))
+                || self.starts_with_word(stream, Keyword::IncludeWithComment.as_str())
+                || self.starts_with_word(stream, Keyword::IncludeOnceWithComment.as_str()))
         {
             stream.cursor.advance(LINE_COMMENT.len() - 1);
 

@@ -5,14 +5,14 @@ use duplex_core::Driver;
 use super::super::platform::ServiceLink;
 use super::super::{Daemon, Platform};
 use super::{TaskStart, TaskTable};
-use crate::protocol::server::{AttachFailure, Start, StartFailure, TaskFailure, TaskInfo};
+use crate::protocol::server::{AttachFailure, StartFailure, StartTask, TaskFailure, TaskInfo};
 
 impl<D: Driver> TaskTable<D> {
     pub(in crate::daemon) async fn start_program<P: Platform<Driver = D>>(
         &self,
         daemon: &Rc<Daemon<P>>,
         connection: u64,
-        message: Start<'static>,
+        message: StartTask<'static>,
         links: &[ServiceLink],
     ) -> Result<TaskInfo, StartFailure> {
         let program = daemon.platform.launcher().locate(&message.task).await?;
@@ -114,8 +114,8 @@ impl<D: Driver> TaskTable<D> {
         daemon: &Rc<Daemon<P>>,
         task: u64,
     ) -> Result<TaskInfo, TaskFailure> {
+        daemon.services.begin_shutdown(task);
         self.stop(daemon, task, "it was stopped")?;
-        daemon.services.remove_task_service(task);
 
         self.find_info(task).ok_or(TaskFailure::Inactive)
     }

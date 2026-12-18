@@ -55,10 +55,17 @@ pub enum GreybelDiagnostic {
          all instances share"
     )]
     InstanceFieldsWithoutConstructor,
+    #[error(
+        "in a class with instance fields, call 'super.constructor' once, as a statement of the constructor; the \
+         fields are assigned after that call"
+    )]
+    SuperCallPlacement,
     #[error("a template placeholder needs an expression")]
     EmptyTemplatePlaceholder,
     #[error("expected '}}' after the expression of a template placeholder")]
     UnclosedTemplatePlaceholder,
+    #[error("'#include_once' runs a file's code; use '#include type' to read only its types")]
+    TypeIncludeOnce,
 }
 
 impl GreybelDiagnostic {
@@ -88,7 +95,9 @@ impl GreybelDiagnostic {
             | Self::DuplicateClassMember { .. }
             | Self::ClassIdMember { .. }
             | Self::ClassExpression
-            | Self::InstanceFieldsWithoutConstructor => ErrorCode::UnexpectedToken,
+            | Self::InstanceFieldsWithoutConstructor
+            | Self::SuperCallPlacement
+            | Self::TypeIncludeOnce => ErrorCode::UnexpectedToken,
             Self::UnclosedEnum | Self::UnclosedType => ErrorCode::UnclosedBlock,
         }
     }

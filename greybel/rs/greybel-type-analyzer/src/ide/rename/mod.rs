@@ -10,7 +10,7 @@ use greybel_symbols::contextual_keywords::AS;
 use crate::analyzer::Analyzer;
 use crate::annotation::type_name_at;
 use crate::database::CommentSource;
-use crate::ide::navigation::{ImportFlow, ReferenceSet};
+use crate::ide::navigation::{ImportFlow, LinkScope, ReferenceSet};
 use crate::ide::{Context, Location};
 
 #[derive(Clone, Copy)]
@@ -55,9 +55,9 @@ impl<'w> Analyzer<'w> {
             })
     }
 
-    /// Renames the name and every reference to it. Renaming an export also renames the `#import {name}`
-    /// bindings that repeat its name and their uses, and only the imported name of `#import {name as alias}`.
-    /// Renaming an imported name in the importing file renames the local name only, as `#import {name as new}`.
+    /// Renaming an export also renames the `#import {name}` bindings that repeat its name and their uses,
+    /// and only the imported name of `#import {name as alias}`. Renaming an imported name in the importing
+    /// file renames the local name only, as `#import {name as new}`.
     #[must_use]
     pub fn rename(&self, uri: &Uri, position: Position, name: &str) -> Option<WorkspaceEdit> {
         self.prepare_rename(uri, position)?;
@@ -70,12 +70,16 @@ impl<'w> Analyzer<'w> {
             Some((_, parameter)) => Self::range(ast, Span::empty(parameter)).start,
             None => position,
         };
-        let mut set = self.reference_set(uri, position, ImportFlow::Name);
+        let mut set = self.reference_set(uri, position, ImportFlow::Name, LinkScope::Group);
 
         set.locations
             .extend(self.param_tag_locations(uri, position));
 
-        let mut edit = WorkspaceEdit::default();
+        let mut edit = WorkspaceEdit {
+            group: std::mem::take(&mut set.group),
+            builtin_uses: std::mem::take(&mut set.builtin_uses),
+            ..WorkspaceEdit::default()
+        };
 
         for location in Self::sort_locations(std::mem::take(&mut set.locations)) {
             let text = match self.shared_name_at(&location, &set) {
@@ -100,6 +104,15 @@ impl<'w> Analyzer<'w> {
             };
 
             edit.add(location, text);
+        }
+
+        let possible = set
+            .possible_references
+            .into_iter()
+            .map(|(_, location)| location);
+
+        for location in Self::sort_locations(possible.collect()) {
+            edit.add_possible(location, name.to_owned());
         }
 
         Some(edit)

@@ -115,6 +115,7 @@ impl ScreenStdin {
             presses,
             active_keys: active_presses.iter().map(|press| press.key).collect(),
             repeat_keys: None,
+            release_delays: Vec::new(),
         }
     }
 }

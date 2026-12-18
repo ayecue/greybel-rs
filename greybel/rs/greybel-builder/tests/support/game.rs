@@ -68,6 +68,7 @@ pub async fn run_in_game(port: u16, code: &str) -> (bool, Vec<String>) {
             features: None,
             pack: None,
             streaming: None,
+            key_release_delay: None,
             terminal_size: None,
         })
         .expect("the launch is sent");

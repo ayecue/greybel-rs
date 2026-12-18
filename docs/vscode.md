@@ -1,18 +1,20 @@
 # Greybel for VS Code
 
-Greybel VS adds GreyScript editing, builds, imports, execution, and debugging to VS Code. It supports `.src`, `.gs`, and `.ms` files in desktop VS Code and compatible web editors.
+Greybel VS adds GreyScript editing, builds, imports, execution, and debugging for `.src`, `.gs`, and `.ms` files in desktop VS Code and compatible web editors.
 
-For command-line use, see the [CLI guide](cli.md). For the Grey Hack message hook and game setup, see [Grey Hack integration](greyhack-integration.md).
+See the [CLI guide](cli.md) for command-line use and [Grey Hack integration](greyhack-integration.md) for game setup. Upgrading from Greybel VS 3.1.0? See [Upgrading](upgrading.md#vs-code-extension-310-to-400).
 
 ## Install
 
-1. Install **Greybel VS** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs) or [Open VSX](https://open-vsx.org/extension/ayecue/greybel-vs). VS Code 1.90 or later is required.
-2. Open the folder containing your GreyScript project.
+1. Install **Greybel VS** from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs) or [Open VSX](https://open-vsx.org/extension/ayecue/greybel-vs). VS Code 1.90 or later is required.
+2. Open a GreyScript project folder.
 3. Open a `.src`, `.gs`, or `.ms` file to activate the extension.
 
-The extension is one package for every system and VS Code for the Web. In the web extension and the desktop WebAssembly fallback, a daemon in a worker of the window starts the builder, runtime and world server workers, as the machine's daemon starts the native programs. The desktop extension uses these WebAssembly workers until the native programs are installed. The first time, the desktop extension prompts to install the `greybel` version it is built for; **Greybel: Install Greybel's programs** does it later. The machine's daemon installs it into `greybel/toolchains/<version>` of the user's data folder (`GREYBEL_TOOLCHAINS` names another folder), next to other versions, after checking its SHA-256; a `greybel` CLI of the same version uses the same folder, so a version installed by either serves both; when no daemon runs, the extension downloads its release's `greybel-daemon` (also checked) into the store's `.downloads` folder, runs it once as `greybel-daemon toolchain install`, which installs its version, deletes it, and starts the installed version's `greybel-daemon`, so the daemon always runs from `greybel/toolchains/<version>`. After a reload, the desktop extension runs everything through the daemon's programs of that version: the language server (`greybel-lsp`) as its own child, builds, debug sessions, the doctor and the game setup as tasks of the daemon (see `greybel daemon tasks` in the [CLI guide](cli.md#daemon-and-tasks)), and the mock world as the daemon's world server of the seed, saved and shared with other windows and `greybel` commands. An installed `greybel` of the same minor version that is newer serves too; the daemon records each version's use and removes versions no app used for 30 days. A development build of the extension requests the `dev/<branch>` of its checkout instead of a release version, which `make install-toolchain` installs (see [Development](development.md#development-programs)); it never downloads it and names that command when it is missing. Importing into, setting up, and running in Grey Hack need the native programs. The extension starts only `greybel-daemon` itself, never the `greybel` CLI, which it doesn't need; when the system blocks `greybel-daemon`, the extension names why and uses its WebAssembly programs.
+One package supports desktop and web. The web extension uses WebAssembly workers. Desktop starts with the same workers and prompts to install its native `greybel` toolchain; **Greybel: Install Greybel's programs** runs installation later.
 
-Where the native program can't run, the desktop extension continues with the WebAssembly programs in Node workers. Android (VSCodroid) refuses to run files in an app's own folders, and a folder can be mounted without permission to run programs. A notice names the reason once; when macOS or Windows blocks the programs, it names the setting or command that allows them, as described in the [CLI guide](cli.md#if-macos-or-windows-blocks-the-programs). As in the web extension, the mock world then belongs to the window and isn't saved, and importing into, setting up, and running in Grey Hack aren't available.
+Native programs are stored in `greybel/toolchains/<version>` in the user's data folder, or under `GREYBEL_TOOLCHAINS`, after SHA-256 verification. The CLI and extension share this store. Desktop uses native `greybel-lsp` and daemon tasks for builds, runs, doctor checks, and setup; mock worlds are saved and shared with other windows and CLI commands. Development builds request `dev/<branch>` installed by `make install-toolchain` ([Development](development.md#development-programs)).
+
+If native programs cannot run, desktop continues with WebAssembly workers and reports why. Grey Hack import, setup, and execution then become unavailable, and the mock world belongs to that window without persistent storage. See [blocked programs](cli.md#if-macos-or-windows-blocks-the-programs).
 
 ## Quick start
 
@@ -23,298 +25,226 @@ Where the native program can't run, the desktop extension continues with the Web
    ```
 
 2. Run **Greybel: Run file from context** from the Command Palette or editor context menu.
-3. Enter program arguments when prompted, or submit the prompt without entering arguments.
-4. Use **Greybel: Build file from context** to write the build to `build/`.
+3. Enter program arguments when prompted, or submit an empty prompt.
+4. Use **Greybel: Build file from context** to write output to `build/`.
 
-Add a [`greybel.json`](#project-configuration) when several files share an entry point or build settings.
+Add [`greybel.json`](#project-configuration) to configure entries and shared settings.
 
 ## Features
 
-- Syntax highlighting, completion, signature help, hover documentation, diagnostics, formatting, symbols, definitions, and references.
-- Rename, which also renames a parameter in its function's `@param` tags and also works from the name in a `@param` tag.
-- Hover on the path of `#include`, `#include type`, `#import` or `import_code`: "Import statement for" the file's path, and what it contains at its top level, for example "Contains 3 imports, 1 namespace, 12 functions". A namespace is a map literal assigned to a name or member path (`Proxima.utils = {}`). To describe a file yourself, start it with a comment; its text is shown below the counts. Ctrl+click (Cmd+click on macOS) or Go to Definition on the path opens the file.
-- Hover on a type name, in code (`port: number`, `type Id = ...`, `as T`, `implements T`) or in a doc comment (`{T}`, `@type T`, `@vtype T`, `@typedef {...} T`, `@extends T`): the type's members, or what an alias, `@typedef` or `enum` stands for.
-- Hover on class fields in the class body, including instance fields and `private` or `static` ones.
-- `@deprecated [text]` in a function's doc comment: hovers start with "Deprecated", completions and uses show struck through, and each use gets a `deprecated` hint. Unused locals and parameters and unreachable code show faded.
-- Call hierarchy (Show Call Hierarchy): the callers of a function, including the top level of files, and the script functions it calls. A read of a function variable counts as a call, as in MiniScript; `@name` does not.
-- Document and workspace symbols include `@type`/`@vtype` declarations, with their `@property` and `@function` tags as children. Member assignments such as `App.utils.format = ...` are listed under the symbol of `App.utils` (or `App`) when the file assigns it.
-- Go to Type Definition: from a value to the `@type`/`@vtype` tag of its custom type, the map literal that created a map, or the class an instance was made from with `new`.
-- Keyword completion: block snippets (`if`, `if else`, `for`, `while`, `function`) and statement keywords at the start of a line, including `break`/`continue` inside loops and the `end` of the innermost open block; `true`, `false`, `null`, `new`, `not` and a `function` snippet in expressions; `and`, `or`, `isa` after an operand.
-- Completion of the string keys of a map inside `m["..."]`, and inside `//` comments: tag names after `@`, type names inside `{...}`, and the parameter names of the documented function after `@param`.
-- Color swatches and a color picker for the values of `<color=...>`, `<mark=...>` and `<#...>` tags in strings (hex forms and the TextMesh color names); a picked color is written as `#RRGGBB` or `#RRGGBBAA`.
-- Folding of function bodies, `if`/`else` clauses, loops, multi-line lists and maps, comment lines and import lines, and Expand/Shrink Selection by syntax node.
-- Inlay hints: the type of a variable at its first assignment, parameter names before arguments that don't have the parameter's name, the types of parameters without a written type, and return types of functions without a `@return` tag. `greybel.typeAnalyzer.inlayHints.variableTypes`, `.parameterNames`, `.parameterTypes` and `.returnTypes` turn each off; the editor's `editor.inlayHints.enabled` turns all of them off.
-- Quick fixes: add an `#include` or `import_code` for a name another workspace file defines; change a name that isn't found to a close name in scope, a close member, `self.name` inside a method, or `return`/`break`/`continue`; remove or rename (`_name`) an unused local; rename an unused parameter; remove unreachable statements; change a misspelled code in an `@ignore` comment to a close one; ignore a diagnostic on its line or in the file.
-- Default, minified, and formatted transformations.
-- Project builds with dependency bundling, installer generation, and optional deployment to Grey Hack.
-- A generated mock Grey Hack world or an in-game run environment.
-- Breakpoints, conditional breakpoints, hit conditions, logpoints, stepping, variable inspection and editing, and paused evaluation.
-- A pseudo-terminal for program input and output, plus a TextMesh Pro output preview.
-- API documentation, game-script snippets, comment-based type documentation, sharing, and navigation to the next error.
+- Syntax highlighting, completion, signatures, hover documentation, diagnostics, formatting, symbols, definitions, references, rename, and call hierarchy.
+- Documentation-aware completion and rename for `@param` tags, type hover, deprecation strikes, and faded unused or unreachable code.
+- Import-path hover and navigation, including a summary of the target file's top-level declarations.
+- Document and workspace symbols for code and documented types, plus Go to Type Definition.
+- Keyword and block snippets, map-key completion, comment-tag completion, and import-path completion.
+- Color swatches and a picker for TextMesh color tags.
+- Syntax-aware folding, selection expansion, and configurable inlay hints.
+- Quick fixes for missing imports, misspellings, unused code, unreachable statements, and diagnostic suppression.
+- Default, minified, and formatted transformations; project builds, installers, and optional game deployment.
+- Simulated or in-game execution with breakpoints, stepping, variable editing, and paused evaluation.
+- A pseudo-terminal, TextMesh Pro output preview, script windows, profiling, API reference, snippets, and sharing.
 
 ## Overview
 
-The **Overview** view in the Greybel sidebar has these panes, in this order:
+The Greybel sidebar's **Overview** contains:
 
-- **Project:** the entry of the active GreyScript file's project (the file itself when `greybel.json` has no `entries`), the profile and the project's `greybel.json`, or **Create greybel.json** when there is none. With several entries, **Entry** is a select of the entry that **Run**, **Debug**, **Run with profiling** and **Import into Grey Hack** use, and **Entries to build** has a checkbox for each entry: **Build** builds the checked ones, all of them by default, in one build. **Profile** selects the `greybel.json` profile, or reads "No profiles" when there is none. The chosen entries are stored per project in the workspace, not in `greybel.json`; an entry removed from `greybel.json` drops out of them, and the first entry runs again. Below them, **Run**, **Debug** and **Build** start, followed by **Run with profiling**, **Import into Grey Hack**, **Preview output**, **Share** and **API reference**.
-- **Jobs:** builds, imports, runs and debug sessions; see [History and rerun](#history-and-rerun).
-- **Profiler:** shown once a profiled run exists; see [Profiling](#profiling).
-- **Grey Hack:** the game's folder, BepInEx, the message hook and the game's session, with **Set Up or Update Grey Hack...**, which opens the setup page in an editor tab.
-- **Simulator:** the simulated world and the saved worlds; see [Mock environment](#mock-environment).
-- **Health:** Greybel's checks; see below.
+- **Project:** active project, entry and profile selection, entries to build, and actions for Run, Debug, Build, profiling, Import, Preview, Share, and API reference. Entry selections are workspace state, not manifest fields.
+- **Jobs:** current work and recent history; see [History and rerun](#history-and-rerun).
+- **Profiler:** retained profiles after a profiled run; see [Profiling](#profiling).
+- **Grey Hack:** game installation, BepInEx, hook, and session state, plus **Set Up or Update Grey Hack...**. Desktop windows share the daemon's game-watch service for `greybel.createIngame.port`.
+- **Simulator:** current and saved worlds; see [Mock environment](#mock-environment).
+- **Health:** doctor checks and fixes; see below.
 
-Simulator and Health start collapsed, and Health expands when a check reports a problem. A pane you expand or collapse stays that way.
+Simulator and Health start collapsed. Health expands when it finds a problem, and pane expansion persists.
+
+With native programs, a status row shows daemon startup, its running port, or a failure with **Retry**. The window connects to the daemon on activation and reconnects after a crash, stop, or replacement. Features needing the daemon show **Needs the daemon** while disconnected.
 
 ### Health
 
-The Overview's **Health** pane shows the doctor's checks, those of `greybel doctor` (see the [CLI guide](cli.md#doctor)), grouped by area: Greybel's programs, the toolchain store, the daemon, Grey Hack's setup and the message hook's connection. The tooltip of a check explains what it verifies, then shows its detail, and that of an area heading what its checks cover; both come from the documentation of `schemas/doctor`. A passing check shows its detail only in the tooltip; a warning or problem shows it below the check. A check with a fix has a **Fix** button, which applies it and shows the new checks; a check without one names the step to take, such as a command that removes the download mark or the Steam launch option. The checks and fixes run in `greybel-doctor`, a task of the daemon, so the extension implements none of its own and needs no `greybel` CLI; it replaces an older daemon itself (`update-daemon`), and its programs are updated with it, so the pane has no `update-greybel`. The **Set up Grey Hack** page reads and changes the game through the same task. Where no native program runs, the pane names why and, when the programs aren't installed, prompts to install them.
+**Health** groups the same checks as [`greybel doctor`](cli.md#doctor): programs, toolchains, daemon, Grey Hack, and hook connection. Tooltips explain each check and show details. A check with a fix has **Fix**; other checks name the manual step.
+
+Checks and fixes run in the daemon's `greybel-doctor` task, so no `greybel` CLI is required. The extension's programs update with the extension, so the pane offers no `update-greybel`. Without native programs, the pane explains the limitation and offers installation when possible.
 
 ## Commands
 
-Open the Command Palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Most commands also appear in the editor or Explorer context menu.
+Open the Command Palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Many commands also appear in editor or Explorer context menus.
 
 | Command | Action |
 |---|---|
-| **Greybel: Build entries** | Build the entries checked in the Overview, by default every path in `greybel.json`'s `entries`, in one build. |
+| **Greybel: Build entries** | Build entries checked in Overview, defaulting to all manifest entries. |
 | **Greybel: Build file from context** | Build the active or selected file. |
-| **Greybel: Run entry** / **Debug entry** | Run or debug the selected entry, by default the first one in `entries`. |
+| **Greybel: Run entry** / **Debug entry** | Run or debug the selected entry, defaulting to the first. |
 | **Greybel: Run file from context** / **Debug file from context** | Run or debug the active or selected file. |
-| **Greybel: Import into Grey Hack** | Import the active file or a file/folder selected in the Explorer without building it. Desktop only. |
-| **Greybel: Preview output** | Open the TextMesh Pro output preview. |
-| **Greybel: API reference** | Open the searchable GreyScript API reference. |
-| **Greybel: Snippets** | Open a game script snippet in a new document. |
-| **Greybel: Create greybel.json** | Create a workspace folder's `greybel.json`, or that of the folder chosen in the explorer, with the entry and the default seed, and open it. The active GreyScript file of the folder is the entry; otherwise its main file or its only GreyScript file. Replacing an existing file prompts for confirmation first. |
-| **Greybel: Share** | Save the active file with every file it imports and the project's `greybel.json` through the editor service, and copy the web editor link. |
-| **Greybel: Select profile** | Select the active project's build/run profile. |
-| **Greybel: Select entry** | Select the entry that runs, debugs and imports, when `greybel.json` has several. |
-| **Greybel: Select entries to build** | Select the entries **Build entries** builds; selecting none builds all of them. |
-| **Greybel: Reset the simulated world** | Discard the mock world, including its saved state, and generate it again. |
-| **Greybel: Set up Grey Hack** | Open the setup page in an editor tab, which installs BepInEx, the message hook and its port in Grey Hack; see [Grey Hack integration](greyhack-integration.md#set-up). Desktop only. |
+| **Greybel: Import into Grey Hack** | Import an active file or selected file/folder without building. Desktop only. |
+| **Greybel: Preview output** | Open the TextMesh Pro preview. |
+| **Greybel: API reference** | Open the searchable API reference. |
+| **Greybel: Snippets** | Open a game-script snippet in a new document. |
+| **Greybel: Create greybel.json** | Create and open a manifest, detecting its entry when possible. Replacement requires confirmation. |
+| **Greybel: Share** | Upload the active file, its dependencies, and the manifest, then copy a web-editor link. |
+| **Greybel: Select profile** | Select the active project's profile. |
+| **Greybel: Select entry** | Select the entry used for Run, Debug, and Import. |
+| **Greybel: Select entries to build** | Select build entries; selecting none builds all. |
+| **Greybel: Reset the simulated world** | Regenerate the world and discard its saved state. |
+| **Greybel: Set up Grey Hack** | Open game setup. Desktop only. |
 
-The editor's **Greybel: Transform** submenu contains **Transform**, **Uglify**, **Beautify**, and **Transform to clipboard**. **Greybel: Go to error** in the editor context menu selects the next error in the current file.
+The editor's **Greybel: Transform** submenu contains **Transform**, **Uglify**, **Beautify**, and **Transform to clipboard**. **Greybel: Go to error** selects the next error in the current file.
 
 ## Project configuration
 
-The CLI, MCP server, VS Code extension and web editor read the same optional `greybel.json`. Put it in the workspace folder root so VS Code can synchronize it with workspace settings. Paths are relative to the project folder.
-
-### Multiple projects
-
-The language server discovers every `greybel.json` in the workspace, including nested projects, and watches them for creation, changes and deletion. Each file uses its nearest manifest. Absolute imports resolve from that project's folder, and `extensions`, `exclude`, `strictMode`, `syntax`, `diagnostics` and `format` come from that project. These source settings take precedence over client configuration for files in the project. Files outside every project use client configuration.
-
-VS Code's two-way settings synchronization still applies to the manifest at each workspace folder root. Nested manifests configure the language server directly without being copied into VS Code settings.
+The CLI, MCP server, VS Code, and web editor read the same optional `greybel.json`. Put it in the workspace-folder root for VS Code settings synchronization. Paths are relative to the project folder.
 
 ```json
 {
   "entries": ["src/main.src"],
-  "extensions": ["src", "gs", "ms"],
   "build": {
     "mode": "Default",
     "output": "build",
-    "variables": {
-      "files": [".env"],
-      "values": { "NAME": "value" }
-    },
-    "installer": {
-      "active": true,
-      "maxChars": 160000,
-      "allowImport": false
-    }
+    "variables": { "files": [".env"], "values": { "NAME": "value" } }
   },
   "run": {
     "seed": "test",
     "params": [],
-    "programName": "myprogram",
-    "memoryLimit": 1024,
-    "variables": {
-      "files": [".env"],
-      "values": {}
-    }
+    "memoryLimit": 1024
   },
   "profiles": {
-    "release": {
-      "build": { "mode": "Uglify" }
-    },
-    "release-obfuscated": {
-      "extends": "release",
-      "build": { "obfuscation": true }
-    }
+    "release": { "build": { "mode": "Uglify" } }
   }
 }
 ```
 
-Every field is optional. VS Code provides validation and completion for this file.
+Every field is optional. VS Code validates values and reports errors at their line and column; it does not provide manifest-key completion or descriptions. See [Projects and profiles](cli.md#projects-and-profiles) and [the schema](../schemas/greybel/model.schema) for all fields and defaults.
+
+### Multiple projects
+
+The language server discovers nested manifests and watches for changes. Each file uses its nearest manifest; absolute imports start at that project's folder. Project source settings take precedence over client configuration, while files outside a project use client settings.
+
+Workspace analysis excludes each project's `exclude` glob and build output. Open output files are still checked. The server indexes imports and symbols for other files to support workspace symbols, quick fixes, and path completion. A file reports at most 1,000 diagnostics followed by a count of additional problems.
+
+Two-way settings synchronization applies only to each workspace folder's root manifest. Nested manifests configure the language server without being copied into VS Code settings.
 
 ### Main fields
 
 | Field | Meaning |
 |---|---|
-| `entries` | Entry files for builds and runs. **Build entries** builds all of them unless the Overview unchecks some; **Run entry** and **Debug entry** use the first unless another is selected. |
-| `extensions` | Extensions an import may omit, tried in order. Default: `src`, `gs`, `ms`. |
-| `strictMode` | Reject Greybel conveniences that Grey Hack's compiler does not accept. Default: `false`. |
-| `syntax` | Greybel syntax features turned on or off by name, for example `{ "ternary": false }`; a feature not listed is on. Synced with `greybel.syntax`. The names are listed in the [CLI guide](cli.md). |
-| `exclude` | Glob excluded from workspace type analysis. Default: `**/{node_modules,.*}/**`. |
-| `diagnostics` | Diagnostic levels by code, for example `{ "used-before-defined": "off", "shadowing": "error" }`: `off` drops a diagnostic, and `error`, `warning`, `information`, or `hint` replaces its default severity. Synced with `greybel.typeAnalyzer.diagnostics`. The table below lists common codes; `greybel.typeAnalyzer.diagnostics` lists every supported code. |
-| `format` | Formatting for the editor and beautified builds: `indentation`, `indentationSpaces`, and `retainParentheses`. |
-| `build` | Transformation, output, deployment, installer, and build-variable settings. |
-| `run` | Mock-world, argument, program-name, memory-limit, and run-variable settings. |
-| `profiles` | Named overrides of `build` and `run`. |
+| `entries` | Build and run entries; Overview can select their use. |
+| `extensions` | Omitted import extensions in resolution order; default `src`, `gs`, `ms`. |
+| `strictMode` | Reject syntax Grey Hack does not accept; default `false`. |
+| `syntax` | Enable or disable named syntax features. |
+| `exclude` | Type-analysis exclusion glob; default `**/{node_modules,.*}/**`. Build output is also excluded; `.gitignore` is not read. |
+| `diagnostics` | Severity overrides by code: `off`, `error`, `warning`, `information`, or `hint`. |
+| `format` | `indentation`, `indentationSpaces`, and `retainParentheses`. |
+| `build` / `run` | Build, deployment, world, argument, memory, and variable settings. |
+| `profiles` | Named `build` and `run` overrides. |
 
 ### Diagnostics
 
-Each diagnostic has a code, shown in the Problems panel, and a default severity.
+Diagnostics have codes shown in the Problems panel. Common codes include:
 
 | Code | Default | Reports |
 |---|---|---|
-| `syntax-error` | error | Code that doesn't parse. |
-| `unresolved-reference` | error | A name that is neither a variable nor a native. |
-| `invalid-annotation` | warning | A comment tag the analyzer can't read. |
-| `call-arity-mismatch` | warning | A call with more arguments than parameters. |
-| `missing-import` | error | An import of a file that doesn't exist. |
-| `cyclic-import` | error | Imports leading back to the importing file. |
-| `dead-code-after-terminator` | warning | Code after `return`, `break`, `continue`, a call of `exit`, or branches that all end. |
-| `map-literal-duplicate-keys` | error | A map literal giving a key twice. |
-| `call-of-non-callable` | error | Calling a value that is never a function. |
-| `index-of-non-indexable` | error | Indexing a value that can't be indexed. |
-| `call-signature-mismatch` | warning | An argument its annotated parameter doesn't accept. |
-| `type-mismatch` | error | A value its template bound doesn't accept. |
-| `annotation-signature-mismatch` | error | A parameter or return value its tag doesn't accept. |
-| `unused-local` | warning | A local variable that is never read. |
-| `unused-parameter` | warning | A parameter that is never read. |
-| `shadowing` | warning | A local hiding an outer variable. |
-| `self-assignment` | warning | Assigning a variable to itself. |
-| `constant-condition` | warning | A condition that is always true or always false. |
-| `used-before-defined` | warning | Reading a variable before any assignment to it can have run. |
-| `cyclic-inheritance` | error | An `isa` chain leading back to itself. |
-| `cyclic-type-definition` | error | Type tags extending themselves. |
-| `ignored-import-code` | warning | `import_code` in a comment or string, which Grey Hack still imports. |
-| `misplaced-import-code` | warning | `import_code` after code in a file the build moves it out of. |
-| `native-override` | warning | Assigning a name of a native function, such as `print`. |
-| `unknown-member` | warning | Reading a member that a map never has: the map is made in the script by a map literal or `new`, or is a value of a declared type (`type` statement or `@type`/`@vtype` comment), its keys are only set by name, and it is never passed to a function the analyzer can't see into. A declared type's members are its declared ones, those of the type it extends, and those the program assigns on its values; `extends map<K, V>` with a value type permits arbitrary keys. |
-| `private-member` | warning | Reading or assigning a `private` class member outside the methods of its class and of the classes extending it. |
-| `missing-implementation` | warning | A class's `implements` type has a member the class (or a class it extends) doesn't define, defines with another type, or isn't a known type. |
-| `missing-case` | warning | A `switch` without `else` whose subject is a union of literal types (such as an `enum` type) has no case for some of them. |
-| `impossible-case` | warning | A `case` value the `switch` subject never equals: a literal missing from a subject whose type is a union of literal types, or a value of another kind than the subject. |
-| `optional-member` | warning | Reading an optional member of a type (`timeout?: number` in a `type`, `@property {number} [timeout]`) where neither `value.hasIndex("timeout")` is true nor the member was assigned on every path before. |
-| `readonly-member` | warning | Assigning a `readonly` member (`readonly id: T` in a `type`, `@property {readonly T} id`) through a value of its type. |
-| `invalid-operation` | warning | An operator whose operand types never work together: it always gives `null` (such as `number - string`, `null + 1` or `-"x"`) or raises a type mismatch (such as `list + number` or `string * string`). Reported only when no combination of the operand types works. |
-| `deprecated` | hint | A use of a function whose doc comment has a `@deprecated` tag; the tag's text follows the message. Editors show the use struck through. |
-| `const-assignment` | error | An assignment to a variable declared with `const`, including `+=` and `globals.NAME =`. |
-| `duplicate-declaration` | error | A second `let` or `const` for the same variable, a type name (`type`, `@type`, `@vtype`, `@typedef`, `enum` or `class`) declared twice where one file sees both declarations as its own or through `#include` (an own or included declaration takes precedence over an imported one), a type name used where two imported declarations of it reach the file, or a type named like an API type. |
-| `missing-let` | warning, off by default | The first assignment to a variable in a file without `let` or `const`. Parameters, `for` variables and `#import` names count as declared. Turn it on with a level in `diagnostics`, for example `{"missing-let": "warning"}`. |
-| `implicit-any` | off | A parameter without a type (in code or `@param`) or default, a function whose return type isn't written and is inferred as `any`, or a variable assigned an `any` value without a type. |
-| `scope-assignment` | error | Assigning to `globals` or `locals`. |
-| `outer-assignment` | warning | Assigning to `outer`, which stores a local while reads still give the enclosing scope. |
-| `dynamic-reference` | information | A name not assigned anywhere, resolved as an entry written under a computed key into `globals` or a function's locals. |
-| `inactive-code` | hint | The `#if` branch the project's values exclude. |
-| `unknown-envar` | warning | An `#envar` or `#if` name the project doesn't set. |
-| `shadowing-across-files` | hint | A local hiding a variable declared in another file. |
-| `unreachable-local` | error | Reading a local of an enclosing function that the current function can't see. |
-| `module-top-level-read` | error | A nested function reading a module's top-level name, which the module's wrapping function hides. |
-| `module-global-read` | warning | The same read resolving to the entry file's global, which breaks when the entry stops assigning it. |
-| `ambiguous-typeof` | warning | A `typeof` comparison with a class name that two or more classes of the program have; their instances' `typeof` is the same. |
-| `impossible-typeof` | warning | A `typeof` comparison with an API type name that differs from what `typeof` returns for its objects, such as `"metaxploit"`, where `typeof` returns `"MetaxploitLib"`. The comparison doesn't narrow the value. |
+| `syntax-error` | error | Unparseable code. |
+| `unresolved-reference` | error | An unknown variable or native. |
+| `invalid-annotation` | warning | An unreadable or ineffective comment tag. |
+| `missing-import` / `cyclic-import` | error | Missing files or dependency cycles. |
+| `call-arity-mismatch` / `call-signature-mismatch` | warning | Excess arguments or incompatible annotated arguments. |
+| `dead-code-after-terminator` | warning | Code after a terminating statement or exhaustive branches. |
+| `call-of-non-callable` / `index-of-non-indexable` | error | Operations incompatible with the value. |
+| `type-mismatch` / `annotation-signature-mismatch` | error | Values incompatible with bounds or annotations. |
+| `unused-local` / `unused-parameter` | warning | Variables never read. |
+| `shadowing` / `self-assignment` | warning | Hidden variables or assignment to itself. |
+| `unknown-member` / `private-member` | warning | Unknown or inaccessible members. |
+| `const-assignment` / `scope-assignment` | error | Assignment to a constant, `globals`, or `locals`. |
+| `missing-let` | off | First assignment without `let` or `const`; enable it explicitly. |
+| `implicit-any` | off | Missing types that produce `any`. |
+| `unknown-envar` | warning | An `#envar` or `#if` name the project does not set. |
+| `export-outside-module`, `mixed-once-load`, `misplaced-include-once` | error | Invalid module or loading structure; builds and runs refuse these. |
+
+The `greybel.typeAnalyzer.diagnostics` setting lists every code and accepted severity; its authoritative enum is in the [extension manifest](../apps/ts/greybel-vs/package.json). New diagnostics in this release are summarized in [Upgrading](upgrading.md#new-errors-and-warnings).
 
 ### Profiles
 
-Use **Greybel: Select profile**, the profile item in the status bar or the Overview's **Profile** select. The selection is stored as `greybel.profile`, not in `greybel.json`. When `greybel.json` has several entries, the status bar item also shows the entry that runs, such as `main.src · release`.
-
-A profile replaces the base values it specifies. Objects merge key by key; arrays and scalar values replace the base value. `extends` applies another profile before the current profile's overrides.
+Use **Greybel: Select profile**, the status bar, or Overview's **Profile** selector. The selection is stored as `greybel.profile`, not in the manifest. Objects merge by key; arrays and scalars replace inherited values. `extends` applies a parent profile first.
 
 ### Settings synchronization
 
-Project-backed settings synchronize between `greybel.json` and VS Code's workspace/workspace-folder settings:
+Project-backed settings synchronize between a workspace root's `greybel.json` and workspace/folder settings:
 
-- On startup, values in `greybel.json` take precedence.
-- Changing a project-backed setting at workspace or folder scope writes it to `greybel.json`.
-- Editing `greybel.json` updates the corresponding folder settings.
-- User settings apply when no project manifest provides the configuration.
-- Invalid JSON is left unchanged and is not synchronized.
+- Manifest values take precedence at startup.
+- Changing a project-backed workspace or folder setting writes the manifest.
+- Editing the manifest updates folder settings.
+- User settings apply when the manifest provides no value.
+- Invalid JSON is not synchronized.
 
-Editor features and user-specific integration settings are not written to the manifest. These include `greybel.formatter`, `greybel.autocomplete`, `greybel.hoverdocs`, `greybel.diagnostic`, `greybel.interpreter.environmentType`, both message-hook ports, `greybel.interpreter.useDefaultArgs`, `greybel.interpreter.silenceErrorPopups`, `greybel.transpiler.watch`, `greybel.transpiler.ingameDirectoryPrompt`, and `greybel.createIngame.active`.
+Editor features and user-specific settings are not written to the manifest, including feature switches, environment type, message-hook ports, argument prompting, error-popup suppression, watch mode, destination prompting, and automatic deployment.
 
 ## Transform and build
 
 ### Transform a file
 
-The transform commands operate on the active editor's text. They do not bundle dependencies.
+Transform commands use the active editor text without bundling dependencies. **Transform** uses `build.mode`; **Uglify** and **Beautify** override it; **Transform to clipboard** does not change the document.
 
-- **Transform** uses `build.mode` and replaces the editor contents.
-- **Uglify** or **Beautify** overrides the configured mode for that transformation.
-- **Transform to clipboard** uses the configured mode without changing the file.
-
-`Default` writes the code without comments or minification. `Uglify` minifies code and optimizes literals and namespaces. `Beautify` formats code using `format`.
-
-Uglify settings include `disableLiteralsOptimization`, `disableNamespacesOptimization`, `excludedNamespaces`, and `obfuscation`. The namespaces optimization also calls general API functions through short global aliases when that makes the build shorter. `multilineStrings` (`greybel.transpiler.multilineStrings`) sets how builds and runs write strings with line breaks: `Replace` (default), which writes the string on one line with a marker character replaced by `char(10)`, `Concatenation` or `Join`. `Replace` produces a file about the size of its source; the other two can push an imported file past Grey Hack's 160,000 characters per file. Obfuscation also shortens names read as strings, such as map keys; enable it only when the program does not depend on those names remaining unchanged.
-
-Both builds and runs read `#envar` values from `variables.files` first and `variables.values` second. Later values override earlier values. Names go inside `values`, as in the example above; a name directly under `variables` is rejected. Variable files contain `NAME=value` lines and are relative to the project folder; missing files are ignored.
-
-The language server analyses each project with its build values: hovering `#envar NAME` shows the value, the branch of `#if` the values exclude is drawn faded (`inactive-code`), and an `#envar` or `#if` name the project doesn't set is reported as `unknown-envar`. Editing a variable file updates the analysis. Files outside every project use no values.
+`Default` removes comments, `Uglify` minifies and optimizes, and `Beautify` applies `format`. `obfuscation` draws Uglify's short names from an expanded, non-ASCII character set. See [Output modes](cli.md#output-modes) for the other build options.
 
 ### Build a project
 
-**Build file from context** starts at the selected file. **Build entries** starts at the checked entries, by default all configured ones, in one build. A build saves open files, resolves dependencies, and writes the result to `build.output` (default: `build`). The output folder is replaced on each build.
+**Build file from context** starts at the selected file; **Build entries** uses the checked entries. Builds save open files, resolve dependencies, and replace `build.output` (default `build`). `build.outputName` renames a single-file build's entry; include its extension for in-game auto-compilation.
 
-For a single-file build, `build.outputName` overrides the built entry file's name. Include its extension if the build will be auto-compiled in Grey Hack.
-
-Enable `greybel.transpiler.watch` to rebuild the root file when project sources change. Files under the build output folder do not trigger another build.
+Enable `greybel.transpiler.watch` to rebuild when project sources change. Output files do not trigger another build.
 
 ![Greybel build output](../apps/ts/greybel-vs/assets/build.png)
 
 ### Dependencies
 
-Greybel supports relative imports and resolves omitted extensions in the order given by `extensions`. Absolute import paths start at the project folder.
+Greybel resolves relative imports from the importing file, omitted extensions in `extensions` order, and absolute paths from the project folder. It supports `#include`, `#include_once`, `#import`, and `import_code`; dependency cycles are errors.
 
-- `#include "path/to/file.src"` inserts the file's contents at each include. Its declarations share the including file's global scope.
-- `#import utils from "path/to/file.src"` evaluates the module once, caches it, and binds `utils` to its `module.exports` map. The module is bundled into the root file.
-- `import_code("path/to/file.src")` retains code in separate in-game files and supports nested imports. Prefer it when a bundled root file would exceed Grey Hack's character limit. Nested imports move into the entry file, so place `import_code` at the head of a file; other placement cannot be guaranteed.
-
-Builds report dependency cycles. At runtime, the interpreter loads dependencies dynamically and supports cyclic dependencies.
-
-For compile-time directives and syntax extensions, see [Source imports and directives](cli.md#source-imports-and-directives) and [Syntax extensions](cli.md#syntax-extensions).
+See [Source imports and directives](cli.md#source-imports-and-directives) for their behavior and [Syntax extensions](cli.md#syntax-extensions) for language additions.
 
 ### Installers
 
-Installer generation is enabled by default. A build writes `installer0.src` and additional numbered installers when `build.installer.maxChars` requires splitting. Copy the installer code into Grey Hack, then compile and run it to recreate the build there. Grey Hack allows at most 160,000 characters per file.
+Installer generation and auto-compilation are enabled by default. A build writes `installer0.src` and further numbered installers, split at `build.installer.maxChars` (default and maximum 160,000). Copy each installer's code into Grey Hack, then compile and run it to recreate the build there.
 
-- `build.installer.maxChars` sets the split limit; the default is `160000`.
-- `build.autoCompile` makes the installer compile the program and delete its source files. Default: `true`.
-- `build.installer.allowImport` permits the auto-compiled program to import code at runtime.
-- `build.ingameDirectory` sets the destination and run folder in Grey Hack. Default: `/root/`.
+- `build.autoCompile` compiles the program and deletes deployed sources.
+- `build.installer.allowImport` permits runtime `import_code` after auto-compilation.
+- `build.ingameDirectory` sets the in-game destination (default `/root/`).
 
 ### Import or deploy to Grey Hack
 
-Set up the message hook as described in [Grey Hack integration](greyhack-integration.md) before using these desktop-only features.
+These features require desktop and the [message-hook setup](greyhack-integration.md).
 
-- Set `greybel.createIngame.active` to deploy each build; local build output is also written. `greybel.createIngame.port` selects the message-hook port (default: `7777`). Deployment uses `build.deploy.allowImport` when auto-compile is enabled.
-- Use **Greybel: Import into Grey Hack** to copy a file or folder without transforming or bundling it. Folder contents retain their paths relative to the selected folder.
+- `greybel.createIngame.active` deploys every build while retaining local output. `greybel.createIngame.port` selects the hook port (default 7777), and `build.deploy.allowImport` applies to auto-compiled deployments.
+- **Greybel: Import into Grey Hack** copies a file or folder unchanged. A build output folder uses its recorded source-map destinations so `import_code` paths resolve.
 
-Both features use `build.ingameDirectory`. Enable `greybel.transpiler.ingameDirectoryPrompt` to choose the destination for each build or import.
+Both use `build.ingameDirectory`. Enable `greybel.transpiler.ingameDirectoryPrompt` to choose the destination for each build or import.
 
 ## Run and debug
 
 ### Mock environment
 
-The default `Mock` environment generates computers, networks, file systems, services, and other world state from `run.seed`. The same seed generates the same initial world. `get_shell("root", "test")` returns the local root shell. Programs run as the player's user `test`; `run.user` (setting `greybel.interpreter.user`) set to `Root` runs them as `root`, as after `sudo -s` in the game.
+The default `Mock` environment generates a world from `run.seed`; identical seeds produce identical initial worlds. Programs run as the player's user `test`; `run.user: "Root"` selects root. `get_shell("root", "test")` returns the local root shell.
 
-Debug sessions use the world server of their seed that the machine's daemon runs, which the VS Code windows and `greybel` commands of the machine share; the daemon listens on the port of `greybel.daemon.port` (default `41741`). The first session starts the daemon when none runs, and the daemon starts one world server per seed; a world server shuts down after `greybel.world.idleTimeout` seconds without connections (default `600`, `0` never stops it). Changes persist between runs, and world servers save each seed's world in `greybel/worlds` of the user's data folder, or in `greybel.world.folder`, so it continues after restarts; see the [CLI guide](cli.md#mock-and-shared-worlds). When the daemon is older than the extension, the window prompts to update it (**Update the daemon**), and the extension replaces it with the daemon of the extension's version through the daemon-host protocol, which every daemon version accepts, once no runs or builds use it; `greybel.daemon.autoUpdate` updates it without confirmation when nothing uses it. **Greybel: Reset the simulated world** generates the world again and interrupts the programs running in it, also those of other windows. With native programs, the Overview's **Simulator** pane also lists saved worlds with their size, last use and running state; a row's delete action requires confirmation, and deleting a running world warns that its programs will stop. The web extension and WebAssembly fallback retain their world in memory, in a world server of their daemon worker, which **Greybel: Reset the simulated world** generates again the same way; their pane shows only that current world, not saved-world administration. `run.memoryLimit` limits a program's memory in MiB; `run.programName` sets the binary name used inside the world. `run.lineLimits` (settings `greybel.interpreter.lineLimits.textPerLine` and `.tagsPerLine`) replaces the game's rule for cutting long printed lines with the one of the greyhack-customizable-output mod, in the terminal and the output preview.
+Native debug sessions share the daemon's saved world for each seed with other windows and CLI commands. `greybel.daemon.port` defaults to 41741. `greybel.world.idleTimeout` defaults to 600 seconds; 0 disables it. Worlds default to `greybel/worlds` in the user's data folder. When the daemon is older than the extension, the window prompts to update it (**Update the daemon**) once no runs or builds use it, or offers to stop them; `greybel.daemon.autoUpdate` updates it without confirmation when nothing uses it.
 
-The mock environment is local and does not require Grey Hack. Some game-specific behavior can differ from the real game.
+`greybel.world.folder` selects another folder, either absolute or relative to the first workspace folder; `~` is not expanded. A relative path without a workspace folder fails. `GREYBEL_WORLDS` must be absolute in this context.
+
+**Greybel: Reset the simulated world** regenerates the world and interrupts its programs, including those in other windows. Overview can list and delete saved worlds; deleting a running world warns that programs will stop.
+
+Web and WebAssembly-fallback worlds are in memory and window-specific. `run.memoryLimit` sets MiB per program, `run.programName` sets its binary name, and `run.lineLimits` configures long-line splitting.
+
+The simulation does not require Grey Hack, but game-specific behavior can differ.
 
 ### In-game environment
 
-Set `greybel.interpreter.environmentType` to `In-Game` to execute in Grey Hack through the message hook. `greybel.interpreter.port` selects its port (default: `7777`). Execution and debugging require **single-player**, the desktop extension, and the setup in [Grey Hack integration](greyhack-integration.md).
+Set `greybel.interpreter.environmentType` to `In-Game`. `greybel.interpreter.port` defaults to 7777. Execution and debugging require single-player, desktop, and the setup in [Grey Hack integration](greyhack-integration.md).
 
 ### Arguments and environment variables
 
-By default, each run prompts for arguments and splits the entered text on spaces. Set `greybel.interpreter.useDefaultArgs` to `true` to skip the prompt and use `run.params` instead.
-
-`run.variables` supplies `#envar` values during execution, independently of `build.variables`.
+Each run prompts for arguments and splits them on spaces by default. Set `greybel.interpreter.useDefaultArgs` to `true` to use `run.params` without prompting. `run.variables` supplies run-time `#envar` values independently of `build.variables`; see [Environment values](cli.md#environment-values).
 
 ### Debugging
 
-Use a debug command to enable breakpoints. The debugger supports stepping, pausing, stack traces, variable inspection and editing, conditional and hit-count breakpoints, and logpoints. Evaluate code in the Debug Console while the program is stopped at a breakpoint or paused.
+Debug commands enable breakpoints, stepping, pausing, stack traces, variable inspection and editing, conditional and hit-count breakpoints, and logpoints. Evaluate code in Debug Console while stopped.
 
-Set breakpoints on executable, non-empty lines. You can also create a `launch.json` configuration:
+Set breakpoints on executable, non-empty lines, or create `launch.json`:
 
 ```json
 {
@@ -329,39 +259,33 @@ Set breakpoints on executable, non-empty lines. You can also create a `launch.js
 
 ### History and rerun
 
-The Overview's **Jobs** pane lists running jobs and the latest 20 ended jobs, including across window reloads. Expand a row to see its inputs and result. Runs and debug sessions show the entry, mode, environment and seed or port, selected `greybel.json` profile, parameters, exit state, printed frame count, and profile summary. Builds show entries, output folder, output and installer files, largest file size, and split parts when used. Imports show their files and in-game folder.
-
-**Run again**, **Debug again**, or **Build again** on a row repeats its launch configuration against the current source and `greybel.json`. Builds retain their original entry and selected profile. Daemon tasks use the run or debug job title, so `greybel daemon tasks` identifies the entry being run. **Open output** on an ended run or debug session opens or focuses the output preview and selects that job's source.
+**Jobs** lists running jobs and the latest 20 ended jobs across reloads. Expand a row for its inputs, outputs, exit state, and other result details. **Run again**, **Debug again**, and **Build again** reuse the launch configuration against current files and manifests. **Open output** opens an ended run's retained preview.
 
 ### Profiling
 
-Set `"profile": true` on a GreyScript `launch.json` configuration, or use **Run with profiling** in the Overview to profile the project's entry. The Overview's **Profiler** pane shows the latest profiled run, with a selector for other retained profiles. Sort by function, calls, self time, total time, or wait time; the wait time column appears when the run waited for input or `wait`. Native functions are greyed out, and selecting a source function opens its definition. Profiled job rows also have a **Show profile** action.
+Set `"profile": true` in a launch configuration or use **Run with profiling**. **Profiler** shows function calls, self time, total time, and, when applicable, wait time. Selecting a source function opens its definition.
 
-With `greybel.profiler.codeLens` enabled by default, the latest profile adds self time and call counts above source function definitions. Editing a document clears its lenses because the recorded positions no longer match; a new profile adds current positions.
+`greybel.profiler.codeLens` is enabled by default and shows the latest profile's self time and call counts above source functions. Editing a document clears its outdated lenses until another profile is recorded.
 
 ### Terminal and output preview
 
-Program input and output use the `greybel` pseudo-terminal. TextMesh Pro rich text is converted to ANSI where possible, so some formatting can be lost.
+Program I/O uses the `greybel` pseudo-terminal. TextMesh rich text becomes ANSI where possible, so some formatting can differ.
 
-The terminal sends a character for each key press and each of the keyboard's repeats, but no key releases. For a program that reads the keys down with the terminal extension (`greybel.active_keys`, `greybel.is_key_active`), in the simulator and in Grey Hack, Greybel counts a key as down from its first character until its repeats stop: 0.7 s after its first character when it doesn't repeat, else 0.25 s after its last repeat. A tap therefore counts as down for 0.7 s; `poll_input` follows only the characters and returns a tap once. The keyboard repeats only the key pressed last, so a key that stays down while another key is pressed, such as walking while jumping, counts as down for only 0.7 s after that press; press it again to continue. Changing direction reports both keys down for up to 0.7 s. On macOS, VS Code shows the accent menu instead of repeating letters such as A and S; to make them repeat, run `defaults write com.microsoft.VSCode ApplePressAndHoldEnabled -bool false` and restart VS Code. The terminal extension chapter of the API reference guide describes these limits.
+The terminal sends presses and repeats without key-up events. `greybel.interpreter.keyReleaseDelay` (`run.keyReleaseDelay`, default 300 ms) controls inferred release for terminal-extension key state. See [Keys in the terminal](cli.md#keys-in-the-terminal) and the terminal-extension guide for timing limitations. On macOS, VS Code shows the accent menu instead of repeating letters such as A and S; run `defaults write com.microsoft.VSCode ApplePressAndHoldEnabled -bool false` and restart VS Code to make them repeat.
 
-Open **Greybel: Preview output** before a run to see the same output rendered with TextMesh Pro formatting in a webview. Each run or debug job also stores its final screen (the output after the last clear, capped at 2,000 entries), so **Open output** can show it as a read-only source after the live source was evicted or the window reloaded.
+Open **Greybel: Preview output** before a run for TextMesh Pro rendering. Each run also stores its final screen after the last clear, capped at 2,000 entries, for later **Open output**.
 
 ![TextMesh Pro output preview](../apps/ts/greybel-vs/assets/preview.gif)
 
 ### Script windows
 
-A program's script window (`create_window`) opens in its own tab when the program calls `show`, both in simulated and in in-game runs. The tab is titled with the window's title and takes the focus. It opens in the column where that program's window was last, else in the output preview's column when the preview is open, else beside the editor; Greybel remembers the column of the last 50 programs, as Grey Hack remembers their window placements.
+`create_window` opens a tab when the program shows its window, in simulated and in-game runs. The tab takes focus and uses Grey Hack's default theme, UI pixels, and event rules. Closing it sends `close`; it also closes when the program closes the window or the run ends. During a paused debug session, events wait for execution to continue.
 
-The window is drawn as Grey Hack draws it with its default theme, whatever VS Code's color theme is, at its size in Grey Hack's UI pixels and sharp at the screen's pixel ratio. It is centered in a larger tab and scrolls in a smaller one. Use it as in the game: click, type, Tab and Shift+Tab move the focus, Enter submits an input field, and Enter or Space presses the focused button. Events reach the program with the game's 200 ms spacing.
-
-Closing the tab is the window's close button: the program receives `close` at once, with the window's current values. The tab closes when the program closes its window, when the window's own close button is clicked, and when the run ends. While a debug session is paused, the tab stays open and its events wait for the program to continue.
-
-`run.streaming` in `greybel.json` lists the streaming modes (`ip`, `url`, `email`, `bank`) whose addresses a simulated run's window hides, as Grey Hack's Streaming Mode settings do; in-game runs follow the player's settings. The script windows chapter of the API reference guide describes the window's widgets, events and rules.
+`run.streaming` lists the streaming modes (`ip`, `url`, `email`, `bank`) whose addresses simulated windows censor. In-game runs follow the player's settings. The script-windows guide documents widgets and events.
 
 ## Comment documentation
 
-Comment annotations add signatures and types to hover information, completion, and diagnostics.
+Comment annotations add signatures and types to hover, completion, and diagnostics:
 
 ```js
 // Greet a user.
@@ -374,49 +298,24 @@ greet = function(name, id)
 end function
 ```
 
-A function type is written `(name: number, string) => string` or `function(name: number, string): string`; parameter names are optional, and without a return type the function returns `any`:
+Function types use `(name: number, string) => string` or `function(name: number, string): string`. Strings and numbers can be literal types, `[string, number]` describes a tuple-like list, and `value is Dog` declares a type guard.
 
-```js
-// @param {(item: map) => string} format
-printAll = function(items, format)
-  for item in items
-    print format(item)
-  end for
-end function
-```
-
-Strings and numbers can be types (`"tcp"|"udp"`, `22|80`); a literal argument is checked against them, and other strings and numbers fit them. An `enum` name is the union of its values. `[string, number]` is a list of those types. A return type `value is Dog` makes a function a type guard: `if isDog(a) then` narrows `a` to `Dog`, and its `else` removes `Dog`.
-
-Use `@type` and `@property` to document a runtime object type. Use `@define` to give a value a documented type.
-
-```js
-// @type User
-// @property {string} name
-User = { "name": "" }
-
-// @define {User}
-currentUser = new User
-```
-
-Virtual types describe tooling-only interfaces without requiring a runtime implementation:
+Use `@type` and `@property` for runtime object types and `@define` to assign a documented type. Virtual types describe tooling-only interfaces:
 
 ```js
 // @vtype Repository
 // @extends map
 // @property {string} name
-// @function find
-  // @params {string} id
-  // @returns {map}
 
 // @define {Repository}
 users = {}
 ```
 
-Supported documentation annotations include `@description`, `@example`, `@param`/`@params`, `@returns`, `@deprecated`, `@type`, `@vtype`, `@typedef`, `@extends`, `@property`, `@function`, and `@define`. `@typedef {string|number} Id` names a type, like `type Id = string|number`; `@typedef {[T, T]} Pair<T>` takes type parameters.
+Supported tags include `@description`, `@example`, `@param`/`@params`, `@returns`, `@deprecated`, `@type`, `@vtype`, `@typedef`, `@extends`, `@property`, `@function`, and `@define`.
 
 ### Ignoring diagnostics
 
-`// @ignore` on its own line ignores the diagnostics of the next line with code; after code, `x = 1 // @ignore` ignores its own line. `// @ignore-file` anywhere in a file ignores the entire file. Each takes optional [diagnostic codes](#diagnostics), separated by commas or spaces, and then ignores only those:
+`// @ignore` on its own line suppresses diagnostics on the next code line; after code it suppresses that line. `// @ignore-file` suppresses the file. Optional comma- or space-separated [diagnostic codes](#diagnostics) limit their scope:
 
 ```greyscript
 // @ignore native-override
@@ -427,53 +326,51 @@ end function
 result = undocumented_call // @ignore unresolved-reference
 ```
 
-A code that names no diagnostic is reported as `invalid-annotation`.
-
-The quick fixes "Ignore ... on this line" and "Ignore ... in this file" write these comments, adding the code to an existing comment that already names codes.
+An unknown code produces `invalid-annotation`. Quick fixes can add these comments and extend existing code lists.
 
 ## Other tools
 
 ### API reference
 
-**Greybel: API reference** opens the GreyScript API reference beside the editor. Examples can be inserted into the active document.
+**Greybel: API reference** opens searchable documentation beside the editor. Examples can be inserted into the active document.
 
 ![GreyScript API reference](../apps/ts/greybel-vs/assets/api-browser.png)
 
 ### Snippets, sharing, and errors
 
-- **Greybel: Snippets** opens a selected game script in a new GreyScript document.
-- **Greybel: Share** uploads the active file, the files it imports (`#include`, `#include type`, `#import`, `import_code`, also through other imported files) and the project's `greybel.json` to the editor service as one workspace, and copies the link that opens it in the web editor. Paths are relative to the project folder; unsaved changes are included.
-- **Greybel: Go to error** moves to the next diagnostic error, wrapping to the first error when necessary.
+- **Greybel: Snippets** opens a selected game script in a new document.
+- **Greybel: Share** uploads the active file, all transitive dependencies, and `greybel.json`, including unsaved changes, then copies a web-editor link.
+- **Greybel: Go to error** moves to the next error, wrapping at the end.
 
 ## Troubleshooting
 
 ### Greybel commands are missing
 
-Open a `.src`, `.gs`, or `.ms` file. The extension activates for the GreyScript language, and many context commands are visible only for that language.
+Open a `.src`, `.gs`, or `.ms` file. Activation and many context menus require the GreyScript language.
 
 ### The entry commands cannot find an entry
 
-Set `entries` in `greybel.json` or use a file-from-context command. Entry paths are relative to the project folder; VS Code runs the first entry unless another is selected.
+Set `entries` in `greybel.json` or use a file-from-context command. Paths are project-relative; the first entry runs unless another is selected.
 
 ### An import cannot be resolved
 
-Check the path's letter case and the extension order in `extensions`. Relative paths start at the importing file; absolute paths start at the project folder. Use a build rather than a transform when dependencies must be bundled.
+Check path case and `extensions` order. Relative paths start at the importing file and absolute paths at the project folder. Use a build, not a transform, when dependencies must be bundled.
 
 ### `greybel.json` changes do not apply
 
-Confirm that the file is a valid JSON object in the workspace folder root. VS Code warns when invalid JSON prevents synchronization. Check for a selected profile that overrides the changed setting.
+Confirm valid JSON in the workspace-folder root and check whether a selected profile overrides the changed setting.
 
 ### A mock run sees old files or world state
 
-Programs share one saved mock world, also with other windows and `greybel` commands. Run **Greybel: Reset the simulated world** to discard its changes. This does not delete source files on disk.
+Programs share a saved world with other windows and CLI commands. **Greybel: Reset the simulated world** discards its changes without deleting source files on disk.
 
 ### Grey Hack import, deployment, or in-game execution fails
 
-Use the desktop extension, start Grey Hack, and check the Overview's **Health** pane. Match `greybel.createIngame.port` or `greybel.interpreter.port` to the hook's port. See [Grey Hack integration](greyhack-integration.md) for installation and connection troubleshooting.
+Use desktop, start Grey Hack, and inspect **Health**. Match `greybel.createIngame.port` or `greybel.interpreter.port` to the hook port. See [Grey Hack integration](greyhack-integration.md).
 
 ### Execution error popups are distracting
 
-Set `greybel.interpreter.silenceErrorPopups` to `true`. Errors remain visible in the pseudo-terminal.
+Set `greybel.interpreter.silenceErrorPopups` to `true`. Errors still appear in the pseudo-terminal.
 
 ## Related documentation
 

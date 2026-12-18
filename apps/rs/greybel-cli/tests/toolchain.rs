@@ -29,7 +29,7 @@ fn should_install_list_and_remove_a_version_through_the_daemon() {
         install.success()
             && install
                 .stdout()
-                .starts_with("greybel 99.0.0 is installed: "),
+                .starts_with("greybel 99.0.0 is installed in "),
         "{install:?}"
     );
     assert!(list.stdout().starts_with("99.0.0  "), "{list:?}");
@@ -104,10 +104,7 @@ fn should_share_its_development_folder_with_the_requests_of_vs_code() {
         [format!(
             "{}  {}",
             ToolchainName::BUILD,
-            project
-                .development_folder()
-                .join(ReleaseArchive::PROGRAM)
-                .display()
+            project.development_folder().display()
         )],
         "{list:?}"
     );

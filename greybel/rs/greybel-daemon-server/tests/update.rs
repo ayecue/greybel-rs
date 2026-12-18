@@ -1,8 +1,8 @@
 use greybel_daemon_client::{DaemonClient, DaemonHostClient, RequestFailure};
 use greybel_daemon_server::protocol::admin::UpdateFailure;
-use greybel_daemon_server::protocol::client::Stdio;
 
 use crate::support::daemon::{TestDaemon, run_local};
+use crate::support::stand_in::ProgramStandIn;
 
 #[test]
 fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force() {
@@ -24,10 +24,9 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
         let daemon = TestDaemon::start_with_toolchains(None, Some(store)).await;
         let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::create_start_message(
-                "task-reporter",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::TASK_REPORTER,
                 &[],
-                Stdio::Protocol,
                 Vec::new(),
                 true,
             ))

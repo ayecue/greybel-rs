@@ -1,5 +1,6 @@
 pub mod types;
 
+use greyhack_setup::Feature;
 use typecast_core::{Codec, Decode};
 use typecast_json::{Json, JsonReader};
 pub use types::{Area, Check, CheckId, CheckState, DoctorReport, Fix};
@@ -182,7 +183,10 @@ impl Fix {
                 "Remove the duplicate libsteam_api.dylib from the game's folder".to_owned()
             }
             Self::SetFeatures { features } => {
-                format!("Set the message hook's features to {features}")
+                format!(
+                    "Set the message hook's features to {}",
+                    Feature::describe(features)
+                )
             }
         }
     }

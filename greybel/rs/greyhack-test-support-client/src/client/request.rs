@@ -213,6 +213,7 @@ pub(super) enum RequestKind {
     RebootPlayer {
         safe_mode: bool,
     },
+    DisconnectPlayer,
     ReportLibraryUpdate {
         public_ip: String,
         library: String,

@@ -1,6 +1,6 @@
 import { ChannelError } from '@typeport/duplex-core';
-import { ChannelRole, type DaemonSession, createRelay } from 'greybel-daemon-client/web';
-import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
+import { ChannelRole, type DaemonSession, Program, RelayChannel, TaskKind } from 'greybel-daemon-client/web';
+import { Documents, EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import { BuildFailure, Builds, type BuildResult, EditorChannel, EditorRouter, Transform } from 'greybel-builder';
 import type { Project } from 'greybel-project';
 import { URI } from 'vscode-uri';
@@ -22,12 +22,12 @@ export class Builder {
   constructor(daemon: PageDaemon) {
     this.#connection = daemon
       .start({
-        program: 'greybel-builder',
-        kind: 'build',
+        program: Program.Builder,
+        kind: TaskKind.Build,
         title: 'Web editor builder',
         relays: [
-          createRelay(Builds.channel, ChannelRole.Provider),
-          createRelay('greybel-documents', ChannelRole.Client)
+          new RelayChannel({ channel: Builds.channelId, programRole: ChannelRole.Provider }),
+          new RelayChannel({ channel: Documents.channelId, programRole: ChannelRole.Client })
         ]
       })
       .then((session) => {

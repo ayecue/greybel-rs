@@ -1,23 +1,21 @@
-use duplex_driver_stream::StreamDriver;
-use greybel_daemon_client::TaskReporter;
-use tokio::task::LocalSet;
+use std::convert::Infallible;
+use std::process::ExitCode;
 
-fn main() {
+use duplex_driver_process::Worker;
+use greybel_daemon_client::TaskReporter;
+
+fn main() -> ExitCode {
     if std::env::args().any(|argument| argument == "sleep") {
         std::thread::sleep(std::time::Duration::from_secs(120));
 
-        return;
+        return ExitCode::SUCCESS;
     }
 
     let ignore_stop_flag = std::env::args().any(|argument| argument == "ignore-stop");
     let descendant_flag = std::env::args().any(|argument| argument == "spawn-descendant");
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("Tokio's runtime builds");
 
-    LocalSet::new().block_on(&runtime, async {
-        let reporter = TaskReporter::from_env(&StreamDriver::from_stdio());
+    Worker::new().serve(|transport| async move {
+        let reporter = TaskReporter::from_env(&transport);
 
         reporter.report_progress("Creating files", Some((2, 5)));
         reporter.report_state("waits for the stop");
@@ -45,5 +43,7 @@ fn main() {
         if ignore_stop_flag {
             std::future::pending::<()>().await;
         }
-    });
+
+        Ok::<(), Infallible>(())
+    })
 }

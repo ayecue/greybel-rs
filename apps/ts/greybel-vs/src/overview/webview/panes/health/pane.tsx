@@ -3,7 +3,8 @@ import { Fragment } from 'preact';
 import { IconButton } from '../../../../webview/ui/icon';
 import { ListRow } from '../../../../webview/ui/list-row';
 import { Pane } from '../../../../webview/ui/pane';
-import type { DoctorCheck, OverviewChannel } from '../../../messages';
+import type { DoctorCheck, DoctorState, OverviewChannel } from '../../../messages';
+import { DaemonRequirementRow } from '../../daemon-status';
 import type { PaneProps } from '../../panes';
 import { groupChecks } from './check-group';
 import { createCheckTooltip } from './check-tooltip';
@@ -67,7 +68,7 @@ function CheckRow({
 }
 
 export function HealthPane({
-  state: { doctor, doctorUnavailability: unavailability, canInstallNativePrograms: canInstall },
+  state: { daemon, doctor, doctorUnavailability: unavailability, canInstallNativePrograms: canInstall },
   channel,
   toggle
 }: PaneProps) {
@@ -86,8 +87,6 @@ export function HealthPane({
     );
   }
 
-  const checks = doctor.checks ?? [];
-
   return (
     <Pane
       title="Health"
@@ -102,18 +101,25 @@ export function HealthPane({
         />
       }
     >
+      {daemon?.kind === 'failed' ? (
+        <ul class="rows">
+          <DaemonRequirementRow />
+        </ul>
+      ) : (
+        <DoctorRows doctor={doctor} channel={channel} />
+      )}
+    </Pane>
+  );
+}
+
+function DoctorRows({ doctor, channel }: { doctor: DoctorState; channel: OverviewChannel }) {
+  const checks = doctor.checks ?? [];
+
+  return (
+    <>
       {doctor.checks === null && doctor.failure === null ? (
         <ul class="rows">
-          {doctor.isDaemonAbsent ? (
-            <ListRow
-              icon="debug-disconnect"
-              iconClass="muted"
-              label="Daemon not running"
-              description="Check again starts it"
-            />
-          ) : (
-            <ListRow icon="search" iconClass="muted" label="Checking Greybel..." />
-          )}
+          <ListRow icon="search" iconClass="muted" label="Checking Greybel..." />
         </ul>
       ) : null}
       {groupChecks(checks).map((group) => (
@@ -130,6 +136,6 @@ export function HealthPane({
       ))}
       {doctor.progress === null ? null : <div class="row-detail">{doctor.progress}</div>}
       {doctor.failure === null ? null : <div class="row-detail failure">{doctor.failure}</div>}
-    </Pane>
+    </>
   );
 }

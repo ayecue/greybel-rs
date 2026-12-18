@@ -105,7 +105,15 @@ beforeAll(() => {
       '--package',
       'greybel-runtime-stdio',
       '--package',
-      'greyhack-world-server'
+      'greybel-builder-stdio',
+      '--package',
+      'greybel-doctor-stdio',
+      '--package',
+      'greybel-lsp-stdio',
+      '--package',
+      'greyhack-world-server',
+      '--package',
+      'greyhack-game-watch-stdio'
     ],
     { cwd: APPS, stdio: 'inherit' }
   );

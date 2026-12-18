@@ -66,4 +66,15 @@ internal sealed class RebootFixture(MainThread main, Player player)
             }
         );
     }
+
+    /// <summary>The message hook reports the disconnection with <c>SessionChangeRpc</c>.</summary>
+    public void ReturnToBios(Requester requester) =>
+        main.Post(
+            requester,
+            () =>
+            {
+                PlayerClient.Singleton.Disconnect();
+                requester.Reply(new Reply.Application());
+            }
+        );
 }

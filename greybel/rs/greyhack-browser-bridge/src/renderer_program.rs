@@ -1,20 +1,20 @@
+use std::convert::Infallible;
 use std::path::PathBuf;
 use std::pin::pin;
 use std::process::ExitCode;
 use std::time::Duration;
 
 use clap::Args;
-use duplex_core::{Channel, ChannelOptions};
+use duplex_core::{Channel, ChannelOptions, Transport};
+use duplex_driver_process::Worker;
 use duplex_driver_stream::StreamDriver;
 use tokio::sync::mpsc;
-use tokio::task::LocalSet;
 use tokio::time::MissedTickBehavior;
 
 use crate::protocol::renderer::{Ready, Renderer, RendererNotification};
 use crate::renderer::{Engine, Outbox, ParentWatch, RendererExit, Sandbox, Ultralight};
 
-/// The renderer process: serves the `greyhack-browser` protocol on standard input and output. Errors before the
-/// protocol starts go to standard error.
+/// Errors before the protocol starts go to standard error.
 #[derive(Debug, Args)]
 pub struct RendererProgram {
     /// The plugin folder with Ultralight's libraries and `resources/`.
@@ -49,22 +49,14 @@ impl RendererProgram {
 
             return RendererExit::Renderer.into();
         };
-        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-        else {
-            eprintln!("Tokio's runtime failed");
 
-            return RendererExit::Renderer.into();
-        };
-
-        LocalSet::new().block_on(&runtime, Self::serve(engine));
-
-        RendererExit::Success.into()
+        Worker::new().serve(|transport| Self::serve(engine, transport))
     }
 
-    async fn serve(mut engine: Engine) {
-        let transport = StreamDriver::from_stdio();
+    async fn serve(
+        mut engine: Engine,
+        transport: Transport<StreamDriver>,
+    ) -> Result<(), Infallible> {
         let channel = Channel::<Renderer, _>::new(&transport, ChannelOptions::default());
         let (sender, mut notifications) = mpsc::unbounded_channel();
         let mut close = pin!(channel.close_event());
@@ -86,5 +78,7 @@ impl RendererProgram {
                 _ = &mut close => break,
             }
         }
+
+        Ok(())
     }
 }

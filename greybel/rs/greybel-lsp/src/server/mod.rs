@@ -11,12 +11,12 @@ use greybel_core::Dialect;
 use greybel_documents::{Uri, Workspace};
 #[cfg(not(target_family = "wasm"))]
 use greybel_documents_fs_provider::FsProvider;
-use greybel_type_analyzer::{Analyzer, Database};
+use greybel_type_analyzer::{Analyzer, Database, WorkspaceIndex};
 use rustc_hash::FxHashMap;
 
 use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
 use self::session::ClientSupport;
-use self::state::{FetchHandle, FileAccess, Outbound, ProjectTable};
+use self::state::{FetchHandle, FileAccess, Outbound, ProjectTable, RecentRootCache};
 use crate::error::{ResponseError, Result};
 use crate::input_monitor::InputMonitor;
 use crate::message::{Message, RequestId, Response};
@@ -39,6 +39,8 @@ pub struct Server {
     access: FileAccess,
     dialect: Dialect,
     workspace: Workspace<Database>,
+    sidx: WorkspaceIndex,
+    recent_roots: RecentRootCache,
     documents: DocumentTable,
     files: ClientFileTable,
     file_watcher: FileWatcher,
@@ -76,6 +78,8 @@ impl Server {
                 database,
                 settings.create_document_options(dialect),
             ),
+            sidx: WorkspaceIndex::default(),
+            recent_roots: RecentRootCache::default(),
             dialect,
             settings,
             client: ClientSupport::default(),
@@ -117,7 +121,7 @@ impl Server {
     }
 
     fn analyzer(&self) -> Analyzer<'_> {
-        Analyzer::new(&self.workspace)
+        Analyzer::with_sidx(&self.workspace, &self.sidx)
     }
 
     pub fn receive(&mut self, message: Message) -> Vec<Message> {
@@ -181,7 +185,16 @@ impl Server {
             }
             Some(Message::Notification(notification)) => {
                 match InputMonitor::cancellation_id(&notification) {
-                    Some(id) => self.input.forget(&id),
+                    Some(id) => {
+                        self.input.forget(&id);
+
+                        if let Some(request) = self.fetch_handle.remove_request(&id) {
+                            self.outbound.push(Message::Response(Response::from_error(
+                                Some(request.id),
+                                ResponseError::create_cancellation(),
+                            )));
+                        }
+                    }
                     None => self.dispatch_notification(&notification),
                 }
             }
@@ -189,8 +202,11 @@ impl Server {
             None => {}
         }
 
+        self.run_request_queue();
+
         if self.state == State::Active && !self.has_queued_input() {
             self.publish_diagnostics();
+            self.release_memory();
         }
 
         self.outbound.take()

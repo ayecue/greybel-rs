@@ -67,7 +67,11 @@ impl ProgramInput {
     ) -> Self {
         Self {
             has_key_schedule: !keys.presses.is_empty() || !keys.poll_presses.is_empty(),
-            deliveries: RefCell::new(KeyDeliveryLog::new(is_game, &keys.presses)),
+            deliveries: RefCell::new(KeyDeliveryLog::new(
+                is_game,
+                &keys.presses,
+                keys.clock_start.clone(),
+            )),
             lines: RefCell::new(lines.into()),
             keys: RefCell::new(keys.presses.into()),
             poll_keys: keys.poll_presses,
@@ -88,7 +92,7 @@ impl ProgramInput {
         self.deliveries.borrow_mut().record_poll(
             key,
             is_press,
-            self.start.get().elapsed(),
+            self.time_since_program_start(),
             self.poll_number.get(),
             frame,
         );
@@ -104,7 +108,14 @@ impl ProgramInput {
     pub fn record_read_key(&self, key: Key, frame: Option<usize>) {
         self.deliveries
             .borrow_mut()
-            .record_read(key, self.start.get().elapsed(), frame);
+            .record_read(key, self.time_since_program_start(), frame);
+    }
+
+    fn time_since_program_start(&self) -> Duration {
+        self.program_start
+            .get()
+            .unwrap_or_else(|| self.start.get())
+            .elapsed()
     }
 
     pub fn format_deliveries(&self) -> Option<String> {
@@ -158,6 +169,9 @@ impl ProgramInput {
 
     fn start_clock(&self) {
         self.is_clock_active.set(true);
+        self.deliveries
+            .borrow_mut()
+            .start_clock(self.time_since_program_start());
         self.start_now();
         self.output_start.notify_waiters();
     }
@@ -190,12 +204,24 @@ impl ProgramInput {
         self.lines.borrow_mut().extend(lines);
     }
 
+    /// A session key is due when an inactive key clock starts.
     pub fn press(&self, key: Key) {
-        self.keys.borrow_mut().push_back(KeyPress {
-            time: self.start.get().elapsed(),
-            duration: Duration::ZERO,
-            key,
-        });
+        let time = if self.is_clock_active.get() {
+            self.start.get().elapsed()
+        } else {
+            Duration::ZERO
+        };
+        let mut keys = self.keys.borrow_mut();
+        let place = keys.partition_point(|press| press.time <= time);
+
+        keys.insert(
+            place,
+            KeyPress {
+                time,
+                duration: Duration::ZERO,
+                key,
+            },
+        );
     }
 
     pub fn next_line(&self) -> Option<String> {

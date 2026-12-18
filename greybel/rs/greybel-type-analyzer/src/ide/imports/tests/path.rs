@@ -23,6 +23,29 @@ fn should_find_the_import_target_being_typed() {
 }
 
 #[test]
+fn should_find_the_import_target_of_include_once_and_directive_comment_forms() {
+    let targets = [
+        "#include_once \"lib/a",
+        "//include_once \"lib/b",
+        "//include \"lib/c",
+        "//include type \"lib/d",
+        "//import Utils from \"lib/e",
+    ]
+    .map(|source| parse_target(source, Dialect::Greybel));
+
+    assert_eq!(
+        targets,
+        [
+            Some((ImportKind::IncludeOnce, "lib/a")),
+            Some((ImportKind::IncludeOnce, "lib/b")),
+            Some((ImportKind::Include, "lib/c")),
+            Some((ImportKind::TypeInclude, "lib/d")),
+            Some((ImportKind::Import, "lib/e")),
+        ]
+    );
+}
+
+#[test]
 fn should_find_no_import_target_outside_an_open_import() {
     let native_import = "import_code(\"/lib";
     let closed = "#include \"a.src\" ";

@@ -165,13 +165,14 @@ impl ReleaseArchive {
     } else {
         "greybel"
     };
-    pub const PROGRAMS: [&'static str; 7] = [
+    pub const PROGRAMS: [&'static str; 8] = [
         "greybel",
         "greybel-daemon",
         "greybel-runtime",
         "greybel-builder",
         "greybel-doctor",
         "greyhack-world-server",
+        "greyhack-game-watch",
         "greybel-lsp",
     ];
     const VERSION_TIMEOUT: Duration = Duration::from_secs(10);

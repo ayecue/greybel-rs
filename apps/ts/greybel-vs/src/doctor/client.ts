@@ -30,10 +30,9 @@ export class DoctorClient {
 
   async send<T>(
     request: (channel: EditorChannel) => Promise<T>,
-    reportProgress: (text: string) => void = () => {},
-    canStartDaemon = true
+    reportProgress: (text: string) => void = () => {}
   ): Promise<T> {
-    const task = await this.#dispatcher.startDoctor(canStartDaemon);
+    const task = await this.#dispatcher.startDoctor();
     const { session } = task;
     const channel = new EditorChannel(session.transport).use(new ProgressEditor(reportProgress));
 

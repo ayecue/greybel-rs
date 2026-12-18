@@ -151,7 +151,7 @@ describe('setting up Grey Hack', function () {
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
-      assert.strictEqual(recorder.report?.status.features, '');
+      assert.deepStrictEqual(recorder.report?.status.features, []);
       assert.ok(readFileSync(game.path('BepInEx/config/GreyHackMessageHook.cfg'), 'utf8').includes('Features = '));
     } finally {
       game.remove();

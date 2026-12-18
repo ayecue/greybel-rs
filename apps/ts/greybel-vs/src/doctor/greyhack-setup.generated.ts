@@ -11,9 +11,9 @@ import { GENERATED_CODE_0_1 as TYPECAST_JSON_0_1 } from "@typeport/typecast-json
   TYPECAST_JSON_0_1
 ];
 
-/** One JSON line of `setup --json` output. */
+/** One JSON line of `greyhack-setup --json` output. */
 export abstract class SetupEvent {
-  static readonly docs: string = "One JSON line of `setup --json` output.";
+  static readonly docs: string = "One JSON line of `greyhack-setup --json` output.";
   static readonly tags: ReadonlyArray<Tag> = [{ name: "lower_case" }];
   abstract write(writer: BinaryWriter): void;
   static read(reader: BinaryReader): SetupEvent {
@@ -412,8 +412,14 @@ export class GameStatus {
     {
       name: "features",
       property: "features",
-      type: { kind: "string" },
-      docs: "Comma-separated Greybel features enabled in the message hook.",
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => Feature
+        }
+      },
+      docs: "The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does.",
       tags: []
     },
     {
@@ -455,7 +461,7 @@ export class GameStatus {
       hook: body.hook === undefined ? null : body.hook,
       hookVersion: body.hookVersion === undefined ? null : body.hookVersion,
       port: body.port === undefined ? null : body.port,
-      features: body.features ?? "terminal-extension",
+      features: body.features ?? [Feature.TerminalExtension],
       launchOption: body.launchOption === undefined ? null : body.launchOption,
       duplicateSteamApi: body.duplicateSteamApi === undefined ? null : body.duplicateSteamApi
     };
@@ -483,8 +489,8 @@ export class GameStatus {
   get port(): number | null {
     return this[BODY].port;
   }
-  /** Comma-separated Greybel features enabled in the message hook. */
-  get features(): string {
+  /** The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does. */
+  get features(): Feature[] {
     return this[BODY].features;
   }
   /** The Steam launch option macOS and Linux need to start the game with BepInEx. */
@@ -520,7 +526,11 @@ export class GameStatus {
     if (body.port !== null) {
       writer.writeU16(body.port);
     }
-    writer.writeString(body.features);
+    const items2 = body.features;
+    writer.writeLength(items2.length);
+    for (const item3 of items2) {
+      Feature.write(writer, item3);
+    }
     if (body.launchOption !== null) {
       writer.writeString(body.launchOption);
     }
@@ -541,7 +551,10 @@ export class GameStatus {
     const fieldHook = (flags0 & 2) !== 0 ? reader.readString() : null;
     const fieldHookVersion = (flags0 & 4) !== 0 ? reader.readString() : null;
     const fieldPort = (flags0 & 8) !== 0 ? reader.readU16() : null;
-    const fieldFeatures = reader.readString();
+    const fieldFeatures: Feature[] = [];
+    for (let count2 = reader.readLength(); count2 > 0; count2--) {
+      fieldFeatures.push(Feature.read(reader));
+    }
     const fieldLaunchOption = (flags0 & 16) !== 0 ? reader.readString() : null;
     const fieldDuplicateSteamApi = (flags0 & 32) !== 0 ? reader.readString() : null;
     const fieldReadiness = Readiness.read(reader);
@@ -592,7 +605,7 @@ export class GameStatus {
     },
     {
       property: "features",
-      codec: JsonValue.string
+      codec: JsonValue.createList(JsonValue.createEnumeration("Feature", () => Feature))
     },
     {
       property: "launchOption",
@@ -625,7 +638,7 @@ export namespace GameStatus {
     hook: string | null;
     hookVersion: string | null;
     port: number | null;
-    features: string;
+    features: Feature[];
     launchOption: string | null;
     duplicateSteamApi: string | null;
     readiness: Readiness;
@@ -638,7 +651,7 @@ export namespace GameStatus {
     hook?: string | null;
     hookVersion?: string | null;
     port?: number | null;
-    features?: string;
+    features?: Feature[];
     launchOption?: string | null;
     duplicateSteamApi?: string | null;
     readiness: Readiness;
@@ -707,6 +720,32 @@ export namespace BepInExInstallation {
     major: BepInExMajor;
     version: string;
   }
+}
+/** A Greybel feature the message hook enables. */
+export enum Feature {
+  /** The terminal extension: `greybel:terminal` command responses and execution. */
+  TerminalExtension = 0
+}
+export namespace Feature {
+  export function write(writer: BinaryWriter, value: Feature): void {
+    writer.writeU32(value);
+  }
+  export function read(reader: BinaryReader): Feature {
+    const value = reader.readU32();
+    if (value >= 1) {
+      throw new RangeError(`no member ${value} of \`Feature\``);
+    }
+    return value;
+  }
+  export const jsonTexts: ReadonlyMap<number, string> = new Map([[0, "terminal-extension"]]);
+  export const docs: string = "A Greybel feature the message hook enables.";
+  export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
+  export const members: ReadonlyArray<MemberMetadata> = [{
+    name: "TerminalExtension",
+    value: 0,
+    docs: "The terminal extension: `greybel:terminal` command responses and execution.",
+    tags: []
+  }];
 }
 export enum BepInExMajor {
   Stable = 5,
@@ -818,6 +857,98 @@ export namespace BepInExReleaseLink {
     major: BepInExMajor;
     version: string;
     url: string;
+  }
+}
+/** Identifies a message hook release on GitHub. */
+export abstract class HookReleaseTag {
+  static readonly docs: string = "Identifies a message hook release on GitHub.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  abstract write(writer: BinaryWriter): void;
+  static read(reader: BinaryReader): HookReleaseTag {
+    const index = reader.readU32();
+    switch (index) {
+      case 0: return HookReleaseTag.Latest.read(reader);
+      case 1: return HookReleaseTag.Exact.read(reader);
+      default: throw new RangeError(`no variant ${index} of \`HookReleaseTag\``);
+    }
+  }
+  static readonly jsonUnion: JsonUnion<HookReleaseTag> = new JsonUnion<HookReleaseTag>("HookReleaseTag", () => ({
+    "Latest": (payload) => HookReleaseTag.Latest.readJsonVariant(payload),
+    "Exact": (payload) => HookReleaseTag.Exact.readJsonVariant(payload)
+  }));
+  abstract writeJson(writer: JsonWriter): void;
+  static readJson(reader: JsonReader): HookReleaseTag {
+    return HookReleaseTag.jsonUnion.read(reader);
+  }
+}
+export namespace HookReleaseTag {
+  /** The newest release. */
+  export class Latest extends HookReleaseTag {
+    static readonly docs: string = "The newest release.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldMetadata> = [];
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(0);
+    }
+    static read(reader: BinaryReader): HookReleaseTag.Latest {
+      return new HookReleaseTag.Latest();
+    }
+    override writeJson(writer: JsonWriter): void {
+      HookReleaseTag.jsonUnion.writeUnit(writer, "Latest");
+    }
+    static readJsonVariant(payload: JsonReader): HookReleaseTag.Latest {
+      HookReleaseTag.jsonUnion.readUnit(payload, "Latest");
+      return new HookReleaseTag.Latest();
+    }
+  }
+  /** The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`. */
+  export class Exact extends HookReleaseTag {
+    static readonly docs: string = "The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldMetadata> = [{
+      name: "name",
+      property: "name",
+      type: { kind: "string" },
+      tags: []
+    }];
+    protected readonly [BODY]: HookReleaseTag.Exact.Fields;
+    constructor(body: HookReleaseTag.Exact.Fields) {
+      super();
+      this[BODY] = body;
+    }
+    get name(): string {
+      return this[BODY].name;
+    }
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(1);
+      const body = this[BODY];
+      writer.enter(0);
+      writer.writeValidatedString(body.name, 1, 128);
+      writer.exit();
+    }
+    static read(reader: BinaryReader): HookReleaseTag.Exact {
+      reader.enter(0);
+      const fieldName = reader.readValidatedString(1, 128);
+      reader.exit();
+      return new HookReleaseTag.Exact({ name: fieldName });
+    }
+    static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
+      property: "name",
+      codec: JsonValue.createLengthCheck(JsonValue.string, 1, 128),
+      mandatory: true
+    }];
+    static readonly jsonStruct: JsonStruct<HookReleaseTag.Exact> = new JsonStruct(this, "HookReleaseTag.Exact");
+    override writeJson(writer: JsonWriter): void {
+      HookReleaseTag.jsonUnion.writeFields(writer, "Exact", HookReleaseTag.Exact.jsonStruct, this[BODY]);
+    }
+    static readJsonVariant(payload: JsonReader): HookReleaseTag.Exact {
+      return HookReleaseTag.Exact.jsonStruct.read(payload);
+    }
+  }
+  export namespace Exact {
+    export interface Fields {
+      name: string;
+    }
   }
 }
 export abstract class Readiness {

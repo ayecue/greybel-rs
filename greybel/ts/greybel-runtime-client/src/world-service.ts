@@ -1,40 +1,49 @@
 import { ChannelError } from '@typeport/duplex-core';
 import {
   ChannelRole,
-  computeChannelId,
   ConnectService,
+  ControlledTask,
   type DaemonSession,
-  Describe,
-  List,
+  FindService,
+  Program,
+  ProgramName,
   RelayChannel,
-  Service,
+  StartService,
+  ServiceConnectionFailure,
+  ServiceKey,
+  ServiceParameter,
   ServiceScope,
-  ServiceStopFailure,
+  ServiceFailure,
   ServiceUse,
-  Start,
-  Stdio,
-  Stop,
+  StartFailure,
+  StartTask,
+  TaskKind,
   StopService,
   TaskDescription,
-  TaskEnd,
-  TaskInfo,
+  TaskStartupFailure,
   type ToolchainRequest
 } from 'greybel-daemon-client/web';
-import { JsonReader } from '@typeport/typecast-json';
+import { World } from 'greyhack-world-operations';
 
-import { AdminChannel, Reset, ResetFailure } from './world-host.client.generated.js';
-import { WorldListEntry } from './world-list.generated.js';
+import { AdminChannel, Reset, ResetFailure, WorldHost } from './world-host.client.generated.js';
+import type { WorldListEntry } from './world-list.generated.js';
+import {
+  AdminChannel as StoreAdminChannel,
+  DeleteWorld,
+  DeletionFailure,
+  ListWorlds,
+  StoreFailure,
+  WorldStore
+} from './world-store.client.generated.js';
 
-const WORLD = 'greyhack-world';
-const WORLD_HOST = 'greyhack-world-host';
 const ENDPOINT_ARGUMENT = '--world';
 
 export interface WorldServiceOptions {
   /** The daemon's own version when absent. */
   readonly toolchain?: ToolchainRequest;
-  readonly worlds?: string;
+  readonly worldsFolder?: string;
   /** 0 never stops it. */
-  readonly idleTimeout: number;
+  readonly idleTimeoutSeconds: number;
 }
 
 export class WorldResetFailure extends Error {}
@@ -43,6 +52,10 @@ export class WorldAdministrationFailure extends Error {}
 
 export class WorldActiveFailure extends WorldAdministrationFailure {}
 
+export class WorldAbsentFailure extends WorldAdministrationFailure {}
+
+export class WorldBusyFailure extends WorldAdministrationFailure {}
+
 export interface WorldDescription {
   readonly entry: WorldListEntry;
   readonly isRunning: boolean;
@@ -50,17 +63,22 @@ export interface WorldDescription {
 
 /** One per seed, shared by VS Code, the web editor and the `greybel` commands. */
 export class WorldServiceDescription {
+  static readonly #SERVICE_NAME = 'world';
+
   readonly #options: WorldServiceOptions;
 
   constructor(options: WorldServiceOptions) {
     this.#options = options;
   }
 
-  /** JSON-encoded so no seed or folder text can produce another's key. */
-  getKey(seed: string): string {
-    const { worlds } = this.#options;
+  /** Matches the key used by the `greybel` commands. */
+  getKey(seed: string): ServiceKey {
+    const { worldsFolder } = this.#options;
+    const parameters: ServiceParameter[] = [new ServiceParameter.Text({ value: seed })];
 
-    return `world:${JSON.stringify(worlds === undefined ? [seed] : [seed, worlds])}`;
+    if (worldsFolder !== undefined) parameters.push(new ServiceParameter.Folder({ path: worldsFolder }));
+
+    return new ServiceKey({ name: WorldServiceDescription.#SERVICE_NAME, parameters });
   }
 
   createServiceUse(seed: string): ServiceUse {
@@ -75,42 +93,38 @@ export class WorldServiceDescription {
     return new TaskDescription(this.#createTaskFields(seed, false));
   }
 
-  async list(session: DaemonSession): Promise<WorldDescription[]> {
-    const tasks = await session.channel.send(new List());
-    const output = await this.#runAdministration(session, ['worlds', 'list', '--json']);
-    const reader = JsonReader.parse(output.trim());
-
-    return reader.readArray().map((item) => {
-      const entry = WorldListEntry.readJson(item);
-      const key = this.getKey(entry.seed);
-
-      return {
-        entry,
-        isRunning: tasks.some((task) => task.service === key && task.end === undefined)
-      };
-    });
+  static isWorldService(key: ServiceKey | undefined): boolean {
+    return key?.name === WorldServiceDescription.#SERVICE_NAME;
   }
 
-  async delete(session: DaemonSession, seed: string, stop: boolean): Promise<void> {
-    const key = this.getKey(seed);
-    const tasks = await session.channel.send(new List());
-    const isRunning = tasks.some((task) => task.service === key && task.end === undefined);
+  async list(session: DaemonSession): Promise<WorldDescription[]> {
+    return this.describeWorlds(session, await this.#sendToStore(session, (store) => store.send(new ListWorlds())));
+  }
+
+  describeWorlds(session: DaemonSession, entries: readonly WorldListEntry[]): Promise<WorldDescription[]> {
+    return Promise.all(
+      entries.map(async (entry) => ({ entry, isRunning: await this.#isRunning(session, entry.seed) }))
+    );
+  }
+
+  async delete(session: DaemonSession, seed: string, stop: boolean): Promise<WorldListEntry> {
+    const isRunning = await this.#isRunning(session, seed);
 
     if (isRunning && !stop) throw new WorldActiveFailure(`the world server of seed "${seed}" is running`);
     if (isRunning) await this.stop(session, seed);
 
-    await this.#runAdministration(session, ['worlds', 'delete', '--seed', seed]);
+    return this.#sendToStore(session, (store) => store.send(new DeleteWorld({ seed })));
   }
 
   async reset(session: DaemonSession, seed: string): Promise<void> {
     const key = this.getKey(seed);
 
     try {
-      await session.channel.send(new Service({ key, ...this.#createTaskFields(seed, false) }));
+      await session.channel.send(new StartService({ key, ...this.#createTaskFields(seed, false) }));
       await session.channel.send(
         new ConnectService({
           key,
-          relays: [new RelayChannel({ channel: computeChannelId(WORLD_HOST), programRole: ChannelRole.Provider })]
+          relays: [new RelayChannel({ channel: WorldHost.channelId, programRole: ChannelRole.Provider })]
         })
       );
     } catch (error) {
@@ -143,95 +157,123 @@ export class WorldServiceDescription {
     try {
       await session.channel.send(new StopService({ key: this.getKey(seed) }));
     } catch (error) {
-      if (!(error instanceof ChannelError) || !(error.failure instanceof ServiceStopFailure.UnknownService))
-        throw error;
+      if (!(error instanceof ChannelError) || !(error.failure instanceof ServiceFailure.UnknownService)) throw error;
     }
   }
 
-  async #runAdministration(session: DaemonSession, args: readonly string[]): Promise<string> {
-    const { toolchain, worlds } = this.#options;
-    const taskArguments = [...args];
+  async #sendToStore<T>(session: DaemonSession, request: (store: StoreAdminChannel) => Promise<T>): Promise<T> {
+    const { toolchain, worldsFolder } = this.#options;
+    const taskArguments = ['store'];
 
-    if (worlds !== undefined) taskArguments.push('--worlds', worlds);
+    if (worldsFolder !== undefined) taskArguments.push('--worlds', worldsFolder);
 
-    const task = await session.channel.send(
-      new Start({
-        program: 'greyhack-world-server',
+    const task = await ControlledTask.start(
+      session,
+      new StartTask({
+        program: Program.WorldServer,
         toolchain,
         arguments: taskArguments,
-        kind: 'world-admin',
+        kind: TaskKind.WorldAdmin,
         title: 'Saved world administration',
-        stdio: Stdio.Text,
         detached: false,
         services: [],
-        relays: []
+        relays: [new RelayChannel({ channel: WorldStore.channelId, programRole: ChannelRole.Provider })]
       })
     );
-    const start = Date.now();
+    const store = new StoreAdminChannel(session.transport);
 
-    for (;;) {
-      const info = await session.channel.send(new Describe({ task: task.id }));
-
-      if (info.end !== undefined) return WorldServiceDescription.#readAdministrationOutput(info);
-      if (Date.now() - start >= 60_000) {
-        await session.channel.send(new Stop({ task: task.id })).catch(() => undefined);
-
-        throw new WorldAdministrationFailure('the world administration task did not end within 60 seconds');
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    try {
+      return await task.awaitStartup(store, request(store));
+    } catch (error) {
+      throw WorldServiceDescription.#createStoreFailure(error);
+    } finally {
+      store.close();
     }
   }
 
-  static #readAdministrationOutput(info: TaskInfo): string {
-    if (info.end instanceof TaskEnd.Exit && info.end.code === 0) return info.output ?? '';
+  static #createStoreFailure(error: unknown): unknown {
+    if (!(error instanceof ChannelError)) {
+      return error instanceof TaskStartupFailure ? new WorldAdministrationFailure(error.message) : error;
+    }
 
-    throw new WorldAdministrationFailure(WorldServiceDescription.#describeEnd(info));
-  }
+    const failure = error.failure;
 
-  static #describeEnd(info: TaskInfo): string {
-    if (info.end instanceof TaskEnd.Exit) return `exit code ${info.end.code ?? -1}: ${info.log.join('\n')}`;
-    if (info.end instanceof TaskEnd.Termination) return info.end.reason;
-    if (info.end instanceof TaskEnd.Failure) return info.end.message;
+    if (failure instanceof DeletionFailure.Absent) {
+      return new WorldAbsentFailure(`there is no saved world of seed "${failure.seed}"`);
+    }
 
-    return 'the task has no exit report';
+    if (failure instanceof DeletionFailure.Busy) {
+      return new WorldBusyFailure(`another world server uses the saved world of seed "${failure.seed}"`);
+    }
+
+    if (failure instanceof DeletionFailure.Storage || failure instanceof StoreFailure.Storage) {
+      return new WorldAdministrationFailure(`the saved worlds can't be managed: ${failure.message}`);
+    }
+
+    return new WorldAdministrationFailure(`the saved worlds can't be managed: ${error.message}`);
   }
 
   #createScopedServiceUse(seed: string, scope: ServiceScope): ServiceUse {
     return new ServiceUse({
       key: this.getKey(seed),
       task: new TaskDescription(this.#createTaskFields(seed, scope === ServiceScope.Task)),
-      channel: computeChannelId(WORLD),
+      channel: World.channelId,
       endpointArgument: ENDPOINT_ARGUMENT,
       scope
     });
   }
 
   #createTaskFields(seed: string, isPrivate: boolean): TaskDescription.Fields {
-    const { toolchain, worlds, idleTimeout } = this.#options;
-    const args = ['--port', '0', '--seed', seed, '--idle-timeout', String(isPrivate ? 0 : idleTimeout)];
+    const { toolchain, worldsFolder, idleTimeoutSeconds } = this.#options;
+    const args = ['--port', '0', '--seed', seed, '--idle-timeout', String(isPrivate ? 0 : idleTimeoutSeconds)];
 
     if (isPrivate) args.push('--memory');
-    else if (worlds !== undefined) args.push('--worlds', worlds);
+    else if (worldsFolder !== undefined) args.push('--worlds', worldsFolder);
 
     return {
-      program: 'greyhack-world-server',
+      program: Program.WorldServer,
       toolchain,
       arguments: args,
-      kind: 'world',
+      kind: TaskKind.World,
       title: isPrivate ? `Own world of seed "${seed}"` : `World of seed "${seed}"`,
-      stdio: Stdio.Protocol,
       detached: true
     };
   }
 
-  static #describe(error: unknown): string {
-    if (error instanceof ChannelError && error.failure !== undefined) {
-      const failure = error.failure as { message?: string };
+  async #isRunning(session: DaemonSession, seed: string): Promise<boolean> {
+    try {
+      await session.channel.send(new FindService({ key: this.getKey(seed) }));
 
-      return failure.message ?? error.failure.constructor.name;
+      return true;
+    } catch (error) {
+      if (error instanceof ChannelError && error.failure instanceof ServiceFailure.UnknownService) return false;
+
+      throw error;
+    }
+  }
+
+  static #describe(error: unknown): string {
+    if (!(error instanceof ChannelError)) return error instanceof Error ? error.message : String(error);
+
+    const failure = error.failure;
+
+    if (
+      failure instanceof StartFailure.Spawn ||
+      failure instanceof StartFailure.Toolchain ||
+      failure instanceof StartFailure.Service ||
+      failure instanceof ServiceConnectionFailure.Connection ||
+      failure instanceof ResetFailure.Generation
+    ) {
+      return failure.message;
     }
 
-    return error instanceof Error ? error.message : String(error);
+    if (failure instanceof StartFailure.MissingProgram) {
+      return `${failure.programFolder} has no ${ProgramName.get(failure.program)}`;
+    }
+
+    if (failure instanceof StartFailure.MissingFolder) return `the folder ${failure.folder} doesn't exist`;
+    if (failure instanceof ServiceConnectionFailure.UnknownService) return "the world server isn't running";
+
+    return error.message;
   }
 }

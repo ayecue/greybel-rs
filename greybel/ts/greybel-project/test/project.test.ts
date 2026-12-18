@@ -61,7 +61,8 @@ describe('Project', () => {
 
   test('should launch as greybel-project in Rust does', async () => {
     const subject = await openProject(
-      '{ "run": { "seed": "s", "params": ["a"], "user": "Root", "lineLimits": { "textPerLine": 80 } } }'
+      '{ "run": { "seed": "s", "params": ["a"], "user": "Root", "lineLimits": { "textPerLine": 80 }, ' +
+        '"keyReleaseDelay": 150 } }'
     );
     const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), {
       debug: true,
@@ -75,6 +76,7 @@ describe('Project', () => {
     expect(launch.profile).toBe(PROFILE_FUNCTIONS);
     expect(launch.terminalSize).toEqual(new TerminalArea({ width: 640, height: 360 }));
     expect(launch.programName).toBe('myprogram');
+    expect(launch.keyReleaseDelay).toBe(150);
     expect(launch.environment).toBeInstanceOf(Environment.Mock);
     expect((launch.environment as Environment.Mock).seed).toBe('s');
     expect(subject.createEnvironment(7777)).toBeInstanceOf(Environment.Game);

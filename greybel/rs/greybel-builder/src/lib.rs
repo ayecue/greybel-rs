@@ -5,8 +5,6 @@ mod builder;
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 mod builder_program;
 #[cfg(feature = "program")]
-mod game_probe;
-#[cfg(feature = "program")]
 mod import;
 #[cfg(feature = "program")]
 mod observer;
@@ -33,8 +31,6 @@ pub use build::BuildRun;
 pub use builder::Builder;
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
 pub use builder_program::BuilderProgram;
-#[cfg(feature = "program")]
-pub use game_probe::GameProbe;
 #[cfg(feature = "program")]
 pub use import::ImportRun;
 #[cfg(feature = "program")]

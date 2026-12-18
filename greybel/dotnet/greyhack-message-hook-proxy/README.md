@@ -14,30 +14,14 @@ and [proxy test guide](../../../docs/game-testing.md#proxy-bridge-without-grey-h
 thread. Messages from clients go to `IGame.Send`; messages passed to
 `MessageProxy.Publish` are broadcast to every client.
 
-`RawMessage` is the game's JSON representation:
-
-```json
-{"method":1011,"params":["context-id",1]}
-```
-
-`method` is the direction-specific game or plugin ID and `params` is positional.
-There are no `strValues` collections or per-type `Add*` calls. The corresponding
-game API is `NetworkMessages.RpcMessage`, including `GetParam<T>()`.
-
-`Converter` translates generated protocol messages with `Encode` and
-`Decode(raw, sender)`. `Role.Client` decodes a message sent to the game server;
-`Role.Provider` decodes one sent to its client. `IsExtension` distinguishes
-plugin messages, and `GetWindowPids` reads `pid` metadata. Structs become JSON
-objects with their game field names. Optional trailing parameters may be
-omitted, and nullable parameters may be explicit JSON nulls. Conversion maps
-both an absent optional and an explicit null to null; it does not preserve them
-as distinct values.
-
-The generated `Protocol.g.cs` metadata supplies:
-
-- `game_version`, `game_message_id` and `plugin_message_id`;
-- each parameter's `game_param_type` and optional `game_param_optional` marker;
-- `pid` for window routing and `game_field_name` for struct fields.
+`RawMessage` is the game's `{"method":ID,"params":[...]}` JSON, and
+`Converter` translates it to and from generated protocol messages with `Encode`
+and `Decode(raw, sender)`: `Role.Client` decodes a message sent to the game
+server, `Role.Provider` one sent to its client. `IsExtension` distinguishes
+plugin messages and `GetWindowPids` reads `pid` metadata. The
+[message format](../../../docs/greyhack-integration.md#message-proxy-and-message-format)
+covers parameters, optionals and nulls; the metadata tags are listed in
+[`greyhack-util`](../greyhack-util/README.md#protocol-generation).
 
 Converter construction validates these tags and duplicate IDs per sender so an
 invalid protocol fails during plugin startup.

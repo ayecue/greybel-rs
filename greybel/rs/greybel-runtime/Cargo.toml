@@ -38,6 +38,7 @@ typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true }
+duplex-driver-process = { workspace = true, optional = true, features = ["worker"] }
 duplex-driver-stream = { workspace = true, optional = true }
 greybel-daemon-client = { workspace = true, optional = true }
 duplex-scheduler = { workspace = true, optional = true, features = ["tokio"] }
@@ -65,6 +66,7 @@ program = [
     "dep:futures-util",
     "dep:thiserror",
     "dep:tokio",
+    "dep:duplex-driver-process",
     "dep:duplex-driver-stream",
     "dep:clap",
     "dep:greybel-daemon-client",

@@ -10,6 +10,7 @@ mod infer;
 mod lookup;
 mod model;
 mod program;
+mod sidx;
 mod types;
 
 pub use analysis::{Analysis, Query, ReferenceTable};
@@ -24,10 +25,10 @@ pub use diagnostic::{Diagnostic, DiagnosticKind, DiagnosticOptions, Severity};
 pub use greybel_core::Dialect;
 pub use greybel_documents::{Uri, Workspace};
 pub use ide::{
-    CallHierarchyCall, CallHierarchyItem, CodeAction, ColorInformation, CompletionItem,
-    CompletionItemKind, DocumentSymbol, Fold, FoldKind, Hover, HoverKind, InlayHint, InlayHintKind,
-    InlayHintOptions, Location, ParameterInformation, SignatureHelp, SymbolKind, TextEdit,
-    WorkspaceEdit, WorkspaceSymbol,
+    BuiltinUse, CallHierarchyCall, CallHierarchyItem, CodeAction, ColorInformation, CompletionItem,
+    CompletionItemKind, DocumentSymbol, Fold, FoldKind, GroupMember, Hover, HoverKind, InlayHint,
+    InlayHintKind, InlayHintOptions, Location, MemberLink, ParameterInformation, SignatureHelp,
+    SymbolKind, TextEdit, WorkspaceEdit, WorkspaceSymbol,
 };
 pub use lookup::Member;
 pub use model::{
@@ -35,4 +36,5 @@ pub use model::{
     FunctionData, FunctionId, GenericInstance, GenericInstanceId, Key, MapData, MapId, MapOrigin,
     NameId, Parameter, ScopeId, SemanticModel, Site, SlotId, TypeDefinition, TypeDefinitionBody,
 };
+pub use sidx::{FileIndex, WorkspaceIndex};
 pub use types::{ApiFunction, FunctionRef, Type, TypeDisplay, TypeId, TypeTable};

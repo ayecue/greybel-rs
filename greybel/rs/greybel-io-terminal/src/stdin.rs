@@ -3,7 +3,7 @@ use std::future::{Future, ready};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use greybel_io::{Echo, InputFuture, Key, KeyPoll, KeyRepeat, PrintOptions, Stdin, Stdout};
 use tokio::sync::oneshot;
@@ -31,6 +31,13 @@ impl TerminalStdin {
             key_repeat: RefCell::default(),
             start: Instant::now(),
         }
+    }
+
+    #[must_use]
+    pub fn with_key_release_delay(self, release_delay: Duration) -> Self {
+        self.key_repeat.replace(KeyRepeat::new(release_delay));
+
+        self
     }
 
     fn prompt(&self, prompt: &str) {
@@ -222,6 +229,7 @@ impl Stdin for TerminalStdin {
                 presses,
                 active_keys: key_repeat.active_keys(time),
                 repeat_keys: Some(key_repeat.repeat_keys(time)),
+                release_delays: key_repeat.release_delays(time),
             }
         });
 

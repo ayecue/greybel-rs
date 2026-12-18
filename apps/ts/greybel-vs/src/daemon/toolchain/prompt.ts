@@ -36,7 +36,7 @@ export class ToolchainPrompt extends Feature {
     const choice = await vscode.window.showInformationMessage(
       `Greybel runs its WebAssembly programs. Its native program greybel ${this.#toolchain.version} adds importing into and ` +
         'running in Grey Hack, game setup, and a mock world saved and shared with the other windows. Download it ' +
-        `into ${this.#toolchain.folder}? The command "Greybel: Install Greybel's programs" does it later.`,
+        `into ${this.#toolchain.store.folder}? The command "Greybel: Install Greybel's programs" does it later.`,
       downloadLabel,
       'Not now'
     );

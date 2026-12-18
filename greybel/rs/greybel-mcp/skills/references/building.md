@@ -11,11 +11,12 @@ A project is the folder of a `greybel.json`. `entries` lists its programs, `exte
 | Form | What it does | When to use it |
 |---|---|---|
 | `#include "lib/version.src"` | Inserts the file at this point; it shares the including file's scope | Constants and helpers that belong to the including file |
+| `#include_once "lib/util.src"` | Adds the file's code to the main program once, however many files load it; from a module, it runs at program start and its names are globals | Helpers that several modules share |
 | `#import util from "lib/util.src"` | Runs the file once as a module and binds `util` to what it exports (`export twice = function(n)`, or `module.exports = {...}`) | Libraries with their own scope and a public interface |
 | `#include type "lib/types.src"` | Reads only type declarations, for the analyzer | Sharing types without code |
 | `import_code("lib/extra.src")` | Grey Hack's own import: the file stays a separate file in the game and its definitions join the importing program | Files that must remain separate in the game, such as to stay under its file size limit |
 
-`#include` and `#import` are Greybel's: a build puts their code into the built file. Paths are relative to the importing file, or absolute from the project folder. In the game, a file imported with `import_code` can't import another one with `import_code`; a build moves nested imports into the entry file. The `greybel` and `greyscript` chapters of the guide cover the details.
+`#include`, `#include_once` and `#import` are Greybel's: a build puts their code into the built file. Paths are relative to the importing file, or absolute from the project folder. `import_code` and `#include_once` run a file once in the main program: a file that a module loads runs at program start, before the entry's code. Two or more `#include_once` of one file must each be at the top level of its file, and one file can't be loaded with both. In the game, a file imported with `import_code` can't import another one with `import_code`; a build moves nested imports into the entry file. The `greybel` and `greyscript` chapters of the guide cover the details.
 
 ## Grey Hack's file size limit
 

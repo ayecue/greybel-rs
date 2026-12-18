@@ -13,7 +13,8 @@ doctest = false
 [dependencies]
 duplex-core.workspace = true
 clap = { workspace = true, optional = true, features = ["env"] }
-duplex-driver-stream = { workspace = true, optional = true }
+duplex-driver-process = { workspace = true, optional = true, features = ["worker"] }
+duplex-driver-stream = { workspace = true, optional = true, features = ["stdio"] }
 greybel-daemon-client = { workspace = true, optional = true }
 greybel-data-manager = { workspace = true, optional = true }
 greyhack-world = { workspace = true, optional = true }
@@ -31,13 +32,13 @@ typedef-core.workspace = true
 
 [features]
 default = ["program"]
-protocol = ["dep:typecast-json"]
-host = ["protocol", "dep:greyhack-world-operations", "dep:duplex-scheduler"]
+host = ["dep:greyhack-world-operations", "dep:duplex-scheduler"]
+options = ["dep:clap"]
 program = [
-    "protocol",
     "host",
+    "options",
     "duplex-scheduler/tokio",
-    "dep:clap",
+    "dep:duplex-driver-process",
     "dep:duplex-driver-stream",
     "dep:greybel-daemon-client",
     "dep:greybel-data-manager",

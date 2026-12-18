@@ -34,7 +34,7 @@ pub struct EmitState<'a> {
     output_module: Option<ModuleId>,
     options: &'a TranspileOptions,
     output: EmitOutput,
-    emitted_native_imports: FxHashSet<ModuleId>,
+    once_file_visits: FxHashSet<ModuleId>,
     class_members: FxHashMap<NodeId, ClassMember>,
     self_returns: FxHashSet<NodeId>,
     constructors: FxHashMap<NodeId, NodeList>,
@@ -55,7 +55,7 @@ impl<'a> EmitState<'a> {
             output_module: None,
             options,
             output: EmitOutput::with_capacity(ast.source().len()),
-            emitted_native_imports: FxHashSet::default(),
+            once_file_visits: FxHashSet::default(),
             class_members: FxHashMap::default(),
             self_returns: FxHashSet::default(),
             constructors: FxHashMap::default(),
@@ -286,6 +286,11 @@ impl<'a> EmitState<'a> {
     }
 
     #[must_use]
+    pub fn module_id(&self) -> Option<ModuleId> {
+        self.module
+    }
+
+    #[must_use]
     pub fn graph(&self) -> Option<&'a ModuleGraph> {
         self.graph
     }
@@ -298,10 +303,6 @@ impl<'a> EmitState<'a> {
     #[must_use]
     pub fn output_module(&self) -> Option<ModuleId> {
         self.output_module
-    }
-
-    pub fn emitted_native_imports_mut(&mut self) -> &mut FxHashSet<ModuleId> {
-        &mut self.emitted_native_imports
     }
 
     pub fn with_module<T>(&mut self, module: ModuleId, f: impl FnOnce(&mut Self) -> T) -> T {
@@ -397,15 +398,19 @@ impl<'a> EmitState<'a> {
         self.output
     }
 
+    pub(super) fn once_file_visits_mut(&mut self) -> &mut FxHashSet<ModuleId> {
+        &mut self.once_file_visits
+    }
+
     #[must_use]
-    pub fn with_emitted_native_imports(mut self, native_imports: FxHashSet<ModuleId>) -> Self {
-        self.emitted_native_imports = native_imports;
+    pub fn with_once_file_visits(mut self, files: FxHashSet<ModuleId>) -> Self {
+        self.once_file_visits = files;
 
         self
     }
 
     #[must_use]
     pub fn into_parts(self) -> (EmitOutput, FxHashSet<ModuleId>) {
-        (self.output, self.emitted_native_imports)
+        (self.output, self.once_file_visits)
     }
 }

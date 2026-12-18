@@ -9,6 +9,7 @@ pub(in crate::server) struct ClientSupport {
     pub markdown: bool,
     pub definition_links: bool,
     pub watcher_registration: bool,
+    pub change_annotations: bool,
 }
 
 impl ClientSupport {
@@ -37,6 +38,13 @@ impl ClientSupport {
                 .and_then(|workspace| workspace.did_change_watched_files)
                 .and_then(|watched_files| watched_files.dynamic_registration)
                 .unwrap_or(false),
+            change_annotations: capabilities
+                .workspace
+                .as_ref()
+                .and_then(|workspace| workspace.workspace_edit.as_ref())
+                .is_some_and(|edit| {
+                    edit.document_changes == Some(true) && edit.change_annotation_support.is_some()
+                }),
         }
     }
 }

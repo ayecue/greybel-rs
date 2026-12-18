@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import { renameSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import * as vscode from 'vscode';
+import { Transform, TranspileMode, TranspileSettings } from 'greybel-builder';
 
 import { ToolchainVersion } from '../../src/daemon/toolchain/version';
 import type { FeatureContainer } from '../../src/feature-container';
@@ -70,7 +71,7 @@ describe('a program that ends while it starts', function () {
 
           assert.ok(
             endDetail.startsWith(
-              `Failed to start: greybel-runtime exited with code 1: the world server at ${address} is unreachable`
+              `Failed to start: greybel-runtime exited with code 1: error: the world server at ${address} is unreachable`
             ),
             endDetail
           );
@@ -89,7 +90,17 @@ describe('a program that ends while it starts', function () {
       async () => {
         const features = (await extensionUnderTest().activate()) as FeatureContainer;
         const start = Date.now();
-        const failure = await features.builderTasks.checkGame(await UnusedPort.find(), true).then(
+        const transform = new Transform({
+          code: 'print 1',
+          transpile: new TranspileSettings({
+            mode: new TranspileMode.Default(),
+            obfuscation: false,
+            strictMode: false,
+            variables: {},
+            nameExclusions: []
+          })
+        });
+        const failure = await features.builderTasks.transform(transform).then(
           () => undefined,
           (error: unknown) => error
         );

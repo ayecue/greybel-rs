@@ -1857,9 +1857,9 @@ dependencies = [
 
 [[package]]
 name = "typecast-core"
-version = "0.1.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d133db684cf429a01e74bdc3129d5dc520c1c8c56c9e3561084c095a7d5e4f06"
+checksum = "01a65877481324988e8b0622bf4a0358f595e6db30a89a5057adaa86f12d1311"
 dependencies = [
  "thiserror",
  "typedef-core",
@@ -1867,9 +1867,9 @@ dependencies = [
 
 [[package]]
 name = "typecast-json"
-version = "0.1.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e144ae671f04d6f623c3f66b340af7cb83a46e86a393e2ac86829389360732bc"
+checksum = "ad0b0c1ec48aa1da6b0650418bb1167103da460a88c1b7297a8b45981b513e7e"
 dependencies = [
  "base64",
  "itoa",
@@ -1881,9 +1881,9 @@ dependencies = [
 
 [[package]]
 name = "typedef-core"
-version = "0.1.2"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93dba43e54a1f8c697f0b6aff1b99d1d4f0d4f21c6563835141ff427c6d100b8"
+checksum = "cf8ee0d2bcdfed228ae05309bb45e475dccc78c08a18667aea6703c45704db40"
 dependencies = [
  "thiserror",
 ]

@@ -25,7 +25,7 @@ const RED: [u8; 4] = [255, 0, 0, 255];
 
 #[test]
 fn should_hide_the_init_request_in_a_vanilla_game_terminal() {
-    run_game_program_feature_test(env!("CARGO_TARGET_TMPDIR"), "", |port| async move {
+    run_game_program_feature_test(env!("CARGO_TARGET_TMPDIR"), &[], |port| async move {
         let source = "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.init)";
         let mut harness = Harness::new(&[(MAIN, source)]);
         let launch = harness.launch_in_game_with_capture(port, false, Some(CAPTURE));

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use clap::Args;
+use greybel_builder::SourceMapIndex;
 use greybel_builder::protocol::Import;
 use greybel_documents_fs_provider::FsProvider;
 
@@ -73,9 +74,16 @@ impl ImportCommand {
                 .map_err(|failure| Failure::build(&failure))
         })?;
 
-        self.report.print_progress(format!(
-            "Import done. {count} files available in {ingame_directory}."
-        ));
+        let place = match SourceMapIndex::read_from(&target).ok().flatten() {
+            Some(index) => format!(
+                "where the build placed them, the built files in {}",
+                index.ingame_directory
+            ),
+            None => format!("in {ingame_directory}"),
+        };
+
+        self.report
+            .print_progress(format!("Import done. {count} files available {place}."));
 
         Ok(())
     }

@@ -18,6 +18,7 @@ APPS_TS = { value = "apps/ts", relative = true, force = true }
 APPS_RS = { value = "apps/rs", relative = true, force = true }
 GREYBEL_DOTNET = { value = "greybel/dotnet", relative = true, force = true }
 BENCH_CORPUS = { value = "greybel/benches/corpus", relative = true, force = true }
+EXAMPLES = { value = "examples", relative = true, force = true }
 MONO_REGEX_DIST = { value = "mono/dotnet/mono-regex/dist", relative = true, force = true }
 TEXT_MESH_REFERENCE = { value = "text-mesh/unity/text-mesh-reference", relative = true, force = true }
 TEXT_MESH_SHADERS = { value = "text-mesh/shaders", relative = true, force = true }

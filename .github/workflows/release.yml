@@ -142,9 +142,9 @@ jobs:
           # Build greybel alone so other programs' protocol features do not unify into it.
           build -p greybel-cli
           build -p greybel-daemon -p greybel-runtime-stdio -p greybel-builder-stdio -p greybel-doctor-stdio \
-            -p greyhack-world-server -p greybel-lsp-stdio
+            -p greyhack-world-server -p greyhack-game-watch-stdio -p greybel-lsp-stdio
           for program in greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server \
-            greybel-lsp; do
+            greyhack-game-watch greybel-lsp; do
             cp "$release/${program}${{ matrix.exe }}" ../../out/bin/
           done
           if [ -n "${{ needs.publish.outputs.wizard }}" ]; then
@@ -160,7 +160,7 @@ jobs:
         if: matrix.runs && needs.publish.outputs.cli != ''
         run: |
           for program in greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server \
-            greybel-lsp; do
+            greyhack-game-watch greybel-lsp; do
             target_output="$program ${{ needs.publish.outputs.cli-version }}"
             program_output=$("out/bin/${program}${{ matrix.exe }}" --version | tr -d '\r')
             if [ "$program_output" != "$target_output" ]; then
@@ -189,7 +189,8 @@ jobs:
             fi
           }
           pack "${{ needs.publish.outputs.cli }}" "${{ needs.publish.outputs.cli-version }}" greybel \
-            greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server greybel-lsp
+            greybel greybel-daemon greybel-runtime greybel-builder greybel-doctor greyhack-world-server greyhack-game-watch \
+            greybel-lsp
           if [ -n "${{ needs.publish.outputs.cli }}" ]; then
             daemon="out/greybel-daemon-${{ needs.publish.outputs.cli-version }}-${{ matrix.target }}${{ matrix.exe }}"
             cp "out/bin/greybel-daemon${{ matrix.exe }}" "$daemon"

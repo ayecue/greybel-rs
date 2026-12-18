@@ -26,7 +26,7 @@ typecast-core.workspace = true
 typedef-core.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-duplex-driver-web.workspace = true
+duplex-driver-web = { workspace = true, features = ["worker"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 

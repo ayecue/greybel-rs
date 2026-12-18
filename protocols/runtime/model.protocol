@@ -46,6 +46,9 @@ protocol Runtime = "greybel-runtime" {
             /// Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in
             /// a simulated run; absent censors nothing.
             streaming?: list<StreamingMode>,
+            /// Milliseconds a key without a repeat counts as down after its last character, for a page whose
+            /// `KeyPollResult` has no `active_keys`; absent is 300.
+            key_release_delay?: u32,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {

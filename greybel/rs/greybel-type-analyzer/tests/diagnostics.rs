@@ -2,8 +2,8 @@ use greybel_documents_memory_provider::MemoryProvider;
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, DiagnosticOptions, Dialect, Severity};
 
 use crate::support::diagnostics::{
-    TEMPLATE_BOUNDS, UNUSED, diagnostics, messages_of_kind, module_reads, severities,
-    to_owned_messages, with_missing_files, with_module_scope,
+    IDLE_NAMES, TEMPLATE_BOUNDS, diagnostics, export_reports, messages_of_kind, module_reads,
+    severities, to_owned_messages, with_exports, with_missing_files, with_module_scope,
 };
 use crate::support::workspace::{kinds, load};
 use crate::support::{PATH, globals, uri, with_document};
@@ -639,7 +639,7 @@ fn should_type_a_call_satisfying_a_template_bound() {
 
 #[test]
 fn should_warn_about_unused_parameters_and_locals() {
-    let workspace = with_document(Dialect::MiniScript, UNUSED);
+    let workspace = with_document(Dialect::MiniScript, IDLE_NAMES);
 
     let reported_messages = severities(&workspace);
 
@@ -654,7 +654,7 @@ fn should_warn_about_unused_parameters_and_locals() {
 
 #[test]
 fn should_override_severities_and_disable_kinds_by_options() {
-    let workspace = with_document(Dialect::MiniScript, UNUSED);
+    let workspace = with_document(Dialect::MiniScript, IDLE_NAMES);
 
     let mut options = DiagnosticOptions::default();
 
@@ -1507,5 +1507,64 @@ fn should_report_module_top_level_names_of_an_entry_file_that_is_also_imported()
         messages
             .iter()
             .all(|message| message.ends_with("(when run from /main.src)"))
+    );
+}
+
+const EXPORT_MESSAGE: &str = "\"export\" only works in a module loaded with #import; here it runs in the main program, which has no \"module\".";
+
+#[test]
+fn should_report_export_in_an_entry_file() {
+    let workspace = load(Dialect::Greybel, &with_exports(), &["/entry.src"]);
+
+    assert_eq!(
+        export_reports(Analyzer::new(&workspace).diagnostics(&uri("/entry.src"))),
+        [(Severity::Error, 1, 1, 7, EXPORT_MESSAGE.to_owned())]
+    );
+}
+
+#[test]
+fn should_report_export_in_a_file_the_entry_includes_and_not_in_modules() {
+    let workspace = load(Dialect::Greybel, &with_exports(), &["/main.src"]);
+    let analyzer = Analyzer::new(&workspace);
+
+    assert_eq!(
+        export_reports(analyzer.diagnostics(&uri("/part.src"))),
+        [(Severity::Error, 2, 1, 7, EXPORT_MESSAGE.to_owned())]
+    );
+    assert_eq!(export_reports(analyzer.diagnostics(&uri("/lib.src"))), []);
+    assert_eq!(
+        export_reports(analyzer.diagnostics(&uri("/lib_part.src"))),
+        []
+    );
+}
+
+#[test]
+fn should_report_export_in_an_entry_file_that_is_also_imported() {
+    let workspace = load(
+        Dialect::Greybel,
+        &with_exports(),
+        &["/main.src", "/lib.src"],
+    );
+    let programs = [uri("/main.src"), uri("/lib.src")];
+    let reports: Vec<(u32, String)> = export_reports(
+        Analyzer::new(&workspace).all_program_diagnostics(&uri("/lib.src"), &programs),
+    )
+    .into_iter()
+    .map(|(_, line, _, _, message)| (line, message))
+    .collect();
+    let message = format!("{EXPORT_MESSAGE} (when run from /lib.src)");
+
+    assert_eq!(reports, [(2, message.clone()), (3, message)]);
+}
+
+#[test]
+fn should_report_super_constructor_calls_the_fields_of_a_class_would_not_follow() {
+    let source = "class Base\n  kind = \"base\"\nend class\nclass Child extends Base\n  kind = \"child\"\n  constructor(x)\n    if x then super.constructor\n    super.constructor\n    super.constructor\n  end function\nend class\nclass Shared extends Base\n  static kind = \"shared\"\n  constructor(x)\n    if x then super.constructor\n  end function\nend class";
+    let workspace = with_document(Dialect::Greybel, source);
+    let message = "in a class with instance fields, call 'super.constructor' once, as a statement of the constructor; the fields are assigned after that call";
+
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::Syntax),
+        to_owned_messages(&[(7, message), (9, message)])
     );
 }

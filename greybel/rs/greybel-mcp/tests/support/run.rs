@@ -313,13 +313,23 @@ pub fn read_listed_keys(text: &str) -> Vec<String> {
         .collect()
 }
 
+pub fn read_key_lines(text: &str) -> Vec<String> {
+    list_keys(text).map(str::to_owned).collect()
+}
+
+pub fn read_key_clock_start(text: &str) -> f64 {
+    text.split(", which came at ")
+        .nth(1)
+        .and_then(|tail| tail.split(" s)").next())
+        .and_then(|seconds| seconds.parse().ok())
+        .unwrap_or_else(|| panic!("the key list states when keys_from came: {text}"))
+}
+
 fn list_keys(text: &str) -> impl Iterator<Item = &str> {
     text.lines()
         .skip_while(|line| {
-            !matches!(
-                *line,
-                "Keys read by the program:" | "Keys sent to Grey Hack:"
-            )
+            !line.starts_with("Keys read by the program, in seconds since the program started")
+                && !line.starts_with("Keys sent to Grey Hack, in seconds since the program started")
         })
         .skip(1)
         .take_while(|line| line.starts_with("  "))
@@ -368,10 +378,16 @@ pub fn assert_single_key_log(text: &str, key: &str, other: &str) {
         [format!("{key:?}"), format!("{other:?}")],
         "{text}"
     );
+
+    let release_time: f64 = text
+        .split(&format!("\n  {key:?} went up at "))
+        .nth(1)
+        .and_then(|tail| tail.split(&format!(" s when {other:?} went down")).next())
+        .and_then(|seconds| seconds.parse().ok())
+        .unwrap_or_else(|| panic!("{key:?} went up when {other:?} went down: {text}"));
+
     assert!(
-        text.contains(&format!(
-            "\n  {key:?} went up at 1.30 s when {other:?} went down"
-        )),
+        (release_time - read_key_clock_start(text) - 1.3).abs() < 0.015,
         "{text}"
     );
 }

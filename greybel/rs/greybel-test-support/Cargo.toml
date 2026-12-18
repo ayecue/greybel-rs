@@ -6,9 +6,15 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 publish = false
+autotests = false
 
 [lib]
 doctest = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+required-features = ["examples"]
 
 [features]
 interpreter = ["io", "dep:duplex-scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
@@ -17,7 +23,7 @@ runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-in
 examples = ["dep:serde_json", "dep:greybel-toolchain"]
 programs = ["examples", "dep:greybel-daemon-client", "dep:greybel-daemon-server"]
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
-game = ["dep:greyhack-message-hook-client", "dep:serde_json", "dep:tokio", "tokio/time"]
+game = ["dep:greyhack-message-hook-client", "dep:tokio", "tokio/time", "dep:typecast-core", "dep:typecast-json", "dep:typedef-core"]
 message-hook = ["dep:greyhack-message-hook-client", "dep:typecast-binary", "greyhack-message-hook-client/provider", "dep:duplex-core", "dep:duplex-driver-stream", "dep:tokio", "duplex-test-support/tokio", "tokio/net", "tokio/sync", "tokio/macros"]
 file-editor = ["dep:duplex-core", "dep:greybel-documents", "dep:greybel-documents-host-provider"]
 lsp = ["dep:serde_json"]
@@ -61,6 +67,9 @@ serde_json = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
 typedef-schema.workspace = true
 typecast-binary = { workspace = true, optional = true }
+typecast-core = { workspace = true, optional = true }
+typecast-json = { workspace = true, optional = true }
+typedef-core = { workspace = true, optional = true }
 
 [lints]
 workspace = true

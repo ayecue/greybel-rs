@@ -21,8 +21,8 @@ use futures_util::future::{Either, select};
 use host::HostHandler;
 pub use platform::{
     ConnectionPolicy, DaemonReplacement, Platform, ProgramEnd, ProgramInstance, ProgramLauncher,
-    ProgramLocation, ServiceLink, TextLine, TextStream, ToolchainInstallMode, ToolchainProvider,
-    UnavailableFeature, UpdateTarget,
+    ProgramLocation, ServiceLink, ToolchainInstallMode, ToolchainProvider, UnavailableFeature,
+    UpdateTarget,
 };
 use service::ServiceRegistry;
 use task::{RelayRequest, TaskTable};
@@ -31,7 +31,7 @@ use update::UpdateService;
 
 use crate::protocol::host::{Host, HostRouter as _};
 use crate::protocol::server::{
-    Server, ServerRouter as _, Start, StartFailure, TaskChange, TaskInfo,
+    Server, ServerRouter as _, StartFailure, StartTask, TaskChange, TaskInfo,
 };
 
 enum DaemonEvent {
@@ -180,7 +180,7 @@ impl<P: Platform> Daemon<P> {
     async fn start_task(
         self: &Rc<Self>,
         connection: u64,
-        mut message: Start<'static>,
+        mut message: StartTask<'static>,
     ) -> Result<TaskInfo, StartFailure> {
         RelayRequest(&message).check()?;
 

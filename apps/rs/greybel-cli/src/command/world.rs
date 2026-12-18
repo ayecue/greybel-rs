@@ -60,24 +60,24 @@ impl WorldCommand {
                     .map_err(|failure| Failure::new("World error", failure.to_string()))?;
 
                 if json {
-                    let entries: Vec<WorldListEntry> = descriptions
+                    let worlds: Vec<WorldListEntry> = descriptions
                         .into_iter()
-                        .map(|description| description.entry)
+                        .map(|description| description.world)
                         .collect();
 
-                    println!("{}", WorldListEntry::write_json(&entries));
+                    println!("{}", WorldListEntry::write_json(&worlds));
                 } else {
                     println!("SEED\tSIZE\tLAST USED\tRUNNING\tFILE");
                     for description in descriptions {
-                        let entry = description.entry;
+                        let world = description.world;
 
                         println!(
                             "{}\t{}\t{}\t{}\t{}",
-                            entry.seed,
-                            WorldSize::new(entry.size),
-                            entry.last_used,
+                            world.seed,
+                            WorldSize::new(world.size),
+                            world.last_used,
                             if description.is_active { "yes" } else { "no" },
-                            entry.file
+                            world.file
                         );
                     }
                 }
@@ -86,20 +86,24 @@ impl WorldCommand {
             }
             WorldAction::Delete { seed, stop, world } => {
                 let worlds = world.world_service()?;
-                let result = runtime.block_on(worlds.delete(&seed, stop));
+                let world = runtime
+                    .block_on(worlds.delete(&seed, stop))
+                    .map_err(|failure| {
+                        let hint =
+                            if matches!(&failure, WorldServiceFailure::WorldServerActive { .. }) {
+                                " Pass --stop to stop the world server first."
+                            } else {
+                                ""
+                            };
 
-                if let Err(failure) = result {
-                    let hint = if matches!(&failure, WorldServiceFailure::WorldServerActive { .. })
-                    {
-                        " Pass --stop to stop the world server first."
-                    } else {
-                        ""
-                    };
+                        Failure::new("World error", format!("{failure}.{hint}"))
+                    })?;
 
-                    return Err(Failure::new("World error", format!("{failure}.{hint}")));
-                }
-
-                println!("The saved world of seed \"{seed}\" was deleted.");
+                println!(
+                    "The saved world of seed \"{}\" ({}) was deleted.",
+                    world.seed,
+                    WorldSize::new(world.size)
+                );
 
                 Ok(())
             }

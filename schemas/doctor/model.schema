@@ -1,4 +1,5 @@
 use typedef 1.0;
+use greyhack_setup as setup;
 
 /// The checks of `greybel doctor`, which `greybel doctor --json` prints.
 struct DoctorReport {
@@ -98,6 +99,6 @@ union Fix {
     InstallHook { version: string },
     /// Removes the duplicate `libsteam_api.dylib` that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
-    /// Sets the message hook's enabled features to `features`, a comma-separated list.
-    SetFeatures { features: string },
+    /// Sets the message hook's enabled features to `features`.
+    SetFeatures { features: list<setup.Feature> },
 }

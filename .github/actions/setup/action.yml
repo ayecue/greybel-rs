@@ -5,7 +5,7 @@ description: >-
 
 inputs:
   reman:
-    description: Install reman, its typeport worker and typeport, and the selected languages' dependencies through reman.
+    description: Install reman, its workers and typeport, and the selected languages' dependencies through reman.
     default: 'true'
   rust-targets:
     description: Rust targets to add besides the host's, space-separated.
@@ -21,6 +21,11 @@ inputs:
     default: 'false'
   dotnet:
     description: Install the .NET SDK and the repository's .NET tools.
+    default: 'false'
+  mono-regex:
+    description: >-
+      Build the Native AOT regex library of mono/dotnet/mono-regex for the host, for mono-regex's `dotnet` feature.
+      Needs dotnet.
     default: 'false'
   ultralight:
     description: Extract the pinned Ultralight SDK for Linux to ULTRALIGHT_SDK, for the browser bridge's tests.
@@ -132,14 +137,29 @@ runs:
       with:
         dotnet-version: 10.0.x
 
-    # tools.toml pins reman and typeport, reman.lock the worker that `reman plugins install` downloads.
+    - if: inputs.mono-regex == 'true'
+      id: mono-regex
+      uses: actions/cache@v4
+      with:
+        path: mono/dotnet/mono-regex/dist
+        key: >-
+          mono-regex-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mono/dotnet/Directory.Build.props',
+          'mono/dotnet/mono-regex/Directory.Build.props', 'mono/dotnet/mono-regex/build.sh',
+          'mono/dotnet/mono-regex/src/**', 'mono/dotnet/mono-regex/corefx/**') }}
+
+    - name: Native regex library
+      if: inputs.mono-regex == 'true' && steps.mono-regex.outputs.cache-hit != 'true'
+      shell: bash
+      run: make -C mono/dotnet regex
+
+    # tools.toml pins reman and typeport, reman.lock the workers that `reman workers install` downloads.
     - name: reman
       if: inputs.reman == 'true'
       shell: bash
       run: |
         crates=$(sed -n '/^\[cargo\]$/,/^\[/s/^\([a-z-]*\) = "\(.*\)"$/\1@\2/p' tools.toml)
         cargo install --locked $crates
-        reman plugins install
+        reman workers install
 
     - name: TypeScript packages
       if: inputs.reman == 'true' && inputs.node == 'true'

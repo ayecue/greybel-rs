@@ -1,6 +1,7 @@
 # 1.0 (open)
 
 + import typedef
++ import greyhack_setup
 + struct DoctorReport
 + struct Check
 + enum CheckId

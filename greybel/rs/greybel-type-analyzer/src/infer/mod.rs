@@ -27,7 +27,7 @@ use declarations::DeclarationTable;
 use expression::TypeBufferPool;
 use flow::{FlowState, Tracker};
 use greybel_core::{Ast, Atom, NodeId, NodeKind, Span};
-use greybel_documents::{ImportKind, Uri};
+use greybel_documents::{ImportKind, OncePlan, ProgramGraph, Uri};
 use member::ApiMethodTable;
 use node_types::NodeTypeTable;
 use pass::{Pass, PreviousPass};
@@ -40,6 +40,7 @@ use crate::api::Api;
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::lookup::Lookup;
 use crate::model::{DocumentIndex, MapId, MapOrigin, NameId, ScopeId, SemanticModel, SlotId};
+use crate::program::RootKind;
 use crate::types::{Type, TypeId, TypeNotation, TypeTable};
 
 const MAX_PASSES: usize = 32;
@@ -56,6 +57,7 @@ struct Program<'a> {
     atom_names: Vec<Box<[NameId]>>,
     api: Api,
     top_level_scopes: Vec<ScopeId>,
+    once_plan: OncePlan<DocumentIndex>,
 }
 
 impl<'a> Program<'a> {
@@ -73,12 +75,19 @@ impl<'a> Program<'a> {
             })
             .collect();
 
-        Self {
+        let mut program = Self {
             top_level_scopes: vec![ScopeId::Global; documents.len()],
             documents,
             atom_names,
             api,
+            once_plan: OncePlan::default(),
+        };
+
+        if !program.documents.is_empty() {
+            program.once_plan = OncePlan::new(&program);
         }
+
+        program
     }
 
     fn document(&self, document: DocumentIndex) -> &Document<'a> {
@@ -98,6 +107,26 @@ impl<'a> Program<'a> {
     }
 }
 
+impl ProgramGraph for Program<'_> {
+    type Id = DocumentIndex;
+
+    fn entry(&self) -> DocumentIndex {
+        0
+    }
+
+    fn ast(&self, file: DocumentIndex) -> &Ast {
+        self.documents[file as usize].ast
+    }
+
+    fn directives(&self, file: DocumentIndex) -> Vec<(NodeId, ImportKind, DocumentIndex)> {
+        self.document(file)
+            .dependencies
+            .iter()
+            .map(|(&node, &(kind, target))| (node, kind, target))
+            .collect()
+    }
+}
+
 pub(crate) struct Inference<'a> {
     types: TypeTable,
     model: SemanticModel,
@@ -114,10 +143,14 @@ pub(crate) struct Inference<'a> {
 }
 
 impl<'a> Inference<'a> {
-    pub(crate) fn run(documents: Vec<Document<'a>>, api: Api) -> Analysis {
+    pub(crate) fn run(documents: Vec<Document<'a>>, api: Api, root_kind: RootKind) -> Analysis {
         let mut inference = Self::new(documents, api);
 
         inference.insert_singleton_maps();
+
+        if root_kind == RootKind::Module {
+            inference.declare_module_root();
+        }
 
         inference.declare();
         for index in 0..MAX_PASSES {
@@ -126,6 +159,14 @@ impl<'a> Inference<'a> {
             inference.node_types.clear();
 
             inference.define_types();
+
+            for file in inference.program.once_plan.prelude().to_vec() {
+                inference.run_once_file(file);
+            }
+
+            if root_kind == RootKind::Module {
+                inference.enter_module_root();
+            }
 
             let body = inference.program.ast(0).body();
 
@@ -185,8 +226,10 @@ impl<'a> Inference<'a> {
         self.validate_inheritance();
         self.validate_implementations();
         self.validate_implicit_any();
+        self.validate_signature_annotations();
         self.validate_type_names();
         self.validate_typeof_tests();
+        self.validate_once_loads();
         for (document, source) in self.program.documents.iter().enumerate() {
             let (comments, lines) = (source.comments, source.ast.lines());
 

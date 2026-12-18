@@ -1,3 +1,4 @@
+use greybel_daemon_server::protocol::client::{ServiceKey, ServiceParameter};
 use greybel_runtime_client::WorldSize;
 
 use crate::support::create_world_service;
@@ -31,12 +32,25 @@ fn should_use_a_distinct_service_key_for_each_seed_and_worlds_folder() {
         create_world_service(None).create_service_use("a").key,
     ];
 
+    let create_key = |parameters: Vec<ServiceParameter>| ServiceKey {
+        name: "world".to_owned(),
+        parameters,
+    };
+    let create_seed = |seed: &str| ServiceParameter::Text {
+        value: seed.to_owned(),
+    };
+
     assert_eq!(
         keys,
         [
-            r#"world:["a@/tmp/w"]"#,
-            r#"world:["a","/tmp/w"]"#,
-            r#"world:["a"]"#
+            create_key(vec![create_seed("a@/tmp/w")]),
+            create_key(vec![
+                create_seed("a"),
+                ServiceParameter::Folder {
+                    path: "/tmp/w".to_owned()
+                }
+            ]),
+            create_key(vec![create_seed("a")]),
         ]
     );
 }

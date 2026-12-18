@@ -55,10 +55,10 @@ union GameChange {
     },
     /// Plugins and settings stay.
     RemoveBepInEx,
-    /// Downloads the message hook of the release `tag`, `latest` for the newest, or this Greybel's when absent; for
-    /// BepInEx `bepinex`, or the installed one when absent.
+    /// Downloads and installs message hook release `tag`, or this Greybel's release when `tag` is absent. The hook
+    /// targets BepInEx `bepinex`, or the installed major when `bepinex` is absent.
     InstallHook {
-        tag?: string(1..=128),
+        tag?: setup.HookReleaseTag,
         bepinex?: setup.BepInExMajor,
     },
     /// Installs the message hook's file `path`.
@@ -70,9 +70,9 @@ union GameChange {
     SetPort {
         port: u16(1..),
     },
-    /// Comma-separated; an empty text enables none.
+    /// An empty list enables none.
     SetFeatures {
-        features: string(..=1KiB),
+        features: list<setup.Feature>(..=16),
     },
     /// Removes the `libsteam_api.dylib` in the game's folder that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,

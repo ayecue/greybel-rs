@@ -74,7 +74,7 @@ impl Stdin for KeyQueue {
                 key,
                 presses: key.into_iter().collect(),
                 active_keys,
-                repeat_keys: None,
+                ..KeyPoll::default()
             })
         })
     }

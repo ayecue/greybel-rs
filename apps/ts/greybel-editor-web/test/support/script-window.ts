@@ -1,4 +1,5 @@
 import type { Locator, Page } from 'playwright';
+import { expect } from 'vitest';
 
 import { EditorPage } from './editor-page.js';
 
@@ -92,7 +93,25 @@ export class ScriptWindowPage {
     };
   }
 
+  /** The canvas can still move after it appears, so a click waits until two reads give the same position. */
+  async waitForPlacement(): Promise<void> {
+    let previous = '';
+
+    await expect
+      .poll(async () => {
+        const current = JSON.stringify(await this.canvas.boundingBox());
+        const isSettled = current === previous;
+
+        previous = current;
+
+        return isSettled;
+      })
+      .toBe(true);
+  }
+
   async click(kind: string, id?: string): Promise<void> {
+    await this.waitForPlacement();
+
     const { x, y } = await this.findCentre(kind, id);
 
     await this.page.mouse.click(x, y);

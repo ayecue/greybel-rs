@@ -50,6 +50,7 @@ game-tests = []
 
 [dev-dependencies]
 base64.workspace = true
+greybel-deploy.workspace = true
 greybel-test-support = { workspace = true, features = ["programs", "message-hook", "game"] }
 greybel-toolchain.workspace = true
 greyhack-test-support-client.workspace = true

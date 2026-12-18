@@ -65,7 +65,7 @@ struct WorldSettings {
     /// 0 never stops it; the world protocol's `DEFAULT_IDLE_TIMEOUT_SECONDS`.
     @vscode_setting("idleTimeout")
     idle_timeout: u32 = 600,
-    /// Empty for `greybel/worlds` in the user's data folder.
+    /// Empty uses `GREYBEL_WORLDS` when set, otherwise `greybel/worlds` in the user's data folder.
     @vscode_setting("folder")
     folder: string = "",
 }

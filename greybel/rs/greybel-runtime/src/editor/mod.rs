@@ -2,6 +2,7 @@ mod router;
 
 use std::future::Future;
 use std::rc::Rc;
+use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, Driver, Transport};
 use greybel_documents::PathResolution;
@@ -79,12 +80,15 @@ impl<D: Driver> Host for EditorHost<D> {
         HostProvider::new(self.server.clone(), resolution)
     }
 
-    fn io(&self) -> Io {
+    fn io(&self, key_release_delay: Duration) -> Io {
         let stdout: Rc<dyn Stdout> = Rc::new(PageStdout::new(
             PageScreen::new(&self.program),
             self.program.driver().scheduler().clone(),
         ));
-        let stdin = Rc::new(PageStdin::new(&self.program, Rc::clone(&stdout)));
+        let stdin = Rc::new(
+            PageStdin::new(&self.program, Rc::clone(&stdout))
+                .with_key_release_delay(key_release_delay),
+        );
 
         Io {
             stdout,

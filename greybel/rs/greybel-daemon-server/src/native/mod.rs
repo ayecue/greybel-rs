@@ -17,8 +17,6 @@ mod port_listener;
 #[cfg(feature = "program")]
 mod process;
 #[cfg(feature = "program")]
-mod process_group;
-#[cfg(feature = "program")]
 mod program;
 #[cfg(feature = "launch")]
 mod run;
@@ -26,7 +24,7 @@ mod run;
 #[cfg(feature = "launch")]
 pub use block::{BlockCause, ProgramBlock};
 #[cfg(feature = "launch")]
-pub use control::DaemonControl;
+pub use control::{DaemonControl, DaemonShutdown};
 #[cfg(feature = "program")]
 pub use daemon::{NativeDaemon, NativeOptions, ServeError};
 #[cfg(feature = "launch")]

@@ -21,6 +21,7 @@ function createCheck(id: string, state: string): DoctorCheck {
 function createState(changes: Partial<OverviewState> = {}): OverviewState {
   return {
     project: null,
+    daemon: null,
     jobs: [],
     game: null,
     gameUnavailability: null,
@@ -36,7 +37,7 @@ function createState(changes: Partial<OverviewState> = {}): OverviewState {
 
 function createDoctorState(checks: readonly DoctorCheck[]): Partial<OverviewState> {
   return {
-    doctor: { checks, failure: null, activeFix: null, progress: null, isCheckActive: false, isDaemonAbsent: false }
+    doctor: { checks, failure: null, activeFix: null, progress: null, isCheckActive: false }
   };
 }
 

@@ -1,4 +1,3 @@
-using GreyHackTestSupport.Game;
 using GreyHackTestSupport.Session;
 
 namespace GreyHackTestSupport.Tests.Session;
@@ -8,17 +7,16 @@ public class SessionRecordTests
     [Fact]
     public void ShouldWriteASessionRecordWithItsHostFirst()
     {
-        var record = SessionRecord.Create(
+        var record = new SessionRecord(
             7,
             new GameConnection(4100, 4200, "/work/player.log"),
-            "hash",
-            "terminal-extension"
+            "hash"
         );
 
-        string json = record.ToJson();
+        string json = SchemaJson.Write(SessionRecordCodec.Write, record);
 
         Assert.Equal(
-            "{\"pid\":7,\"port\":4100,\"testPort\":4200,\"log\":\"/work/player.log\",\"sourceHash\":\"hash\",\"features\":\"terminal-extension\"}",
+            "{\"pid\":7,\"connection\":{\"port\":4100,\"testPort\":4200,\"log\":\"/work/player.log\"},\"sourceHash\":\"hash\"}",
             json
         );
     }
@@ -28,22 +26,26 @@ public class SessionRecordTests
     {
         var record = new SessionRecord(
             7,
-            4100,
-            4200,
-            "/work/player.log",
-            "hash",
-            "terminal-extension"
+            new GameConnection(4100, 4200, "/work/player.log"),
+            "hash"
         );
 
-        SessionRecord? recordFromJson = SessionRecord.Parse(record.ToJson());
+        SessionRecord? recordFromJson = SchemaJson.Read(
+            SchemaJson.Write(SessionRecordCodec.Write, record),
+            SessionRecordCodec.Read
+        );
 
-        Assert.Equal(record, recordFromJson);
+        Assert.NotNull(recordFromJson);
+        Assert.Equal(7u, recordFromJson.Pid);
+        Assert.Equal(4200, recordFromJson.Connection.TestPort);
+        Assert.Equal("/work/player.log", recordFromJson.Connection.Log);
+        Assert.Equal("hash", recordFromJson.SourceHash);
     }
 
     [Fact]
     public void ShouldReadNoSessionRecordFromATornFile()
     {
-        SessionRecord? recordFromJson = SessionRecord.Parse("{\"pid\":7,\"po");
+        SessionRecord? recordFromJson = SchemaJson.Read("{\"pid\":7,\"po", SessionRecordCodec.Read);
 
         Assert.Null(recordFromJson);
     }

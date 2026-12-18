@@ -1,4 +1,5 @@
 mod entries;
+mod graph;
 
 use greybel_core::{Ast, ColumnSettings, Dialect, ParserOptions, Position, Range, Span};
 use greybel_documents::{DocumentOptions, SourceFile, Uri, Workspace};
@@ -8,16 +9,30 @@ use crate::database::{AnalysisSource, CommentSource, Database};
 use crate::diagnostic::Diagnostic;
 use crate::ide::{Context, Location};
 use crate::model::DocumentIndex;
+use crate::sidx::WorkspaceIndex;
 
 #[derive(Clone, Copy)]
 pub struct Analyzer<'w> {
     workspace: &'w Workspace<Database>,
+    sidx: Option<&'w WorkspaceIndex>,
 }
 
 impl<'w> Analyzer<'w> {
     #[must_use]
     pub fn new(workspace: &'w Workspace<Database>) -> Self {
-        Self { workspace }
+        Self {
+            workspace,
+            sidx: None,
+        }
+    }
+
+    /// Uses indexed imports and symbols for files without text in `workspace`.
+    #[must_use]
+    pub fn with_sidx(workspace: &'w Workspace<Database>, sidx: &'w WorkspaceIndex) -> Self {
+        Self {
+            workspace,
+            sidx: Some(sidx),
+        }
     }
 
     #[must_use]
@@ -54,10 +69,31 @@ impl<'w> Analyzer<'w> {
 
     #[must_use]
     pub fn all_program_diagnostics(&self, uri: &Uri, programs: &[Uri]) -> Vec<Diagnostic> {
-        self.collect_diagnostics(uri, Some(programs))
+        self.collect_diagnostics(uri, Some((programs, &[])))
     }
 
-    fn collect_diagnostics(self, uri: &Uri, programs: Option<&[Uri]>) -> Vec<Diagnostic> {
+    #[must_use]
+    pub fn all_root_diagnostics(
+        &self,
+        uri: &Uri,
+        programs: &[Uri],
+        modules: &[Uri],
+    ) -> Vec<Diagnostic> {
+        self.collect_diagnostics(uri, Some((programs, modules)))
+    }
+
+    #[must_use]
+    pub fn split_module_roots(programs: Vec<Uri>, entries: &[Uri]) -> (Vec<Uri>, Vec<Uri>) {
+        if entries.is_empty() {
+            return (programs, Vec::new());
+        }
+
+        programs
+            .into_iter()
+            .partition(|program| entries.contains(program))
+    }
+
+    fn collect_diagnostics(self, uri: &Uri, programs: Option<(&[Uri], &[Uri])>) -> Vec<Diagnostic> {
         let Some(file) = self.workspace.file(uri) else {
             return Vec::new();
         };
@@ -92,6 +128,14 @@ impl<'w> Analyzer<'w> {
         file.analysis(db).as_ref()
     }
 
+    pub(crate) fn module_file_analysis(self, file: SourceFile) -> Option<&'w Analysis> {
+        let db = self.workspace.db();
+
+        file.text(db).as_ref()?;
+
+        file.module_analysis(db).as_ref()
+    }
+
     pub(crate) fn locate(
         self,
         uri: &Uri,
@@ -122,8 +166,14 @@ impl<'w> Analyzer<'w> {
     }
 
     pub(crate) fn analyses_of(self, file: SourceFile) -> Vec<(&'w Analysis, DocumentIndex)> {
+        let dependents = self.dependent_uris(file.uri(self.workspace.db()));
+
         std::iter::once(file)
-            .chain(self.dependent_closure(file))
+            .chain(
+                dependents
+                    .iter()
+                    .filter_map(|dependent| self.workspace.file(dependent)),
+            )
             .filter_map(|candidate_root| {
                 let analysis = self.file_analysis(candidate_root)?;
                 let document = analysis
@@ -134,31 +184,6 @@ impl<'w> Analyzer<'w> {
                 Some((analysis, DocumentIndex::try_from(document).ok()?))
             })
             .collect()
-    }
-
-    pub(crate) fn dependent_closure(self, file: SourceFile) -> Vec<SourceFile> {
-        let mut files = vec![file];
-        let mut next = 0;
-
-        while let Some(&current) = files.get(next) {
-            next += 1;
-
-            let uri = current.uri(self.workspace.db());
-
-            for dependent in self.workspace.dependents(uri) {
-                let Some(dependent) = self.workspace.file(&dependent) else {
-                    continue;
-                };
-
-                if !files.contains(&dependent) {
-                    files.push(dependent);
-                }
-            }
-        }
-
-        files.remove(0);
-
-        files
     }
 
     pub(crate) fn text_in(ast: &Ast, range: Range) -> Option<&str> {

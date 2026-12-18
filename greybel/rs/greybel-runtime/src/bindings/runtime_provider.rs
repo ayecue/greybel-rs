@@ -4243,7 +4243,7 @@ impl Protocol for Runtime {
             status: VersionStatus::Current,
         },
         VersionInfo {
-            fingerprint: 682008733,
+            fingerprint: 1581711337,
             status: VersionStatus::Current,
         },
     ];
@@ -4369,6 +4369,9 @@ pub struct Launch<'a> {
     /// Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in
     /// a simulated run; absent censors nothing.
     pub streaming: Option<Cow<'a, [StreamingMode]>>,
+    /// Milliseconds a key without a repeat counts as down after its last character, for a page whose
+    /// `KeyPollResult` has no `active_keys`; absent is 300.
+    pub key_release_delay: Option<u32>,
 }
 
 impl<'a> Validatable for Launch<'a> {
@@ -4464,6 +4467,10 @@ impl<'a> Metadata for Launch<'a> {
             name: "streaming",
             tags: &[],
         },
+        FieldMetadata {
+            name: "key_release_delay",
+            tags: &[],
+        },
     ];
 }
 
@@ -4496,6 +4503,9 @@ impl<'a> FieldAccess for Launch<'a> {
             "features" => Some(AsValueRef::as_value_ref(&self.features)),
             "pack" => Some(AsValueRef::as_value_ref(&self.pack)),
             "streaming" => Some(AsValueRef::as_value_ref(&self.streaming)),
+            "key_release_delay" => {
+                Some(AsValueRef::as_value_ref(&self.key_release_delay))
+            }
             _ => None,
         }
     }
@@ -4579,6 +4589,9 @@ impl<'a> Encode<Binary> for Launch<'a> {
             if self.streaming.is_some() {
                 flags[1] |= 4;
             }
+            if self.key_release_delay.is_some() {
+                flags[1] |= 8;
+            }
             writer.write_raw(&flags);
             if let Some(value) = &self.profile {
                 Encode::<Binary>::encode(value, writer)?;
@@ -4599,6 +4612,9 @@ impl<'a> Encode<Binary> for Launch<'a> {
                 Encode::<Binary>::encode(value, writer)?;
             }
             if let Some(value) = &self.streaming {
+                Encode::<Binary>::encode(value, writer)?;
+            }
+            if let Some(value) = &self.key_release_delay {
                 Encode::<Binary>::encode(value, writer)?;
             }
         }
@@ -4643,8 +4659,9 @@ impl<'a> Decode<Binary> for Launch<'a> {
             features,
             pack,
             streaming,
+            key_release_delay,
         ) = if reader.minor() >= 1 {
-            let flags = [reader.read_flags(255)?, reader.read_flags(7)?];
+            let flags = [reader.read_flags(255)?, reader.read_flags(15)?];
             let profile: Option<u8> = if flags[0] & 1 != 0 {
                 Some(Decode::<Binary>::decode(reader)?)
             } else {
@@ -4690,6 +4707,11 @@ impl<'a> Decode<Binary> for Launch<'a> {
             } else {
                 None
             };
+            let key_release_delay: Option<u32> = if flags[1] & 8 != 0 {
+                Some(Decode::<Binary>::decode(reader)?)
+            } else {
+                None
+            };
             (
                 profile,
                 game_capture,
@@ -4700,9 +4722,10 @@ impl<'a> Decode<Binary> for Launch<'a> {
                 features,
                 pack,
                 streaming,
+                key_release_delay,
             )
         } else {
-            (None, None, None, None, None, None, None, None, None)
+            (None, None, None, None, None, None, None, None, None, None)
         };
         Ok(Self {
             entry,
@@ -4726,6 +4749,7 @@ impl<'a> Decode<Binary> for Launch<'a> {
             features,
             pack,
             streaming,
+            key_release_delay,
         })
     }
 }
@@ -6931,249 +6955,6 @@ where
             .handle(move |message: CaptureGameTerminal, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
-    }
-}
-
-pub trait EditorChannel {
-    fn send_launch(
-        &self,
-        message: &Launch<'_>,
-    ) -> Result<
-        <<Launch<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_set_breakpoints(
-        &self,
-        message: &SetBreakpoints<'_>,
-    ) -> Result<
-        <<SetBreakpoints<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_continue(
-        &self,
-        message: &Continue,
-    ) -> Result<
-        <<Continue as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_step(
-        &self,
-        message: &Step,
-    ) -> Result<<<Step as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_pause(
-        &self,
-        message: &Pause,
-    ) -> Result<<<Pause as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_terminate(
-        &self,
-        message: &Terminate,
-    ) -> Result<
-        <<Terminate as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_stack_trace(
-        &self,
-        message: &StackTrace,
-    ) -> Result<
-        <<StackTrace as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_scopes(
-        &self,
-        message: &Scopes,
-    ) -> Result<<<Scopes as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_variables(
-        &self,
-        message: &Variables,
-    ) -> Result<
-        <<Variables as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_evaluate(
-        &self,
-        message: &Evaluate<'_>,
-    ) -> Result<
-        <<Evaluate<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_set_variable(
-        &self,
-        message: &SetVariable<'_>,
-    ) -> Result<
-        <<SetVariable<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resize_terminal(
-        &self,
-        message: &ResizeTerminal,
-    ) -> Result<
-        <<ResizeTerminal as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_capture_game_terminal(
-        &self,
-        message: &CaptureGameTerminal,
-    ) -> Result<
-        <<CaptureGameTerminal as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> EditorChannel for Channel<Editor, D, C>
-where
-    for<'a> Launch<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<Exit, LaunchFailure>>
-        + OutboundMessage<C>,
-    for<'a> SetBreakpoints<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<Vec<Breakpoint>, Infallible>>
-        + OutboundMessage<C>,
-    for<'a> Continue: Message<Sender = Editor, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> Step: Message<Sender = Editor, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> Pause: Message<Sender = Editor, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> Terminate: Message<Sender = Editor, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> StackTrace: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<Vec<StackFrame>, InspectionFailure>,
-        > + OutboundMessage<C>,
-    for<'a> Scopes: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<Vec<Scope>, InspectionFailure>,
-        > + OutboundMessage<C>,
-    for<'a> Variables: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<Vec<Variable>, InspectionFailure>,
-        > + OutboundMessage<C>,
-    for<'a> Evaluate<
-        'a,
-    >: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<Option<Evaluation>, EvaluationFailure>,
-        > + OutboundMessage<C>,
-    for<'a> SetVariable<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<Variable, EvaluationFailure>>
-        + OutboundMessage<C>,
-    for<'a> ResizeTerminal: Message<Sender = Editor, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CaptureGameTerminal: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<GameImage, GameCaptureFailure>,
-        > + OutboundMessage<C>,
-{
-    fn send_launch(
-        &self,
-        message: &Launch<'_>,
-    ) -> Result<
-        <<Launch<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_set_breakpoints(
-        &self,
-        message: &SetBreakpoints<'_>,
-    ) -> Result<
-        <<SetBreakpoints<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_continue(
-        &self,
-        message: &Continue,
-    ) -> Result<
-        <<Continue as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_step(
-        &self,
-        message: &Step,
-    ) -> Result<<<Step as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
-        self.send(message)
-    }
-    fn send_pause(
-        &self,
-        message: &Pause,
-    ) -> Result<<<Pause as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
-        self.send(message)
-    }
-    fn send_terminate(
-        &self,
-        message: &Terminate,
-    ) -> Result<
-        <<Terminate as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_stack_trace(
-        &self,
-        message: &StackTrace,
-    ) -> Result<
-        <<StackTrace as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_scopes(
-        &self,
-        message: &Scopes,
-    ) -> Result<
-        <<Scopes as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_variables(
-        &self,
-        message: &Variables,
-    ) -> Result<
-        <<Variables as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_evaluate(
-        &self,
-        message: &Evaluate<'_>,
-    ) -> Result<
-        <<Evaluate<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_set_variable(
-        &self,
-        message: &SetVariable<'_>,
-    ) -> Result<
-        <<SetVariable<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resize_terminal(
-        &self,
-        message: &ResizeTerminal,
-    ) -> Result<
-        <<ResizeTerminal as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_capture_game_terminal(
-        &self,
-        message: &CaptureGameTerminal,
-    ) -> Result<
-        <<CaptureGameTerminal as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
     }
 }
 

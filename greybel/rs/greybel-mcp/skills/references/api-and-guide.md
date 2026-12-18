@@ -19,7 +19,7 @@ Global functions such as `get_shell`, `print` or `user_input` are members of `ge
 |---|---|
 | `syntax`, `values`, `type-conversion`, `operators`, `variables`, `control-flow`, `functions`, `classes` | The language itself |
 | `errors` | Runtime errors, reads that give `null`, interpreter quirks: read it before debugging surprising behaviour |
-| `greybel` | `#include`, `#import`, `#envar`, `#if`, the `debugger` statement |
+| `greybel` | `#include`, `#include_once`, `#import`, `#envar`, `#if`, the `debugger` statement |
 | `terminal-extension` | Where Greybel's terminal extension works, setting up the message hook, turning it on and off (`run.features`, `features`), fallbacks for players without it, input delays and measuring performance in the game |
 | `greybel-libraries` | The modules Greybel ships (`#import greybel from "greybel:util"`, `greybel:terminal`, `greybel:scene`, and the simulator-only `greybel:admin`) and checking for its terminal extension with `greybel.init` |
 | `syntax-features` | Greybel's syntax features (templates, `let`/`const`, destructuring, `switch`, classes, types) and turning them off |
@@ -31,4 +31,4 @@ Global functions such as `get_shell`, `print` or `user_input` are members of `ge
 
 ## Greybel syntax and Grey Hack
 
-Greybel accepts syntax Grey Hack's compiler doesn't (the `syntax-features` chapter, plus `#include`, `#import`, `+=` and `&`). `build` writes it as plain GreyScript, so built programs run in the game, but source pasted directly into the game's code editor must not use it. When the user's code must compile in the game unchanged, or `greybel.json` sets `strictMode: true`, write plain GreyScript only; `check` reports what strict mode rejects.
+Greybel accepts syntax Grey Hack's compiler doesn't (the `syntax-features` chapter, plus `#include`, `#include_once`, `#import`, `+=` and `&`). `build` writes it as plain GreyScript, so built programs run in the game, but source pasted directly into the game's code editor must not use it. When the user's code must compile in the game unchanged, or `greybel.json` sets `strictMode: true`, write plain GreyScript only; `check` reports what strict mode rejects.

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { ServiceScope, ToolchainRequest } from 'greybel-daemon-client/web';
+import { type Program, ServiceParameter, ServiceScope, ToolchainRequest } from 'greybel-daemon-client/web';
 import { describe, expect, it } from 'vitest';
 
 import { WorldServiceDescription } from '../src/index.js';
@@ -11,8 +11,8 @@ interface WorldServiceFixture {
   readonly seed: string;
   readonly worlds: string | null;
   readonly idleTimeout: number;
-  readonly key: string;
-  readonly program: string;
+  readonly key: { readonly name: string; readonly parameters: ({ text: string } | { folder: string })[] };
+  readonly program: Program;
   readonly toolchain: string | null;
   readonly arguments: string[];
   readonly title: string;
@@ -30,8 +30,8 @@ describe('the world services', () => {
     (_, fixture) => {
       const description = new WorldServiceDescription({
         toolchain: new ToolchainRequest({ version: '1.2.3' }),
-        worlds: fixture.worlds ?? undefined,
-        idleTimeout: fixture.idleTimeout
+        worldsFolder: fixture.worlds ?? undefined,
+        idleTimeoutSeconds: fixture.idleTimeout
       });
       const service =
         fixture.scope === 'task'
@@ -39,7 +39,15 @@ describe('the world services', () => {
           : description.createServiceUse(fixture.seed);
 
       expect({
-        key: service.key,
+        key: {
+          name: service.key.name,
+          parameters: service.key.parameters.map((parameter) => {
+            if (parameter instanceof ServiceParameter.Folder) return { folder: parameter.path };
+            if (parameter instanceof ServiceParameter.Text) return { text: parameter.value };
+
+            throw new Error(`an unknown parameter ${parameter.constructor.name}`);
+          })
+        },
         program: service.task.program,
         toolchain: service.task.toolchain?.version ?? null,
         arguments: [...service.task.arguments],

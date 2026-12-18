@@ -8,10 +8,10 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use duplex_core::{
-    CORE, Capabilities, Channel, Dispatch, Driver, Exchange, InboundMessage, Message,
-    MessageRequirementTable, NextMessage, OutboundMessage, Peer, Protocol, Responder,
-    Role, SecurityLevel, StreamResponder, StreamResponse, TransportFlavour,
-    ValueResponse, Version, VersionInfo, VersionStatus,
+    CORE, Capabilities, Channel, Dispatch, Driver, InboundMessage, Message,
+    MessageRequirementTable, NextMessage, Peer, Protocol, Responder, Role, SecurityLevel,
+    StreamResponder, StreamResponse, TransportFlavour, ValueResponse, Version,
+    VersionInfo, VersionStatus,
 };
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};
@@ -3678,74 +3678,6 @@ where
             .handle(move |message: Render<'static>, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
-    }
-}
-
-pub trait ReaderChannel {
-    fn send_reference(
-        &self,
-        message: &Reference,
-    ) -> Result<
-        <<Reference as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_search(
-        &self,
-        message: &Search<'_>,
-    ) -> Result<
-        <<Search<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_render(
-        &self,
-        message: &Render<'_>,
-    ) -> Result<
-        <<Render<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> ReaderChannel for Channel<Reader, D, C>
-where
-    for<'a> Reference: Message<
-            Sender = Reader,
-            Exchange = StreamResponse<Overview, (), Section, Infallible>,
-        > + OutboundMessage<C>,
-    for<'a> Search<
-        'a,
-    >: Message<Sender = Reader, Exchange = ValueResponse<SearchResult, Infallible>>
-        + OutboundMessage<C>,
-    for<'a> Render<
-        'a,
-    >: Message<Sender = Reader, Exchange = ValueResponse<Vec<Block>, Infallible>>
-        + OutboundMessage<C>,
-{
-    fn send_reference(
-        &self,
-        message: &Reference,
-    ) -> Result<
-        <<Reference as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_search(
-        &self,
-        message: &Search<'_>,
-    ) -> Result<
-        <<Search<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_render(
-        &self,
-        message: &Render<'_>,
-    ) -> Result<
-        <<Render<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
     }
 }
 

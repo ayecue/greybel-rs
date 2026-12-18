@@ -17,6 +17,12 @@ pub(crate) struct Program {
     index: FxHashMap<SourceFile, DocumentIndex>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RootKind {
+    Program,
+    Module,
+}
+
 impl Program {
     pub(crate) fn new(db: &dyn Db, file: SourceFile) -> Self {
         let mut program = Self {
@@ -43,7 +49,7 @@ impl Program {
         program
     }
 
-    pub(crate) fn analyze(self, db: &dyn Db) -> Option<Analysis> {
+    pub(crate) fn analyze(self, db: &dyn Db, root_kind: RootKind) -> Option<Analysis> {
         let api = Api::new(self.documents[0].project(db).options(db).parser.dialect);
         let documents = self
             .documents
@@ -68,7 +74,7 @@ impl Program {
                 })
             })
             .collect::<Option<Vec<_>>>()?;
-        let mut analysis = Inference::run(documents, api);
+        let mut analysis = Inference::run(documents, api, root_kind);
 
         for (index, &document) in self.documents.iter().enumerate() {
             let index = DocumentIndex::try_from(index).expect("value fits the target integer type");
@@ -76,6 +82,10 @@ impl Program {
             analysis.add_diagnostics(index, Self::missing_import_diagnostics(db, document));
             analysis.add_diagnostics(index, self.cyclic_import_diagnostics(db, document));
             analysis.add_diagnostics(index, Self::ignored_import_code_diagnostics(db, document));
+
+            let ignores = &document.comments(db).ignores;
+
+            analysis.limit_diagnostics(index, |diagnostic| ignores.ignores(diagnostic));
         }
 
         analysis.set_documents(self.documents);

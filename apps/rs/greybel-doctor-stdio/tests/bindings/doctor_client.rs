@@ -241,10 +241,10 @@ pub enum GameChange {
     InstallBepInExArchive { path: String },
     /// Plugins and settings stay.
     RemoveBepInEx,
-    /// Downloads the message hook of the release `tag`, `latest` for the newest, or this Greybel's when absent; for
-    /// BepInEx `bepinex`, or the installed one when absent.
+    /// Downloads and installs message hook release `tag`, or this Greybel's release when `tag` is absent. The hook
+    /// targets BepInEx `bepinex`, or the installed major when `bepinex` is absent.
     InstallHook {
-        tag: Option<String>,
+        tag: Option<super::greyhack_setup::HookReleaseTag>,
         bepinex: Option<super::greyhack_setup::BepInExMajor>,
     },
     /// Installs the message hook's file `path`.
@@ -254,8 +254,8 @@ pub enum GameChange {
     },
     RemoveHook,
     SetPort { port: u16 },
-    /// Comma-separated; an empty text enables none.
-    SetFeatures { features: String },
+    /// An empty list enables none.
+    SetFeatures { features: Vec<super::greyhack_setup::Feature> },
     /// Removes the `libsteam_api.dylib` in the game's folder that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
 }
@@ -275,11 +275,7 @@ impl Validatable for GameChange {
             }
             Self::RemoveBepInEx => {}
             Self::InstallHook { tag, .. } => {
-                const VALIDATION: Validation = Validation::Length {
-                    min: 1,
-                    max: 128,
-                    pattern: None,
-                };
+                const VALIDATION: Validation = Validation::Any;
                 Validatable::validate(tag, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
@@ -302,10 +298,10 @@ impl Validatable for GameChange {
                     .map_err(|error| error.prepend_position(0))?;
             }
             Self::SetFeatures { features } => {
-                const VALIDATION: Validation = Validation::Length {
+                const VALIDATION: Validation = Validation::Items {
                     min: 0,
-                    max: 1024,
-                    pattern: None,
+                    max: 16,
+                    item: &Validation::Any,
                 };
                 Validatable::validate(features, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
@@ -532,13 +528,11 @@ impl Decode<Binary> for GameChange {
                 2 => Self::RemoveBepInEx,
                 3 => {
                     let flags = [reader.read_flags(3)?];
-                    let tag: Option<String> = if flags[0] & 1 != 0 {
+                    let tag: Option<super::greyhack_setup::HookReleaseTag> = if flags[0]
+                        & 1 != 0
+                    {
                         Some({
-                            const VALIDATION: Validation = Validation::Length {
-                                min: 1,
-                                max: 128,
-                                pattern: None,
-                            };
+                            const VALIDATION: Validation = Validation::Any;
                             ValidatedDecode::<
                                 Binary,
                             >::decode_with_validation(reader, &VALIDATION)
@@ -596,11 +590,11 @@ impl Decode<Binary> for GameChange {
                     Self::SetPort { port }
                 }
                 7 => {
-                    let features: String = {
-                        const VALIDATION: Validation = Validation::Length {
+                    let features: Vec<super::greyhack_setup::Feature> = {
+                        const VALIDATION: Validation = Validation::Items {
                             min: 0,
-                            max: 1024,
-                            pattern: None,
+                            max: 16,
+                            item: &Validation::Any,
                         };
                         ValidatedDecode::<
                             Binary,
@@ -640,10 +634,10 @@ pub enum GameChangeRef<'a> {
     InstallBepInExArchive { path: &'a str },
     /// Plugins and settings stay.
     RemoveBepInEx,
-    /// Downloads the message hook of the release `tag`, `latest` for the newest, or this Greybel's when absent; for
-    /// BepInEx `bepinex`, or the installed one when absent.
+    /// Downloads and installs message hook release `tag`, or this Greybel's release when `tag` is absent. The hook
+    /// targets BepInEx `bepinex`, or the installed major when `bepinex` is absent.
     InstallHook {
-        tag: Option<&'a str>,
+        tag: Option<super::greyhack_setup::HookReleaseTagRef<'a>>,
         bepinex: Option<super::greyhack_setup::BepInExMajor>,
     },
     /// Installs the message hook's file `path`.
@@ -653,8 +647,8 @@ pub enum GameChangeRef<'a> {
     },
     RemoveHook,
     SetPort { port: u16 },
-    /// Comma-separated; an empty text enables none.
-    SetFeatures { features: &'a str },
+    /// An empty list enables none.
+    SetFeatures { features: Vec<super::greyhack_setup::Feature> },
     /// Removes the `libsteam_api.dylib` in the game's folder that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
 }
@@ -690,13 +684,11 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                 2 => Self::RemoveBepInEx,
                 3 => {
                     let flags = [reader.read_flags(3)?];
-                    let tag: Option<&'a str> = if flags[0] & 1 != 0 {
+                    let tag: Option<super::greyhack_setup::HookReleaseTagRef<'a>> = if flags[0]
+                        & 1 != 0
+                    {
                         Some({
-                            const VALIDATION: Validation = Validation::Length {
-                                min: 1,
-                                max: 128,
-                                pattern: None,
-                            };
+                            const VALIDATION: Validation = Validation::Any;
                             BorrowDecode::<
                                 Binary,
                             >::decode_ref_with_validation(reader, &VALIDATION)
@@ -754,11 +746,11 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                     Self::SetPort { port }
                 }
                 7 => {
-                    let features: &'a str = {
-                        const VALIDATION: Validation = Validation::Length {
+                    let features: Vec<super::greyhack_setup::Feature> = {
+                        const VALIDATION: Validation = Validation::Items {
                             min: 0,
-                            max: 1024,
-                            pattern: None,
+                            max: 16,
+                            item: &Validation::Any,
                         };
                         BorrowDecode::<
                             Binary,
@@ -804,7 +796,7 @@ impl<'a> GameChangeRef<'a> {
             Self::RemoveBepInEx => GameChange::RemoveBepInEx,
             Self::InstallHook { tag, bepinex } => {
                 GameChange::InstallHook {
-                    tag: tag.map(String::from),
+                    tag: tag.map(|value| value.into_owned()),
                     bepinex,
                 }
             }
@@ -818,7 +810,7 @@ impl<'a> GameChangeRef<'a> {
             Self::SetPort { port } => GameChange::SetPort { port },
             Self::SetFeatures { features } => {
                 GameChange::SetFeatures {
-                    features: String::from(features),
+                    features,
                 }
             }
             Self::RemoveDuplicateSteamApi => GameChange::RemoveDuplicateSteamApi,
@@ -1006,7 +998,7 @@ impl Protocol for Doctor {
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 3092757140,
+            fingerprint: 2015826238,
             status: VersionStatus::Current,
         },
     ];
@@ -1668,33 +1660,6 @@ where
         message: &ChangeGame<'_>,
     ) -> Result<
         <<ChangeGame<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
-pub trait CheckerChannel {
-    fn send_progress(
-        &self,
-        message: &Progress<'_>,
-    ) -> Result<
-        <<Progress<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> CheckerChannel for Channel<Checker, D, C>
-where
-    for<'a> Progress<
-        'a,
-    >: Message<Sender = Checker, Exchange = NoResponse> + OutboundMessage<C>,
-{
-    fn send_progress(
-        &self,
-        message: &Progress<'_>,
-    ) -> Result<
-        <<Progress<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)

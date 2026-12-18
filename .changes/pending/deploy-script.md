@@ -10,7 +10,7 @@ rs/greybel-builder: minor
 rs/greybel-runtime: minor
 rs/greybel-project: minor
 rs/greyhack-message-hook-client: major
-rs/greyscript-intrinsics: major
+rs/greyscript-intrinsics: minor
 rs/greybel-library: minor
 rs/greybel-cli: minor
 rs/greybel-mcp: minor
@@ -29,4 +29,4 @@ schema/deploy: patch
 - Each project has its own asset record in the asset folder, `.greybel-assets-<key>` with a key derived from the project folder, which lists the MD5 of each asset as Grey Hack's `md5` computes it; an asset whose copy in the game differs is written again, and a deploy deletes only assets that its own project's record lists, so projects can share an asset folder.
 - The project key depends only on the project folder, however it is spelled, whichever entry, profile or variables a build or run uses and whether the CLI, VS Code or the MCP starts it; a copy of the project in another folder, such as a git worktree, has its own key and record.
 - A build into a folder that earlier builds wrote (the MCP's `output`, the CLI's `--disable-build-folder`) deletes the installer scripts and `build.assets.bundle` parts of earlier builds that it no longer writes, `installer<N>.src` only when it starts with Greybel's installer header and `.greybel-bundle-<key>.<n>` only with the build's own key, and says how many it removed.
-- **Upgrade:** greyhack protocol 2.0 replaces `CreateBuildRpc`, `AddResourceToBuildRpc`, `AddScriptToBuildRpc`, `PerformBuildRpc`, `BuildStateServerRpc`, `DisposeBuildRpc` and their responses with `DeploySessionRpc`, `DeployInputRpc`, `DisposeDeploySessionRpc`, `DeployPromptRpc`, `DeployProgressRpc` and `DeployCompletionRpc`. The hook client's `Build`, `create_build`, `write_files`, `read_file` and `delete_file` give way to `Client::start_deployment` and `Deployment::run`. `greybel-bundler` no longer exports `AssetRecord`, `AssetUpload` or `Deployment`, and the installer no longer writes the asset record. greyscript-intrinsics drops `WorldFileWriter` and exports `SingleSourceProvider`.
+- **Upgrade:** greyhack protocol 2.0 replaces `CreateBuildRpc`, `AddResourceToBuildRpc`, `AddScriptToBuildRpc`, `PerformBuildRpc`, `BuildStateServerRpc`, `DisposeBuildRpc` and their responses with `DeploySessionRpc`, `DeployInputRpc`, `DisposeDeploySessionRpc`, `DeployPromptRpc`, `DeployProgressRpc` and `DeployCompletionRpc`. The hook client's `Build`, `create_build`, `write_files`, `read_file` and `delete_file` give way to `Client::start_deployment` and `Deployment::run`. `greybel-bundler` no longer exports `Deployment`. greyscript-intrinsics exports `SingleSourceProvider`.

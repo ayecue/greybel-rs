@@ -153,11 +153,7 @@ impl Doctor {
                 progress(format!(
                     "Installed greybel {} in {}",
                     toolchain.version,
-                    toolchain
-                        .program
-                        .parent()
-                        .unwrap_or(&toolchain.program)
-                        .display()
+                    toolchain.folder.display()
                 ));
 
                 Ok(())

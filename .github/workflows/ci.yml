@@ -55,7 +55,7 @@ jobs:
           echo "sha=$base" >> "$GITHUB_OUTPUT"
           echo "measured from $base"
       - name: Change files
-        run: reman check --since "${{ steps.base.outputs.sha }}"
+        run: reman check --base "${{ steps.base.outputs.sha }}"
       - id: impact
         name: Projects the changes reach
         run: |
@@ -116,7 +116,8 @@ jobs:
           wasm: 'true'
           node: 'true'
           dotnet: 'true'
-          ultralight: 'true'
+          mono-regex: 'true'
+          # No Ultralight: these jobs omit suite `browser` while the browser plugin has `release = false`.
       - name: Unit and integration tests
         env:
           NEXTEST_FAILURE_OUTPUT: immediate-final
@@ -135,7 +136,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           dotnet: 'true'
-          ultralight: 'true'
+          # No Ultralight: these jobs omit suite `browser` while the browser plugin has `release = false`.
       - name: Unit tests
         run: >-
           reman test unit --language dotnet --no-fail-fast

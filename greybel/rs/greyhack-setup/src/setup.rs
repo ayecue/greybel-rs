@@ -6,7 +6,7 @@ use crate::error::{SetupError, SetupResult};
 use crate::game::GameLayout;
 use crate::hook::{HookConfig, HookInstaller, HookRelease};
 use crate::platform::Platform;
-use crate::status::GameStatus;
+use crate::status::{Feature, GameStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BepInExSource {
@@ -162,7 +162,7 @@ impl<'a> Setup<'a> {
 
     pub fn configure_features(
         &self,
-        features: &str,
+        features: &[Feature],
         progress: &mut dyn FnMut(String),
     ) -> SetupResult<()> {
         let config = HookConfig::new(&self.game);
@@ -170,7 +170,7 @@ impl<'a> Setup<'a> {
         config.set_features(features)?;
         progress(format!(
             "Set features to '{}' in {}",
-            config.features().unwrap_or_default(),
+            Feature::describe(features),
             config.path().display()
         ));
 

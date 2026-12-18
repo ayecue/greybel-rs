@@ -1421,8 +1421,8 @@ pub enum Fix {
     InstallHook { version: String },
     /// Removes the duplicate `libsteam_api.dylib` that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
-    /// Sets the message hook's enabled features to `features`, a comma-separated list.
-    SetFeatures { features: String },
+    /// Sets the message hook's enabled features to `features`.
+    SetFeatures { features: Vec<super::greyhack_setup::Feature> },
 }
 
 impl Validatable for Fix {
@@ -1620,7 +1620,9 @@ impl Decode<Binary> for Fix {
                 }
                 6 => Self::RemoveDuplicateSteamApi,
                 7 => {
-                    let features: String = Decode::<Binary>::decode(reader)?;
+                    let features: Vec<super::greyhack_setup::Feature> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
                     Self::SetFeatures { features }
                 }
                 index => {
@@ -1662,8 +1664,8 @@ pub enum FixRef<'a> {
     InstallHook { version: &'a str },
     /// Removes the duplicate `libsteam_api.dylib` that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
-    /// Sets the message hook's enabled features to `features`, a comma-separated list.
-    SetFeatures { features: &'a str },
+    /// Sets the message hook's enabled features to `features`.
+    SetFeatures { features: Vec<super::greyhack_setup::Feature> },
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixRef<'a> {
@@ -1698,7 +1700,9 @@ impl<'a> BorrowDecode<'a, Binary> for FixRef<'a> {
                 }
                 6 => Self::RemoveDuplicateSteamApi,
                 7 => {
-                    let features: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let features: Vec<super::greyhack_setup::Feature> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::SetFeatures { features }
                 }
                 index => {
@@ -1747,11 +1751,7 @@ impl<'a> FixRef<'a> {
                 }
             }
             Self::RemoveDuplicateSteamApi => Fix::RemoveDuplicateSteamApi,
-            Self::SetFeatures { features } => {
-                Fix::SetFeatures {
-                    features: String::from(features),
-                }
-            }
+            Self::SetFeatures { features } => Fix::SetFeatures { features },
         }
     }
 }
@@ -1967,7 +1967,7 @@ impl FixInstallHookJsonFieldTable {
 #[doc(hidden)]
 #[derive(Default)]
 pub struct FixSetFeaturesJsonFieldTable {
-    features: Option<String>,
+    features: Option<Vec<super::greyhack_setup::Feature>>,
 }
 
 impl FixSetFeaturesJsonFieldTable {

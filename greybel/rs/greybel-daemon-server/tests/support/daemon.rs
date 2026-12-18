@@ -2,17 +2,21 @@ use std::ffi::OsString;
 use std::io::{BufRead as _, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio as ProcessStdio};
+use std::sync::Once;
 use std::time::Duration;
 
 use greybel_daemon_client::{DaemonClient, DaemonCommand};
 use greybel_daemon_server::protocol::client::{
-    RelayChannel, ServiceScope, ServiceUse, Start, Stdio, TaskDescription, TaskInfo,
+    Program, RelayChannel, ServiceKey, ServiceParameter, ServiceScope, ServiceUse, StartTask,
+    TaskDescription, TaskInfo, TaskKind,
 };
 use greybel_daemon_server::{DaemonAccess, DaemonProcess, DaemonRun, NativeDaemon, NativeOptions};
 use greybel_test_support::examples::ExampleFolder;
 use greybel_test_support::port::PortProbe;
 use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainStore};
 use tokio::task::LocalSet;
+
+use super::stand_in::ProgramStandIn;
 
 pub fn run_local<F: Future>(test: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -120,6 +124,28 @@ impl TestDaemon {
         }
     }
 
+    #[cfg(unix)]
+    pub fn write_daemon_wrapper(folder: &Path, spawn_log: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let path = folder.join("greybel-daemon");
+        let program = Self::examples_folder().join("example-daemon");
+
+        std::fs::write(
+            &path,
+            format!(
+                "#!/bin/sh\nif [ \"$1\" = --version ]; then echo \"greybel-daemon {}\"; exit 0; fi\n\
+                 GREYBEL_TEST_SPAWN_LOG=\"{}\" exec \"{}\" \"$@\"\n",
+                Self::VERSION,
+                spawn_log.display(),
+                program.display()
+            ),
+        )
+        .expect("writes the daemon");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+            .expect("makes the daemon executable");
+    }
+
     pub fn run_installer(feed: &str, store: &Path) -> Output {
         Command::new(
             Self::examples_folder().join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
@@ -159,7 +185,7 @@ impl TestDaemon {
         let deadline = tokio::time::Instant::now() + Self::WAIT;
 
         loop {
-            let task = client.describe(id).await.expect("describes the task");
+            let task = client.describe_task(id).await.expect("describes the task");
 
             if condition(&task) {
                 return task;
@@ -207,17 +233,28 @@ impl TestDaemon {
         true
     }
 
-    pub fn create_task_with_shared_service(key: &str, service: TaskDescription) -> Start<'static> {
+    pub fn create_world_service_key(seed: &str) -> ServiceKey {
+        ServiceKey {
+            name: "world".to_owned(),
+            parameters: vec![ServiceParameter::Text {
+                value: seed.to_owned(),
+            }],
+        }
+    }
+
+    pub fn create_task_with_shared_service(
+        seed: &str,
+        service: TaskDescription,
+    ) -> StartTask<'static> {
         let mut start_message = Self::create_start_message(
-            "endpoint-service",
+            ProgramStandIn::ENDPOINT_SERVICE,
             &["task"],
-            Stdio::Text,
             Vec::new(),
             false,
         );
 
         start_message.services = vec![ServiceUse {
-            key: key.to_owned(),
+            key: Self::create_world_service_key(seed),
             task: service,
             channel: 1,
             endpoint_argument: Some("--world".to_owned()),
@@ -229,25 +266,22 @@ impl TestDaemon {
     }
 
     pub fn create_start_message(
-        program: &str,
+        program: Program,
         arguments: &[&str],
-        stdio: Stdio,
         relays: Vec<RelayChannel>,
         detached: bool,
-    ) -> Start<'static> {
-        Start {
+    ) -> StartTask<'static> {
+        StartTask {
             task: TaskDescription {
-                program: program.to_owned(),
+                program,
                 arguments: arguments
                     .iter()
                     .map(|argument| (*argument).to_owned())
                     .collect(),
                 folder: None,
-                kind: "test".to_owned(),
+                kind: TaskKind::Run,
                 title: format!("Running {program}"),
-                group: None,
                 toolchain: None,
-                stdio,
                 detached,
             },
             services: Vec::new().into(),
@@ -255,7 +289,8 @@ impl TestDaemon {
         }
     }
 
-    pub fn create_toolchain_store(name: &str, versions: &[&str], program: &str) -> ToolchainStore {
+    /// Every program of each version is a copy of `example`.
+    pub fn create_toolchain_store(name: &str, versions: &[&str], example: &str) -> ToolchainStore {
         let folder =
             std::env::temp_dir().join(format!("greybel-daemon-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
@@ -266,7 +301,7 @@ impl TestDaemon {
             for name in ReleaseArchive::PROGRAMS {
                 std::fs::copy(
                     Self::examples_folder()
-                        .join(format!("{program}{}", std::env::consts::EXE_SUFFIX)),
+                        .join(format!("{example}{}", std::env::consts::EXE_SUFFIX)),
                     ReleaseArchive::resolve_program_path(&folder.join(version), name),
                 )
                 .expect("copies the program");
@@ -280,8 +315,7 @@ impl TestDaemon {
         )
     }
 
-    /// A new file in place of the version's program of `name`, as macOS can't start an executable overwritten in
-    /// place.
+    /// Uses a new file because macOS cannot start an executable overwritten in place.
     pub fn add_example(store: &ToolchainStore, version: &str, example: &str, name: &str) {
         let suffix = std::env::consts::EXE_SUFFIX;
         let program = store.folder().join(version).join(format!("{name}{suffix}"));
@@ -295,8 +329,16 @@ impl TestDaemon {
     }
 
     pub fn create_example_store() -> ToolchainStore {
+        static STAND_INS: Once = Once::new();
+
+        let folder = ExampleFolder::instance().create_store(Self::VERSION);
+
+        STAND_INS.call_once(|| {
+            ProgramStandIn::install(&Self::examples_folder(), &folder.join(Self::VERSION));
+        });
+
         ToolchainStore::new(
-            ExampleFolder::instance().create_store(Self::VERSION),
+            folder,
             ReleaseFeed::from_url("http://127.0.0.1:9"),
             "greybel-daemon-test",
         )

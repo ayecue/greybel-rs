@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use edit::EditWriter;
 use fix_list::FixList;
 use greybel_library::Library;
+use greybel_type_analyzer::Location;
 use index::{SymbolIndex, SymbolScope};
 pub(in crate::server) use project::CodeProject;
 use rmcp::handler::server::wrapper::Parameters;
@@ -42,8 +43,30 @@ pub enum CodeError {
     UnknownFix(u32),
     #[error("Nothing at that position can be renamed.")]
     NoRenameTarget,
-    #[error("{path} can't be written: {error}")]
+    #[error(
+        "Can't rename: code outside the project also uses it, and rename can't edit those files:\n{0}"
+    )]
+    UseOutsideProject(String),
+    #[error("Can't rename: {0}")]
+    BuiltinUse(String),
+    #[error("\"{0}\" is not a place; give it as path:line:column.")]
+    InvalidPlace(String),
+    #[error("{0} is not a possible use of the symbol; rename lists them.")]
+    NotPossibleUse(String),
+    #[error("{0} is outside the project and can't be edited.")]
+    NotEditable(String),
+    #[error("The edits of {0} overlap or don't fit its text.")]
+    InvalidEdit(String),
+    #[error("{path} can't be written: {error}. No file was changed.")]
     Write { path: String, error: std::io::Error },
+    #[error(
+        "{path} can't be written: {error}. These files were changed and couldn't be restored: {files}"
+    )]
+    Restore {
+        path: String,
+        error: std::io::Error,
+        files: String,
+    },
 }
 
 into_tool_contents!(CodeError);
@@ -89,8 +112,11 @@ pub struct RenameRequest {
     pub target: SymbolTarget,
     /// The new name.
     pub new_name: String,
-    /// List the edits without writing the files.
+    /// List the edits, or the refusal, without writing the files.
     pub dry_run: Option<bool>,
+    /// Possible uses to rename too, each as the `path:line:column` that `rename` lists; check each one first.
+    #[serde(default)]
+    pub include_possible_uses: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -186,7 +212,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists up to 200 uses of a GreyScript symbol across the project, with their lines, and reports how many more were found. Give the symbol by name, or by path, line and column."
+        description = "Lists up to 200 uses of a GreyScript symbol across the project, with their lines, and reports how many more were found. A member's name used on a receiver whose type the analyzer doesn't know, such as `x.delete(1)` with an untyped `x`, is listed separately as a possible use. A method's uses include its definitions in parent and child classes, since a call such as `self.sound` can reach each of them, and the methods of other classes that one of its calls also reaches, such as `Robot.describe` through `thing.describe`; such linked definitions are listed with the call that links them, and a use that also calls a built-in method of the same name, such as `x.push` on a value that can be a list, is listed with that note. Uses outside the project, such as in Greybel's library modules or in a project nested in its folder, are listed apart. Give the symbol by name, or by path, line and column."
     )]
     async fn find_references(
         &self,
@@ -194,28 +220,61 @@ impl Server {
     ) -> Result<String, CodeError> {
         let project = target.open_project()?;
         let (uri, position) = target.locate(&project)?;
-        let references = project.analyzer().references(&uri, position);
+        let analyzer = project.analyzer();
+        let (references, outside_references) =
+            project.partition_locations(analyzer.references(&uri, position));
+        let (possible, outside_possible) =
+            project.partition_locations(analyzer.possible_references(&uri, position));
+        let mut text = if references.is_empty() {
+            "No references found in the project.\n".to_owned()
+        } else {
+            format!("{} references:\n", references.len())
+        };
 
-        if references.is_empty() {
-            return Ok("No references found.".to_owned());
-        }
+        project.write_places(&references, REFERENCE_LIMIT, &mut text);
 
-        let mut text = format!("{} references:\n", references.len());
+        let members = analyzer.group_members(&uri, position);
 
-        for location in references.iter().take(REFERENCE_LIMIT) {
+        if !members.is_empty() {
             let _ = writeln!(
                 text,
-                "{}: {}",
-                CodeProject::format_place(&location.uri, location.range.start),
-                project.read_line_text(&location.uri, location.range.start.line)
+                "{} linked definitions, which rename renames with it:",
+                members.len()
             );
+
+            SymbolText::write_links(&members, &mut text);
         }
 
-        if references.len() > REFERENCE_LIMIT {
-            let _ = writeln!(text, "... {} more.", references.len() - REFERENCE_LIMIT);
+        let builtin_uses = analyzer.builtin_uses(&uri, position);
+
+        if !builtin_uses.is_empty() {
+            let _ = writeln!(
+                text,
+                "{} uses that also call a built-in method, so rename refuses:",
+                builtin_uses.len()
+            );
+
+            for builtin in &builtin_uses {
+                let _ = writeln!(text, "{}", SymbolText::format_builtin_use(builtin));
+            }
         }
 
-        Ok(text)
+        for (locations, heading) in [
+            (&outside_references, "references outside the project"),
+            (&possible, "possible uses, whose receiver type is unknown"),
+            (
+                &outside_possible,
+                "possible uses outside the project, whose receiver type is unknown",
+            ),
+        ] {
+            if !locations.is_empty() {
+                let _ = writeln!(text, "{} {heading}:", locations.len());
+
+                project.write_places(locations, REFERENCE_LIMIT, &mut text);
+            }
+        }
+
+        Ok(text.trim_end().to_owned())
     }
 
     #[tool(
@@ -250,7 +309,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists the functions that directly call a GreyScript function (callers), or that it directly calls (callees), with the call sites. Give the function by name, or by path, line and column."
+        description = "Lists the functions that directly call a GreyScript function (callers), or that it directly calls (callees), with the call sites. At a call such as `self.sound`, it covers every method the call can reach, including overrides in child classes. Give the function by name, or by path, line and column."
     )]
     async fn call_hierarchy(
         &self,
@@ -259,23 +318,28 @@ impl Server {
         let project = params.target.open_project()?;
         let (uri, position) = params.target.locate(&project)?;
         let analyzer = project.analyzer();
-        let Some(item) = analyzer
-            .prepare_call_hierarchy(&uri, position)
-            .into_iter()
-            .next()
-        else {
+        let items = analyzer.prepare_call_hierarchy(&uri, position);
+
+        if items.is_empty() {
             return Ok("There is no function there.".to_owned());
-        };
+        }
+
         let (calls, heading) = match params.direction {
             CallDirection::Callers => (analyzer.incoming_calls(&uri, position), "Called by"),
             CallDirection::Callees => (analyzer.outgoing_calls(&uri, position), "Calls"),
         };
-        let mut text = format!(
-            "{} {} at {}\n",
-            SymbolText::to_kind_name(item.kind),
-            item.name,
-            CodeProject::format_place(&item.uri, item.selection_range.start)
-        );
+        let functions: Vec<String> = items
+            .iter()
+            .map(|item| {
+                format!(
+                    "{} {} at {}",
+                    SymbolText::to_kind_name(item.kind),
+                    item.name,
+                    CodeProject::format_place(&item.uri, item.selection_range.start)
+                )
+            })
+            .collect();
+        let mut text = format!("{}\n", functions.join(", "));
 
         if calls.is_empty() {
             let _ = write!(text, "{heading}: nothing found.");
@@ -293,7 +357,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Renames a GreyScript symbol and every use of it across the project, including `@param` tags, and writes the files. Give the symbol by name, or by path, line and column; `dry_run` only lists the edits."
+        description = "Renames a GreyScript symbol and every use of it in the project's files, including `@param` tags, a method's definitions in parent and child classes and the methods of other classes that one of its calls also reaches, which it lists with the call that links them, and writes the files: all of them, or none when one can't be written. It refuses a method that one of its uses also reaches as a built-in method, such as `x.push` on a value that can be a list, and a symbol that code outside the project uses, such as a library module's function or a file of a project nested in its folder. Possible uses, member names on receivers whose type the analyzer doesn't know, are listed with their lines and not renamed; pass the places of the ones that are uses in `include_possible_uses`. Give the symbol by name, or by path, line and column; `dry_run` lists the edits, or the refusal, without writing."
     )]
     async fn rename(
         &self,
@@ -307,36 +371,127 @@ impl Server {
             return Err(CodeError::NoRenameTarget);
         }
 
-        let edit = analyzer
+        let mut edit = analyzer
             .rename(&uri, position, &params.new_name)
             .ok_or_else(|| CodeError::InvalidName(params.new_name.clone()))?;
-        let count: usize = edit.changes.values().map(Vec::len).sum();
+        let outside = edit.extract_files(|file| !project.is_project_file(file));
+
+        if !outside.changes.is_empty() {
+            let mut places = String::new();
+
+            project.write_places(
+                &CodeProject::list_edit_locations(&outside.changes),
+                REFERENCE_LIMIT,
+                &mut places,
+            );
+
+            return Err(CodeError::UseOutsideProject(places.trim_end().to_owned()));
+        }
+
+        if !edit.builtin_uses.is_empty() {
+            let uses: Vec<String> = edit
+                .builtin_uses
+                .iter()
+                .map(SymbolText::format_builtin_use)
+                .collect();
+
+            return Err(CodeError::BuiltinUse(uses.join("\n")));
+        }
+
+        let selection = params
+            .include_possible_uses
+            .iter()
+            .map(|place| CodeProject::parse_place(place).map(|target| (place, target)))
+            .collect::<Result<Vec<_>, _>>()?;
+        let possible = CodeProject::list_edit_locations(&edit.possible_changes);
+        let outside_possible = CodeProject::list_edit_locations(&outside.possible_changes);
+
+        for (place, (file, start)) in &selection {
+            let is_at =
+                |location: &&Location| location.uri == *file && location.range.start == *start;
+
+            if outside_possible.iter().any(|location| is_at(&location)) {
+                return Err(CodeError::NotEditable((*place).clone()));
+            }
+
+            if !possible.iter().any(|location| is_at(&location)) {
+                return Err(CodeError::NotPossibleUse((*place).clone()));
+            }
+        }
+
+        edit.include_possible_changes(|file, change| {
+            selection.iter().any(|(_, (selection_file, start))| {
+                selection_file == file && *start == change.range.start
+            })
+        });
+
+        let plan = EditWriter::new(&project).plan(&edit)?;
         let is_dry_run = params.dry_run.unwrap_or(false);
+        let edit_locations = CodeProject::list_edit_locations(&edit.changes);
         let mut text = format!(
-            "{} {count} occurrences in {} files:\n",
+            "{} {} occurrences in {} files",
             if is_dry_run {
                 "Would rename"
             } else {
                 "Renamed"
             },
+            edit_locations.len(),
             edit.changes.len()
         );
 
-        for (file, edits) in &edit.changes {
-            for change in edits {
-                let _ = writeln!(
-                    text,
-                    "{}",
-                    CodeProject::format_place(file, change.range.start)
-                );
-            }
+        let possible_remainder = CodeProject::list_edit_locations(&edit.possible_changes);
+
+        if possible_remainder.len() < possible.len() {
+            let _ = write!(
+                text,
+                ", including {} possible uses",
+                possible.len() - possible_remainder.len()
+            );
+        }
+
+        text.push_str(":\n");
+        project.write_places(&edit_locations, REFERENCE_LIMIT, &mut text);
+
+        if !edit.group.is_empty() {
+            let _ = writeln!(
+                text,
+                "{} {} linked definitions:",
+                if is_dry_run {
+                    "Would also rename"
+                } else {
+                    "Also renamed"
+                },
+                edit.group.len()
+            );
+
+            SymbolText::write_links(&edit.group, &mut text);
+        }
+
+        if !possible_remainder.is_empty() {
+            let _ = writeln!(
+                text,
+                "Not renamed: {} possible uses, whose receiver type is unknown. Check each; rename the ones that are uses by hand, or rename again with their places in include_possible_uses:",
+                possible_remainder.len()
+            );
+
+            project.write_places(&possible_remainder, REFERENCE_LIMIT, &mut text);
+        }
+
+        if !outside_possible.is_empty() {
+            let _ = writeln!(
+                text,
+                "Not renamed: {} possible uses outside the project, which rename can't edit:",
+                outside_possible.len()
+            );
+
+            project.write_places(&outside_possible, REFERENCE_LIMIT, &mut text);
         }
 
         if !is_dry_run {
-            EditWriter::new(&project).write(&edit)?;
+            plan.write()?;
         }
 
-        Ok(text)
+        Ok(text.trim_end().to_owned())
     }
 
     #[tool(
@@ -358,7 +513,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Applies a quick fix by its number in the list `quick_fixes` returns for the same file and line, and returns the edits."
+        description = "Applies a quick fix by its number in the list `quick_fixes` returns for the same file and line, and returns the edits; it writes nothing when a file of the fix can't be written."
     )]
     async fn apply_fix(
         &self,
@@ -389,8 +544,10 @@ impl Server {
             }
         }
 
+        let plan = EditWriter::new(&project).plan(&action.edit)?;
+
         if !is_dry_run {
-            EditWriter::new(&project).write(&action.edit)?;
+            plan.write()?;
         }
 
         Ok(text)

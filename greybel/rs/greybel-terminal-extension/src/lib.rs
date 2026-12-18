@@ -27,9 +27,10 @@ pub use scene::{
 };
 pub use schema::{
     Area, BlendPixel, Column, Command, DockSide, Failure, FailureEntry, FailureHistory, FlatPlace,
-    InputSection, Key, KeyHistory, KeyPress, LevelPlace, Line, MeshTriangle, MeshVertex, Placement,
-    Point, Response, SceneKind, SceneRectangle, ShapeArea, SnapshotSection, SpacePlace, Span,
-    StatsSection, TerminalSection, TransactionHistory, TransactionResult, TransactionStatus,
+    InputSection, Key, KeyHistory, KeyPress, KeyRelease, LevelPlace, Line, MeshTriangle,
+    MeshVertex, Placement, Point, Response, SceneKind, SceneRectangle, ShapeArea, SnapshotSection,
+    SpacePlace, Span, StatsSection, TerminalSection, TransactionHistory, TransactionResult,
+    TransactionStatus,
 };
 pub use snapshot::{SnapshotRecorder, SnapshotSectionSet, TerminalKey, TerminalState};
 pub use transaction::{TransactionBuffer, TransactionStep};

@@ -6,7 +6,6 @@ use greybel_bundler::AssetBundle;
 use greybel_deploy::{Command, DeployLine, Response};
 use greybel_documents::Uri;
 use greybel_test_support::game::message_hook::{MockMessageHook, Reply};
-use greybel_test_support::port::PortProbe;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::protocol::provider::{
@@ -14,7 +13,7 @@ use greyhack_message_hook_client::protocol::provider::{
 };
 use typedef_core::Bytes;
 
-use crate::support::editor::{AssetSettings, Build, BuildFailure, CheckGame, Import};
+use crate::support::editor::{AssetSettings, Build, BuildFailure, Import};
 use crate::support::requests::build;
 use crate::support::{Harness, MAIN};
 
@@ -125,6 +124,47 @@ fn should_deploy_the_bundle_parts_instead_of_the_bundled_assets() {
 }
 
 #[test]
+fn should_import_a_build_folder_where_the_build_placed_its_files() {
+    let writes = Arc::new(Mutex::new(Vec::new()));
+    let hook = start_deploy_hook(Arc::clone(&writes));
+    let index = r#"{"ingameDirectory":"/root/abcde","buildDirectory":"/root","files":{"main.src":{},"main.1.src":{}}}"#;
+    let files = [
+        ("file:///project/build/.greybel-source-maps.json", index),
+        (
+            "file:///project/build/main.src",
+            "import_code(\"/root/abcde/main.1.src\")",
+        ),
+        ("file:///project/build/main.1.src", "print(1)"),
+        ("file:///project/build/installer0.src", "print(2)"),
+        ("file:///project/notes.txt", "notes"),
+    ];
+    let mut harness = Harness::new(&files);
+    let import = Import {
+        root: "file:///project".into(),
+        files: files
+            .iter()
+            .map(|(path, _)| (*path).to_owned())
+            .collect::<Vec<_>>()
+            .into(),
+        ingame_directory: "/home/user/".into(),
+        port: hook.port,
+    };
+
+    let import_result = run_local(async { harness.request_on_io(&import).await });
+
+    assert_eq!(import_result, Ok(4));
+    assert_eq!(
+        *writes.lock().expect("unlocked"),
+        [
+            "/root/abcde/main.src",
+            "/root/abcde/main.1.src",
+            "/root/installer0.src",
+            "/home/user/notes.txt"
+        ]
+    );
+}
+
+#[test]
 fn should_report_a_message_hook_of_another_version_while_importing() {
     let hook = MockMessageHook::with_status("1.2.3", true, Some(2));
     let mut harness = Harness::new(&[(MAIN, "print(1)")]);
@@ -150,82 +190,4 @@ fn should_report_a_message_hook_of_another_version_while_importing() {
     assert_eq!(hook_versions.len(), 1, "{hook_versions:?}");
     assert_eq!(hook_versions[0].0, "1.2.3");
     assert_ne!(hook_versions[0].1, "1.2.3");
-}
-
-#[test]
-fn should_report_the_game_the_message_hook_runs_in() {
-    let hook = MockMessageHook::with_status("1.2.3", false, None);
-    let mut harness = Harness::new(&[]);
-
-    let session = run_local(async { harness.request_on_io(&CheckGame { port: hook.port }).await })
-        .expect("the hook responds");
-
-    assert_eq!(
-        (
-            session.hook_version.as_str(),
-            session.game_version.as_str(),
-            session.has_player,
-            session.is_single_player
-        ),
-        ("1.2.3", "0.9", true, false)
-    );
-    assert_ne!(session.target_hook_version, "1.2.3");
-}
-
-#[test]
-fn should_check_the_game_again_over_the_same_connection() {
-    let hook = MockMessageHook::with_status("1.2.3", true, None);
-    let mut harness = Harness::new(&[]);
-
-    let sessions = run_local(async {
-        let first = harness.request_on_io(&CheckGame { port: hook.port }).await;
-        let second = harness.request_on_io(&CheckGame { port: hook.port }).await;
-
-        (first, second)
-    });
-
-    assert!(sessions.0.is_ok(), "{:?}", sessions.0);
-    assert!(sessions.1.is_ok(), "{:?}", sessions.1);
-}
-
-#[test]
-fn should_report_a_hook_that_stopped_responding_since_the_last_check() {
-    let mut hook = MockMessageHook::with_status("1.2.3", true, Some(1));
-    let mut harness = Harness::new(&[]);
-
-    let sessions = run_local(async {
-        let first = harness.request_on_io(&CheckGame { port: hook.port }).await;
-
-        hook.close_event().await;
-
-        let second = harness.request_on_io(&CheckGame { port: hook.port }).await;
-
-        (first, second)
-    });
-
-    assert!(sessions.0.is_ok(), "{:?}", sessions.0);
-    assert!(
-        matches!(
-            &sessions.1,
-            Err(Error::Failure(BuildFailure::Unreachable { .. }))
-        ),
-        "{:?}",
-        sessions.1
-    );
-}
-
-#[test]
-fn should_fail_a_game_check_when_nothing_responds() {
-    let port = PortProbe::find();
-    let mut harness = Harness::new(&[]);
-
-    let session = run_local(async { harness.request_on_io(&CheckGame { port }).await });
-
-    assert!(
-        matches!(
-            &session,
-            Err(Error::Failure(BuildFailure::Unreachable { .. }))
-        ),
-        "{session:?}"
-    );
 }

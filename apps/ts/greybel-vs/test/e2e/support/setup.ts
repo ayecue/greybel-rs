@@ -63,7 +63,7 @@ export class ErrorMessageStub {
 export class SessionRecorder {
   readonly events: PanelEvent[] = [];
   readonly session = new SetupSession(
-    new SetupTool(new DoctorClient(new NativeDaemon(new ExtensionToolchain().createProgram()).dispatcher)),
+    new SetupTool(new DoctorClient(new NativeDaemon(new ExtensionToolchain().createNativeToolchain()).dispatcher)),
     (event) => this.events.push(event)
   );
 

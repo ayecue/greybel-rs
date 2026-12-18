@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::state::{
     BlockSnapshot, BlockStack, ChunkDataSnapshot, ChunkDataStack, CommentAttachment,
     ParseErrorStorage, ScopeStack, ScopeStackSnapshot,
@@ -123,7 +125,7 @@ impl ParseStream {
         self.depth_limit_span = None;
     }
 
-    pub(crate) fn into_ast(self, lexer: &Lexer<'_>) -> Ast {
+    pub(crate) fn into_ast(self, lexer: &Lexer<'_>, source: Option<Arc<str>>) -> Ast {
         let root = self.root.expect("chunk was parsed");
         let chunk_data = self.chunk_data.into_base();
         let mut nodes = self.nodes;
@@ -139,7 +141,7 @@ impl ParseStream {
             nodes,
             root,
             chunk_data,
-            lexer.source().into(),
+            source.unwrap_or_else(|| lexer.source().into()),
             lexer.shared_lines(),
         );
 

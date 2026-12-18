@@ -8,7 +8,7 @@ namespace GreyHackTestSupport.Setup;
 
 
 /// <summary>
-/// One JSON line of `setup --json` output.
+/// One JSON line of `greyhack-setup --json` output.
 /// </summary>
 public abstract class SetupEvent
 {
@@ -377,10 +377,10 @@ public sealed class GameStatus
     public static readonly global::Typeport.Typedef.Core.Tags.StructType StructType = new global::Typeport.Typedef.Core.Tags.StructType(
         "GameStatus",
         global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(),
-        new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Folder), new global::Typeport.Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Executable), new global::Typeport.Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Bepinex), new global::Typeport.Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Plugins), new global::Typeport.Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Hook), new global::Typeport.Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).HookVersion), new global::Typeport.Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Port), new global::Typeport.Typedef.Core.Tags.FieldType("features", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Features), new global::Typeport.Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).LaunchOption), new global::Typeport.Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).DuplicateSteamApi), new global::Typeport.Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Readiness) },
-        values => new GameStatus((string)values[0]!, (string)values[1]!, (BepInExInstallation?)values[2], (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (string?)values[4], (string?)values[5], (ushort?)values[6], (string)values[7]!, (string?)values[8], (string?)values[9], (Readiness)values[10]!));
+        new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Folder), new global::Typeport.Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Executable), new global::Typeport.Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Bepinex), new global::Typeport.Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Plugins), new global::Typeport.Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Hook), new global::Typeport.Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).HookVersion), new global::Typeport.Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Port), new global::Typeport.Typedef.Core.Tags.FieldType("features", typeof(global::System.Collections.Generic.IReadOnlyList<Feature>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Features), new global::Typeport.Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).LaunchOption), new global::Typeport.Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).DuplicateSteamApi), new global::Typeport.Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Readiness) },
+        values => new GameStatus((string)values[0]!, (string)values[1]!, (BepInExInstallation?)values[2], (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (string?)values[4], (string?)values[5], (ushort?)values[6], (global::System.Collections.Generic.IReadOnlyList<Feature>)values[7]!, (string?)values[8], (string?)values[9], (Readiness)values[10]!));
 
-    public GameStatus(string folder, string executable, BepInExInstallation? bepinex, global::System.Collections.Generic.IReadOnlyList<string> plugins, string? hook, string? hookVersion, ushort? port, string features, string? launchOption, string? duplicateSteamApi, Readiness readiness)
+    public GameStatus(string folder, string executable, BepInExInstallation? bepinex, global::System.Collections.Generic.IReadOnlyList<string> plugins, string? hook, string? hookVersion, ushort? port, global::System.Collections.Generic.IReadOnlyList<Feature> features, string? launchOption, string? duplicateSteamApi, Readiness readiness)
     {
         Folder = folder;
         Executable = executable;
@@ -389,7 +389,7 @@ public sealed class GameStatus
         Hook = hook;
         HookVersion = hookVersion;
         Port = port;
-        Features = features;
+        Features = features ?? new Feature[] { Feature.TerminalExtension };
         LaunchOption = launchOption;
         DuplicateSteamApi = duplicateSteamApi;
         Readiness = readiness;
@@ -416,9 +416,9 @@ public sealed class GameStatus
     public ushort? Port { get; }
 
     /// <summary>
-    /// Comma-separated Greybel features enabled in the message hook.
+    /// The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does.
     /// </summary>
-    public string Features { get; }
+    public global::System.Collections.Generic.IReadOnlyList<Feature> Features { get; }
 
     /// <summary>
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
@@ -442,7 +442,7 @@ public static class GameStatusCodec
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string?> JsonHookCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string?> JsonHookVersionCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<ushort?> JsonPortCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableValue(global::Typeport.Typecast.Json.Values.JsonValue.U16);
-    private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string> JsonFeaturesCodec = global::Typeport.Typecast.Json.Values.JsonValue.String;
+    private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<Feature>> JsonFeaturesCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateList(FeatureCodec.Json);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string?> JsonLaunchOptionCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string?> JsonDuplicateSteamApiCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<Readiness> JsonReadinessCodec = new global::Typeport.Typecast.Json.Values.JsonCodec<Readiness>(ReadinessCodec.Write, ReadinessCodec.Read);
@@ -492,7 +492,7 @@ public static class GameStatusCodec
         var hasfieldHookVersion = false;
         ushort? fieldPort = default!;
         var hasfieldPort = false;
-        string fieldFeatures = default!;
+        global::System.Collections.Generic.IReadOnlyList<Feature> fieldFeatures = default!;
         var hasfieldFeatures = false;
         string? fieldLaunchOption = default!;
         var hasfieldLaunchOption = false;
@@ -593,7 +593,7 @@ public static class GameStatusCodec
         {
             throw reader.FailMissingField(scope.Offset, "readiness");
         }
-        return new GameStatus(fieldFolder, fieldExecutable, hasfieldBepinex ? fieldBepinex : null, hasfieldPlugins ? fieldPlugins : global::System.Array.Empty<string>(), hasfieldHook ? fieldHook : null, hasfieldHookVersion ? fieldHookVersion : null, hasfieldPort ? fieldPort : null, hasfieldFeatures ? fieldFeatures : "terminal-extension", hasfieldLaunchOption ? fieldLaunchOption : null, hasfieldDuplicateSteamApi ? fieldDuplicateSteamApi : null, fieldReadiness);
+        return new GameStatus(fieldFolder, fieldExecutable, hasfieldBepinex ? fieldBepinex : null, hasfieldPlugins ? fieldPlugins : global::System.Array.Empty<string>(), hasfieldHook ? fieldHook : null, hasfieldHookVersion ? fieldHookVersion : null, hasfieldPort ? fieldPort : null, hasfieldFeatures ? fieldFeatures : new Feature[] { Feature.TerminalExtension }, hasfieldLaunchOption ? fieldLaunchOption : null, hasfieldDuplicateSteamApi ? fieldDuplicateSteamApi : null, fieldReadiness);
     }
 }
 
@@ -678,6 +678,27 @@ public static class BepInExInstallationCodec
         }
         return new BepInExInstallation(fieldMajor, fieldVersion);
     }
+}
+
+/// <summary>
+/// A Greybel feature the message hook enables.
+/// </summary>
+public enum Feature : uint
+{
+    /// <summary>
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    /// </summary>
+    TerminalExtension = 0,
+}
+
+public static class FeatureCodec
+{
+    public static readonly global::Typeport.Typedef.Core.Tags.EnumType EnumType = new global::Typeport.Typedef.Core.Tags.EnumType(
+        "Feature",
+        new global::Typeport.Typedef.Core.Tags.Tag[] { new global::Typeport.Typedef.Core.Tags.Tag("kebab_case") },
+        new global::Typeport.Typedef.Core.Tags.MemberType[] { new global::Typeport.Typedef.Core.Tags.MemberType("TerminalExtension", 0u, global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>()) });
+
+    public static readonly global::Typeport.Typecast.Json.Values.JsonEnumerationCodec<Feature> Json = new global::Typeport.Typecast.Json.Values.JsonEnumerationCodec<Feature>(EnumType, value => (uint)value, value => (Feature)value, texts: new global::System.Collections.Generic.Dictionary<uint, string> { [0u] = "terminal-extension" });
 }
 
 public enum BepInExMajor : uint
@@ -791,6 +812,156 @@ public static class BepInExReleaseLinkCodec
             throw reader.FailMissingField(scope.Offset, "url");
         }
         return new BepInExReleaseLink(fieldMajor, fieldVersion, fieldUrl);
+    }
+}
+
+/// <summary>
+/// Identifies a message hook release on GitHub.
+/// </summary>
+public abstract class HookReleaseTag
+{
+    public static readonly global::Typeport.Typedef.Core.Tags.UnionType UnionType = new global::Typeport.Typedef.Core.Tags.UnionType(
+        "HookReleaseTag",
+        global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(),
+        new global::Typeport.Typedef.Core.Tags.VariantType[] { new global::Typeport.Typedef.Core.Tags.VariantType("Latest", typeof(Latest), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.FieldType>()), new global::Typeport.Typedef.Core.Tags.VariantType("Exact", typeof(Exact), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((Exact)instance).Name) }) });
+
+    private protected HookReleaseTag() { }
+
+    /// <summary>
+    /// The newest release.
+    /// </summary>
+    public sealed class Latest : HookReleaseTag
+    {
+        public Latest() { }
+    }
+
+    /// <summary>
+    /// The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`.
+    /// </summary>
+    public sealed class Exact : HookReleaseTag
+    {
+        public Exact(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+    }
+}
+
+public static class HookReleaseTagCodec
+{
+    public static void Write(global::Typeport.Typecast.Json.Write.JsonWriter writer, HookReleaseTag value)
+    {
+        switch (value)
+        {
+            case HookReleaseTag.Latest variant: LatestCodec.Write(writer, variant); return;
+            case HookReleaseTag.Exact variant: ExactCodec.Write(writer, variant); return;
+            default: throw new global::System.ArgumentNullException(nameof(value));
+        }
+    }
+
+    public static HookReleaseTag Read(global::Typeport.Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        HookReleaseTag? value = null;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            if (value != null)
+            {
+                reader.Skip();
+                continue;
+            }
+            switch (key)
+            {
+                case "Latest": value = LatestCodec.Read(reader); break;
+                case "Exact": value = ExactCodec.Read(reader); break;
+                default: throw reader.FailUnknownVariant(key, "HookReleaseTag");
+            }
+        }
+        return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
+    }
+
+    private static class LatestCodec
+    {
+        public static void Write(global::Typeport.Typecast.Json.Write.JsonWriter writer, HookReleaseTag.Latest value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("Latest");
+            writer.BeginObject();
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static HookReleaseTag.Latest Read(global::Typeport.Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "HookReleaseTag.Latest");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            return new HookReleaseTag.Latest();
+        }
+    }
+
+    private static class ExactCodec
+    {
+        private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<string> JsonNameCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateLengthCheck(global::Typeport.Typecast.Json.Values.JsonValue.String, 1L, 128L, null);
+
+        public static void Write(global::Typeport.Typecast.Json.Write.JsonWriter writer, HookReleaseTag.Exact value)
+        {
+            writer.BeginObject();
+            writer.WriteKey("Exact");
+            writer.BeginObject();
+            writer.WriteKey("name");
+            JsonNameCodec.Write(writer, value.Name);
+            writer.EndObject();
+            writer.EndObject();
+        }
+
+        public static HookReleaseTag.Exact Read(global::Typeport.Typecast.Json.Read.JsonReader reader)
+        {
+            var scope = reader.BeginObject();
+            string fieldName = default!;
+            var hasfieldName = false;
+            while (reader.ReadNextKey(ref scope, out var key))
+            {
+                switch (key)
+                {
+                    case "name":
+                    {
+                        fieldName = JsonNameCodec.Read(reader);
+                        hasfieldName = true;
+                        break;
+                    }
+                    default:
+                    {
+                        if (reader.RejectsUnknownFields)
+                        {
+                            throw reader.FailUnknownField(key, "HookReleaseTag.Exact");
+                        }
+                        reader.Skip();
+                        break;
+                    }
+                }
+            }
+            if (!hasfieldName)
+            {
+                throw reader.FailMissingField(scope.Offset, "name");
+            }
+            return new HookReleaseTag.Exact(fieldName);
+        }
     }
 }
 

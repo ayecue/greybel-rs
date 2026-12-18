@@ -4,14 +4,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use duplex_core::ErrorCode;
-use greybel_io::{CensorMode, GuiEventKind, GuiHost, GuiOp, GuiWidget};
+use greybel_io::{
+    CensorMode, Echo, GuiEventKind, GuiHost, GuiOp, GuiWidget, InputFuture, Key, KeyPoll, Stdin,
+};
 use greybel_runtime::Runtime;
 use greybel_runtime::protocol::{Environment, Exit, Launch, LaunchFailure};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::Payload;
 use greyhack_message_hook_client::protocol::provider::{
     ContextCompletionRpc, ContextCreationRpc, CreateContextRpc, GuiEventType, GuiOpsClientRpc,
-    MessageHookNotification, RequestRefusalRpc, StatusRpc,
+    MessageHookNotification, RequestRefusalRpc, StatusRpc, TerminalKeyCaptureRpc,
 };
 use typedef_core::Bytes;
 
@@ -415,4 +417,99 @@ fn should_censor_the_games_windows_by_the_players_streaming_modes() {
 
         assert_eq!(page.censors(), [censor], "{modes:?}");
     }
+}
+
+struct TapStdin;
+
+impl Stdin for TapStdin {
+    fn read_line(&self, _prompt: &str, _echo: Echo) -> InputFuture<String> {
+        Box::pin(std::future::pending())
+    }
+
+    fn read_key(&self, _prompt: &str) -> InputFuture<Key> {
+        Box::pin(std::future::pending())
+    }
+
+    fn try_read_keys(&self, _prompt: &str) -> InputFuture<KeyPoll> {
+        let d = Key::Char('d');
+
+        Box::pin(async move {
+            Ok(KeyPoll {
+                key: Some(d),
+                presses: vec![d],
+                active_keys: vec![d, Key::Left],
+                repeat_keys: Some(vec![Key::Left]),
+                release_delays: vec![(d, Duration::from_millis(300))],
+            })
+        })
+    }
+}
+
+#[test]
+fn should_send_the_release_delays_of_a_terminal_without_key_ups_to_the_hook() {
+    let mut setup = create_setup("print(1)", Vec::new());
+    let release_delays = Arc::new(Mutex::new(Vec::new()));
+    let hook_release_delays = Arc::clone(&release_delays);
+
+    setup.host.stdin = Some(Rc::new(TapStdin));
+
+    let hook = MockMessageHook::start(
+        Arc::new(move |request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: true,
+                    plugin_version: "1.2.3".into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            MessageHookNotification::CreateContextRpc(create) => {
+                vec![MockMessageHook::create_reply(ContextCreationRpc {
+                    context_id: create.context_id.clone(),
+                    terminal_pid: 42,
+                    streaming_modes: None,
+                })]
+            }
+            MessageHookNotification::TerminalKeysRpc(keys) if keys.has_key_state => {
+                hook_release_delays
+                    .lock()
+                    .expect("the release delays")
+                    .push(keys.release_delays.clone());
+
+                vec![MockMessageHook::create_reply(ContextCompletionRpc {
+                    context_id: keys.context_id.to_string().into(),
+                    is_failed: false,
+                    covered_microseconds: None,
+                })]
+            }
+            MessageHookNotification::TerminalKeysRpc(keys) => {
+                vec![MockMessageHook::create_reply(TerminalKeyCaptureRpc {
+                    context_id: keys.context_id.to_string().into(),
+                    has_key_capture: true,
+                })]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+
+    run(async move {
+        let (runtime, controller) = Runtime::with_host(setup.host);
+
+        tokio::task::spawn_local(runtime.serve());
+
+        let exit = controller
+            .launch(Launch {
+                environment: Environment::Game { port: hook.port },
+                ..launch(false, &[])
+            })
+            .await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(
+            release_delays.lock().expect("the release delays").first(),
+            Some(&Some(BTreeMap::from([("d".to_owned(), 300)])))
+        );
+    });
 }

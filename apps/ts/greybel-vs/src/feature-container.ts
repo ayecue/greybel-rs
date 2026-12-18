@@ -1,4 +1,4 @@
-import type { Memento, Uri } from 'vscode';
+import type { Extension, Memento } from 'vscode';
 
 import { ApiReference } from './api-reference/panel';
 import { BuildCommand } from './commands/build';
@@ -38,7 +38,7 @@ export class FeatureContainer extends Feature {
   readonly scriptWindows: ScriptWindowManager;
 
   private constructor(
-    extensionUri: Uri,
+    extension: Extension<unknown>,
     dispatcher: ProgramDispatcher,
     languageServer: LanguageServerHost,
     worldStorage: WorldStorage | undefined,
@@ -47,6 +47,9 @@ export class FeatureContainer extends Feature {
     native: NativeAccess
   ) {
     super();
+
+    const { extensionUri } = extension;
+
     this.jobs = new JobList(state);
 
     const server = languageServer.start();
@@ -59,7 +62,7 @@ export class FeatureContainer extends Feature {
 
     this.builderTasks = new BuilderTaskRunner(dispatcher, hookVersionWarning);
     this.overview = new Overview(
-      extensionUri,
+      extension,
       this.jobs,
       dispatcher.world,
       worldStorage,
@@ -97,21 +100,13 @@ export class FeatureContainer extends Feature {
   }
 
   static create(
-    extensionUri: Uri,
+    extension: Extension<unknown>,
     dispatcher: ProgramDispatcher,
     languageServer: LanguageServerHost,
     worldStorage: WorldStorage | undefined,
     state: Memento,
     native: NativeAccess
   ): FeatureContainer {
-    return new FeatureContainer(
-      extensionUri,
-      dispatcher,
-      languageServer,
-      worldStorage,
-      new SettingsSync(),
-      state,
-      native
-    );
+    return new FeatureContainer(extension, dispatcher, languageServer, worldStorage, new SettingsSync(), state, native);
   }
 }

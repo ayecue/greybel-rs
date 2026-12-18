@@ -1,4 +1,12 @@
 {
+  "fieldTypes": [
+    {
+      "key": "System.Collections.Generic.Dictionary`2[[System.String],[System.Int32]]",
+      "clrType": "System.Collections.Generic.Dictionary`2[[System.String],[System.Int32]]",
+      "typeName": "Dictionary",
+      "type": "record<string,int32>"
+    }
+  ],
   "server": [
     {
       "name": "CreateContextRpc",
@@ -203,6 +211,12 @@
           "fieldType": "System.Collections.Generic.List`1[[System.String]]",
           "optional": true,
           "doc": "Only for keys from a terminal that reports no key releases, whose `activeKeys` are derived from the keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as down."
+        },
+        {
+          "name": "releaseDelays",
+          "fieldType": "System.Collections.Generic.Dictionary`2[[System.String],[System.Int32]]",
+          "optional": true,
+          "doc": "With `repeatKeys`: milliseconds until each active key without a repeat is released, by key name. Another character supersedes the delay."
         }
       ]
     }
@@ -503,6 +517,17 @@
       "fields": [
         { "name": "contextID", "fieldType": "System.String" },
         { "name": "hasKeyCapture", "fieldType": "System.Boolean" }
+      ]
+    },
+    {
+      "name": "SessionChangeRpc",
+      "id": 1210,
+      "doc": "Sent to every connection when the player enters a session or returns to the BIOS; the fields are those of `StatusRpc`.",
+      "fields": [
+        { "name": "hasPlayerClient", "fieldType": "System.Boolean" },
+        { "name": "isSinglePlayer", "fieldType": "System.Boolean" },
+        { "name": "pluginVersion", "fieldType": "System.String" },
+        { "name": "gameVersion", "fieldType": "System.String" }
       ]
     }
   ]

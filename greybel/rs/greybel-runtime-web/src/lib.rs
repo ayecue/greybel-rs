@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use duplex_core::ChannelOptions;
 use duplex_driver_web::{EventLoop, WorkerScope};
-use greybel_daemon_client::{TaskReporter, WorkerParameterTable};
+use greybel_daemon_client::{TaskReporter, WorkerLaunch};
 use greybel_runtime::Runtime;
 use greyhack_terminal_text::Renderer;
 use greyscript_intrinsics::ServerConnection;
@@ -14,13 +14,13 @@ use wasm_bindgen::prelude::wasm_bindgen;
 fn serve() {
     WorkerScope::report_panics();
 
-    let parameters = WorkerParameterTable::accept();
+    let launch = WorkerLaunch::accept();
     let scope = WorkerScope::accept();
 
     wasm_bindgen_futures::spawn_local(async move {
-        let parameters = parameters.await;
+        let launch = launch.await;
         let scope = scope.await;
-        let _reporter = TaskReporter::from_parameters(&parameters, scope.transport());
+        let _reporter = TaskReporter::from_launch(&launch, scope.transport());
 
         wasm_bindgen_futures::spawn_local(Renderer::new(scope.transport()).serve());
 

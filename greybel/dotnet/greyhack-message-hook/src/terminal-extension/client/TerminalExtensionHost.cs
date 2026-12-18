@@ -128,7 +128,8 @@ namespace GreyHackMessageHook.TerminalExtension
                     keys.Presses,
                     keys.ActiveKeys,
                     keys.RepeatKeys,
-                    TerminalClock.Milliseconds
+                    TerminalClock.Milliseconds,
+                    keys.ReleaseDelays
                 );
             }
             else if (keys.HasPollInput)

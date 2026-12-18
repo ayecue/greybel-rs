@@ -114,3 +114,16 @@ fn should_end_the_forwarding_when_the_server_drops() {
 
     assert_eq!(inbox.try_next(), None);
 }
+
+#[test]
+fn should_release_the_host_once_the_server_and_its_channel_drop() {
+    let (_program, page, queue) = Memory::create_connected_pair::<Program, Page>();
+    let recorder = Rc::new(PageRecorder::default());
+    let server = PageGuiServer::serve(&page, Rc::clone(&recorder) as Rc<dyn GuiHost>);
+
+    drop(server);
+    drop(page);
+    queue.deliver();
+
+    assert_eq!(Rc::strong_count(&recorder), 1);
+}

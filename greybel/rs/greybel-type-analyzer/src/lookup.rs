@@ -121,6 +121,10 @@ impl<'a> Lookup<'a> {
             || self.api_member_type(base.as_str(), name).is_some()
     }
 
+    pub(crate) fn has_api_member(&mut self, type_name: &'static str, name: &str) -> bool {
+        self.api_member_type(type_name, name).is_some()
+    }
+
     pub(crate) fn has_map_member(&mut self, key: KeyRef<'_>) -> bool {
         self.prototype_entry(BaseType::Map, key).is_some()
             || key

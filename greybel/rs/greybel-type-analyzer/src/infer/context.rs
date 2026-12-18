@@ -522,6 +522,7 @@ impl Inference<'_> {
 
         let mut references = mem::replace(&mut self.references, outside_references);
 
+        self.references.append(&references);
         references.clear();
         self.position.context.spare_references.push(references);
     }

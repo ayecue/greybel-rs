@@ -8,7 +8,7 @@ use greybel_data_manager::DataManager;
 use greybel_toolchain::{Toolchain, ToolchainError, ToolchainStore};
 use tokio::task::LocalSet;
 
-use super::control::DaemonControl;
+use super::control::{DaemonControl, DaemonShutdown};
 use super::daemon::{NativeDaemon, NativeOptions};
 use super::launch::DaemonProcess;
 use crate::{DAEMON_IDLE_TIMEOUT, DaemonAccess};
@@ -64,6 +64,10 @@ enum ToolchainAction {
 impl DaemonProgram {
     const RETRY_INTERVAL: Duration = Duration::from_millis(100);
     const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+    /// Milliseconds `toolchain install --from` waits between stopping daemons and replacing their programs; release
+    /// builds ignore it.
+    #[cfg(debug_assertions)]
+    const TEST_SWAP_DELAY_VARIABLE: &str = "GREYBEL_TEST_SWAP_DELAY";
 
     pub fn run(self, version: &str, control: &dyn DaemonControl) -> ExitCode {
         match self.action {
@@ -163,11 +167,7 @@ impl DaemonProgram {
             Ok(toolchain) => {
                 println!(
                     "greybel {version} is installed in {}",
-                    toolchain
-                        .program
-                        .parent()
-                        .unwrap_or(&toolchain.program)
-                        .display()
+                    toolchain.folder.display()
                 );
 
                 ExitCode::SUCCESS
@@ -181,7 +181,8 @@ impl DaemonProgram {
     }
 
     /// A daemon of the version leases its folder until it ends, and Windows refuses to rename the folder of a running
-    /// program until its process ends.
+    /// program until its process ends. The start locks of the daemons it stops are released after the swap, so a client
+    /// that starts one of them again meanwhile starts the replaced programs.
     fn replace(
         store: &ToolchainStore,
         version: &str,
@@ -194,20 +195,51 @@ impl DaemonProgram {
             return result;
         }
 
-        let ports = control.stop_version(
+        let shutdowns = control.stop_version(
             &DataManager::locate_or_temporary().daemon_folder(),
             version,
             store.folder(),
         );
 
-        if ports.is_empty() {
+        if shutdowns.is_empty() {
             return result;
         }
 
-        for port in ports {
-            println!("Stopped the daemon on port {port}, which ran greybel {version}");
+        for daemon in &shutdowns {
+            println!(
+                "Stopped the daemon on port {}, which ran greybel {version}",
+                daemon.port
+            );
         }
 
+        Self::delay_swap_for_test();
+
+        let result = Self::retry_replace(store, version, programs);
+
+        for DaemonShutdown { start_lock, .. } in shutdowns {
+            if let Some(start_lock) = start_lock {
+                let _ = start_lock.remove();
+            }
+        }
+
+        result
+    }
+
+    fn delay_swap_for_test() {
+        #[cfg(debug_assertions)]
+        if let Some(delay) = std::env::var(Self::TEST_SWAP_DELAY_VARIABLE)
+            .ok()
+            .and_then(|value| value.parse().ok())
+        {
+            std::thread::sleep(Duration::from_millis(delay));
+        }
+    }
+
+    fn retry_replace(
+        store: &ToolchainStore,
+        version: &str,
+        programs: &Path,
+    ) -> Result<Toolchain, ToolchainError> {
         let deadline = Instant::now() + Self::SHUTDOWN_TIMEOUT;
 
         loop {

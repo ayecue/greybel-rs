@@ -450,7 +450,3 @@ where
         self.send(message)
     }
 }
-
-pub trait EditorChannel {}
-
-impl<D: Driver, C: Codec> EditorChannel for Channel<Editor, D, C> {}

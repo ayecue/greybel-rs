@@ -15,6 +15,18 @@ pub const COMPUTER_SERVICES: &[ServiceId] = &[
 
 pub const ROUTER_PORT: u16 = 8080;
 
+/// Grey Hack `ShellIntrinsics.systemManagedServiceCommands`: binary daemons `launch` refuses to start or stop.
+pub const SYSTEM_SERVICE_DAEMONS: &[&str] = &[
+    "smtpd",
+    "criminald",
+    "employeesd",
+    "studentsd",
+    "accountsd",
+    "camd",
+    "sappl",
+    "adbd",
+];
+
 define_enum! {
     pub enum ServiceId {
         Ssh = 0,

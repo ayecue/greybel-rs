@@ -1,7 +1,7 @@
 use std::process::Command;
 
 pub struct DependencyTree {
-    entries: Vec<(String, Vec<String>)>,
+    dependencies: Vec<(String, Vec<String>)>,
 }
 
 impl DependencyTree {
@@ -17,13 +17,13 @@ impl DependencyTree {
         ("greybel-daemon-server", &["protocol", "launch"]),
         ("greybel-runtime", &["protocol"]),
         ("greybel-builder", &["protocol"]),
-        ("greyhack-world-host", &["protocol"]),
     ];
 
     pub fn from_package(package: &str) -> Self {
         let output = Command::new(env!("CARGO"))
             .args(["tree", "--quiet", "--package", package, "--edges", "normal"])
             .args(["--prefix", "none", "--format", "{p}|{f}"])
+            .args(["--color", "never"])
             .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output()
             .expect("cargo tree runs");
@@ -34,15 +34,16 @@ impl DependencyTree {
             String::from_utf8_lossy(&output.stderr)
         );
 
-        let entries = String::from_utf8_lossy(&output.stdout)
+        let dependencies = String::from_utf8_lossy(&output.stdout)
             .lines()
             .filter_map(|line| {
                 let (package, features) = line.split_once('|')?;
                 let name = package.split(' ').next()?.to_owned();
+                // cargo tree appends `(*)` to a package it has already listed.
                 let features = features
-                    .split(" (*)")
-                    .next()
-                    .unwrap_or_default()
+                    .trim_end()
+                    .trim_end_matches("(*)")
+                    .trim_end()
                     .split(',')
                     .filter(|feature| !feature.is_empty())
                     .map(str::to_owned)
@@ -52,17 +53,19 @@ impl DependencyTree {
             })
             .collect();
 
-        Self { entries }
+        Self { dependencies }
     }
 
     pub fn has(&self, name: &str) -> bool {
-        self.entries.iter().any(|(entry, _)| entry == name)
+        self.dependencies
+            .iter()
+            .any(|(dependency, _)| dependency == name)
     }
 
     pub fn features_of(&self, name: &str) -> Vec<&str> {
-        self.entries
+        self.dependencies
             .iter()
-            .filter(|(entry, _)| entry == name)
+            .filter(|(dependency, _)| dependency == name)
             .flat_map(|(_, features)| features.iter().map(String::as_str))
             .collect()
     }

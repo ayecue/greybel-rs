@@ -1,22 +1,17 @@
 import { spawn } from 'child_process';
-import { createHash, randomUUID } from 'crypto';
+import { createHash } from 'crypto';
 import { chmod, mkdir, rm, writeFile } from 'fs/promises';
-import { join } from 'path';
 import { createInterface } from 'readline';
-import { ProgramBlock } from 'greybel-daemon-client';
+import { ProgramBlock, type ToolchainStore } from 'greybel-daemon-client';
 
-import { GreybelProgram } from '../greybel-program';
 import { ReleaseFeed } from './release-feed';
 
 export class DaemonInstaller {
-  /** greybel-toolchain's folder of the store's downloads, which isn't a version. */
-  static readonly DOWNLOADS = '.downloads';
-
-  readonly #folder: string;
+  readonly #store: ToolchainStore;
   readonly #feed: ReleaseFeed;
 
-  constructor(folder: string, feed: ReleaseFeed) {
-    this.#folder = folder;
+  constructor(store: ToolchainStore, feed: ReleaseFeed) {
+    this.#store = store;
     this.#feed = feed;
   }
 
@@ -32,7 +27,6 @@ export class DaemonInstaller {
     }
   }
 
-  /** A new file of its own, so concurrent installs never share one. */
   async #download(): Promise<string> {
     const asset = await this.#feed.getDaemonAsset();
     const response = await fetch(asset.url);
@@ -46,10 +40,9 @@ export class DaemonInstaller {
       throw new Error(`${asset.url} has the SHA-256 ${sha256} instead of ${asset.sha256}`);
     }
 
-    const folder = join(this.#folder, DaemonInstaller.DOWNLOADS);
-    const program = join(folder, `greybel-daemon-${process.pid}-${randomUUID()}${GreybelProgram.SUFFIX}`);
+    const program = this.#store.createDownloadPath('greybel-daemon');
 
-    await mkdir(folder, { recursive: true });
+    await mkdir(this.#store.downloadsFolder, { recursive: true });
     await writeFile(program, content);
     await chmod(program, 0o755);
 
@@ -58,7 +51,7 @@ export class DaemonInstaller {
 
   #run(program: string, reportProgress: (message: string) => void): Promise<void> {
     return new Promise((resolve, reject) => {
-      const child = spawn(program, ['toolchain', 'install', '--toolchains', this.#folder], {
+      const child = spawn(program, ['toolchain', 'install', '--toolchains', this.#store.folder], {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
       });

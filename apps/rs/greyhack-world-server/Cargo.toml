@@ -16,12 +16,14 @@ greyhack-world-host = { workspace = true, features = ["program"] }
 [dev-dependencies]
 duplex-core.workspace = true
 duplex-driver-stream.workspace = true
+duplex-scheduler = { workspace = true, features = ["tokio"] }
 duplex-test-support = { workspace = true, features = ["tokio"] }
 greybel-daemon-client.workspace = true
 greybel-daemon-server = { workspace = true, features = ["program"] }
 greybel-runtime-client.workspace = true
 greybel-test-support = { workspace = true, features = ["interpreter"] }
 greyhack-world.workspace = true
+greyhack-world-operations.workspace = true
 greyscript-intrinsics.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["net", "time"] }

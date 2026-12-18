@@ -281,10 +281,15 @@ impl InstallService {
     }
 
     pub async fn configure(&self, computer: ComputerId, id: ServiceId, domain: &str) -> Result<()> {
-        let daemon = Script::find(id.daemon());
-        let data = daemon.map_or_else(FileData::default, |script| {
-            FileData::from_binary_source(script.source)
-        });
+        // Grey Hack `Computer.PreConfigServices`: daemons without a script are binaries named after their command.
+        let daemon = id.daemon();
+        let data = Script::find(daemon).map_or_else(
+            || FileData {
+                command_name: daemon.to_owned(),
+                ..FileData::from_binary_size(FileData::calculate_binary_size(daemon, false))
+            },
+            |script| FileData::from_binary_source(script.source),
+        );
 
         self.files
             .changes

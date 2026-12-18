@@ -14659,7 +14659,7 @@ impl Protocol for TestSupport {
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 325944912,
+            fingerprint: 4049436491,
             status: VersionStatus::Current,
         },
     ];
@@ -14730,6 +14730,7 @@ impl Peer for TestClient {
         <QueryExploitsRpc<'static> as Message>::REQUIREMENTS,
         <BuyExploitRpc<'static> as Message>::REQUIREMENTS,
         <RebootPlayerRpc as Message>::REQUIREMENTS,
+        <DisconnectPlayerRpc as Message>::REQUIREMENTS,
         <ReportLibraryUpdateRpc<'static> as Message>::REQUIREMENTS,
         <RentNetworkRpc<'static> as Message>::REQUIREMENTS,
         <RentalAdminServiceRpc<'static> as Message>::REQUIREMENTS,
@@ -14818,6 +14819,7 @@ impl Peer for TestClient {
         <QueryExploitsRpc<'static> as Message>::TIMEOUT,
         <BuyExploitRpc<'static> as Message>::TIMEOUT,
         <RebootPlayerRpc as Message>::TIMEOUT,
+        <DisconnectPlayerRpc as Message>::TIMEOUT,
         <ReportLibraryUpdateRpc<'static> as Message>::TIMEOUT,
         <RentNetworkRpc<'static> as Message>::TIMEOUT,
         <RentalAdminServiceRpc<'static> as Message>::TIMEOUT,
@@ -21582,6 +21584,108 @@ impl Message for RebootPlayerRpc {
     type Exchange = NoResponse;
 }
 
+/// Returns the player to the BIOS as the game's `PlayerClient.Disconnect` does when the player exits a
+/// session; replies `Reply.Application`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DisconnectPlayerRpc {
+    pub request: u32,
+}
+
+impl Validatable for DisconnectPlayerRpc {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        Ok(())
+    }
+}
+
+impl Metadata for DisconnectPlayerRpc {
+    const TAGS: &'static [Tag] = &[];
+    const FIELDS: &'static [FieldMetadata] = &[
+        FieldMetadata {
+            name: "request",
+            tags: &[],
+        },
+    ];
+}
+
+impl FieldAccess for DisconnectPlayerRpc {
+    fn fields(&self) -> &'static [FieldMetadata] {
+        Self::FIELDS
+    }
+    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
+        match name {
+            "request" => Some(AsValueRef::as_value_ref(&self.request)),
+            _ => None,
+        }
+    }
+}
+
+impl AsValueRef for DisconnectPlayerRpc {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        ValueRef::Struct(self)
+    }
+}
+
+impl Encode<Binary> for DisconnectPlayerRpc {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        Encode::<Binary>::encode(&self.request, writer)?;
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for DisconnectPlayerRpc {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request })
+    }
+}
+
+impl ValidatedDecode<Binary> for DisconnectPlayerRpc {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+impl<'de> BorrowDecode<'de, Binary> for DisconnectPlayerRpc {
+    fn decode_ref(
+        reader: &mut BinaryReader<'de>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'de>,
+        validation: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        ValidatedDecode::<Binary>::decode_with_validation(reader, validation)
+    }
+}
+
+impl NotificationMessage for DisconnectPlayerRpc {
+    type Ref<'a> = DisconnectPlayerRpc;
+}
+
+impl Message for DisconnectPlayerRpc {
+    const ID: u32 = 48;
+    const SINCE: u16 = 0;
+    const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
+        limit: 16777216,
+        message_item_size: None,
+        response_item_size: None,
+        message_items: Validation::Any,
+        response_items: Validation::Any,
+        message_item: Validation::Any,
+        message_end: Validation::Any,
+        response_start: Validation::Any,
+        response_item: Validation::Any,
+        response_end: Validation::Any,
+        failure: Validation::Any,
+    };
+    type Sender = TestClient;
+    type Exchange = NoResponse;
+}
+
 /// Reports the newest `library` file as the network's update; replies `Reply.LibraryReport`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ReportLibraryUpdateRpc<'a> {
@@ -21709,7 +21813,7 @@ impl NotificationMessage for ReportLibraryUpdateRpc<'_> {
 }
 
 impl Message for ReportLibraryUpdateRpc<'_> {
-    const ID: u32 = 48;
+    const ID: u32 = 49;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -21875,7 +21979,7 @@ impl NotificationMessage for RentNetworkRpc<'_> {
 }
 
 impl Message for RentNetworkRpc<'_> {
-    const ID: u32 = 49;
+    const ID: u32 = 50;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22019,7 +22123,7 @@ impl NotificationMessage for RentalAdminServiceRpc<'_> {
 }
 
 impl Message for RentalAdminServiceRpc<'_> {
-    const ID: u32 = 50;
+    const ID: u32 = 51;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22120,7 +22224,7 @@ impl NotificationMessage for RunPaymentsRpc {
 }
 
 impl Message for RunPaymentsRpc {
-    const ID: u32 = 51;
+    const ID: u32 = 52;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22228,7 +22332,7 @@ impl NotificationMessage for SetPlayerMoneyRpc {
 }
 
 impl Message for SetPlayerMoneyRpc {
-    const ID: u32 = 52;
+    const ID: u32 = 53;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22367,7 +22471,7 @@ impl NotificationMessage for MissionRpc<'_> {
 }
 
 impl Message for MissionRpc<'_> {
-    const ID: u32 = 53;
+    const ID: u32 = 54;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22468,7 +22572,7 @@ impl NotificationMessage for ZeroDayRumorRpc {
 }
 
 impl Message for ZeroDayRumorRpc {
-    const ID: u32 = 54;
+    const ID: u32 = 55;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22569,7 +22673,7 @@ impl NotificationMessage for CreateZeroDayChainRpc {
 }
 
 impl Message for CreateZeroDayChainRpc {
-    const ID: u32 = 55;
+    const ID: u32 = 56;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22669,7 +22773,7 @@ impl NotificationMessage for CreateProceduralMissionRpc {
 }
 
 impl Message for CreateProceduralMissionRpc {
-    const ID: u32 = 56;
+    const ID: u32 = 57;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -22827,7 +22931,7 @@ impl NotificationMessage for UnlockDebugLibraryRpc<'_> {
 }
 
 impl Message for UnlockDebugLibraryRpc<'_> {
-    const ID: u32 = 57;
+    const ID: u32 = 58;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23092,7 +23196,7 @@ impl NotificationMessage for SetupGuildRpc<'_> {
 }
 
 impl Message for SetupGuildRpc<'_> {
-    const ID: u32 = 58;
+    const ID: u32 = 59;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23220,7 +23324,7 @@ impl NotificationMessage for QueryGuildsRpc<'_> {
 }
 
 impl Message for QueryGuildsRpc<'_> {
-    const ID: u32 = 59;
+    const ID: u32 = 60;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23320,7 +23424,7 @@ impl NotificationMessage for QueryTracesRpc {
 }
 
 impl Message for QueryTracesRpc {
-    const ID: u32 = 60;
+    const ID: u32 = 61;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23421,7 +23525,7 @@ impl NotificationMessage for QueryWordListsRpc {
 }
 
 impl Message for QueryWordListsRpc {
-    const ID: u32 = 61;
+    const ID: u32 = 62;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23613,7 +23717,7 @@ impl NotificationMessage for ExecuteInTerminalRpc<'_> {
 }
 
 impl Message for ExecuteInTerminalRpc<'_> {
-    const ID: u32 = 62;
+    const ID: u32 = 63;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23760,7 +23864,7 @@ impl NotificationMessage for EndGameRpc<'_> {
 }
 
 impl Message for EndGameRpc<'_> {
-    const ID: u32 = 63;
+    const ID: u32 = 64;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -23887,7 +23991,7 @@ impl NotificationMessage for RunPaymentRpc<'_> {
 }
 
 impl Message for RunPaymentRpc<'_> {
-    const ID: u32 = 64;
+    const ID: u32 = 65;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24014,7 +24118,7 @@ impl NotificationMessage for ReleaseLibraryVersionRpc<'_> {
 }
 
 impl Message for ReleaseLibraryVersionRpc<'_> {
-    const ID: u32 = 65;
+    const ID: u32 = 66;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24172,7 +24276,7 @@ impl NotificationMessage for RateCtfRpc<'_> {
 }
 
 impl Message for RateCtfRpc<'_> {
-    const ID: u32 = 66;
+    const ID: u32 = 67;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24273,7 +24377,7 @@ impl NotificationMessage for SpawnCtfNetworkRpc {
 }
 
 impl Message for SpawnCtfNetworkRpc {
-    const ID: u32 = 67;
+    const ID: u32 = 68;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24417,7 +24521,7 @@ impl NotificationMessage for ConfigureComputerRpc<'_> {
 }
 
 impl Message for ConfigureComputerRpc<'_> {
-    const ID: u32 = 68;
+    const ID: u32 = 69;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24625,7 +24729,7 @@ impl NotificationMessage for ZeroDayStateRpc<'_> {
 }
 
 impl Message for ZeroDayStateRpc<'_> {
-    const ID: u32 = 69;
+    const ID: u32 = 70;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24797,7 +24901,7 @@ impl NotificationMessage for CaptureMirrorRpc<'_> {
 }
 
 impl Message for CaptureMirrorRpc<'_> {
-    const ID: u32 = 70;
+    const ID: u32 = 71;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -24945,7 +25049,7 @@ impl NotificationMessage for RunInPlayerTerminalRpc<'_> {
 }
 
 impl Message for RunInPlayerTerminalRpc<'_> {
-    const ID: u32 = 71;
+    const ID: u32 = 72;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25084,7 +25188,7 @@ impl NotificationMessage for CapturePlayerTerminalRpc<'_> {
 }
 
 impl Message for CapturePlayerTerminalRpc<'_> {
-    const ID: u32 = 72;
+    const ID: u32 = 73;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25235,7 +25339,7 @@ impl NotificationMessage for CaptureScriptWindowRpc<'_> {
 }
 
 impl Message for CaptureScriptWindowRpc<'_> {
-    const ID: u32 = 73;
+    const ID: u32 = 74;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25373,7 +25477,7 @@ impl NotificationMessage for PressPlayerTerminalKeyRpc<'_> {
 }
 
 impl Message for PressPlayerTerminalKeyRpc<'_> {
-    const ID: u32 = 74;
+    const ID: u32 = 75;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25482,7 +25586,7 @@ impl NotificationMessage for TogglePlayerTerminalRegionRpc {
 }
 
 impl Message for TogglePlayerTerminalRegionRpc {
-    const ID: u32 = 75;
+    const ID: u32 = 76;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25591,7 +25695,7 @@ impl NotificationMessage for ClosePlayerTerminalRpc {
 }
 
 impl Message for ClosePlayerTerminalRpc {
-    const ID: u32 = 76;
+    const ID: u32 = 77;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25707,7 +25811,7 @@ impl NotificationMessage for PaceFramesRpc {
 }
 
 impl Message for PaceFramesRpc {
-    const ID: u32 = 77;
+    const ID: u32 = 78;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25823,7 +25927,7 @@ impl NotificationMessage for CoverWindowRpc {
 }
 
 impl Message for CoverWindowRpc {
-    const ID: u32 = 78;
+    const ID: u32 = 79;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -25924,7 +26028,7 @@ impl NotificationMessage for QueryHookRpc {
 }
 
 impl Message for QueryHookRpc {
-    const ID: u32 = 79;
+    const ID: u32 = 80;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26025,7 +26129,7 @@ impl NotificationMessage for OpenHookPanelRpc {
 }
 
 impl Message for OpenHookPanelRpc {
-    const ID: u32 = 80;
+    const ID: u32 = 81;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26152,7 +26256,7 @@ impl NotificationMessage for PressHookPanelEntryRpc<'_> {
 }
 
 impl Message for PressHookPanelEntryRpc<'_> {
-    const ID: u32 = 81;
+    const ID: u32 = 82;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26291,7 +26395,7 @@ impl NotificationMessage for PressHookButtonRpc<'_> {
 }
 
 impl Message for PressHookButtonRpc<'_> {
-    const ID: u32 = 82;
+    const ID: u32 = 83;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26431,7 +26535,7 @@ impl NotificationMessage for CaptureDesktopRpc<'_> {
 }
 
 impl Message for CaptureDesktopRpc<'_> {
-    const ID: u32 = 83;
+    const ID: u32 = 84;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26559,7 +26663,7 @@ impl NotificationMessage for ApplyThemeRpc<'_> {
 }
 
 impl Message for ApplyThemeRpc<'_> {
-    const ID: u32 = 84;
+    const ID: u32 = 85;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -26660,7 +26764,7 @@ impl NotificationMessage for QueryMemoryRpc {
 }
 
 impl Message for QueryMemoryRpc {
-    const ID: u32 = 85;
+    const ID: u32 = 86;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 16777216,
@@ -27190,6 +27294,13 @@ pub trait TestClientChannel {
         <<RebootPlayerRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    fn send_disconnect_player_rpc(
+        &self,
+        message: &DisconnectPlayerRpc,
+    ) -> Result<
+        <<DisconnectPlayerRpc as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
     fn send_report_library_update_rpc(
         &self,
         message: &ReportLibraryUpdateRpc<'_>,
@@ -27594,6 +27705,8 @@ where
         'a,
     >: Message<Sender = TestClient, Exchange = NoResponse> + OutboundMessage<C>,
     for<'a> RebootPlayerRpc: Message<Sender = TestClient, Exchange = NoResponse>
+        + OutboundMessage<C>,
+    for<'a> DisconnectPlayerRpc: Message<Sender = TestClient, Exchange = NoResponse>
         + OutboundMessage<C>,
     for<'a> ReportLibraryUpdateRpc<
         'a,
@@ -28133,6 +28246,15 @@ where
     > {
         self.send(message)
     }
+    fn send_disconnect_player_rpc(
+        &self,
+        message: &DisconnectPlayerRpc,
+    ) -> Result<
+        <<DisconnectPlayerRpc as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    > {
+        self.send(message)
+    }
     fn send_report_library_update_rpc(
         &self,
         message: &ReportLibraryUpdateRpc<'_>,
@@ -28471,32 +28593,6 @@ where
         message: &QueryMemoryRpc,
     ) -> Result<
         <<QueryMemoryRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
-pub trait TestSupportPluginChannel {
-    fn send_reply_rpc(
-        &self,
-        message: &ReplyRpc,
-    ) -> Result<
-        <<ReplyRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> TestSupportPluginChannel for Channel<TestSupportPlugin, D, C>
-where
-    for<'a> ReplyRpc: Message<Sender = TestSupportPlugin, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_reply_rpc(
-        &self,
-        message: &ReplyRpc,
-    ) -> Result<
-        <<ReplyRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)

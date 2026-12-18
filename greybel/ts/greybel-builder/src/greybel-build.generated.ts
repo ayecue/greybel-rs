@@ -8,25 +8,35 @@ import { GENERATED_CODE_0_1 as TYPECAST_JSON_0_1 } from "@typeport/typecast-json
 import { LineMap } from "./source-map.generated.js";
 export class SourceMapIndex {
   static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "ingame_directory",
-    property: "ingameDirectory",
-    type: { kind: "string" },
-    docs: "The build folder, or its resources folder for an auto-compiled build.",
-    tags: []
-  }, {
-    name: "files",
-    property: "files",
-    type: {
-      kind: "record",
-      key: { kind: "string" },
-      value: {
-        kind: "struct",
-        resolve: () => LineMap
-      }
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "ingame_directory",
+      property: "ingameDirectory",
+      type: { kind: "string" },
+      docs: "In-game folder for files in `files`, where their `import_code` paths point; the resources folder for an\nauto-compiled build.",
+      tags: []
     },
-    tags: []
-  }];
+    {
+      name: "build_directory",
+      property: "buildDirectory",
+      type: { kind: "string" },
+      docs: "In-game folder for output files not listed in `files`, such as installer scripts and assets; defaults to\n`ingame_directory` when absent.",
+      tags: []
+    },
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "record",
+        key: { kind: "string" },
+        value: {
+          kind: "struct",
+          resolve: () => LineMap
+        }
+      },
+      tags: []
+    }
+  ];
   protected readonly [BODY]: SourceMapIndex.Fields;
   constructor(body: SourceMapIndex.Init) {
     this[BODY] = {
@@ -34,21 +44,38 @@ export class SourceMapIndex {
       files: body.files ?? {}
     };
   }
-  /** The build folder, or its resources folder for an auto-compiled build. */
+  /**
+  * In-game folder for files in `files`, where their `import_code` paths point; the resources folder for an
+  * auto-compiled build.
+  */
   get ingameDirectory(): string {
     return this[BODY].ingameDirectory;
+  }
+  /**
+  * In-game folder for output files not listed in `files`, such as installer scripts and assets; defaults to
+  * `ingame_directory` when absent.
+  */
+  get buildDirectory(): string | undefined {
+    return this[BODY].buildDirectory;
   }
   get files(): Record<string, LineMap> {
     return this[BODY].files;
   }
-  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
-    property: "ingameDirectory",
-    codec: JsonValue.string,
-    mandatory: true
-  }, {
-    property: "files",
-    codec: JsonValue.createRecord(JsonValue.string, JsonValue.createDeclaredCodec(() => LineMap))
-  }];
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "ingameDirectory",
+      codec: JsonValue.string,
+      mandatory: true
+    },
+    {
+      property: "buildDirectory",
+      codec: JsonValue.string
+    },
+    {
+      property: "files",
+      codec: JsonValue.createRecord(JsonValue.string, JsonValue.createDeclaredCodec(() => LineMap))
+    }
+  ];
   static readonly jsonStruct: JsonStruct<SourceMapIndex> = new JsonStruct(this, "SourceMapIndex");
   writeJson(writer: JsonWriter): void {
     SourceMapIndex.jsonStruct.write(writer, this[BODY]);
@@ -60,10 +87,12 @@ export class SourceMapIndex {
 export namespace SourceMapIndex {
   export interface Fields {
     ingameDirectory: string;
+    buildDirectory?: string;
     files: Record<string, LineMap>;
   }
   export interface Init {
     ingameDirectory: string;
+    buildDirectory?: string;
     files?: Record<string, LineMap>;
   }
 }

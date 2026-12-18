@@ -34,7 +34,7 @@ impl DocumentSymbol {
         symbols
     }
 
-    pub(super) fn from_ast_with_types(ast: &Ast, comments: &CommentTable) -> Vec<Self> {
+    pub(crate) fn from_ast_with_types(ast: &Ast, comments: &CommentTable) -> Vec<Self> {
         let mut symbols = Self::nest_member_paths(Self::from_ast(ast));
 
         Self::collect_declared_types(ast, comments, &mut symbols);

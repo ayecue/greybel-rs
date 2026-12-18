@@ -1,5 +1,6 @@
+use std::any::Any;
 use std::borrow::Cow;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use duplex_core::{Channel, Driver};
 use duplex_scheduler::Scheduler as _;
@@ -7,24 +8,31 @@ use greybel_io::{GuiEventReport, GuiHost, GuiInbox};
 
 use crate::protocol::{self, ApplyGuiOps, GuiEvent, Page, ReadGuiEvents};
 
+/// Handlers reference the channel weakly, so it closes once the caller and this server drop it.
 pub struct PageGuiServer {
     inbox: Rc<GuiInbox>,
+    _channel: Rc<dyn Any>,
 }
 
 impl PageGuiServer {
     #[must_use]
     pub fn serve<D: Driver>(channel: &Channel<Page, D>, host: Rc<dyn GuiHost>) -> Self {
         let inbox = host.inbox();
+        let strong_channel = Rc::new(channel.clone());
+        let weak_channel = Rc::downgrade(&strong_channel);
 
         channel.handle({
             let host = Rc::clone(&host);
             let inbox = Rc::clone(&inbox);
-            let channel = channel.clone();
+            let weak_channel = Weak::clone(&weak_channel);
 
             move |request: ReadGuiEvents, response, _next| {
+                let Some(channel) = weak_channel.upgrade() else {
+                    return;
+                };
                 let read = host.read_events(request.count);
                 let inbox = Rc::clone(&inbox);
-                let channel = channel.clone();
+                let weak_channel = Weak::clone(&weak_channel);
 
                 channel
                     .driver()
@@ -35,7 +43,7 @@ impl PageGuiServer {
 
                         // Deliver events before the response.
                         while let Some(event) = inbox.try_next() {
-                            Self::send(&channel, event);
+                            Self::send(&weak_channel, event);
                         }
 
                         response.respond(true);
@@ -66,8 +74,8 @@ impl PageGuiServer {
 
         let server = Self {
             inbox: Rc::clone(&inbox),
+            _channel: strong_channel,
         };
-        let channel = channel.clone();
 
         channel
             .driver()
@@ -75,14 +83,17 @@ impl PageGuiServer {
             .clone()
             .spawn(Box::pin(async move {
                 while let Some(event) = inbox.next().await {
-                    Self::send(&channel, event);
+                    Self::send(&weak_channel, event);
                 }
             }));
 
         server
     }
 
-    fn send<D: Driver>(channel: &Channel<Page, D>, event: greybel_io::GuiEvent) {
+    fn send<D: Driver>(weak_channel: &Weak<Channel<Page, D>>, event: greybel_io::GuiEvent) {
+        let Some(channel) = weak_channel.upgrade() else {
+            return;
+        };
         let _ = channel.send(&GuiEvent {
             window: event.window,
             id: event.id.map(Cow::Owned),

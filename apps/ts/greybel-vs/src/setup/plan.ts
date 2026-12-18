@@ -1,7 +1,7 @@
 import { GITHUB_REPOSITORY } from 'greybel-endpoints';
 
 import * as doctor from '../doctor/doctor.client.generated';
-import { BepInExMajor, Readiness, type StatusReport } from '../doctor/greyhack-setup.generated';
+import { BepInExMajor, Feature, Readiness, type StatusReport } from '../doctor/greyhack-setup.generated';
 
 export type BepInExChoice =
   | { readonly kind: 'retain' }
@@ -31,7 +31,7 @@ export type GameChange =
   | { readonly kind: 'installHookFile'; readonly major: BepInExMajor | null; readonly file: string }
   | { readonly kind: 'removeHook' }
   | { readonly kind: 'setPort'; readonly port: number }
-  | { readonly kind: 'setFeatures'; readonly features: string }
+  | { readonly kind: 'setFeatures'; readonly features: readonly Feature[] }
   | { readonly kind: 'removeSteamApi'; readonly file: string };
 
 export type SetupChange = GameChange | { readonly kind: 'setPortSetting'; readonly port: number };
@@ -43,7 +43,6 @@ export type SetupPlanResult =
 /** Orders the changes as greyhack-setup's window runs them. */
 export class SetupPlan {
   static readonly REPOSITORY = GITHUB_REPOSITORY;
-  static readonly TERMINAL_EXTENSION = 'terminal-extension';
 
   readonly #report: StatusReport;
   readonly #settingPort: number;
@@ -74,7 +73,7 @@ export class SetupPlan {
       case 'setPort':
         return new doctor.GameChange.SetPort({ port: change.port });
       case 'setFeatures':
-        return new doctor.GameChange.SetFeatures({ features: change.features });
+        return new doctor.GameChange.SetFeatures({ features: [...change.features] });
       case 'removeSteamApi':
         return new doctor.GameChange.RemoveDuplicateSteamApi();
     }
@@ -91,7 +90,7 @@ export class SetupPlan {
       bepinex: status.bepinex === null ? { kind: 'install', major: BepInExMajor.Stable } : { kind: 'retain' },
       hook: status.readiness instanceof Readiness.Ready ? { kind: 'retain' } : { kind: 'release' },
       port: String(this.#settingPort),
-      terminalExtension: SetupPlan.parseFeatures(status.features).includes(SetupPlan.TERMINAL_EXTENSION),
+      terminalExtension: status.features.includes(Feature.TerminalExtension),
       removeSteamApi: status.duplicateSteamApi !== null
     };
   }
@@ -149,15 +148,15 @@ export class SetupPlan {
     if (port === null) return createProblem('Enter a port: a whole number from 1 to 65535.');
     if (port !== this.gamePort) changes.push({ kind: 'setPort', port });
 
-    const features = SetupPlan.parseFeatures(this.#report.status.features);
-    const hasTerminalExtension = features.includes(SetupPlan.TERMINAL_EXTENSION);
+    const { features } = this.#report.status;
+    const hasTerminalExtension = features.includes(Feature.TerminalExtension);
 
     if (form.terminalExtension !== hasTerminalExtension) {
       const nextFeatures = form.terminalExtension
-        ? [...features, SetupPlan.TERMINAL_EXTENSION]
-        : features.filter((feature) => feature !== SetupPlan.TERMINAL_EXTENSION);
+        ? [...features, Feature.TerminalExtension]
+        : features.filter((feature) => feature !== Feature.TerminalExtension);
 
-      changes.push({ kind: 'setFeatures', features: nextFeatures.join(',') });
+      changes.push({ kind: 'setFeatures', features: nextFeatures });
     }
 
     const { duplicateSteamApi } = this.#report.status;
@@ -194,7 +193,7 @@ export class SetupPlan {
       case 'setPort':
         return `Set the port to ${change.port}`;
       case 'setFeatures':
-        return `Set enabled features to ${change.features || 'none'}`;
+        return `Set enabled features to ${SetupPlan.describeFeatures(change.features)}`;
       case 'removeSteamApi':
         return `Remove the duplicate libsteam_api.dylib (${change.file})`;
       case 'setPortSetting':
@@ -209,11 +208,10 @@ export class SetupPlan {
     return /^\d+$/.test(digits) && port >= 1 && port <= 65535 ? port : null;
   }
 
-  static parseFeatures(text: string): string[] {
-    return text
-      .split(',')
-      .map((feature) => feature.trim())
-      .filter((feature) => feature.length > 0);
+  static describeFeatures(features: readonly Feature[]): string {
+    if (features.length === 0) return 'none';
+
+    return features.map((feature) => Feature.jsonTexts.get(feature)).join(', ');
   }
 
   static #getFileStem(path: string): string {

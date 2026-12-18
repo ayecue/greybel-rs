@@ -12,10 +12,13 @@
 + struct ServiceInfo
 + struct DaemonInfo
 + struct TaskDescription
-+ enum Stdio
++ enum Program
++ enum TaskKind
 + struct ToolchainRequest
 + struct ToolchainInfo
 + struct ServiceUse
++ struct ServiceKey
++ union ServiceParameter
 + enum ServiceScope
 + struct RelayChannel
 + enum ChannelRole
@@ -28,7 +31,7 @@
 + union ToolchainLookupFailure
 + union TaskLookupFailure
 + union ServiceConnectionFailure
-+ union ServiceStopFailure
++ union ServiceFailure
 + union AttachFailure
 + union TaskFailure
 + struct Workspace

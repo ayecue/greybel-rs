@@ -185,13 +185,17 @@ impl FrameSheet {
 
     fn describe_no_frames(choice: &FrameChoice) -> String {
         let mut text = if choice.has_absent_images {
-            "\n\nFrames: none with an image from Grey Hack.".to_owned()
+            "\n\nFrames: none with an image from Grey Hack; times in seconds since the program started.".to_owned()
         } else if choice.total_count > 0 {
-            "\n\nFrames: none at the requested times.".to_owned()
+            "\n\nFrames: none at the requested times, in seconds since the program started."
+                .to_owned()
         } else if choice.window.is_open() {
             "\n\nFrames: none; no output arrived.".to_owned()
         } else {
-            format!("\n\nFrames: none{}.", choice.window.format())
+            format!(
+                "\n\nFrames: none{}, in seconds since the program started.",
+                choice.window.format()
+            )
         };
 
         for note in &choice.notes {
@@ -296,7 +300,7 @@ impl FrameSheet {
             ""
         };
         let mut text = format!(
-            "\n\nFrames{source}: {} of {}{}{}:",
+            "\n\nFrames{source}: {} of {}{}{}, in seconds since the program started:",
             choice.frames.len(),
             choice.total_count,
             choice.window.format(),

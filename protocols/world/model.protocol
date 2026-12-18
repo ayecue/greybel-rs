@@ -928,6 +928,8 @@ union LaunchFailure {
     InvalidParameter(string),
     TooManyStackCalls,
     Process(ProcessFailure),
+    /// A binary that is neither a script nor a desktop program, such as a service daemon; the value is its command.
+    NotScript(string),
 }
 
 union CtfFailure {

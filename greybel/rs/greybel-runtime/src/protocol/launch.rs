@@ -1,5 +1,8 @@
 #[cfg(feature = "program")]
-use greybel_io::CensorMode;
+use std::time::Duration;
+
+#[cfg(feature = "program")]
+use greybel_io::{CensorMode, KeyRepeat};
 
 use super::Launch;
 
@@ -30,5 +33,14 @@ impl Launch<'_> {
                 super::StreamingMode::Bank => CensorMode::Bank,
             })
             .collect()
+    }
+
+    #[cfg(feature = "program")]
+    #[must_use]
+    pub fn key_release_delay(&self) -> Duration {
+        self.key_release_delay
+            .map_or(KeyRepeat::DEFAULT_RELEASE_DELAY, |delay| {
+                Duration::from_millis(delay.into())
+            })
     }
 }

@@ -13,7 +13,7 @@ line, `greybel game`, `greybel-doctor` and the VS Code extension use it. On macO
 | `bepinex` | Pinned `BepInExRelease`s with SHA-256, `BepInExInstaller`, `BepInExInstallation`, `BepInExLauncher` (`run_bepinex.sh`) |
 | `hook` | `HookRelease` (GitHub releases, checked against their digest), `HookInstaller`, `HookConfig` (`General.Port` and `General.Features`) |
 | `Setup`, `GameStatus` | The steps for one game and what it has of the setup |
-| `cli` (feature `cli`) | The `setup` command line, as text or JSON lines |
+| `cli` (feature `cli`) | The `greyhack-setup` command line, as text or JSON lines |
 
 Pinned versions: BepInEx 5.4.23.6 and 6.0.0-be.791. Replacing or removing
 BepInEx changes neither `BepInEx/plugins` nor `BepInEx/config`. BepInEx 6 for

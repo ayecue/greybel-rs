@@ -11,7 +11,10 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use greyhack_message_hook_client::{Client, ClientOptions};
+use typecast_core::Decode;
+use typecast_json::{Json, JsonReader};
 
+use super::GameConnection;
 use super::display::GameDisplay;
 use crate::snapshot::SnapshotFolder;
 
@@ -52,7 +55,7 @@ impl Game {
     fn start_session(folder: &Path, display: GameDisplay) -> Self {
         let major = Self::read_bepinex_major();
         let copy = GameCopy::acquire(folder, &major, display);
-        let mut tool = Tool::start(
+        let mut tool = Tool::<GameConnection>::start(
             folder,
             [
                 OsStr::new("game"),
@@ -75,9 +78,9 @@ impl Game {
         Self {
             child: None,
             stdin: None,
-            port: tool.ready.port(),
-            test_port: tool.ready.test_port(),
-            log: tool.ready.log().to_owned(),
+            port: tool.connection.port,
+            test_port: tool.connection.test_port,
+            log: PathBuf::from(tool.connection.log),
             copy: Some(copy),
         }
     }
@@ -86,10 +89,11 @@ impl Game {
         Self::start_process_with_features(folder, display, None)
     }
 
+    /// `features` are names as greyhack-setup's `--features` takes them; an empty list enables none.
     fn start_process_with_features(
         folder: &Path,
         display: GameDisplay,
-        features: Option<&str>,
+        features: Option<&[&str]>,
     ) -> Self {
         let major = Self::read_bepinex_major();
         let copy_name = display.copy_name(&major, 0);
@@ -98,28 +102,46 @@ impl Game {
         } else {
             folder.join(copy_name)
         };
+
+        Self::start_process_in(folder, &work_folder, &major, display, features, None)
+    }
+
+    /// Without `port`, the tool selects a free one.
+    fn start_process_in(
+        folder: &Path,
+        work_folder: &Path,
+        major: &str,
+        display: GameDisplay,
+        features: Option<&[&str]>,
+        port: Option<&str>,
+    ) -> Self {
         let mut arguments = vec![
             OsStr::new("game"),
             OsStr::new("run"),
             OsStr::new("--bepinex"),
-            OsStr::new(&major),
+            OsStr::new(major),
             OsStr::new("--work-folder"),
             work_folder.as_os_str(),
             OsStr::new("--display"),
             OsStr::new(display.name()),
         ];
 
-        if let Some(features) = features {
-            arguments.extend([OsStr::new("--features"), OsStr::new(features)]);
+        if let Some(port) = port {
+            arguments.extend([OsStr::new("--port"), OsStr::new(port)]);
         }
 
-        let mut tool = Tool::start(folder, arguments);
+        if let Some(features) = features {
+            arguments.push(OsStr::new("--features"));
+            arguments.extend(features.iter().map(OsStr::new));
+        }
+
+        let mut tool = Tool::<GameConnection>::start(folder, arguments);
 
         Self {
             stdin: tool.stdin.take(),
-            port: tool.ready.port(),
-            test_port: tool.ready.test_port(),
-            log: tool.ready.log().to_owned(),
+            port: tool.connection.port,
+            test_port: tool.connection.test_port,
+            log: PathBuf::from(tool.connection.log),
             child: Some(tool.child),
             copy: None,
         }
@@ -152,9 +174,33 @@ impl Game {
     pub async fn start_process_with_display_and_player_and_features(
         folder: impl AsRef<Path>,
         display: GameDisplay,
-        features: &str,
+        features: &[&str],
     ) -> (Self, Client) {
         let mut game = Self::start_process_with_features(folder.as_ref(), display, Some(features));
+        let client = game.connect_player().await;
+
+        (game, client)
+    }
+
+    /// Starts a separate game process, `<name>` in `folder`, because a shared game cannot end its player session.
+    /// Port 0 selects a free message-hook port.
+    pub async fn start_own_with_player(
+        folder: impl AsRef<Path>,
+        name: &str,
+        display: GameDisplay,
+        port: u16,
+    ) -> (Self, Client) {
+        let folder = folder.as_ref();
+        let major = Self::read_bepinex_major();
+        let copy_name = display.copy_name(&major, 0);
+        let mut game = Self::start_process_in(
+            folder,
+            &folder.join(format!("{copy_name}-{name}")),
+            &major,
+            display,
+            None,
+            Some(&port.to_string()),
+        );
         let client = game.connect_player().await;
 
         (game, client)
@@ -306,47 +352,16 @@ impl GameCopy {
     }
 }
 
-pub struct ReadyReport {
-    port: u16,
-    test_port: Option<u16>,
-    log: Option<PathBuf>,
-}
-
-impl ReadyReport {
-    fn parse(ready: &serde_json::Value) -> Self {
-        Self {
-            port: u16::try_from(ready["port"].as_u64().expect("a port")).expect("a port"),
-            test_port: ready["testPort"]
-                .as_u64()
-                .map(|port| u16::try_from(port).expect("a port")),
-            log: ready["log"].as_str().map(PathBuf::from),
-        }
-    }
-
-    #[must_use]
-    pub fn port(&self) -> u16 {
-        self.port
-    }
-
-    #[must_use]
-    pub fn test_port(&self) -> u16 {
-        self.test_port.expect("the game reports its test port")
-    }
-
-    #[must_use]
-    pub fn log(&self) -> &Path {
-        self.log.as_deref().expect("the game reports its log")
-    }
-}
-
-pub struct Tool {
+/// `greyhack-test-support` with the connection its first output line reports: [`GameConnection`] for `game run` and
+/// `game start`, [`ProxyConnection`](super::ProxyConnection) for `proxy`.
+pub struct Tool<C> {
     pub child: Child,
     pub stdin: Option<ChildStdin>,
-    pub ready: ReadyReport,
+    pub connection: C,
     pub output: Lines<BufReader<ChildStdout>>,
 }
 
-impl Tool {
+impl<C: Decode<Json>> Tool<C> {
     pub fn start<I, S>(folder: &Path, arguments: I) -> Self
     where
         I: IntoIterator<Item = S>,
@@ -359,20 +374,32 @@ impl Tool {
             .expect("greyhack-test-support starts");
         let stdin = child.stdin.take();
         let mut output = BufReader::new(child.stdout.take().expect("the tool's output")).lines();
-        // The first output line reports ports and log; later lines are program output.
         let Some(Ok(line)) = output.next() else {
             let status = child.wait().expect("the tool's status reads");
 
             panic!("greyhack-test-support didn't start ({status}); its error is above");
         };
-        let ready = ReadyReport::parse(&serde_json::from_str(&line).expect("the tool writes JSON"));
+        let connection = Self::read_connection(&line);
 
         Self {
             child,
             stdin,
-            ready,
+            connection,
             output,
         }
+    }
+
+    fn read_connection(line: &str) -> C {
+        let mut reader = JsonReader::new(line.as_bytes());
+        let connection = C::decode(&mut reader).unwrap_or_else(|error| {
+            panic!("greyhack-test-support wrote no connection ({error}): {line}")
+        });
+
+        reader.verify_end().unwrap_or_else(|error| {
+            panic!("greyhack-test-support wrote more than a connection ({error}): {line}")
+        });
+
+        connection
     }
 
     fn create_command<I, S>(folder: &Path, arguments: I) -> Command

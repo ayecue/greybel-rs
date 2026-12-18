@@ -11,7 +11,7 @@ import {
   Thread
 } from '@vscode/debugadapter';
 import { DebugProtocol } from '@vscode/debugprotocol';
-import { ChannelError } from '@typeport/duplex-core';
+import { ChannelError, ChannelErrorKind } from '@typeport/duplex-core';
 import type { ControlledTask } from 'greybel-daemon-client/web';
 import type { Project } from 'greybel-project';
 import {
@@ -215,9 +215,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
     this.#job = job;
 
-    const stopListener = job.cancellation.onCancellationRequested(
-      () => void this.#connection.runtime.send(new Terminate())
-    );
+    const stopListener = job.cancellation.onCancellationRequested(() => this.#terminate());
     const isGameRun = settings.interpreter.environmentType === Environment.InGame;
     // Grey Hack sizes an in-game run's terminal, so its preview follows the page's terminal.
     const previewSize = isGameRun ? undefined : await this.#preview.awaitTerminalSize();
@@ -473,8 +471,17 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     _args: DebugProtocol.TerminateArguments
   ): void {
     this.#connection.page.end();
-    this.#connection.runtime.send(new Terminate());
+    this.#terminate();
     this.sendResponse(response);
+  }
+
+  /** A program that already ended has closed its channel and needs no termination. */
+  #terminate(): void {
+    try {
+      this.#connection.runtime.send(new Terminate());
+    } catch (error) {
+      if (!(error instanceof ChannelError && error.kind === ChannelErrorKind.ChannelEnd)) throw error;
+    }
   }
 
   protected override disconnectRequest(

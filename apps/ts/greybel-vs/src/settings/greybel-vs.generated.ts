@@ -485,7 +485,7 @@ export class WorldSettings {
     name: "folder",
     property: "folder",
     type: { kind: "string" },
-    docs: "Empty for `greybel/worlds` in the user's data folder.",
+    docs: "Empty uses `GREYBEL_WORLDS` when set, otherwise `greybel/worlds` in the user's data folder.",
     tags: [{
       name: "vscode_setting",
       value: "folder"
@@ -503,7 +503,7 @@ export class WorldSettings {
   get idleTimeout(): number {
     return this[BODY].idleTimeout;
   }
-  /** Empty for `greybel/worlds` in the user's data folder. */
+  /** Empty uses `GREYBEL_WORLDS` when set, otherwise `greybel/worlds` in the user's data folder. */
   get folder(): string {
     return this[BODY].folder;
   }

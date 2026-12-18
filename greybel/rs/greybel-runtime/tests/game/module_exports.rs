@@ -1,6 +1,8 @@
 use std::time::Duration;
 
-use crate::support::editor::Exit;
+use duplex_core::Error;
+
+use crate::support::editor::{Exit, LaunchFailure};
 use crate::support::game::run_game_test;
 use crate::support::{Harness, MAIN};
 
@@ -18,6 +20,7 @@ const PROGRAMS: [[(&str, &str); 3]; 2] = [
         (INCLUDE, "export b = 2"),
     ],
 ];
+const REFUSAL: &str = "/project/inc.src:1:1: `export` only works in a module loaded with `#import`";
 const OUTPUTS: [&str; 2] = ["{\"a\": 1, \"b\": 2, \"c\": 3}", "{\"b\": 2, \"c\": 3}"];
 
 #[test]
@@ -58,37 +61,37 @@ fn should_keep_the_exports_of_a_module_across_its_includes_in_the_game() {
 }
 
 #[test]
-fn should_fail_at_an_export_in_an_include_of_the_entry_file_in_the_game() {
+fn should_refuse_an_export_in_an_include_of_the_entry_file_in_the_game() {
     let files = [
         (MAIN, "#include \"inc.src\"\nprint(x)"),
         (INCLUDE, "export x = 1"),
     ];
     let mut simulator = Harness::new(&files);
     let launch = simulator.launch(false, false);
-    let Ok(Exit::Crash { message, stack }) =
-        simulator.wait_with_advance(launch, Duration::from_millis(50))
-    else {
-        panic!("the export fails in the simulator");
-    };
+    let simulator_exit = simulator.wait_with_advance(launch, Duration::from_millis(50));
 
-    assert_eq!(
-        message,
-        "Undefined Identifier: 'module' is unknown in this context"
+    assert!(
+        matches!(
+            &simulator_exit,
+            Err(Error::Failure(LaunchFailure::Invalid { message, .. }))
+                if message.starts_with(REFUSAL)
+        ),
+        "{simulator_exit:?}"
     );
 
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&files);
         let launch = harness.launch_in_game(port, false);
-        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
-        let Ok(Exit::Crash {
-            message: game_message,
-            stack: game_stack,
-        }) = exit
-        else {
-            panic!("the export fails in the game: {exit:?}");
-        };
+        let game_exit = harness.wait_on_io(launch, super::RUN_TIME).await;
 
-        assert_eq!(game_message, format!("Runtime Error: {message}"));
-        assert_eq!(game_stack[0].line, stack[0].line);
+        assert!(
+            matches!(
+                &game_exit,
+                Err(Error::Failure(LaunchFailure::Invalid { message, .. }))
+                    if message.starts_with(REFUSAL)
+            ),
+            "{game_exit:?}"
+        );
+        assert!(harness.terminal.print_log.borrow().is_empty());
     });
 }

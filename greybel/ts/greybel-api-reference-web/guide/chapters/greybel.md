@@ -15,7 +15,7 @@ print math.square(5) // 25
 print VERSION // 1
 ```
 
-The imported `lib/math.src` defines and exports its public interface:
+The imported `lib/math.src` defines and exports its public interface. Only a module loaded with `#import` has `module`, so `module.exports` and `export` don't work in an entry file (see [Syntax features](#guide-syntax-features)):
 
 ```
 square = function(n)
@@ -24,7 +24,7 @@ end function
 module.exports = {"square": @square}
 ```
 
-The included `lib/version.src` in this example contains `VERSION = 1`. A build incorporates included and imported code into its output. For code that should remain in separate files in the game, use [import_code](#GENERAL_IMPORT_CODE) as described in [GreyScript programs](#guide-greyscript).
+The included `lib/version.src` in this example contains `VERSION = 1`. `#include` inserts the file at each `#include` of it. A build incorporates included and imported code into its output. For code that should remain in separate files in the game, use [import_code](#GENERAL_IMPORT_CODE) as described in [GreyScript programs](#guide-greyscript).
 
 A module runs inside a function, so its top-level names are locals of that function, not globals as in the program's main file. A function defined at the module's top level sees them through `outer`. A function nested inside it sees only its own locals, the locals of the function that defined it and globals, so a top-level name of the module is not found there:
 
@@ -43,7 +43,26 @@ The type analyzer reports such a read as an error (`module-top-level-read`) in f
 
 `#include type "path"` reads only the type declarations of a file (`@type`, `@vtype`, `@typedef`, `type` statements; see [Documentation comments](#guide-documentation-comments)) for the type analyzer and editor. It writes no code and runs nothing, so a file can share types without including its values.
 
-`//include "path"` and `//import name from "path"` work like `#include` and `#import`, but read as comments to Grey Hack's editor and compiler.
+## Files loaded once
+
+`#include_once "path"` adds a file's code to the main program once, however many files load it. Its placement rules are the same as [import_code](#GENERAL_IMPORT_CODE), except for the single-use case below. A build writes the code into the program's own output file, while `import_code` writes a separate file for the game. Where the code runs:
+
+- **From a module:** a file that a module loads once (a file loaded with `#import`, or a file it includes, at any depth) runs at program start, before the entry's first statement. Its top-level names are globals, so every module and the entry see them, and two modules that load it share one copy.
+- **In the main program:** a file that the entry or a file it includes loads once runs at the first `#include_once` or `import_code` of it; later directives do nothing. If that first site is an `import_code` in a function or block, its code runs each time the function or block runs.
+- **From a file loaded once:** a nested file runs immediately before the file that loads it.
+
+```
+// a.src and b.src are modules; both contain: #include_once "lib/util.src"
+#import a from "a.src"
+#import b from "b.src"
+print UTIL // util.src ran once, at program start
+```
+
+A file with one `#include_once` use across the program works like `#include` at that location, including inside a function, a block or a module, where its names are locals. Each expansion of the directive counts as a use: if a file containing `#include_once` is included twice with `#include`, that directive has two uses. With two or more uses, every `#include_once` and every `#include` through which it enters the program must be at the top level of its file, not inside a function or block. Otherwise the type analyzer reports `misplaced-include-once` at each use, and builds and runs refuse the program. The top level of a module counts: the file then runs at program start in the main program, not in the module.
+
+Loading one file with both `#include_once` and `import_code` is an error (`mixed-once-load`). A cycle through `#include`, `#include_once`, `#import` or `import_code` is an error (`cyclic-import`), and builds and runs refuse it. The types a file declares reach the files that `#include_once` it, and theirs reach it, as with `#include`.
+
+`//include "path"`, `//include_once "path"` and `//import name from "path"` work like `#include`, `#include_once` and `#import`, but read as comments to Grey Hack's editor and compiler. Formatting preserves the form that is written.
 
 ```
 //include "lib/version.src"

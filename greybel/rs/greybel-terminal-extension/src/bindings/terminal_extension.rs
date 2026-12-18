@@ -5588,6 +5588,9 @@ pub struct InputSection {
     /// Only for keys from a terminal that reports no key releases, whose `active_keys` are derived from the
     /// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
     pub repeat_keys: Option<Vec<u16>>,
+    /// For terminals without key-up events: the inferred release time of each active key without a repeat. Another
+    /// character supersedes that time; a repeated key is released by a later snapshot.
+    pub releases: Option<Vec<KeyRelease>>,
 }
 
 impl Validatable for InputSection {
@@ -5611,6 +5614,10 @@ impl Metadata for InputSection {
             name: "repeat_keys",
             tags: &[],
         },
+        FieldMetadata {
+            name: "releases",
+            tags: &[],
+        },
     ];
 }
 
@@ -5623,6 +5630,7 @@ impl FieldAccess for InputSection {
             "active_keys" => Some(AsValueRef::as_value_ref(&self.active_keys)),
             "key_history" => Some(AsValueRef::as_value_ref(&self.key_history)),
             "repeat_keys" => Some(AsValueRef::as_value_ref(&self.repeat_keys)),
+            "releases" => Some(AsValueRef::as_value_ref(&self.releases)),
             _ => None,
         }
     }
@@ -5640,10 +5648,16 @@ impl Encode<Binary> for InputSection {
         if self.repeat_keys.is_some() {
             flags[0] |= 1;
         }
+        if self.releases.is_some() {
+            flags[0] |= 2;
+        }
         writer.write_raw(&flags);
         Encode::<Binary>::encode(&self.active_keys, writer)?;
         Encode::<Binary>::encode(&self.key_history, writer)?;
         if let Some(value) = &self.repeat_keys {
+            Encode::<Binary>::encode(value, writer)?;
+        }
+        if let Some(value) = &self.releases {
             Encode::<Binary>::encode(value, writer)?;
         }
         Ok(())
@@ -5652,10 +5666,15 @@ impl Encode<Binary> for InputSection {
 
 impl Decode<Binary> for InputSection {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(1)?];
+        let flags = [reader.read_flags(3)?];
         let active_keys: Vec<u16> = Decode::<Binary>::decode(reader)?;
         let key_history: KeyHistory = Decode::<Binary>::decode(reader)?;
         let repeat_keys: Option<Vec<u16>> = if flags[0] & 1 != 0 {
+            Some(Decode::<Binary>::decode(reader)?)
+        } else {
+            None
+        };
+        let releases: Option<Vec<KeyRelease>> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
@@ -5664,6 +5683,7 @@ impl Decode<Binary> for InputSection {
             active_keys,
             key_history,
             repeat_keys,
+            releases,
         })
     }
 }
@@ -5699,6 +5719,7 @@ impl Encode<Termbase> for InputSection {
         Encode::<Termbase>::encode(&self.active_keys, writer)?;
         Encode::<Termbase>::encode(&self.key_history, writer)?;
         Encode::<Termbase>::encode(&self.repeat_keys, writer)?;
+        Encode::<Termbase>::encode(&self.releases, writer)?;
         Ok(())
     }
 }
@@ -5716,10 +5737,14 @@ impl Decode<Termbase> for InputSection {
         reader.enter_field("repeat_keys");
         let repeat_keys: Option<Vec<u16>> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
+        reader.enter_field("releases");
+        let releases: Option<Vec<KeyRelease>> = Decode::<Termbase>::decode(reader)?;
+        reader.exit();
         Ok(Self {
             active_keys,
             key_history,
             repeat_keys,
+            releases,
         })
     }
 }
@@ -5730,6 +5755,7 @@ pub struct InputSectionJsonFieldTable {
     active_keys: Option<Vec<u16>>,
     key_history: Option<KeyHistory>,
     repeat_keys: Option<Option<Vec<u16>>>,
+    releases: Option<Option<Vec<KeyRelease>>>,
 }
 
 impl InputSectionJsonFieldTable {
@@ -5747,6 +5773,9 @@ impl InputSectionJsonFieldTable {
             }
             "repeatKeys" => {
                 reader.read_field(&mut self.repeat_keys, &Validation::Any)?;
+            }
+            "releases" => {
+                reader.read_field(&mut self.releases, &Validation::Any)?;
             }
             _ => {
                 return Ok(false);
@@ -5768,6 +5797,8 @@ impl JsonStruct for InputSection {
         Encode::<Json>::encode(&self.key_history, writer)?;
         writer.write_key("repeatKeys");
         Encode::<Json>::encode(&self.repeat_keys, writer)?;
+        writer.write_key("releases");
+        Encode::<Json>::encode(&self.releases, writer)?;
         Ok(())
     }
     fn decode_field(
@@ -5819,6 +5850,18 @@ impl JsonStruct for InputSection {
                     );
                 }
             },
+            releases: match fields.releases {
+                Some(value) => value,
+                None => {
+                    return Err(
+                        reader
+                            .fail_at(
+                                object,
+                                typecast_json::DecodeFailure::MissingField("releases"),
+                            ),
+                    );
+                }
+            },
         })
     }
 }
@@ -5857,6 +5900,241 @@ impl Decode<Json> for InputSection {
 }
 
 impl ValidatedDecode<Json> for InputSection {
+    fn decode_with_validation(
+        reader: &mut JsonReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_json::Error> {
+        Decode::<Json>::decode(reader)
+    }
+}
+
+/// An inferred key release for a terminal without key-up events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct KeyRelease {
+    /// A key code, as in `active_keys`.
+    pub key: u16,
+    /// Release time in milliseconds on the snapshot's clock.
+    pub time: u32,
+}
+
+impl Validatable for KeyRelease {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        Ok(())
+    }
+}
+
+impl Metadata for KeyRelease {
+    const TAGS: &'static [Tag] = &[];
+    const FIELDS: &'static [FieldMetadata] = &[
+        FieldMetadata {
+            name: "key",
+            tags: &[],
+        },
+        FieldMetadata {
+            name: "time",
+            tags: &[],
+        },
+    ];
+}
+
+impl FieldAccess for KeyRelease {
+    fn fields(&self) -> &'static [FieldMetadata] {
+        Self::FIELDS
+    }
+    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
+        match name {
+            "key" => Some(AsValueRef::as_value_ref(&self.key)),
+            "time" => Some(AsValueRef::as_value_ref(&self.time)),
+            _ => None,
+        }
+    }
+}
+
+impl AsValueRef for KeyRelease {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        ValueRef::Struct(self)
+    }
+}
+
+impl Encode<Binary> for KeyRelease {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        Encode::<Binary>::encode(&self.key, writer)?;
+        Encode::<Binary>::encode(&self.time, writer)?;
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for KeyRelease {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let key: u16 = Decode::<Binary>::decode(reader)?;
+        let time: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { key, time })
+    }
+}
+
+impl ValidatedDecode<Binary> for KeyRelease {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+impl<'de> BorrowDecode<'de, Binary> for KeyRelease {
+    fn decode_ref(
+        reader: &mut BinaryReader<'de>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'de>,
+        validation: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        ValidatedDecode::<Binary>::decode_with_validation(reader, validation)
+    }
+}
+
+impl Encode<Termbase> for KeyRelease {
+    fn encode(
+        &self,
+        writer: &mut TermbaseWriter,
+    ) -> Result<(), typecast_termbase::Error> {
+        Encode::<Termbase>::encode(&self.key, writer)?;
+        Encode::<Termbase>::encode(&self.time, writer)?;
+        Ok(())
+    }
+}
+
+impl Decode<Termbase> for KeyRelease {
+    fn decode(
+        reader: &mut TermbaseReader<'_>,
+    ) -> Result<Self, typecast_termbase::Error> {
+        reader.enter_field("key");
+        let key: u16 = Decode::<Termbase>::decode(reader)?;
+        reader.exit();
+        reader.enter_field("time");
+        let time: u32 = Decode::<Termbase>::decode(reader)?;
+        reader.exit();
+        Ok(Self { key, time })
+    }
+}
+
+#[doc(hidden)]
+#[derive(Default)]
+pub struct KeyReleaseJsonFieldTable {
+    key: Option<u16>,
+    time: Option<u32>,
+}
+
+impl KeyReleaseJsonFieldTable {
+    fn decode_field(
+        &mut self,
+        key: &str,
+        reader: &mut JsonReader<'_>,
+    ) -> Result<bool, typecast_json::Error> {
+        match key {
+            "key" => {
+                reader.read_field(&mut self.key, &Validation::Any)?;
+            }
+            "time" => {
+                reader.read_field(&mut self.time, &Validation::Any)?;
+            }
+            _ => {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl JsonStruct for KeyRelease {
+    type FieldTable = KeyReleaseJsonFieldTable;
+    fn encode_fields(
+        &self,
+        writer: &mut JsonWriter,
+    ) -> Result<(), typecast_json::Error> {
+        writer.write_key("key");
+        Encode::<Json>::encode(&self.key, writer)?;
+        writer.write_key("time");
+        Encode::<Json>::encode(&self.time, writer)?;
+        Ok(())
+    }
+    fn decode_field(
+        fields: &mut KeyReleaseJsonFieldTable,
+        key: &str,
+        reader: &mut JsonReader<'_>,
+    ) -> Result<bool, typecast_json::Error> {
+        fields.decode_field(key, reader)
+    }
+    fn finish_fields(
+        fields: KeyReleaseJsonFieldTable,
+        reader: &JsonReader<'_>,
+        object: JsonOffset,
+    ) -> Result<Self, typecast_json::Error> {
+        Ok(Self {
+            key: match fields.key {
+                Some(value) => value,
+                None => {
+                    return Err(
+                        reader
+                            .fail_at(
+                                object,
+                                typecast_json::DecodeFailure::MissingField("key"),
+                            ),
+                    );
+                }
+            },
+            time: match fields.time {
+                Some(value) => value,
+                None => {
+                    return Err(
+                        reader
+                            .fail_at(
+                                object,
+                                typecast_json::DecodeFailure::MissingField("time"),
+                            ),
+                    );
+                }
+            },
+        })
+    }
+}
+
+impl Encode<Json> for KeyRelease {
+    fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
+        writer.begin_object();
+        JsonStruct::encode_fields(self, writer)?;
+        writer.end_object();
+        Ok(())
+    }
+}
+
+impl Decode<Json> for KeyRelease {
+    fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
+        let object = reader.begin_value()?;
+        let mut fields = KeyReleaseJsonFieldTable::default();
+        reader
+            .read_object(|reader, key| {
+                if fields.decode_field(key, reader)? {
+                    return Ok(true);
+                }
+                if reader.rejects_unknown_fields() {
+                    return Err(
+                        reader
+                            .fail_key(typecast_json::DecodeFailure::UnknownField {
+                                field: key.to_owned(),
+                                name: "KeyRelease",
+                            }),
+                    );
+                }
+                Ok(false)
+            })?;
+        JsonStruct::finish_fields(fields, reader, object)
+    }
+}
+
+impl ValidatedDecode<Json> for KeyRelease {
     fn decode_with_validation(
         reader: &mut JsonReader<'_>,
         _: &Validation,

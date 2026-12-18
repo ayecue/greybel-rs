@@ -1,7 +1,7 @@
 import { Disposable, Uri } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
 
-import { GreybelProgram } from '../daemon/greybel-program';
+import { NativeToolchain } from '../daemon/native-toolchain';
 import { type WorkerFactory, WorkerScript } from '../daemon/web-assembly/worker';
 import { LanguageServerConfiguration } from './configuration';
 import type { LanguageServerHost } from './host';
@@ -10,12 +10,12 @@ import { LanguageServerWorker } from './worker';
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
-  readonly #server: GreybelProgram | WorkerFactory;
+  readonly #server: NativeToolchain | WorkerFactory;
   readonly #configuration = new LanguageServerConfiguration();
   #client: LanguageClient | undefined;
   #configurationWatcher: Disposable | undefined;
 
-  constructor(extensionUri: Uri, server: GreybelProgram | WorkerFactory) {
+  constructor(extensionUri: Uri, server: NativeToolchain | WorkerFactory) {
     this.#extensionUri = extensionUri;
     this.#server = server;
   }
@@ -28,8 +28,8 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   async start(): Promise<LanguageClient> {
     const server = this.#server;
     const serverOptions: ServerOptions =
-      server instanceof GreybelProgram
-        ? { command: server.getProgramPath('greybel-lsp'), args: [], transport: TransportKind.stdio }
+      server instanceof NativeToolchain
+        ? { command: server.languageServerPath, args: [], transport: TransportKind.stdio }
         : () =>
             Promise.resolve(
               LanguageServerWorker.connect(new WorkerScript(this.#extensionUri, 'lsp-web', server).start())
@@ -62,7 +62,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
       clientOptions
     );
 
-    if (!(server instanceof GreybelProgram)) LanguageServerWorker.serveFiles(this.#client);
+    if (!(server instanceof NativeToolchain)) LanguageServerWorker.serveFiles(this.#client);
     this.#client.registerProposedFeatures();
     await this.#client.start();
     this.#configurationWatcher = this.#configuration.watch(this.#client);

@@ -10,6 +10,7 @@ use greybel_core::syntax::{
     IfClause, Isa, List, ListItem, Literal, Map, MapEntry, Member, Parenthesis, Slice, While,
 };
 use greybel_core::{IfClauseKind, NodeId, NodeKind};
+use greybel_documents::OnceSite;
 use greybel_symbols::contextual_keywords::{SWITCH, TYPE};
 use greybel_symbols::delimiters::{
     ESCAPED_QUOTE, LINE_COMMENT, MAP_KEY_SEPARATOR, QUOTE, SLICE_SEPARATOR, STATEMENT_SEPARATOR,
@@ -17,7 +18,7 @@ use greybel_symbols::delimiters::{
 use greybel_symbols::literals::NULL;
 use greybel_symbols::{Keyword, Punct};
 
-pub(crate) use self::directives::EmitDirectives;
+pub(crate) use self::directives::DirectiveEmitter;
 pub(crate) use self::expressions::EmitExpressions;
 pub(crate) use self::features::EmitFeatures;
 pub(crate) use self::functions::EmitFunctions;
@@ -161,11 +162,7 @@ pub trait Emitter: Sized {
             }
             NodeKind::File(node) => self.emit_file(state, node),
             NodeKind::Bitwise(node) => self.emit_bitwise(state, node),
-            NodeKind::ImportCode(node) => {
-                self.emit_import_code(state, id, node);
-
-                Ok(())
-            }
+            NodeKind::ImportCode(node) => self.emit_import_code(state, id, node),
         }
     }
 
@@ -696,10 +693,18 @@ pub trait Emitter: Sized {
         id: NodeId,
         node: &Include,
     ) -> Result<()> {
+        let has_comment_prefix = Self::RETAINS_COMMENTS && node.has_comment_prefix;
+
         if state.options().dev_mode {
             let text = state.read(node.path);
 
-            state.push_keyword(Keyword::Include);
+            state.push_keyword(if has_comment_prefix {
+                node.keyword()
+            } else if node.is_once {
+                Keyword::IncludeOnce
+            } else {
+                Keyword::Include
+            });
             state.push(" ");
             if node.type_only {
                 state.push(TYPE);
@@ -707,7 +712,9 @@ pub trait Emitter: Sized {
             }
 
             state.write_quoted_text(&text);
-            state.push(STATEMENT_SEPARATOR);
+            if !has_comment_prefix {
+                state.push(STATEMENT_SEPARATOR);
+            }
 
             return Ok(());
         }
@@ -716,11 +723,21 @@ pub trait Emitter: Sized {
             return Ok(());
         }
 
-        let Some(dependency) = state.module().and_then(|module| module.dependency(id)) else {
+        if let Some(OnceSite::Run(_)) = state.once_site(id) {
+            let files = state.take_once_files(id);
+
+            return self.emit_once_files(state, &files);
+        }
+
+        let Some(dependency) = state.dependency_module(id) else {
             {
                 let text = state.read(node.path);
 
-                state.push_keyword(Keyword::Include);
+                state.push_keyword(if node.is_once {
+                    Keyword::IncludeOnce
+                } else {
+                    Keyword::Include
+                });
                 state.push(" ");
                 state.write_quoted_text(&text);
                 state.push(STATEMENT_SEPARATOR);

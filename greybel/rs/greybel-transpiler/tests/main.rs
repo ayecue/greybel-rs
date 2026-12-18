@@ -6,6 +6,7 @@ mod greyscript;
 mod loader;
 mod name_table;
 mod namespaces;
+mod once_load;
 mod path_mapping;
 mod source_map;
 mod support;

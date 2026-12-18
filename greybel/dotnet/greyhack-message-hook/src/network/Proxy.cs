@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading;
@@ -14,11 +13,10 @@ namespace GreyHackMessageHook
 
     public delegate void MessageReceivedEventHandler(Message message);
 
-    internal class PendingWait
+    internal class MessageWait
     {
         public MessageFilter IsMatch { get; set; }
         public TaskCompletionSource<Message> TaskCompletionSource { get; set; }
-        public CancellationToken CancellationToken { get; set; }
     }
 
     public static class Proxy
@@ -28,24 +26,30 @@ namespace GreyHackMessageHook
         static readonly object gate = new object();
         static MessageProxy proxy = null;
         static PlayerClient playerClient = null;
+        static readonly SessionChangeReporter sessionChangeReporter = new SessionChangeReporter(
+            Publish
+        );
 
-        static ConcurrentQueue<PendingWait> pendingWaits = new ConcurrentQueue<PendingWait>();
+        static readonly object waitGate = new object();
+        static readonly List<MessageWait> messageWaits = new List<MessageWait>();
 
         public static event MessageReceivedEventHandler ReceiveMessage;
 
         static Proxy()
         {
-            ReceiveMessage += ProcessPendingWaits;
+            ReceiveMessage += ProcessMessageWaits;
         }
 
         public static void SetPlayerClient(PlayerClient client)
         {
             playerClient = client;
+            sessionChangeReporter.Report(ResponseFactory.CreateSessionChange());
         }
 
         public static void ResetPlayerClient()
         {
             playerClient = null;
+            sessionChangeReporter.Report(ResponseFactory.CreateSessionChange());
         }
 
         public static PlayerClient GetPlayerClient()
@@ -63,25 +67,25 @@ namespace GreyHackMessageHook
             ReceiveMessage -= handler;
         }
 
-        public static Task<Message> WaitForReceivedMessage(
+        /// <summary>Message matching starts before this method returns.</summary>
+        public static Task<Message> WaitForMessage(
             MessageFilter filter,
             CancellationToken cancellationToken = default
         )
         {
             var tcs = new TaskCompletionSource<Message>();
-            var pendingWait = new PendingWait
+            var messageWait = new MessageWait { IsMatch = filter, TaskCompletionSource = tcs };
+
+            lock (waitGate)
             {
-                IsMatch = filter,
-                TaskCompletionSource = tcs,
-                CancellationToken = cancellationToken,
-            };
+                messageWaits.Add(messageWait);
+            }
 
-            pendingWaits.Enqueue(pendingWait);
-
-            if (cancellationToken != default)
+            if (cancellationToken.CanBeCanceled)
             {
                 cancellationToken.Register(() =>
                 {
+                    RemoveWait(messageWait);
                     tcs.TrySetCanceled();
                 });
             }
@@ -89,22 +93,32 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
-        public static async Task<Message> WaitForReceivedMessage(
-            MessageFilter filter,
-            int timeoutMs
-        )
+        /// <returns>The matching message, or null after the timeout.</returns>
+        public static async Task<Message> WaitForMessage(MessageFilter filter, int timeoutMs)
         {
             using (var cts = new CancellationTokenSource(timeoutMs))
             {
                 try
                 {
-                    return await WaitForReceivedMessage(filter, cts.Token);
+                    return await WaitForMessage(filter, cts.Token);
                 }
                 catch (OperationCanceledException)
                 {
                     return null;
                 }
             }
+        }
+
+        /// <summary>
+        /// Registers <paramref name="filter"/> before invoking <paramref name="send"/> because Grey Hack can reply
+        /// synchronously.
+        /// </summary>
+        /// <returns>The reply, or null after the timeout.</returns>
+        public static Task<Message> Request(Action send, MessageFilter filter, int timeoutMs)
+        {
+            Task<Message> reply = WaitForMessage(filter, timeoutMs);
+            send();
+            return reply;
         }
 
         public static Message Decode(RawMessage raw)
@@ -121,38 +135,43 @@ namespace GreyHackMessageHook
             }
         }
 
-        private static void ProcessPendingWaits(Message message)
+        /// <summary>
+        /// Filters can deliver messages recursively; iterate over a snapshot so nested deliveries see the other waits.
+        /// </summary>
+        private static void ProcessMessageWaits(Message message)
         {
-            List<PendingWait> remainingWaits = new List<PendingWait>();
-
-            while (pendingWaits.TryDequeue(out var pendingWait))
+            MessageWait[] waits;
+            lock (waitGate)
             {
-                if (pendingWait.CancellationToken.IsCancellationRequested)
-                {
-                    pendingWait.TaskCompletionSource.TrySetCanceled();
-                    continue;
-                }
+                waits = messageWaits.ToArray();
+            }
 
+            foreach (MessageWait messageWait in waits)
+            {
                 try
                 {
-                    if (pendingWait.IsMatch(message))
+                    if (!messageWait.IsMatch(message))
                     {
-                        pendingWait.TaskCompletionSource.TrySetResult(message);
-                    }
-                    else
-                    {
-                        remainingWaits.Add(pendingWait);
+                        continue;
                     }
                 }
                 catch (Exception ex)
                 {
-                    pendingWait.TaskCompletionSource.TrySetException(ex);
+                    RemoveWait(messageWait);
+                    messageWait.TaskCompletionSource.TrySetException(ex);
+                    continue;
                 }
-            }
 
-            foreach (var wait in remainingWaits)
+                RemoveWait(messageWait);
+                messageWait.TaskCompletionSource.TrySetResult(message);
+            }
+        }
+
+        private static void RemoveWait(MessageWait messageWait)
+        {
+            lock (waitGate)
             {
-                pendingWaits.Enqueue(wait);
+                messageWaits.Remove(messageWait);
             }
         }
 

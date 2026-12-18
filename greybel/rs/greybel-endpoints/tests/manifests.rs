@@ -1,9 +1,9 @@
-//! `Cargo.toml`, `package.json` and `reman.toml` can't read the constants, so they repeat them.
+//! `Cargo.toml` and `package.json` can't read the constants, so they repeat them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use greybel_endpoints::{GITHUB_REPOSITORY, REPOSITORY};
+use greybel_endpoints::REPOSITORY;
 use serde_json::Value;
 
 struct ManifestCheck {
@@ -34,8 +34,6 @@ impl ManifestCheck {
         assert!(output.status.success(), "git ls-files failed");
 
         let files = String::from_utf8(output.stdout).expect("the paths are UTF-8");
-
-        self.check_reman(&self.root.join("reman.toml"));
 
         for file in files.split('\0').filter(|file| !file.is_empty()) {
             let path = self.root.join(file);
@@ -80,17 +78,6 @@ impl ManifestCheck {
             self.manifest_count += 1;
             self.expect(path, key, value, Self::is_repository_address(value));
         }
-    }
-
-    fn check_reman(&mut self, path: &Path) {
-        let text = std::fs::read_to_string(path).expect("reman.toml is readable");
-        let value = text
-            .lines()
-            .find_map(|line| Self::read_toml_value(line, "github"))
-            .expect("reman.toml names the GitHub repository");
-
-        self.manifest_count += 1;
-        self.expect(path, "github", value, value == GITHUB_REPOSITORY);
     }
 
     fn expect(&mut self, path: &Path, key: &str, value: &str, is_match: bool) {

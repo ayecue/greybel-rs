@@ -7,10 +7,10 @@ use duplex_scheduler::Clock as _;
 use greybel_io::{Key, KeyPollResult};
 use greybel_io_web::protocol::PollKey;
 
-use crate::support::editor::{Exit, LaunchFailure};
+use crate::support::editor::{Environment, Exit, Launch, LaunchFailure};
 use crate::support::game::{run_game_frame_interval_test, run_game_test};
 use crate::support::terminal_keys::TerminalKeySource;
-use crate::support::{Harness, MAIN};
+use crate::support::{Harness, MAIN, create_mock_launch};
 
 /// Frames as slow as the game's while its window is behind other windows on macOS.
 const FRAME: Duration = Duration::from_secs(2);
@@ -233,7 +233,12 @@ async fn run_with_terminal_characters(
         });
     });
 
-    let launch = harness.launch_in_game(port, false);
+    let launch = harness.send_launch(&Launch {
+        environment: Environment::Game { port },
+        program_name: "runtime".into(),
+        key_release_delay: Some(TerminalKeySource::RELEASE_DELAY),
+        ..create_mock_launch(false, false)
+    });
     let exit = harness
         .wait_on_io_with_advance(launch, super::RUN_TIME, Duration::from_millis(20))
         .await;

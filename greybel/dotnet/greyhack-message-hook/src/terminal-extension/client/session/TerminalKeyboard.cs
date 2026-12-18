@@ -92,7 +92,8 @@ namespace GreyHackMessageHook.TerminalExtension
             IEnumerable<string> presses,
             IEnumerable<string> activeKeys,
             IEnumerable<string> repeatKeys,
-            uint time
+            uint time,
+            IReadOnlyDictionary<string, int> releaseDelays = null
         )
         {
             lock (sync)
@@ -101,7 +102,35 @@ namespace GreyHackMessageHook.TerminalExtension
                 recorder.SetRepeatKeys(
                     repeatKeys == null ? null : ParseKeys(repeatKeys).Distinct().ToList()
                 );
+                recorder.SetReleases(
+                    repeatKeys == null ? null : CreateReleases(releaseDelays, time)
+                );
             }
+        }
+
+        /// <summary>
+        /// Delays are relative to <paramref name="time"/>. Sorting by key prevents dictionary order from marking unchanged input as changed.
+        /// </summary>
+        private static List<KeyRelease> CreateReleases(
+            IReadOnlyDictionary<string, int> delays,
+            uint time
+        )
+        {
+            var releases = new List<KeyRelease>();
+            if (delays == null)
+            {
+                return releases;
+            }
+            foreach (KeyValuePair<string, int> delay in delays)
+            {
+                ushort? key = string.IsNullOrEmpty(delay.Key) ? null : TerminalKey.Parse(delay.Key);
+                if (key.HasValue && delay.Value > 0)
+                {
+                    releases.Add(new KeyRelease(key.Value, unchecked(time + (uint)delay.Value)));
+                }
+            }
+            releases.Sort((release, other) => release.Key.CompareTo(other.Key));
+            return releases;
         }
 
         private void ReadKeys(List<ushort> presses, List<ushort> activeKeys, uint time)

@@ -9,6 +9,7 @@ mod stream;
 mod unsafe_mode;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 pub use expect::{Expectation, groups};
 use greybel_symbols::names::UNNAMED_SOURCE;
@@ -98,6 +99,7 @@ pub struct Parser<'src> {
     pub stream: ParseStream,
     grammar: &'static Grammar,
     options: ParserOptions,
+    shared_source: Option<Arc<str>>,
 }
 
 impl<'src> Parser<'src> {
@@ -107,12 +109,21 @@ impl<'src> Parser<'src> {
     }
 
     #[must_use]
+    pub fn with_shared_source(shared_source: &'src Arc<str>, options: ParserOptions) -> Self {
+        Self {
+            shared_source: Some(Arc::clone(shared_source)),
+            ..Self::new(shared_source, options)
+        }
+    }
+
+    #[must_use]
     pub fn from_lexer(lexer: &Lexer<'src>, options: ParserOptions) -> Self {
         Self {
             lexer: lexer.clone(),
             stream: ParseStream::new(),
             grammar: lexer.grammar(),
             options,
+            shared_source: None,
         }
     }
 
@@ -127,7 +138,7 @@ impl<'src> Parser<'src> {
             return Err(error);
         }
 
-        Ok(self.stream.into_ast(&self.lexer))
+        Ok(self.stream.into_ast(&self.lexer, self.shared_source))
     }
 
     #[must_use]
@@ -142,7 +153,7 @@ impl<'src> Parser<'src> {
         let lexer_errors = self.stream.tokens.take_errors();
 
         ParseOutput {
-            ast: self.stream.into_ast(&self.lexer),
+            ast: self.stream.into_ast(&self.lexer, self.shared_source),
             errors,
             lexer_errors,
         }

@@ -61,7 +61,7 @@ Every command writes its log to `target/vm/<machine>/logs/`.
 A snapshot is a commit of the working tree on top of `HEAD`, built in a separate index: the repository's index, and
 what is staged in it, stay as they are. `refs/vm/<machine>/snapshot` names the latest snapshot and
 `refs/vm/<machine>/guest` the one the guest has, so a bundle carries only what changed since. When the guest lacks
-that snapshot, for example after the machine was reset, `vm` sends the whole history once.
+that snapshot, for example after the machine was reset, `vm` sends the full history once.
 
 ## Windows Defender
 

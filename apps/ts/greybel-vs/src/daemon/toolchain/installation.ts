@@ -1,79 +1,65 @@
-import { rm } from 'fs/promises';
-import { join } from 'path';
-import { FileType, Uri, workspace } from 'vscode';
+import { Uri, workspace } from 'vscode';
 import { ChannelError } from '@typeport/duplex-core';
 import {
+  ClientToolchain,
   DaemonAccess,
   DaemonConnection,
   DaemonFailure,
   type DaemonSession,
-  DataManager,
   FindToolchain,
-  ProgramPath,
+  ProvideToolchain,
   type ToolchainInfo,
-  ToolchainLookupFailure
+  ToolchainLookupFailure,
+  ToolchainStore
 } from 'greybel-daemon-client';
 
 import { Configuration } from '../../settings/configuration';
-import { GreybelProgram } from '../greybel-program';
+import { NativeToolchain } from '../native-toolchain';
 import { DaemonInstaller } from './installer';
 import { ReleaseFeed } from './release-feed';
 import { ToolchainVersion } from './version';
 
 export class ExtensionToolchain {
-  /** A store version is complete only with all of greybel-toolchain's `ReleaseArchive::PROGRAMS`. */
-  static readonly PROGRAMS = ['greybel', ...GreybelProgram.PROGRAMS] as const;
-
-  readonly folder: string;
+  readonly store: ToolchainStore;
   readonly version: string;
   readonly #feed: ReleaseFeed;
   readonly #getAccess: () => DaemonAccess;
   readonly #installer: DaemonInstaller;
-  #installation: Promise<GreybelProgram> | undefined;
+  #installation: Promise<NativeToolchain> | undefined;
 
   constructor(
-    folder = DataManager.createForCurrentUser().toolchainsFolder,
+    store = ToolchainStore.createForCurrentUser(),
     feed = new ReleaseFeed(),
     getAccess: () => DaemonAccess = () => DaemonAccess.createForPort(new Configuration().getSettings().daemon.port),
     version = ToolchainVersion.VERSION
   ) {
-    this.folder = folder;
+    this.store = store;
     this.version = version;
     this.#feed = feed;
     this.#getAccess = getAccess;
-    this.#installer = new DaemonInstaller(folder, feed);
+    this.#installer = new DaemonInstaller(store, feed);
   }
 
-  createProgram(): GreybelProgram {
-    return new GreybelProgram(
-      join(this.folder, ...this.version.split('/'), GreybelProgram.FILE),
-      this.version,
-      this.folder,
-      this.version
-    );
+  createNativeToolchain(): NativeToolchain {
+    return new NativeToolchain(new ClientToolchain(this.store, this.version), this.version);
   }
 
   /** Uses a running daemon or the versioned store without starting one. */
-  async find(): Promise<GreybelProgram | undefined> {
+  async find(): Promise<NativeToolchain | undefined> {
     let daemon: DaemonSession;
 
     try {
       daemon = await DaemonConnection.open(this.#getAccess());
     } catch (error) {
-      if (!(error instanceof DaemonFailure)) throw error;
+      if (!(error instanceof DaemonFailure) || !error.isAbsent) throw error;
 
-      const program = await this.#findInStore();
-
-      if (program === undefined && !error.isAbsent) throw error;
-
-      return program;
+      return this.#findInStore();
     }
 
     try {
-      return this.#createProgram(
-        await daemon.channel.send(
-          new FindToolchain({ toolchain: ToolchainVersion.createRequest(this.version), program: 'greybel-daemon' })
-        )
+      return this.#createNativeToolchain(
+        daemon,
+        await daemon.channel.send(new FindToolchain({ toolchain: ToolchainVersion.createRequest(this.version) }))
       );
     } catch (error) {
       if (error instanceof ChannelError && error.failure instanceof ToolchainLookupFailure.Toolchain) return undefined;
@@ -88,7 +74,7 @@ export class ExtensionToolchain {
     return this.#feed.getDownloadSize();
   }
 
-  install(reportProgress: (message: string) => void): Promise<GreybelProgram> {
+  install(reportProgress: (message: string) => void): Promise<NativeToolchain> {
     this.#installation ??= this.#install(reportProgress).finally(() => {
       this.#installation = undefined;
     });
@@ -96,12 +82,14 @@ export class ExtensionToolchain {
     return this.#installation;
   }
 
-  async #install(reportProgress: (message: string) => void): Promise<GreybelProgram> {
+  async #install(reportProgress: (message: string) => void): Promise<NativeToolchain> {
     const access = this.#getAccess();
     let daemon: DaemonSession | undefined;
 
     // Earlier development builds started a daemon of their own from the store's `.bootstrap` folder.
-    await rm(join(this.folder, '.bootstrap'), { recursive: true, force: true }).catch(() => undefined);
+    await workspace.fs
+      .delete(Uri.joinPath(Uri.file(this.store.folder), '.bootstrap'), { recursive: true })
+      .then(undefined, () => undefined);
 
     try {
       daemon = await DaemonConnection.open(access);
@@ -117,22 +105,21 @@ export class ExtensionToolchain {
       await this.#installer.install(reportProgress);
     }
 
-    const program = this.createProgram();
+    const nativeToolchain = this.createNativeToolchain();
 
     reportProgress(`Starting greybel-daemon ${this.version}`);
-    (await DaemonConnection.openOrStart(access, program.daemonCommand)).close();
+    (await DaemonConnection.openOrStart(access, nativeToolchain.daemonCommand)).close();
 
-    return program;
+    return nativeToolchain;
   }
 
-  async #installThrough(daemon: DaemonSession, reportProgress: (message: string) => void): Promise<GreybelProgram> {
+  async #installThrough(daemon: DaemonSession, reportProgress: (message: string) => void): Promise<NativeToolchain> {
     try {
       reportProgress(`Installing greybel ${this.version}`);
 
-      return this.#createProgram(
-        await daemon.channel.send(
-          new ProgramPath({ toolchain: ToolchainVersion.createRequest(this.version), program: 'greybel-daemon' })
-        )
+      return this.#createNativeToolchain(
+        daemon,
+        await daemon.channel.send(new ProvideToolchain({ toolchain: ToolchainVersion.createRequest(this.version) }))
       );
     } catch (error) {
       if (error instanceof ChannelError && error.failure instanceof ToolchainLookupFailure.Toolchain) {
@@ -145,21 +132,23 @@ export class ExtensionToolchain {
     }
   }
 
-  async #findInStore(): Promise<GreybelProgram | undefined> {
-    const program = this.createProgram();
-    const filePresence = await Promise.all(
-      ExtensionToolchain.PROGRAMS.map((name) => join(program.folder, `${name}${GreybelProgram.SUFFIX}`)).map((path) =>
-        workspace.fs.stat(Uri.file(path)).then(
-          (stat) => (stat.type & FileType.File) !== 0,
-          () => false
-        )
-      )
-    );
+  async #findInStore(): Promise<NativeToolchain | undefined> {
+    const nativeToolchain = this.createNativeToolchain();
 
-    return filePresence.every(Boolean) ? program : undefined;
+    return (await nativeToolchain.toolchain.hasPrograms(NativeToolchain.EXTENSION_PROGRAMS))
+      ? nativeToolchain
+      : undefined;
   }
 
-  #createProgram(toolchain: ToolchainInfo): GreybelProgram {
-    return new GreybelProgram(toolchain.programPath, toolchain.version, this.folder, this.version);
+  /** The daemon may find a newer version that meets the request, in the store it was started with. */
+  #createNativeToolchain(daemon: DaemonSession, toolchain: ToolchainInfo): NativeToolchain {
+    const { toolchainFolder } = daemon.info;
+
+    if (toolchainFolder === undefined) throw new Error('the daemon reports no toolchain store');
+
+    return new NativeToolchain(
+      new ClientToolchain(new ToolchainStore(toolchainFolder), toolchain.version),
+      this.version
+    );
   }
 }

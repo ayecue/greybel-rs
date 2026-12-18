@@ -7,9 +7,8 @@ use crate::protocol::server::{
 pub trait ToolchainProvider {
     fn list(&self) -> LocalBoxFuture<'_, Vec<ToolchainInfo>>;
 
-    fn resolve_program_path<'a>(
+    fn locate<'a>(
         &'a self,
-        program: &'a str,
         toolchain: &'a ToolchainRequest,
         install_mode: ToolchainInstallMode,
     ) -> LocalBoxFuture<'a, Result<ToolchainInfo, ToolchainLookupFailure>>;

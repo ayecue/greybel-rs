@@ -1,10 +1,25 @@
+import { URI, Utils } from 'vscode-uri';
+
 type Listener<T> = (value: T) => unknown;
 
+/** vscode-uri implements VS Code's `Uri`, with the file paths of the system the tests run on. */
 export class Uri {
   readonly path: string;
+  readonly #uri: URI;
 
-  constructor(path: string) {
+  constructor(path: string, uri = URI.file(path)) {
     this.path = path;
+    this.#uri = uri;
+  }
+
+  get fsPath(): string {
+    return this.#uri.fsPath;
+  }
+
+  static file(path: string): Uri {
+    const uri = URI.file(path);
+
+    return new Uri(uri.path, uri);
   }
 
   static parse(value: string): Uri {
@@ -12,7 +27,9 @@ export class Uri {
   }
 
   static joinPath(base: Uri, ...segments: string[]): Uri {
-    return new Uri([base.path, ...segments].join('/'));
+    const uri = Utils.joinPath(base.#uri, ...segments);
+
+    return new Uri([base.path, ...segments].join('/'), uri);
   }
 
   with(change: { readonly path: string }): Uri {
@@ -21,6 +38,24 @@ export class Uri {
 
   toString(): string {
     return this.path;
+  }
+}
+
+export class EventEmitter<T> {
+  readonly #listeners = new Set<Listener<T>>();
+
+  readonly event = (listener: Listener<T>): { dispose(): void } => {
+    this.#listeners.add(listener);
+
+    return { dispose: () => this.#listeners.delete(listener) };
+  };
+
+  fire(value: T): void {
+    for (const listener of this.#listeners) listener(value);
+  }
+
+  dispose(): void {
+    this.#listeners.clear();
   }
 }
 
@@ -156,11 +191,39 @@ export interface OpenDocument {
   readonly selection: Range | undefined;
 }
 
+export interface CommandCall {
+  readonly command: string;
+  readonly args: readonly unknown[];
+}
+
+export const commands = {
+  calls: [] as CommandCall[],
+  registerCommand(): { dispose(): void } {
+    return { dispose: () => undefined };
+  },
+  executeCommand(command: string, ...args: unknown[]): Promise<undefined> {
+    commands.calls.push({ command, args });
+
+    return Promise.resolve(undefined);
+  }
+};
+
 export const window = {
   panels: [] as FakeWebviewPanel[],
   notifications: [] as Notification[],
   openDocuments: [] as OpenDocument[],
   warningSelection: undefined as string | undefined,
+  activeTextEditor: undefined,
+  visibleTextEditors: [],
+  registerWebviewViewProvider(): { dispose(): void } {
+    return { dispose: () => undefined };
+  },
+  onDidChangeWindowState(): { dispose(): void } {
+    return { dispose: () => undefined };
+  },
+  onDidChangeActiveTextEditor(): { dispose(): void } {
+    return { dispose: () => undefined };
+  },
   createWebviewPanel(
     viewType: string,
     title: string,
@@ -328,7 +391,9 @@ class FakeWorkspace {
 export const workspace = new FakeWorkspace();
 
 export default {
+  commands,
   ConfigurationTarget,
+  EventEmitter,
   FileSystemError,
   FileType,
   Position,

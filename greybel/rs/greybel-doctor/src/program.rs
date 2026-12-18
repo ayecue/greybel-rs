@@ -1,13 +1,12 @@
+use std::io;
 use std::process::ExitCode;
 
 use clap::Args;
-use duplex_driver_stream::StreamDriver;
+use duplex_driver_process::Worker;
 use greybel_daemon_client::TaskReporter;
-use tokio::task::LocalSet;
 
 use crate::server::{DoctorServer, ServerOptions};
 
-/// The `greybel-doctor` program: serves the doctor protocol on its standard input and output, as a task of the daemon.
 #[derive(Debug, Args)]
 pub struct DoctorProgram {}
 
@@ -25,21 +24,18 @@ impl DoctorProgram {
             version: version.to_owned(),
             program_folder,
         };
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .expect("Tokio's runtime builds");
 
-        LocalSet::new().block_on(&runtime, async {
-            let transport = StreamDriver::from_stdio();
+        Worker::new().serve(|transport| async move {
             let reporter = TaskReporter::from_env(&transport);
 
+            let server = DoctorServer::new(&transport, options)?;
+
             tokio::select! {
-                () = DoctorServer::new(&transport, options).serve() => {}
+                () = server.serve() => {}
                 () = reporter.await_stop_request() => {}
             }
-        });
 
-        ExitCode::SUCCESS
+            Ok::<(), io::Error>(())
+        })
     }
 }

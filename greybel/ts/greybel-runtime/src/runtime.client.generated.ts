@@ -2225,6 +2225,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       },
       docs: "Grey Hack's streaming modes whose `CensorAddress` the page applies to script-window text and items in\na simulated run; absent censors nothing.",
       tags: []
+    },
+    {
+      name: "key_release_delay",
+      property: "keyReleaseDelay",
+      type: { kind: "number" },
+      docs: "Milliseconds a key without a repeat counts as down after its last character, for a page whose\n`KeyPollResult` has no `active_keys`; absent is 300.",
+      tags: []
     }
   ];
   get entry(): string {
@@ -2320,6 +2327,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get streaming(): StreamingMode[] | undefined {
     return this[BODY].streaming;
   }
+  /**
+  * Milliseconds a key without a repeat counts as down after its last character, for a page whose
+  * `KeyPollResult` has no `active_keys`; absent is 300.
+  */
+  get keyReleaseDelay(): number | undefined {
+    return this[BODY].keyReleaseDelay;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.debug ? 2 : 0) | (body.stopOnEntry ? 4 : 0) | (body.strictMode ? 8 : 0) | (body.disabledSyntax !== undefined ? 16 : 0) | (body.multilineStrings !== undefined ? 32 : 0));
@@ -2359,7 +2373,7 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     }
     if (writer.minor >= 1) {
       writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.guiReads !== undefined ? 16 : 0) | (body.guiReads === true ? 32 : 0) | (body.assets !== undefined ? 64 : 0) | (body.terminalSize !== undefined ? 128 : 0));
-      writer.writeByte((body.features !== undefined ? 1 : 0) | (body.pack !== undefined ? 2 : 0) | (body.streaming !== undefined ? 4 : 0));
+      writer.writeByte((body.features !== undefined ? 1 : 0) | (body.pack !== undefined ? 2 : 0) | (body.streaming !== undefined ? 4 : 0) | (body.keyReleaseDelay !== undefined ? 8 : 0));
       if (body.profile !== undefined) {
         writer.writeU8(body.profile);
       }
@@ -2388,6 +2402,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
         for (const item13 of items12) {
           StreamingMode.write(writer, item13);
         }
+      }
+      if (body.keyReleaseDelay !== undefined) {
+        writer.writeU32(body.keyReleaseDelay);
       }
     }
   }
@@ -2432,9 +2449,10 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     let fieldFeatures: Feature[] | undefined = undefined;
     let fieldPack: PackSettings | undefined = undefined;
     let fieldStreaming: StreamingMode[] | undefined = undefined;
+    let fieldKeyReleaseDelay: number | undefined = undefined;
     if (reader.minor >= 1) {
       const flags8 = reader.readFlags(255);
-      const flags9 = reader.readFlags(7);
+      const flags9 = reader.readFlags(15);
       const value10 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
       fieldProfile = value10;
       const value11 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
@@ -2467,6 +2485,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
         value20 = value21;
       }
       fieldStreaming = value20;
+      const value23 = (flags9 & 8) !== 0 ? reader.readU32() : undefined;
+      fieldKeyReleaseDelay = value23;
     }
     return new Launch({
       entry: fieldEntry,
@@ -2489,7 +2509,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       terminalSize: fieldTerminalSize,
       features: fieldFeatures,
       pack: fieldPack,
-      streaming: fieldStreaming
+      streaming: fieldStreaming,
+      keyReleaseDelay: fieldKeyReleaseDelay
     });
   }
   static override readonly hasResponse = true;
@@ -2531,6 +2552,7 @@ export namespace Launch {
     features?: Feature[];
     pack?: PackSettings;
     streaming?: StreamingMode[];
+    keyReleaseDelay?: number;
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -3514,7 +3536,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 682008733 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1581711337 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,

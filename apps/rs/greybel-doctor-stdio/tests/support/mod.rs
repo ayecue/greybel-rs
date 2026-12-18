@@ -9,7 +9,7 @@ use greybel_daemon_client::{
     DaemonClient, DaemonCommand, ProgramConnection, ProgramLauncher, ProgramRequest,
 };
 use greybel_daemon_server::DaemonAccess;
-use greybel_daemon_server::protocol::client::ChannelRole;
+use greybel_daemon_server::protocol::client::{ChannelRole, Program, TaskKind};
 use greybel_test_support::port::PortProbe;
 use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainName, ToolchainStore};
 
@@ -110,9 +110,9 @@ impl TestDaemon {
             ),
         )
         .launch(ProgramRequest {
-            program: "greybel-doctor".to_owned(),
+            program: Program::Doctor,
             arguments: Vec::new(),
-            kind: "doctor".to_owned(),
+            kind: TaskKind::Doctor,
             title: "doctor test".to_owned(),
             services: Vec::new(),
             relays: vec![ProgramRequest::create_relay::<Checker>(

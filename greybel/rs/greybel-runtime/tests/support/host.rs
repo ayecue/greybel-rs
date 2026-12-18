@@ -2,12 +2,13 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use duplex_scheduler::TokioScheduler;
 use greybel_documents::PathResolution;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::Clock;
-use greybel_io::{GuiHost, Io, NullGui};
+use greybel_io::{GuiHost, Io, NullGui, Stdin};
 use greybel_runtime::protocol::{
     Environment, HookVersionNotice, Launch, LaunchFailure, LogMessage, StopNotice,
 };
@@ -30,6 +31,7 @@ pub struct MemoryHost {
     pub has_worlds: bool,
     connections: Rc<RefCell<Vec<ServerConnection>>>,
     pub gui: Option<Rc<dyn GuiHost>>,
+    pub stdin: Option<Rc<dyn Stdin>>,
     pub clock: Option<Rc<dyn Clock>>,
 }
 
@@ -46,10 +48,13 @@ impl Host for MemoryHost {
         provider
     }
 
-    fn io(&self) -> Io {
+    fn io(&self, _key_release_delay: Duration) -> Io {
         Io {
             stdout: Rc::new(CapturedStdout(Rc::clone(&self.print_log))),
-            stdin: Rc::new(ScriptedStdin::new(&self.input)),
+            stdin: self
+                .stdin
+                .clone()
+                .unwrap_or_else(|| Rc::new(ScriptedStdin::new(&self.input))),
             gui: self
                 .gui
                 .clone()
@@ -127,6 +132,7 @@ pub fn create_setup(code: &'static str, input: Vec<&'static str>) -> Setup {
             has_worlds: true,
             connections: Rc::clone(&connections),
             gui: None,
+            stdin: None,
             clock: None,
         },
         print_log,
@@ -168,6 +174,7 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         features: None,
         pack: None,
         streaming: None,
+        key_release_delay: None,
     }
 }
 

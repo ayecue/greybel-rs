@@ -1,12 +1,13 @@
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
-use greybel_toolchain::{ReleaseArchive, ToolchainLease, ToolchainStore};
+use greybel_toolchain::{Toolchain, ToolchainLease, ToolchainStore};
 
 use crate::protocol::host::UpdateFailure;
 use crate::protocol::server::{
-    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
+    Program, StartFailure, ToolchainFailure, ToolchainInfo, ToolchainLookupFailure,
+    ToolchainRequest,
 };
 use crate::{ProgramLocation, ToolchainInstallMode, UpdateTarget};
 
@@ -34,12 +35,11 @@ impl ProgramLocator {
         self.toolchains.as_ref().map(ToolchainStore::folder)
     }
 
-    pub(super) async fn locate(
+    pub(super) async fn locate_toolchain(
         &self,
-        name: &str,
         request: &ToolchainRequest,
         install_mode: ToolchainInstallMode,
-    ) -> Result<ProgramLocation, ToolchainLookupFailure> {
+    ) -> Result<Toolchain, ToolchainLookupFailure> {
         let store = self
             .toolchains
             .clone()
@@ -48,7 +48,8 @@ impl ProgramLocator {
             })?;
         let version = request.version.clone();
         let requirement = request.requirement.clone();
-        let toolchain = tokio::task::spawn_blocking(move || {
+
+        tokio::task::spawn_blocking(move || {
             let toolchain = match install_mode {
                 ToolchainInstallMode::Install => {
                     store.find_or_install(&version, requirement.as_deref())?
@@ -73,22 +74,26 @@ impl ProgramLocator {
         })?
         .map_err(|error| ToolchainLookupFailure::Toolchain {
             message: error.to_string(),
-        })?;
-        let folder = toolchain
-            .program
-            .parent()
-            .map(Path::to_owned)
-            .unwrap_or_default();
+        })
+    }
 
-        Self::find_program_path(&folder, name)
-            .map(|path| ProgramLocation {
-                path,
-                toolchain_version: Some(toolchain.version.clone()),
-            })
-            .ok_or_else(|| ToolchainLookupFailure::UnknownProgram {
-                program: name.to_owned(),
-                program_folder: folder.display().to_string(),
-            })
+    pub(super) fn find_program(
+        toolchain: &Toolchain,
+        program: Program,
+    ) -> Result<ProgramLocation, StartFailure> {
+        let path = toolchain.folder.join(program.platform_executable_name());
+
+        if !path.is_file() {
+            return Err(StartFailure::MissingProgram {
+                program,
+                program_folder: toolchain.folder.display().to_string(),
+            });
+        }
+
+        Ok(ProgramLocation {
+            path,
+            toolchain_version: Some(toolchain.version.clone()),
+        })
     }
 
     pub(super) async fn resolve_update_version(
@@ -143,16 +148,15 @@ impl ProgramLocator {
             .map_err(|error| UpdateFailure::Toolchain {
                 message: error.to_string(),
             })?;
-        let folder = toolchain
-            .program
-            .parent()
-            .map(Path::to_owned)
-            .unwrap_or_default();
-        let program = Self::find_program_path(&folder, "greybel-daemon").ok_or_else(|| {
-            UpdateFailure::Toolchain {
+        let program = toolchain
+            .folder
+            .join(format!("greybel-daemon{}", std::env::consts::EXE_SUFFIX));
+
+        if !program.is_file() {
+            return Err(UpdateFailure::Toolchain {
                 message: format!("greybel {} has no greybel-daemon", toolchain.version),
-            }
-        })?;
+            });
+        }
 
         Ok(UpdateTarget {
             version: toolchain.version,
@@ -179,7 +183,7 @@ impl ProgramLocator {
                 .into_iter()
                 .map(|toolchain| ToolchainInfo {
                     version: toolchain.version,
-                    program_path: toolchain.program.display().to_string(),
+                    folder: toolchain.folder.display().to_string(),
                     last_use: toolchain.last_use,
                 })
                 .collect()
@@ -217,7 +221,7 @@ impl ProgramLocator {
 
             Ok(ToolchainInfo {
                 version: toolchain.version,
-                program_path: toolchain.program.display().to_string(),
+                folder: toolchain.folder.display().to_string(),
                 last_use: toolchain.last_use,
             })
         })
@@ -246,16 +250,5 @@ impl ProgramLocator {
             let _ = tokio::task::spawn_blocking(move || store.prune(Self::IDLE_LIMIT, &exceptions))
                 .await;
         }
-    }
-
-    fn find_program_path(folder: &Path, name: &str) -> Option<PathBuf> {
-        let file = if name == "greybel" {
-            ReleaseArchive::PROGRAM.to_owned()
-        } else {
-            format!("{name}{}", std::env::consts::EXE_SUFFIX)
-        };
-        let path = folder.join(file);
-
-        path.is_file().then_some(path)
     }
 }

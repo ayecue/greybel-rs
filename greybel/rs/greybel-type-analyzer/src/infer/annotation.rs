@@ -8,7 +8,7 @@ use greybel_symbols::types;
 use super::Inference;
 use crate::annotation::{DocComment, ParamDoc, TemplateDoc, TextPosition, TypeExpr, TypeLiteral};
 use crate::diagnostic::DiagnosticKind;
-use crate::model::DeclaredParameter;
+use crate::model::{DeclaredParameter, DocumentIndex, KeyRef, MapId, MapOrigin, TypeReach};
 use crate::types::{FunctionRef, LiteralType, Type, TypeId};
 
 impl Inference<'_> {
@@ -266,44 +266,8 @@ impl Inference<'_> {
     }
 
     fn resolve_type_name(&mut self, name: &str, arguments: Vec<TypeId>) -> TypeId {
-        if let Some(&(_, parameter)) = self
-            .position
-            .type_parameters
-            .iter()
-            .rev()
-            .find(|(generic, _)| generic == name)
-        {
-            return parameter;
-        }
-
-        if let Some(id) = self.model.type_scope().find(self.position.document, name)
-            && let Some(ty) = self.resolve_declaration_type(id, arguments)
-        {
+        if let Some(ty) = self.known_type_name(name, arguments) {
             return ty;
-        }
-
-        if let Some(class) = self.program.api.class_name(name) {
-            return self.types.insert(Type::Class(class));
-        }
-
-        if let Some(slot) = self.model.resolve_variable(self.position.scope, name) {
-            let ty = self.model.slot_type(slot);
-
-            if ty == TypeId::UNKNOWN {
-                return TypeId::UNKNOWN;
-            }
-
-            let objects: Vec<TypeId> = self
-                .types
-                .variants(ty)
-                .filter(|&variant| matches!(self.types.get(variant), Type::Object(_)))
-                .collect();
-
-            return if objects.is_empty() {
-                TypeId::ANY
-            } else {
-                self.types.union_all(objects)
-            };
         }
 
         if self.position.implicit_generics {
@@ -314,5 +278,96 @@ impl Inference<'_> {
         }
 
         TypeId::ANY
+    }
+
+    pub(crate) fn known_type_name(&mut self, name: &str, arguments: Vec<TypeId>) -> Option<TypeId> {
+        if let Some(&(_, parameter)) = self
+            .position
+            .type_parameters
+            .iter()
+            .rev()
+            .find(|(generic, _)| generic == name)
+        {
+            return Some(parameter);
+        }
+
+        if let Some(id) = self.model.type_scope().find(self.position.document, name)
+            && let Some(ty) = self.resolve_declaration_type(id, arguments)
+        {
+            return Some(ty);
+        }
+
+        if let Some(class) = self.program.api.class_name(name) {
+            return Some(self.types.insert(Type::Class(class)));
+        }
+
+        if let Some(slot) = self.model.resolve_variable(self.position.scope, name) {
+            let ty = self.model.slot_type(slot);
+
+            if ty == TypeId::UNKNOWN {
+                return Some(TypeId::UNKNOWN);
+            }
+
+            return Some(self.object_variants(ty).unwrap_or(TypeId::ANY));
+        }
+
+        let ty = match name.split_once('.') {
+            Some((variable, path)) => self.member_path_type(variable, path)?,
+            None => self.imported_export_type(name)?,
+        };
+
+        self.object_variants(ty)
+    }
+
+    fn member_path_type(&mut self, variable: &str, path: &str) -> Option<TypeId> {
+        let slot = self.model.resolve_variable(self.position.scope, variable)?;
+        let mut ty = self.model.slot_type(slot);
+
+        for key in path.split('.') {
+            ty = self.lookup().member_type(ty, KeyRef::String(key));
+        }
+
+        Some(ty)
+    }
+
+    /// Imported modules can refer to each other's exported classes by name.
+    fn imported_export_type(&mut self, name: &str) -> Option<TypeId> {
+        let viewer = self.position.document;
+        let exports: Vec<MapId> = (0..self.program.documents.len())
+            .filter_map(|index| DocumentIndex::try_from(index).ok())
+            .filter(|&document| {
+                self.model.type_scope().reach(viewer, document) == Some(TypeReach::Import)
+            })
+            .filter_map(|document| self.model.map_of(MapOrigin::Exports(document)))
+            .collect();
+        let mut member_types = Vec::new();
+
+        for map in exports {
+            if self
+                .model
+                .map(map)
+                .entries
+                .get(&KeyRef::String(name))
+                .is_none()
+            {
+                continue;
+            }
+
+            let exports = self.object_type(map);
+
+            member_types.push(self.lookup().member_type(exports, KeyRef::String(name)));
+        }
+
+        (!member_types.is_empty()).then(|| self.types.union_all(member_types))
+    }
+
+    fn object_variants(&mut self, ty: TypeId) -> Option<TypeId> {
+        let objects: Vec<TypeId> = self
+            .types
+            .variants(ty)
+            .filter(|&variant| matches!(self.types.get(variant), Type::Object(_)))
+            .collect();
+
+        (!objects.is_empty()).then(|| self.types.union_all(objects))
     }
 }

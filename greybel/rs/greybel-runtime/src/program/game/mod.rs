@@ -74,7 +74,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             commands,
             launch,
             provider: PackOverlay::new(state.provider(launch), &PackBundle::default()),
-            io: state.host.io(),
+            io: state.host.io(launch.key_release_delay()),
             inspection: None,
             has_function_profile: false,
             profile: None,

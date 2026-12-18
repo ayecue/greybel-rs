@@ -22,15 +22,15 @@ greybel-io.workspace = true
 greybel-terminal-extension.workspace = true
 greybel-io-web = { workspace = true, features = ["protocol"] }
 greybel-runtime = { workspace = true, features = ["protocol"] }
-greyhack-world-host = { workspace = true, features = ["protocol"] }
-serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "net", "time"] }
 typecast-binary.workspace = true
 typecast-core.workspace = true
+typecast-json.workspace = true
 typedef-core.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 greybel-documents.workspace = true
 greybel-test-support = { workspace = true, features = ["programs"] }
 greybel-toolchain.workspace = true

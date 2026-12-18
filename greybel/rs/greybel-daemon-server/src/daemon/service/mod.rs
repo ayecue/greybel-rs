@@ -1,3 +1,4 @@
+mod identity;
 mod table;
 
 use std::cell::RefCell;
@@ -8,6 +9,7 @@ use std::time::Duration;
 
 use duplex_scheduler::Clock as _;
 use futures_util::future::{Either, select};
+pub(super) use identity::ServiceIdentity;
 use table::{ServiceClaim, ServiceTable};
 
 use super::bridge::ChannelBridge;
@@ -15,8 +17,8 @@ use super::platform::ServiceLink;
 use super::task::{RelayRequest, TaskStart};
 use super::{Daemon, Platform};
 use crate::protocol::server::{
-    RelayChannel, ServiceConnectionFailure, ServiceInfo, ServiceScope, ServiceStopFailure, Start,
-    StartFailure, Stdio, TaskDescription, TaskInfo,
+    RelayChannel, ServiceConnectionFailure, ServiceFailure, ServiceInfo, ServiceScope,
+    StartFailure, StartTask, TaskDescription, TaskInfo,
 };
 
 #[derive(Default)]
@@ -43,54 +45,102 @@ impl TaskServiceBinding {
 }
 
 impl ServiceRegistry {
+    const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(60);
     const START_TIMEOUT: Duration = Duration::from_secs(60);
 
     async fn acquire<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
-        key: String,
-        task: TaskDescription,
+        key: &ServiceIdentity,
+        task: &TaskDescription,
     ) -> Result<ServiceInfo, StartFailure> {
-        match self.table.claim(&key) {
-            ServiceClaim::Active(info) => return Ok(info),
-            ServiceClaim::Wait(start) => {
-                return start.await.unwrap_or_else(|_| {
-                    Err(StartFailure::Service {
-                        message: "the daemon stopped".to_owned(),
-                    })
+        loop {
+            let (info, is_new) = match self.table.claim(key) {
+                ServiceClaim::Active(info) => (info, false),
+                ServiceClaim::Wait(start) => (
+                    start.await.unwrap_or_else(|_| {
+                        Err(StartFailure::Service {
+                            message: "the daemon stopped".to_owned(),
+                        })
+                    })?,
+                    false,
+                ),
+                ServiceClaim::Shutdown(previous_task) => {
+                    self.await_shutdown(daemon, previous_task).await?;
+
+                    continue;
+                }
+                ServiceClaim::Start => {
+                    let result = self.start(daemon, key, task.clone()).await;
+
+                    self.table.settle(key, &result);
+
+                    (result?, true)
+                }
+            };
+
+            if daemon.tasks.retain_service(info.task).await {
+                return Ok(info);
+            }
+
+            self.table.begin_shutdown(info.task);
+
+            if is_new {
+                return Err(StartFailure::Service {
+                    message: format!(
+                        "it ended right after it was ready{}",
+                        daemon.tasks.format_log_text(info.task)
+                    ),
                 });
             }
-            ServiceClaim::Start => {}
+        }
+    }
+
+    async fn await_shutdown<P: Platform>(
+        &self,
+        daemon: &Rc<Daemon<P>>,
+        task: u64,
+    ) -> Result<(), StartFailure> {
+        let end = daemon.tasks.create_end_event(task);
+        let sleep = daemon.platform.scheduler().sleep(Self::SHUTDOWN_TIMEOUT);
+
+        if let Either::Left(_) = select(end, pin!(sleep)).await {
+            return Ok(());
         }
 
-        let result = self.start(daemon, &key, task).await;
+        Self::stop_tasks(daemon, &[task], "it didn't exit after it stopped serving");
 
-        self.table.settle(&key, &result);
+        Err(StartFailure::Service {
+            message: format!(
+                "its previous program didn't exit within {} seconds",
+                Self::SHUTDOWN_TIMEOUT.as_secs()
+            ),
+        })
+    }
 
-        result
+    pub(super) fn begin_shutdown(&self, task: u64) {
+        self.table.begin_shutdown(task);
     }
 
     pub(super) async fn start_for_task<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
-        message: &mut Start<'static>,
+        message: &mut StartTask<'static>,
     ) -> Result<TaskServiceBinding, (StartFailure, TaskServiceBinding)> {
         let mut services = TaskServiceBinding::default();
 
         for service in message.services.to_vec() {
+            let identity = match ServiceIdentity::from_key(&service.key) {
+                Ok(identity) => identity,
+                Err(failure) => return Err((failure, services)),
+            };
             let start_result = match service.scope {
                 ServiceScope::Shared => self
-                    .acquire_for_task(daemon, service.key, service.task)
+                    .acquire(daemon, &identity, &service.task)
                     .await
-                    .map(|(info, is_retained)| {
-                        if is_retained {
-                            services.shared_tasks.push(info.task);
-                        }
-
-                        info
-                    }),
+                    .inspect(|info| services.shared_tasks.push(info.task)),
                 ServiceScope::Task => self
-                    .start(daemon, &service.key, service.task)
+                    .start(daemon, &identity, service.task)
                     .await
                     .inspect(|info| services.exclusive_tasks.push(info.task)),
             };
@@ -129,42 +179,52 @@ impl ServiceRegistry {
         }
     }
 
-    pub(super) fn remove_task_service(&self, task: u64) {
-        self.table.remove_task_service(task);
+    pub(super) fn find(&self, key: &ServiceIdentity) -> Option<ServiceInfo> {
+        self.table.find_active_service(key)
     }
 
-    pub(super) async fn stop<P: Platform>(
+    /// Initiates shutdown synchronously so subsequent requests cannot acquire the service.
+    pub(super) fn stop<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
-        key: &str,
-    ) -> Result<TaskInfo, ServiceStopFailure> {
-        let info = self
+        key: &ServiceIdentity,
+    ) -> Result<u64, ServiceFailure> {
+        let task = self
             .table
-            .find_active_service(key)
-            .ok_or(ServiceStopFailure::UnknownService)?;
-        let end = daemon.tasks.create_end_event(info.task);
+            .find_task(key)
+            .ok_or(ServiceFailure::UnknownService)?;
 
-        Self::stop_tasks(daemon, &[info.task], "it was stopped");
-        self.table.remove_task_service(info.task);
+        // A second stop would kill the service before it saves.
+        if self.table.find_active_service(key).is_some() {
+            self.table.begin_shutdown(task);
+            Self::stop_tasks(daemon, &[task], "it was stopped");
+        }
 
-        // Wait for program exit so file locks are released before reporting the stop.
-        let _ = end.await;
+        Ok(task)
+    }
+
+    /// `StopService` responds after program exit releases its file locks.
+    pub(super) async fn await_stop<P: Platform>(
+        daemon: &Rc<Daemon<P>>,
+        task: u64,
+    ) -> Result<TaskInfo, ServiceFailure> {
+        let _ = daemon.tasks.create_end_event(task).await;
 
         daemon
             .tasks
-            .find_info(info.task)
-            .ok_or(ServiceStopFailure::UnknownService)
+            .find_info(task)
+            .ok_or(ServiceFailure::UnknownService)
     }
 
     pub(super) async fn connect<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
         connection: u64,
-        key: &str,
+        key: &ServiceIdentity,
         relays: &[RelayChannel],
     ) -> Result<ServiceInfo, ServiceConnectionFailure> {
-        if !RelayRequest::has_distinct_channels(relays) {
-            return Err(ServiceConnectionFailure::ReservedChannel);
+        if !RelayRequest::has_valid_channels(relays) {
+            return Err(ServiceConnectionFailure::InvalidChannel);
         }
 
         let info = self
@@ -201,15 +261,14 @@ impl ServiceRegistry {
         &self,
         daemon: &Rc<Daemon<P>>,
         connection: u64,
-        key: String,
+        key: ServiceIdentity,
         task: TaskDescription,
     ) -> Result<ServiceInfo, StartFailure> {
-        let (info, is_retained) = self.acquire_for_task(daemon, key.clone(), task).await?;
+        let info = self.acquire(daemon, &key, &task).await?;
 
-        if is_retained
-            && !daemon
-                .connections
-                .add_service_retention(connection, &key, info.task)
+        if !daemon
+            .connections
+            .add_service_retention(connection, &key, info.task)
         {
             daemon.tasks.release_service(info.task);
         }
@@ -217,36 +276,16 @@ impl ServiceRegistry {
         Ok(info)
     }
 
-    async fn acquire_for_task<P: Platform>(
-        &self,
-        daemon: &Rc<Daemon<P>>,
-        key: String,
-        task: TaskDescription,
-    ) -> Result<(ServiceInfo, bool), StartFailure> {
-        loop {
-            let info = self.acquire(daemon, key.clone(), task.clone()).await?;
-
-            match daemon.tasks.retain_service(info.task).await {
-                Some(true) => return Ok((info, true)),
-                Some(false) => {
-                    let _ = daemon.tasks.create_end_event(info.task).await;
-                }
-                None => return Ok((info, false)),
-            }
-        }
-    }
-
     async fn start<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
-        key: &str,
+        key: &ServiceIdentity,
         mut task: TaskDescription,
     ) -> Result<ServiceInfo, StartFailure> {
         task.detached = true;
-        task.stdio = Stdio::Protocol;
 
         let program = daemon.platform.launcher().locate(&task).await?;
-        let message = Start {
+        let message = StartTask {
             task,
             services: std::borrow::Cow::Owned(Vec::new()),
             relays: std::borrow::Cow::Owned(Vec::new()),

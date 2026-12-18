@@ -1,7 +1,7 @@
 use std::process::ExitCode;
 
 use clap::Parser;
-use greybel_runtime::{RuntimeProgram, RuntimeServices};
+use greybel_runtime::{RuntimeProgram, RuntimeServiceContainer};
 use greybel_toolchain::ToolchainName;
 use greyhack_terminal_text::Renderer;
 
@@ -15,7 +15,9 @@ struct GreybelRuntime {
 fn main() -> ExitCode {
     GreybelRuntime::parse()
         .program
-        .run(RuntimeServices::default().with_attachment(|transport| {
-            drop(tokio::task::spawn_local(Renderer::new(transport).serve()))
-        }))
+        .run(
+            RuntimeServiceContainer::default().with_attachment(|transport| {
+                drop(tokio::task::spawn_local(Renderer::new(transport).serve()))
+            }),
+        )
 }

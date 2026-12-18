@@ -1,7 +1,7 @@
 use gen_lsp_types as lsp;
 #[cfg(not(target_family = "wasm"))]
 use greybel_documents::ResourceProvider;
-use greybel_documents::{FilePattern, Uri};
+use greybel_documents::{FilePattern, PathResolution, Uri};
 use greybel_library::Library;
 use rustc_hash::FxHashSet;
 
@@ -22,7 +22,7 @@ impl Server {
             return;
         }
 
-        let exclude = self.source_exclude();
+        let exclude = self.source_exclusion();
         let params = FindFilesRequest {
             include: self.source_file_pattern(),
             exclude: (!exclude.is_empty()).then_some(exclude),
@@ -42,12 +42,22 @@ impl Server {
     }
 
     pub(in crate::server) fn handle_find_files(&mut self, uris: FxHashSet<Uri>) {
-        let uris = uris.into_iter().filter(|uri| self.is_source(uri)).collect();
+        let uris: FxHashSet<Uri> = uris.into_iter().filter(|uri| self.is_source(uri)).collect();
+        let folders = &self.folders;
 
+        self.sidx.retain(|uri| {
+            uris.contains(uri)
+                || !folders
+                    .iter()
+                    .any(|folder| PathResolution::contains(folder, uri))
+        });
         self.files.replace_uris(uris);
 
         for uri in self.files.uris() {
-            if !self.documents.is_open(&uri) && self.workspace.text(&uri).is_none() {
+            if !self.documents.is_open(&uri)
+                && self.workspace.text(&uri).is_none()
+                && !self.sidx.contains(&uri)
+            {
                 self.read_file(&uri);
             }
         }
@@ -92,16 +102,30 @@ impl Server {
 
         if !self.documents.is_open(uri) {
             match content {
-                Some(text) if self.workspace.text(uri).as_deref() != Some(text.as_str()) => {
-                    let options = self.create_document_options_for(uri);
+                Some(text)
+                    if self.workspace.text(uri).is_some()
+                        || self.fetch_handle.has_active_read(uri) =>
+                {
+                    if self.workspace.text(uri).as_deref() != Some(text.as_str()) {
+                        let options = self.create_document_options_for(uri);
 
-                    self.workspace.set_file_options(uri, options);
-                    self.workspace.set_file(uri, text);
-                    self.load(uri);
+                        self.workspace.set_file_options(uri, options);
+                        self.workspace.set_file(uri, text);
+                        self.load(uri);
+                    }
                 }
-                Some(_) => {}
+                Some(text) => {
+                    if !self
+                        .sidx
+                        .get(uri)
+                        .is_some_and(|file_index| file_index.matches_text(&text))
+                    {
+                        self.sidx_file(uri, &text);
+                    }
+                }
                 None => {
                     self.workspace.remove_file(uri);
+                    self.sidx.remove(uri);
                 }
             }
         }
@@ -173,6 +197,8 @@ impl Server {
                         if !self.documents.is_open(&file) && self.workspace.file(&file).is_some() {
                             self.workspace.remove_file(&file);
                         }
+
+                        self.sidx.remove(&file);
                     }
                 }
                 lsp::FileChangeType::Custom(_) => {}
@@ -209,14 +235,16 @@ impl Server {
     }
 
     fn read_workspace_file(&mut self, uri: &Uri) {
-        if self.is_source(uri) && !self.documents.is_open(uri) && self.workspace.file(uri).is_some()
+        if self.is_source(uri)
+            && !self.documents.is_open(uri)
+            && (self.workspace.file(uri).is_some() || self.sidx.contains(uri))
         {
             self.read_file(uri);
         }
     }
 
     fn scan_pattern(&self) -> Option<FilePattern> {
-        let exclude = self.source_exclude();
+        let exclude = self.source_exclusion();
 
         FilePattern::new(
             &self.source_file_pattern(),
@@ -235,7 +263,8 @@ impl Server {
         };
 
         if let Some(project) = self.projects.select(uri) {
-            pattern.includes_uri(std::slice::from_ref(&project.folder), uri)
+            !project.contains_output(uri)
+                && pattern.includes_uri(std::slice::from_ref(&project.folder), uri)
         } else {
             pattern.includes_uri(&self.folders, uri)
         }
@@ -259,7 +288,7 @@ impl Server {
     }
 
     fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
-        let exclude = self.source_exclude();
+        let exclude = self.source_exclusion();
         let exclude = (!exclude.is_empty()).then_some(exclude);
         let include = self.source_file_pattern();
 

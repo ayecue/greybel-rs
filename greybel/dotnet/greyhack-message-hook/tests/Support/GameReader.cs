@@ -38,25 +38,19 @@ internal static class GameReader
         {
             return simple;
         }
-        if (name.Contains("Dictionary"))
+        int argumentStart = name.IndexOf("[[", StringComparison.Ordinal);
+        if (argumentStart >= 0 && name.EndsWith("]]", StringComparison.Ordinal))
         {
-            return typeof(Dictionary<string, string>);
+            Type definition = ResolveGameType(name[..argumentStart]);
+            Type[] arguments = name[(argumentStart + 2)..^2]
+                .Split("],[")
+                .Select(ResolveGameType)
+                .ToArray();
+            return definition.MakeGenericType(arguments);
         }
-        if (name.Contains("List"))
+        if (name == "UnityEngine.Vector2")
         {
-            return typeof(List<>).MakeGenericType(
-                name.Contains("String") ? typeof(string) : typeof(int)
-            );
-        }
-        if (name.Contains("Nullable") && name.Contains("Boolean"))
-        {
-            return typeof(bool?);
-        }
-        if (name.Contains("UnityEngine.Vector2"))
-        {
-            return name.Contains("Nullable")
-                ? typeof(UnityEngine.Vector2?)
-                : typeof(UnityEngine.Vector2);
+            return typeof(UnityEngine.Vector2);
         }
         Type gameType =
             AppDomain

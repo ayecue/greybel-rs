@@ -69,9 +69,13 @@ impl GameTarget {
                 let features = request
                     .features
                     .as_deref()
-                    .ok_or(SetupToolError::MissingFeatures)?;
+                    .ok_or(SetupToolError::MissingFeatures)?
+                    .iter()
+                    .copied()
+                    .map(greyhack_setup::Feature::from)
+                    .collect::<Vec<_>>();
 
-                setup.configure_features(features, &mut record_progress)?;
+                setup.configure_features(&features, &mut record_progress)?;
             }
             SetupAction::RemoveDuplicateSteamApi => {
                 setup.remove_duplicate_steam_api(&mut record_progress)?

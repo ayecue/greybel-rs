@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 
 use super::output::{Output, Part, PendingOutput};
 use super::template::{HEADER, MODULE, Template, emit_boilerplate, emit_multiline_string_function};
-use crate::emit::{ConstantTable, EmitFlags, EmitState, Emitter};
+use crate::emit::{ConstantTable, DirectiveEmitter, EmitFlags, EmitState, Emitter};
 use crate::error::Result;
 use crate::names::{Charset, NameTable};
 use crate::options::TranspileOptions;
@@ -15,7 +15,7 @@ pub(super) struct Bundler<'a, E> {
     template: Template,
     namespaces: Vec<String>,
     constants: ConstantTable,
-    emitted_native_imports: FxHashSet<ModuleId>,
+    once_file_visits: FxHashSet<ModuleId>,
     wrapper_modules: FxHashSet<ModuleId>,
 }
 
@@ -34,7 +34,7 @@ impl<'a, E: Emitter> Bundler<'a, E> {
             template,
             namespaces: module_namespaces(graph, options.obfuscation),
             constants: ConstantTable::from_asts(graph.ids().map(|id| &*graph.module(id).ast)),
-            emitted_native_imports: FxHashSet::default(),
+            once_file_visits: FxHashSet::default(),
             wrapper_modules: FxHashSet::default(),
         })
     }
@@ -42,7 +42,15 @@ impl<'a, E: Emitter> Bundler<'a, E> {
     pub(super) fn build_outputs(mut self, entry_module: ModuleId) -> Result<Vec<Output>> {
         let graph = self.graph;
         let native_imports = graph.native_imports(entry_module);
-        let main_modules = self.wrap_modules(entry_module)?;
+        let mut main_modules = self.wrap_modules(entry_module)?;
+
+        for file in graph
+            .ids()
+            .filter(|&file| graph.once_plan().is_inline(file))
+        {
+            self.collect(entry_module, file, &mut main_modules)?;
+        }
+
         let native_modules = native_imports
             .iter()
             .map(|&native_module| self.wrap_modules(native_module))
@@ -80,6 +88,10 @@ impl<'a, E: Emitter> Bundler<'a, E> {
 
         for module in &main_modules {
             output.push(module);
+        }
+
+        if !graph.once_plan().prelude().is_empty() {
+            output.push(&self.emit_prelude(entry_module)?);
         }
 
         output.push(&self.emit_module(entry_module)?);
@@ -134,15 +146,42 @@ impl<'a, E: Emitter> Bundler<'a, E> {
     }
 
     fn emit_module(&mut self, id: ModuleId) -> Result<Part> {
+        self.emit_with_state(id, |emitter, state| {
+            let root = state.ast().root();
+
+            emitter.emit(state, root, EmitFlags::default())
+        })
+    }
+
+    fn emit_prelude(&mut self, entry: ModuleId) -> Result<Part> {
+        self.emit_with_state(entry, |emitter, state| {
+            let Some(graph) = state.graph() else {
+                return Ok(());
+            };
+
+            for file in state.take_new_files(graph.once_plan().prelude()) {
+                emitter.emit_once_files(state, &[file])?;
+                if !graph.once_plan().is_inline(file) {
+                    state.push_eol();
+                }
+            }
+
+            Ok(())
+        })
+    }
+
+    fn emit_with_state(
+        &mut self,
+        id: ModuleId,
+        emit: impl FnOnce(&mut E, &mut EmitState<'_>) -> Result<()>,
+    ) -> Result<Part> {
         let state = EmitState::from_module(self.graph, &self.namespaces, id, self.options)
             .with_constants(&self.constants);
-        let mut state =
-            state.with_emitted_native_imports(std::mem::take(&mut self.emitted_native_imports));
-        let root = state.ast().root();
-        let result = self.emitter.emit(&mut state, root, EmitFlags::default());
-        let (output, native_imports) = state.into_parts();
+        let mut state = state.with_once_file_visits(std::mem::take(&mut self.once_file_visits));
+        let result = emit(&mut self.emitter, &mut state);
+        let (output, once_file_visits) = state.into_parts();
 
-        self.emitted_native_imports = native_imports;
+        self.once_file_visits = once_file_visits;
         result?;
 
         let origins = output.origins().to_vec();

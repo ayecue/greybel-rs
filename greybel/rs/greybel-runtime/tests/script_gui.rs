@@ -76,6 +76,7 @@ fn should_censor_the_pages_windows_by_the_launchs_streaming_modes() {
     let page = Rc::new(ScriptPage::default());
     let launch = Launch {
         streaming: Some(vec![StreamingMode::Ip, StreamingMode::Bank].into()),
+        key_release_delay: None,
         ..create_mock_launch(false, false)
     };
 

@@ -1,9 +1,10 @@
 import {
   type DaemonSession,
+  Program,
   type RelayChannel,
   type ServiceUse,
-  Start,
-  Stdio,
+  StartTask,
+  TaskKind,
   WebDaemon
 } from 'greybel-daemon-client/web';
 import builderScript from 'greybel-builder-web/dist/index.js?url';
@@ -17,16 +18,21 @@ import worldWasm from 'greyhack-world-operations-web/dist/greyhack-world-operati
 
 import type { WasmLoader, WasmPart } from './wasm.js';
 
-const PROGRAMS: Readonly<Record<string, { readonly part: WasmPart; readonly script: string; readonly wasm: string }>> =
-  {
-    'greybel-runtime': { part: 'runtime', script: runtimeScript, wasm: runtimeWasm },
-    'greybel-builder': { part: 'transformer', script: builderScript, wasm: builderWasm },
-    'greyhack-world-server': { part: 'world', script: worldScript, wasm: worldWasm }
-  };
+interface ProgramModule {
+  readonly part: WasmPart;
+  readonly script: string;
+  readonly wasm: string;
+}
+
+const PROGRAMS: ReadonlyMap<Program, ProgramModule> = new Map([
+  [Program.Runtime, { part: 'runtime', script: runtimeScript, wasm: runtimeWasm }],
+  [Program.Builder, { part: 'transformer', script: builderScript, wasm: builderWasm }],
+  [Program.WorldServer, { part: 'world', script: worldScript, wasm: worldWasm }]
+]);
 
 export interface ProgramTask {
-  readonly program: 'greybel-runtime' | 'greybel-builder';
-  readonly kind: string;
+  readonly program: Program.Runtime | Program.Builder;
+  readonly kind: TaskKind;
   readonly title: string;
   readonly relays: readonly RelayChannel[];
   readonly services?: readonly ServiceUse[];
@@ -35,14 +41,14 @@ export interface ProgramTask {
 export class PageDaemon {
   readonly #daemon: Promise<WebDaemon>;
 
-  /** Preloads program modules so each task starts as soon as its own module compiles. */
+  /** Each task can start once its own module compiles. */
   constructor(wasm: WasmLoader) {
-    for (const { part, wasm: url } of Object.values(PROGRAMS)) void wasm.load(part, url);
+    for (const { part, wasm: url } of PROGRAMS.values()) void wasm.load(part, url);
 
     this.#daemon = wasm.startWorker('daemon', daemonScript, daemonWasm).then(
       (worker) =>
-        new WebDaemon(worker, Object.keys(PROGRAMS), (program) => {
-          const { part, script, wasm: url } = PROGRAMS[program]!;
+        new WebDaemon(worker, [...PROGRAMS.keys()], (program) => {
+          const { part, script, wasm: url } = PROGRAMS.get(program)!;
 
           return wasm.startWorker(part, new URL(script, globalThis.location.href), url);
         })
@@ -58,12 +64,11 @@ export class PageDaemon {
 
     try {
       await session.channel.send(
-        new Start({
+        new StartTask({
           program: task.program,
           arguments: [],
           kind: task.kind,
           title: task.title,
-          stdio: Stdio.Protocol,
           detached: false,
           services: [...(task.services ?? [])],
           relays: [...task.relays]

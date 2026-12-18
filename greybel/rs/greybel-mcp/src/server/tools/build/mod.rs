@@ -49,7 +49,8 @@ pub struct BuildRequest {
     pub source: ProgramSelection,
     /// Output mode: `Default`, `Uglify`, or `Beautify`, as `build.mode` in `greybel.json`; defaults to the project's.
     pub mode: Option<OutputMode>,
-    /// In-game build folder; defaults to the project setting, `/root/`.
+    /// In-game build folder, where `import_into_game` of the output folder puts the build; defaults to the project
+    /// setting, `/root/`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub ingame_directory: Option<String>,
     /// Includes installer scripts that recreate the build in-game; defaults to the project setting, enabled.

@@ -13,7 +13,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::Server;
-use crate::server::request::{OptionalText, into_tool_contents};
+use crate::server::request::{Feature, OptionalText, into_tool_contents};
 
 #[derive(Debug, thiserror::Error)]
 enum SetupToolError {
@@ -27,7 +27,9 @@ enum SetupToolError {
     UnknownBepInEx(u8),
     #[error("`set_port` needs `port`, from 1 to 65535.")]
     MissingPort,
-    #[error("`set_features` needs `features`: a comma-separated list, or an empty text for none.")]
+    #[error(
+        "`set_features` needs `features`: a list such as `[\"terminal-extension\"]`, or `[]` for none."
+    )]
     MissingFeatures,
     #[error("No check of `doctor` has the fix `{fix}`; the report's fixes are: {available}.")]
     AbsentFix { fix: String, available: String },
@@ -87,9 +89,8 @@ pub struct GameRequest {
     pub bepinex: Option<u8>,
     /// Port for `set_port`, from 1 to 65535; the hook's default is 7777.
     pub port: Option<u16>,
-    /// Comma-separated features for `set_features`, such as `terminal-extension`, the default; an empty text
-    /// disables every feature.
-    pub features: Option<String>,
+    /// Features for `set_features`, such as `["terminal-extension"]`, the default; `[]` disables every feature.
+    pub features: Option<Vec<Feature>>,
     /// Grey Hack's folder; defaults to GREY_HACK_PATH, then the Steam libraries.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub game: Option<String>,

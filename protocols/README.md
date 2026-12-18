@@ -28,7 +28,7 @@ typeport generate                                # rewrites the files of typepor
 major. Until it is locked, the newest version is open and each `commit` rewrites it. `reman release prepare` locks the
 open version of each definition it releases and of the schemas it imports, with the `lock` command of
 `[languages.duplex]` in the root `reman.toml`. `git diff` prints `.history` data files as text once
-`git config diff.typedef-history.textconv "typeport show"` is set.
+`git config diff.typeport-history.textconv "typeport show"` is set, as `make install-tools` does.
 
 A major that marks the older majors `unsupported` without a migration ships only in a release outside the caret range
 of the previous release, which editors request as their toolchain (`^<version>`, greybel-vs's
@@ -40,4 +40,4 @@ start a program of the new major, and new editors never start one of an older ma
 The root `typeport.toml` lists every checked-in generated file: the Rust modules in each crate's `bindings` folder,
 the TypeScript modules of the packages, the C# files of the message hook, its proxy and the test support, and the
 GreyScript codecs. Tests generate the few files it can't describe, with `UPDATE_TS=1`, `UPDATE_CS=1` or
-`UPDATE_GREYSCRIPT=1`; `reman generate` runs both.
+`UPDATE_GREYSCRIPT=1`; `reman generate` runs typeport and those tests.

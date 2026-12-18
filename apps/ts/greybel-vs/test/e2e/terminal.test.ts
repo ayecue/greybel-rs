@@ -180,7 +180,9 @@ describe("the program's terminal", function () {
   });
 
   it("should keep a key active in a running program while VS Code's terminal repeats it", async () => {
-    const exit = terminal.run(fixture('keys/active.src'));
+    // Above the 400 ms repeat delay of sendRepeats plus up to 300 ms between snapshots, so a key that stays down has
+    // no break before its first repeat reaches the program.
+    const exit = terminal.run(fixture('keys/active.src'), '{ "run": { "keyReleaseDelay": 750 } }');
 
     await terminal.awaitOutput('watching');
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -193,7 +195,8 @@ describe("the program's terminal", function () {
 
     const output = terminal.output.join('');
 
-    assert.ok(output.includes('states [|d||LeftArrow|LeftArrow+ |]'), JSON.stringify(output));
+    // The tap of Space ends at its release time; LeftArrow, which repeated, with the next snapshot, which can be the same.
+    assert.ok(/states \[\|d\|\|LeftArrow\|LeftArrow\+ \|(LeftArrow\|)?\]/.test(output), JSON.stringify(output));
     assert.ok((await exit) instanceof Exit.Completion, String(await exit));
   });
 });

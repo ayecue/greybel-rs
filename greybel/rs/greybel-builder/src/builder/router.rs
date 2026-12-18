@@ -1,14 +1,11 @@
 use duplex_core::{NextMessage, Responder};
 use tokio::sync::mpsc::UnboundedSender;
 
-use super::task::{GameCheck, ResultResponder as _, Task};
-use crate::protocol::{
-    Build, BuildFailure, BuildResult, BuilderRouter, CheckGame, GameSession, Import, Transform,
-};
+use super::task::{ResultResponder as _, Task};
+use crate::protocol::{Build, BuildFailure, BuildResult, BuilderRouter, Import, Transform};
 
 pub(super) struct BuilderHandler {
     pub(super) tasks: UnboundedSender<Task>,
-    pub(super) checks: UnboundedSender<GameCheck>,
 }
 
 impl BuilderHandler {
@@ -34,15 +31,6 @@ impl BuilderRouter for BuilderHandler {
         _next: NextMessage<Import<'static>>,
     ) {
         self.queue(Task::Import(message, responder));
-    }
-
-    fn handle_check_game(
-        &self,
-        message: CheckGame,
-        responder: Responder<GameSession, BuildFailure>,
-        _next: NextMessage<CheckGame>,
-    ) {
-        let _ = self.checks.send(GameCheck(message, responder));
     }
 
     fn handle_transform(

@@ -1,6 +1,6 @@
 use indexmap::IndexMap;
 use meta_utils::BaseType;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
     CallContextId, CustomType, DocumentIndex, Key, KeyRef, MapData, MapId, MapOrigin,
@@ -179,6 +179,114 @@ impl SemanticModel {
         }
 
         slots
+    }
+
+    #[must_use]
+    pub(crate) fn override_slots(&self, types: &TypeTable, slots: &[SlotId]) -> Vec<SlotId> {
+        let mut owners: Vec<(MapId, KeyRef<'_>)> = self
+            .class_maps()
+            .flat_map(|map| {
+                self.map(map)
+                    .entries
+                    .iter()
+                    .filter(|&(key, slot)| slots.contains(slot) && Self::is_member(key))
+                    .map(move |(key, _)| (map, key.as_key_ref()))
+            })
+            .collect();
+        let mut slots = slots.to_vec();
+
+        if owners.is_empty() {
+            return slots;
+        }
+
+        let chains: FxHashMap<MapId, Vec<MapId>> = self
+            .class_maps()
+            .map(|map| (map, self.isa_chain(types, map)))
+            .collect();
+        let mut next = 0;
+
+        while let Some(&(owner, key)) = owners.get(next) {
+            next += 1;
+
+            let ancestors = &chains[&owner];
+
+            for (&map, chain) in &chains {
+                let Some(&slot) = self.map(map).entries.get(&key) else {
+                    continue;
+                };
+                let is_related = chain.contains(&owner) || ancestors.contains(&map);
+
+                if is_related && !owners.contains(&(map, key)) {
+                    owners.push((map, key));
+
+                    if !slots.contains(&slot) {
+                        slots.push(slot);
+                    }
+                }
+            }
+        }
+
+        slots
+    }
+
+    #[must_use]
+    pub(crate) fn subclass_slots(
+        &self,
+        types: &TypeTable,
+        receivers: &[MapId],
+        key: &str,
+    ) -> Vec<SlotId> {
+        let key = KeyRef::String(key);
+
+        self.class_maps()
+            .filter(|map| !receivers.contains(map))
+            .filter_map(|map| {
+                let slot = *self.map(map).entries.get(&key)?;
+                let chain = self.isa_chain(types, map);
+
+                receivers
+                    .iter()
+                    .any(|receiver| chain.contains(receiver))
+                    .then_some(slot)
+            })
+            .collect()
+    }
+
+    pub(crate) fn member_entries(&self) -> FxHashMap<SlotId, (MapId, &str)> {
+        self.class_maps()
+            .flat_map(|map| {
+                self.map(map)
+                    .entries
+                    .iter()
+                    .filter_map(move |(key, &slot)| {
+                        let name = key.as_key_ref().as_str()?;
+
+                        Self::is_member(key).then_some((slot, (map, name)))
+                    })
+            })
+            .collect()
+    }
+
+    pub(crate) fn owner_name(&self, map: MapId) -> Option<&str> {
+        let class = match self.map(map).origin {
+            MapOrigin::Instance(class) => class,
+            _ => map,
+        };
+
+        self.class_name(class)
+    }
+
+    fn class_maps(&self) -> impl Iterator<Item = MapId> + use<'_> {
+        self.maps().filter(|&map| {
+            matches!(
+                self.map(map).origin,
+                MapOrigin::Literal(_) | MapOrigin::New(_) | MapOrigin::Instance(_)
+            )
+        })
+    }
+
+    fn is_member(key: &Key) -> bool {
+        key.as_key_ref().as_str().is_some() && !key.as_key_ref().is_isa()
     }
 
     pub fn custom_types(&self) -> impl Iterator<Item = &CustomType> {

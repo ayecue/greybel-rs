@@ -2723,14 +2723,15 @@ public sealed class InputSection
     public static readonly global::Typeport.Typedef.Core.Tags.StructType StructType = new global::Typeport.Typedef.Core.Tags.StructType(
         "InputSection",
         global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(),
-        new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).ActiveKeys), new global::Typeport.Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).KeyHistory), new global::Typeport.Typedef.Core.Tags.FieldType("repeat_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).RepeatKeys) },
-        values => new InputSection((global::System.Collections.Generic.IReadOnlyList<ushort>)values[0]!, (KeyHistory)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ushort>?)values[2]));
+        new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("active_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).ActiveKeys), new global::Typeport.Typedef.Core.Tags.FieldType("key_history", typeof(KeyHistory), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).KeyHistory), new global::Typeport.Typedef.Core.Tags.FieldType("repeat_keys", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).RepeatKeys), new global::Typeport.Typedef.Core.Tags.FieldType("releases", typeof(global::System.Collections.Generic.IReadOnlyList<KeyRelease>), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((InputSection)instance).Releases) },
+        values => new InputSection((global::System.Collections.Generic.IReadOnlyList<ushort>)values[0]!, (KeyHistory)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ushort>?)values[2], (global::System.Collections.Generic.IReadOnlyList<KeyRelease>?)values[3]));
 
-    public InputSection(global::System.Collections.Generic.IReadOnlyList<ushort> activeKeys, KeyHistory keyHistory, global::System.Collections.Generic.IReadOnlyList<ushort>? repeatKeys)
+    public InputSection(global::System.Collections.Generic.IReadOnlyList<ushort> activeKeys, KeyHistory keyHistory, global::System.Collections.Generic.IReadOnlyList<ushort>? repeatKeys, global::System.Collections.Generic.IReadOnlyList<KeyRelease>? releases)
     {
         ActiveKeys = activeKeys;
         KeyHistory = keyHistory;
         RepeatKeys = repeatKeys;
+        Releases = releases;
     }
 
     /// <summary>
@@ -2745,13 +2746,19 @@ public sealed class InputSection
     /// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<ushort>? RepeatKeys { get; }
+
+    /// <summary>
+    /// For terminals without key-up events: the inferred release time of each active key without a repeat. Another
+    /// character supersedes that time; a repeated key is released by a later snapshot.
+    /// </summary>
+    public global::System.Collections.Generic.IReadOnlyList<KeyRelease>? Releases { get; }
 }
 
 public static class InputSectionCodec
 {
     public static void Write(global::Typeport.Typecast.Binary.Write.BinaryWriter writer, InputSection value)
     {
-        writer.WriteByte((byte)((value.RepeatKeys != null ? 1 : 0)));
+        writer.WriteByte((byte)((value.RepeatKeys != null ? 1 : 0) | (value.Releases != null ? 2 : 0)));
         var items0 = value.ActiveKeys;
         writer.WriteLength(items0.Count);
         foreach (var item1 in items0)
@@ -2768,11 +2775,20 @@ public static class InputSectionCodec
                 writer.WriteU16(item3);
             }
         }
+        if (value.Releases != null)
+        {
+            var items4 = value.Releases!;
+            writer.WriteLength(items4.Count);
+            foreach (var item5 in items4)
+            {
+                KeyReleaseCodec.Write(writer, item5);
+            }
+        }
     }
 
     public static InputSection Read(global::Typeport.Typecast.Binary.Read.BinaryReader reader)
     {
-        var flags0 = reader.ReadFlags(1);
+        var flags0 = reader.ReadFlags(3);
         var value1 = new global::System.Collections.Generic.List<ushort>();
         var count2 = reader.ReadLength();
         for (var index3 = 0; index3 < count2; index3++)
@@ -2792,7 +2808,18 @@ public static class InputSectionCodec
             }
             fieldRepeatKeys = value4;
         }
-        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+        global::System.Collections.Generic.IReadOnlyList<KeyRelease>? fieldReleases = null;
+        if ((flags0 & 2) != 0)
+        {
+            var value7 = new global::System.Collections.Generic.List<KeyRelease>();
+            var count8 = reader.ReadLength();
+            for (var index9 = 0; index9 < count8; index9++)
+            {
+                value7.Add(KeyReleaseCodec.Read(reader));
+            }
+            fieldReleases = value7;
+        }
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys, fieldReleases);
     }
 
     public static void Write(global::Typeport.Typecast.Termbase.Write.TermbaseWriter writer, InputSection value)
@@ -2812,6 +2839,20 @@ public static class InputSectionCodec
             foreach (var item4 in items3)
             {
                 writer.WriteU16(item4);
+            }
+        }
+        else
+        {
+            writer.WriteBool(false);
+        }
+        if (value.Releases is global::System.Collections.Generic.IReadOnlyList<KeyRelease> value5)
+        {
+            writer.WriteBool(true);
+            var items6 = value5;
+            writer.WriteLength(items6.Count);
+            foreach (var item7 in items6)
+            {
+                KeyReleaseCodec.Write(writer, item7);
             }
         }
         else
@@ -2852,12 +2893,29 @@ public static class InputSectionCodec
         }
         global::System.Collections.Generic.IReadOnlyList<ushort>? fieldRepeatKeys = value3;
         reader.Exit();
-        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+        reader.EnterField("releases");
+        global::System.Collections.Generic.IReadOnlyList<KeyRelease>? value7 = null;
+        if (reader.ReadBool())
+        {
+            var count9 = reader.ReadLength();
+            var items8 = new global::System.Collections.Generic.List<KeyRelease>(global::System.Math.Min(count9, reader.UnreadValues));
+            for (var index10 = 0; index10 < count9; index10++)
+            {
+                reader.EnterItem(index10);
+                items8.Add(KeyReleaseCodec.Read(reader));
+                reader.Exit();
+            }
+            value7 = items8;
+        }
+        global::System.Collections.Generic.IReadOnlyList<KeyRelease>? fieldReleases = value7;
+        reader.Exit();
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys, fieldReleases);
     }
 
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>> JsonActiveKeysCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateList(global::Typeport.Typecast.Json.Values.JsonValue.U16);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<KeyHistory> JsonKeyHistoryCodec = new global::Typeport.Typecast.Json.Values.JsonCodec<KeyHistory>(KeyHistoryCodec.Write, KeyHistoryCodec.Read);
     private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<ushort>?> JsonRepeatKeysCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.CreateList(global::Typeport.Typecast.Json.Values.JsonValue.U16));
+    private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyList<KeyRelease>?> JsonReleasesCodec = global::Typeport.Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typeport.Typecast.Json.Values.JsonValue.CreateList(new global::Typeport.Typecast.Json.Values.JsonCodec<KeyRelease>(KeyReleaseCodec.Write, KeyReleaseCodec.Read)));
 
     public static void Write(global::Typeport.Typecast.Json.Write.JsonWriter writer, InputSection value)
     {
@@ -2868,6 +2926,8 @@ public static class InputSectionCodec
         JsonKeyHistoryCodec.Write(writer, value.KeyHistory);
         writer.WriteKey("repeatKeys");
         JsonRepeatKeysCodec.Write(writer, value.RepeatKeys);
+        writer.WriteKey("releases");
+        JsonReleasesCodec.Write(writer, value.Releases);
         writer.EndObject();
     }
 
@@ -2880,6 +2940,8 @@ public static class InputSectionCodec
         var hasfieldKeyHistory = false;
         global::System.Collections.Generic.IReadOnlyList<ushort>? fieldRepeatKeys = default!;
         var hasfieldRepeatKeys = false;
+        global::System.Collections.Generic.IReadOnlyList<KeyRelease>? fieldReleases = default!;
+        var hasfieldReleases = false;
         while (reader.ReadNextKey(ref scope, out var key))
         {
             switch (key)
@@ -2900,6 +2962,12 @@ public static class InputSectionCodec
                 {
                     fieldRepeatKeys = JsonRepeatKeysCodec.Read(reader);
                     hasfieldRepeatKeys = true;
+                    break;
+                }
+                case "releases":
+                {
+                    fieldReleases = JsonReleasesCodec.Read(reader);
+                    hasfieldReleases = true;
                     break;
                 }
                 default:
@@ -2925,7 +2993,130 @@ public static class InputSectionCodec
         {
             throw reader.FailMissingField(scope.Offset, "repeatKeys");
         }
-        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys);
+        if (!hasfieldReleases)
+        {
+            throw reader.FailMissingField(scope.Offset, "releases");
+        }
+        return new InputSection(fieldActiveKeys, fieldKeyHistory, fieldRepeatKeys, fieldReleases);
+    }
+}
+
+/// <summary>
+/// An inferred key release for a terminal without key-up events.
+/// </summary>
+public sealed class KeyRelease
+{
+    public static readonly global::Typeport.Typedef.Core.Tags.StructType StructType = new global::Typeport.Typedef.Core.Tags.StructType(
+        "KeyRelease",
+        global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(),
+        new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("key", typeof(ushort), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((KeyRelease)instance).Key), new global::Typeport.Typedef.Core.Tags.FieldType("time", typeof(uint), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((KeyRelease)instance).Time) },
+        values => new KeyRelease((ushort)values[0]!, (uint)values[1]!));
+
+    public KeyRelease(ushort key, uint time)
+    {
+        Key = key;
+        Time = time;
+    }
+
+    /// <summary>
+    /// A key code, as in `active_keys`.
+    /// </summary>
+    public ushort Key { get; }
+
+    /// <summary>
+    /// Release time in milliseconds on the snapshot's clock.
+    /// </summary>
+    public uint Time { get; }
+}
+
+public static class KeyReleaseCodec
+{
+    public static void Write(global::Typeport.Typecast.Binary.Write.BinaryWriter writer, KeyRelease value)
+    {
+        writer.WriteU16(value.Key);
+        writer.WriteU32(value.Time);
+    }
+
+    public static KeyRelease Read(global::Typeport.Typecast.Binary.Read.BinaryReader reader)
+    {
+        ushort fieldKey = reader.ReadU16();
+        uint fieldTime = reader.ReadU32();
+        return new KeyRelease(fieldKey, fieldTime);
+    }
+
+    public static void Write(global::Typeport.Typecast.Termbase.Write.TermbaseWriter writer, KeyRelease value)
+    {
+        writer.WriteU16(value.Key);
+        writer.WriteU32(value.Time);
+    }
+
+    public static KeyRelease Read(global::Typeport.Typecast.Termbase.Read.TermbaseReader reader)
+    {
+        reader.EnterField("key");
+        ushort fieldKey = reader.ReadU16();
+        reader.Exit();
+        reader.EnterField("time");
+        uint fieldTime = reader.ReadU32();
+        reader.Exit();
+        return new KeyRelease(fieldKey, fieldTime);
+    }
+
+    private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<ushort> JsonKeyCodec = global::Typeport.Typecast.Json.Values.JsonValue.U16;
+    private static readonly global::Typeport.Typecast.Json.Values.IJsonCodec<uint> JsonTimeCodec = global::Typeport.Typecast.Json.Values.JsonValue.U32;
+
+    public static void Write(global::Typeport.Typecast.Json.Write.JsonWriter writer, KeyRelease value)
+    {
+        writer.BeginObject();
+        writer.WriteKey("key");
+        JsonKeyCodec.Write(writer, value.Key);
+        writer.WriteKey("time");
+        JsonTimeCodec.Write(writer, value.Time);
+        writer.EndObject();
+    }
+
+    public static KeyRelease Read(global::Typeport.Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        ushort fieldKey = default!;
+        var hasfieldKey = false;
+        uint fieldTime = default!;
+        var hasfieldTime = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "key":
+                {
+                    fieldKey = JsonKeyCodec.Read(reader);
+                    hasfieldKey = true;
+                    break;
+                }
+                case "time":
+                {
+                    fieldTime = JsonTimeCodec.Read(reader);
+                    hasfieldTime = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "KeyRelease");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldKey)
+        {
+            throw reader.FailMissingField(scope.Offset, "key");
+        }
+        if (!hasfieldTime)
+        {
+            throw reader.FailMissingField(scope.Offset, "time");
+        }
+        return new KeyRelease(fieldKey, fieldTime);
     }
 }
 

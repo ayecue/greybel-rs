@@ -292,6 +292,11 @@ protocol TestSupport = "greyhack_test_support" {
             request: u32,
             safe_mode: bool,
         }
+        /// Returns the player to the BIOS as the game's `PlayerClient.Disconnect` does when the player exits a
+        /// session; replies `Reply.Application`.
+        message DisconnectPlayerRpc {
+            request: u32,
+        }
         /// Reports the newest `library` file as the network's update; replies `Reply.LibraryReport`.
         message ReportLibraryUpdateRpc {
             request: u32,

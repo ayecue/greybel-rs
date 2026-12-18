@@ -226,7 +226,7 @@ export class ScriptWindowController {
     this.#refresh();
   }
 
-  /** Updates the native field immediately so subsequent keys reach it. */
+  /** Sizes the canvas and the native field at once, before the next paint, so the next clicks and keys reach them. */
   #refresh(): void {
     const json = this.#core.display_list();
     const list = json === undefined ? undefined : (JSON.parse(json) as DisplayList);
@@ -238,6 +238,8 @@ export class ScriptWindowController {
     if (list === undefined || !isShown) {
       this.#editor.remove();
     } else {
+      this.#canvas.style.width = `${list.bounds.width * this.#scale}px`;
+      this.#canvas.style.height = `${list.bounds.height * this.#scale}px`;
       this.#editor.update(list.editor, list.bounds, this.#scale);
     }
 
@@ -255,9 +257,6 @@ export class ScriptWindowController {
     // The core sizes the image in single precision: ceil(width × ratio).
     const width = Math.max(1, Math.ceil(Math.fround(Math.fround(list.bounds.width) * Math.fround(ratio))));
     const canvas = this.#canvas;
-
-    canvas.style.width = `${list.bounds.width * this.#scale}px`;
-    canvas.style.height = `${list.bounds.height * this.#scale}px`;
 
     if (rgba === undefined || rgba.length === 0) return;
 

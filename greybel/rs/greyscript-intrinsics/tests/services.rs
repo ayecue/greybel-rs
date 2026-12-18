@@ -1,5 +1,6 @@
 use greybel_test_support::future::block_on;
-use greyhack_world::World;
+use greyhack_behaviour::ServiceId;
+use greyhack_world::{PlayerOptions, World};
 use greyhack_world_core::{LoginFailure, ServiceFailure};
 
 use crate::support::network::{
@@ -22,6 +23,33 @@ print get_shell.host_computer.get_ports[0].port_number
 
     assert_eq!(error, None);
     assert_eq!(output, "1\n1\n22");
+}
+
+#[test]
+fn should_refuse_to_launch_a_binary_service_daemon() {
+    let world = block_on(World::new(&PlayerOptions::default())).unwrap();
+    let player = world.handle.player();
+
+    block_on(
+        world
+            .modules
+            .services
+            .installer
+            .install_service(player, ServiceId::Smtp, "1.0.0"),
+    )
+    .unwrap();
+
+    let code = r#"
+__get_internal_greybel().sudo
+print get_shell.launch("/server/smtpd")
+"#;
+    let (output, error, _) = run_on_host(code, world, true);
+
+    assert_eq!(error, None);
+    assert_eq!(
+        output,
+        "smtpd: this service cannot be started or stopped manually.\n0"
+    );
 }
 
 #[test]

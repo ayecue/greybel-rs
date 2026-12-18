@@ -126,7 +126,7 @@
             "patterns": [
                 {
                     "name": "comment.line",
-                    "begin": "//(?!(include|import))",
+                    "begin": "//(?!(include_once|include|import)\\b)",
                     "end": "\\n"
                 },
                 {
@@ -243,7 +243,7 @@
                 },
                 {
                     "name": "keyword.control.greybel.greyscript",
-                    "match": "#(include|import|envar|filename|line|inject)\\b"
+                    "match": "#(include_once|include|import|envar|filename|line|inject)\\b"
                 },
                 {
                     "name": "keyword.control.greybel.greyscript",
@@ -255,7 +255,7 @@
                 },
                 {
                     "name": "keyword.control.greybel.greyscript",
-                    "match": "//(include|import)\\b"
+                    "match": "//(include_once|include|import)\\b"
                 },
                 {
                     "name": "keyword.control.greybel.greyscript",

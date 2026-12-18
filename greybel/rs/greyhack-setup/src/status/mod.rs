@@ -4,15 +4,32 @@ use std::path::Path;
 
 use typecast_core::Codec;
 use typecast_json::Json;
+use typedef_core::RecordKey;
 pub use types::{
-    BepInExInstallation, BepInExMajor, BepInExReleaseLink, GameStatus, Readiness, SetupEvent,
-    StatusReport,
+    BepInExInstallation, BepInExMajor, BepInExReleaseLink, Feature, GameStatus, Readiness,
+    SetupEvent, StatusReport,
 };
 
 use crate::bepinex::{BepInExLauncher, BepInExRelease};
 use crate::game::GameLayout;
 use crate::hook::{HookConfig, HookInstaller, MessageHook};
 use crate::platform::Platform;
+
+impl Feature {
+    /// The names as the `Features` setting writes them, separated by `, `, or `none`.
+    #[must_use]
+    pub fn describe(features: &[Self]) -> String {
+        if features.is_empty() {
+            return "none".to_owned();
+        }
+
+        features
+            .iter()
+            .map(RecordKey::as_key)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
 
 impl GameStatus {
     #[must_use]
@@ -27,7 +44,7 @@ impl GameStatus {
         let port = config.port();
         let features = config
             .features()
-            .unwrap_or_else(|| MessageHook::DEFAULT_FEATURES.to_owned());
+            .unwrap_or_else(|| MessageHook::DEFAULT_FEATURES.to_vec());
         let launch_option = bepinex
             .as_ref()
             .filter(|_| platform != Platform::Windows)

@@ -387,6 +387,24 @@ impl<K> Lan<K> {
 
         replace_last_part(&highest, parse_last_part(&highest) + 1)
     }
+
+    /// Grey Hack `NetworkLan.GenerateSmartPhone`: past the subnet's last address, the first free one from 1.
+    #[must_use]
+    pub fn find_phone_address(&self, gateway: &str) -> String {
+        let address = self.find_next_address(gateway);
+
+        if is_valid_ip(&address) {
+            return address;
+        }
+
+        let mut last_part = 1;
+
+        while self.find(&replace_last_part(&address, last_part)).is_some() {
+            last_part += 1;
+        }
+
+        replace_last_part(&address, last_part)
+    }
 }
 
 /// Lenient because `IP.NextIP` does not validate the final component.

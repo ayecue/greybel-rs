@@ -13,6 +13,15 @@ pub enum CompileError {
     },
     #[error("The module graph is empty")]
     EmptyGraph,
+    #[error(
+        "{location}: `export` only works in a module loaded with `#import`; here it runs in the main program, which \
+         has no `module`."
+    )]
+    ExportOutsideModule { location: Location },
+    #[error("Circular dependency from {from} to {to}.")]
+    CircularDependency { from: String, to: String },
+    #[error("{message}")]
+    OnceLoad { message: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

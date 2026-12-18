@@ -25,8 +25,13 @@ impl<'a> ImportTarget<'a> {
 
         let quote = line.rfind('"')?;
         let before = line[..quote].trim();
-        let kind = if before == Keyword::Include.as_str() {
+        let kind = if Self::is_keyword(before, &[Keyword::Include, Keyword::IncludeWithComment]) {
             ImportKind::Include
+        } else if Self::is_keyword(
+            before,
+            &[Keyword::IncludeOnce, Keyword::IncludeOnceWithComment],
+        ) {
+            ImportKind::IncludeOnce
         } else if Self::is_type_include(before) {
             ImportKind::TypeInclude
         } else if Self::is_import(before) {
@@ -48,20 +53,20 @@ impl<'a> ImportTarget<'a> {
         })
     }
 
-    fn is_type_include(before: &str) -> bool {
-        const INCLUDE: &str = Keyword::Include.as_str();
+    fn is_keyword(before: &str, keywords: &[Keyword]) -> bool {
+        keywords.iter().any(|keyword| before == keyword.as_str())
+    }
 
+    fn is_type_include(before: &str) -> bool {
         let words: Vec<&str> = before.split_whitespace().collect();
 
-        matches!(words[..], [INCLUDE, TYPE])
+        matches!(words[..], [include, TYPE] if Self::is_keyword(include, &[Keyword::Include, Keyword::IncludeWithComment]))
     }
 
     fn is_import(before: &str) -> bool {
-        const IMPORT: &str = Keyword::Import.as_str();
-
         let words: Vec<&str> = before.split_whitespace().collect();
 
-        matches!(words[..], [IMPORT, _, FROM])
+        matches!(words[..], [import, _, FROM] if Self::is_keyword(import, &[Keyword::Import, Keyword::ImportWithComment]))
     }
 }
 

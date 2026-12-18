@@ -83,12 +83,18 @@ fn should_check_the_worlds_folder_of_the_worlds_option_in_the_doctor() {
         &variable_worlds,
     );
 
+    let worlds_detail = format!("the worlds folder {} (--worlds).", option_worlds.display());
+    let report: serde_json::Value =
+        serde_json::from_str(&result.stdout()).expect("the doctor's report is JSON");
+
     assert!(result.success(), "{}", result.stderr());
     assert!(
-        result.stdout().contains(&format!(
-            "the worlds folder {} (--worlds).",
-            option_worlds.display()
-        )),
+        report["checks"]
+            .as_array()
+            .expect("the report's checks")
+            .iter()
+            .filter_map(|check| check["detail"].as_str())
+            .any(|detail| detail.contains(&worlds_detail)),
         "{}",
         result.stdout()
     );

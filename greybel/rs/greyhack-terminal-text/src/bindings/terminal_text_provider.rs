@@ -7,10 +7,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use duplex_core::{
-    CORE, Capabilities, Channel, Dispatch, Driver, Exchange, InboundMessage, Message,
-    MessageRequirementTable, NextMessage, OutboundMessage, Peer, Protocol, Responder,
-    Role, SecurityLevel, TransportFlavour, ValueResponse, Version, VersionInfo,
-    VersionStatus,
+    CORE, Capabilities, Channel, Dispatch, Driver, InboundMessage, Message,
+    MessageRequirementTable, NextMessage, Peer, Protocol, Responder, Role, SecurityLevel,
+    TransportFlavour, ValueResponse, Version, VersionInfo, VersionStatus,
 };
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};
@@ -1181,74 +1180,6 @@ where
             .handle(move |message: ReadScreen, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
-    }
-}
-
-pub trait TerminalChannel {
-    fn send_render(
-        &self,
-        message: &Render<'_>,
-    ) -> Result<
-        <<Render<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_show_output(
-        &self,
-        message: &ShowOutput<'_>,
-    ) -> Result<
-        <<ShowOutput<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_read_screen(
-        &self,
-        message: &ReadScreen,
-    ) -> Result<
-        <<ReadScreen as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> TerminalChannel for Channel<Terminal, D, C>
-where
-    for<'a> Render<
-        'a,
-    >: Message<Sender = Terminal, Exchange = ValueResponse<AnsiOutput, Infallible>>
-        + OutboundMessage<C>,
-    for<'a> ShowOutput<
-        'a,
-    >: Message<Sender = Terminal, Exchange = ValueResponse<ScreenUpdate, Infallible>>
-        + OutboundMessage<C>,
-    for<'a> ReadScreen: Message<
-            Sender = Terminal,
-            Exchange = ValueResponse<ScreenState, Infallible>,
-        > + OutboundMessage<C>,
-{
-    fn send_render(
-        &self,
-        message: &Render<'_>,
-    ) -> Result<
-        <<Render<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_show_output(
-        &self,
-        message: &ShowOutput<'_>,
-    ) -> Result<
-        <<ShowOutput<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_read_screen(
-        &self,
-        message: &ReadScreen,
-    ) -> Result<
-        <<ReadScreen as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
     }
 }
 

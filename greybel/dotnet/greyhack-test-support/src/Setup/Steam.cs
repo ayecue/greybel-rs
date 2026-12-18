@@ -43,7 +43,7 @@ internal static class Steam
             if (!start.IsSuccess)
             {
                 throw new TestSupportException(
-                    $"starting Steam failed with {start.ExitCode}: {start.Output}"
+                    $"starting Steam failed with {start.ExitCode}: {start.Error}"
                 );
             }
         }

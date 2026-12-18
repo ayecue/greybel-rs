@@ -42,6 +42,26 @@ A project stores shared settings in `greybel.json`. The CLI, MCP server, languag
 
 `entries` specifies the default starting files for `greybel build` and `greybel execute` when no file argument is supplied. Editors complete and validate the file.
 
+The `build` settings:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `output` | `"build"` | Output folder of builds, relative to the project folder; an output folder given to `greybel build` is the base folder it goes into. Editors and code analysis skip it. |
+| `outputName` | none | File name of the built entry, for a build of one entry. |
+| `mode` | `"Default"` | `Default` keeps the formatting without comments, `Uglify` minifies, `Beautify` formats as `format` says. |
+| `ingameDirectory` | `"/root/"` | In-game folder the build runs from. |
+| `autoCompile` | `true` | Compiles an installed or deployed build in the game and deletes its source files. |
+| `installer` | `{ "active": true, "allowImport": false, "maxChars": 160000 }` | Installer scripts that recreate the build in the game, split at `maxChars` (1,000 to 160,000); `allowImport` lets the program they compile import code. |
+| `split` | `{ "active": false, "maxChars": 160000 }` | Splits an output file longer than `maxChars` into parts joined by `import_code`. |
+| `disableLiteralsOptimization`, `disableNamespacesOptimization` | `false` | Keep repeated literals, or names, when uglifying. |
+| `excludedNamespaces` | `[]` | Names uglifying keeps. |
+| `obfuscation` | `false` | Lets shortened names use an expanded set that includes non-ASCII characters. |
+| `multilineStrings` | `"Replace"` | How builds write strings with line breaks: `Replace`, `Concatenation` or `Join` (Greybel chapter). |
+| `assets` | no files | Data files that go into the game with the build (section Assets). |
+| `pack` | `[]` | PNG images packed into upload files for `greybel.upload` (Greybel libraries chapter, section Packed images). |
+| `deploy` | `{ "allowImport": false }` | `allowImport` lets a program built in the game with `--create-ingame` import code. |
+| `variables` | `{ "files": [".env"] }` | Values of `#envar` and `#if`, described below. |
+
 `build.variables` sets the values of `#envar` and `#if` for builds and `check`, and `run.variables` those of runs. Each has two fields: `files`, project files of `NAME=value` lines (default `[".env"]`), and `values`, names mapped to text, which override the files. Names go inside `values`: `"variables": { "RENDERER": "scene" }` is rejected, `"variables": { "values": { "RENDERER": "scene" } }` sets it.
 
 ### Assets

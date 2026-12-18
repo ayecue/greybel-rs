@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 
 use crate::{
     CommandBatch, DockSide, FailureEntry, FailureHistory, InputSection, KeyHistory, KeyPress,
-    Response, SnapshotSection, SnapshotSectionSet, StatsSection, TerminalSection, TerminalSize,
-    TransactionHistory, TransactionResult,
+    KeyRelease, Response, SnapshotSection, SnapshotSectionSet, StatsSection, TerminalSection,
+    TerminalSize, TransactionHistory, TransactionResult,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,6 +25,7 @@ pub struct SnapshotRecorder {
     transactions: History<TransactionResult>,
     active_keys: Vec<u16>,
     repeat_keys: Option<Vec<u16>>,
+    releases: Option<Vec<KeyRelease>>,
     truncation_count: u32,
     missing_line_count: u32,
     is_dirty: bool,
@@ -81,6 +82,7 @@ impl SnapshotRecorder {
         {
             self.active_keys.clear();
             self.repeat_keys = self.repeat_keys.as_ref().map(|_| Vec::new());
+            self.releases = self.releases.as_ref().map(|_| Vec::new());
             self.mark_dirty(SnapshotSection::Input);
         }
     }
@@ -96,6 +98,14 @@ impl SnapshotRecorder {
     pub fn set_repeat_keys(&mut self, keys: Option<Vec<u16>>) {
         if self.repeat_keys != keys {
             self.repeat_keys = keys;
+            self.mark_dirty(SnapshotSection::Input);
+        }
+    }
+
+    /// `None` when the terminal reports key releases.
+    pub fn set_releases(&mut self, releases: Option<Vec<KeyRelease>>) {
+        if self.releases != releases {
+            self.releases = releases;
             self.mark_dirty(SnapshotSection::Input);
         }
     }
@@ -223,6 +233,7 @@ impl SnapshotRecorder {
                 is_truncated: has_truncation,
             },
             repeat_keys: self.repeat_keys.clone(),
+            releases: self.releases.clone(),
         }
     }
 

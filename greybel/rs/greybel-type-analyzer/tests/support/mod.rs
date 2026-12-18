@@ -15,13 +15,17 @@ pub mod infer;
 pub mod inlay;
 pub mod instances;
 pub mod keywords;
+pub mod member_references;
+pub mod overrides;
 pub mod programs;
 pub mod ranges;
 pub mod script_window;
+pub mod shared_calls;
 pub mod type_definition;
 pub mod type_expr;
 pub mod type_refinement;
 pub mod type_scope;
+pub mod unreachable;
 pub mod workspace;
 
 use greybel_core::Position;

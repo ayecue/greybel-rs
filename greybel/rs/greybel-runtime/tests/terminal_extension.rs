@@ -1073,6 +1073,7 @@ fn should_decode_snapshots_with_lists_of_any_length_in_greyscript() {
                 is_truncated: false,
             },
             repeat_keys: Some(vec![5]),
+            releases: None,
         }),
         stats: Some(stats.clone()),
     });
@@ -1725,7 +1726,10 @@ end for";
 
     TerminalKeySource::serve(&harness, characters);
 
-    let launch = harness.launch(false, false);
+    let launch = harness.send_launch(&Launch {
+        key_release_delay: Some(TerminalKeySource::RELEASE_DELAY),
+        ..create_mock_launch(false, false)
+    });
     let exit = harness.wait_with_advance(launch, Duration::from_millis(10));
     let output = harness.terminal.print_log.borrow().join("\n");
     let mut states: Vec<&str> = output
@@ -1743,9 +1747,146 @@ end for";
             "keys  0 0",
             "keys LeftArrow 0 1",
             "keys LeftArrow+  0 1",
+            // The tap of Space ends at its release time; LeftArrow, which repeated, at the next snapshot.
+            "keys LeftArrow 0 1",
             "keys  0 0"
         ],
         "{output}"
+    );
+}
+
+#[test]
+fn should_count_a_tap_from_a_terminal_without_key_ups_as_down_for_the_key_release_delay_of_the_launch()
+ {
+    let code = "#import greybel from \"greybel:util\"
+greybel.init
+t0 = time
+first = -1
+last = -1
+while time - t0 < 2
+\tif greybel.is_key_active(\"d\") then
+\t\tif first < 0 then first = time - t0
+\t\tlast = time - t0
+\tend if
+\twait(0.05)
+end while
+print(\"active \" + round((last - first) * 10) / 10)";
+    let mut durations = Vec::new();
+
+    for key_release_delay in [None, Some(300), Some(1_000)] {
+        let mut harness = Harness::new(&[(MAIN, code)]);
+
+        TerminalKeySource::serve(&harness, vec![(300, Key::Char('d'))]);
+
+        let launch = harness.send_launch(&Launch {
+            key_release_delay,
+            ..create_mock_launch(false, false)
+        });
+        let exit = harness.wait_with_advance(launch, Duration::from_millis(10));
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+        durations.push(
+            output
+                .lines()
+                .find(|line| line.starts_with("active"))
+                .unwrap_or_default()
+                .to_owned(),
+        );
+    }
+
+    assert_eq!(durations, ["active 0.3", "active 0.3", "active 1"]);
+}
+
+const DUNGEON_INPUT_PROGRAM: &str = "#import greybel from \"greybel:util\"
+greybel.init
+HOLD_DELAY = 0.3
+down_since = -1
+actions = 0
+pending = 0
+motion_end = 0
+is_down = 0
+changes = []
+t0 = time
+while time - t0 < 3
+\tnow = time - t0
+\tfor press in greybel.key_history
+\t\tif press.key == \"d\" then pending = 1
+\tend for
+\tactive = greybel.is_key_active(\"d\")
+\tif active != is_down then changes.push(active + \"@\" + round(now * 100) / 100)
+\tis_down = active
+\tif not active then down_since = -1
+\tif active and down_since < 0 then down_since = now
+\tif now >= motion_end and (pending or (active and now - down_since >= HOLD_DELAY)) then
+\t\tactions = actions + 1
+\t\tpending = 0
+\t\tmotion_end = now + 0.15
+\tend if
+\twait(0.033)
+end while
+print(\"actions \" + actions + \" changes \" + changes.join(\",\"))";
+
+/// The action count and the times in seconds at which the key changed to down (`true`) or up.
+fn run_dungeon_input_program(characters: Vec<(u64, Key)>) -> (u32, Vec<(bool, f64)>) {
+    let mut harness = Harness::new(&[(MAIN, DUNGEON_INPUT_PROGRAM)]);
+
+    TerminalKeySource::serve(&harness, characters);
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(10));
+    let output = harness.terminal.print_log.borrow().join("\n");
+
+    assert_eq!(exit, Ok(EditorExit::Completion), "{output}");
+
+    let line = output
+        .lines()
+        .find_map(|line| line.strip_prefix("actions "))
+        .unwrap_or_else(|| panic!("no actions: {output}"));
+    let (actions, changes) = line.split_once(" changes ").expect("changes");
+    let changes = changes
+        .split(',')
+        .filter(|change| !change.is_empty())
+        .map(|change| {
+            let (state, time) = change.split_once('@').expect("a state and a time");
+
+            (state == "1", time.parse().expect("a time"))
+        })
+        .collect();
+
+    (actions.parse().expect("an action count"), changes)
+}
+
+#[test]
+fn should_act_once_on_a_tap_read_as_the_dungeon_reads_keys() {
+    let (actions, changes) = run_dungeon_input_program(vec![(300, Key::Char('d'))]);
+    let [(true, down_time), (false, up_time)] = changes[..] else {
+        panic!("{changes:?}");
+    };
+
+    assert_eq!(actions, 1, "{changes:?}");
+    // Up at the first frame, 33 ms apart, after the default 300 ms.
+    assert!(up_time - down_time <= 0.34, "{changes:?}");
+}
+
+#[test]
+fn should_keep_a_key_down_after_its_first_repeat_read_as_the_dungeon_reads_keys() {
+    let (actions, changes) = run_dungeon_input_program(TerminalKeySource::create_characters(
+        Key::Char('d'),
+        300,
+        2_000,
+    ));
+    // The first repeat arrives at 0.7 s and reaches the program with the next snapshot, at most 0.25 s and a frame later.
+    let late_changes: Vec<_> = changes.iter().filter(|(_, time)| *time > 1.0).collect();
+
+    assert!(actions > 5, "{changes:?}");
+    assert!(
+        changes.first().is_some_and(|(is_down, _)| *is_down),
+        "{changes:?}"
+    );
+    assert!(
+        matches!(late_changes[..], [(false, up_time)] if *up_time >= 2.0),
+        "{changes:?}"
     );
 }
 

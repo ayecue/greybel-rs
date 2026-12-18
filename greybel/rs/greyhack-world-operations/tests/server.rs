@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
-use duplex_core::{Error, ErrorCode};
-use duplex_scheduler::ManualClock;
+use duplex_core::{Channel, ChannelOptions, Error, ErrorCode};
+use duplex_driver_memory::MemoryDriver;
+use duplex_scheduler::{ManualClock, TokioScheduler};
 use duplex_test_support::local::run_local;
 use futures_util::FutureExt;
 use greyhack_world::{PlayerOptions, World, WorldDatabase};
@@ -16,7 +17,7 @@ use crate::support::program::{
 };
 use crate::support::server::{create_notes, create_sub_wallets, include_metaxploit, launch};
 use crate::support::{
-    Notice, connect, create_server, create_server_with_ether, end_process, find_process,
+    Notice, Runtime, connect, create_server, create_server_with_ether, end_process, find_process,
     player_name, settle,
 };
 
@@ -181,6 +182,29 @@ fn should_end_the_programs_of_a_runtime_that_disconnects() {
         settle().await;
 
         assert_eq!(find_process(&server, "tool"), None);
+    });
+}
+
+#[test]
+fn should_release_the_transport_of_a_runtime_that_disconnects() {
+    run_local(async {
+        let server = create_server();
+        let (program, transport) = MemoryDriver::create_pair(TokioScheduler::new());
+
+        server.attach(&transport);
+
+        let transport_handle = transport.downgrade();
+        let runtime = Runtime {
+            channel: Channel::new(&program, ChannelOptions::default()),
+            notices: Rc::default(),
+        };
+
+        drop(transport);
+        runtime.start("/bin/tool").await;
+        drop((runtime, program));
+        settle().await;
+
+        assert!(transport_handle.upgrade().is_none());
     });
 }
 

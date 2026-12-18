@@ -64,30 +64,31 @@ greyscript-meta = { path = "greyscript-meta" }
 meta-utils = { path = "meta-utils" }
 miniscript-meta = { path = "miniscript-meta" }
 
-duplex-scheduler = "0.1.2"
+duplex-scheduler = "0.5.0"
 thin-str = { path = "../../common/rs/thin-str" }
 vscode-uri = { path = "../../common/rs/vscode-uri" }
-duplex-core = "0.1.2"
-typecast-binary = "0.1.2"
-typecast-core = "0.1.2"
-typecast-json = "0.1.2"
-typecast-termbase = "0.1.2"
-typecast-termbase-layout = "0.1.2"
-typecast-binary-layout = "0.1.2"
-typecast-binary-layout-cs = "0.1.2"
-typecast-binary-cs = "0.1.2"
-typecast-termbase-cs = "0.1.2"
-typecast-termbase-greyscript = "0.1.2"
-typedef-core = "0.1.2"
-typedef-cs = "0.1.2"
-typecast-cs = "0.1.2"
-typecast-json-cs = "0.1.2"
-typedef-schema = "0.1.2"
-duplex-driver-memory = "0.1.2"
-duplex-driver-stream = "0.1.2"
-duplex-tokio = "0.1.2"
-duplex-driver-web = "0.1.2"
-duplex-test-support = "0.1.2"
+duplex-core = "0.5.0"
+typecast-binary = "0.5.0"
+typecast-core = "0.5.0"
+typecast-json = "0.5.0"
+typecast-termbase = "0.5.0"
+typecast-termbase-layout = "0.5.0"
+typecast-binary-layout = "0.5.0"
+typecast-binary-layout-cs = "0.5.0"
+typecast-binary-cs = "0.5.0"
+typecast-termbase-cs = "0.5.0"
+typecast-termbase-greyscript = "0.5.0"
+typedef-core = "0.5.0"
+typedef-cs = "0.5.0"
+typecast-cs = "0.5.0"
+typecast-json-cs = "0.5.0"
+typedef-schema = "0.5.0"
+duplex-driver-memory = "0.5.0"
+duplex-driver-process = "0.5.0"
+duplex-driver-stream = "0.5.0"
+duplex-tokio = "0.5.0"
+duplex-driver-web = "0.5.0"
+duplex-test-support = "0.5.0"
 greyhack-text-mesh-assets = { path = "../../assets/rs/greyhack-text-mesh-assets" }
 asset-bundle = { path = "../../assets/rs/asset-bundle" }
 greyhack-behaviour = { path = "greyhack-behaviour" }
@@ -101,6 +102,7 @@ greyhack-world-libraries = { path = "greyhack-world-libraries" }
 greyhack-world-missions = { path = "greyhack-world-missions" }
 greyhack-world-modules = { path = "greyhack-world-modules" }
 greyhack-world-npcs = { path = "greyhack-world-npcs" }
+greyhack-game-watch = { path = "greyhack-game-watch" }
 greyhack-world-host = { path = "greyhack-world-host", default-features = false }
 greyhack-world-operations = { path = "greyhack-world-operations" }
 greyhack-world-player = { path = "greyhack-world-player" }

@@ -131,15 +131,28 @@ fn should_save_worlds_in_a_relative_folder_of_the_commands_folder() {
         ),
         (1, 1)
     );
+
+    // The command's current folder resolves macOS's `/var` link as `canonicalize` does, but lacks the `\\?\` prefix
+    // `canonicalize` adds on Windows.
+    let client_folder = client.canonicalize().expect("the client folder");
+    let worlds_detail = format!(
+        "the worlds folder {} (--worlds).",
+        client_folder
+            .join("option-worlds")
+            .display()
+            .to_string()
+            .trim_start_matches(r"\\?\")
+    );
+    let report: serde_json::Value =
+        serde_json::from_str(&doctor.stdout()).expect("the doctor's report is JSON");
+
     assert!(
-        doctor.stdout().contains(&format!(
-            "the worlds folder {} (--worlds).",
-            client
-                .canonicalize()
-                .expect("the client folder")
-                .join("option-worlds")
-                .display()
-        )),
+        report["checks"]
+            .as_array()
+            .expect("the report's checks")
+            .iter()
+            .filter_map(|check| check["detail"].as_str())
+            .any(|detail| detail.contains(&worlds_detail)),
         "{doctor:?}"
     );
 

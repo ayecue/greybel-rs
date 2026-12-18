@@ -7,5 +7,6 @@ mod import_search;
 mod library;
 mod lifecycle;
 mod projects;
+mod residency;
 mod support;
 mod workspace;

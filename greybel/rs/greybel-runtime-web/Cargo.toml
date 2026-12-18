@@ -14,7 +14,7 @@ doctest = false
 [dependencies]
 greybel-daemon-client = { workspace = true, features = ["web"] }
 duplex-core.workspace = true
-duplex-driver-web.workspace = true
+duplex-driver-web = { workspace = true, features = ["worker"] }
 greybel-runtime = { workspace = true, features = ["program"] }
 greyhack-terminal-text.workspace = true
 greyscript-intrinsics.workspace = true

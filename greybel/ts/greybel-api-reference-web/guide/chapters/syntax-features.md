@@ -203,6 +203,8 @@ Setting the build variable `NO_ASSERTS`, for example with `--env-vars NO_ASSERTS
 
 `export name = value` at the top level of a module assigns the value and adds it to `module.exports`; `export class Name` does the same for a class, as described in Classes below. `#import {a, b as c} from "path"` imports single exports by name; the module still runs once, and each name is a copy of the export at the time of the import. See [Greybel](#guide-greybel) for `#import`.
 
+`module` exists only while running a file loaded with `#import` or one of its includes. An entry file and the files it includes or loads with `import_code` or `#include_once` run in the main program, where `export` would stop the program with `Undefined Identifier`. The type analyzer reports such an `export` as an error (`export-outside-module`), and builds and runs refuse the program. This applies to a file that is both an entry and imported by another file: put the exports into a module that both files import.
+
 The module `lib/format.src`:
 
 ```
@@ -264,6 +266,29 @@ print rex isa Animal // 1
 - **`private` members** may only be used in the methods of the class and of classes extending it; the type analyzer reports other uses.
 - **`implements Type`** after the class name makes the type analyzer check that the class has the type's members.
 
+A constructor assigns the class's instance fields right after its `super.constructor(...)` statement, or at its start when it doesn't call `super.constructor`. A field therefore replaces the base's field of the same name, and the base's constructor sees the base's values. In a class with instance fields, `super.constructor` must be called once, as a statement of the constructor itself and not inside an `if` or a loop; builds and the type analyzer report other calls.
+
+```
+class Base
+    kind = "base"
+    constructor(x)
+        self.x = x
+        self.label = self.kind + " " + x
+    end function
+end class
+
+class Child extends Base
+    kind = "child"
+    constructor(x)
+        super.constructor(x)
+    end function
+end class
+
+child = Child.create(1)
+print child.kind  // child
+print child.label // base 1
+```
+
 ### Exported and anonymous classes
 
 `export class Name` declares the class and adds it to `module.exports`, like `export Name = Name` after the class. A class can also be assigned without a name, as a statement of its own: `name = class` or `object.key = class`, optionally with `extends` and `implements`, up to `end class`. `export name = class` exports it. `class` is only a class at the end of an assignment line or before `extends` or `implements`; `x = class + 1` still reads a variable named `class`, and a class anywhere else, such as `f(class)` followed by a class body, is an error.
@@ -293,7 +318,7 @@ As for game objects, Grey Hack prints a map with a `classID` and returns it from
 
 ### Build output
 
-A build writes `Dog = new Animal` (or `Dog = {}` without `extends`), then `Dog.__classID = "Dog"` (`null` for an anonymous class) and one assignment per method and `static` field. Every constructor starts with `if self.__classID then self.classID = self.__classID`; a class without `extends` and without a constructor gets one with that line and `return self`. An exported class ends with `module.exports.Dog = @Dog`. See [Classes and objects](#guide-classes) for how classes work in GreyScript.
+A build writes `Dog = new Animal` (or `Dog = {}` without `extends`), then `Dog.__classID = "Dog"` (`null` for an anonymous class) and one assignment per method and `static` field. Every constructor starts with `if self.__classID then self.classID = self.__classID`, followed by the constructor's statements up to its `super.constructor(...)` statement, the instance fields and the remaining statements; a class without `extends` and without a constructor gets one with that line and `return self`. An exported class ends with `module.exports.Dog = @Dog`. See [Classes and objects](#guide-classes) for how classes work in GreyScript.
 
 ## Types
 
@@ -340,6 +365,6 @@ make_sound = function(dog: Dog): string
 end function
 ```
 
-- **Where a type is visible:** a file sees the types (`type` statements, `@type`, `@vtype`, `@typedef`, enums and classes) declared in it, in the files it `#include`s or that include it, and in the files it loads with `#import`, `import_code` or `#include type`, including what those load in turn. Types of other files of the program are unknown there. The library modules follow the same rule: `#import greybel from "greybel:util"` gives `CommitResult`, while the types of Greybel's internal modules stay inside the library.
-- **Own names first:** a type declared in a file, in the files it `#include`s or that include it, or in its `#include type` targets takes precedence over a type of the same name that only reaches it through `#import` or `import_code`. A file that imports `greybel:scene` can declare its own `Camera` or `Level`: its annotations mean its own class, while values of the library's class, such as `view.camera`, retain their type, and hovers name it `Camera (greybel:scene)`. A hover names a type of another file with that file whenever the file sees another type of that name.
+- **Where a type is visible:** a file sees the types (`type` statements, `@type`, `@vtype`, `@typedef`, enums and classes) declared in it, in the files it `#include`s or `#include_once`s or that include it, and in the files it loads with `#import`, `import_code` or `#include type`, including what those load in turn. Types of other files of the program are unknown there. The library modules follow the same rule: `#import greybel from "greybel:util"` gives `CommitResult`, while the types of Greybel's internal modules stay inside the library.
+- **Own names first:** a type declared in a file, in the files it `#include`s or `#include_once`s or that include it, or in its `#include type` targets takes precedence over a type of the same name that only reaches it through `#import` or `import_code`. A file that imports `greybel:scene` can declare its own `Camera` or `Level`: its annotations mean its own class, while values of the library's class, such as `view.camera`, retain their type, and hovers name it `Camera (greybel:scene)`. A hover names a type of another file with that file whenever the file sees another type of that name.
 - **One meaning per name:** two declarations of one name at the same level, such as `type Dog = string` and `class Dog` in one file or in two files it includes, or a declaration named like an API type (`string`, `map`, `shell`, ...), are a `duplicate-declaration` error at each declaration, which names the other's file and line. Two different declarations that a file only reaches through imports are an error where the file uses the name in an annotation (`"Point" can mean Point (a.src) or Point (b.src).`); declaring the type in the file or reading one of them with `#include type` chooses it. One declaration that a file reaches through two imports is no collision.

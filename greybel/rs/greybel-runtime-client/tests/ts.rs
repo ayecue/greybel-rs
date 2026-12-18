@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use greybel_daemon_client::{ClientToolchain, DaemonCommand};
 use greybel_daemon_server::DaemonAccess;
-use greybel_daemon_server::protocol::client::{ServiceScope, ServiceUse};
+use greybel_daemon_server::protocol::client::{ServiceParameter, ServiceScope, ServiceUse};
 use greybel_runtime_client::{WorldServerCommand, WorldService};
 use greybel_test_support::definition::protocols::create_typescript;
 use greybel_toolchain::{ReleaseFeed, ToolchainStore};
@@ -42,8 +42,15 @@ fn should_describe_the_world_services_of_the_typescript_package() {
                 "seed": seed,
                 "worlds": worlds,
                 "idleTimeout": idle_timeout,
-                "key": service.key,
-                "program": service.task.program,
+                "key": {
+                    "name": service.key.name,
+                    "parameters": service.key.parameters.iter().map(|parameter| match parameter {
+                        ServiceParameter::Text { value } => serde_json::json!({ "text": value }),
+                        ServiceParameter::Folder { path } => serde_json::json!({ "folder": path }),
+                        ServiceParameter::Port { port } => serde_json::json!({ "port": port }),
+                    }).collect::<Vec<_>>(),
+                },
+                "program": u32::from(service.task.program),
                 "toolchain": service.task.toolchain.map(|toolchain| toolchain.version),
                 "arguments": service.task.arguments,
                 "title": service.task.title,

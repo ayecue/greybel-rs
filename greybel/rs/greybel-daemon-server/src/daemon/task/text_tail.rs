@@ -24,8 +24,4 @@ impl TextTail {
     pub(super) fn lines(&self) -> Vec<String> {
         self.lines.iter().cloned().collect()
     }
-
-    pub(super) fn text(&self) -> String {
-        self.lines().join("\n")
-    }
 }

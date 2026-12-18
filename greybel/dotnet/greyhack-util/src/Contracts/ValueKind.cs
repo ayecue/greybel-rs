@@ -38,6 +38,9 @@ public enum ValueKind
     [JsonStringEnumMemberName("record<string,string>")]
     StringRecord,
 
+    [JsonStringEnumMemberName("record<string,int32>")]
+    Int32Record,
+
     [JsonStringEnumMemberName("enum")]
     Enum,
 

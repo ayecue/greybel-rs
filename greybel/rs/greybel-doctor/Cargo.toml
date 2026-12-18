@@ -14,7 +14,8 @@ doctest = false
 [dependencies]
 clap = { workspace = true, optional = true }
 duplex-core.workspace = true
-duplex-driver-stream = { workspace = true, optional = true }
+duplex-driver-process = { workspace = true, features = ["worker"] }
+duplex-tokio.workspace = true
 greybel-daemon-client.workspace = true
 greybel-daemon-server = { workspace = true, features = ["protocol", "launch"] }
 greybel-data-manager.workspace = true
@@ -37,7 +38,7 @@ rustix = { workspace = true, features = ["fs"] }
 windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem"] }
 
 [features]
-program = ["dep:clap", "dep:duplex-driver-stream"]
+program = ["dep:clap"]
 
 [dev-dependencies]
 flate2.workspace = true

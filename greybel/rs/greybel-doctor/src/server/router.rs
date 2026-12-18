@@ -1,42 +1,24 @@
-use duplex_core::{NextMessage, Responder};
+use duplex_core::{Driver, NextMessage, Responder};
+use duplex_driver_process::HandlerThread;
 use greyhack_setup::StatusReport;
-use tokio::sync::mpsc::UnboundedSender;
 
-use crate::protocol::{
-    ApplyFix, ChangeGame, Check, CheckerRouter, DescribeGame, DoctorContext, DoctorFailure,
-    GameChange,
-};
-use crate::report::{DoctorReport, Fix};
+use super::work::DoctorWork;
+use crate::protocol::{ApplyFix, ChangeGame, Check, CheckerRouter, DescribeGame, DoctorFailure};
+use crate::report::DoctorReport;
 
-pub(super) enum Request {
-    Check(DoctorContext, Responder<DoctorReport, DoctorFailure>),
-    Fix(Fix, DoctorContext, Responder<DoctorReport, DoctorFailure>),
-    DescribeGame(Option<String>, Responder<StatusReport, DoctorFailure>),
-    ChangeGame(
-        Option<String>,
-        GameChange,
-        Responder<StatusReport, DoctorFailure>,
-    ),
+pub(super) struct CheckerHandler<D: Driver> {
+    pub(super) thread: HandlerThread<DoctorWork<D>>,
 }
 
-pub(super) struct CheckerHandler {
-    pub(super) requests: UnboundedSender<Request>,
-}
-
-impl CheckerHandler {
-    fn queue(&self, request: Request) {
-        let _ = self.requests.send(request);
-    }
-}
-
-impl CheckerRouter for CheckerHandler {
+impl<D: Driver> CheckerRouter for CheckerHandler<D> {
     fn handle_check(
         &self,
         message: Check,
         responder: Responder<DoctorReport, DoctorFailure>,
         _next: NextMessage<Check>,
     ) {
-        self.queue(Request::Check(message.context, responder));
+        self.thread
+            .respond(responder, move |work| work.check(message.context));
     }
 
     fn handle_apply_fix(
@@ -45,7 +27,9 @@ impl CheckerRouter for CheckerHandler {
         responder: Responder<DoctorReport, DoctorFailure>,
         _next: NextMessage<ApplyFix>,
     ) {
-        self.queue(Request::Fix(message.fix, message.context, responder));
+        self.thread.respond(responder, move |work| {
+            work.apply_fix(&message.fix, message.context)
+        });
     }
 
     fn handle_describe_game(
@@ -54,10 +38,11 @@ impl CheckerRouter for CheckerHandler {
         responder: Responder<StatusReport, DoctorFailure>,
         _next: NextMessage<DescribeGame<'static>>,
     ) {
-        self.queue(Request::DescribeGame(
-            message.game.map(|game| game.into_owned()),
-            responder,
-        ));
+        let game = message.game.map(|game| game.into_owned());
+
+        self.thread.respond(responder, move |_| {
+            DoctorWork::<D>::describe_game(game.as_deref())
+        });
     }
 
     fn handle_change_game(
@@ -66,10 +51,10 @@ impl CheckerRouter for CheckerHandler {
         responder: Responder<StatusReport, DoctorFailure>,
         _next: NextMessage<ChangeGame<'static>>,
     ) {
-        self.queue(Request::ChangeGame(
-            message.game.map(|game| game.into_owned()),
-            message.change,
-            responder,
-        ));
+        let game = message.game.map(|game| game.into_owned());
+
+        self.thread.respond(responder, move |work| {
+            work.change_game(game.as_deref(), &message.change)
+        });
     }
 }

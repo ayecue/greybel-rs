@@ -1,13 +1,11 @@
 # greyhack-message-hook
 
 BepInEx plugin that connects Greybel to Grey Hack. It listens on
-`127.0.0.1:7777` by default and provides in-game file deployments, builds,
-script contexts and debugging through the generated `protocols/greyhack`
-duplex protocol. In the game it adds a tray icon with a panel, an installer
-window for each deploy and a run monitor for in-game runs
-([Greybel's windows in the game](../../../docs/greyhack-integration.md#greybels-windows-in-the-game)).
-It also provides Greybel's terminal extension for the terminal images and
-scenes driven by `greybel:scene`.
+`127.0.0.1:7777` by default and provides in-game deployments, builds, script
+contexts and debugging over the `protocols/greyhack` duplex protocol. In the
+game it adds a tray icon with a panel, an installer window per deploy and a run
+monitor ([Greybel's windows in the game](../../../docs/greyhack-integration.md#greybels-windows-in-the-game)),
+and the terminal extension behind `greybel:scene`.
 
 Start with the [integration guide](../../../docs/greyhack-integration.md).
 
@@ -56,16 +54,9 @@ cargo nextest run -p greyhack-message-hook-client --features game
 BEPINEX=6 cargo nextest run -p greyhack-message-hook-client --features game
 ```
 
-See [Game testing](../../../docs/game-testing.md) for shared-session and
-concurrency behavior.
+See [Game testing](../../../docs/game-testing.md).
 
 ## Protocol and updates
-
-The proxy converts generated messages to `NetworkMessages.RpcMessage` JSON:
-`method` plus positional `params`, read by the game with `GetParam<T>()`.
-`Converter.Encode`/`Decode`, `IsExtension` and `GetWindowPids` implement the
-mapping from protocol metadata. Deploy sessions and contexts remain
-notifications; clients correlate them using `session_id` and `context_id`.
 
 After a game update, from `greybel/dotnet` and then the repository root:
 
@@ -79,8 +70,8 @@ typeport generate
 
 The last command regenerates the proxy's C# bindings. Review
 `greybel/contracts/fingerprint.json` and `protocols/greyhack`; additions can use
-a new minor protocol version, while changed or removed messages need a major.
-The startup version warning and reflection/Harmony tests identify game changes
-that need code updates. Contract details are in
-[`greyhack-util`](../greyhack-util/README.md), and proxy behavior in
-[`greyhack-message-hook-proxy`](../greyhack-message-hook-proxy/README.md).
+a new minor protocol version, changed or removed messages need a major. The
+startup version warning and the reflection and Harmony tests point at game
+changes that need code updates. See [`greyhack-util`](../greyhack-util/README.md)
+and [`greyhack-message-hook-proxy`](../greyhack-message-hook-proxy/README.md)
+for the message format and its conversion.

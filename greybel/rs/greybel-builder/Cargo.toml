@@ -32,7 +32,7 @@ typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true }
-duplex-driver-stream = { workspace = true, optional = true }
+duplex-driver-process = { workspace = true, optional = true, features = ["worker"] }
 greybel-daemon-client = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true, features = ["sync", "rt", "macros"] }
 
@@ -52,7 +52,7 @@ program = [
     "dep:thiserror",
     "dep:tokio",
     "dep:clap",
-    "dep:duplex-driver-stream",
+    "dep:duplex-driver-process",
     "dep:greybel-daemon-client",
 ]
 game = ["program", "greybel-deploy/game", "dep:greyhack-message-hook-client"]

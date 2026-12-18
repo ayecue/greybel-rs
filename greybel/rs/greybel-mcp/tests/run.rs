@@ -27,8 +27,9 @@ use crate::support::code::{
 };
 use crate::support::run::{
     KEY_LOG_CODE, assert_key_capture_log, assert_single_key_log, create_key_overlap_schedule,
-    create_transaction_key_code, read_complete_png, read_listed_keys, start_game_hook_with_key_log,
-    start_game_hook_with_output, start_game_hook_with_paced_updates, start_game_hook_with_updates,
+    create_transaction_key_code, read_complete_png, read_key_clock_start, read_key_lines,
+    read_listed_keys, start_game_hook_with_key_log, start_game_hook_with_output,
+    start_game_hook_with_paced_updates, start_game_hook_with_updates,
     start_game_hook_with_window_cover, start_single_player_hook,
 };
 use crate::support::{Client, create_options, run, run_in_current_directory};
@@ -1200,6 +1201,27 @@ fn should_note_a_compare_region_past_the_picture() {
 }
 
 #[test]
+fn should_name_the_origin_of_the_times_when_no_frame_was_recorded_in_them() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(1)", "frames": { "from_seconds": 50, "changes": true }, "images": "saved" }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains(
+                "\n\nFrames: none recorded from 50.00 s, in seconds since the program started."
+            ),
+            "{text}"
+        );
+    });
+}
+
+#[test]
 fn should_crop_and_scale_screenshots_and_frame_files() {
     let folder = std::env::temp_dir().join(format!("greybel-mcp-crop-{}", std::process::id()));
 
@@ -1582,7 +1604,8 @@ fn should_name_the_frame_without_an_image_at_a_time_before_the_first_screenshot(
         assert!(!is_error, "{text}");
         assert!(
             text.contains(
-                "\n\nFrames: none with an image from Grey Hack.\n0.00 s is before the first frame, at "
+                "\n\nFrames: none with an image from Grey Hack; times in seconds since the program started.\n0.00 \
+                 s is before the first frame, at "
             ),
             "{text}"
         );
@@ -3448,7 +3471,7 @@ fn should_show_frames_and_performance() {
         assert!(
             sheet_text.contains("\n\nPerformance:\nFrames: 4 in ")
                 && sheet_text
-                    .contains("\n\nFrames: 3 of 4, saved as PNG files: #1 0.0")
+                    .contains("\n\nFrames: 3 of 4, saved as PNG files, in seconds since the program started: #1 0.0")
                 && sheet_text.contains("\nFunctions by self time (")
                 && sheet_text.contains(
                     "\nWork per frame (interpreter time without `wait`, input and other awaited calls), 3 frames after \
@@ -3466,7 +3489,9 @@ fn should_show_frames_and_performance() {
             "{sheet_text}"
         );
         assert!(
-            separate_text.contains("\n\nFrames: 4 of 4, one image each: #1 0.0"),
+            separate_text.contains(
+                "\n\nFrames: 4 of 4, one image each, in seconds since the program started: #1 0.0"
+            ),
             "{separate_text}"
         );
         assert_eq!((image_count(&sheet), image_count(&separate_result)), (0, 4));
@@ -3677,7 +3702,13 @@ fn should_count_key_times_from_the_first_scene_frame() {
 
         assert!(!is_error, "{text}");
         assert!(!text.contains("frames with keys: 0"), "{text}");
-        assert!(text.contains("Keys read by the program:"), "{text}");
+        assert!(
+            text.contains(
+                "Keys read by the program, in seconds since the program started (`keys` count from the first \
+                 output, which came at "
+            ),
+            "{text}"
+        );
     });
 }
 
@@ -3760,12 +3791,12 @@ fn should_list_the_keys_read_by_a_failing_case() {
 
         assert!(text.starts_with("1 of 2 cases passed."), "{text}");
         assert!(
-            text.contains("\n  Keys read by the program:\n    \"w\" at 0.1"),
+            text.contains("\n  Keys read by the program, in seconds since the program started:\n    \"w\" at 0.1"),
             "{text}"
         );
         assert!(text.contains(", any-key input"), "{text}");
         assert_eq!(
-            text.matches("Keys read by the program:").count(),
+            text.matches("Keys read by the program").count(),
             1,
             "{text}"
         );
@@ -3896,7 +3927,9 @@ fn should_capture_frames_at_explicit_times() {
         });
 
         assert!(
-            text.contains("\n\nFrames: 2 of 3, one image each:"),
+            text.contains(
+                "\n\nFrames: 2 of 3, one image each, in seconds since the program started:"
+            ),
             "{text}"
         );
         assert_eq!(image_count, 2, "{text}");
@@ -4024,11 +4057,149 @@ fn should_list_when_the_program_read_each_key() {
 
         assert!(!is_error, "{text}");
         assert!(
-            text.contains("Keys read by the program:\n  \"w\" at 0."),
+            text.contains(
+                "Keys read by the program, in seconds since the program started:\n  \"w\" at 0."
+            ),
             "{text}"
         );
         assert!(text.contains(", polls "), "{text}");
         assert!(text.contains("\n  \" \" (Space) at 1."), "{text}");
+    });
+}
+
+#[test]
+fn should_list_key_times_on_the_clock_of_the_frames() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "start = time\nwait(1)\nprint(\"ready at \" + round(time - start, 3))\nread = -1\nn = 0\nwhile n \
+                    < 60\n  n = n + 1\n  k = poll_input\n  if k != \"\" and read < 0 then read = time - start\n  \
+                    print(\"iteration \" + n, true)\n  wait(0.02)\nend while\nprint(\"read at \" + round(read, 3))";
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "keys": [{ "key": "d", "at_seconds": 0.5 }],
+                    "keys_from": { "output": "ready at" },
+                    "frames": { "every_seconds": 0.05, "from_seconds": 1.3, "to_seconds": 1.9, "changes": true },
+                    "images": "saved",
+                }),
+            )
+            .await;
+        let clock_start: f64 = text
+            .split("(`keys` count from the output \"ready at\", which came at ")
+            .nth(1)
+            .and_then(|tail| tail.split(" s)").next())
+            .and_then(|seconds| seconds.parse().ok())
+            .expect("the key list states when the output came");
+        let key_line = read_key_lines(&text)
+            .into_iter()
+            .next()
+            .expect("a key line");
+        let key_time: f64 = key_line
+            .split(" at ")
+            .nth(1)
+            .and_then(|tail| tail.split(" s").next())
+            .and_then(|seconds| seconds.parse().ok())
+            .expect("a key time");
+        let key_frame: usize = key_line
+            .split("(frame ")
+            .nth(1)
+            .and_then(|tail| tail.split(')').next())
+            .and_then(|frame| frame.parse().ok())
+            .expect("a key frame");
+        let read_time: f64 = text
+            .split("read at ")
+            .nth(1)
+            .and_then(|tail| tail.lines().next())
+            .and_then(|seconds| seconds.parse().ok())
+            .expect("the program's read time");
+        let labels: Vec<(usize, f64)> = text
+            .split("in seconds since the program started: ")
+            .nth(1)
+            .and_then(|tail| tail.lines().next())
+            .expect("a frame list")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .chunks(2)
+            .filter_map(|pair| {
+                let number = pair.first()?.strip_prefix('#')?.parse().ok()?;
+                let seconds = pair.get(1)?.strip_suffix('s')?.parse().ok()?;
+
+                Some((number, seconds))
+            })
+            .collect();
+
+        assert!(!is_error, "{text}");
+        assert!((0.95..2.0).contains(&clock_start), "{text}");
+        assert!((key_time - read_time).abs() < 0.1, "{text}");
+        assert!((0.49..0.9).contains(&(key_time - clock_start)), "{text}");
+        assert!(
+            labels
+                .iter()
+                .filter(|(number, _)| *number <= key_frame)
+                .all(|(_, seconds)| *seconds <= key_time + 0.01),
+            "{text}"
+        );
+        assert!(
+            labels
+                .iter()
+                .filter(|(number, _)| *number > key_frame)
+                .all(|(_, seconds)| *seconds >= key_time - 0.01),
+            "{text}"
+        );
+        assert!(
+            labels.iter().any(|(number, _)| *number <= key_frame)
+                && labels.iter().any(|(number, _)| *number > key_frame),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_count_until_seconds_from_keys_from() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let description = client
+            .list_tools()
+            .await
+            .into_iter()
+            .find(|tool| tool["name"] == "run")
+            .expect("the run tool")["inputSchema"]["$defs"]["KeyInput"]["properties"]["until_seconds"]
+            ["description"]
+            .as_str()
+            .expect("a description")
+            .to_owned();
+        let code = "start = time\nwait(1)\nprint(\"ready\")\nwhile time - start < 3\n  k = poll_input\n  if k != \"\" \
+                    then print(\"read \" + k + \" at \" + round(time - start, 2))\n  wait(0.05)\nend while";
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "keys": [{ "key": "d", "at_seconds": 0.2, "repeat_seconds": 0.5, "until_seconds": 1.3 }],
+                    "keys_from": { "output": "ready" },
+                }),
+            )
+            .await;
+        let key_times: Vec<f64> = read_key_lines(&text)
+            .iter()
+            .filter_map(|line| line.split(" at ").nth(1)?.split(" s").next()?.parse().ok())
+            .collect();
+        let read_count = text.matches("\nread d at ").count();
+        let clock_start = read_key_clock_start(&text);
+
+        assert!(description.contains("after `keys_from`"), "{description}");
+        assert!(!is_error, "{text}");
+        assert_eq!(read_count, 3, "{text}");
+        assert_eq!(key_times.len(), 3, "{text}");
+        assert!(
+            key_times
+                .iter()
+                .zip([0.2, 0.7, 1.2])
+                .all(|(time, offset)| (-0.02..0.3).contains(&(time - clock_start - offset))),
+            "{text}"
+        );
     });
 }
 
@@ -4056,7 +4227,7 @@ fn should_list_each_press_of_a_key_read_in_consecutive_polls() {
                 .await;
             let entries: Vec<&str> = text
                 .lines()
-                .skip_while(|line| *line != "Keys read by the program:")
+                .skip_while(|line| !line.starts_with("Keys read by the program"))
                 .skip(1)
                 .take_while(|line| line.starts_with("  "))
                 .map(str::trim)
@@ -4296,7 +4467,7 @@ fn should_list_keys_by_the_text_the_program_reads() {
 
         let listing: Vec<&str> = text
             .lines()
-            .skip_while(|line| *line != "Keys read by the program:")
+            .skip_while(|line| !line.starts_with("Keys read by the program"))
             .skip(1)
             .take_while(|line| line.starts_with("  "))
             .map(|line| line.trim().split(" at ").next().unwrap_or_default())
@@ -4365,7 +4536,10 @@ fn should_list_changes_between_frame_selection() {
             )
             .await;
 
-        assert!(text.contains("Frames: 3 of 3, without images:"), "{text}");
+        assert!(
+            text.contains("Frames: 3 of 3, without images, in seconds since the program started:"),
+            "{text}"
+        );
         assert!(text.contains(" → #2 0.1"), "{text}");
         assert!(text.contains(": 0 pixels changed (0.00%)\n"), "{text}");
         assert!(text.contains(" → #3 0.2"), "{text}");

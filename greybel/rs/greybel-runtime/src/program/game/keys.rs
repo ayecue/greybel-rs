@@ -61,6 +61,16 @@ impl PollKeyRelay {
                 presses: names(poll.presses),
                 active_keys: names(poll.active_keys),
                 repeat_keys: poll.repeat_keys.map(names),
+                release_delays: poll
+                    .release_delays
+                    .into_iter()
+                    .filter_map(|(key, delay)| {
+                        Some((
+                            Self::create_poll_name(key)?,
+                            i32::try_from(delay.as_millis()).unwrap_or(i32::MAX),
+                        ))
+                    })
+                    .collect(),
                 ..TerminalKeyState::default()
             }
         } else {

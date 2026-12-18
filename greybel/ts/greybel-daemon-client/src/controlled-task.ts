@@ -2,14 +2,15 @@ import { type ConnectionState, ConnectionStateKind } from '@typeport/duplex-core
 
 import {
   ClientRouter,
-  Describe,
-  type Start,
+  DescribeTask,
+  type StartTask,
   type TaskChange,
   TaskEnd,
   type TaskInfo,
   type TaskOverview,
-  Watch
+  WatchTasks
 } from './daemon.client.generated.js';
+import { ProgramName } from './program-name.js';
 import type { DaemonSession } from './session.js';
 
 export class TaskStartupFailure extends Error {}
@@ -48,11 +49,11 @@ export class ControlledTask {
   }
 
   /** Task end notifications can arrive before `start` returns. */
-  static async start(session: DaemonSession, start: Start): Promise<ControlledTask> {
+  static async start(session: DaemonSession, start: StartTask): Promise<ControlledTask> {
     const router = new TaskEndRouter();
 
     session.channel.use(router);
-    session.channel.send(new Watch());
+    session.channel.send(new WatchTasks());
 
     const info = await session.channel.send(start);
 
@@ -70,11 +71,9 @@ export class ControlledTask {
   }
 
   async #describeEnd(overview: TaskOverview): Promise<string> {
-    const info = await this.session.channel.send(new Describe({ task: overview.id })).catch(() => undefined);
-    const lines = (info?.log.length ? info.log : (info?.output?.split('\n') ?? []))
-      .filter((line) => line.trim() !== '')
-      .slice(-ControlledTask.#LOG_LINES);
-    const end = `${overview.program} ${ControlledTask.#describeExit(info?.end ?? overview.end)}`;
+    const info = await this.session.channel.send(new DescribeTask({ task: overview.id })).catch(() => undefined);
+    const lines = (info?.log ?? []).filter((line) => line.trim() !== '').slice(-ControlledTask.#LOG_LINES);
+    const end = `${ProgramName.get(overview.program)} ${ControlledTask.#describeExit(info?.end ?? overview.end)}`;
 
     return lines.length === 0 ? end : `${end}: ${lines.join('\n')}`;
   }

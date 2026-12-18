@@ -2,10 +2,16 @@ mod bundler;
 mod output;
 mod template;
 
+use std::iter;
+
 use bundler::Bundler;
-use greybel_documents::{AsyncResourceProvider, ModuleGraph, ResourceProvider, Uri};
+use greybel_core::{ColumnSettings, NodeKind};
+use greybel_documents::{
+    AsyncResourceProvider, ImportKind, ModuleGraph, ModuleId, OnceSite, ResourceProvider, Uri,
+};
 use greybel_library::Library;
 pub use output::Output;
+use rustc_hash::FxHashSet;
 pub(crate) use template::{
     REQUIRE, RUNTIME_NAMES, emit_multiline_string_function, multiline_string_helper,
 };
@@ -56,6 +62,16 @@ impl Transpiler<'_> {
             Self::refuse_simulator_modules(graph)?;
         }
 
+        if let Some(conflict) = graph.once_plan().conflicts().first() {
+            return Err(TranspileError::OnceLoad {
+                message: graph.describe_once_conflict(conflict),
+            });
+        }
+
+        if !options.dev_mode {
+            Self::refuse_exports_outside_modules(graph, entry_module)?;
+        }
+
         match &options.mode {
             BuildMode::Default => {
                 Bundler::new(DefaultEmitter, graph, options)?.build_outputs(entry_module)
@@ -87,6 +103,57 @@ impl Transpiler<'_> {
                     module: graph.module(edge.module).uri.clone(),
                 });
             }
+        }
+
+        Ok(())
+    }
+
+    fn refuse_exports_outside_modules(graph: &ModuleGraph, entry: ModuleId) -> Result<()> {
+        let plan = graph.once_plan();
+        let mut queue: Vec<ModuleId> = iter::once(entry)
+            .chain(graph.native_imports(entry).iter().copied())
+            .chain(graph.ids().filter(|&id| plan.is_inline(id)))
+            .collect();
+        let mut history = FxHashSet::default();
+
+        while let Some(id) = queue.pop() {
+            if !history.insert(id) {
+                continue;
+            }
+
+            let module = graph.module(id);
+            let ast = &module.ast;
+            let export = ast
+                .body()
+                .iter()
+                .find(|&&statement| match ast.kind(statement) {
+                    NodeKind::Export(_) => true,
+                    NodeKind::Class(class) => class.has_export,
+                    _ => false,
+                });
+
+            if let Some(&export) = export {
+                let position = ast
+                    .lines()
+                    .position(ast.span(export).start, ColumnSettings::default());
+
+                return Err(TranspileError::ExportOutsideModule {
+                    file: module.uri.slash_label(),
+                    line: position.line,
+                    column: position.character,
+                });
+            }
+
+            queue.extend(
+                module
+                    .dependencies()
+                    .iter()
+                    .filter(|edge| {
+                        edge.kind == ImportKind::Include
+                            || plan.site(id, edge.node) == Some(&OnceSite::Include)
+                    })
+                    .map(|edge| edge.module),
+            );
         }
 
         Ok(())

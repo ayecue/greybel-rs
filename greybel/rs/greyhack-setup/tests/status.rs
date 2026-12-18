@@ -1,6 +1,7 @@
 use greyhack_setup::hook::MessageHook;
 use greyhack_setup::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Readiness, Setup, SetupEvent,
+    BepInExSource, Downloader, Feature, GameStatus, HookSource, Platform, Readiness, Setup,
+    SetupEvent,
 };
 
 use crate::support::TemporaryFolder;
@@ -56,12 +57,12 @@ fn should_report_feature_status() {
     let setup = Setup::new(folder.create_game(), Platform::Linux, &downloader);
 
     assert_eq!(setup.status().features, MessageHook::DEFAULT_FEATURES);
-    setup.configure_features("", &mut |_| {}).expect("none");
-    assert_eq!(setup.status().features, "");
+    setup.configure_features(&[], &mut |_| {}).expect("none");
+    assert_eq!(setup.status().features, []);
     setup
-        .configure_features(MessageHook::TERMINAL_EXTENSION, &mut |_| {})
+        .configure_features(&[Feature::TerminalExtension], &mut |_| {})
         .expect("terminal extension");
-    assert_eq!(setup.status().features, MessageHook::TERMINAL_EXTENSION);
+    assert_eq!(setup.status().features, [Feature::TerminalExtension]);
 }
 
 #[test]

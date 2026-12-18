@@ -72,6 +72,16 @@ impl Server {
             return self.handle_import_search(request);
         }
 
+        let active_roots = self.prepare_request(&request);
+
+        if !active_roots.is_empty() {
+            self.fetch_handle
+                .request_queue
+                .push((request, active_roots));
+
+            return None;
+        }
+
         Some(
             match Self::REQUESTS
                 .iter()

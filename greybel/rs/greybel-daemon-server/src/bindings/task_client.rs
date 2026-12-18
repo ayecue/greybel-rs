@@ -1209,61 +1209,6 @@ where
     }
 }
 
-pub trait SupervisorChannel {
-    fn send_stop(
-        &self,
-        message: &Stop,
-    ) -> Result<<<Stop as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_retain(
-        &self,
-        message: &Retain,
-    ) -> Result<<<Retain as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_release(
-        &self,
-        message: &Release,
-    ) -> Result<
-        <<Release as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> SupervisorChannel for Channel<Supervisor, D, C>
-where
-    for<'a> Stop: Message<Sender = Supervisor, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> Retain: Message<
-            Sender = Supervisor,
-            Exchange = ValueResponse<bool, Infallible>,
-        > + OutboundMessage<C>,
-    for<'a> Release: Message<Sender = Supervisor, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_stop(
-        &self,
-        message: &Stop,
-    ) -> Result<<<Stop as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
-        self.send(message)
-    }
-    fn send_retain(
-        &self,
-        message: &Retain,
-    ) -> Result<
-        <<Retain as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_release(
-        &self,
-        message: &Release,
-    ) -> Result<
-        <<Release as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProgramNotification {
     /// Requests the program to end; the daemon terminates it when it hasn't ended a few seconds later.

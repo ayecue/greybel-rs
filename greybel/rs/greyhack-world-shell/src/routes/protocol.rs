@@ -10,6 +10,7 @@ impl IntoProtocol for crate::LaunchFailure {
         match failure {
             crate::LaunchFailure::NoCommand(path) => LaunchFailure::CommandNotFound(path),
             crate::LaunchFailure::NotExecutable(name) => LaunchFailure::NotExecutable(name),
+            crate::LaunchFailure::NotScript(command) => LaunchFailure::NotScript(command),
             crate::LaunchFailure::NoPermission => LaunchFailure::NoPermission,
             crate::LaunchFailure::GuiUnavailable => LaunchFailure::GuiUnavailable,
             crate::LaunchFailure::InvalidParameter(token) => LaunchFailure::InvalidParameter(token),

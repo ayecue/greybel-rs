@@ -38,6 +38,12 @@ role = "client"
 
 [[target]]
 language = "rs"
+folders = ["schemas/game-session"]
+output = "greybel/rs/greybel-test-support/src/game/bindings"
+codecs = ["json"]
+
+[[target]]
+language = "rs"
 folders = ["schemas/greybel"]
 output = "greybel/rs/greybel-project/src/bindings"
 codecs = ["json"]
@@ -158,9 +164,15 @@ role = "client"
 
 [[target]]
 language = "rs"
-folders = ["protocols/world-host", "protocols/world"]
+folders = ["protocols/world-host", "protocols/world", "protocols/world-store"]
 output = "greybel/rs/greybel-runtime-client/src/bindings"
 role = "client"
+
+[[target]]
+language = "rs"
+folders = ["schemas/world-list"]
+output = "greybel/rs/greybel-runtime-client/src/bindings"
+codecs = ["json", "binary"]
 
 [[target]]
 language = "rs"
@@ -201,13 +213,25 @@ major = 1
 
 [[target]]
 language = "rs"
-folders = ["schemas/world-index", "schemas/world-list"]
+folders = ["schemas/world-index"]
 output = "greybel/rs/greyhack-world-host/src/bindings"
 codecs = ["json"]
 
 [[target]]
 language = "rs"
+folders = ["schemas/world-list"]
+output = "greybel/rs/greyhack-world-host/src/bindings"
+codecs = ["binary"]
+
+[[target]]
+language = "rs"
 folders = ["protocols/world-host"]
+output = "greybel/rs/greyhack-world-host/src/bindings"
+role = "provider"
+
+[[target]]
+language = "rs"
+folders = ["protocols/world-store"]
 output = "greybel/rs/greyhack-world-host/src/bindings"
 role = "provider"
 
@@ -269,6 +293,18 @@ codecs = ["json"]
 language = "rs"
 folders = ["protocols/doctor"]
 output = "apps/rs/greybel-doctor-stdio/tests/bindings"
+role = "client"
+
+[[target]]
+language = "rs"
+folders = ["protocols/game-watch"]
+output = "greybel/rs/greyhack-game-watch/src/bindings"
+role = "provider"
+
+[[target]]
+language = "rs"
+folders = ["protocols/game-watch"]
+output = "greybel/rs/greyhack-game-watch/tests/bindings"
 role = "client"
 
 [[target]]
@@ -421,14 +457,14 @@ suffix = ".generated"
 language = "ts"
 folders = ["schemas/world-list"]
 output = "greybel/ts/greybel-runtime-client/src"
-codecs = ["json"]
+codecs = ["binary"]
 
 [target.options]
 suffix = ".generated"
 
 [[target]]
 language = "ts"
-folders = ["protocols/world-host"]
+folders = ["protocols/world-host", "protocols/world-store"]
 output = "greybel/ts/greybel-runtime-client/src"
 role = "client"
 
@@ -484,6 +520,15 @@ suffix = ".generated"
 language = "ts"
 folders = ["protocols/doctor"]
 output = "apps/ts/greybel-vs/src/doctor"
+role = "client"
+
+[target.options]
+suffix = ".generated"
+
+[[target]]
+language = "ts"
+folders = ["protocols/game-watch"]
+output = "apps/ts/greybel-vs/src/game"
 role = "client"
 
 [target.options]
@@ -567,6 +612,16 @@ codecs = ["json"]
 [target.options]
 namespace = "GreyHackTestSupport.Setup"
 file = "SetupReport.g.cs"
+
+[[target]]
+language = "cs"
+folders = ["schemas/game-session"]
+output = "greybel/dotnet/greyhack-test-support/src/Session"
+codecs = ["json"]
+
+[target.options]
+namespace = "GreyHackTestSupport.Session"
+file = "SessionSchema.g.cs"
 
 [[target]]
 language = "greyscript"

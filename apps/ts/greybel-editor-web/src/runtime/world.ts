@@ -5,7 +5,7 @@ import type { PageDaemon } from '../daemon.js';
 
 export class WorldService {
   readonly #daemon: PageDaemon;
-  readonly #description = new WorldServiceDescription({ idleTimeout: 0 });
+  readonly #description = new WorldServiceDescription({ idleTimeoutSeconds: 0 });
 
   #seed: string;
 

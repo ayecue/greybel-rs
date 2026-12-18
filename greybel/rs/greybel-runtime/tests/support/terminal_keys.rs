@@ -13,6 +13,9 @@ const REPEAT_INTERVAL: usize = 40;
 pub struct TerminalKeySource;
 
 impl TerminalKeySource {
+    /// Milliseconds; exceeds the repeat delay and snapshot delivery, preventing a gap before the first repeat.
+    pub const RELEASE_DELAY: u32 = 750;
+
     /// Times are milliseconds after the first poll.
     pub fn create_characters(key: Key, start: u64, end: u64) -> Vec<(u64, Key)> {
         std::iter::once(start)

@@ -24,7 +24,7 @@ Review GreyScript code and report findings with evidence: a file and line, the t
 5. **Confirm suspicions** by running the code: `run`, `run_tests` for the edge case, or `run` with breakpoints to see the values. Mark findings you couldn't confirm as such.
 6. **Report** findings ordered by impact, each with location, evidence, impact and a concrete fix.
 
-`find_references` before calling something unused; it covers the whole project. A clean `check` isn't proof of correctness.
+`find_references` before calling something unused; it covers the entire project, and its possible uses, on receivers of unknown type, count until checked; uses outside the project, such as in library modules or a nested project, are listed apart. A clean `check` isn't proof of correctness.
 
 ## References
 

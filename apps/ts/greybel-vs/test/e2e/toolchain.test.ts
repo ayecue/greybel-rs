@@ -6,10 +6,17 @@ import { createServer, type Server } from 'http';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
-import { DaemonAccess, DaemonConnection, DaemonHost, Start, Stdio } from 'greybel-daemon-client';
+import {
+  DaemonAccess,
+  DaemonConnection,
+  DaemonHost,
+  Program,
+  StartTask,
+  TaskKind,
+  ToolchainStore
+} from 'greybel-daemon-client';
 import { JsonWriter } from '@typeport/typecast-json';
 
-import { GreybelProgram } from '../../src/daemon/greybel-program';
 import { ExtensionToolchain } from '../../src/daemon/toolchain/installation';
 import { ToolchainPrompt } from '../../src/daemon/toolchain/prompt';
 import { ReleaseFeed } from '../../src/daemon/toolchain/release-feed';
@@ -25,9 +32,10 @@ describe('the toolchain', function () {
   this.timeout(TIMEOUT);
 
   const folder = mkdtempSync(join(tmpdir(), 'greybel-vs-toolchain-'));
-  const binaries = new ExtensionToolchain().createProgram().folder;
+  const sourceToolchain = new ExtensionToolchain().createNativeToolchain().toolchain;
   const createToolchain = (store: string, access: DaemonAccess) =>
-    new ExtensionToolchain(store, new ReleaseFeed(feedUrl, RELEASE), () => access, RELEASE);
+    new ExtensionToolchain(new ToolchainStore(store), new ReleaseFeed(feedUrl, RELEASE), () => access, RELEASE);
+  const resolveDaemonPath = (store: string) => new ToolchainStore(store).resolveProgramPath(RELEASE, 'greybel-daemon');
   let feed: Server;
   let feedUrl: string;
   let access: DaemonAccess;
@@ -43,17 +51,14 @@ describe('the toolchain', function () {
 
     mkdirSync(join(release, archiveName), { recursive: true });
 
-    for (const program of ['greybel', ...GreybelProgram.PROGRAMS]) {
-      copyFileSync(
-        join(binaries, `${program}${GreybelProgram.SUFFIX}`),
-        join(release, archiveName, `${program}${GreybelProgram.SUFFIX}`)
-      );
+    for (const file of readdirSync(sourceToolchain.folder)) {
+      copyFileSync(join(sourceToolchain.folder, file), join(release, archiveName, file));
     }
 
     archivePath = `/${RELEASE}/${archiveName}.tar.gz`;
     execFileSync('tar', ['-czf', join(release, `${archiveName}.tar.gz`), '-C', release, archiveName]);
     files[`/${RELEASE}/${archiveName}.tar.gz`] = readFileSync(join(release, `${archiveName}.tar.gz`));
-    files[`/${RELEASE}/greybel-daemon`] = readFileSync(join(binaries, `greybel-daemon${GreybelProgram.SUFFIX}`));
+    files[`/${RELEASE}/greybel-daemon`] = readFileSync(sourceToolchain.resolveProgramPath('greybel-daemon'));
     feed = await new Promise<Server>((resolve) => {
       const server = createServer((request, response) => {
         const content = files[request.url ?? ''];
@@ -116,19 +121,18 @@ describe('the toolchain', function () {
     assert.strictEqual(await toolchain.find(), undefined);
     assert.strictEqual(await access.canConnect(), false, 'finding the toolchain started a daemon');
 
-    const program = await toolchain.install((message) => progress.push(message));
-    const availableProgram = await toolchain.find();
+    const nativeToolchain = await toolchain.install((message) => progress.push(message));
+    const availableToolchain = await toolchain.find();
     const connection = await DaemonConnection.open(access);
 
     try {
       const task = await connection.channel.send(
-        new Start({
-          program: 'greybel-builder',
-          toolchain: program.toolchainRequest,
+        new StartTask({
+          program: Program.Builder,
+          toolchain: nativeToolchain.request,
           arguments: [],
-          kind: 'build',
+          kind: TaskKind.Build,
           title: 'Toolchain test',
-          stdio: Stdio.Protocol,
           detached: false,
           services: [],
           relays: []
@@ -137,21 +141,14 @@ describe('the toolchain', function () {
 
       assert.deepStrictEqual(
         [
-          program.path,
-          program.version,
-          availableProgram?.path,
+          nativeToolchain.toolchain.version,
+          availableToolchain?.toolchain.version,
           task.toolchainVersion,
           connection.info.toolchainFolder,
-          program.daemonCommand.program
+          connection.info.programPath,
+          nativeToolchain.daemonCommand.program
         ],
-        [
-          join(store, RELEASE, GreybelProgram.FILE),
-          RELEASE,
-          join(store, RELEASE, GreybelProgram.FILE),
-          RELEASE,
-          store,
-          join(store, RELEASE, `greybel-daemon${GreybelProgram.SUFFIX}`)
-        ]
+        [RELEASE, RELEASE, RELEASE, store, resolveDaemonPath(store), resolveDaemonPath(store)]
       );
       assert.strictEqual(dirname(connection.info.programPath), join(store, RELEASE));
       assert.ok(progress.includes(`Installing greybel ${RELEASE} in ${store}`), progress.join('\n'));
@@ -172,16 +169,16 @@ describe('the toolchain', function () {
     host.close();
     await waitFor('the daemon to stop', async () => !(await access.canConnect()));
 
-    const program = await toolchain.find();
+    const nativeToolchain = await toolchain.find();
 
     assert.deepStrictEqual(
-      [program?.path, program?.version, await access.canConnect()],
-      [join(store, RELEASE, GreybelProgram.FILE), RELEASE, false]
+      [nativeToolchain?.toolchain.version, nativeToolchain?.daemonCommand.program, await access.canConnect()],
+      [RELEASE, resolveDaemonPath(store), false]
     );
 
-    await program!.probe();
+    await nativeToolchain!.toolchain.probe();
 
-    const connection = await DaemonConnection.openOrStart(access, program!.daemonCommand);
+    const connection = await DaemonConnection.openOrStart(access, nativeToolchain!.daemonCommand);
 
     try {
       assert.deepStrictEqual(
@@ -199,7 +196,7 @@ describe('the toolchain', function () {
     const archiveRequests = requests.filter((url) => url === archivePath).length;
 
     try {
-      const programs = await Promise.all(
+      const nativeToolchains = await Promise.all(
         [createToolchain(store, concurrentAccess), createToolchain(store, concurrentAccess)].map((toolchain) =>
           toolchain.install(() => undefined)
         )
@@ -210,11 +207,11 @@ describe('the toolchain', function () {
 
       assert.deepStrictEqual(
         [
-          programs.map((program) => program.path),
+          nativeToolchains.map((nativeToolchain) => nativeToolchain.daemonCommand.program),
           requests.filter((url) => url === archivePath).length - archiveRequests,
           dirname(connection.info.programPath)
         ],
-        [[0, 1].map(() => join(store, RELEASE, GreybelProgram.FILE)), 1, join(store, RELEASE)]
+        [[0, 1].map(() => resolveDaemonPath(store)), 1, join(store, RELEASE)]
       );
     } finally {
       const host = await DaemonHost.open(concurrentAccess).catch(() => undefined);
@@ -227,15 +224,12 @@ describe('the toolchain', function () {
 
   it('should skip a version folder that lacks a program', async () => {
     const store = join(folder, 'incomplete-toolchains');
-    const version = join(store, RELEASE);
+    const incompleteStore = new ToolchainStore(store);
 
-    mkdirSync(version, { recursive: true });
+    mkdirSync(incompleteStore.resolveFolder(RELEASE), { recursive: true });
 
     for (const program of ['greybel', 'greybel-daemon']) {
-      copyFileSync(
-        join(binaries, `${program}${GreybelProgram.SUFFIX}`),
-        join(version, `${program}${GreybelProgram.SUFFIX}`)
-      );
+      copyFileSync(sourceToolchain.resolveProgramPath(program), incompleteStore.resolveProgramPath(RELEASE, program));
     }
 
     const accessWithoutDaemon = new DaemonAccess(await UnusedPort.find(), join(folder, 'unused.token'));
@@ -247,7 +241,7 @@ describe('the toolchain', function () {
     const store = join(folder, 'development-toolchains');
     const accessWithoutDaemon = new DaemonAccess(await UnusedPort.find(), join(folder, 'development.token'));
     const toolchain = new ExtensionToolchain(
-      store,
+      new ToolchainStore(store),
       new ReleaseFeed(feedUrl, ToolchainVersion.VERSION),
       () => accessWithoutDaemon,
       ToolchainVersion.VERSION

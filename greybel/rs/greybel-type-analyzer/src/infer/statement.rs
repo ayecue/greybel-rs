@@ -96,6 +96,7 @@ impl<'a> Inference<'a> {
                 self.validate_switch_cases(node, switch);
             }
             NodeKind::Export(export) => {
+                self.validate_export(node);
                 self.insert_exports_map();
 
                 for &statement in ast.list(export.statements) {
@@ -104,6 +105,7 @@ impl<'a> Inference<'a> {
             }
             NodeKind::Class(class) => {
                 if class.has_export {
+                    self.validate_export(node);
                     self.insert_exports_map();
                 }
 

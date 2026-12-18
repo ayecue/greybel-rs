@@ -143,7 +143,7 @@ pub use network::networks::{
     derive_kind_for_ip, primary_services,
 };
 pub use network::services::{
-    COMPUTER_SERVICES, MAX_REVERSE_SHELLS_PER_PORT, ROUTER_PORT, ServiceId,
+    COMPUTER_SERVICES, MAX_REVERSE_SHELLS_PER_PORT, ROUTER_PORT, SYSTEM_SERVICE_DAEMONS, ServiceId,
 };
 pub use network::traffic::{
     ACCIDENT_COOLDOWN_SECONDS, decode_license_plate_address, generate_license_plate,

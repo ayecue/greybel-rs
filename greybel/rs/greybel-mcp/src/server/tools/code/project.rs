@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use greybel_builder::SourceMapIndex;
@@ -7,7 +7,7 @@ use greybel_documents::{PathResolution, ResourceProvider, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_library::Library;
 use greybel_project::Manifest;
-use greybel_type_analyzer::{Analyzer, Database, Dialect};
+use greybel_type_analyzer::{Analyzer, Database, Dialect, TextEdit};
 
 use super::CodeError;
 use crate::server::request::{Location, RequestError, RequestProject};
@@ -79,7 +79,7 @@ impl CodeProject {
         let exclude =
             (!manifest.source.exclude.is_empty()).then_some(manifest.source.exclude.as_str());
         let output = Self::resolve_output_prefix(root, &manifest.build.output);
-        let mut build_folders = BuildFolderTable::default();
+        let mut folder_exclusions = FolderExclusionTable::default();
 
         provider
             .find(&pattern, exclude)
@@ -88,7 +88,7 @@ impl CodeProject {
                 output
                     .as_ref()
                     .is_none_or(|output| !file.to_string().starts_with(output))
-                    && !build_folders.contains(file, root)
+                    && !folder_exclusions.contains(file, root)
             })
             .collect()
     }
@@ -152,6 +152,54 @@ impl CodeProject {
         }
     }
 
+    pub fn is_project_file(&self, uri: &Uri) -> bool {
+        self.files.contains(uri)
+    }
+
+    pub fn partition_locations(
+        &self,
+        locations: Vec<greybel_type_analyzer::Location>,
+    ) -> (
+        Vec<greybel_type_analyzer::Location>,
+        Vec<greybel_type_analyzer::Location>,
+    ) {
+        locations
+            .into_iter()
+            .partition(|location| self.is_project_file(&location.uri))
+    }
+
+    pub fn list_edit_locations(
+        changes: &BTreeMap<Uri, Vec<TextEdit>>,
+    ) -> Vec<greybel_type_analyzer::Location> {
+        let mut locations: Vec<greybel_type_analyzer::Location> = changes
+            .iter()
+            .flat_map(|(uri, edits)| {
+                edits.iter().map(|edit| greybel_type_analyzer::Location {
+                    uri: uri.clone(),
+                    range: edit.range,
+                })
+            })
+            .collect();
+
+        locations.sort_by(|a, b| (&a.uri, a.range.start).cmp(&(&b.uri, b.range.start)));
+
+        locations
+    }
+
+    pub fn parse_place(text: &str) -> Result<(Uri, Position), CodeError> {
+        let mut parts = text.trim().rsplitn(3, ':');
+        let (Some(column), Some(line), Some(path)) = (parts.next(), parts.next(), parts.next())
+        else {
+            return Err(CodeError::InvalidPlace(text.to_owned()));
+        };
+        let (Ok(line), Ok(column)) = (line.parse(), column.parse()) else {
+            return Err(CodeError::InvalidPlace(text.to_owned()));
+        };
+        let uri = Library::resolve(path).unwrap_or_else(|| FsProvider::create_uri(Path::new(path)));
+
+        Ok((uri, Position::new(line, column)))
+    }
+
     pub fn read_text(&self, uri: &Uri) -> Option<String> {
         self.workspace.text(uri).map(|text| text.to_string())
     }
@@ -175,6 +223,28 @@ impl CodeProject {
         text.get(start..end).map(str::to_owned)
     }
 
+    pub fn write_places(
+        &self,
+        locations: &[greybel_type_analyzer::Location],
+        limit: usize,
+        text: &mut String,
+    ) {
+        use std::fmt::Write as _;
+
+        for location in locations.iter().take(limit) {
+            let _ = writeln!(
+                text,
+                "{}: {}",
+                Self::format_place(&location.uri, location.range.start),
+                self.read_line_text(&location.uri, location.range.start.line)
+            );
+        }
+
+        if locations.len() > limit {
+            let _ = writeln!(text, "... {} more.", locations.len() - limit);
+        }
+    }
+
     pub fn format_place(uri: &Uri, position: Position) -> String {
         Location {
             uri: &uri.to_string(),
@@ -186,11 +256,11 @@ impl CodeProject {
 }
 
 #[derive(Default)]
-struct BuildFolderTable {
+struct FolderExclusionTable {
     folders: HashMap<PathBuf, bool>,
 }
 
-impl BuildFolderTable {
+impl FolderExclusionTable {
     fn contains(&mut self, file: &Uri, root: &Uri) -> bool {
         let root = PathBuf::from(root.fs_path());
         let path = PathBuf::from(file.fs_path());
@@ -198,13 +268,13 @@ impl BuildFolderTable {
         path.ancestors()
             .skip(1)
             .take_while(|folder| folder.starts_with(&root))
-            .any(|folder| self.is_build_folder(folder))
+            .any(|folder| self.excludes(folder, &root))
     }
 
-    fn is_build_folder(&mut self, folder: &Path) -> bool {
-        *self
-            .folders
-            .entry(folder.to_owned())
-            .or_insert_with(|| folder.join(SourceMapIndex::FILE_NAME).is_file())
+    fn excludes(&mut self, folder: &Path, root: &Path) -> bool {
+        *self.folders.entry(folder.to_owned()).or_insert_with(|| {
+            folder.join(SourceMapIndex::FILE_NAME).is_file()
+                || folder != root && folder.join(greybel_project::Project::FILE_NAME).is_file()
+        })
     }
 }

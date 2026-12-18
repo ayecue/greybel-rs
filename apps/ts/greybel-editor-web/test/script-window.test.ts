@@ -60,11 +60,13 @@ describe('script windows', () => {
 
   it("should hide the window on the program's close and remove it when the run ends", async () => {
     const windows = await ScriptWindowPage.open(
-      'w = create_window("T")\nw.add_label("l", "x")\nw.show\nwait(0.5)\nw.close\nuser_input("closed")'
+      'w = create_window("T")\nw.add_label("l", "x")\nw.show\nuser_input("shown")\nw.close\nuser_input("closed")'
     );
     const { editor, page } = windows;
 
     await windows.run();
+    await expect.poll(() => editor.getTerminalText()).toContain('shown');
+    await page.locator('canvas.terminal').press('Enter');
     await expect.poll(() => editor.getTerminalText()).toContain('closed');
     await expect.poll(() => windows.canvas.isVisible()).toBe(false);
     expect(await windows.frames.count()).toBe(1);

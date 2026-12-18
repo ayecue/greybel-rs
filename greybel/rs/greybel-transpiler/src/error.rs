@@ -26,6 +26,17 @@ pub enum TranspileError {
         importer.label()
     )]
     SimulatorModule { importer: Uri, module: Uri },
+    #[error(
+        "{file}:{line}:{column}: `export` only works in a module loaded with `#import`; here it runs in the main \
+         program, which has no `module`."
+    )]
+    ExportOutsideModule {
+        file: String,
+        line: u32,
+        column: u32,
+    },
+    #[error("{message}")]
+    OnceLoad { message: String },
 }
 
 pub type Result<T, E = TranspileError> = std::result::Result<T, E>;

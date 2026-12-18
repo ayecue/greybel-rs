@@ -86,7 +86,7 @@ struct BuildSettings {
     /// Names excluded from uglification.
     @vscode_setting("greybel.transpiler.excludedNamespaces")
     excluded_namespaces: list<string> = [],
-    /// Also shortens names accessed as strings, including map keys.
+    /// Lets Uglify's shortened names use an expanded set that includes non-ASCII characters.
     @vscode_setting("greybel.transpiler.obfuscation")
     obfuscation: bool = false,
     /// How builds write strings with line breaks, which Grey Hack does not accept.
@@ -242,6 +242,11 @@ struct RunSettings {
     /// 0.9.5683; absent splits them as the game does now.
     @vscode_section("greybel.interpreter.lineLimits")
     line_limits: LineLimits? = null,
+    /// Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
+    /// such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
+    /// until its first repeat arrives.
+    @vscode_setting("greybel.interpreter.keyReleaseDelay")
+    key_release_delay: u32 = 300,
     /// Run-time values for `#envar`.
     @vscode_section("greybel.interpreter")
     variables: VariableSettings = {},
@@ -365,6 +370,10 @@ enum DiagnosticCode {
     ModuleGlobalRead,
     AmbiguousTypeof,
     ImpossibleTypeof,
+    ExportOutsideModule,
+    ImportCodeInBlock,
+    MixedOnceLoad,
+    MisplacedIncludeOnce,
 }
 
 /// A Greybel syntax feature that `syntax` turns on or off.

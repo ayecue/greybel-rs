@@ -20,7 +20,7 @@ impl Inference<'_> {
 
         for (document, source) in documents.iter().enumerate() {
             for &(kind, target) in source.dependencies.values() {
-                if kind == ImportKind::Include {
+                if matches!(kind, ImportKind::Include | ImportKind::IncludeOnce) {
                     includers[target as usize].push(document);
                 }
             }
@@ -46,7 +46,10 @@ impl Inference<'_> {
                 }
 
                 let is_included = Self::reach_from(documents, is_root.clone(), |kind| {
-                    matches!(kind, ImportKind::Include | ImportKind::TypeInclude)
+                    matches!(
+                        kind,
+                        ImportKind::Include | ImportKind::IncludeOnce | ImportKind::TypeInclude
+                    )
                 });
                 let is_reached = Self::reach_from(documents, is_root, |_| true);
                 let is_library = Library::is_module(&documents[viewer].uri);
@@ -349,7 +352,7 @@ impl Inference<'_> {
             )
     }
 
-    fn is_builtin_type_name(name: &str) -> bool {
+    pub(crate) fn is_builtin_type_name(name: &str) -> bool {
         use greybel_symbols::annotations::{ANY, BOOL, BOOLEAN, NEVER, NIL, UNKNOWN};
         use greybel_symbols::names::SELF;
         use greybel_symbols::types;

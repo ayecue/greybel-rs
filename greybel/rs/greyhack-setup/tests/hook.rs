@@ -1,6 +1,6 @@
-use greyhack_setup::SetupError;
 use greyhack_setup::bepinex::BepInExMajor;
 use greyhack_setup::hook::{HookConfig, HookInstaller, HookRelease, MessageHook};
+use greyhack_setup::{Feature, SetupError};
 
 use crate::support::{TemporaryFolder, TestGameProcess};
 
@@ -144,26 +144,45 @@ fn should_add_the_general_section_to_a_config_without_it() {
 }
 
 #[test]
-fn should_normalize_feature_config() {
+fn should_write_feature_config() {
     let folder = TemporaryFolder::new();
     let game = folder.create_game();
     let config = HookConfig::new(&game);
 
     config
-        .set_features(" other, terminal-extension, ,")
+        .set_features(&[Feature::TerminalExtension])
         .expect("set");
 
     assert_eq!(
         std::fs::read_to_string(config.path()).expect("the config"),
-        "[General]\n\nFeatures = other,terminal-extension\n"
+        "[General]\n\nFeatures = terminal-extension\n"
     );
     assert_eq!(
         config.features().as_deref(),
-        Some("other,terminal-extension")
+        Some([Feature::TerminalExtension].as_slice())
     );
 
-    config.set_features("").expect("none");
-    assert_eq!(config.features().as_deref(), Some(""));
+    config.set_features(&[]).expect("none");
+    assert_eq!(config.features().as_deref(), Some([].as_slice()));
+}
+
+#[test]
+fn should_skip_unknown_features_in_config() {
+    let folder = TemporaryFolder::new();
+    let game = folder.create_game();
+    let config = HookConfig::new(&game);
+
+    std::fs::create_dir_all(game.config_folder()).expect("the config folder");
+    std::fs::write(
+        config.path(),
+        "[General]\n\nFeatures = other, terminal-extension, ,\n",
+    )
+    .expect("the config");
+
+    assert_eq!(
+        config.features().as_deref(),
+        Some([Feature::TerminalExtension].as_slice())
+    );
 }
 
 #[test]
@@ -171,7 +190,7 @@ fn should_replace_features_in_config() {
     let config = "[General]\n\nPort = 7777\nFeatures = terminal-extension\n";
 
     assert_eq!(
-        HookConfig::replace_features(config, ""),
+        HookConfig::replace_features(config, &[]),
         "[General]\n\nPort = 7777\nFeatures = \n"
     );
     assert_eq!(

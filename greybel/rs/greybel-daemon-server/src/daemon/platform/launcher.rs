@@ -49,22 +49,12 @@ pub struct ServiceLink {
 
 pub struct ProgramInstance<D: Driver> {
     pub pid: Option<u32>,
-    pub transport: Option<Transport<D>>,
-    pub text: UnboundedReceiver<TextLine>,
+    pub transport: Transport<D>,
+    /// The lines the program writes to standard error.
+    pub log: UnboundedReceiver<String>,
     pub end: LocalBoxFuture<'static, ProgramEnd>,
     /// Also ends the programs it started.
     pub kill_callback: Box<dyn FnOnce()>,
-}
-
-pub struct TextLine {
-    pub stream: TextStream,
-    pub text: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextStream {
-    Output,
-    Log,
 }
 
 pub enum ProgramEnd {

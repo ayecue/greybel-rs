@@ -1,12 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 
 import { describe, expect, it } from 'vitest';
 
-import { DaemonConnection, DaemonFailure, ProgramBlock, type ProgramSystem } from '../src/index.js';
+import {
+  ClientToolchain,
+  DaemonCommand,
+  DaemonConnection,
+  DaemonFailure,
+  ProgramBlock,
+  type ProgramSystem,
+  ToolchainStore
+} from '../src/index.js';
 import { createUnusedPortAccess } from './support/daemon.js';
 
 const PROGRAM = '/opt/greybel/greybel-daemon';
@@ -130,7 +138,10 @@ describe('the explanation of a blocked program', () => {
     'should explain Gatekeeper when it ends the daemon while it starts',
     async () => {
       const folder = mkdtempSync(join(tmpdir(), 'greybel-block-daemon-'));
-      const program = join(folder, 'greybel-daemon');
+      const toolchain = new ClientToolchain(new ToolchainStore(folder), '1.0.0');
+      const program = toolchain.resolveProgramPath('greybel-daemon');
+
+      mkdirSync(toolchain.folder);
 
       // The script marks itself and ends as Gatekeeper ends a blocked program, without running a quarantined file.
       writeFileSync(
@@ -140,11 +151,10 @@ describe('the explanation of a blocked program', () => {
       chmodSync(program, 0o755);
 
       try {
-        const failure = await DaemonConnection.openOrStart(await createUnusedPortAccess(), {
-          program,
-          args: [],
-          idleTimeout: 0
-        }).catch((error: unknown) => error);
+        const failure = await DaemonConnection.openOrStart(
+          await createUnusedPortAccess(),
+          DaemonCommand.fromToolchain(toolchain, 0)
+        ).catch((error: unknown) => error);
 
         expect(failure).toBeInstanceOf(DaemonFailure);
         expect((failure as DaemonFailure).message).toMatch(
@@ -177,13 +187,15 @@ describe('the explanation of a blocked program', () => {
   });
 
   it('should report a daemon program that is missing', async () => {
-    const failure = await DaemonConnection.openOrStart(await createUnusedPortAccess(), {
-      program: join(tmpdir(), 'greybel-absent', 'greybel-daemon'),
-      args: [],
-      idleTimeout: 0
-    }).catch((error: unknown) => error);
+    const toolchain = new ClientToolchain(new ToolchainStore(join(tmpdir(), 'greybel-absent')), '1.0.0');
+    const failure = await DaemonConnection.openOrStart(
+      await createUnusedPortAccess(),
+      DaemonCommand.fromToolchain(toolchain, 0)
+    ).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(DaemonFailure);
-    expect((failure as DaemonFailure).message).toMatch(/^the daemon couldn't start: spawn .*greybel-daemon ENOENT/);
+    expect((failure as DaemonFailure).message).toMatch(
+      /^the daemon couldn't start: spawn .*greybel-daemon(\.exe)? ENOENT/
+    );
   });
 });

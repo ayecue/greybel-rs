@@ -8,15 +8,15 @@ pub use self::config::HookConfig;
 pub use self::installer::HookInstaller;
 pub use self::release::{HookRelease, ReleaseAsset};
 use crate::bepinex::BepInExMajor;
+use crate::status::Feature;
 
 pub struct MessageHook;
 
 impl MessageHook {
-    pub const DEFAULT_FEATURES: &'static str = "terminal-extension";
+    pub const DEFAULT_FEATURES: [Feature; 1] = [Feature::TerminalExtension];
     pub const DEFAULT_PORT: u16 = greyhack_message_hook_client::protocol::DEFAULT_PORT;
     pub const DEFAULT_REPOSITORY: &'static str = greybel_endpoints::GITHUB_REPOSITORY;
     pub const GUID: &'static str = "GreyHackMessageHook";
-    pub const TERMINAL_EXTENSION: &'static str = "terminal-extension";
     pub const VERSION: &'static str = env!("MESSAGE_HOOK_VERSION");
 
     #[must_use]

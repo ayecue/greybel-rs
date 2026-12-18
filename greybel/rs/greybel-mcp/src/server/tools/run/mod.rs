@@ -109,7 +109,8 @@ pub struct RunRequest {
     /// does for a player's keys. As in Grey Hack, `poll_input` returns
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     /// The result lists each key by the text `poll_input` returns with the keyboard-reading polls that returned it;
-    /// in-game runs list when each key was sent, since the game doesn't report which polls read it.
+    /// in-game runs list when each key was sent, since the game doesn't report which polls read it. Listed times count
+    /// from the program's start, as frame times do, and the list says when the `keys_from` output came.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
     /// What `keys` times count from: `start` (default), `first_output`, the program's first frame: visible text or a

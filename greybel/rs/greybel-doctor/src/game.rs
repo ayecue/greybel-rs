@@ -2,7 +2,8 @@ use greyhack_setup::bepinex::BepInExMajor;
 use greyhack_setup::game::{GameLayout, GameLocator, GameProcess, SystemGameProcess};
 use greyhack_setup::hook::{HookRelease, MessageHook};
 use greyhack_setup::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Readiness, SetupError, SetupResult,
+    BepInExSource, Downloader, Feature, GameStatus, HookSource, Platform, Readiness, SetupError,
+    SetupResult,
 };
 
 use crate::hook::{HookCheck, InspectedGame};
@@ -211,28 +212,24 @@ impl<'a> GameCheck<'a> {
     }
 
     fn check_features(status: &GameStatus) -> Check {
-        let features: Vec<&str> = status
-            .features
-            .split(',')
-            .map(str::trim)
-            .filter(|feature| !feature.is_empty())
-            .collect();
-
-        if features.contains(&MessageHook::TERMINAL_EXTENSION) {
+        if status.features.contains(&Feature::TerminalExtension) {
             return Check::new(
                 CheckId::Features,
                 CheckState::Ok,
                 "Features",
-                format!("The message hook enables {}.", features.join(", ")),
+                format!(
+                    "The message hook enables {}.",
+                    Feature::describe(&status.features)
+                ),
             );
         }
 
-        let required_features = features
+        let required_features = status
+            .features
             .iter()
             .copied()
-            .chain([MessageHook::TERMINAL_EXTENSION])
-            .collect::<Vec<_>>()
-            .join(",");
+            .chain([Feature::TerminalExtension])
+            .collect();
 
         Check::new(
             CheckId::Features,

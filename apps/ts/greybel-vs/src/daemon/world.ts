@@ -1,44 +1,48 @@
-import type { DaemonSession, ServiceUse } from 'greybel-daemon-client/web';
-import { type WorldDescription as WorldRecord, WorldServiceDescription } from 'greybel-runtime-client';
+import type { Disposable } from 'vscode';
+import type { ServiceUse } from 'greybel-daemon-client/web';
+import {
+  type WorldDescription as SavedWorldDescription,
+  type WorldListEntry,
+  WorldServiceDescription
+} from 'greybel-runtime-client';
+
+import type { DaemonConnect, DaemonLink } from './link';
 
 export type WorldDescription =
   | { readonly kind: 'shared'; readonly seed: string; readonly port: number }
   | { readonly kind: 'memory'; readonly seed: string };
 
-/** Only explicit operations start the daemon; refreshes connect to a running one. */
-export type DaemonConnect = (canStartDaemon: boolean) => Promise<DaemonSession>;
-
 export class WorldService {
-  readonly #connect: DaemonConnect;
+  readonly #openSession: DaemonConnect;
   readonly #createDescription: () => WorldServiceDescription;
   readonly #describe: (seed: string) => WorldDescription;
   #lastRun: { readonly description: WorldServiceDescription; readonly seed: string } | undefined;
   #lastWorld: WorldDescription | undefined;
 
   private constructor(
-    connect: DaemonConnect,
+    openSession: DaemonConnect,
     createDescription: () => WorldServiceDescription,
     describe: (seed: string) => WorldDescription
   ) {
-    this.#connect = connect;
+    this.#openSession = openSession;
     this.#createDescription = createDescription;
     this.#describe = describe;
   }
 
   static createNative(
-    connect: DaemonConnect,
+    openSession: DaemonConnect,
     createDescription: () => WorldServiceDescription,
     getPort: () => number
   ): WorldService {
-    return new WorldService(connect, createDescription, (seed) => ({ kind: 'shared', seed, port: getPort() }));
+    return new WorldService(openSession, createDescription, (seed) => ({ kind: 'shared', seed, port: getPort() }));
   }
 
   /** The world servers run in workers of this window and aren't saved. */
-  static createWebAssembly(connect: DaemonConnect): WorldService {
-    const description = new WorldServiceDescription({ idleTimeout: 0 });
+  static createWebAssembly(openSession: DaemonConnect): WorldService {
+    const description = new WorldServiceDescription({ idleTimeoutSeconds: 0 });
 
     return new WorldService(
-      connect,
+      openSession,
       () => description,
       (seed) => ({ kind: 'memory', seed })
     );
@@ -61,7 +65,7 @@ export class WorldService {
   async reset(): Promise<void> {
     if (this.#lastRun === undefined) return;
 
-    const session = await this.#connect(true);
+    const session = await this.#openSession();
 
     try {
       await this.#lastRun.description.reset(session, this.#lastRun.seed);
@@ -72,16 +76,16 @@ export class WorldService {
 }
 
 export class WorldStorage {
-  readonly #connect: DaemonConnect;
+  readonly #link: DaemonLink;
   readonly #createDescription: () => WorldServiceDescription;
 
-  constructor(connect: DaemonConnect, createDescription: () => WorldServiceDescription) {
-    this.#connect = connect;
+  constructor(link: DaemonLink, createDescription: () => WorldServiceDescription) {
+    this.#link = link;
     this.#createDescription = createDescription;
   }
 
-  async list(canStartDaemon: boolean): Promise<WorldRecord[]> {
-    const session = await this.#connect(canStartDaemon);
+  async list(): Promise<SavedWorldDescription[]> {
+    const session = await this.#link.openSession();
 
     try {
       return await this.#createDescription().list(session);
@@ -91,12 +95,30 @@ export class WorldStorage {
   }
 
   async delete(seed: string, stop: boolean): Promise<void> {
-    const session = await this.#connect(true);
+    const session = await this.#link.openSession();
 
     try {
       await this.#createDescription().delete(session, seed, stop);
     } finally {
       session.close();
     }
+  }
+
+  async describeWorlds(entries: readonly WorldListEntry[]): Promise<SavedWorldDescription[]> {
+    const session = await this.#link.openSession();
+
+    try {
+      return await this.#createDescription().describeWorlds(session, entries);
+    } finally {
+      session.close();
+    }
+  }
+
+  subscribeWorldServerChange(listener: () => void): Disposable {
+    return this.#link.subscribeTaskChange(({ task }) => {
+      if (!WorldServiceDescription.isWorldService(task.service)) return;
+
+      listener();
+    });
   }
 }

@@ -9441,13 +9441,57 @@ public static class RebootPlayerRpcCodec
 }
 
 /// <summary>
+/// Returns the player to the BIOS as the game's `PlayerClient.Disconnect` does when the player exits a
+/// session; replies `Reply.Application`.
+/// </summary>
+public sealed class DisconnectPlayerRpc : global::Typeport.Duplex.Message
+{
+    public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
+        "DisconnectPlayerRpc",
+        id: 48,
+        since: 0,
+        sender: global::Typeport.Duplex.Role.Client,
+        limit: 16777216,
+        hasResponse: false,
+        hasStream: false,
+        write: (message, writer) => DisconnectPlayerRpcCodec.Write(writer, (DisconnectPlayerRpc)message),
+        read: reader => DisconnectPlayerRpcCodec.Read(reader),
+        tags: global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(),
+        fields: new global::Typeport.Typedef.Core.Tags.FieldType[] { new global::Typeport.Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>(), instance => ((DisconnectPlayerRpc)instance).Request) },
+        create: values => new DisconnectPlayerRpc((uint)values[0]!));
+
+    public DisconnectPlayerRpc(uint request)
+    {
+        Request = request;
+    }
+
+    public uint Request { get; }
+
+    public override global::Typeport.Duplex.MessageType GetMessageType() => MessageType;
+}
+
+public static class DisconnectPlayerRpcCodec
+{
+    public static void Write(global::Typeport.Typecast.Binary.Write.BinaryWriter writer, DisconnectPlayerRpc value)
+    {
+        writer.WriteU32(value.Request);
+    }
+
+    public static DisconnectPlayerRpc Read(global::Typeport.Typecast.Binary.Read.BinaryReader reader)
+    {
+        uint fieldRequest = reader.ReadU32();
+        return new DisconnectPlayerRpc(fieldRequest);
+    }
+}
+
+/// <summary>
 /// Reports the newest `library` file as the network's update; replies `Reply.LibraryReport`.
 /// </summary>
 public sealed class ReportLibraryUpdateRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ReportLibraryUpdateRpc",
-        id: 48,
+        id: 49,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9501,7 +9545,7 @@ public sealed class RentNetworkRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RentNetworkRpc",
-        id: 49,
+        id: 50,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9560,7 +9604,7 @@ public sealed class RentalAdminServiceRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RentalAdminServiceRpc",
-        id: 50,
+        id: 51,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9614,7 +9658,7 @@ public sealed class RunPaymentsRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RunPaymentsRpc",
-        id: 51,
+        id: 52,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9654,7 +9698,7 @@ public sealed class SetPlayerMoneyRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "SetPlayerMoneyRpc",
-        id: 52,
+        id: 53,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9703,7 +9747,7 @@ public sealed class MissionRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "MissionRpc",
-        id: 53,
+        id: 54,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9756,7 +9800,7 @@ public sealed class ZeroDayRumorRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ZeroDayRumorRpc",
-        id: 54,
+        id: 55,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9799,7 +9843,7 @@ public sealed class CreateZeroDayChainRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CreateZeroDayChainRpc",
-        id: 55,
+        id: 56,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9839,7 +9883,7 @@ public sealed class CreateProceduralMissionRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CreateProceduralMissionRpc",
-        id: 56,
+        id: 57,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9879,7 +9923,7 @@ public sealed class UnlockDebugLibraryRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "UnlockDebugLibraryRpc",
-        id: 57,
+        id: 58,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -9938,7 +9982,7 @@ public sealed class SetupGuildRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "SetupGuildRpc",
-        id: 58,
+        id: 59,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10027,7 +10071,7 @@ public sealed class QueryGuildsRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "QueryGuildsRpc",
-        id: 59,
+        id: 60,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10083,7 +10127,7 @@ public sealed class QueryTracesRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "QueryTracesRpc",
-        id: 60,
+        id: 61,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10126,7 +10170,7 @@ public sealed class QueryWordListsRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "QueryWordListsRpc",
-        id: 61,
+        id: 62,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10170,7 +10214,7 @@ public sealed class ExecuteInTerminalRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ExecuteInTerminalRpc",
-        id: 62,
+        id: 63,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10240,7 +10284,7 @@ public sealed class EndGameRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "EndGameRpc",
-        id: 63,
+        id: 64,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10293,7 +10337,7 @@ public sealed class RunPaymentRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RunPaymentRpc",
-        id: 64,
+        id: 65,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10341,7 +10385,7 @@ public sealed class ReleaseLibraryVersionRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ReleaseLibraryVersionRpc",
-        id: 65,
+        id: 66,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10386,7 +10430,7 @@ public sealed class RateCtfRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RateCtfRpc",
-        id: 66,
+        id: 67,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10444,7 +10488,7 @@ public sealed class SpawnCtfNetworkRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "SpawnCtfNetworkRpc",
-        id: 67,
+        id: 68,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10493,7 +10537,7 @@ public sealed class ConfigureComputerRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ConfigureComputerRpc",
-        id: 68,
+        id: 69,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10546,7 +10590,7 @@ public sealed class ZeroDayStateRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ZeroDayStateRpc",
-        id: 69,
+        id: 70,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10618,7 +10662,7 @@ public sealed class CaptureMirrorRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CaptureMirrorRpc",
-        id: 70,
+        id: 71,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10683,7 +10727,7 @@ public sealed class RunInPlayerTerminalRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "RunInPlayerTerminalRpc",
-        id: 71,
+        id: 72,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10737,7 +10781,7 @@ public sealed class CapturePlayerTerminalRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CapturePlayerTerminalRpc",
-        id: 72,
+        id: 73,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10792,7 +10836,7 @@ public sealed class CaptureScriptWindowRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CaptureScriptWindowRpc",
-        id: 73,
+        id: 74,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10850,7 +10894,7 @@ public sealed class PressPlayerTerminalKeyRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "PressPlayerTerminalKeyRpc",
-        id: 74,
+        id: 75,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10903,7 +10947,7 @@ public sealed class TogglePlayerTerminalRegionRpc : global::Typeport.Duplex.Mess
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "TogglePlayerTerminalRegionRpc",
-        id: 75,
+        id: 76,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -10951,7 +10995,7 @@ public sealed class ClosePlayerTerminalRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ClosePlayerTerminalRpc",
-        id: 76,
+        id: 77,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11001,7 +11045,7 @@ public sealed class PaceFramesRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "PaceFramesRpc",
-        id: 77,
+        id: 78,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11051,7 +11095,7 @@ public sealed class CoverWindowRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CoverWindowRpc",
-        id: 78,
+        id: 79,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11100,7 +11144,7 @@ public sealed class QueryHookRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "QueryHookRpc",
-        id: 79,
+        id: 80,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11143,7 +11187,7 @@ public sealed class OpenHookPanelRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "OpenHookPanelRpc",
-        id: 80,
+        id: 81,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11186,7 +11230,7 @@ public sealed class PressHookPanelEntryRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "PressHookPanelEntryRpc",
-        id: 81,
+        id: 82,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11235,7 +11279,7 @@ public sealed class PressHookButtonRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "PressHookButtonRpc",
-        id: 82,
+        id: 83,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11290,7 +11334,7 @@ public sealed class CaptureDesktopRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "CaptureDesktopRpc",
-        id: 83,
+        id: 84,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11344,7 +11388,7 @@ public sealed class ApplyThemeRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "ApplyThemeRpc",
-        id: 84,
+        id: 85,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11392,7 +11436,7 @@ public sealed class QueryMemoryRpc : global::Typeport.Duplex.Message
 {
     public static readonly global::Typeport.Duplex.MessageType MessageType = new global::Typeport.Duplex.MessageType(
         "QueryMemoryRpc",
-        id: 85,
+        id: 86,
         since: 0,
         sender: global::Typeport.Duplex.Role.Client,
         limit: 16777216,
@@ -11484,8 +11528,8 @@ public static class TestSupport
         channelId: 3416832380u,
         version: new global::Typeport.Duplex.VersionNumber(1, 0),
         core: new global::Typeport.Duplex.VersionNumber(1, 0),
-        versions: new[] { new global::Typeport.Duplex.VersionInfo(325944912u, null, false) },
-        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, CaptureScriptWindowRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalRegionRpc.MessageType, ClosePlayerTerminalRpc.MessageType, PaceFramesRpc.MessageType, CoverWindowRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
+        versions: new[] { new global::Typeport.Duplex.VersionInfo(4049436491u, null, false) },
+        messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, DisconnectPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType, CaptureMirrorRpc.MessageType, RunInPlayerTerminalRpc.MessageType, CapturePlayerTerminalRpc.MessageType, CaptureScriptWindowRpc.MessageType, PressPlayerTerminalKeyRpc.MessageType, TogglePlayerTerminalRegionRpc.MessageType, ClosePlayerTerminalRpc.MessageType, PaceFramesRpc.MessageType, CoverWindowRpc.MessageType, QueryHookRpc.MessageType, OpenHookPanelRpc.MessageType, PressHookPanelEntryRpc.MessageType, PressHookButtonRpc.MessageType, CaptureDesktopRpc.MessageType, ApplyThemeRpc.MessageType, QueryMemoryRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Typeport.Duplex.Flavour>(),
         tags: global::System.Array.Empty<global::Typeport.Typedef.Core.Tags.Tag>());
@@ -11588,6 +11632,8 @@ public abstract class TestSupportPluginRouter : global::Typeport.Duplex.Router
     public virtual void HandleBuyExploitRpc(BuyExploitRpc message) { }
 
     public virtual void HandleRebootPlayerRpc(RebootPlayerRpc message) { }
+
+    public virtual void HandleDisconnectPlayerRpc(DisconnectPlayerRpc message) { }
 
     public virtual void HandleReportLibraryUpdateRpc(ReportLibraryUpdateRpc message) { }
 
@@ -11717,6 +11763,7 @@ public abstract class TestSupportPluginRouter : global::Typeport.Duplex.Router
             case QueryExploitsRpc notification: HandleQueryExploitsRpc(notification); return;
             case BuyExploitRpc notification: HandleBuyExploitRpc(notification); return;
             case RebootPlayerRpc notification: HandleRebootPlayerRpc(notification); return;
+            case DisconnectPlayerRpc notification: HandleDisconnectPlayerRpc(notification); return;
             case ReportLibraryUpdateRpc notification: HandleReportLibraryUpdateRpc(notification); return;
             case RentNetworkRpc notification: HandleRentNetworkRpc(notification); return;
             case RentalAdminServiceRpc notification: HandleRentalAdminServiceRpc(notification); return;

@@ -185,7 +185,7 @@ fn should_set_the_port_and_the_features_and_remove_the_hook_of_a_game() {
         let (features, is_features_error) = client
             .call(
                 "game",
-                json!({ "action": "set_features", "features": "", "game": folder }),
+                json!({ "action": "set_features", "features": [], "game": folder }),
             )
             .await;
         let (removal, is_removal_error) = client
@@ -201,7 +201,7 @@ fn should_set_the_port_and_the_features_and_remove_the_hook_of_a_game() {
         assert!(!is_port_error, "{port}");
         assert!(port.contains("\"port\": 7788"), "{port}");
         assert!(!is_features_error, "{features}");
-        assert!(features.contains("\"features\": \"\""), "{features}");
+        assert!(features.contains("\"features\": []"), "{features}");
         assert!(!is_removal_error, "{removal}");
         assert!(removal.contains("\"NoHook\": {}"), "{removal}");
         assert!(

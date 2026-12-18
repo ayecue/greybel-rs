@@ -362,6 +362,9 @@
 + field provider.TerminalKeysRpc.repeat_keys
 + tag value provider.TerminalKeysRpc.repeat_keys
 + tag value provider.TerminalKeysRpc.repeat_keys
++ field provider.TerminalKeysRpc.release_delays
++ tag value provider.TerminalKeysRpc.release_delays
++ tag value provider.TerminalKeysRpc.release_delays
 + message provider.GuiEventServerRpc
 + message settings provider.GuiEventServerRpc
 + tag value provider.GuiEventServerRpc
@@ -638,6 +641,17 @@
 + field client.GuiOpsClientRpc.window_pid
 + tag value client.GuiOpsClientRpc.window_pid
 + tag value client.GuiOpsClientRpc.window_pid
++ message client.SessionChangeRpc
++ message settings client.SessionChangeRpc
++ tag value client.SessionChangeRpc
++ field client.SessionChangeRpc.has_player_client
++ tag value client.SessionChangeRpc.has_player_client
++ field client.SessionChangeRpc.is_single_player
++ tag value client.SessionChangeRpc.is_single_player
++ field client.SessionChangeRpc.plugin_version
++ tag value client.SessionChangeRpc.plugin_version
++ field client.SessionChangeRpc.game_version
++ tag value client.SessionChangeRpc.game_version
 + const DEFAULT_PORT
 + enum GuiEventType
 + member GuiEventType.Click

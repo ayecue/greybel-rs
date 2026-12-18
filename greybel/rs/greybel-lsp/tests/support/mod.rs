@@ -23,6 +23,10 @@ pub fn create_uri(path: &str) -> String {
     format!("{ROOT}/{path}")
 }
 
+pub fn create_label(path: &str) -> String {
+    Uri::parse(&create_uri(path)).expect("a file URI").label()
+}
+
 pub struct Client {
     pub server: Server,
     pub root: String,
@@ -31,8 +35,10 @@ pub struct Client {
     pub options: Value,
     pub definition_links: bool,
     pub watcher_registration: bool,
+    pub change_annotations: bool,
     pub registrations: Vec<(String, Value)>,
     pub file_searches: Vec<String>,
+    pub file_search_exclusions: Vec<Option<String>>,
     pub automatic_read_responses: bool,
     pub pending_requests: Vec<Request>,
     pub requests: Vec<String>,
@@ -58,8 +64,10 @@ impl Client {
             messages: Vec::new(),
             definition_links: false,
             watcher_registration: false,
+            change_annotations: false,
             registrations: Vec::new(),
             file_searches: Vec::new(),
+            file_search_exclusions: Vec::new(),
             automatic_read_responses: true,
             pending_requests: Vec::new(),
             requests: Vec::new(),
@@ -119,7 +127,12 @@ impl Client {
             &json!({
                 "workspace": {
                     "configuration": true,
-                    "didChangeWatchedFiles": { "dynamicRegistration": self.watcher_registration }
+                    "didChangeWatchedFiles": { "dynamicRegistration": self.watcher_registration },
+                    "workspaceEdit": if self.change_annotations {
+                        json!({ "documentChanges": true, "changeAnnotationSupport": { "groupsOnLabel": true } })
+                    } else {
+                        json!({})
+                    }
                 },
                 "textDocument": {
                     "hover": { "contentFormat": ["markdown", "plaintext"] },
@@ -248,6 +261,7 @@ impl Client {
                         .expect("find-files parameters");
 
                     self.file_searches.push(params.include.clone());
+                    self.file_search_exclusions.push(params.exclude.clone());
 
                     json!(self.find(&params.include, params.exclude.as_deref()))
                 } else if method == lsp::ConfigurationRequest::METHOD.as_str() {
@@ -455,7 +469,7 @@ impl AnalysisLog {
 
         Database::with_events(move |event| {
             if let EventKind::WillExecute { database_key } = event.kind
-                && format!("{database_key:?}").contains("::analysis_(")
+                && format!("{database_key:?}").starts_with("analysis(")
             {
                 log.count.fetch_add(1, Ordering::SeqCst);
 
@@ -618,6 +632,113 @@ pub fn rename_greet(new_name: &str) -> Value {
         "position": { "line": 3, "character": 1 },
         "newName": new_name
     })
+}
+
+pub const SAVE_SLOTS: &str = "export SaveSlots = {}
+SaveSlots.create = function(folder)
+  slots = new SaveSlots
+  slots.folder = folder
+  return slots
+end function
+SaveSlots.delete = function(slot)
+  return \"deleted \" + slot
+end function
+";
+
+pub const SLOT_FILES: [(&str, &str); 3] = [
+    ("save_slots.src", SAVE_SLOTS),
+    (
+        "launcher.src",
+        "#import save_slots from \"save_slots.src\"
+export Launcher = {}
+Launcher.create = function(slots)
+  launcher = new Launcher
+  launcher.slots = slots
+  return launcher
+end function
+Launcher.delete_slot = function(slot)
+  return self.slots.delete(slot)
+end function
+",
+    ),
+    (
+        "main.src",
+        "#import save_slots from \"save_slots.src\"
+#import launcher from \"launcher.src\"
+slots = save_slots.SaveSlots.create(\"saves\")
+window = launcher.Launcher.create(slots)
+print window.delete_slot(1)
+clear = function(target)
+  return target.delete(3)
+end function
+",
+    ),
+];
+
+pub fn create_project_with_slots(change_annotations: bool) -> Client {
+    let mut client = Client::new(&SLOT_FILES);
+
+    client.change_annotations = change_annotations;
+    client.initialize();
+    client.open("save_slots.src", SAVE_SLOTS);
+
+    client
+}
+
+pub fn rename_delete(new_name: &str) -> Value {
+    json!({
+        "textDocument": { "uri": create_uri("save_slots.src") },
+        "position": { "line": 6, "character": 12 },
+        "newName": new_name
+    })
+}
+
+pub const MENU_MAIN: &str = "#import terminal from \"greybel:terminal\"
+Menu = {}
+Menu.send = function(message)
+  return message
+end function
+step = function(target)
+  return target.send(1)
+end function
+terminal.move(1, 2)
+";
+
+pub fn create_project_with_menu() -> Client {
+    let mut client = Client::new(&[("main.src", MENU_MAIN)]);
+
+    client.change_annotations = true;
+    client.initialize();
+    client.open("main.src", MENU_MAIN);
+
+    client
+}
+
+pub fn list_document_edits(edit: &Value) -> Vec<(String, u64, Option<String>)> {
+    let mut edits: Vec<(String, u64, Option<String>)> = edit["documentChanges"]
+        .as_array()
+        .expect("document changes")
+        .iter()
+        .flat_map(|change| {
+            let uri = change["textDocument"]["uri"].as_str().expect("a uri");
+
+            change["edits"]
+                .as_array()
+                .expect("edits")
+                .iter()
+                .map(move |edit| {
+                    (
+                        uri.to_owned(),
+                        edit["range"]["start"]["line"].as_u64().expect("a line"),
+                        edit["annotationId"].as_str().map(str::to_owned),
+                    )
+                })
+        })
+        .collect();
+
+    edits.sort();
+
+    edits
 }
 
 pub fn create_project_with_definition_links() -> Client {

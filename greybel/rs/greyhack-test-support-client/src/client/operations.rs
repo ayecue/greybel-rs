@@ -870,6 +870,10 @@ impl TestClient {
             .await
     }
 
+    pub async fn disconnect_player(&self) -> Result<(), TestClientError> {
+        self.apply_fixture(RequestKind::DisconnectPlayer).await
+    }
+
     pub async fn spawn_network(&self, kind: &str) -> Result<NetworkCreationReply, TestClientError> {
         match self
             .request(RequestKind::SpawnNetwork {

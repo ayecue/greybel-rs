@@ -1,5 +1,4 @@
 import vscode from 'vscode';
-import { DaemonFailure } from 'greybel-daemon-client/web';
 
 import type { DoctorReport } from '../../../doctor/doctor.generated';
 import { DoctorCheckTable } from '../../../doctor/check-table';
@@ -14,8 +13,7 @@ export class DoctorMonitor implements vscode.Disposable {
     failure: null,
     activeFix: null,
     progress: null,
-    isCheckActive: false,
-    isDaemonAbsent: false
+    isCheckActive: false
   };
 
   #report: DoctorReport | null = null;
@@ -31,12 +29,11 @@ export class DoctorMonitor implements vscode.Disposable {
     return this.#state;
   }
 
-  /** Only a check the user requests starts the daemon. */
-  refresh(canStartDaemon: boolean): Promise<void> {
+  refresh(): Promise<void> {
     if (this.#state.activeFix !== null) return Promise.resolve();
 
     this.#update({ failure: null });
-    this.#check ??= this.#read(canStartDaemon).finally(() => {
+    this.#check ??= this.#read().finally(() => {
       this.#check = undefined;
     });
 
@@ -65,7 +62,7 @@ export class DoctorMonitor implements vscode.Disposable {
       return true;
     } catch (error) {
       this.#update({ failure: DoctorMonitor.#describeError(error), activeFix: null, progress: null });
-      void this.#read(false);
+      void this.#read();
 
       return false;
     }
@@ -75,20 +72,14 @@ export class DoctorMonitor implements vscode.Disposable {
     this.#changes.dispose();
   }
 
-  async #read(canStartDaemon: boolean): Promise<void> {
+  async #read(): Promise<void> {
     this.#update({ isCheckActive: true });
 
     try {
-      this.#show(await this.#tool.readReport(canStartDaemon));
-      this.#update({ isCheckActive: false, isDaemonAbsent: false });
+      this.#show(await this.#tool.readReport());
+      this.#update({ isCheckActive: false });
     } catch (error) {
-      if (!canStartDaemon && error instanceof DaemonFailure && error.isAbsent) {
-        this.#update({ isCheckActive: false, isDaemonAbsent: true });
-
-        return;
-      }
-
-      this.#update({ failure: DoctorMonitor.#describeError(error), isCheckActive: false, isDaemonAbsent: false });
+      this.#update({ failure: DoctorMonitor.#describeError(error), isCheckActive: false });
     }
   }
 

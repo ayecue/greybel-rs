@@ -24,6 +24,11 @@ in the protocol. Besides `name`, `fieldType`, `optional` and `window`, a message
 or field takes a `doc` string, written as `///` comments wrapped at 119 columns,
 and a field takes a JSON `default` value (`false`, `0`, ...).
 
+A field's `fieldType` is a key of the game's `fieldTypes`. A CLR type the game
+doesn't pass, such as `Dictionary<string, int>` (`record<string,int32>`), is
+declared in the `fieldTypes` of `extension.json`; a key the game also declares
+fails generation.
+
 `make generate` runs `typeport commit` to record the new version.
 Only additive changes belong in a minor version; changed or removed messages
 require a new major.

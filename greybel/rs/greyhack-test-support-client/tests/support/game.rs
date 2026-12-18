@@ -136,6 +136,38 @@ pub async fn create_dual_service_network(client: &TestClient) -> FixtureNetworkR
         .expect("the dual-service fixture is created")
 }
 
+pub async fn create_ssh_smtp_network(client: &TestClient) -> FixtureNetworkReply {
+    client
+        .create_fixture_network(
+            DEFAULT_NETWORK_KIND,
+            "flat",
+            false,
+            vec![FixtureTarget {
+                name: "mail".to_owned(),
+                device: "COMPUTER".to_owned(),
+                location: "main".to_owned(),
+                root_password: String::new(),
+                library_state: String::new(),
+                services: vec![
+                    FixtureService {
+                        service: "ssh".to_owned(),
+                        internal_port: 10_022,
+                        public_port: Some(10_022),
+                        oldest_library: false,
+                    },
+                    FixtureService {
+                        service: "smtp".to_owned(),
+                        internal_port: 10_025,
+                        public_port: Some(10_025),
+                        oldest_library: false,
+                    },
+                ],
+            }],
+        )
+        .await
+        .expect("the ssh and smtp fixture is created")
+}
+
 pub async fn create_smtp_network(client: &TestClient) -> FixtureNetworkReply {
     create_service_network(client, "MailServices", "smtp", 10_025, 10_025).await
 }

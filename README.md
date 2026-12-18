@@ -1,82 +1,53 @@
 # greybel-rs
 
-Greybel is a toolchain for [MiniScript](https://miniscript.org/) and GreyScript, the scripting language used by [Grey Hack](https://greyhackgame.com). It includes a parser, transpiler, bundler, interpreter, type analyzer, language server, and debugger.
+Greybel is a toolchain for [MiniScript](https://miniscript.org/) and GreyScript, the scripting language of [Grey Hack](https://greyhackgame.com): parser, transpiler, bundler, interpreter, type analyzer, language server and debugger.
 
-This repository contains the Rust implementation and its TypeScript and .NET applications. The main tools are:
+- **`greybel` CLI:** build, import, execute and debug scripts; start a REPL, web editor or MCP server.
+- **VS Code extension:** highlighting, diagnostics, completion, hover documentation, formatting, builds and debugging.
+- **Language server:** GreyScript and MiniScript editing for LSP-compatible editors.
+- **Web tools:** a [browser editor](https://editor.greyscript.org) and the [GreyScript API reference](https://documentation.greyscript.org).
+- **Grey Hack integration:** import and run scripts in the game through the message hook, installed by a setup wizard.
 
-- **`greybel` CLI:** build, import, execute, and debug scripts; start a REPL, web editor, or MCP server.
-- **VS Code extension:** syntax highlighting, diagnostics, completion, hover documentation, formatting, builds, and debugging.
-- **Language server:** GreyScript and MiniScript editing features for LSP-compatible editors.
-- **Web tools:** a browser editor and searchable API reference.
-- **Grey Hack integration:** import and run scripts in the game through the message hook, with a setup wizard for installation.
+For a complete project, see [Doom](examples/doom): Freedoom's first map with its art as a first-person Grey Hack game, drawn by the terminal extension or as rich text, with an options window, a save file and test cases.
 
 ## Install the CLI
 
-Download a platform binary from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or install all seven programs from the repository root with Rust:
+Download a platform archive from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or build from source as the [CLI guide](docs/cli.md#installation) shows. Coming from greybel 0.2.0 or Greybel VS 3.1.0? See [Upgrading](docs/upgrading.md).
 
 ```sh
-for package in greybel-cli greybel-daemon greybel-runtime-stdio greybel-builder-stdio greybel-doctor-stdio greyhack-world-server greybel-lsp-stdio; do
-  cargo install --path apps/rs/$package --locked
-done
+greybel build path/to/script.src    # build a script and its dependencies
+greybel execute path/to/script.src  # run it in the local mock environment
+greybel repl                        # interactive session
+greybel --help                      # all commands
 ```
 
-Run `greybel --help` for the complete command list and `greybel <command> --help` for command options.
-
-## Quick start
-
-Build a script and its dependencies:
-
-```sh
-greybel build path/to/script.src
-```
-
-Execute a script in the local mock environment:
-
-```sh
-greybel execute path/to/script.src
-```
-
-Start an interactive session:
-
-```sh
-greybel repl
-```
-
-The [CLI guide](docs/cli.md) covers project configuration, output modes, imports, installers, debugging, and in-game execution.
+The [CLI guide](docs/cli.md) covers projects, output modes, imports, installers, debugging and in-game execution.
 
 ## Editor setup
 
-Install [Greybel from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs) or [Open VSX](https://open-vsx.org/extension/ayecue/greybel-vs). The extension supports `.src`, `.gs`, and `.ms` files.
+Install [Greybel from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs) or [Open VSX](https://open-vsx.org/extension/ayecue/greybel-vs); see the [VS Code guide](docs/vscode.md).
 
-For another editor, install the language server from its platform release or from source:
+For another editor, take `greybel-lsp` from its release archive or run `cargo install --path apps/rs/greybel-lsp-stdio --locked`, then configure the editor's LSP client to run `greybel-lsp --stdio`.
 
-```sh
-cargo install --path apps/rs/greybel-lsp-stdio --locked
-```
+The server reads the `greybel` settings section through `workspace/configuration` or `workspace/didChangeConfiguration`, as declared in [`schemas/language-server/model.schema`](schemas/language-server/model.schema):
 
-Then configure the editor's LSP client to run:
+- `source`: the source settings of `greybel.json` (`extensions`, `exclude`, `strictMode`, `syntax`, `diagnostics`, `format`);
+- `features`: turns `formatting`, `completion`, `hoverDocumentation` or `diagnostics` off;
+- `inlayHints`: the inlay hint kinds.
 
-```sh
-greybel-lsp --stdio
-```
-
-The server reads its settings from the `greybel` section, which it requests with `workspace/configuration` or which the editor sends in `workspace/didChangeConfiguration`. They are declared in [`schemas/language-server/model.schema`](schemas/language-server/model.schema): `source` takes the source settings of `greybel.json` (`extensions`, `exclude`, `strictMode`, `syntax`, `diagnostics`, `format`), `features` turns `formatting`, `completion`, `hoverDocumentation` and `diagnostics` off, and `inlayHints` the inlay hint kinds. Omitted settings take their defaults; the server reports settings it can't read with `window/showMessage` and keeps its previous ones. `initializationOptions` may set the dialect: `{ "dialect": "greyscript" }` (`miniscript`, `greybel` or `greyscript`, the default).
+Omitted settings take their defaults. Settings the server can't read are reported with `window/showMessage` and ignored. `initializationOptions` may set `dialect` to `miniscript`, `greybel` or `greyscript` (the default).
 
 ```json
 { "source": { "extensions": ["src"], "diagnostics": { "shadowing": "off" } }, "features": { "formatting": false } }
 ```
 
-See the [VS Code guide](docs/vscode.md) for editor features and project settings. The [web editor](https://editor.greyscript.org) and [GreyScript API reference](https://documentation.greyscript.org) are also available online.
-
 ## Grey Hack integration
 
-The message hook enables in-game imports, builds, execution, and debugging. The setup wizard can install BepInEx and the plugin for you.
-
-See [Grey Hack integration](docs/greyhack-integration.md) for setup and troubleshooting. Local execution does not require Grey Hack or the plugin.
+The message hook enables in-game imports, builds, execution and debugging; the setup wizard installs BepInEx and the plugin. Local execution needs neither Grey Hack nor the plugin. See [Grey Hack integration](docs/greyhack-integration.md).
 
 ## Repository layout
 
-Each language workspace builds independently. Path dependencies connect the workspaces.
+Each language workspace builds on its own; see [Architecture](docs/architecture.md) for components and dependency boundaries.
 
 | Folder | Contents |
 |---|---|
@@ -89,11 +60,11 @@ Each language workspace builds independently. Path dependencies connect the work
 | [`common/`](common) | Shared utilities. |
 | [`tools/`](tools) | Repository tooling: the VM test runner. |
 | [`schemas/`](schemas) | Shared typedef schemas for project settings and protocol payloads. |
-
-Library dependencies point toward the supporting workspaces. The VS Code extension packages WebAssembly programs and prompts to download the native toolchain. See [Architecture](docs/architecture.md) for component responsibilities and dependency boundaries.
+| [`examples/`](examples) | Example GreyScript projects, such as the game [Doom](examples/doom). |
 
 ## Documentation
 
+- [Upgrading from the previous release](docs/upgrading.md)
 - [CLI guide](docs/cli.md)
 - [VS Code guide](docs/vscode.md)
 - [Grey Hack integration](docs/greyhack-integration.md)
@@ -109,7 +80,7 @@ Library dependencies point toward the supporting workspaces. The VS Code extensi
 
 ## Development
 
-Install Rust, Node.js with pnpm, and the .NET SDK for the components you work on. Then run the repository checks through `make`:
+Install Rust, Node.js with pnpm, and the .NET SDK for the components you work on, then:
 
 ```sh
 make install-tools
@@ -118,7 +89,7 @@ make lint
 make test
 ```
 
-Run `make help` to list language-specific and integration targets. See [Development](docs/development.md) for formatting and releases, and [Testing](docs/testing.md) for test conventions and specialized test environments.
+`make help` lists the other targets. See [Development](docs/development.md) and [Testing](docs/testing.md).
 
 ## License
 

@@ -7,12 +7,13 @@ use std::process::ExitStatus;
 use std::time::Duration;
 
 use greybel_daemon_client::{ConnectFailure, DaemonClient, DaemonCommand};
-use greybel_daemon_server::protocol::client::{Stdio, TaskEnd};
+use greybel_daemon_server::protocol::client::TaskEnd;
 use greybel_daemon_server::{BlockCause, DaemonAccess, ProgramBlock};
 use greybel_test_support::TempFolder;
 use greybel_test_support::port::PortProbe;
 
 use crate::support::daemon::{TestDaemon, run_local};
+use crate::support::stand_in::ProgramStandIn;
 
 const SIGKILL: i32 = 9;
 
@@ -83,29 +84,15 @@ fn should_end_a_task_with_the_explanation_when_gatekeeper_kills_it() {
             &[TestDaemon::VERSION],
             "task-reporter",
         );
-        let program = store
-            .folder()
-            .join(TestDaemon::VERSION)
-            .join("greybel-runtime");
-
-        TestDaemon::add_example(
-            &store,
-            TestDaemon::VERSION,
-            "task-reporter",
-            "greybel-runtime",
+        let program = store.folder().join(TestDaemon::VERSION).join(
+            ProgramStandIn::platform_executable_name(ProgramStandIn::TASK_REPORTER),
         );
-
         let daemon = TestDaemon::start_with_toolchains(None, Some(store)).await;
         let client = daemon.connect_client().await;
-        let start = TestDaemon::create_start_message(
-            "greybel-runtime",
-            &[],
-            Stdio::Protocol,
-            Vec::new(),
-            true,
-        );
+        let start =
+            TestDaemon::create_start_message(ProgramStandIn::TASK_REPORTER, &[], Vec::new(), true);
 
-        let task = client.start(&start).await.expect("starts the task");
+        let task = client.start_task(&start).await.expect("starts the task");
         let active_task = TestDaemon::wait_for(&client, task.id, |task| !task.log.is_empty()).await;
         let pid = active_task.pid.expect("the task runs");
 

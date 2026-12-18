@@ -22,11 +22,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@typeport/duplex-core": "^0.1.2",
-    "@typeport/typecast-binary": "^0.1.2",
-    "@typeport/typecast-json": "^0.1.2",
-    "@typeport/typedef-core": "^0.1.2",
-    "greybel-daemon-client": "workspace:^"
+    "@typeport/duplex-core": "^0.5.0",
+    "@typeport/typecast-binary": "^0.5.0",
+    "@typeport/typedef-core": "^0.5.0",
+    "greybel-daemon-client": "workspace:^",
+    "greyhack-world-operations": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^24.19.2"

@@ -276,6 +276,9 @@ internal sealed class PluginRouter(
     public override void HandleRebootPlayerRpc(RebootPlayerRpc message) =>
         reboot.Restart(CreateRequester(message.Request, message), message);
 
+    public override void HandleDisconnectPlayerRpc(DisconnectPlayerRpc message) =>
+        reboot.ReturnToBios(CreateRequester(message.Request, message));
+
     public override void HandleRentNetworkRpc(RentNetworkRpc message) =>
         Respond(message.Request, message, () => bank.CreateRental(message));
 

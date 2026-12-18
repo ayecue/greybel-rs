@@ -1784,33 +1784,6 @@ where
     }
 }
 
-pub trait PageChannel {
-    fn send_gui_event(
-        &self,
-        message: &GuiEvent<'_>,
-    ) -> Result<
-        <<GuiEvent<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> PageChannel for Channel<Page, D, C>
-where
-    for<'a> GuiEvent<
-        'a,
-    >: Message<Sender = Page, Exchange = NoResponse> + OutboundMessage<C>,
-{
-    fn send_gui_event(
-        &self,
-        message: &GuiEvent<'_>,
-    ) -> Result<
-        <<GuiEvent<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProgramNotification {
     /// A window event as ScriptWindow.SendToScript sends it: after the window's 200 ms spacing and de-duplication;

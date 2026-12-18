@@ -142,16 +142,16 @@ impl Server {
         let mut output = String::from("SEED\tSIZE\tLAST USED\tRUNNING\tFILE\n");
 
         for description in descriptions {
-            let entry = description.entry;
+            let world = description.world;
 
             writeln!(
                 output,
                 "{}\t{}\t{}\t{}\t{}",
-                entry.seed,
-                WorldSize::new(entry.size),
-                entry.last_used,
+                world.seed,
+                WorldSize::new(world.size),
+                world.last_used,
                 if description.is_active { "yes" } else { "no" },
-                entry.file
+                world.file
             )
             .expect("a string is written");
         }

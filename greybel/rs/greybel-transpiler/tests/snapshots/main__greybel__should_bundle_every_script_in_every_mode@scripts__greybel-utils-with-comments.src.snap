@@ -1094,8 +1094,8 @@ end function
 print(AsciiGen.gen("Hallo"))
           return module
 end function
-#import foo from "./ascii.src";
-#include "./ascii.src";
-#include "../dependencies/sub-import.src";
+//import foo from "./ascii.src"
+//include "./ascii.src"
+//include "../dependencies/sub-import.src"
 #envar TEST_ENV
 debugger

@@ -1,4 +1,5 @@
 use greybel_doctor::{CheckId, CheckState, DoctorOptions, Fix};
+use greyhack_setup::Feature;
 use greyhack_setup::hook::MessageHook;
 
 use crate::support::daemon::FakeDaemonHost;
@@ -90,7 +91,7 @@ fn should_enable_the_terminal_extension() {
             .expect_state(CheckId::Features, CheckState::Warning)
             .fix,
         Some(Fix::SetFeatures {
-            features: "terminal-extension".to_owned()
+            features: vec![Feature::TerminalExtension]
         })
     );
     apply_fix(&doctor, CheckId::Features).expect_state(CheckId::Features, CheckState::Ok);

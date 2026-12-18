@@ -1,8 +1,11 @@
 use std::path::PathBuf;
 
+use typedef_core::RecordKey;
+
 use super::MessageHook;
 use crate::error::{SetupError, SetupResult};
 use crate::game::GameLayout;
+use crate::status::Feature;
 
 pub struct HookConfig<'a> {
     game: &'a GameLayout,
@@ -37,24 +40,26 @@ impl<'a> HookConfig<'a> {
         ))
     }
 
+    /// Unknown names are skipped, as the message hook skips them.
     #[must_use]
-    pub fn features(&self) -> Option<String> {
+    pub fn features(&self) -> Option<Vec<Feature>> {
         let text = std::fs::read_to_string(self.path()).ok()?;
+        let value = text
+            .lines()
+            .find_map(|line| Self::parse_setting(line, "Features"))?;
 
-        text.lines()
-            .find_map(|line| Self::parse_setting(line, "Features").map(str::to_owned))
+        Some(
+            value
+                .split(',')
+                .filter_map(|name| name.trim().parse().ok())
+                .collect(),
+        )
     }
 
-    pub fn set_features(&self, features: &str) -> SetupResult<()> {
-        let features = features
-            .split(',')
-            .map(str::trim)
-            .filter(|feature| !feature.is_empty())
-            .collect::<Vec<_>>()
-            .join(",");
+    pub fn set_features(&self, features: &[Feature]) -> SetupResult<()> {
         let text = std::fs::read_to_string(self.path()).unwrap_or_default();
 
-        self.write(Self::replace_setting(&text, "Features", &features))
+        self.write(Self::replace_features(&text, features))
     }
 
     #[must_use]
@@ -65,8 +70,14 @@ impl<'a> HookConfig<'a> {
     }
 
     #[must_use]
-    pub fn replace_features(config: &str, features: &str) -> String {
-        Self::replace_setting(config, "Features", features)
+    pub fn replace_features(config: &str, features: &[Feature]) -> String {
+        let names = features
+            .iter()
+            .map(RecordKey::as_key)
+            .collect::<Vec<_>>()
+            .join(",");
+
+        Self::replace_setting(config, "Features", &names)
     }
 
     fn replace_setting(config: &str, key: &str, value: &str) -> String {

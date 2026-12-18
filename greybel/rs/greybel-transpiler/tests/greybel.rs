@@ -146,6 +146,47 @@ fn should_join_multiline_strings_when_asked() {
 }
 
 #[test]
+fn should_refuse_export_outside_a_module() {
+    let mut provider = MemoryProvider::new();
+
+    provider.insert(
+        "/project/entry.src",
+        "export result = function()\n\treturn 42\nend function\nprint(result)",
+    );
+    provider.insert(
+        "/project/main.src",
+        "#import lib from \"lib.src\"\nprint lib.result + lib.size",
+    );
+    provider.insert(
+        "/project/lib.src",
+        "#include \"lib_part.src\"\nexport result = 42",
+    );
+    provider.insert("/project/lib_part.src", "export size = 1");
+    provider.insert("/project/including.src", "#include \"part.src\"");
+    provider.insert("/project/part.src", "x = 1\nexport class Part\nend class");
+
+    let options = TranspileOptions::default();
+    let transpiler = Transpiler::new(&options);
+    let build = |path: &str| {
+        transpiler
+            .transpile_project(&MemoryProvider::create_uri(path), &provider)
+            .map(|outputs| outputs.len())
+            .map_err(|error| error.to_string())
+    };
+    let message = "`export` only works in a module loaded with `#import`; here it runs in the main program, which has no `module`.";
+
+    assert_eq!(
+        build("/project/entry.src"),
+        Err(format!("/project/entry.src:1:1: {message}"))
+    );
+    assert_eq!(
+        build("/project/including.src"),
+        Err(format!("/project/part.src:2:1: {message}"))
+    );
+    assert_eq!(build("/project/main.src"), Ok(1));
+}
+
+#[test]
 fn should_write_const_enum_values_across_files() {
     let mut provider = MemoryProvider::new();
 

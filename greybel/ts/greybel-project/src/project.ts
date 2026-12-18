@@ -368,7 +368,8 @@ export class Project {
       pack: this.#mapPack<RuntimePackSettings, RuntimePackEntry>(
         (body) => new RuntimePackSettings(body),
         (entry) => new RuntimePackEntry(entry)
-      )
+      ),
+      keyReleaseDelay: run.keyReleaseDelay
     });
   }
 

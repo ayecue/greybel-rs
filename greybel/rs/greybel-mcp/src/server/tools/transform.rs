@@ -34,7 +34,7 @@ pub struct TransformRequest {
     /// Output mode: `Default` (original formatting without comments), `Uglify` (minified), or `Beautify`
     /// (formatted), as `build.mode` in `greybel.json`. Defaults to the current folder's `greybel.json`.
     pub mode: Option<OutputMode>,
-    /// Controls uglification of names accessed as strings; defaults to the project setting.
+    /// Lets shortened names use an expanded set that includes non-ASCII characters; defaults to the project setting.
     pub obfuscation: Option<bool>,
     /// Names preserved during uglification; defaults to the project setting.
     pub excluded_names: Option<Vec<String>>,

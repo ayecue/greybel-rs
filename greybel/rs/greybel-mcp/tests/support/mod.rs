@@ -1,7 +1,9 @@
 pub mod code;
 pub mod current_directory;
+pub mod example;
 #[cfg(feature = "game-tests")]
 pub mod game;
+pub mod import;
 pub mod project;
 pub mod run;
 pub mod session;

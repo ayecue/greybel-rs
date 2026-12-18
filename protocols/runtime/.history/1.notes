@@ -33,6 +33,7 @@
 + field provider.Launch.features
 + field provider.Launch.pack
 + field provider.Launch.streaming
++ field provider.Launch.key_release_delay
 + message provider.ResizeTerminal
 + message settings provider.ResizeTerminal
 + field provider.ResizeTerminal.size

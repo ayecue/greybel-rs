@@ -2,7 +2,7 @@ import type { WorkerLike } from '@typeport/duplex-driver-worker';
 import { Uri } from 'vscode';
 import { serveWasm } from 'wasm-host/worker';
 
-/** The host posts `{ greybelParameters }` before the ports, as the web daemon does. */
+/** The host posts `{ greybelLaunch }` before the ports, as the web daemon does. */
 export interface WorkerFactory {
   start(script: Uri, wasm: Uri): WorkerLike;
 }

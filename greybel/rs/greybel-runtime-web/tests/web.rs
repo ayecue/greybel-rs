@@ -171,6 +171,7 @@ impl WorkerRun {
                 features: None,
                 pack: None,
                 streaming: None,
+                key_release_delay: None,
             })
             .expect("the launch is sent")
     }

@@ -9,6 +9,7 @@ import { GameSetupPrompt } from '../setup/prompt';
 
 export class BuildFailureReporter {
   static readonly JOB_GROUP = 'build';
+  static readonly UNAVAILABLE = 'Grey Hack import is not available here.';
 
   readonly #errorReporter = new ErrorReporter();
 
@@ -22,7 +23,7 @@ export class BuildFailureReporter {
     }
 
     if (failure instanceof BuildFailure.Unreachable) return failure.message;
-    if (failure instanceof BuildFailure.Unavailable) return 'Grey Hack import is not available here.';
+    if (failure instanceof BuildFailure.Unavailable) return BuildFailureReporter.UNAVAILABLE;
 
     return error instanceof Error ? error.message : String(error);
   }
@@ -47,7 +48,7 @@ export class BuildFailureReporter {
     } else if (failure instanceof BuildFailure.Unreachable) {
       void GameSetupPrompt.show(failure.message);
     } else if (failure instanceof BuildFailure.Unavailable) {
-      vscode.window.showErrorMessage('Grey Hack import is not available here.');
+      vscode.window.showErrorMessage(BuildFailureReporter.UNAVAILABLE);
     } else {
       vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }

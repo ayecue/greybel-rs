@@ -1,9 +1,5 @@
 #![allow(unsafe_code)]
 
-//! Starts the renderer in an AppContainer without capabilities: no network, read access to the system's libraries and
-//! fonts and to the granted plugin folder, write access to its own folder. A job object kills it with the game and
-//! limits it to one process.
-
 mod attribute_list;
 mod pipe;
 mod profile;
@@ -20,6 +16,7 @@ use std::sync::Arc;
 use std::{io, ptr};
 
 use attribute_list::AttributeList;
+use duplex_driver_process::{Child, ExitFuture, Process, StderrMode};
 use pipe::Pipe;
 use profile::Profile;
 use tokio::sync::watch;
@@ -33,31 +30,33 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::Threading::{
     CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
-    EXTENDED_STARTUPINFO_PRESENT, GetExitCodeProcess, INFINITE, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, PROCESS_INFORMATION, ResumeThread,
-    STARTF_USESTDHANDLES, STARTUPINFOEXW, WaitForSingleObject,
+    EXTENDED_STARTUPINFO_PRESENT, GetExitCodeProcess, GetProcessId, INFINITE,
+    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+    PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, WaitForSingleObject,
 };
 
 use super::environment::RendererEnvironment;
-use super::renderer_process::RendererProcess;
 
-/// Dropping it kills the renderer: closing the job object's last handle ends its processes.
+/// Closing the job object's last handle ends its processes.
 pub struct AppContainerChild {
     job: OwnedHandle,
     exit: watch::Receiver<Option<u32>>,
+    id: u32,
 }
 
 impl AppContainerChild {
     const PROFILE_DESCRIPTION: &str = "Grey Hack browser renderer";
     const PROFILE_NAME: &str = "greyhack-browser-renderer";
 
-    /// Starts `executable` with `arguments` in the folder `readable[0]`; the process may read the `readable`
-    /// folders, which include the executable's.
+    /// # Panics
+    ///
+    /// Outside a `LocalSet`.
     pub fn spawn(
         executable: &Path,
         arguments: &[&OsStr],
         readable: &[&Path],
-    ) -> io::Result<RendererProcess> {
+        stderr: StderrMode,
+    ) -> io::Result<Process> {
         let Some(folder) = readable.first() else {
             return Err(io::Error::other("the renderer needs a readable folder"));
         };
@@ -82,6 +81,8 @@ impl AppContainerChild {
 
         drop((stdin_client, stdout_client, stderr_client));
 
+        // SAFETY: the process handle is valid.
+        let id = unsafe { GetProcessId(process.as_raw_handle() as HANDLE) };
         let process = Arc::new(process);
         let (exit_sender, exit) = watch::channel(None);
 
@@ -103,41 +104,15 @@ impl AppContainerChild {
                 let _ = exit_sender.send(Some(code));
             })?;
 
-        Ok(RendererProcess {
-            child: Self { job, exit },
-            stdin: Box::new(stdin_server),
-            stdout: Box::new(stdout_server),
-            stderr: Box::new(stderr_server),
-        })
+        Ok(Process::from_parts(
+            Self { job, exit, id },
+            stdout_server,
+            stdin_server,
+            Some(Box::new(stderr_server)),
+            stderr,
+        ))
     }
 
-    pub async fn wait(&mut self) -> io::Result<ExitStatus> {
-        let code = self
-            .exit
-            .wait_for(Option::is_some)
-            .await
-            .map_err(|_| io::Error::other("the renderer's exit is unknown"))?
-            .unwrap_or(1);
-
-        Ok(ExitStatus::from_raw(code))
-    }
-
-    pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
-        Ok((*self.exit.borrow()).map(ExitStatus::from_raw))
-    }
-
-    pub async fn kill(&mut self) -> io::Result<()> {
-        // SAFETY: the job handle is valid.
-        if unsafe { TerminateJobObject(self.job.as_raw_handle() as HANDLE, 1) } == 0 {
-            return Err(io::Error::last_os_error());
-        }
-
-        let _ = self.wait().await;
-
-        Ok(())
-    }
-
-    /// Creates the process suspended, places it in a new job object and resumes it.
     fn create_process(
         profile: &Profile,
         executable: &Path,
@@ -274,7 +249,6 @@ impl AppContainerChild {
         }
     }
 
-    /// Only the renderer's environment variables, with the temporary folder in the AppContainer's writable folder.
     fn environment(temporary: &Path) -> Vec<u16> {
         let mut variables = RendererEnvironment::variables()
             .into_iter()
@@ -300,5 +274,33 @@ impl AppContainerChild {
         block.push(0);
 
         block
+    }
+}
+
+impl Child for AppContainerChild {
+    fn id(&self) -> Option<u32> {
+        Some(self.id)
+    }
+
+    fn wait(&mut self) -> ExitFuture<'_> {
+        Box::pin(async move {
+            let code = self
+                .exit
+                .wait_for(Option::is_some)
+                .await
+                .map_err(|_| io::Error::other("the renderer's exit is unknown"))?
+                .unwrap_or(1);
+
+            Ok(Some(ExitStatus::from_raw(code)))
+        })
+    }
+
+    fn start_kill(&mut self) -> io::Result<()> {
+        // SAFETY: the job handle is valid.
+        if unsafe { TerminateJobObject(self.job.as_raw_handle() as HANDLE, 1) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+
+        Ok(())
     }
 }

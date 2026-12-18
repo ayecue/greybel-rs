@@ -7,7 +7,7 @@ use super::Inference;
 use super::call::Receiver;
 use super::validation::MessagePart;
 use crate::diagnostic::DiagnosticKind;
-use crate::model::{FunctionId, KeyRef, MapOrigin, NameId, ScopeId};
+use crate::model::{FunctionId, KeyRef, MapOrigin, NameId, ScopeId, SlotList};
 use crate::types::{Type, TypeId};
 
 impl<'a> Inference<'a> {
@@ -83,6 +83,8 @@ impl<'a> Inference<'a> {
                         self.validate_optional_member(node, member.identifier, base, name);
 
                         self.add_reference(member.identifier, &slots);
+
+                        self.add_builtin_references(member.identifier, base, name, &slots);
 
                         let ty = self.lookup().member_type(base, key);
 
@@ -283,6 +285,52 @@ impl<'a> Inference<'a> {
         } else {
             Keyword::Function.as_str().to_owned()
         }
+    }
+
+    fn add_builtin_references(&mut self, node: NodeId, base: TypeId, name: &str, slots: &SlotList) {
+        if slots.is_empty() && self.position.context.current.is_none() {
+            return;
+        }
+
+        for type_name in self.find_builtin_types(base, name) {
+            self.references
+                .add_builtin(self.position.site(node), type_name);
+        }
+    }
+
+    fn find_builtin_types(&mut self, base: TypeId, name: &str) -> Vec<&'static str> {
+        let variants: Vec<TypeId> = self.types.variants(base).collect();
+        let mut type_names = Vec::new();
+
+        for variant in variants {
+            let type_name = match *self.types.get(variant) {
+                Type::Object(map) => {
+                    let is_entry = !self
+                        .model
+                        .visible_entry_slots(&self.types, map, KeyRef::String(name))
+                        .is_empty();
+
+                    match self.model.map(map).origin {
+                        _ if is_entry => continue,
+                        MapOrigin::Prototype(base) => base.as_str(),
+                        MapOrigin::Singleton(_) => continue,
+                        _ => BaseType::Map.as_str(),
+                    }
+                }
+                Type::Class(class) => class,
+                Type::Map { .. } => BaseType::Map.as_str(),
+                ref other => match other.base_type() {
+                    Some(base) => base.as_str(),
+                    None => continue,
+                },
+            };
+
+            if !type_names.contains(&type_name) && self.lookup().has_api_member(type_name, name) {
+                type_names.push(type_name);
+            }
+        }
+
+        type_names
     }
 
     pub(super) fn builtin_type(&mut self, name: &str) -> Option<TypeId> {

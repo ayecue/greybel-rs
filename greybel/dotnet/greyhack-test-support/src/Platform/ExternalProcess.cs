@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace GreyHackTestSupport.Platform;
 
-internal sealed record ExternalProcess(int ExitCode, string Output)
+internal sealed record ExternalProcess(int ExitCode, string Output, string Error)
 {
     public bool IsSuccess => ExitCode == 0;
 
@@ -22,6 +22,6 @@ internal sealed record ExternalProcess(int ExitCode, string Output)
         Task<string> error = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
-        return new ExternalProcess(process.ExitCode, output + error.GetAwaiter().GetResult());
+        return new ExternalProcess(process.ExitCode, output, error.GetAwaiter().GetResult());
     }
 }

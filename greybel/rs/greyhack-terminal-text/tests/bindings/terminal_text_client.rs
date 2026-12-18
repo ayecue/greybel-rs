@@ -1142,7 +1142,3 @@ where
         self.send(message)
     }
 }
-
-pub trait RendererChannel {}
-
-impl<D: Driver, C: Codec> RendererChannel for Channel<Renderer, D, C> {}

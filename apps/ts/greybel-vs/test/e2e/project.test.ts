@@ -158,6 +158,19 @@ describe("the project's greybel.json", function () {
     }
   });
 
+  it("should open Greybel's settings from the Overview's Project pane", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const getActiveTab = () => vscode.window.tabGroups.activeTabGroup.activeTab;
+
+    await features.overview.receive({ type: 'openSettings' });
+
+    try {
+      await waitFor('the settings editor', () => getActiveTab()?.label === 'Settings');
+    } finally {
+      if (getActiveTab()?.label === 'Settings') await vscode.window.tabGroups.close(getActiveTab()!);
+    }
+  });
+
   it("should run the entry and use the profile selected in the Overview's Project pane", async () => {
     const features = (await extensionUnderTest().activate()) as FeatureContainer;
     const project = () => features.overview.state.project;

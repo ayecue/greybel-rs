@@ -11,7 +11,7 @@ const tag plugin_message_id: u32 on message;
 const tag pid on field;
 const tag game_field_name: string on field;
 
-@game_version("0.9.7445")
+@game_version("0.9.7449")
 protocol GreyHack = "greyhack" {
     limit 16MiB;
 
@@ -1320,6 +1320,9 @@ protocol GreyHack = "greyhack" {
             /// keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as
             /// down.
             @game_param_type("System.Collections.Generic.List`1[[System.String]]") @game_param_optional repeat_keys: list<string>?,
+            /// With `repeatKeys`: milliseconds until each active key without a repeat is released, by key name.
+            /// Another character supersedes the delay.
+            @game_param_type("System.Collections.Generic.Dictionary`2[[System.String],[System.Int32]]") @game_param_optional release_delays: record<i32>?,
         }
         /// Handled by `GreyScriptHelperServer.GuiEventServerRpc`.
         @game_message_id(173)
@@ -2318,6 +2321,15 @@ protocol GreyHack = "greyhack" {
         message GuiOpsClientRpc {
             @game_param_type("System.Byte[]") zip_ops: bytes,
             @game_param_type("System.Int32") @pid window_pid: i32,
+        }
+        /// Sent to every connection when the player enters a session or returns to the BIOS; the fields are those of
+        /// `StatusRpc`.
+        @plugin_message_id(1210)
+        message SessionChangeRpc {
+            @game_param_type("System.Boolean") has_player_client: bool,
+            @game_param_type("System.Boolean") is_single_player: bool,
+            @game_param_type("System.String") plugin_version: string,
+            @game_param_type("System.String") game_version: string,
         }
     }
 }

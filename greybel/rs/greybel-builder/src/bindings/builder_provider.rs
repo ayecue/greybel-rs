@@ -2233,165 +2233,6 @@ impl<'a> SourceLocationRef<'a> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct GameSession {
-    pub hook_version: String,
-    pub target_hook_version: String,
-    pub game_version: String,
-    /// A player is in a single-player or online session, not on the title screen.
-    pub has_player: bool,
-    pub is_single_player: bool,
-}
-
-impl Validatable for GameSession {
-    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
-        Ok(())
-    }
-}
-
-impl Metadata for GameSession {
-    const TAGS: &'static [Tag] = &[];
-    const FIELDS: &'static [FieldMetadata] = &[
-        FieldMetadata {
-            name: "hook_version",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "target_hook_version",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "game_version",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "has_player",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "is_single_player",
-            tags: &[],
-        },
-    ];
-}
-
-impl FieldAccess for GameSession {
-    fn fields(&self) -> &'static [FieldMetadata] {
-        Self::FIELDS
-    }
-    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
-        match name {
-            "hook_version" => Some(AsValueRef::as_value_ref(&self.hook_version)),
-            "target_hook_version" => {
-                Some(AsValueRef::as_value_ref(&self.target_hook_version))
-            }
-            "game_version" => Some(AsValueRef::as_value_ref(&self.game_version)),
-            "has_player" => Some(AsValueRef::as_value_ref(&self.has_player)),
-            "is_single_player" => Some(AsValueRef::as_value_ref(&self.is_single_player)),
-            _ => None,
-        }
-    }
-}
-
-impl AsValueRef for GameSession {
-    fn as_value_ref(&self) -> ValueRef<'_> {
-        ValueRef::Struct(self)
-    }
-}
-
-impl Encode<Binary> for GameSession {
-    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
-        let mut flags = [0; 1];
-        if self.has_player {
-            flags[0] |= 1;
-        }
-        if self.is_single_player {
-            flags[0] |= 2;
-        }
-        writer.write_raw(&flags);
-        Encode::<Binary>::encode(&self.hook_version, writer)?;
-        Encode::<Binary>::encode(&self.target_hook_version, writer)?;
-        Encode::<Binary>::encode(&self.game_version, writer)?;
-        Ok(())
-    }
-}
-
-impl Decode<Binary> for GameSession {
-    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(3)?];
-        let hook_version: String = Decode::<Binary>::decode(reader)?;
-        let target_hook_version: String = Decode::<Binary>::decode(reader)?;
-        let game_version: String = Decode::<Binary>::decode(reader)?;
-        let has_player: bool = flags[0] & 1 != 0;
-        let is_single_player: bool = flags[0] & 2 != 0;
-        Ok(Self {
-            hook_version,
-            target_hook_version,
-            game_version,
-            has_player,
-            is_single_player,
-        })
-    }
-}
-
-impl ValidatedDecode<Binary> for GameSession {
-    fn decode_with_validation(
-        reader: &mut BinaryReader<'_>,
-        _: &Validation,
-    ) -> Result<Self, typecast_binary::Error> {
-        Decode::<Binary>::decode(reader)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct GameSessionRef<'a> {
-    pub hook_version: &'a str,
-    pub target_hook_version: &'a str,
-    pub game_version: &'a str,
-    /// A player is in a single-player or online session, not on the title screen.
-    pub has_player: bool,
-    pub is_single_player: bool,
-}
-
-impl<'a> BorrowDecode<'a, Binary> for GameSessionRef<'a> {
-    fn decode_ref(
-        reader: &mut BinaryReader<'a>,
-    ) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(3)?];
-        let hook_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let target_hook_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let game_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let has_player: bool = flags[0] & 1 != 0;
-        let is_single_player: bool = flags[0] & 2 != 0;
-        Ok(Self {
-            hook_version,
-            target_hook_version,
-            game_version,
-            has_player,
-            is_single_player,
-        })
-    }
-    fn decode_ref_with_validation(
-        reader: &mut BinaryReader<'a>,
-        _: &Validation,
-    ) -> Result<Self, typecast_binary::Error> {
-        BorrowDecode::<Binary>::decode_ref(reader)
-    }
-}
-
-impl<'a> GameSessionRef<'a> {
-    #[must_use]
-    pub fn into_owned(self) -> GameSession {
-        GameSession {
-            hook_version: String::from(self.hook_version),
-            target_hook_version: String::from(self.target_hook_version),
-            game_version: String::from(self.game_version),
-            has_player: self.has_player,
-            is_single_player: self.is_single_player,
-        }
-    }
-}
-
 const _: () = assert!(
     CORE.major == 1,
     "`Builds` builds on the core 1.0, which this duplex-core doesn't support"
@@ -2410,7 +2251,7 @@ impl Protocol for Builds {
     const VERSION: Version = Version { major: 2, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 1837770958,
+            fingerprint: 925755282,
             status: VersionStatus::Current,
         },
     ];
@@ -2436,13 +2277,11 @@ impl Peer for Editor {
         <Build<'static> as Message>::REQUIREMENTS,
         <Import<'static> as Message>::REQUIREMENTS,
         <Transform<'static> as Message>::REQUIREMENTS,
-        <CheckGame as Message>::REQUIREMENTS,
     ];
     const TIMEOUTS: &'static [Option<Duration>] = &[
         <Build<'static> as Message>::TIMEOUT,
         <Import<'static> as Message>::TIMEOUT,
         <Transform<'static> as Message>::TIMEOUT,
-        <CheckGame as Message>::TIMEOUT,
     ];
 }
 
@@ -2933,89 +2772,6 @@ impl Message for Transform<'_> {
     type Exchange = ValueResponse<String, BuildFailure>;
 }
 
-/// Fails with `Unreachable` when nothing responds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct CheckGame {
-    pub port: u16,
-}
-
-impl Validatable for CheckGame {
-    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
-        Ok(())
-    }
-}
-
-impl Metadata for CheckGame {
-    const TAGS: &'static [Tag] = &[];
-    const FIELDS: &'static [FieldMetadata] = &[
-        FieldMetadata {
-            name: "port",
-            tags: &[],
-        },
-    ];
-}
-
-impl FieldAccess for CheckGame {
-    fn fields(&self) -> &'static [FieldMetadata] {
-        Self::FIELDS
-    }
-    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
-        match name {
-            "port" => Some(AsValueRef::as_value_ref(&self.port)),
-            _ => None,
-        }
-    }
-}
-
-impl AsValueRef for CheckGame {
-    fn as_value_ref(&self) -> ValueRef<'_> {
-        ValueRef::Struct(self)
-    }
-}
-
-impl Encode<Binary> for CheckGame {
-    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
-        Encode::<Binary>::encode(&self.port, writer)?;
-        Ok(())
-    }
-}
-
-impl Decode<Binary> for CheckGame {
-    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let port: u16 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { port })
-    }
-}
-
-impl ValidatedDecode<Binary> for CheckGame {
-    fn decode_with_validation(
-        reader: &mut BinaryReader<'_>,
-        _: &Validation,
-    ) -> Result<Self, typecast_binary::Error> {
-        Decode::<Binary>::decode(reader)
-    }
-}
-
-impl Message for CheckGame {
-    const ID: u32 = 3;
-    const SINCE: u16 = 0;
-    const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
-        message_item_size: None,
-        response_item_size: None,
-        message_items: Validation::Any,
-        response_items: Validation::Any,
-        message_item: Validation::Any,
-        message_end: Validation::Any,
-        response_start: Validation::Any,
-        response_item: Validation::Any,
-        response_end: Validation::Any,
-        failure: Validation::Any,
-    };
-    type Sender = Editor;
-    type Exchange = ValueResponse<GameSession, BuildFailure>;
-}
-
 /// The operation continues despite the mismatch.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HookVersionNotice<'a> {
@@ -3406,14 +3162,6 @@ pub trait BuilderRouter: 'static {
     ) {
         next.call(message, responder);
     }
-    fn handle_check_game(
-        &self,
-        message: CheckGame,
-        responder: Responder<GameSession, BuildFailure>,
-        next: NextMessage<CheckGame>,
-    ) {
-        next.call(message, responder);
-    }
     fn attach<D: Driver, C: Codec>(self, channel: &Channel<Builder, D, C>)
     where
         Self: Sized,
@@ -3429,10 +3177,6 @@ pub trait BuilderRouter: 'static {
             'static,
         >: Message<Sender = Editor, Exchange = ValueResponse<String, BuildFailure>>
             + InboundMessage<C>,
-        CheckGame: Message<
-                Sender = Editor,
-                Exchange = ValueResponse<GameSession, BuildFailure>,
-            > + InboundMessage<C>,
     {
         let router = Rc::new(self);
         {
@@ -3456,13 +3200,6 @@ pub trait BuilderRouter: 'static {
                     router.handle_transform(message, responder, next);
                 });
         }
-        {
-            let router = Rc::clone(&router);
-            channel
-                .handle(move |message: CheckGame, responder, next| {
-                    router.handle_check_game(message, responder, next);
-                });
-        }
     }
 }
 
@@ -3483,10 +3220,6 @@ where
         'static,
     >: Message<Sender = Editor, Exchange = ValueResponse<String, BuildFailure>>
         + InboundMessage<C>,
-    CheckGame: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<GameSession, BuildFailure>,
-        > + InboundMessage<C>,
 {
     {
         let dispatch = Rc::clone(&dispatch);
@@ -3508,101 +3241,6 @@ where
             .handle(move |message: Transform<'static>, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
-    }
-    {
-        let dispatch = Rc::clone(&dispatch);
-        channel
-            .handle(move |message: CheckGame, responder, next| {
-                Rc::clone(&dispatch).dispatch_message(message, responder, next);
-            });
-    }
-}
-
-pub trait EditorChannel {
-    fn send_build(
-        &self,
-        message: &Build<'_>,
-    ) -> Result<
-        <<Build<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_import(
-        &self,
-        message: &Import<'_>,
-    ) -> Result<
-        <<Import<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_transform(
-        &self,
-        message: &Transform<'_>,
-    ) -> Result<
-        <<Transform<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_check_game(
-        &self,
-        message: &CheckGame,
-    ) -> Result<
-        <<CheckGame as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> EditorChannel for Channel<Editor, D, C>
-where
-    for<'a> Build<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<BuildResult, BuildFailure>>
-        + OutboundMessage<C>,
-    for<'a> Import<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<u32, BuildFailure>>
-        + OutboundMessage<C>,
-    for<'a> Transform<
-        'a,
-    >: Message<Sender = Editor, Exchange = ValueResponse<String, BuildFailure>>
-        + OutboundMessage<C>,
-    for<'a> CheckGame: Message<
-            Sender = Editor,
-            Exchange = ValueResponse<GameSession, BuildFailure>,
-        > + OutboundMessage<C>,
-{
-    fn send_build(
-        &self,
-        message: &Build<'_>,
-    ) -> Result<
-        <<Build<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_import(
-        &self,
-        message: &Import<'_>,
-    ) -> Result<
-        <<Import<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_transform(
-        &self,
-        message: &Transform<'_>,
-    ) -> Result<
-        <<Transform<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_check_game(
-        &self,
-        message: &CheckGame,
-    ) -> Result<
-        <<CheckGame as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
     }
 }
 

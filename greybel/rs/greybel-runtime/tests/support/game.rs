@@ -25,7 +25,7 @@ pub fn run_game_capture_test<F: Future<Output = ()>>(
 
 pub fn run_game_feature_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
-    features: &str,
+    features: &[&str],
     test: impl FnOnce(u16) -> F,
 ) {
     run_local(async {
@@ -43,7 +43,7 @@ pub fn run_game_feature_test<F: Future<Output = ()>>(
 
 pub fn run_game_program_feature_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,
-    features: &str,
+    features: &[&str],
     test: impl FnOnce(u16) -> F,
 ) {
     run_local(async {

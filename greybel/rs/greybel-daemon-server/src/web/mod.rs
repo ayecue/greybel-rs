@@ -36,25 +36,6 @@ impl WebDaemon {
         }
     }
 
-    fn parse_parameters(arguments: &[String]) -> Vec<(String, String)> {
-        let mut parameters = Vec::new();
-        let mut arguments = arguments.iter().peekable();
-
-        while let Some(argument) = arguments.next() {
-            let Some(name) = argument.strip_prefix("--") else {
-                continue;
-            };
-            let value = arguments
-                .next_if(|value| !value.starts_with("--"))
-                .cloned()
-                .unwrap_or_default();
-
-            parameters.push((name.to_owned(), value));
-        }
-
-        parameters
-    }
-
     fn create_spawn_failure(message: &str) -> StartFailure {
         StartFailure::Spawn {
             message: format!("the host of the daemon can't start the worker: {message}"),
@@ -129,15 +110,15 @@ impl ProgramLauncher for WebDaemon {
                 });
             }
 
-            if !self.launcher.has_program(&task.program) {
-                return Err(StartFailure::UnknownProgram {
-                    program: task.program.clone(),
+            if !self.launcher.has_program(task.program) {
+                return Err(StartFailure::MissingProgram {
+                    program: task.program,
                     program_folder: String::new(),
                 });
             }
 
             Ok(ProgramLocation {
-                path: PathBuf::from(&task.program),
+                path: PathBuf::from(task.program.platform_executable_name()),
                 toolchain_version: None,
             })
         })
@@ -146,7 +127,7 @@ impl ProgramLauncher for WebDaemon {
     fn launch(
         &self,
         task: u64,
-        program: &ProgramLocation,
+        _program: &ProgramLocation,
         description: &TaskDescription,
         services: &[ServiceLink],
     ) -> Result<ProgramInstance<PostMessageDriver>, StartFailure> {
@@ -162,28 +143,24 @@ impl ProgramLauncher for WebDaemon {
             relays.push((link.channel, connection.port2()));
         }
 
-        let mut parameters = Self::parse_parameters(&description.arguments);
-
-        parameters.push(("task".to_owned(), task.to_string()));
-
         let end = self
             .launcher
             .launch(
                 task,
-                &program.path.to_string_lossy(),
-                &parameters,
+                description.program,
+                &description.arguments,
                 &main_channel.port2(),
                 &relays,
             )
             .map_err(|message| Self::create_spawn_failure(&message))?;
         let port: MessagePort = main_channel.port1();
-        let (_text_sender, text) = mpsc::unbounded();
+        let (_log_sender, log) = mpsc::unbounded();
         let launcher = Rc::clone(&self.launcher);
 
         Ok(ProgramInstance {
             pid: None,
-            transport: Some(PostMessageDriver::create_transport(port.unchecked_into())),
-            text,
+            transport: PostMessageDriver::create_transport(port.unchecked_into()),
+            log,
             end: Box::pin(async move {
                 end.await.unwrap_or(ProgramEnd::Failure {
                     message: "the host of the daemon closed".to_owned(),

@@ -3,7 +3,7 @@ class Animal
 		self.name = name
 	end function
 end class
-export class Dog extends Animal
+class Dog extends Animal
 	constructor(name)
 		super.constructor(name)
 	end function
@@ -18,7 +18,7 @@ lib = {}
 lib.Item = class
 	count = 0
 end class
-export Box = class
+Box = class
 end class
 print [Dog.create("d").classID, Puppy.create("p").classID, Mutt.create("m").classID]
 print [Stray.create("s").hasIndex("classID"), lib.Item.create.hasIndex("classID"), Box.create.hasIndex("classID")]

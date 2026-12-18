@@ -43,7 +43,9 @@ fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
             "{code}"
         );
         assert!(
-            code.contains("In-game folder: /root. `import_code` paths use it."),
+            code.contains(
+                "In-game folder: /root. `import_code` paths use it, and `import_into_game` of the output folder puts the built files there."
+            ),
             "{code}"
         );
         assert!(!is_error, "{written_text}");

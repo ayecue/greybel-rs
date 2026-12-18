@@ -5,7 +5,7 @@ use std::rc::Rc;
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stream::StreamDriver;
 use greybel_daemon_client::{LaunchError, ProgramConnection, ProgramLauncher, ProgramRequest};
-use greybel_daemon_server::protocol::client::ChannelRole;
+use greybel_daemon_server::protocol::client::{ChannelRole, Program, TaskKind};
 use greybel_documents_fs_provider::{DocumentServer, FsProvider};
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io::Io;
@@ -55,8 +55,6 @@ pub struct RuntimeClient {
 }
 
 impl RuntimeClient {
-    pub const PROGRAM: &str = "greybel-runtime";
-
     pub async fn start(
         launcher: &ProgramLauncher,
         world: &RuntimeWorld,
@@ -230,9 +228,9 @@ impl RuntimeClient {
         };
 
         ProgramRequest {
-            program: Self::PROGRAM.to_owned(),
+            program: Program::Runtime,
             arguments,
-            kind: "run".to_owned(),
+            kind: TaskKind::Run,
             title: "greybel run".to_owned(),
             services,
             relays: vec![

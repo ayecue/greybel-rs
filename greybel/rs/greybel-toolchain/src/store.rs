@@ -53,8 +53,15 @@ pub enum ToolchainError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Toolchain {
     pub version: String,
-    pub program: PathBuf,
+    pub folder: PathBuf,
     pub last_use: u64,
+}
+
+impl Toolchain {
+    #[must_use]
+    pub fn greybel_path(&self) -> PathBuf {
+        self.folder.join(ReleaseArchive::PROGRAM)
+    }
 }
 
 /// The OS also releases the lock when the process ends.
@@ -158,7 +165,7 @@ impl ToolchainStore {
                         || Self::read_modification_time(&folder),
                         |record| u64::from(record.last_use),
                     ),
-                    program: folder.join(ReleaseArchive::PROGRAM),
+                    folder,
                     version,
                 }
             })
@@ -609,7 +616,7 @@ impl ToolchainStore {
     fn create_toolchain(&self, version: &str) -> Toolchain {
         Toolchain {
             version: version.to_owned(),
-            program: self.resolve_folder(version).join(ReleaseArchive::PROGRAM),
+            folder: self.resolve_folder(version),
             last_use: Self::now(),
         }
     }

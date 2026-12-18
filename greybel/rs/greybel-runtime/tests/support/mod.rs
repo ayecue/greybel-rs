@@ -490,6 +490,7 @@ impl Harness {
                 features: features.map(Into::into),
                 pack: None,
                 streaming: None,
+                key_release_delay: None,
             })
             .expect("the launch is sent")
     }
@@ -610,6 +611,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         features: None,
         pack: None,
         streaming: None,
+        key_release_delay: None,
     }
 }
 

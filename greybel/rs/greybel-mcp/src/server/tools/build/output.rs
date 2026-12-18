@@ -145,12 +145,12 @@ impl BuildOutput<'_> {
     pub fn destination_note(&self) -> String {
         if self.has_auto_compile {
             format!(
-                "In-game folder: {} (a generated resource folder for auto-compile). `import_code` paths use it; local output files retain their relative paths.\n",
+                "In-game folder: {} (a generated resource folder for auto-compile). `import_code` paths use it, and `import_into_game` of the output folder puts the built files there; local output files retain their relative paths.\n",
                 self.ingame_directory
             )
         } else {
             format!(
-                "In-game folder: {}. `import_code` paths use it.\n",
+                "In-game folder: {}. `import_code` paths use it, and `import_into_game` of the output folder puts the built files there.\n",
                 self.ingame_directory
             )
         }

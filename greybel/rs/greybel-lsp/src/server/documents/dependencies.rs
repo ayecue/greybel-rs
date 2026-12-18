@@ -66,6 +66,15 @@ impl Server {
             fetch
                 .resolver
                 .process_responses(&mut self.workspace, responses);
+
+            for request in &fetch.batch {
+                if let ResourceRequest::Read(uri) = request
+                    && self.workspace.text(uri).is_some()
+                {
+                    self.sidx.remove(uri);
+                }
+            }
+
             fetch.batch.clear();
         }
     }
@@ -80,10 +89,12 @@ impl Server {
                 Some(ResourceResponse::Uri(self.resolve_relative(source, target)))
             }
             ResourceRequest::Read(uri) => {
-                if self.workspace.file(uri).is_some() {
-                    return Some(ResourceResponse::Content(
-                        self.workspace.text(uri).map(|text| text.to_string()),
-                    ));
+                if let Some(text) = self.workspace.text(uri) {
+                    return Some(ResourceResponse::Content(Some(text.to_string())));
+                }
+
+                if self.workspace.file(uri).is_some() && !self.sidx.contains(uri) {
+                    return Some(ResourceResponse::Content(None));
                 }
 
                 match &self.access {
@@ -101,7 +112,7 @@ impl Server {
         }
     }
 
-    fn resolve_relative(&self, source: &Uri, target: &str) -> Uri {
+    pub(in crate::server) fn resolve_relative(&self, source: &Uri, target: &str) -> Uri {
         let resolution = self
             .projects
             .resolution(source)
@@ -111,7 +122,8 @@ impl Server {
     }
 
     fn exists(&self, uri: &Uri) -> bool {
-        if self.files.contains(uri) || self.workspace.text(uri).is_some() {
+        if self.files.contains(uri) || self.workspace.text(uri).is_some() || self.sidx.contains(uri)
+        {
             return true;
         }
 

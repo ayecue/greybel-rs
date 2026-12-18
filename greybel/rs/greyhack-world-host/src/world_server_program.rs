@@ -1,10 +1,14 @@
+use std::io;
 use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
+use duplex_driver_process::Worker;
+use duplex_driver_stream::StreamDriver;
+use greybel_daemon_client::TaskReporter;
 use tokio::task::LocalSet;
 
-use crate::store::WorldStore;
-use crate::{LoopbackWorldServer, ServeOptions, WorldListEntry};
+use crate::store::{WorldStore, WorldStoreServer};
+use crate::{LoopbackWorldServer, ServeOptions};
 
 #[derive(Debug, Args)]
 pub struct WorldServerProgram {
@@ -16,35 +20,29 @@ pub struct WorldServerProgram {
 
 #[derive(Debug, Subcommand)]
 enum WorldAction {
-    /// Lists or deletes saved worlds without starting a server.
-    Worlds {
-        #[command(subcommand)]
-        action: WorldsAction,
-    },
-}
-
-#[derive(Debug, Subcommand)]
-enum WorldsAction {
-    /// Lists the saved worlds of the worlds folder.
-    List {
-        /// Writes the saved worlds as a JSON array.
-        #[arg(long)]
-        json: bool,
-    },
-    /// Deletes a seed's saved world when no server uses it.
-    Delete {
-        /// Seed of the saved world.
-        #[arg(long)]
-        seed: String,
-    },
+    /// Lists and deletes the saved worlds of the worlds folder through the world-store protocol, as a task of the
+    /// daemon.
+    Store,
 }
 
 impl WorldServerProgram {
     pub fn run(self) -> ExitCode {
-        let result = match self.action {
-            Some(WorldAction::Worlds { action }) => Self::run_admin(&self.options, action),
+        match self.action {
+            Some(WorldAction::Store) => Self::serve_store(&self.options),
             None => Self::serve(self.options),
-        };
+        }
+    }
+
+    fn serve(options: ServeOptions) -> ExitCode {
+        let result = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| error.to_string())
+            .and_then(|runtime| {
+                LocalSet::new()
+                    .block_on(&runtime, LoopbackWorldServer::serve(options))
+                    .map_err(|error| error.to_string())
+            });
 
         match result {
             Ok(()) => ExitCode::SUCCESS,
@@ -56,53 +54,33 @@ impl WorldServerProgram {
         }
     }
 
-    fn serve(options: ServeOptions) -> Result<(), String> {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| error.to_string())?;
+    fn serve_store(options: &ServeOptions) -> ExitCode {
+        if !TaskReporter::<StreamDriver>::has_supervisor() {
+            eprintln!("the store serves only as a task of the daemon");
 
-        LocalSet::new()
-            .block_on(&runtime, LoopbackWorldServer::serve(options))
-            .map_err(|error| error.to_string())
-    }
+            return ExitCode::FAILURE;
+        }
 
-    fn run_admin(options: &ServeOptions, action: WorldsAction) -> Result<(), String> {
-        let folder = options
+        let Some(folder) = options
             .worlds
             .clone()
             .or_else(WorldStore::resolve_default_folder)
-            .ok_or_else(|| "no worlds folder is known; pass --worlds".to_owned())?;
-        let store = WorldStore::new(folder);
+        else {
+            eprintln!("no worlds folder is known; pass --worlds");
 
-        match action {
-            WorldsAction::List { json } => {
-                let entries = store.list().map_err(|error| error.to_string())?;
+            return ExitCode::FAILURE;
+        };
 
-                if json {
-                    println!("{}", WorldListEntry::write_json(&entries));
-                } else {
-                    for entry in entries {
-                        println!(
-                            "{}\t{}\t{}\t{}\t{}\t{}",
-                            entry.seed,
-                            entry.file,
-                            entry.size,
-                            entry.created,
-                            entry.last_used,
-                            entry.is_readable
-                        );
-                    }
-                }
+        Worker::new().serve(|transport| async move {
+            let reporter = TaskReporter::from_env(&transport);
+            let server = WorldStoreServer::new(&transport, folder)?;
 
-                Ok(())
+            tokio::select! {
+                () = server.serve() => {}
+                () = reporter.await_stop_request() => {}
             }
-            WorldsAction::Delete { seed } => {
-                store.delete(&seed).map_err(|error| error.to_string())?;
-                println!("The saved world of seed \"{seed}\" was deleted.");
 
-                Ok(())
-            }
-        }
+            Ok::<(), io::Error>(())
+        })
     }
 }

@@ -44,6 +44,10 @@ impl Analyzer<'_> {
             );
         }
 
+        for (uri, file_index) in self.sidx() {
+            WorkspaceSymbol::collect_index(uri, file_index, &query, &mut symbols);
+        }
+
         symbols.sort_by(|a, b| {
             (&a.location.uri, a.location.range.start)
                 .cmp(&(&b.location.uri, b.location.range.start))

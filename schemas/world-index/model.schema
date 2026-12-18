@@ -1,4 +1,4 @@
-// `worlds.json` in the worlds folder of the data folder; Unix times are u32 seconds, as i64 would be JSON strings.
+// `worlds.json` in the selected worlds folder; Unix times are u32 seconds, as i64 would be JSON strings.
 
 struct WorldIndex {
     worlds: record<SavedWorld> = {},

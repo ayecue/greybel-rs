@@ -18,10 +18,20 @@ pub struct Import {
     #[child]
     pub bindings: NodeList,
     pub target: Option<Span>,
+    pub has_comment_prefix: bool,
 }
 
 impl Import {
     pub const MODULE: &'static str = "__m";
+
+    #[must_use]
+    pub fn keyword(&self) -> Keyword {
+        if self.has_comment_prefix {
+            Keyword::ImportWithComment
+        } else {
+            Keyword::Import
+        }
+    }
 }
 
 impl AstNode for Import {
@@ -49,7 +59,7 @@ impl KeywordStatement for ImportRule {
         &[Keyword::Import, Keyword::ImportWithComment]
     }
 
-    fn parse(&self, parser: &mut Parser<'_>, _keyword: Keyword) -> ParseResult<()> {
+    fn parse(&self, parser: &mut Parser<'_>, keyword: Keyword) -> ParseResult<()> {
         parser.advance()?;
 
         let start = parser.prev().span();
@@ -121,6 +131,7 @@ impl KeywordStatement for ImportRule {
                 path,
                 bindings,
                 target: target_span,
+                has_comment_prefix: keyword == Keyword::ImportWithComment,
             },
             parser.span_from(&start),
         );

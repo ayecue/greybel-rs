@@ -1,4 +1,5 @@
 mod index;
+mod server;
 
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
@@ -15,7 +16,8 @@ use greyhack_world_operations::WorldServer;
 use sha2::{Digest, Sha256};
 
 use self::index::{SavedWorld, WorldFormat, WorldIndex};
-use crate::WorldListEntry;
+pub(crate) use self::server::WorldStoreServer;
+use crate::bindings::world_list::WorldListEntry;
 
 const INDEX: &str = "worlds.json";
 
@@ -148,7 +150,7 @@ pub(crate) struct WorldStore {
 }
 
 /// Other servers can't open the world while this one has the lock.
-pub(crate) struct StoredWorld {
+pub(crate) struct WorldSession {
     pub server: WorldServer,
     pub lock: File,
 }
@@ -163,47 +165,26 @@ impl WorldStore {
     }
 
     pub(crate) fn list(&self) -> Result<Vec<WorldListEntry>, StoreError> {
-        let current = WorldFormat::from_current_schema();
-        let index = self.read_index();
-
-        index
+        self.read_index()
             .worlds
             .into_iter()
-            .map(|(seed, entry)| {
-                let path = self.folder.join(&entry.file);
-                let (size, is_present) = match fs::metadata(&path) {
-                    Ok(metadata) => (metadata.len(), true),
-                    Err(error) if error.kind() == io::ErrorKind::NotFound => (0, false),
-                    Err(source) => {
-                        return Err(StoreError::File { path, source });
-                    }
-                };
-
-                Ok(WorldListEntry {
-                    seed,
-                    file: entry.file,
-                    size,
-                    created: entry.created,
-                    last_used: entry.last_used,
-                    is_readable: is_present
-                        && matches!(current.compare(entry.format.as_ref()), Compatibility::Same),
-                })
-            })
+            .map(|(seed, record)| self.describe(seed, record))
             .collect()
     }
 
-    pub(crate) fn delete(&self, seed: &str) -> Result<bool, StoreError> {
+    pub(crate) fn delete(&self, seed: &str) -> Result<Option<WorldListEntry>, StoreError> {
         self.create_folder()?;
 
         let _lock = self.lock(seed)?;
 
         self.change_index(|index| {
-            let Some(entry) = index.worlds.remove(seed) else {
-                return Ok(false);
+            let Some(record) = index.worlds.remove(seed) else {
+                return Ok(None);
             };
+            let world = self.describe(seed.to_owned(), record.clone())?;
 
             for extension in ["", "-wal", "-shm"] {
-                let mut name = entry.file.clone();
+                let mut name = record.file.clone();
 
                 name.push_str(extension);
 
@@ -216,7 +197,29 @@ impl WorldStore {
                 }
             }
 
-            Ok(true)
+            Ok(Some(world))
+        })
+    }
+
+    fn describe(&self, seed: String, record: SavedWorld) -> Result<WorldListEntry, StoreError> {
+        let path = self.folder.join(&record.file);
+        let (size, is_present) = match fs::metadata(&path) {
+            Ok(metadata) => (metadata.len(), true),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (0, false),
+            Err(source) => return Err(StoreError::File { path, source }),
+        };
+
+        Ok(WorldListEntry {
+            seed,
+            file: record.file,
+            size,
+            created: record.created,
+            last_used: record.last_used,
+            is_readable: is_present
+                && matches!(
+                    WorldFormat::from_current_schema().compare(record.format.as_ref()),
+                    Compatibility::Same
+                ),
         })
     }
 
@@ -226,28 +229,28 @@ impl WorldStore {
         &self,
         seed: &str,
         clock: Rc<dyn Clock>,
-    ) -> Result<StoredWorld, StoreError> {
+    ) -> Result<WorldSession, StoreError> {
         self.create_folder()?;
 
         let lock = self.lock(seed)?;
         let current = WorldFormat::from_current_schema();
-        let entry = self.change_index(|index| {
-            let Some(entry) = index.worlds.get_mut(seed) else {
+        let record = self.change_index(|index| {
+            let Some(record) = index.worlds.get_mut(seed) else {
                 return Ok(None);
             };
 
-            entry.last_used = Self::read_unix_seconds();
+            record.last_used = Self::read_unix_seconds();
 
-            Ok(Some(entry.clone()))
+            Ok(Some(record.clone()))
         })?;
 
-        if let Some(entry) = entry {
-            let path = self.folder.join(&entry.file);
+        if let Some(record) = record {
+            let path = self.folder.join(&record.file);
 
-            self.remove_stale(seed, &entry.file);
+            self.remove_stale(seed, &record.file);
 
             if path.exists() {
-                match current.compare(entry.format.as_ref()) {
+                match current.compare(record.format.as_ref()) {
                     Compatibility::Newer => {
                         return Err(StoreError::Newer {
                             seed: seed.to_owned(),
@@ -263,11 +266,11 @@ impl WorldStore {
                     Compatibility::Same | Compatibility::Migratable => {
                         match Self::load(&path, Rc::clone(&clock)).await {
                             Ok(server) => {
-                                if entry.format.as_ref() != Some(&current) {
-                                    self.record(seed, &entry.file, entry.created, &current)?;
+                                if record.format.as_ref() != Some(&current) {
+                                    self.record(seed, &record.file, record.created, &current)?;
                                 }
 
-                                return Ok(StoredWorld { server, lock });
+                                return Ok(WorldSession { server, lock });
                             }
                             Err(error) => Self::set_aside(&path, "unreadable", &error.to_string())?,
                         }
@@ -278,7 +281,7 @@ impl WorldStore {
 
         let server = self.regenerate(seed, clock).await?;
 
-        Ok(StoredWorld { server, lock })
+        Ok(WorldSession { server, lock })
     }
 
     /// Call with the seed's lock; the old file is removed once no server has it open.
@@ -353,12 +356,12 @@ impl WorldStore {
 
     pub(crate) fn remove_stale(&self, seed: &str, file: &str) {
         let prefix = format!("{}.", Self::create_key(seed));
-        let Ok(entries) = fs::read_dir(&self.folder) else {
+        let Ok(directory_entries) = fs::read_dir(&self.folder) else {
             return;
         };
 
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
+        for directory_entry in directory_entries.flatten() {
+            let name = directory_entry.file_name().to_string_lossy().into_owned();
 
             if name.starts_with(&prefix)
                 && name.contains(".db")
@@ -366,7 +369,7 @@ impl WorldStore {
                 && !name.ends_with(".outdated")
                 && !name.starts_with(file)
             {
-                let _ = fs::remove_file(entry.path());
+                let _ = fs::remove_file(directory_entry.path());
             }
         }
     }
@@ -375,7 +378,7 @@ impl WorldStore {
         self.read_index()
             .worlds
             .get(seed)
-            .map(|entry| entry.file.clone())
+            .map(|record| record.file.clone())
     }
 
     async fn load(path: &Path, clock: Rc<dyn Clock>) -> Result<WorldServer, WorldError> {
@@ -531,14 +534,14 @@ mod tests {
             .expect("the index is written");
         fs::write(store.folder.join(file), b"database").expect("the database is written");
 
-        let entries = store.list().expect("the saved worlds are listed");
+        let worlds = store.list().expect("the saved worlds are listed");
 
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].seed, seed);
-        assert_eq!(entries[0].file, file);
-        assert_eq!(entries[0].size, 8);
-        assert_eq!(entries[0].created, 12);
-        assert!(entries[0].is_readable);
+        assert_eq!(worlds.len(), 1);
+        assert_eq!(worlds[0].seed, seed);
+        assert_eq!(worlds[0].file, file);
+        assert_eq!(worlds[0].size, 8);
+        assert_eq!(worlds[0].created, 12);
+        assert!(worlds[0].is_readable);
 
         let lock = store.lock(seed).expect("the world lock is acquired");
 
@@ -547,7 +550,13 @@ mod tests {
             Err(StoreError::Busy { seed: busy }) if busy == seed
         ));
         drop(lock);
-        assert!(store.delete(seed).expect("the saved world is deleted"));
+        assert_eq!(
+            store
+                .delete(seed)
+                .expect("the saved world is deleted")
+                .map(|world| world.seed),
+            Some(seed.to_owned())
+        );
         assert!(!store.folder.join(file).exists());
         assert!(store.list().expect("the empty list is read").is_empty());
 
@@ -556,7 +565,7 @@ mod tests {
 
     const RELEASE_SQL: &str = include_str!("../../tests/fixtures/world-schema-greybel-0.2.0.sql");
 
-    fn open_world(store: &WorldStore, seed: &str) -> StoredWorld {
+    fn open_world(store: &WorldStore, seed: &str) -> WorldSession {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -639,9 +648,9 @@ mod tests {
 
         store
             .change_index(|index| {
-                let entry = index.worlds.get_mut(seed).expect("the entry");
+                let record = index.worlds.get_mut(seed).expect("the world record");
 
-                entry.format = Some(create_release_format(&current));
+                record.format = Some(create_release_format(&current));
 
                 Ok(())
             })
@@ -649,15 +658,19 @@ mod tests {
 
         drop(open_world(&store, seed));
 
-        let entry = store.read_index().worlds.remove(seed).expect("the entry");
+        let record = store
+            .read_index()
+            .worlds
+            .remove(seed)
+            .expect("the world record");
         let is_set_aside = fs::read_dir(&store.folder)
             .expect("the worlds folder")
             .flatten()
             .any(|entry| entry.file_name().to_string_lossy().ends_with(".outdated"));
 
         assert!(!is_set_aside);
-        assert_eq!(entry.file, file);
-        assert_eq!(entry.format, Some(current));
+        assert_eq!(record.file, file);
+        assert_eq!(record.format, Some(current));
 
         let _ = fs::remove_dir_all(&store.folder);
     }
@@ -671,12 +684,17 @@ mod tests {
             .record("absent", "absent.db", 1, &current)
             .expect("the index is written");
 
-        let entries = store.list().expect("the saved worlds are listed");
+        let worlds = store.list().expect("the saved worlds are listed");
 
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].size, 0);
-        assert!(!entries[0].is_readable);
-        assert!(store.delete("absent").expect("the index entry is deleted"));
+        assert_eq!(worlds.len(), 1);
+        assert_eq!(worlds[0].size, 0);
+        assert!(!worlds[0].is_readable);
+        assert!(
+            store
+                .delete("absent")
+                .expect("the index entry is deleted")
+                .is_some()
+        );
         assert!(store.list().expect("the empty list is read").is_empty());
 
         let _ = fs::remove_dir_all(&store.folder);

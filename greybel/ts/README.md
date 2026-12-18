@@ -1,21 +1,15 @@
 # Greybel TypeScript workspace
 
-These packages provide the TypeScript workers, page hosts, protocol bindings,
-and TextMate resources for GreyScript and MiniScript. The VS Code extension,
-web editor, API reference, and home site applications live in
-[`apps/ts`](../../apps/ts/).
+TypeScript workers, page hosts, protocol bindings and TextMate resources for
+GreyScript and MiniScript. The applications live in [`apps/ts`](../../apps/ts/).
 
 The workspace uses packages from [`common/ts`](../../common/ts/) through the `overrides` in
-`pnpm-workspace.yaml`, and typeport's `@typeport/*` packages from npm. Install `common/ts` first, then this one.
-Run these commands in each workspace:
-
-```sh
-pnpm install
-```
+`pnpm-workspace.yaml`, and typeport's `@typeport/*` packages from npm. Run `pnpm install` in `common/ts` first, then here.
 
 From `greybel/ts`:
 
 ```sh
+pnpm install
 pnpm test
 pnpm typecheck
 pnpm build          # builds every package's dist/
@@ -27,9 +21,8 @@ pnpm format:check
 
 A module imports a Rust crate from the Greybel Cargo workspace as
 `crates/<crate>`. `wasm-host` runs Cargo, the wasm-bindgen CLI version locked by
-`Cargo.lock`, and Binaryen's `wasm-opt`. Build artifacts stay under Cargo's
-build folder; the emitted `<crate>.wasm` is placed next to the JavaScript
-bundle and is never inlined. Packages with an export map expose it as
+`Cargo.lock`, and Binaryen's `wasm-opt`. The emitted `<crate>.wasm` is placed
+next to the JavaScript bundle, never inlined. Packages with an export map expose it as
 `<package>/<crate>.wasm`; other packages ship it at `<package>/dist/<crate>.wasm`.
 
 `createWasmWorkerConfig` creates the Vite configuration of a worker that
@@ -50,7 +43,7 @@ UPDATE_TS=1 cargo test -p <crate>     # rewrite generated files
 ```
 
 From the repository root, `reman generate --since HEAD` rewrites the generated files of every changed crate and its
-dependents, then rebuilds the packages that read them and greybel-vs's `dist/toolchains`.
+dependents, rebuilds the packages that read them and installs the checkout's development toolchain.
 
 For the grammars, use `greyscript-meta` or `miniscript-meta`; see
 [`greyscript-textmate`](greyscript-textmate/README.md) and

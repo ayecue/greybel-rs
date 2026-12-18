@@ -12,6 +12,7 @@ import { ProgramBlock } from './program-block.js';
 import { DEFAULT_PORT } from './daemon.client.generated.js';
 import { DaemonFailure, DaemonSession } from './session.js';
 import { TokenHandshake } from './token-handshake.js';
+import type { ClientToolchain } from './toolchain.js';
 
 /** The daemon start command can wait 40 s for its lock, 30 s for startup and 10 s for a response. */
 const START_COMMAND_TIMEOUT_MS = 120_000;
@@ -82,13 +83,29 @@ export class DataManager {
 }
 
 /** Runs as `program start <args> --port <port> --token-file <file> --idle-timeout <seconds>`. */
-export interface DaemonCommand {
-  readonly program: string;
-  readonly args: readonly string[];
-  /** 0 never stops it. */
-  readonly idleTimeout: number;
-  /** Without it, connecting to an older daemon fails. */
-  readonly automaticUpdate?: string;
+export class DaemonCommand {
+  private constructor(
+    readonly program: string,
+    readonly args: readonly string[],
+    /** 0 disables the idle timeout. */
+    readonly idleTimeoutSeconds: number,
+    /** Without it, connecting to an older daemon fails. */
+    readonly automaticUpdate: string | undefined
+  ) {}
+
+  static fromToolchain(toolchain: ClientToolchain, idleTimeoutSeconds: number): DaemonCommand {
+    return new DaemonCommand(
+      toolchain.resolveProgramPath('greybel-daemon'),
+      ['--toolchains', toolchain.store.folder],
+      idleTimeoutSeconds,
+      undefined
+    );
+  }
+
+  /** Allows an older running daemon to update to `version`. */
+  withAutomaticUpdate(version: string): DaemonCommand {
+    return new DaemonCommand(this.program, this.args, this.idleTimeoutSeconds, version);
+  }
 }
 
 export class DaemonConnection {
@@ -178,7 +195,7 @@ export class DaemonConnection {
             '--token-file',
             access.tokenFile,
             '--idle-timeout',
-            String(command.idleTimeout)
+            String(command.idleTimeoutSeconds)
           ],
           { timeout: START_COMMAND_TIMEOUT_MS, killSignal: 'SIGKILL', windowsHide: true },
           (error, _stdout, stderr) => resolve({ error, stderr })

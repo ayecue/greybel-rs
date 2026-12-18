@@ -2,7 +2,9 @@ use std::fmt::Write as _;
 
 use greybel_core::Position;
 use greybel_documents::Uri;
-use greybel_type_analyzer::{CallHierarchyCall, DocumentSymbol, Hover, SymbolKind};
+use greybel_type_analyzer::{
+    BuiltinUse, CallHierarchyCall, DocumentSymbol, GroupMember, Hover, MemberLink, SymbolKind,
+};
 
 use super::index::IndexedSymbol;
 use super::{CallDirection, CodeProject};
@@ -126,6 +128,46 @@ impl<'p> SymbolText<'p> {
         }
 
         text
+    }
+
+    pub fn write_links(definitions: &[GroupMember], text: &mut String) {
+        for definition in definitions {
+            let place = CodeProject::format_place(
+                &definition.location.uri,
+                definition.location.range.start,
+            );
+            let _ = match &definition.link {
+                MemberLink::Override => writeln!(
+                    text,
+                    "`{}` ({place}), the same member in a parent or child class",
+                    definition.name
+                ),
+                MemberLink::Use {
+                    text: use_text,
+                    location,
+                } => writeln!(
+                    text,
+                    "`{}` ({place}), because `{use_text}` at {} reaches both",
+                    definition.name,
+                    CodeProject::format_place(&location.uri, location.range.start)
+                ),
+            };
+        }
+    }
+
+    pub fn format_builtin_use(builtin: &BuiltinUse) -> String {
+        format!(
+            "`{}` at {} also calls the {} {} `{}`",
+            builtin.text,
+            CodeProject::format_place(&builtin.location.uri, builtin.location.range.start),
+            builtin.type_names.join(" and "),
+            if builtin.type_names.len() > 1 {
+                "methods"
+            } else {
+                "method"
+            },
+            builtin.name
+        )
     }
 
     pub fn write_call(

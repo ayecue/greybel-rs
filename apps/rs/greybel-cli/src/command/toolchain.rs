@@ -1,8 +1,11 @@
+use std::path::Path;
+
 use clap::{Args, Subcommand};
 use greybel_daemon_client::{DaemonClient, RequestFailure};
 use greybel_daemon_server::protocol::client::{
     ToolchainFailure, ToolchainLookupFailure, ToolchainRequest,
 };
+use greybel_toolchain::ReleaseArchive;
 
 use super::CommandRuntime;
 use super::options::DaemonOptions;
@@ -59,7 +62,7 @@ impl ToolchainCommand {
 
     async fn list(client: &DaemonClient) -> Result<(), Failure> {
         let toolchains = client
-            .toolchains()
+            .list_toolchains()
             .await
             .map_err(|failure| Self::create_failure(failure.to_string()))?;
 
@@ -75,7 +78,7 @@ impl ToolchainCommand {
         }
 
         for toolchain in toolchains {
-            println!("{}  {}", toolchain.version, toolchain.program_path);
+            println!("{}  {}", toolchain.version, toolchain.folder);
         }
 
         Ok(())
@@ -91,13 +94,10 @@ impl ToolchainCommand {
             version
         };
         let toolchain = client
-            .program_path(
-                &ToolchainRequest {
-                    version,
-                    requirement: None,
-                },
-                "greybel",
-            )
+            .provide_toolchain(&ToolchainRequest {
+                version,
+                requirement: None,
+            })
             .await
             .map_err(|failure| match failure {
                 RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
@@ -107,8 +107,8 @@ impl ToolchainCommand {
             })?;
 
         println!(
-            "greybel {} is installed: {}",
-            toolchain.version, toolchain.program_path
+            "greybel {} is installed in {}",
+            toolchain.version, toolchain.folder
         );
 
         Ok(())
@@ -141,13 +141,10 @@ impl ToolchainCommand {
         requirement: Option<&str>,
     ) -> Result<(), Failure> {
         let toolchain = client
-            .find_toolchain(
-                &ToolchainRequest {
-                    version: version.to_owned(),
-                    requirement: requirement.map(str::to_owned),
-                },
-                "greybel",
-            )
+            .find_toolchain(&ToolchainRequest {
+                version: version.to_owned(),
+                requirement: requirement.map(str::to_owned),
+            })
             .await
             .map_err(|failure| match failure {
                 RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
@@ -156,7 +153,12 @@ impl ToolchainCommand {
                 failure => Self::create_failure(failure.to_string()),
             })?;
 
-        println!("{}", toolchain.program_path);
+        println!(
+            "{}",
+            Path::new(&toolchain.folder)
+                .join(ReleaseArchive::PROGRAM)
+                .display()
+        );
 
         Ok(())
     }

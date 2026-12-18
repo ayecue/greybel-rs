@@ -101,7 +101,7 @@ fn should_hold_every_name_list() {
 }
 
 #[test]
-fn should_answer_the_usage_texts_the_scripts_ask_for_except_three_the_game_lacks() {
+fn should_return_the_usage_texts_the_scripts_request_except_the_one_the_game_lacks() {
     let texts = GameTextTable::english();
     let missing_usage_keys: std::collections::BTreeSet<String> = Script::all()
         .iter()
@@ -114,15 +114,7 @@ fn should_answer_the_usage_texts_the_scripts_ask_for_except_three_the_game_lacks
 
     assert_eq!(
         (texts.locale(), texts.len(), missing_usage_keys),
-        (
-            "en",
-            1667,
-            vec![
-                "CD_USAGE".to_owned(),
-                "REPOD_USAGE".to_owned(),
-                "RSHELLD_USAGE".to_owned()
-            ]
-        )
+        ("en", 1669, vec!["CD_USAGE".to_owned()])
     );
 }
 

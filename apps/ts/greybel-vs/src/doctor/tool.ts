@@ -15,8 +15,8 @@ export class DoctorTool {
     this.#toolchainFolder = toolchainFolder;
   }
 
-  readReport(canStartDaemon = true): Promise<DoctorReport> {
-    return this.#client.send((doctor) => doctor.send(new Check(this.#createContext())), undefined, canStartDaemon);
+  readReport(): Promise<DoctorReport> {
+    return this.#client.send((doctor) => doctor.send(new Check(this.#createContext())));
   }
 
   /** Updates the daemon directly because its doctor task cannot replace itself. */

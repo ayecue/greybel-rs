@@ -2,7 +2,7 @@ use greybel_core::Dialect;
 use greybel_interpreter::RunResult;
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::test_api::{run_as, run_with_eager_collection};
-use greybel_test_support::interpreter::{extract_runtime_error, resume_to_end, run_to_end};
+use greybel_test_support::interpreter::{resume_to_end, run_to_end};
 
 use crate::support::greyscript::{MAIN, create_interpreter, interpreter_with_environment};
 use crate::support::{create_snapshot, pause};
@@ -116,6 +116,30 @@ fn should_set_the_class_id_of_each_instance() {
 }
 
 #[test]
+fn should_assign_the_fields_of_a_subclass_after_the_base_constructor() {
+    let (mut interpreter, output) = create_interpreter(&[
+        (
+            MAIN,
+            "#import {Shape} from \"shapes\"\nclass Base\n  kind = \"base\"\n  constructor(x)\n    self.x = x\n  end function\nend class\nclass Child extends Base\n  kind = \"child\"\n  constructor(x)\n    super.constructor(x)\n  end function\nend class\nchild = Child.create(1)\nprint(\"kind: \" + child.kind)\nclass Leaf extends Child\n  kind = \"leaf\"\n  constructor(x)\n    super.constructor(x)\n    self.seen = self.kind\n  end function\nend class\nStray = class extends Child\n  kind = \"stray\"\n  constructor(x)\n    super.constructor(x)\n  end function\nend class\nclass Square extends Shape\n  sides = 4\n  constructor()\n    super.constructor\n  end function\nend class\nleaf = Leaf.create(2)\nsquare = Square.create\nprint [leaf.kind, leaf.seen, leaf.x, Stray.create(3).kind, square.sides, square.name]\nprint [child.classID, leaf.classID, Stray.create(3).hasIndex(\"classID\"), square.classID]",
+        ),
+        (
+            "shapes",
+            "export class Shape\n  sides = 0\n  name = \"shape\"\n  constructor()\n    self.name = \"shape \" + self.sides\n  end function\nend class",
+        ),
+    ]);
+
+    run_to_end(&mut interpreter).expect("runs");
+    assert_eq!(
+        *output.borrow(),
+        [
+            "\"kind: child\"",
+            "[\"leaf\", \"leaf\", 2, \"stray\", 4, \"shape 0\"]",
+            "[\"Child\", \"Leaf\", 0, \"Square\"]"
+        ]
+    );
+}
+
+#[test]
 fn should_run_greybel_syntax_sugar() {
     let (mut interpreter, output) = create_interpreter(&[(
         MAIN,
@@ -216,14 +240,16 @@ fn should_keep_the_exports_of_a_module_across_its_includes() {
 }
 
 #[test]
-fn should_fail_at_an_export_in_an_include_of_the_entry_file() {
+fn should_refuse_an_export_in_an_include_of_the_entry_file() {
     let (mut interpreter, output) =
         create_interpreter(&[(MAIN, "#include \"inc\"\nprint x"), ("inc", "export x = 1")]);
-    let error = extract_runtime_error(run_to_end(&mut interpreter).expect_err("fails"));
+    let error = run_to_end(&mut interpreter).expect_err("refuses");
 
-    assert_eq!(
-        error.to_string(),
-        "Undefined Identifier: 'module' is unknown in this context"
+    assert!(
+        error
+            .to_string()
+            .ends_with("inc:1:1: `export` only works in a module loaded with `#import`; here it runs in the main program, which has no `module`."),
+        "{error}"
     );
     assert!(output.take().is_empty());
 }

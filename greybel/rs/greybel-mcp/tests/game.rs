@@ -6,13 +6,18 @@ use greyhack_terminal_text::RgbaImage;
 use serde_json::json;
 
 use crate::support::Client;
-use crate::support::code::{SPRITE_MOTION_CODE, create_sprite_pack_project};
+use crate::support::code::{
+    SPRITE_MOTION_CODE, create_project_from_files, create_sprite_pack_project,
+};
+use crate::support::example::{DOOM, read_all_cases};
 use crate::support::game::{
     SCENE_FRAME_CODE, TEXT_FRAME_CODE, count_game_frame_images, run_with_game,
     run_with_game_frame_interval, run_with_game_window_cover, run_with_visible_game,
 };
+use crate::support::import::ImportProject;
 use crate::support::run::{
     KEY_LOG_CODE, assert_key_capture_log, assert_single_key_log, create_key_overlap_schedule,
+    read_key_clock_start, read_key_lines,
 };
 use crate::support::setup::FakeGame;
 
@@ -256,12 +261,66 @@ fn should_list_the_keys_sent_to_an_in_game_run_by_their_poll_input_names() {
         assert!(!is_error, "{text}");
         assert!(text.contains("read w,LeftArrow"), "{text}");
         assert!(
-            text.contains("Keys sent to Grey Hack:\n  \"w\" from 0."),
+            text.contains(
+                "Keys sent to Grey Hack, in seconds since the program started (`keys` count from the output \
+                 \"ready\", which came at "
+            ),
             "{text}"
         );
+        assert!(text.contains(" s):\n  \"w\" from "), "{text}");
         assert!(text.contains("\n  \"LeftArrow\" from "), "{text}");
         assert!(!text.contains("Keys read by the program"), "{text}");
         assert!(!text.contains(", poll"), "{text}");
+    });
+}
+
+#[test]
+fn should_list_the_keys_sent_to_grey_hack_on_the_clock_of_the_frames() {
+    run_with_game(|options| async move {
+        let mut client = Client::connect(options).await;
+        let code = "start = time\nwait(1)\nprint(\"ready at \" + round(time - start, 3))\nread = -1\nn = 0\nwhile n \
+                    < 100\n  n = n + 1\n  k = poll_input\n  if k != \"\" and read < 0 then read = time - start\n  \
+                    print(\"iteration \" + n, true)\n  wait(0.02)\nend while\nprint(\"read at \" + round(read, 3))";
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "in_game": true,
+                    "timeout_seconds": 30,
+                    "keys": [{ "key": "d", "at_seconds": 0.5 }],
+                    "keys_from": { "output": "ready at" },
+                }),
+            )
+            .await;
+        let clock_start = read_key_clock_start(&text);
+        let key_time: f64 = read_key_lines(&text)
+            .first()
+            .and_then(|line| {
+                line.split(" at ")
+                    .nth(1)
+                    .or_else(|| line.split(" from ").nth(1))
+            })
+            .and_then(|tail| tail.split(" s").next())
+            .and_then(|seconds| seconds.parse().ok())
+            .unwrap_or_else(|| panic!("a key time: {text}"));
+        let read_time: f64 = text
+            .split("read at ")
+            .nth(1)
+            .and_then(|tail| tail.lines().next())
+            .and_then(|seconds| seconds.parse().ok())
+            .unwrap_or_else(|| panic!("the program's read time: {text}"));
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains(
+                "Keys sent to Grey Hack, in seconds since the program started (`keys` count from the output \
+                 \"ready at\", which came at "
+            ),
+            "{text}"
+        );
+        assert!((key_time - clock_start - 0.5).abs() < 0.15, "{text}");
+        assert!((-0.05..0.5).contains(&(read_time - key_time)), "{text}");
     });
 }
 
@@ -1125,5 +1184,125 @@ print(\"done\")";
         assert!(game.starts_with("1 of 1 cases passed."), "{game}");
         assert!(!is_simulator_error, "{simulator}");
         assert!(simulator.starts_with("1 of 1 cases passed."), "{simulator}");
+    });
+}
+
+#[test]
+fn should_compile_and_launch_a_split_build_imported_as_documented() {
+    let directory = format!("/root/split{}", std::process::id());
+    let folder = ImportProject::create("game-import-split", &directory, true);
+
+    run_with_game(|options| async move {
+        let mut client = Client::connect(options).await;
+        let (build, import) = ImportProject::build_and_import(&mut client, &folder).await;
+        let resources = ImportProject::read_ingame_folder(&build);
+        let code = format!(
+            "print(\"build: \" + get_shell.build(\"{resources}/main.src\", \"{directory}\", 0))\nget_shell.launch(\"{directory}/main\")"
+        );
+        let (text, is_error) = client
+            .call("run", json!({ "code": code, "in_game": true }))
+            .await;
+
+        assert!(build.contains("main.2.src"), "{build}");
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("build: \n") && text.contains(ImportProject::OUTPUT),
+            "{import}\n{text}"
+        );
+
+        let _ = std::fs::remove_dir_all(&folder);
+    });
+}
+
+#[test]
+fn should_refuse_an_in_game_run_of_an_entry_file_with_export() {
+    run_with_game(|options| async move {
+        let mut client = Client::connect(options).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "export result = function()\n\treturn 42\nend function\nprint(result)",
+                    "in_game": true,
+                }),
+            )
+            .await;
+
+        assert!(is_error, "{text}");
+        assert!(
+            text.contains(":1:1: `export` only works in a module loaded with `#import`"),
+            "{text}"
+        );
+        assert!(!text.contains("Undefined Identifier"), "{text}");
+    });
+}
+
+#[test]
+fn should_compile_and_launch_a_build_with_files_loaded_once_from_modules() {
+    let directory = format!("/root/once{}", std::process::id());
+    let folder = create_project_from_files(
+        "game-once-loads",
+        &[
+            (
+                "greybel.json",
+                &format!(r#"{{ "build": {{ "ingameDirectory": "{directory}" }} }}"#),
+            ),
+            (
+                "main.src",
+                "#import a from \"a.src\"\n#import b from \"b.src\"\nprint(\"sum \" + (a + b + LIBV + UTIL))",
+            ),
+            (
+                "a.src",
+                "import_code(\"lib.src\")\n#include_once \"util.src\"\nmodule.exports = LIBV",
+            ),
+            (
+                "b.src",
+                "import_code(\"lib.src\")\n#include_once \"util.src\"\nmodule.exports = UTIL",
+            ),
+            ("lib.src", "LIBV = 1\nprint(\"lib\")"),
+            ("util.src", "UTIL = 2\nprint(\"util\")"),
+        ],
+    );
+
+    run_with_game(|options| async move {
+        let mut client = Client::connect(options).await;
+        let (build, import) = ImportProject::build_and_import(&mut client, &folder).await;
+        let resources = ImportProject::read_ingame_folder(&build);
+        let code = format!(
+            "print(\"build: \" + get_shell.build(\"{resources}/main.src\", \"{directory}\", 0))\nget_shell.launch(\"{directory}/main\")"
+        );
+        let (text, is_error) = client
+            .call("run", json!({ "code": code, "in_game": true }))
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("build: \n") && text.contains("lib\nutil\nsum 6"),
+            "{build}\n{import}\n{text}"
+        );
+
+        let _ = std::fs::remove_dir_all(&folder);
+    });
+}
+
+#[test]
+fn should_pass_the_doom_example_cases_in_the_game() {
+    let cases_path = format!("{DOOM}/tests/game_cases.json");
+    let count = read_all_cases(&cases_path).len();
+
+    run_with_game(|options| async move {
+        let mut client = Client::connect(options).await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({ "project": DOOM, "cases_path": cases_path, "in_game": true }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.starts_with(&format!("{count} of {count} cases passed.")),
+            "{text}"
+        );
     });
 }

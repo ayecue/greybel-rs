@@ -76,8 +76,10 @@ install_node
 install_dotnet
 install_rust
 
+# An assignment, unlike an argument of echo, fails the script when a tool is missing.
 for tool in git clang node pnpm dotnet rustc wasm-bindgen reman typeport; do
-  echo "vm: $tool $("$tool" --version | head -n 1)"
+  version="$("$tool" --version)"
+  echo "vm: $tool ${version%%$'\n'*}"
 done
 echo "vm: cargo-nextest $(cargo-nextest nextest --version | head -n 1)"
 

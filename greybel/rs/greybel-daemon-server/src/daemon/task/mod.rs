@@ -22,11 +22,10 @@ use crate::protocol::supervisor::Supervisor;
 pub(super) struct TaskEntry<D: Driver> {
     pub(super) info: TaskInfo,
     kill_callback: Option<Box<dyn FnOnce()>>,
-    bridge: Option<Rc<ChannelBridge<D>>>,
+    bridge: Rc<ChannelBridge<D>>,
     pub(super) controller: Option<u64>,
     termination: Option<String>,
     log: TextTail,
-    output: TextTail,
     reports: Option<Channel<Supervisor, D>>,
     ready_sender: Option<oneshot::Sender<Option<String>>>,
     end_senders: Vec<oneshot::Sender<()>>,
@@ -34,7 +33,6 @@ pub(super) struct TaskEntry<D: Driver> {
 
 impl<D: Driver> TaskEntry<D> {
     const LOG_LINES: usize = 20;
-    const OUTPUT_LINES: usize = 40;
 }
 
 pub(super) enum TaskReport {
@@ -42,7 +40,6 @@ pub(super) enum TaskReport {
     State(String),
     Output(String),
     Log(String),
-    OutputLine(String),
     Ready(Option<String>),
 }
 
@@ -50,10 +47,9 @@ impl TaskInfo {
     pub(super) fn to_overview(&self) -> TaskOverview {
         TaskOverview {
             id: self.id,
-            program: self.description.program.clone(),
-            kind: self.description.kind.clone(),
+            program: self.description.program,
+            kind: self.description.kind,
             title: self.description.title.clone(),
-            group: self.description.group.clone(),
             detached: self.description.detached,
             start_time: self.start_time,
             end_time: self.end_time,

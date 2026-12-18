@@ -5,6 +5,8 @@ mod document_table;
 mod file_watcher;
 mod import_search;
 mod projects;
+mod residency;
+mod sidx;
 mod sync;
 mod workspace;
 

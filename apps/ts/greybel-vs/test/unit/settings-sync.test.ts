@@ -1,4 +1,6 @@
 import * as assert from 'assert';
+import { Project } from 'greybel-project';
+import { URI } from 'vscode-uri';
 
 import { SettingsSync } from '../../src/project/settings';
 import { Uri, window, workspace } from './support/vscode';
@@ -56,6 +58,31 @@ describe('SettingsSync', function () {
 
     assert.deepStrictEqual(readManifest(), { run: { seed: 'user' } });
     assert.strictEqual(workspace.settings.get('interpreter.seed'), 'user');
+  });
+
+  it('should launch a project without greybel.json with the key release delay of the settings', async function () {
+    const document = URI.parse('file:///project/main.src');
+    const launch = async () => {
+      const project = await Project.open(document, {
+        folder: URI.parse('file:///project'),
+        fallback: sync.createManifest(undefined),
+        read: () => Promise.resolve(undefined)
+      });
+
+      return project.createLaunch(document, project.createEnvironment()).keyReleaseDelay;
+    };
+
+    assert.strictEqual(await launch(), 300);
+    await workspace.getConfiguration('greybel').update('interpreter.keyReleaseDelay', 150);
+    assert.strictEqual(await launch(), 150);
+  });
+
+  it('should show the key release delay of greybel.json in the settings', async function () {
+    workspace.files.set(MANIFEST.path, JSON.stringify({ run: { keyReleaseDelay: 450 } }));
+    sync.watch();
+    await settle();
+
+    assert.strictEqual(workspace.settings.get('interpreter.keyReleaseDelay'), 450);
   });
 
   it('should warn once of each distinct error of an invalid greybel.json, with Go to error', async function () {

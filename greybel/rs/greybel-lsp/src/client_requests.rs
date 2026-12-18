@@ -35,9 +35,9 @@ impl Request for FileSearch {
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/find-files");
 }
 
-/// Client request for the files a document imports through `#include`, `#include type`, `#import` and `import_code`,
-/// directly or through other imported files, in the order they are imported. The document is not listed; missing
-/// files are skipped.
+/// Client request for the files a document imports through `#include`, `#include_once`, `#include type`, `#import` and
+/// `import_code`, directly or through other imported files, in the order they are imported. The document is not
+/// listed; missing files are skipped.
 pub enum ImportSearch {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

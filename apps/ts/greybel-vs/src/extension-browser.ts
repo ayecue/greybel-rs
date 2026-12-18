@@ -10,7 +10,7 @@ export async function activate(context: ExtensionContext) {
   const daemon = new WebAssemblyDaemon(extensionUri, new BrowserWorkerFactory());
   const languageServer = new LanguageServer(extensionUri);
   const features = FeatureContainer.create(
-    extensionUri,
+    context.extension,
     daemon.dispatcher,
     languageServer,
     undefined,

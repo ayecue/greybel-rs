@@ -36,7 +36,7 @@ internal static class GameClone
         ExternalProcess copy = ExternalProcess.Run("cp", [.. options, source, clone]);
         if (!copy.IsSuccess)
         {
-            throw new TestSupportException($"cloning {source} into {clone} failed: {copy.Output}");
+            throw new TestSupportException($"cloning {source} into {clone} failed: {copy.Error}");
         }
     }
 

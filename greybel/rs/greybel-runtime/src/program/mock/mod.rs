@@ -206,13 +206,13 @@ impl<'r, H: Host> MockProgram<'r, H> {
                     TerminalSize::new(area.width, area.height)
                 });
             let terminal = TerminalExtension::new(size, self.state.host.clock());
-            let io = Rc::clone(&terminal).wrap(self.state.host.io());
+            let io = Rc::clone(&terminal).wrap(self.state.host.io(launch.key_release_delay()));
 
             self.state.terminal.replace(Some(terminal));
 
             io
         } else {
-            self.state.host.io()
+            self.state.host.io(launch.key_release_delay())
         };
         let Io { stdout, stdin, gui } = io;
 

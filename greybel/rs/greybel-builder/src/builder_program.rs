@@ -1,9 +1,9 @@
+use std::convert::Infallible;
 use std::process::ExitCode;
 
 use clap::Args;
-use duplex_driver_stream::StreamDriver;
+use duplex_driver_process::Worker;
 use greybel_daemon_client::TaskReporter;
-use tokio::task::LocalSet;
 
 use crate::Builder;
 
@@ -12,21 +12,15 @@ pub struct BuilderProgram {}
 
 impl BuilderProgram {
     pub fn run(self) -> ExitCode {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .expect("Tokio's runtime builds");
-
-        LocalSet::new().block_on(&runtime, async {
-            let transport = StreamDriver::from_stdio();
+        Worker::new().serve(|transport| async move {
             let reporter = TaskReporter::from_env(&transport);
 
             tokio::select! {
                 () = Builder::new(&transport).serve() => {}
                 () = reporter.await_stop_request() => {}
             }
-        });
 
-        ExitCode::SUCCESS
+            Ok::<(), Infallible>(())
+        })
     }
 }

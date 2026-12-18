@@ -3,7 +3,9 @@ export { WorldListEntry } from './world-list.generated.js';
 export {
   WorldAdministrationFailure,
   WorldResetFailure,
+  WorldAbsentFailure,
   WorldActiveFailure,
+  WorldBusyFailure,
   WorldServiceDescription,
   type WorldDescription,
   type WorldServiceOptions

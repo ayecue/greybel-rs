@@ -24,7 +24,6 @@ end function
 Dog.create=function(name)
 return (new self).constructor(@name)
 end function
-module.exports.Dog=@Dog
 Puppy=new Dog
 Puppy.__classID="Puppy"
 Stray=new Dog
@@ -51,7 +50,6 @@ end function
 Box.create=function
 return (new self).constructor
 end function
-module.exports.Box=@Box
 print([Dog.create("d").classID,Puppy.create("p").classID,Mutt.create("m").classID])
 print([Stray.create("s").hasIndex("classID"),lib.Item.create.hasIndex("classID"),Box.create.hasIndex("classID")])
 === uglify
@@ -77,7 +75,6 @@ end function
 K.create=function(T)
 return (new self).constructor(@T)
 end function
-H.exports.Dog=@K
 L=new K
 L.__classID="Puppy"
 M=new K
@@ -104,7 +101,6 @@ end function
 Q.create=function
 return (new self).constructor
 end function
-H.exports.Box=@Q
 print([K.create("d").classID,L.create("p").classID,N.create("m").classID])
 print([M.create("s").hasIndex(V),O.Item.create.hasIndex(V),Q.create.hasIndex(V)])
 === beautify
@@ -128,7 +124,6 @@ end function
 Dog.create = function(name)
 	return (new self).constructor(@name)
 end function
-module.exports.Dog = @Dog
 Puppy = new Dog
 Puppy.__classID = "Puppy"
 Stray = new Dog
@@ -155,7 +150,6 @@ end function
 Box.create = function
 	return (new self).constructor
 end function
-module.exports.Box = @Box
 print [
 	Dog.create("d").classID,
 	Puppy.create("p").classID,
@@ -172,7 +166,7 @@ class Animal
                     self.name = name
           end function
 end class
-export class Dog extends Animal
+class Dog extends Animal
           constructor(name)
                     super.constructor(name)
           end function
@@ -187,7 +181,7 @@ lib = {}
 lib.Item = class
           count = 0
 end class
-export Box = class
+Box = class
 end class
 print([
           Dog.create("d").classID,

@@ -101,7 +101,7 @@ impl NetworkGenerationService {
         let device = gateway
             .filter(|router| router.essid.is_some())
             .unwrap_or_else(|| main.clone());
-        let address = lan.find_next_address(&device.local_ip);
+        let address = lan.find_phone_address(&device.local_ip);
         let mut draft = self.generate_phone(&main.public_ip, &address, options);
 
         draft.npc_owner = Some(npc);

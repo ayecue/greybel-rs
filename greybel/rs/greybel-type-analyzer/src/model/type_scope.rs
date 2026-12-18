@@ -41,7 +41,8 @@ pub struct TypeName {
 /// Type-name visibility between documents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeReach {
-    /// Its own names and those of the files it shares code or types with through `#include` and `#include type`.
+    /// Its own names and those of the files it shares code or types with through `#include`, `#include_once` and
+    /// `#include type`.
     Include,
     /// Names that reach it only through `#import` or `import_code`; an included name of the same spelling takes
     /// precedence.

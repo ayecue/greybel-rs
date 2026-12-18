@@ -9,7 +9,7 @@ use duplex_scheduler::{LocalTask, Scheduler};
 use greyhack_world::World;
 use greyhack_world_core::WorldError;
 use greyhack_world_programs::protocol::{
-    GameServer, ProgramId, ProgramThrottle, ReleaseObjects, ScriptFailure,
+    GameServer, GameServerChannel, ProgramId, ProgramThrottle, ReleaseObjects, ScriptFailure,
 };
 use greyhack_world_router::{
     Call, CycleAccess, Operation, OperationResponse, ResponderOf, RouteCall, RouteContext,
@@ -25,7 +25,8 @@ pub(crate) struct Connection {
     state: Weak<ServerState>,
     pub(crate) id: u32,
     spawn: Spawner,
-    throttle: Rc<dyn Fn(ProgramThrottle)>,
+    /// A strong channel would cycle through its handlers and retain the socket after it closes.
+    output: Weak<dyn GameServerChannel>,
 }
 
 pub(crate) type Spawner = Rc<dyn Fn(LocalTask)>;
@@ -40,19 +41,13 @@ pub(crate) fn attach<D: Driver>(
     state: &Rc<ServerState>,
     id: u32,
     channel: &Channel<GameServer, D>,
+    output: Weak<dyn GameServerChannel>,
 ) {
-    let throttle = {
-        let channel = channel.clone();
-
-        move |notice| {
-            let _ = channel.send(&notice);
-        }
-    };
     let connection = Rc::new(Connection {
         state: Rc::downgrade(state),
         id,
         spawn: create_spawner(channel),
-        throttle: Rc::new(throttle),
+        output,
     });
     let release_connection = Rc::clone(&connection);
 
@@ -74,6 +69,18 @@ impl Connection {
         self.state.upgrade()
     }
 
+    fn send_throttle(&self, state: &ServerState, program: Option<ProgramId>) {
+        if let Some(program) = program
+            && let Some(milliseconds) = state.take_throttle(self.id, program)
+            && let Some(output) = self.output.upgrade()
+        {
+            let _ = output.send_program_throttle(&ProgramThrottle {
+                program,
+                milliseconds,
+            });
+        }
+    }
+
     pub(crate) fn operate<D, M, R>(
         self: &Rc<Self>,
         channel: &Channel<GameServer, D>,
@@ -90,11 +97,9 @@ impl Connection {
     {
         let connection = Rc::clone(self);
         let run = Rc::new(run);
-        let output = channel.clone();
 
         channel.handle(move |message: M, responder: ResponderOf<M>, _next| {
-            let (connection, run, output) =
-                (Rc::clone(&connection), Rc::clone(&run), output.clone());
+            let (connection, run) = (Rc::clone(&connection), Rc::clone(&run));
             let spawn = Rc::clone(&connection.spawn);
 
             spawn(Box::pin(async move {
@@ -128,7 +133,7 @@ impl Connection {
                         .await;
                 }
 
-                respond_lifecycle(&state, &output, (connection.id, program), responder, result);
+                respond_lifecycle(&state, &connection, program, responder, result);
             }));
         });
     }
@@ -309,10 +314,10 @@ impl Dispatch for Connection {
     }
 }
 
-fn respond_lifecycle<D: Driver, R>(
+fn respond_lifecycle<R>(
     state: &ServerState,
-    channel: &Channel<GameServer, D>,
-    (connection, program): (u32, Option<ProgramId>),
+    connection: &Connection,
+    program: Option<ProgramId>,
     responder: Responder<R, ScriptFailure>,
     result: Result<R>,
 ) {
@@ -326,14 +331,7 @@ fn respond_lifecycle<D: Driver, R>(
         Err(OperationError::UnknownObject) => {}
     }
 
-    if let Some(program) = program
-        && let Some(milliseconds) = state.take_throttle(connection, program)
-    {
-        let _ = channel.send(&ProgramThrottle {
-            program,
-            milliseconds,
-        });
-    }
+    connection.send_throttle(state, program);
 }
 
 fn respond(
@@ -353,12 +351,5 @@ fn respond(
         Err(OperationError::UnknownObject) => {}
     }
 
-    if let Some(program) = program
-        && let Some(milliseconds) = state.take_throttle(connection.id, program)
-    {
-        (connection.throttle)(ProgramThrottle {
-            program,
-            milliseconds,
-        });
-    }
+    connection.send_throttle(state, program);
 }

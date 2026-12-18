@@ -15,6 +15,7 @@
 *.zip binary
 assets/rs/greyhack-text-mesh-assets/licenses/SourceCodePro-LICENSE.md -text
 assets/rs/greyhack-text-mesh-assets/licenses/Taviraj-LICENSE.txt -text
+examples/doom/**/FREEDOOM-COPYING.txt -text
 greybel/dotnet/NuGet.Config -text
 greybel/rs/greybel-core/tests/fixtures/greyscript/scripts/import-code.src -text
 greybel/rs/greybel-core/tests/fixtures/miniscript/rules/return-for-and-string-forms.ms -text
@@ -44,4 +45,4 @@ greybel/rs/greyscript-meta/data/descriptions/en/debug-library.json -text
 greybel/rs/greyscript-meta/data/descriptions/en/smart-appliance.json -text
 greybel/rs/greyscript-meta/data/descriptions/en/traffic-net.json -text
 greybel/rs/miniscript-meta/data/signatures/version.json -text
-**/.history/*.data binary diff=typedef-history
+**/.history/*.data binary diff=typeport-history

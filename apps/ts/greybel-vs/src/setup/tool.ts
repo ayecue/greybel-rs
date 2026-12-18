@@ -9,11 +9,9 @@ export class SetupTool {
     this.#client = client;
   }
 
-  readStatus(folder?: string, canStartDaemon = true): Promise<StatusReport> {
-    return this.#client.send(
-      (doctor) => doctor.send(new DescribeGame({ game: DoctorClient.resolveGameFolder(folder) })),
-      undefined,
-      canStartDaemon
+  readStatus(folder?: string): Promise<StatusReport> {
+    return this.#client.send((doctor) =>
+      doctor.send(new DescribeGame({ game: DoctorClient.resolveGameFolder(folder) }))
     );
   }
 

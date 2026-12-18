@@ -194,7 +194,14 @@ impl ScheduleDriver {
             return None;
         }
 
-        let mut text = String::from("Window events:");
+        let mut text = String::from("Window events");
+
+        if !self.records.is_empty() {
+            text.push_str(", in seconds since the program started");
+            text.push_str(&self.describe_clock_start());
+        }
+
+        text.push(':');
 
         for record in &self.records {
             let _ = write!(
@@ -230,6 +237,73 @@ impl ScheduleDriver {
         }
 
         Some(text)
+    }
+
+    fn describe_clock_start(&self) -> String {
+        let mut windows: Vec<u32> = self
+            .entries
+            .iter()
+            .filter(|entry| matches!(entry.event.moment, EventMoment::After(_)))
+            .map(|entry| entry.event.window)
+            .collect();
+
+        windows.sort_unstable();
+        windows.dedup();
+
+        if windows.is_empty() {
+            return String::new();
+        }
+
+        let description = match &self.clock {
+            WindowEventClock::Start => None,
+            WindowEventClock::FirstOutput => self.output_start.map(|time| {
+                format!(
+                    "the first output, which came at {}",
+                    ScriptWindow::seconds(time)
+                )
+            }),
+            WindowEventClock::Output(output) => self.output_start.map(|time| {
+                format!(
+                    "the output {output:?}, which came at {}",
+                    ScriptWindow::seconds(time)
+                )
+            }),
+            WindowEventClock::Window => {
+                Self::format_window_times(&windows, |place| self.show_times.get(place).copied())
+                    .map(|window_times| format!("the window being shown: {window_times}"))
+            }
+            WindowEventClock::WindowText(target_text) => {
+                Self::format_window_times(&windows, |place| {
+                    self.text_times.get(place).copied().flatten()
+                })
+                .map(|window_times| {
+                    format!("the window first showing {target_text:?}: {window_times}")
+                })
+            }
+        };
+
+        description.map_or_else(String::new, |description| {
+            format!(" (`at_seconds` counts from {description})")
+        })
+    }
+
+    fn format_window_times(
+        windows: &[u32],
+        find_time: impl Fn(usize) -> Option<u64>,
+    ) -> Option<String> {
+        let window_times: Vec<String> = windows
+            .iter()
+            .filter_map(|&window| {
+                let place = usize::try_from(window).ok()?.checked_sub(1)?;
+
+                Some(format!(
+                    "window {window} at {}",
+                    ScriptWindow::seconds(find_time(place)?)
+                ))
+            })
+            .collect();
+
+        (!window_times.is_empty()).then(|| window_times.join(", "))
     }
 
     fn describe_absence(&self, entry: &Entry) -> String {

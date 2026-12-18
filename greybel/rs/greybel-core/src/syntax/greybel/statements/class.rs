@@ -1,12 +1,13 @@
 use greybel_symbols::contextual_keywords::{
     CLASS, CONSTRUCTOR, CREATE, EXTENDS, IMPLEMENTS, PRIVATE, STATIC,
 };
-use greybel_symbols::names::{CLASS_ID, CLASS_ID_FIELD, SELF};
+use greybel_symbols::names::{CLASS_ID, CLASS_ID_FIELD, SELF, SUPER};
 use rustc_hash::FxHashSet;
 
 use super::Export;
 use crate::ast::{
-    AstNode, DumpContext, NodeFieldContainer, NodeId, NodeKind, NodeList, NodeStore, TextSpan,
+    AstNode, DescendantIter, DumpContext, NodeFieldContainer, NodeId, NodeKind, NodeList,
+    NodeStore, TextSpan,
 };
 use crate::diagnostics::GreybelDiagnostic;
 use crate::error::ParseResult;
@@ -385,14 +386,81 @@ impl PendingClass {
         !self.static_names.contains(name) && !self.methods.contains(name)
     }
 
-    fn requires_constructor(&self, nodes: &NodeStore) -> bool {
-        if self.base.is_none() || self.names.contains(CONSTRUCTOR) {
-            return false;
-        }
-
+    fn has_instance_fields(&self, nodes: &NodeStore) -> bool {
         self.body.iter().any(|&assignment| {
             Self::member_name(nodes, assignment).is_some_and(|name| self.is_instance_field(name))
         })
+    }
+
+    fn requires_constructor(&self, nodes: &NodeStore) -> bool {
+        self.base.is_some() && !self.names.contains(CONSTRUCTOR) && self.has_instance_fields(nodes)
+    }
+
+    fn is_super_constructor(nodes: &NodeStore, id: NodeId) -> bool {
+        let NodeKind::Member(member) = &nodes.get(id).kind else {
+            return false;
+        };
+        let is_name = |id: NodeId, name: &str| match &nodes.get(id).kind {
+            NodeKind::Identifier(identifier) => nodes.resolve(identifier.name) == name,
+            _ => false,
+        };
+
+        is_name(member.base, SUPER) && is_name(member.identifier, CONSTRUCTOR)
+    }
+
+    fn super_call(nodes: &NodeStore, statement: NodeId) -> Option<NodeId> {
+        let expression = match &nodes.get(statement).kind {
+            NodeKind::CallStatement(node) => node.expression,
+            _ => statement,
+        };
+        let callee = match &nodes.get(expression).kind {
+            NodeKind::Call(call) => call.base,
+            _ => expression,
+        };
+
+        Self::is_super_constructor(nodes, callee).then_some(callee)
+    }
+
+    fn misplaced_super_calls(&self, nodes: &NodeStore) -> Vec<Span> {
+        if self.base.is_none() || !self.has_instance_fields(nodes) {
+            return Vec::new();
+        }
+
+        let constructor = self.body.iter().find_map(|&assignment| {
+            let NodeKind::Assignment(node) = &nodes.get(assignment).kind else {
+                return None;
+            };
+
+            match &nodes.get(node.init).kind {
+                NodeKind::Function(function)
+                    if Self::member_name(nodes, assignment) == Some(CONSTRUCTOR) =>
+                {
+                    Some(nodes.list(function.body))
+                }
+                _ => None,
+            }
+        });
+        let Some(statements) = constructor else {
+            return Vec::new();
+        };
+        let first_call = statements
+            .iter()
+            .find_map(|&statement| Self::super_call(nodes, statement));
+        let mut spans = Vec::new();
+
+        for &statement in statements {
+            let mut descendants = DescendantIter::new(nodes, statement);
+
+            while let Some(id) = descendants.next() {
+                if matches!(nodes.get(id).kind, NodeKind::Function(_)) {
+                    descendants.skip_children();
+                } else if Some(id) != first_call && Self::is_super_constructor(nodes, id) {
+                    spans.push(nodes.get(id).span);
+                }
+            }
+        }
+
+        spans
     }
 
     fn identifier(parser: &mut Parser<'_>, name: &str, kind: IdentifierKind, at: u32) -> NodeId {
@@ -558,10 +626,8 @@ impl PendingClass {
 
         parser.resume_scope(function);
 
-        let mut body = vec![Self::build_class_id_prelude(parser, start)];
-
-        body.extend(Self::instance_assignments(parser, fields, start));
-
+        let prelude = Self::build_class_id_prelude(parser, start);
+        let fields = Self::instance_assignments(parser, fields, start);
         let returns = parser.scope_data_mut().return_statements.clone();
         let mut self_returns = Vec::new();
 
@@ -587,8 +653,15 @@ impl PendingClass {
         let ends_with_return = statements
             .last()
             .is_some_and(|&last| matches!(parser.stream.nodes.get(last).kind, NodeKind::Return(_)));
+        let field_index = statements
+            .iter()
+            .position(|&statement| Self::super_call(&parser.stream.nodes, statement).is_some())
+            .map_or(0, |index| index + 1);
+        let mut body = vec![prelude];
 
-        body.extend(statements);
+        body.extend_from_slice(&statements[..field_index]);
+        body.extend(fields);
+        body.extend_from_slice(&statements[field_index..]);
 
         if !ends_with_return {
             body.push(Self::return_self(parser, end));
@@ -1007,15 +1080,25 @@ impl KeywordStatement for EndClassRule {
 
     fn parse(&self, parser: &mut Parser<'_>, _keyword: Keyword) -> ParseResult<()> {
         parser.parse_block_end(|parser| {
-            let Some((node, requires_constructor)) = parser
+            let Some((node, requires_constructor, misplaced_super_calls)) = parser
                 .stream
                 .blocks
                 .top_mut_as::<PendingClass>()
-                .map(|class| (class.node, class.requires_constructor(&parser.stream.nodes)))
+                .map(|class| {
+                    (
+                        class.node,
+                        class.requires_constructor(&parser.stream.nodes),
+                        class.misplaced_super_calls(&parser.stream.nodes),
+                    )
+                })
             else {
                 return parser.raise_missing_starter(Keyword::EndClass.as_str());
             };
             let end = parser.prev().span();
+
+            for span in misplaced_super_calls {
+                parser.report_at(GreybelDiagnostic::SuperCallPlacement, span)?;
+            }
 
             if requires_constructor {
                 let span = parser.stream.nodes.get(node).span.start;

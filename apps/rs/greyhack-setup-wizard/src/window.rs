@@ -9,7 +9,8 @@ use greyhack_setup::bepinex::{BepInExMajor, BepInExRelease};
 use greyhack_setup::game::{GameLayout, GameLocator};
 use greyhack_setup::hook::{HookRelease, MessageHook};
 use greyhack_setup::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Readiness, Setup, SetupResult,
+    BepInExSource, Downloader, Feature, GameStatus, HookSource, Platform, Readiness, Setup,
+    SetupResult,
 };
 
 pub struct SetupWindow {
@@ -57,7 +58,7 @@ enum SetupChange {
     InstallHookFile(Option<BepInExMajor>, PathBuf),
     RemoveHook,
     SetPort(u16),
-    SetFeatures(String),
+    SetFeatures(Vec<Feature>),
     RemoveSteamApi,
     ApplyFix(Fix),
 }
@@ -181,15 +182,6 @@ impl SetupWindow {
         }
     }
 
-    fn list_features(status: &GameStatus) -> Vec<&str> {
-        status
-            .features
-            .split(',')
-            .map(str::trim)
-            .filter(|feature| !feature.is_empty())
-            .collect()
-    }
-
     fn locate(&mut self) {
         match GameLocator::new(self.platform).locate() {
             Ok(Some(game)) => self.select_game(game),
@@ -231,8 +223,7 @@ impl SetupWindow {
         };
         self.port = status.port.unwrap_or(MessageHook::DEFAULT_PORT).to_string();
         self.remove_steam_api = status.duplicate_steam_api.is_some();
-        self.is_terminal_extension_enabled =
-            Self::list_features(&status).contains(&MessageHook::TERMINAL_EXTENSION);
+        self.is_terminal_extension_enabled = status.features.contains(&Feature::TerminalExtension);
         self.locate_failure = None;
         self.status = Some(status);
         self.game = Some(game);
@@ -332,20 +323,21 @@ impl SetupWindow {
             changes.push(SetupChange::SetPort(port));
         }
 
-        let features = Self::list_features(status);
-
-        if features.contains(&MessageHook::TERMINAL_EXTENSION) != self.is_terminal_extension_enabled
+        if status.features.contains(&Feature::TerminalExtension)
+            != self.is_terminal_extension_enabled
         {
-            let features: Vec<&str> = features
-                .into_iter()
-                .filter(|feature| *feature != MessageHook::TERMINAL_EXTENSION)
+            let features = status
+                .features
+                .iter()
+                .copied()
+                .filter(|&feature| feature != Feature::TerminalExtension)
                 .chain(
                     self.is_terminal_extension_enabled
-                        .then_some(MessageHook::TERMINAL_EXTENSION),
+                        .then_some(Feature::TerminalExtension),
                 )
                 .collect();
 
-            changes.push(SetupChange::SetFeatures(features.join(",")));
+            changes.push(SetupChange::SetFeatures(features));
         }
 
         if self.remove_steam_api && status.duplicate_steam_api.is_some() {
@@ -1116,7 +1108,10 @@ impl SetupChange {
             Self::SetFeatures(features) if features.is_empty() => {
                 "Disable the message hook's features".to_owned()
             }
-            Self::SetFeatures(features) => format!("Set the message hook's features to {features}"),
+            Self::SetFeatures(features) => format!(
+                "Set the message hook's features to {}",
+                Feature::describe(features)
+            ),
             Self::RemoveSteamApi => "Remove the duplicate libsteam_api.dylib".to_owned(),
             Self::ApplyFix(fix) => fix.describe(),
         }

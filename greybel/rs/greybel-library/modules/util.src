@@ -65,8 +65,9 @@ end function
 // The keys down as poll_input texts, oldest press first, such as ["w", "LeftArrow"], after greybel.init; otherwise
 // []. Unlike Grey Hack's poll_input, which reports only the latest key, this reports every key until its release. In
 // Grey Hack changes arrive up to about 0.35 s late, so a short tap may appear only in greybel.key_history: use
-// key_history for actions such as jumping or shooting, and active_keys for walking or turning. Exits with an error
-// while the input snapshot section is off.
+// key_history for actions such as jumping or shooting, and active_keys for walking or turning. From a terminal without
+// key-up events, such as VS Code's, a tap is down for the key release delay from when Greybel receives it, also between
+// snapshots. Exits with an error while the input snapshot section is off.
 // @example
 // greybel.init
 // for frame in range(1, 100)

@@ -1,6 +1,6 @@
 use greyhack_behaviour::{FirewallRule, LanNodeId};
 
-use crate::support::lan::{create_fixture, deny_all};
+use crate::support::lan::{create_computer, create_fixture, deny_all};
 
 #[test]
 fn should_put_a_devices_computers_before_its_hubs_and_its_routers() {
@@ -182,5 +182,24 @@ fn should_give_the_address_after_the_highest_of_the_subnet() {
             "172.16.3.10".to_owned(),
             "10.0.4.3".to_owned()
         )
+    );
+}
+
+#[test]
+fn should_give_a_phone_the_first_free_address_once_the_subnet_is_full() {
+    let mut lan = create_fixture().lan;
+    let root = lan.root();
+
+    lan.add(
+        root,
+        create_computer("pc255", "192.168.1.255", "192.168.1.1"),
+    );
+
+    assert_eq!(
+        (
+            lan.find_phone_address("192.168.1.1"),
+            lan.find_phone_address("172.16.3.1")
+        ),
+        ("192.168.1.3".to_owned(), "172.16.3.10".to_owned())
     );
 }

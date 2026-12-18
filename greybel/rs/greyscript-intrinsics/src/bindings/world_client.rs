@@ -5327,6 +5327,8 @@ pub enum LaunchFailure {
     InvalidParameter(String),
     TooManyStackCalls,
     Process(ProcessFailure),
+    /// A binary that is neither a script nor a desktop program, such as a service daemon; the value is its command.
+    NotScript(String),
 }
 
 impl Validatable for LaunchFailure {
@@ -5398,6 +5400,14 @@ impl AsValueRef for LaunchFailure {
                     values: vec![AsValueRef::as_value_ref(value)],
                 }
             }
+            Self::NotScript(value) => {
+                ValueRef::Variant {
+                    name: "NotScript",
+                    tags: &[],
+                    fields: &[],
+                    values: vec![AsValueRef::as_value_ref(value)],
+                }
+            }
         }
     }
 }
@@ -5430,6 +5440,17 @@ impl Encode<Binary> for LaunchFailure {
                 writer.write_u32(6);
                 Encode::<Binary>::encode(value, writer)?;
             }
+            Self::NotScript(value) => {
+                if writer.minor() < 1 {
+                    return Err(
+                        typecast_binary::Error::Encode(
+                            typecast_binary::EncodeFailure::Unavailable,
+                        ),
+                    );
+                }
+                writer.write_u32(7);
+                Encode::<Binary>::encode(value, writer)?;
+            }
         }
         Ok(())
     }
@@ -5446,6 +5467,7 @@ impl Decode<Binary> for LaunchFailure {
                 4 => Self::InvalidParameter(Decode::<Binary>::decode(reader)?),
                 5 => Self::TooManyStackCalls,
                 6 => Self::Process(Decode::<Binary>::decode(reader)?),
+                7 => Self::NotScript(Decode::<Binary>::decode(reader)?),
                 index => {
                     return Err(
                         typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
@@ -5478,6 +5500,8 @@ pub enum LaunchFailureRef<'a> {
     InvalidParameter(&'a str),
     TooManyStackCalls,
     Process(ProcessFailure),
+    /// A binary that is neither a script nor a desktop program, such as a service daemon; the value is its command.
+    NotScript(&'a str),
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LaunchFailureRef<'a> {
@@ -5493,6 +5517,7 @@ impl<'a> BorrowDecode<'a, Binary> for LaunchFailureRef<'a> {
                 4 => Self::InvalidParameter(BorrowDecode::<Binary>::decode_ref(reader)?),
                 5 => Self::TooManyStackCalls,
                 6 => Self::Process(BorrowDecode::<Binary>::decode_ref(reader)?),
+                7 => Self::NotScript(BorrowDecode::<Binary>::decode_ref(reader)?),
                 index => {
                     return Err(
                         typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
@@ -5529,6 +5554,7 @@ impl<'a> LaunchFailureRef<'a> {
             }
             Self::TooManyStackCalls => LaunchFailure::TooManyStackCalls,
             Self::Process(value) => LaunchFailure::Process(value),
+            Self::NotScript(value) => LaunchFailure::NotScript(String::from(value)),
         }
     }
 }
@@ -26706,7 +26732,7 @@ impl Protocol for World {
             status: VersionStatus::Current,
         },
         VersionInfo {
-            fingerprint: 1412495989,
+            fingerprint: 2413616950,
             status: VersionStatus::Current,
         },
     ];
@@ -57038,68 +57064,6 @@ where
         message: &AdminVisitZeroDayHackShop<'_>,
     ) -> Result<
         <<AdminVisitZeroDayHackShop<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
-pub trait GameServerChannel {
-    fn send_program_end(
-        &self,
-        message: &ProgramEnd,
-    ) -> Result<
-        <<ProgramEnd as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_program_throttle(
-        &self,
-        message: &ProgramThrottle,
-    ) -> Result<
-        <<ProgramThrottle as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_program_print(
-        &self,
-        message: &ProgramPrint,
-    ) -> Result<
-        <<ProgramPrint as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> GameServerChannel for Channel<GameServer, D, C>
-where
-    for<'a> ProgramEnd: Message<Sender = GameServer, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ProgramThrottle: Message<Sender = GameServer, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ProgramPrint: Message<Sender = GameServer, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_program_end(
-        &self,
-        message: &ProgramEnd,
-    ) -> Result<
-        <<ProgramEnd as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_program_throttle(
-        &self,
-        message: &ProgramThrottle,
-    ) -> Result<
-        <<ProgramThrottle as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_program_print(
-        &self,
-        message: &ProgramPrint,
-    ) -> Result<
-        <<ProgramPrint as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)

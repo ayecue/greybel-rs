@@ -100,3 +100,7 @@
   max-width: 120px;
   padding: 4px 8px;
 }
+
+.daemon-status {
+  padding: 2px 0;
+}

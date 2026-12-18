@@ -7,11 +7,10 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use duplex_core::{
-    CORE, Capabilities, Channel, Dispatch, Driver, Exchange, InboundMessage,
-    InboundNotification, Message, MessageRequirementTable, NextMessage, NextNotification,
-    NoResponse, NotificationMessage, OutboundMessage, Peer, PendingConnection, Protocol,
-    Responder, Role, SecurityLevel, TransportFlavour, ValueResponse, Version,
-    VersionInfo, VersionStatus,
+    CORE, Capabilities, Channel, Dispatch, Driver, InboundMessage, InboundNotification,
+    Message, MessageRequirementTable, NextMessage, NextNotification, NoResponse,
+    NotificationMessage, Peer, PendingConnection, Protocol, Responder, Role,
+    SecurityLevel, TransportFlavour, ValueResponse, Version, VersionInfo, VersionStatus,
 };
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};
@@ -1242,52 +1241,6 @@ where
             >(move |message, next| {
                 dispatch.dispatch_notification::<Shutdown>(message, next);
             });
-    }
-}
-
-pub trait AdminChannel {
-    fn send_update(
-        &self,
-        message: &Update<'_>,
-    ) -> Result<
-        <<Update<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_shutdown(
-        &self,
-        message: &Shutdown,
-    ) -> Result<
-        <<Shutdown as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> AdminChannel for Channel<Admin, D, C>
-where
-    for<'a> Update<
-        'a,
-    >: Message<Sender = Admin, Exchange = ValueResponse<UpdateResult, UpdateFailure>>
-        + OutboundMessage<C>,
-    for<'a> Shutdown: Message<Sender = Admin, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_update(
-        &self,
-        message: &Update<'_>,
-    ) -> Result<
-        <<Update<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_shutdown(
-        &self,
-        message: &Shutdown,
-    ) -> Result<
-        <<Shutdown as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
     }
 }
 

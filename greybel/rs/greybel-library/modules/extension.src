@@ -248,6 +248,7 @@ export class Snapshots
 	line = ""
 	// Grows with every snapshot read.
 	read_count = 0
+	read_time = 0
 	press_id = 0
 	failure_id = 0
 	transaction_id = 0
@@ -275,6 +276,7 @@ export class Snapshots
 	start(snapshot: SnapshotResponse): null
 		self.is_active = 1
 		self.snapshot = snapshot
+		self.read_time = time
 		self.skip_presses(snapshot)
 		self.skip_results(snapshot)
 		self.restore_sections
@@ -300,16 +302,21 @@ export class Snapshots
 	// Reads the newest snapshot of the program's input.
 	update(): null
 		if not self.is_active then return
+		poll_start = time
 		input = native_poll_input
 		if input == self.line or input.indexOf(PREFIX) != 0 then return
 		self.line = input
 		response = decode_line(input)
-		if response?.kind == "snapshot" then self.read(response)
+		if response?.kind != "snapshot" then return
+		self.read(response)
+		// Include snapshot delivery in the release delay.
+		self.read_time = poll_start
 	end function
 
 	// Takes the presses, failures and transaction results past the ids read before.
 	read(snapshot: SnapshotResponse): null
 		self.snapshot = snapshot
+		self.read_time = time
 		self.read_count += 1
 		if snapshot.input != null then
 			if self.is_input_restart then self.skip_presses(snapshot)
@@ -402,15 +409,29 @@ export class Snapshots
 		return keys.len > 0 ? keys[-1] : ""
 	end function
 
-	// The active keys of the newest snapshot, oldest press first, as poll_input texts.
+	// poll_input can deliver a snapshot after one of its inferred key release times.
 	read_active_keys(): list<string>
 		self.require("input")
 		self.update
+		elapsed = (time - self.read_time) * 1000
 		keys = []
 		for key in self.snapshot?.input?.active_keys ?? []
+			if self.is_released(key, elapsed) then continue
 			keys.push(key_text(key))
 		end for
 		return keys
+	end function
+
+	// `elapsed` is in milliseconds.
+	is_released(key: number, elapsed: number): number
+		for release in self.snapshot.input.releases ?? []
+			if release.key != key then continue
+			delay = release.time - self.snapshot.time
+			// Snapshot times wrap at 2^32 milliseconds.
+			if delay < 0 then delay += 4294967296
+			return delay <= elapsed
+		end for
+		return 0
 	end function
 
 	// Consumes unread presses, oldest first.

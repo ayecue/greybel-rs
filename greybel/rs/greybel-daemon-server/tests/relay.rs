@@ -1,10 +1,11 @@
 use duplex_core::{Channel, ChannelOptions, ErrorCode};
 use duplex_test_support::fixtures::calculator_client as user;
-use greybel_daemon_server::protocol::client::{ChannelRole, Stdio, TaskEnd};
+use greybel_daemon_server::protocol::client::{ChannelRole, TaskEnd};
 
 use crate::support::builder::{self, Editor, TranspileMode, TranspileSettings};
 use crate::support::daemon::{TestDaemon, run_local};
 use crate::support::relay::create_relay;
+use crate::support::stand_in::ProgramStandIn;
 
 #[test]
 fn should_relay_a_programs_own_protocol_to_the_controlling_client() {
@@ -12,10 +13,9 @@ fn should_relay_a_programs_own_protocol_to_the_controlling_client() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::create_start_message(
-                "relayed-builder",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::RELAYED_BUILDER,
                 &[],
-                Stdio::Protocol,
                 vec![create_relay::<Editor>(ChannelRole::Provider)],
                 false,
             ))
@@ -55,10 +55,9 @@ fn should_end_a_task_with_its_controlling_client_unless_detached() {
         for detached in [false, true] {
             let client = daemon.connect_client().await;
             let task = client
-                .start(&TestDaemon::create_start_message(
-                    "relayed-calculator",
+                .start_task(&TestDaemon::create_start_message(
+                    ProgramStandIn::RELAYED_CALCULATOR,
                     &[],
-                    Stdio::Protocol,
                     vec![create_relay::<user::User>(ChannelRole::Provider)],
                     detached,
                 ))
@@ -74,7 +73,7 @@ fn should_end_a_task_with_its_controlling_client_unless_detached() {
             let task = TestDaemon::wait_for(&observer, task.id, |_| true).await;
 
             ends.push(task.end.clone());
-            observer.stop(task.id).await.ok();
+            observer.stop_task(task.id).await.ok();
         }
 
         assert_eq!(
@@ -95,10 +94,9 @@ fn should_transfer_task_control_to_another_client() {
         let daemon = TestDaemon::start(None).await;
         let first_client = daemon.connect_client().await;
         let task = first_client
-            .start(&TestDaemon::create_start_message(
-                "relayed-calculator",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::RELAYED_CALCULATOR,
                 &[],
-                Stdio::Protocol,
                 vec![create_relay::<user::User>(ChannelRole::Provider)],
                 false,
             ))
@@ -114,7 +112,7 @@ fn should_transfer_task_control_to_another_client() {
             .await;
         let second_client = daemon.connect_client().await;
         let attached_task = second_client
-            .attach(task.id)
+            .attach_task(task.id)
             .await
             .expect("attaches the task");
         let first_close_code = first_user.close_event().await;
@@ -126,7 +124,7 @@ fn should_transfer_task_control_to_another_client() {
             .send(&user::Add { a: 2, b: 3 })
             .expect("sends the sum")
             .await;
-        let detach_result = first_client.detach(task.id).await;
+        let detach_result = first_client.detach_task(task.id).await;
 
         assert_eq!(
             (
@@ -139,6 +137,9 @@ fn should_transfer_task_control_to_another_client() {
             (Ok(2), true, ErrorCode::ConnectionLoss, Ok(5), true)
         );
 
-        second_client.stop(task.id).await.expect("stops the task");
+        second_client
+            .stop_task(task.id)
+            .await
+            .expect("stops the task");
     });
 }

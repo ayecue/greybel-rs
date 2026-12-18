@@ -5,19 +5,30 @@ import { join } from 'node:path';
 
 import { inject } from 'vitest';
 
-import { DaemonAccess, type DaemonCommand, DaemonHost, Stdio, type TaskDescription } from '../../src/index.js';
+import {
+  ClientToolchain,
+  DaemonAccess,
+  DaemonCommand,
+  DaemonHost,
+  Program,
+  ProgramName,
+  TaskKind,
+  type TaskDescription,
+  ToolchainStore
+} from '../../src/index.js';
 import { UnusedPort } from './port.js';
 
 export const BUILD_TIMEOUT = 600_000;
 
 export const EXAMPLES = ['example-daemon', 'endpoint-service'];
 
+const SERVICE_STAND_IN = { example: 'endpoint-service', program: Program.WorldServer };
+
 export const SERVICE: TaskDescription.Fields = {
-  program: 'endpoint-service',
+  program: Program.WorldServer,
   arguments: [],
-  kind: 'test',
+  kind: TaskKind.Run,
   title: 'Address service',
-  stdio: Stdio.Text,
   detached: true
 };
 
@@ -45,6 +56,7 @@ const RELEASE_PROGRAMS = [
   'greybel-builder',
   'greybel-doctor',
   'greyhack-world-server',
+  'greyhack-game-watch',
   'greybel-lsp'
 ];
 
@@ -54,12 +66,12 @@ function createToolchainStore(): string {
   if (store !== undefined) return store;
 
   const folder = mkdtempSync(join(tmpdir(), 'greybel-daemon-client-toolchains-'));
-  const version = join(folder, TOOLCHAIN_VERSION);
+  const versionFolder = join(folder, TOOLCHAIN_VERSION);
 
-  mkdirSync(version);
+  mkdirSync(versionFolder);
 
-  for (const program of RELEASE_PROGRAMS) copyExample('example-daemon', join(version, program));
-  for (const example of EXAMPLES) copyExample(example, join(version, example));
+  for (const program of RELEASE_PROGRAMS) copyExample('example-daemon', join(versionFolder, program));
+  copyExample(SERVICE_STAND_IN.example, join(versionFolder, ProgramName.get(SERVICE_STAND_IN.program)));
 
   store = folder;
 
@@ -70,14 +82,12 @@ function copyExample(example: string, program: string): void {
   copyFileSync(join(getExamplesFolder(), example + EXECUTABLE_SUFFIX), program + EXECUTABLE_SUFFIX);
 }
 
+/** The store's `greybel-daemon` is the example daemon. */
 export function createDaemonCommand(): DaemonCommand {
-  const folder = createToolchainStore();
-
-  return {
-    program: join(folder, TOOLCHAIN_VERSION, 'example-daemon' + EXECUTABLE_SUFFIX),
-    args: ['--toolchains', folder],
-    idleTimeout: 30
-  };
+  return DaemonCommand.fromToolchain(
+    new ClientToolchain(new ToolchainStore(createToolchainStore()), TOOLCHAIN_VERSION),
+    30
+  );
 }
 
 export async function createUnusedPortAccess(): Promise<DaemonAccess> {

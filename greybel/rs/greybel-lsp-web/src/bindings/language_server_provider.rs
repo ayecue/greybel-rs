@@ -351,33 +351,6 @@ where
     }
 }
 
-pub trait ClientChannel {
-    fn send_client_message(
-        &self,
-        message: &ClientMessage<'_>,
-    ) -> Result<
-        <<ClientMessage<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> ClientChannel for Channel<Client, D, C>
-where
-    for<'a> ClientMessage<
-        'a,
-    >: Message<Sender = Client, Exchange = NoResponse> + OutboundMessage<C>,
-{
-    fn send_client_message(
-        &self,
-        message: &ClientMessage<'_>,
-    ) -> Result<
-        <<ClientMessage<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
 pub trait ServerChannel {
     fn send_server_message(
         &self,

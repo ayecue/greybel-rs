@@ -99,6 +99,12 @@ export function ProjectPane({ state: { project, actions }, channel, toggle }: Pa
         {MORE_ACTIONS.filter(isAvailable).map(({ command, label, icon }) => (
           <ListRow key={command} icon={icon} label={label} onClick={() => channel.post({ type: 'run', command })} />
         ))}
+        <ListRow
+          icon="settings-gear"
+          label="Settings"
+          title="Greybel's settings"
+          onClick={() => channel.post({ type: 'openSettings' })}
+        />
       </ul>
     </Pane>
   );

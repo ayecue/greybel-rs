@@ -19,6 +19,6 @@ case "$profile" in
 esac
 folder="${CARGO_TARGET_DIR:-../../target}/$profile"
 cargo build --locked $flag -p greybel-cli -p greybel-daemon -p greybel-runtime-stdio -p greybel-builder-stdio \
-  -p greybel-doctor-stdio -p greyhack-world-server -p greybel-lsp-stdio
+  -p greybel-doctor-stdio -p greyhack-world-server -p greyhack-game-watch-stdio -p greybel-lsp-stdio
 "$folder/greybel-daemon" toolchain install --from "$folder"
 """

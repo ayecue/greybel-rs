@@ -1,6 +1,7 @@
 import type { JobRecord, ProfileSourceLocation } from '../jobs/job';
 import type { WorldListEntry } from 'greybel-runtime-client';
 
+import type { DaemonLinkState } from '../daemon/link';
 import type { WorldDescription } from '../daemon/world';
 import type { WebviewChannel } from '../webview/channel';
 
@@ -25,8 +26,6 @@ export interface GameState {
   readonly sessionFailure: string | null;
   readonly port: number;
   readonly isCheckActive: boolean;
-  /** A refresh found no daemon and doesn't start one. */
-  readonly isDaemonAbsent: boolean;
 }
 
 export interface DoctorCheck {
@@ -49,8 +48,6 @@ export interface DoctorState {
   readonly activeFix: string | null;
   readonly progress: string | null;
   readonly isCheckActive: boolean;
-  /** A refresh found no daemon and doesn't start one. */
-  readonly isDaemonAbsent: boolean;
 }
 
 export type ActionCommand =
@@ -82,6 +79,7 @@ export interface ProjectState {
 
 export interface OverviewState {
   readonly project: ProjectState | null;
+  readonly daemon: DaemonLinkState | null;
   readonly jobs: readonly JobRecord[];
   readonly game: GameState | null;
   readonly gameUnavailability: string | null;
@@ -96,6 +94,7 @@ export interface OverviewState {
 export type OverviewRequest =
   | { readonly type: 'ready' }
   | { readonly type: 'refresh' }
+  | { readonly type: 'retryDaemon' }
   | { readonly type: 'cancelJob'; readonly id: number }
   | { readonly type: 'clearHistory' }
   | { readonly type: 'rerunJob'; readonly id: number }
@@ -110,7 +109,8 @@ export type OverviewRequest =
   | { readonly type: 'checkHealth' }
   | { readonly type: 'applyFix'; readonly fix: string }
   | { readonly type: 'installNativePrograms' }
-  | { readonly type: 'openSetup' };
+  | { readonly type: 'openSetup' }
+  | { readonly type: 'openSettings' };
 
 export type OverviewEvent =
   { readonly type: 'state'; readonly state: OverviewState } | { readonly type: 'showProfile'; readonly id: number };

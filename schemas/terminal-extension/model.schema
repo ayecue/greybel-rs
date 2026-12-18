@@ -190,6 +190,17 @@ struct InputSection {
     /// Only for keys from a terminal that reports no key releases, whose `active_keys` are derived from the
     /// keyboard's repeat: the keys whose repeats still arrive, oldest press first, which `poll_input` reports as down.
     repeat_keys: list<u16>?,
+    /// For terminals without key-up events: the inferred release time of each active key without a repeat. Another
+    /// character supersedes that time; a repeated key is released by a later snapshot.
+    releases: list<KeyRelease>?,
+}
+
+/// An inferred key release for a terminal without key-up events.
+struct KeyRelease {
+    /// A key code, as in `active_keys`.
+    key: u16,
+    /// Release time in milliseconds on the snapshot's clock.
+    time: u32,
 }
 
 /// The failures, transactions, truncations, missing lines and memory of a snapshot.

@@ -1,3 +1,5 @@
+use greyhack_setup::Feature;
+
 use super::{Check, CheckId, CheckState, DoctorReport, Fix};
 
 fn create_fixes() -> [Fix; 8] {
@@ -12,7 +14,7 @@ fn create_fixes() -> [Fix; 8] {
         Fix::InstallHook { version: version() },
         Fix::RemoveDuplicateSteamApi,
         Fix::SetFeatures {
-            features: "terminal-extension".to_owned(),
+            features: vec![Feature::TerminalExtension],
         },
     ]
 }

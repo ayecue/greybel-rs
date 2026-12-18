@@ -1,6 +1,7 @@
 use greybel_core::NodeId;
 use greybel_core::syntax::greybel::{Envar, File, Import};
 use greybel_core::syntax::greyscript::ImportCode;
+use greybel_documents::ModuleId;
 use greybel_symbols::contextual_keywords::FROM;
 use greybel_symbols::delimiters::{ESCAPED_QUOTE, QUOTE, STATEMENT_SEPARATOR};
 use greybel_symbols::literals::NULL;
@@ -10,41 +11,69 @@ use super::{EmitStatements, Emitter};
 use crate::emit::{EmitFlags, EmitState};
 use crate::error::Result;
 
-pub(crate) trait EmitDirectives: Emitter {
-    fn emit_import_code(&mut self, state: &mut EmitState<'_>, id: NodeId, node: &ImportCode) {
+pub(crate) trait DirectiveEmitter: Emitter {
+    fn emit_import_code(
+        &mut self,
+        state: &mut EmitState<'_>,
+        id: NodeId,
+        node: &ImportCode,
+    ) -> Result<()> {
         if state.options().dev_mode {
             state.push_import_code_source(node, !Self::RETAINS_COMMENTS);
 
-            return;
+            return Ok(());
         }
 
         if !node.emission {
-            return;
+            return Ok(());
         }
 
         if !node.evaluation || state.graph().is_none() {
-            {
-                let text = state.read(node.directory);
+            let text = state.read(node.directory);
 
-                state.push_keyword(Keyword::ImportCode);
-                state.push_punct(Punct::LParen);
-                state.write_quoted_text(&text);
-                state.push_punct(Punct::RParen);
-            };
+            self.push_import_code(state, &text);
 
-            return;
+            return Ok(());
         }
 
-        for (index, path) in state.collect_bundled_imports(id).iter().enumerate() {
-            if index > 0 {
+        let files = state.take_once_files(id);
+
+        self.emit_once_files(state, &files)
+    }
+
+    fn push_import_code(&mut self, state: &mut EmitState<'_>, path: &str) {
+        state.push_keyword(Keyword::ImportCode);
+        state.push_punct(Punct::LParen);
+        state.write_quoted_text(path);
+        state.push_punct(Punct::RParen);
+    }
+
+    fn emit_once_files(&mut self, state: &mut EmitState<'_>, files: &[ModuleId]) -> Result<()> {
+        let Some(graph) = state.graph() else {
+            return Ok(());
+        };
+
+        let plan = graph.once_plan();
+
+        for (index, &file) in files.iter().enumerate() {
+            if index > 0 && !plan.is_inline(files[index - 1]) {
                 state.push_eol();
             }
 
-            state.push_keyword(Keyword::ImportCode);
-            state.push_punct(Punct::LParen);
-            state.write_quoted_text(path);
-            state.push_punct(Punct::RParen);
+            if plan.is_inline(file) {
+                state.with_module(file, |state| {
+                    let root = state.ast().root();
+
+                    self.emit(state, root, EmitFlags::default())
+                })?;
+            } else {
+                let path = state.output_path(file);
+
+                self.push_import_code(state, &path);
+            }
         }
+
+        Ok(())
     }
 
     fn emit_envar(&mut self, state: &mut EmitState<'_>, node: &Envar) -> Result<()> {
@@ -76,7 +105,13 @@ pub(crate) trait EmitDirectives: Emitter {
 
     fn emit_import(&mut self, state: &mut EmitState<'_>, id: NodeId, node: &Import) -> Result<()> {
         let Some(dependency) = state.dependency_module(id) else {
-            state.push_keyword(Keyword::Import);
+            let has_comment_prefix = Self::RETAINS_COMMENTS && node.has_comment_prefix;
+
+            state.push_keyword(if has_comment_prefix {
+                node.keyword()
+            } else {
+                Keyword::Import
+            });
             state.push(" ");
 
             match node.target {
@@ -95,7 +130,9 @@ pub(crate) trait EmitDirectives: Emitter {
                 state.push(FROM);
                 state.push(" ");
                 state.write_quoted_text(&text);
-                state.push(STATEMENT_SEPARATOR);
+                if !has_comment_prefix {
+                    state.push(STATEMENT_SEPARATOR);
+                }
             };
 
             return Ok(());
@@ -133,4 +170,4 @@ pub(crate) trait EmitDirectives: Emitter {
     }
 }
 
-impl<E: Emitter> EmitDirectives for E {}
+impl<E: Emitter> DirectiveEmitter for E {}

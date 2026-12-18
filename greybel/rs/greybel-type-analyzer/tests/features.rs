@@ -1074,3 +1074,19 @@ fn should_find_the_index_assignment_from_a_constant_key_member() {
     assert_eq!(definitions, [(positions[0].line, positions[0].character)]);
     assert!(labels.contains(&"someentities".to_owned()), "{labels:?}");
 }
+
+#[test]
+fn should_type_a_field_of_a_subclass_with_its_own_declaration() {
+    let (source, positions) = parse_markers(
+        "class Base\n  kind = 1\n  constructor(x)\n    self.x = x\n  end function\nend class\nclass Child extends Base\n  |kind = \"child\"\n  constructor(x)\n    super.constructor(x)\n  end function\nend class\nchild = Child.create(1)\nprint child.ki|nd",
+    );
+    let workspace = with_document(Dialect::Greybel, &source);
+    let analyzer = Analyzer::new(&workspace);
+    let hover = analyzer
+        .hover(&uri(PATH), positions[1])
+        .map(|hover| hover.text);
+    let definition = starts(analyzer.definition(&uri(PATH), positions[1]));
+
+    assert_eq!(hover.as_deref(), Some("kind: string"));
+    assert_eq!(definition, [(positions[0].line, positions[0].character)]);
+}

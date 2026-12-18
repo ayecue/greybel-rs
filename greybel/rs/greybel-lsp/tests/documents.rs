@@ -148,3 +148,24 @@ fn should_check_a_document_in_the_servers_dialect_whatever_its_language() {
 
     assert_eq!(client.collect_codes("game.ms"), Vec::<String>::new());
 }
+
+#[test]
+fn should_report_a_thousand_diagnostics_and_count_the_others() {
+    let text = (0..1200)
+        .map(|index| format!("print missing{index}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut client = Client::start(&[]);
+
+    client.open("main.src", &text);
+
+    let diagnostics = &client.diagnostics[&create_uri("main.src")];
+    let last = diagnostics.last().expect("a diagnostic");
+
+    assert_eq!(diagnostics.len(), 1001);
+    assert_eq!(
+        last.message,
+        lsp::Message::String("200 more problems in this file".to_owned())
+    );
+    assert_eq!(last.code, None);
+}

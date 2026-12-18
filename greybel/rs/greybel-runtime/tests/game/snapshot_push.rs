@@ -124,7 +124,7 @@ end while
 
 #[test]
 fn should_show_only_the_prompt_text_without_the_extension() {
-    run_game_feature_test(env!("CARGO_TARGET_TMPDIR"), "", |port| async move {
+    run_game_feature_test(env!("CARGO_TARGET_TMPDIR"), &[], |port| async move {
         let client = connect(port).await;
         let sources = [
             (

@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::io;
 use std::pin::Pin;
+use std::time::Duration;
 
 use crate::schema::{Echo, Key};
 
@@ -14,6 +15,8 @@ pub struct KeyPoll {
     pub active_keys: Vec<Key>,
     /// `None` when the terminal reports key releases.
     pub repeat_keys: Option<Vec<Key>>,
+    /// Empty when `repeat_keys` is `None`; otherwise `KeyRepeat::release_delays` at the poll.
+    pub release_delays: Vec<(Key, Duration)>,
 }
 
 pub trait Stdin {

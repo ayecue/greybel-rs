@@ -7,17 +7,25 @@ use greyhack_message_hook_client::protocol::provider::{
     MessageHook, MessageHookNotification, StatusRpc,
 };
 use tokio::net::TcpListener;
-use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
 pub type Reply = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>)>;
 
 pub type Handler = Arc<dyn Fn(&MessageHookNotification) -> Vec<Reply> + Send + Sync>;
 
+pub type Push = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>) + Send>;
+
+enum HookCommand {
+    Push(Push),
+    Close,
+}
+
 pub struct MockMessageHook {
     pub port: u16,
     pub messages: UnboundedReceiver<MessageHookNotification>,
     close: Option<oneshot::Receiver<()>>,
+    commands: UnboundedSender<HookCommand>,
 }
 
 impl MockMessageHook {
@@ -34,13 +42,20 @@ impl MockMessageHook {
 
     #[must_use]
     pub fn start(handler: Handler, close_after: Option<usize>) -> Self {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        Self::start_on_port(0, handler, close_after)
+    }
+
+    /// Port 0 selects a free port.
+    #[must_use]
+    pub fn start_on_port(port: u16, handler: Handler, close_after: Option<usize>) -> Self {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
 
         listener.set_nonblocking(true).unwrap();
 
         let port = listener.local_addr().unwrap().port();
         let (sender, messages) = unbounded_channel();
         let (close_notifier, close) = oneshot::channel();
+        let (commands, mut command_receiver) = unbounded_channel::<HookCommand>();
 
         std::thread::spawn(move || {
             run_local(async move {
@@ -71,9 +86,22 @@ impl MockMessageHook {
                     }
                 });
 
+                // Dropping the `MockMessageHook` does not close the connection.
+                let commands = async {
+                    while let Some(command) = command_receiver.recv().await {
+                        match command {
+                            HookCommand::Push(push) => push(&channel),
+                            HookCommand::Close => return,
+                        }
+                    }
+
+                    std::future::pending::<()>().await;
+                };
+
                 tokio::select! {
                     _ = close_receiver.recv() => {}
                     _ = channel.close_event() => {}
+                    () = commands => {}
                 }
             });
 
@@ -84,7 +112,26 @@ impl MockMessageHook {
             port,
             messages,
             close: Some(close),
+            commands,
         }
+    }
+
+    pub fn push<M>(&self, message: M)
+    where
+        M: Message<Sender = MessageHook>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Send
+            + 'static,
+    {
+        let _ = self
+            .commands
+            .send(HookCommand::Push(Box::new(move |channel| {
+                channel.send(&message).unwrap();
+            })));
+    }
+
+    pub fn close(&self) {
+        let _ = self.commands.send(HookCommand::Close);
     }
 
     pub async fn close_event(&mut self) {
@@ -99,7 +146,18 @@ impl MockMessageHook {
         is_single_player: bool,
         close_after: Option<usize>,
     ) -> Self {
-        Self::start(
+        Self::with_status_on_port(0, plugin_version, is_single_player, close_after)
+    }
+
+    #[must_use]
+    pub fn with_status_on_port(
+        port: u16,
+        plugin_version: &'static str,
+        is_single_player: bool,
+        close_after: Option<usize>,
+    ) -> Self {
+        Self::start_on_port(
+            port,
             Arc::new(move |request| match request {
                 MessageHookNotification::HealthCheckRpc(_) => vec![Self::create_reply(StatusRpc {
                     status: true,

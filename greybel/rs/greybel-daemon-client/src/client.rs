@@ -3,12 +3,13 @@ use std::time::Duration;
 use duplex_core::{Channel, ChannelOptions, ErrorCode, Transport};
 use duplex_driver_stream::StreamDriver;
 use greybel_daemon_server::protocol::client::{
-    Attach, AttachFailure, Client, ConnectService, DaemonCredentials, DaemonInfo, Describe, Detach,
-    FindToolchain, List, OpenWorkspace, ProgramPath, RelayChannel, RemoveToolchain, Service,
-    ServiceConnectionFailure, ServiceInfo, ServiceStopFailure, Start, StartFailure, Stop,
-    StopService, TaskDescription, TaskFailure, TaskInfo, TaskLookupFailure, TaskOverview,
-    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest, Toolchains, Watch,
-    Workspace, Workspaces,
+    AttachFailure, AttachTask, Client, ConnectService, DaemonCredentials, DaemonInfo, DescribeTask,
+    DetachTask, FindService, FindToolchain, ListTasks, ListToolchains, ListWorkspaces,
+    OpenWorkspace, ProvideToolchain, RelayChannel, RemoveToolchain, ServiceConnectionFailure,
+    ServiceFailure, ServiceInfo, ServiceKey, StartFailure, StartService, StartTask, StopService,
+    StopTask, TaskDescription, TaskFailure, TaskInfo, TaskLookupFailure, TaskOverview,
+    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest, WatchTasks,
+    Workspace,
 };
 use greybel_daemon_server::{DaemonAccess, DaemonProcess, DaemonRun, ProgramBlock};
 use tokio::net::TcpStream;
@@ -139,11 +140,11 @@ pub struct DaemonClient {
 impl DaemonClient {
     pub async fn ensure_service(
         &self,
-        key: &str,
+        key: &ServiceKey,
         task: TaskDescription,
     ) -> Result<ServiceInfo, RequestFailure<StartFailure>> {
-        Self::await_response(self.channel.send(&Service {
-            key: key.into(),
+        Self::await_response(self.channel.send(&StartService {
+            key: key.clone(),
             task,
         }))
         .await
@@ -151,11 +152,11 @@ impl DaemonClient {
 
     pub async fn connect_service(
         &self,
-        key: &str,
+        key: &ServiceKey,
         relays: &[RelayChannel],
     ) -> Result<ServiceInfo, RequestFailure<ServiceConnectionFailure>> {
         Self::await_response(self.channel.send(&ConnectService {
-            key: key.into(),
+            key: key.clone(),
             relays: relays.to_vec().into(),
         }))
         .await
@@ -163,9 +164,16 @@ impl DaemonClient {
 
     pub async fn stop_service(
         &self,
-        key: &str,
-    ) -> Result<TaskInfo, RequestFailure<ServiceStopFailure>> {
-        Self::await_response(self.channel.send(&StopService { key: key.into() })).await
+        key: &ServiceKey,
+    ) -> Result<TaskInfo, RequestFailure<ServiceFailure>> {
+        Self::await_response(self.channel.send(&StopService { key: key.clone() })).await
+    }
+
+    pub async fn find_service(
+        &self,
+        key: &ServiceKey,
+    ) -> Result<ServiceInfo, RequestFailure<ServiceFailure>> {
+        Self::await_response(self.channel.send(&FindService { key: key.clone() })).await
     }
 
     pub async fn connect(access: &DaemonAccess) -> Result<Self, ConnectFailure> {
@@ -314,60 +322,64 @@ impl DaemonClient {
         &self.channel
     }
 
-    pub async fn start(&self, start: &Start<'_>) -> Result<TaskInfo, RequestFailure<StartFailure>> {
+    pub async fn start_task(
+        &self,
+        start: &StartTask<'_>,
+    ) -> Result<TaskInfo, RequestFailure<StartFailure>> {
         Self::await_response(self.channel.send(start)).await
     }
 
-    pub async fn attach(&self, task: u64) -> Result<TaskInfo, RequestFailure<AttachFailure>> {
-        Self::await_response(self.channel.send(&Attach { task })).await
+    pub async fn attach_task(&self, task: u64) -> Result<TaskInfo, RequestFailure<AttachFailure>> {
+        Self::await_response(self.channel.send(&AttachTask { task })).await
     }
 
-    pub async fn detach(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskFailure>> {
-        Self::await_response(self.channel.send(&Detach { task })).await
+    pub async fn detach_task(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskFailure>> {
+        Self::await_response(self.channel.send(&DetachTask { task })).await
     }
 
-    pub async fn stop(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskFailure>> {
-        Self::await_response(self.channel.send(&Stop { task })).await
+    pub async fn stop_task(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskFailure>> {
+        Self::await_response(self.channel.send(&StopTask { task })).await
     }
 
-    pub async fn list(
+    pub async fn list_tasks(
         &self,
     ) -> Result<Vec<TaskOverview>, RequestFailure<std::convert::Infallible>> {
-        Self::await_response(self.channel.send(&List {})).await
+        Self::await_response(self.channel.send(&ListTasks {})).await
     }
 
-    pub async fn describe(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskLookupFailure>> {
-        Self::await_response(self.channel.send(&Describe { task })).await
+    pub async fn describe_task(
+        &self,
+        task: u64,
+    ) -> Result<TaskInfo, RequestFailure<TaskLookupFailure>> {
+        Self::await_response(self.channel.send(&DescribeTask { task })).await
     }
 
-    pub fn watch(&self) {
-        let _ = self.channel.send(&Watch {});
+    pub fn watch_tasks(&self) {
+        let _ = self.channel.send(&WatchTasks {});
     }
 
     pub fn open_workspace(&self, workspace: Workspace) {
         let _ = self.channel.send(&OpenWorkspace { workspace });
     }
 
-    pub async fn workspaces(
+    pub async fn list_workspaces(
         &self,
     ) -> Result<Vec<Workspace>, RequestFailure<std::convert::Infallible>> {
-        Self::await_response(self.channel.send(&Workspaces {})).await
+        Self::await_response(self.channel.send(&ListWorkspaces {})).await
     }
 
-    pub async fn toolchains(
+    pub async fn list_toolchains(
         &self,
     ) -> Result<Vec<ToolchainInfo>, RequestFailure<std::convert::Infallible>> {
-        Self::await_response(self.channel.send(&Toolchains {})).await
+        Self::await_response(self.channel.send(&ListToolchains {})).await
     }
 
-    pub async fn program_path(
+    pub async fn provide_toolchain(
         &self,
         toolchain: &ToolchainRequest,
-        program: &str,
     ) -> Result<ToolchainInfo, RequestFailure<ToolchainLookupFailure>> {
-        Self::await_response(self.channel.send(&ProgramPath {
+        Self::await_response(self.channel.send(&ProvideToolchain {
             toolchain: toolchain.clone(),
-            program: program.into(),
         }))
         .await
     }
@@ -375,11 +387,9 @@ impl DaemonClient {
     pub async fn find_toolchain(
         &self,
         toolchain: &ToolchainRequest,
-        program: &str,
     ) -> Result<ToolchainInfo, RequestFailure<ToolchainLookupFailure>> {
         Self::await_response(self.channel.send(&FindToolchain {
             toolchain: toolchain.clone(),
-            program: program.into(),
         }))
         .await
     }

@@ -1,6 +1,6 @@
 use typedef 1.0;
 
-/// One JSON line of `setup --json` output.
+/// One JSON line of `greyhack-setup --json` output.
 @lower_case
 union SetupEvent {
     Progress { message: string },
@@ -29,8 +29,8 @@ struct GameStatus {
     hook: string? = null,
     hook_version: string? = null,
     port: u16? = null,
-    /// Comma-separated Greybel features enabled in the message hook.
-    features: string = "terminal-extension",
+    /// The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does.
+    features: list<Feature> = [TerminalExtension],
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
     launch_option: string? = null,
     /// A `libsteam_api.dylib` in the game folder crashes the game under BepInEx on macOS (Steam's library found twice).
@@ -44,6 +44,13 @@ struct BepInExInstallation {
     version: string,
 }
 
+/// A Greybel feature the message hook enables.
+@kebab_case
+enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension,
+}
+
 enum BepInExMajor {
     Stable = 5,
     Beta = 6,
@@ -53,6 +60,14 @@ struct BepInExReleaseLink {
     major: BepInExMajor,
     version: string,
     url: string,
+}
+
+/// Identifies a message hook release on GitHub.
+union HookReleaseTag {
+    /// The newest release.
+    Latest,
+    /// The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`.
+    Exact { name: string(1..=128) },
 }
 
 union Readiness {

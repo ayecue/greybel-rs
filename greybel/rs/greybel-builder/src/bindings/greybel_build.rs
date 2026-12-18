@@ -16,8 +16,12 @@ const _: () = typecast_json::GENERATED_CODE_0_1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SourceMapIndex {
-    /// The build folder, or its resources folder for an auto-compiled build.
+    /// In-game folder for files in `files`, where their `import_code` paths point; the resources folder for an
+    /// auto-compiled build.
     pub ingame_directory: String,
+    /// In-game folder for output files not listed in `files`, such as installer scripts and assets; defaults to
+    /// `ingame_directory` when absent.
+    pub build_directory: Option<String>,
     pub files: BTreeMap<String, super::source_map::LineMap>,
 }
 
@@ -35,7 +39,7 @@ impl Validatable for SourceMapIndex {
                 value: &Validation::Any,
             };
             Validatable::validate(&self.files, &VALIDATION)
-                .map_err(|error| error.prepend_position(1))?;
+                .map_err(|error| error.prepend_position(2))?;
         }
         Ok(())
     }
@@ -46,6 +50,10 @@ impl Metadata for SourceMapIndex {
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
             name: "ingame_directory",
+            tags: &[],
+        },
+        FieldMetadata {
+            name: "build_directory",
             tags: &[],
         },
         FieldMetadata {
@@ -62,6 +70,7 @@ impl FieldAccess for SourceMapIndex {
     fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
         match name {
             "ingame_directory" => Some(AsValueRef::as_value_ref(&self.ingame_directory)),
+            "build_directory" => Some(AsValueRef::as_value_ref(&self.build_directory)),
             "files" => Some(AsValueRef::as_value_ref(&self.files)),
             _ => None,
         }
@@ -78,6 +87,7 @@ impl AsValueRef for SourceMapIndex {
 #[derive(Default)]
 pub struct SourceMapIndexJsonFieldTable {
     ingame_directory: Option<String>,
+    build_directory: Option<String>,
     files: Option<BTreeMap<String, super::source_map::LineMap>>,
 }
 
@@ -90,6 +100,9 @@ impl SourceMapIndexJsonFieldTable {
         match key {
             "ingameDirectory" => {
                 reader.read_field(&mut self.ingame_directory, &Validation::Any)?;
+            }
+            "buildDirectory" => {
+                reader.read_field(&mut self.build_directory, &Validation::Any)?;
             }
             "files" => {
                 const VALIDATION: Validation = Validation::Entries {
@@ -120,6 +133,10 @@ impl JsonStruct for SourceMapIndex {
     ) -> Result<(), typecast_json::Error> {
         writer.write_key("ingameDirectory");
         Encode::<Json>::encode(&self.ingame_directory, writer)?;
+        if let Some(value) = &self.build_directory {
+            writer.write_key("buildDirectory");
+            Encode::<Json>::encode(value, writer)?;
+        }
         writer.write_key("files");
         Encode::<Json>::encode(&self.files, writer)?;
         Ok(())
@@ -151,6 +168,7 @@ impl JsonStruct for SourceMapIndex {
                     );
                 }
             },
+            build_directory: fields.build_directory,
             files: fields.files.unwrap_or_default(),
         })
     }

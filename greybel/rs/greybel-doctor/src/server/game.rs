@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use greyhack_setup::game::GameLocator;
 use greyhack_setup::hook::{HookRelease, MessageHook};
+use greyhack_setup::schema::HookReleaseTag;
 use greyhack_setup::{
     BepInExSource, Downloader, HookSource, Platform, Setup, SetupError, SetupResult, StatusReport,
 };
@@ -29,9 +30,9 @@ impl GameSetup {
                 .map(drop),
             GameChange::RemoveBepInEx => setup.remove_bepinex(progress),
             GameChange::InstallHook { tag, bepinex } => {
-                let tag = match tag.as_deref() {
-                    Some("latest") => None,
-                    Some(tag) => Some(tag.to_owned()),
+                let tag = match tag {
+                    Some(HookReleaseTag::Latest) => None,
+                    Some(HookReleaseTag::Exact { name }) => Some(name.clone()),
                     None => Some(MessageHook::release_tag()),
                 };
                 let release =

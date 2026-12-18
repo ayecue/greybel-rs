@@ -138,7 +138,7 @@ impl TaskListCommand {
         runtime.block_on(async {
             let client = DaemonCommand::connect(self.port).await?;
             let tasks = client
-                .list()
+                .list_tasks()
                 .await
                 .map_err(|failure| Failure::new("Daemon error", failure.to_string()))?;
             let tasks: Vec<&TaskOverview> = tasks
@@ -171,13 +171,13 @@ impl TaskListCommand {
                 );
 
                 if let Some(progress) = &task.progress {
-                    let items = progress
+                    let progress_suffix = progress
                         .current
                         .zip(progress.total)
                         .map(|(current, total)| format!(" ({current} of {total})"))
                         .unwrap_or_default();
 
-                    println!("{:>5}  {}{items}", "", progress.text);
+                    println!("{:>5}  {}{progress_suffix}", "", progress.text);
                 }
             }
 
@@ -191,7 +191,7 @@ impl TaskKillCommand {
         runtime.block_on(async {
             let client = DaemonCommand::connect(self.port).await?;
 
-            client.stop(self.task).await.map_err(|failure| {
+            client.stop_task(self.task).await.map_err(|failure| {
                 Failure::new(
                     "Daemon error",
                     format!("Task {} can't be stopped: {failure}", self.task),

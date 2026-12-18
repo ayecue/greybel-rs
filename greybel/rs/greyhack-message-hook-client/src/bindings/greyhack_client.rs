@@ -1261,7 +1261,7 @@ impl Metadata for GreyHack {
     const TAGS: &'static [Tag] = &[
         Tag {
             name: "game_version",
-            value: TagValue::Text("0.9.7445"),
+            value: TagValue::Text("0.9.7449"),
         },
     ];
 }
@@ -1272,7 +1272,7 @@ impl Protocol for GreyHack {
     const VERSION: Version = Version { major: 2, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 2032205671,
+            fingerprint: 2660377770,
             status: VersionStatus::Current,
         },
     ];
@@ -1831,6 +1831,7 @@ impl Peer for MessageHook {
         <RequestRefusalRpc<'static> as Message>::REQUIREMENTS,
         <TerminalKeyCaptureRpc<'static> as Message>::REQUIREMENTS,
         <GuiOpsClientRpc as Message>::REQUIREMENTS,
+        <SessionChangeRpc<'static> as Message>::REQUIREMENTS,
     ];
     const TIMEOUTS: &'static [Option<Duration>] = &[
         <SendTerminalWaitingClientRpc<'static> as Message>::TIMEOUT,
@@ -1973,6 +1974,7 @@ impl Peer for MessageHook {
         <RequestRefusalRpc<'static> as Message>::TIMEOUT,
         <TerminalKeyCaptureRpc<'static> as Message>::TIMEOUT,
         <GuiOpsClientRpc as Message>::TIMEOUT,
+        <SessionChangeRpc<'static> as Message>::TIMEOUT,
     ];
 }
 
@@ -32488,6 +32490,9 @@ pub struct TerminalKeysRpc<'a> {
     /// keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as
     /// down.
     pub repeat_keys: Option<Cow<'a, [String]>>,
+    /// With `repeatKeys`: milliseconds until each active key without a repeat is released, by key name.
+    /// Another character supersedes the delay.
+    pub release_delays: Option<BTreeMap<String, i32>>,
 }
 
 impl<'a> Validatable for TerminalKeysRpc<'a> {
@@ -32577,6 +32582,21 @@ impl<'a> Metadata for TerminalKeysRpc<'a> {
                 },
             ],
         },
+        FieldMetadata {
+            name: "release_delays",
+            tags: &[
+                Tag {
+                    name: "game_param_type",
+                    value: TagValue::Text(
+                        "System.Collections.Generic.Dictionary`2[[System.String],[System.Int32]]",
+                    ),
+                },
+                Tag {
+                    name: "game_param_optional",
+                    value: TagValue::Flag,
+                },
+            ],
+        },
     ];
 }
 
@@ -32593,6 +32613,7 @@ impl<'a> FieldAccess for TerminalKeysRpc<'a> {
             "presses" => Some(AsValueRef::as_value_ref(&self.presses)),
             "active_keys" => Some(AsValueRef::as_value_ref(&self.active_keys)),
             "repeat_keys" => Some(AsValueRef::as_value_ref(&self.repeat_keys)),
+            "release_delays" => Some(AsValueRef::as_value_ref(&self.release_delays)),
             _ => None,
         }
     }
@@ -32616,6 +32637,9 @@ impl<'a> Encode<Binary> for TerminalKeysRpc<'a> {
         if self.repeat_keys.is_some() {
             flags[0] |= 4;
         }
+        if self.release_delays.is_some() {
+            flags[0] |= 8;
+        }
         writer.write_raw(&flags);
         Encode::<Binary>::encode(&self.context_id, writer)?;
         Encode::<Binary>::encode(&self.poll_input, writer)?;
@@ -32624,13 +32648,16 @@ impl<'a> Encode<Binary> for TerminalKeysRpc<'a> {
         if let Some(value) = &self.repeat_keys {
             Encode::<Binary>::encode(value, writer)?;
         }
+        if let Some(value) = &self.release_delays {
+            Encode::<Binary>::encode(value, writer)?;
+        }
         Ok(())
     }
 }
 
 impl<'a> Decode<Binary> for TerminalKeysRpc<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(7)?];
+        let flags = [reader.read_flags(15)?];
         let context_id: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         let poll_input: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         let has_poll_input: bool = flags[0] & 1 != 0;
@@ -32638,6 +32665,11 @@ impl<'a> Decode<Binary> for TerminalKeysRpc<'a> {
         let presses: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
         let active_keys: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
         let repeat_keys: Option<Cow<'a, [String]>> = if flags[0] & 4 != 0 {
+            Some(Decode::<Binary>::decode(reader)?)
+        } else {
+            None
+        };
+        let release_delays: Option<BTreeMap<String, i32>> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
@@ -32650,6 +32682,7 @@ impl<'a> Decode<Binary> for TerminalKeysRpc<'a> {
             presses,
             active_keys,
             repeat_keys,
+            release_delays,
         })
     }
 }
@@ -32682,13 +32715,16 @@ pub struct TerminalKeysRpcRef<'a> {
     /// keyboard's repeat: the keys whose repeats still arrive, in press order, which `poll_input` reports as
     /// down.
     pub repeat_keys: Option<Vec<&'a str>>,
+    /// With `repeatKeys`: milliseconds until each active key without a repeat is released, by key name.
+    /// Another character supersedes the delay.
+    pub release_delays: Option<BTreeMap<&'a str, i32>>,
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TerminalKeysRpcRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(7)?];
+        let flags = [reader.read_flags(15)?];
         let context_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         let poll_input: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         let has_poll_input: bool = flags[0] & 1 != 0;
@@ -32696,6 +32732,11 @@ impl<'a> BorrowDecode<'a, Binary> for TerminalKeysRpcRef<'a> {
         let presses: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         let active_keys: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         let repeat_keys: Option<Vec<&'a str>> = if flags[0] & 4 != 0 {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let release_delays: Option<BTreeMap<&'a str, i32>> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
@@ -32708,6 +32749,7 @@ impl<'a> BorrowDecode<'a, Binary> for TerminalKeysRpcRef<'a> {
             presses,
             active_keys,
             repeat_keys,
+            release_delays,
         })
     }
     fn decode_ref_with_validation(
@@ -32733,6 +32775,14 @@ impl<'a> TerminalKeysRpcRef<'a> {
             repeat_keys: self
                 .repeat_keys
                 .map(|value| Cow::Owned(value.into_iter().map(String::from).collect())),
+            release_delays: self
+                .release_delays
+                .map(|value| {
+                    value
+                        .into_iter()
+                        .map(|(key, value)| (String::from(key), value))
+                        .collect()
+                }),
         }
     }
 }
@@ -56343,6 +56393,201 @@ impl Message for GuiOpsClientRpc {
     type Exchange = NoResponse;
 }
 
+/// Sent to every connection when the player enters a session or returns to the BIOS; the fields are those of
+/// `StatusRpc`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SessionChangeRpc<'a> {
+    pub has_player_client: bool,
+    pub is_single_player: bool,
+    pub plugin_version: Cow<'a, str>,
+    pub game_version: Cow<'a, str>,
+}
+
+impl<'a> Validatable for SessionChangeRpc<'a> {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        Ok(())
+    }
+}
+
+impl<'a> Metadata for SessionChangeRpc<'a> {
+    const TAGS: &'static [Tag] = &[
+        Tag {
+            name: "plugin_message_id",
+            value: TagValue::Integer(1210),
+        },
+    ];
+    const FIELDS: &'static [FieldMetadata] = &[
+        FieldMetadata {
+            name: "has_player_client",
+            tags: &[
+                Tag {
+                    name: "game_param_type",
+                    value: TagValue::Text("System.Boolean"),
+                },
+            ],
+        },
+        FieldMetadata {
+            name: "is_single_player",
+            tags: &[
+                Tag {
+                    name: "game_param_type",
+                    value: TagValue::Text("System.Boolean"),
+                },
+            ],
+        },
+        FieldMetadata {
+            name: "plugin_version",
+            tags: &[
+                Tag {
+                    name: "game_param_type",
+                    value: TagValue::Text("System.String"),
+                },
+            ],
+        },
+        FieldMetadata {
+            name: "game_version",
+            tags: &[
+                Tag {
+                    name: "game_param_type",
+                    value: TagValue::Text("System.String"),
+                },
+            ],
+        },
+    ];
+}
+
+impl<'a> FieldAccess for SessionChangeRpc<'a> {
+    fn fields(&self) -> &'static [FieldMetadata] {
+        Self::FIELDS
+    }
+    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
+        match name {
+            "has_player_client" => {
+                Some(AsValueRef::as_value_ref(&self.has_player_client))
+            }
+            "is_single_player" => Some(AsValueRef::as_value_ref(&self.is_single_player)),
+            "plugin_version" => Some(AsValueRef::as_value_ref(&self.plugin_version)),
+            "game_version" => Some(AsValueRef::as_value_ref(&self.game_version)),
+            _ => None,
+        }
+    }
+}
+
+impl<'a> AsValueRef for SessionChangeRpc<'a> {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        ValueRef::Struct(self)
+    }
+}
+
+impl<'a> Encode<Binary> for SessionChangeRpc<'a> {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        let mut flags = [0; 1];
+        if self.has_player_client {
+            flags[0] |= 1;
+        }
+        if self.is_single_player {
+            flags[0] |= 2;
+        }
+        writer.write_raw(&flags);
+        Encode::<Binary>::encode(&self.plugin_version, writer)?;
+        Encode::<Binary>::encode(&self.game_version, writer)?;
+        Ok(())
+    }
+}
+
+impl<'a> Decode<Binary> for SessionChangeRpc<'a> {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let flags = [reader.read_flags(3)?];
+        let has_player_client: bool = flags[0] & 1 != 0;
+        let is_single_player: bool = flags[0] & 2 != 0;
+        let plugin_version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let game_version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            has_player_client,
+            is_single_player,
+            plugin_version,
+            game_version,
+        })
+    }
+}
+
+impl<'a> ValidatedDecode<Binary> for SessionChangeRpc<'a> {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SessionChangeRpcRef<'a> {
+    pub has_player_client: bool,
+    pub is_single_player: bool,
+    pub plugin_version: &'a str,
+    pub game_version: &'a str,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for SessionChangeRpcRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let flags = [reader.read_flags(3)?];
+        let has_player_client: bool = flags[0] & 1 != 0;
+        let is_single_player: bool = flags[0] & 2 != 0;
+        let plugin_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let game_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            has_player_client,
+            is_single_player,
+            plugin_version,
+            game_version,
+        })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl<'a> SessionChangeRpcRef<'a> {
+    #[must_use]
+    pub fn into_owned(self) -> SessionChangeRpc<'static> {
+        SessionChangeRpc {
+            has_player_client: self.has_player_client,
+            is_single_player: self.is_single_player,
+            plugin_version: Cow::Owned(String::from(self.plugin_version)),
+            game_version: Cow::Owned(String::from(self.game_version)),
+        }
+    }
+}
+
+impl NotificationMessage for SessionChangeRpc<'_> {
+    type Ref<'a> = SessionChangeRpcRef<'a>;
+}
+
+impl Message for SessionChangeRpc<'_> {
+    const ID: u32 = 140;
+    const SINCE: u16 = 0;
+    const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
+        limit: 16777216,
+        message_item_size: None,
+        response_item_size: None,
+        message_items: Validation::Any,
+        response_items: Validation::Any,
+        message_item: Validation::Any,
+        message_end: Validation::Any,
+        response_start: Validation::Any,
+        response_item: Validation::Any,
+        response_end: Validation::Any,
+        failure: Validation::Any,
+    };
+    type Sender = MessageHook;
+    type Exchange = NoResponse;
+}
+
 pub trait GreybelRouter: 'static {
     fn handle_send_terminal_waiting_client_rpc(
         &self,
@@ -57324,6 +57569,13 @@ pub trait GreybelRouter: 'static {
     ) {
         next.call(message);
     }
+    fn handle_session_change_rpc(
+        &self,
+        message: SessionChangeRpcRef<'_>,
+        next: NextNotification<SessionChangeRpc<'static>>,
+    ) {
+        next.call(message);
+    }
     fn attach<D: Driver, C: Codec>(self, channel: &Channel<Greybel, D, C>)
     where
         Self: Sized,
@@ -57685,6 +57937,9 @@ pub trait GreybelRouter: 'static {
         >: Message<Sender = MessageHook, Exchange = NoResponse> + InboundNotification<C>,
         GuiOpsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
             + InboundNotification<C>,
+        SessionChangeRpc<
+            'static,
+        >: Message<Sender = MessageHook, Exchange = NoResponse> + InboundNotification<C>,
     {
         let router = Rc::new(self);
         {
@@ -58917,6 +59172,13 @@ pub trait GreybelRouter: 'static {
                     GuiOpsClientRpc,
                 >(move |message, next| router.handle_gui_ops_client_rpc(message, next));
         }
+        {
+            let router = Rc::clone(&router);
+            channel
+                .subscribe::<
+                    SessionChangeRpc<'static>,
+                >(move |message, next| router.handle_session_change_rpc(message, next));
+        }
     }
 }
 
@@ -59273,6 +59535,9 @@ where
     >: Message<Sender = MessageHook, Exchange = NoResponse> + InboundNotification<C>,
     GuiOpsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
         + InboundNotification<C>,
+    SessionChangeRpc<
+        'static,
+    >: Message<Sender = MessageHook, Exchange = NoResponse> + InboundNotification<C>,
 {
     {
         let dispatch = Rc::clone(&dispatch);
@@ -60733,6 +60998,16 @@ where
                 GuiOpsClientRpc,
             >(move |message, next| {
                 dispatch.dispatch_notification::<GuiOpsClientRpc>(message, next);
+            });
+    }
+    {
+        let dispatch = Rc::clone(&dispatch);
+        channel
+            .subscribe::<
+                SessionChangeRpc<'static>,
+            >(move |message, next| {
+                dispatch
+                    .dispatch_notification::<SessionChangeRpc<'static>>(message, next);
             });
     }
 }
@@ -64412,2680 +64687,6 @@ where
     }
 }
 
-pub trait MessageHookChannel {
-    fn send_send_terminal_waiting_client_rpc(
-        &self,
-        message: &SendTerminalWaitingClientRpc<'_>,
-    ) -> Result<
-        <<SendTerminalWaitingClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_missions_c_t_f_client_rpc(
-        &self,
-        message: &SendMissionsCTFClientRpc,
-    ) -> Result<
-        <<SendMissionsCTFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_enable_ethernet_client_rpc(
-        &self,
-        message: &EnableEthernetClientRpc<'_>,
-    ) -> Result<
-        <<EnableEthernetClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_config_o_s_client_rpc(
-        &self,
-        message: &SendConfigOSClientRpc,
-    ) -> Result<
-        <<SendConfigOSClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_prep_auto_run_client_rpc(
-        &self,
-        message: &PrepAutoRunClientRpc,
-    ) -> Result<
-        <<PrepAutoRunClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_record_client_rpc(
-        &self,
-        message: &ResumeRecordClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRecordClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_msg_disconnect_game_client_rpc(
-        &self,
-        message: &MsgDisconnectGameClientRpc<'_>,
-    ) -> Result<
-        <<MsgDisconnectGameClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_admin_msg_client_rpc(
-        &self,
-        message: &AdminMsgClientRpc,
-    ) -> Result<
-        <<AdminMsgClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_active_game_over_client_rpc(
-        &self,
-        message: &ActiveGameOverClientRpc,
-    ) -> Result<
-        <<ActiveGameOverClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_notify_trace_monitor_client_rpc(
-        &self,
-        message: &NotifyTraceMonitorClientRpc<'_>,
-    ) -> Result<
-        <<NotifyTraceMonitorClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_crear_player_pc_client_rpc(
-        &self,
-        message: &CrearPlayerPcClientRpc<'_>,
-    ) -> Result<
-        <<CrearPlayerPcClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_disconn_players_client_rpc(
-        &self,
-        message: &DisconnPlayersClientRpc<'_>,
-    ) -> Result<
-        <<DisconnPlayersClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_invite_link_client_rpc(
-        &self,
-        message: &InviteLinkClientRpc<'_>,
-    ) -> Result<
-        <<InviteLinkClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_chat_msg_client_rpc(
-        &self,
-        message: &SendChatMsgClientRpc,
-    ) -> Result<
-        <<SendChatMsgClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_private_msg_client_rpc(
-        &self,
-        message: &SendPrivateMsgClientRpc<'_>,
-    ) -> Result<
-        <<SendPrivateMsgClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_nick_name_client_rpc(
-        &self,
-        message: &NickNameClientRpc<'_>,
-    ) -> Result<
-        <<NickNameClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_chat_users_client_rpc(
-        &self,
-        message: &SendChatUsersClientRpc<'_>,
-    ) -> Result<
-        <<SendChatUsersClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_exit_guild_client_rpc(
-        &self,
-        message: &ExitGuildClientRpc,
-    ) -> Result<
-        <<ExitGuildClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_chat_log_client_rpc(
-        &self,
-        message: &SendChatLogClientRpc,
-    ) -> Result<
-        <<SendChatLogClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_check_inicio_client_rpc(
-        &self,
-        message: &CheckInicioClientRpc<'_>,
-    ) -> Result<
-        <<CheckInicioClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_player_recibe_mail_alter_client_rpc(
-        &self,
-        message: &PlayerRecibeMailAlterClientRpc<'_>,
-    ) -> Result<
-        <<PlayerRecibeMailAlterClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_update_rep_client_rpc(
-        &self,
-        message: &UpdateRepClientRpc,
-    ) -> Result<
-        <<UpdateRepClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_refresh_bank_page_client_rpc(
-        &self,
-        message: &RefreshBankPageClientRpc<'_>,
-    ) -> Result<
-        <<RefreshBankPageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_update_mail_client_rpc(
-        &self,
-        message: &UpdateMailClientRpc,
-    ) -> Result<
-        <<UpdateMailClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_leer_ficha_client_rpc(
-        &self,
-        message: &LeerFichaClientRpc<'_>,
-    ) -> Result<
-        <<LeerFichaClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_config_lan_client_rpc(
-        &self,
-        message: &ConfigLanClientRpc<'_>,
-    ) -> Result<
-        <<ConfigLanClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_msg_clients_client_rpc(
-        &self,
-        message: &SendMsgClientsClientRpc,
-    ) -> Result<
-        <<SendMsgClientsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_guild_info_client_rpc(
-        &self,
-        message: &GuildInfoClientRpc<'_>,
-    ) -> Result<
-        <<GuildInfoClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_transaction_client_rpc(
-        &self,
-        message: &ResumeTransactionClientRpc<'_>,
-    ) -> Result<
-        <<ResumeTransactionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_error_transaction_client_rpc(
-        &self,
-        message: &ErrorTransactionClientRpc<'_>,
-    ) -> Result<
-        <<ErrorTransactionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_scan_lan_client_rpc(
-        &self,
-        message: &ScanLanClientRpc,
-    ) -> Result<
-        <<ScanLanClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_p_d_f_client_rpc(
-        &self,
-        message: &SendPDFClientRpc,
-    ) -> Result<
-        <<SendPDFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_image_client_rpc(
-        &self,
-        message: &SendImageClientRpc<'_>,
-    ) -> Result<
-        <<SendImageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_scan_i_p_client_rpc(
-        &self,
-        message: &ScanIPClientRpc<'_>,
-    ) -> Result<
-        <<ScanIPClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_visual_routers_cerc_client_rpc(
-        &self,
-        message: &VisualRoutersCercClientRpc,
-    ) -> Result<
-        <<VisualRoutersCercClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_map_computer_add_client_rpc(
-        &self,
-        message: &MapComputerAddClientRpc<'_>,
-    ) -> Result<
-        <<MapComputerAddClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_hardware_ready_client_rpc(
-        &self,
-        message: &HardwareReadyClientRpc,
-    ) -> Result<
-        <<HardwareReadyClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_check_store_hardware_client_rpc(
-        &self,
-        message: &CheckStoreHardwareClientRpc,
-    ) -> Result<
-        <<CheckStoreHardwareClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_show_notification_client_rpc(
-        &self,
-        message: &ShowNotificationClientRpc<'_>,
-    ) -> Result<
-        <<ShowNotificationClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_exploits_shop_client_rpc(
-        &self,
-        message: &SendExploitsShopClientRpc,
-    ) -> Result<
-        <<SendExploitsShopClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_custom_message_client_rpc(
-        &self,
-        message: &CustomMessageClientRpc<'_>,
-    ) -> Result<
-        <<CustomMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_end_download_client_rpc(
-        &self,
-        message: &EndDownloadClientRpc,
-    ) -> Result<
-        <<EndDownloadClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_router_firewall_client_rpc(
-        &self,
-        message: &SendRouterFirewallClientRpc,
-    ) -> Result<
-        <<SendRouterFirewallClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_buy_hardware_client_rpc(
-        &self,
-        message: &BuyHardwareClientRpc<'_>,
-    ) -> Result<
-        <<BuyHardwareClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_local_web_client_rpc(
-        &self,
-        message: &SendLocalWebClientRpc,
-    ) -> Result<
-        <<SendLocalWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_player_login_bank_client_rpc(
-        &self,
-        message: &PlayerLoginBankClientRpc,
-    ) -> Result<
-        <<PlayerLoginBankClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_reg_mail_client_rpc(
-        &self,
-        message: &ResumeRegMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRegMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_registro_client_rpc(
-        &self,
-        message: &ResumeRegistroClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRegistroClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_show_message_client_rpc(
-        &self,
-        message: &ShowMessageClientRpc<'_>,
-    ) -> Result<
-        <<ShowMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_missions_info_client_rpc(
-        &self,
-        message: &SendMissionsInfoClientRpc<'_>,
-    ) -> Result<
-        <<SendMissionsInfoClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_admin_monitor_client_rpc(
-        &self,
-        message: &AdminMonitorClientRpc,
-    ) -> Result<
-        <<AdminMonitorClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_open_panel_tools_client_rpc(
-        &self,
-        message: &OpenPanelToolsClientRpc,
-    ) -> Result<
-        <<OpenPanelToolsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_files_shop_client_rpc(
-        &self,
-        message: &FilesShopClientRpc,
-    ) -> Result<
-        <<FilesShopClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_router_config_client_rpc(
-        &self,
-        message: &SendRouterConfigClientRpc,
-    ) -> Result<
-        <<SendRouterConfigClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_acess_web_client_rpc(
-        &self,
-        message: &AcessWebClientRpc,
-    ) -> Result<
-        <<AcessWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_access_cctv_client_rpc(
-        &self,
-        message: &AccessCctvClientRpc,
-    ) -> Result<
-        <<AccessCctvClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_show_cctv_pass_client_rpc(
-        &self,
-        message: &ShowCctvPassClientRpc,
-    ) -> Result<
-        <<ShowCctvPassClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_search_web_client_rpc(
-        &self,
-        message: &ResumeSearchWebClientRpc,
-    ) -> Result<
-        <<ResumeSearchWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_success_window_client_rpc(
-        &self,
-        message: &SuccessWindowClientRpc,
-    ) -> Result<
-        <<SuccessWindowClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_text_client_rpc(
-        &self,
-        message: &SendTextClientRpc,
-    ) -> Result<
-        <<SendTextClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_disconnect_message_client_rpc(
-        &self,
-        message: &DisconnectMessageClientRpc<'_>,
-    ) -> Result<
-        <<DisconnectMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_crear_nuevo_player_client_rpc(
-        &self,
-        message: &CrearNuevoPlayerClientRpc,
-    ) -> Result<
-        <<CrearNuevoPlayerClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_passive_game_over_client_rpc(
-        &self,
-        message: &PassiveGameOverClientRpc,
-    ) -> Result<
-        <<PassiveGameOverClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_player_load_client_rpc(
-        &self,
-        message: &PlayerLoadClientRpc<'_>,
-    ) -> Result<
-        <<PlayerLoadClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_sync_rental_servers_client_rpc(
-        &self,
-        message: &SyncRentalServersClientRpc,
-    ) -> Result<
-        <<SyncRentalServersClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_close_connection_client_rpc(
-        &self,
-        message: &CloseConnectionClientRpc<'_>,
-    ) -> Result<
-        <<CloseConnectionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_iwconfig_client_rpc(
-        &self,
-        message: &IwconfigClientRpc<'_>,
-    ) -> Result<
-        <<IwconfigClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_command_client_rpc(
-        &self,
-        message: &SendCommandClientRpc<'_>,
-    ) -> Result<
-        <<SendCommandClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_cd_terminal_client_rpc(
-        &self,
-        message: &CdTerminalClientRpc<'_>,
-    ) -> Result<
-        <<CdTerminalClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_output_client_rpc(
-        &self,
-        message: &SendOutputClientRpc,
-    ) -> Result<
-        <<SendOutputClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_cancel_command_client_rpc(
-        &self,
-        message: &CancelCommandClientRpc,
-    ) -> Result<
-        <<CancelCommandClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_cancel_client_command_client_rpc(
-        &self,
-        message: &CancelClientCommandClientRpc,
-    ) -> Result<
-        <<CancelClientCommandClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_file_size_client_rpc(
-        &self,
-        message: &SendFileSizeClientRpc,
-    ) -> Result<
-        <<SendFileSizeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_failed_disk_client_rpc(
-        &self,
-        message: &FailedDiskClientRpc,
-    ) -> Result<
-        <<FailedDiskClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_decipher_time_client_rpc(
-        &self,
-        message: &DecipherTimeClientRpc,
-    ) -> Result<
-        <<DecipherTimeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_failed_process_client_rpc(
-        &self,
-        message: &FailedProcessClientRpc,
-    ) -> Result<
-        <<FailedProcessClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_clear_screen_client_rpc(
-        &self,
-        message: &ClearScreenClientRpc,
-    ) -> Result<
-        <<ClearScreenClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_input_sent_client_rpc(
-        &self,
-        message: &InputSentClientRpc,
-    ) -> Result<
-        <<InputSentClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_print_sent_client_rpc(
-        &self,
-        message: &PrintSentClientRpc,
-    ) -> Result<
-        <<PrintSentClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_pending_folders_client_rpc(
-        &self,
-        message: &SendPendingFoldersClientRpc,
-    ) -> Result<
-        <<SendPendingFoldersClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_update_widgets_client_rpc(
-        &self,
-        message: &UpdateWidgetsClientRpc,
-    ) -> Result<
-        <<UpdateWidgetsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_close_program_client_rpc(
-        &self,
-        message: &CloseProgramClientRpc,
-    ) -> Result<
-        <<CloseProgramClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_end_decipher_client_rpc(
-        &self,
-        message: &EndDecipherClientRpc,
-    ) -> Result<
-        <<EndDecipherClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_routers_cercanos_client_rpc(
-        &self,
-        message: &RoutersCercanosClientRpc<'_>,
-    ) -> Result<
-        <<RoutersCercanosClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_delete_mail_client_rpc(
-        &self,
-        message: &ResumeDeleteMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeDeleteMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_player_recibe_mail_client_rpc(
-        &self,
-        message: &PlayerRecibeMailClientRpc<'_>,
-    ) -> Result<
-        <<PlayerRecibeMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_prev_ip_client_rpc(
-        &self,
-        message: &SendPrevIpClientRpc<'_>,
-    ) -> Result<
-        <<SendPrevIpClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_update_window_client_rpc(
-        &self,
-        message: &UpdateWindowClientRpc<'_>,
-    ) -> Result<
-        <<UpdateWindowClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_close_chat_other_client_rpc(
-        &self,
-        message: &CloseChatOtherClientRpc<'_>,
-    ) -> Result<
-        <<CloseChatOtherClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_auto_complete_client_rpc(
-        &self,
-        message: &AutoCompleteClientRpc,
-    ) -> Result<
-        <<AutoCompleteClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_browser_c_t_f_client_rpc(
-        &self,
-        message: &BrowserCTFClientRpc,
-    ) -> Result<
-        <<BrowserCTFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_reg_c_t_f_account_client_rpc(
-        &self,
-        message: &RegCTFAccountClientRpc<'_>,
-    ) -> Result<
-        <<RegCTFAccountClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_traffic_net_link_client_rpc(
-        &self,
-        message: &TrafficNetLinkClientRpc,
-    ) -> Result<
-        <<TrafficNetLinkClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_traffic_net_loc_client_rpc(
-        &self,
-        message: &TrafficNetLocClientRpc<'_>,
-    ) -> Result<
-        <<TrafficNetLocClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_manual_device_client_rpc(
-        &self,
-        message: &SendManualDeviceClientRpc,
-    ) -> Result<
-        <<SendManualDeviceClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_npc_accident_client_rpc(
-        &self,
-        message: &SendNpcAccidentClientRpc<'_>,
-    ) -> Result<
-        <<SendNpcAccidentClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_stock_comp_client_rpc(
-        &self,
-        message: &SendStockCompClientRpc<'_>,
-    ) -> Result<
-        <<SendStockCompClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_get_companies_for_hiring_client_rpc(
-        &self,
-        message: &GetCompaniesForHiringClientRpc,
-    ) -> Result<
-        <<GetCompaniesForHiringClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_get_npcs_for_hiring_client_rpc(
-        &self,
-        message: &GetNpcsForHiringClientRpc,
-    ) -> Result<
-        <<GetNpcsForHiringClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_hardware_for_sale_client_rpc(
-        &self,
-        message: &SendHardwareForSaleClientRpc,
-    ) -> Result<
-        <<SendHardwareForSaleClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_debug_tools_offer_client_rpc(
-        &self,
-        message: &SendDebugToolsOfferClientRpc,
-    ) -> Result<
-        <<SendDebugToolsOfferClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_bank_log_client_rpc(
-        &self,
-        message: &SendBankLogClientRpc,
-    ) -> Result<
-        <<SendBankLogClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_config_clock_phone_client_rpc(
-        &self,
-        message: &SendConfigClockPhoneClientRpc,
-    ) -> Result<
-        <<SendConfigClockPhoneClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_warning_user_client_rpc(
-        &self,
-        message: &SendWarningUserClientRpc,
-    ) -> Result<
-        <<SendWarningUserClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_update_terminal_remote_client_rpc(
-        &self,
-        message: &UpdateTerminalRemoteClientRpc<'_>,
-    ) -> Result<
-        <<UpdateTerminalRemoteClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_reboot_client_rpc(
-        &self,
-        message: &SendRebootClientRpc,
-    ) -> Result<
-        <<SendRebootClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_close_windows_client_rpc(
-        &self,
-        message: &CloseWindowsClientRpc<'_>,
-    ) -> Result<
-        <<CloseWindowsClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_scan_lan_info_client_rpc(
-        &self,
-        message: &SendScanLanInfoClientRpc,
-    ) -> Result<
-        <<SendScanLanInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_chat_hist_client_rpc(
-        &self,
-        message: &SendChatHistClientRpc,
-    ) -> Result<
-        <<SendChatHistClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_gift_file_info_client_rpc(
-        &self,
-        message: &SendGiftFileInfoClientRpc,
-    ) -> Result<
-        <<SendGiftFileInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_config_chat_player_client_rpc(
-        &self,
-        message: &ConfigChatPlayerClientRpc,
-    ) -> Result<
-        <<ConfigChatPlayerClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_set_poll_input_mode_client_rpc(
-        &self,
-        message: &SetPollInputModeClientRpc,
-    ) -> Result<
-        <<SetPollInputModeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_resume_delete_all_mail_client_rpc(
-        &self,
-        message: &ResumeDeleteAllMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeDeleteAllMailClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_guild_bank_info_client_rpc(
-        &self,
-        message: &GuildBankInfoClientRpc,
-    ) -> Result<
-        <<GuildBankInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_send_guild_ranking_client_rpc(
-        &self,
-        message: &SendGuildRankingClientRpc,
-    ) -> Result<
-        <<SendGuildRankingClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_admin_company_restore_client_rpc(
-        &self,
-        message: &AdminCompanyRestoreClientRpc<'_>,
-    ) -> Result<
-        <<AdminCompanyRestoreClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_creation_rpc(
-        &self,
-        message: &ContextCreationRpc<'_>,
-    ) -> Result<
-        <<ContextCreationRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_completion_rpc(
-        &self,
-        message: &ContextCompletionRpc<'_>,
-    ) -> Result<
-        <<ContextCompletionRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_runtime_state_client_rpc(
-        &self,
-        message: &ContextRuntimeStateClientRpc<'_>,
-    ) -> Result<
-        <<ContextRuntimeStateClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_breakpoint_rpc(
-        &self,
-        message: &ContextBreakpointRpc<'_>,
-    ) -> Result<
-        <<ContextBreakpointRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_open_internal_file_rpc(
-        &self,
-        message: &ContextOpenInternalFileRpc<'_>,
-    ) -> Result<
-        <<ContextOpenInternalFileRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_unexpected_error_rpc(
-        &self,
-        message: &ContextUnexpectedErrorRpc<'_>,
-    ) -> Result<
-        <<ContextUnexpectedErrorRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_evaluation_rpc(
-        &self,
-        message: &ContextEvaluationRpc<'_>,
-    ) -> Result<
-        <<ContextEvaluationRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_disposal_rpc(
-        &self,
-        message: &ContextDisposalRpc<'_>,
-    ) -> Result<
-        <<ContextDisposalRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_deploy_prompt_rpc(
-        &self,
-        message: &DeployPromptRpc<'_>,
-    ) -> Result<
-        <<DeployPromptRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_deploy_completion_rpc(
-        &self,
-        message: &DeployCompletionRpc<'_>,
-    ) -> Result<
-        <<DeployCompletionRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_deploy_progress_rpc(
-        &self,
-        message: &DeployProgressRpc<'_>,
-    ) -> Result<
-        <<DeployProgressRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_status_rpc(
-        &self,
-        message: &StatusRpc<'_>,
-    ) -> Result<
-        <<StatusRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_invalid_action(
-        &self,
-        message: &InvalidAction,
-    ) -> Result<
-        <<InvalidAction as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_terminal_image_rpc(
-        &self,
-        message: &TerminalImageRpc<'_>,
-    ) -> Result<
-        <<TerminalImageRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_terminal_frame_rpc(
-        &self,
-        message: &TerminalFrameRpc<'_>,
-    ) -> Result<
-        <<TerminalFrameRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_terminal_image_support_rpc(
-        &self,
-        message: &TerminalImageSupportRpc,
-    ) -> Result<
-        <<TerminalImageSupportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_profile_support_rpc(
-        &self,
-        message: &ProfileSupportRpc,
-    ) -> Result<
-        <<ProfileSupportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_terminal_size_report_rpc(
-        &self,
-        message: &TerminalSizeReportRpc,
-    ) -> Result<
-        <<TerminalSizeReportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_profile_rpc(
-        &self,
-        message: &ContextProfileRpc<'_>,
-    ) -> Result<
-        <<ContextProfileRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_work_rpc(
-        &self,
-        message: &ContextWorkRpc<'_>,
-    ) -> Result<
-        <<ContextWorkRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_context_error_rpc(
-        &self,
-        message: &ContextErrorRpc<'_>,
-    ) -> Result<
-        <<ContextErrorRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_request_refusal_rpc(
-        &self,
-        message: &RequestRefusalRpc<'_>,
-    ) -> Result<
-        <<RequestRefusalRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_terminal_key_capture_rpc(
-        &self,
-        message: &TerminalKeyCaptureRpc<'_>,
-    ) -> Result<
-        <<TerminalKeyCaptureRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-    fn send_gui_ops_client_rpc(
-        &self,
-        message: &GuiOpsClientRpc,
-    ) -> Result<
-        <<GuiOpsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> MessageHookChannel for Channel<MessageHook, D, C>
-where
-    for<'a> SendTerminalWaitingClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendMissionsCTFClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> EnableEthernetClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendConfigOSClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> PrepAutoRunClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ResumeRecordClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> MsgDisconnectGameClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> AdminMsgClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ActiveGameOverClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> NotifyTraceMonitorClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> CrearPlayerPcClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> DisconnPlayersClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> InviteLinkClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendChatMsgClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendPrivateMsgClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> NickNameClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendChatUsersClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ExitGuildClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendChatLogClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CheckInicioClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> PlayerRecibeMailAlterClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> UpdateRepClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> RefreshBankPageClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> UpdateMailClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> LeerFichaClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ConfigLanClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendMsgClientsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> GuildInfoClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ResumeTransactionClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ErrorTransactionClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ScanLanClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendPDFClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendImageClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ScanIPClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> VisualRoutersCercClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> MapComputerAddClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> HardwareReadyClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CheckStoreHardwareClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> ShowNotificationClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendExploitsShopClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> CustomMessageClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> EndDownloadClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendRouterFirewallClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> BuyHardwareClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendLocalWebClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> PlayerLoginBankClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> ResumeRegMailClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ResumeRegistroClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ShowMessageClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendMissionsInfoClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> AdminMonitorClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> OpenPanelToolsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> FilesShopClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendRouterConfigClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> AcessWebClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> AccessCctvClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ShowCctvPassClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ResumeSearchWebClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SuccessWindowClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendTextClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> DisconnectMessageClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> CrearNuevoPlayerClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> PassiveGameOverClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> PlayerLoadClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SyncRentalServersClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> CloseConnectionClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> IwconfigClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendCommandClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> CdTerminalClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendOutputClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CancelCommandClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CancelClientCommandClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendFileSizeClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> FailedDiskClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> DecipherTimeClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> FailedProcessClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ClearScreenClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> InputSentClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> PrintSentClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendPendingFoldersClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> UpdateWidgetsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CloseProgramClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> EndDecipherClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> RoutersCercanosClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ResumeDeleteMailClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> PlayerRecibeMailClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendPrevIpClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> UpdateWindowClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> CloseChatOtherClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> AutoCompleteClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> BrowserCTFClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> RegCTFAccountClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> TrafficNetLinkClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> TrafficNetLocClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendManualDeviceClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendNpcAccidentClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendStockCompClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> GetCompaniesForHiringClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> GetNpcsForHiringClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendHardwareForSaleClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendDebugToolsOfferClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendBankLogClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendConfigClockPhoneClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendWarningUserClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> UpdateTerminalRemoteClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendRebootClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> CloseWindowsClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> SendScanLanInfoClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SendChatHistClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendGiftFileInfoClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> ConfigChatPlayerClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> SetPollInputModeClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> ResumeDeleteAllMailClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> GuildBankInfoClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> SendGuildRankingClientRpc: Message<
-            Sender = MessageHook,
-            Exchange = NoResponse,
-        > + OutboundMessage<C>,
-    for<'a> AdminCompanyRestoreClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextCreationRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextCompletionRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextRuntimeStateClientRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextBreakpointRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextOpenInternalFileRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextUnexpectedErrorRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextEvaluationRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextDisposalRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> DeployPromptRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> DeployCompletionRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> DeployProgressRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> StatusRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> InvalidAction: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> TerminalImageRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> TerminalFrameRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> TerminalImageSupportRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ProfileSupportRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> TerminalSizeReportRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-    for<'a> ContextProfileRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextWorkRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> ContextErrorRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> RequestRefusalRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> TerminalKeyCaptureRpc<
-        'a,
-    >: Message<Sender = MessageHook, Exchange = NoResponse> + OutboundMessage<C>,
-    for<'a> GuiOpsClientRpc: Message<Sender = MessageHook, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_send_terminal_waiting_client_rpc(
-        &self,
-        message: &SendTerminalWaitingClientRpc<'_>,
-    ) -> Result<
-        <<SendTerminalWaitingClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_missions_c_t_f_client_rpc(
-        &self,
-        message: &SendMissionsCTFClientRpc,
-    ) -> Result<
-        <<SendMissionsCTFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_enable_ethernet_client_rpc(
-        &self,
-        message: &EnableEthernetClientRpc<'_>,
-    ) -> Result<
-        <<EnableEthernetClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_config_o_s_client_rpc(
-        &self,
-        message: &SendConfigOSClientRpc,
-    ) -> Result<
-        <<SendConfigOSClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_prep_auto_run_client_rpc(
-        &self,
-        message: &PrepAutoRunClientRpc,
-    ) -> Result<
-        <<PrepAutoRunClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_record_client_rpc(
-        &self,
-        message: &ResumeRecordClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRecordClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_msg_disconnect_game_client_rpc(
-        &self,
-        message: &MsgDisconnectGameClientRpc<'_>,
-    ) -> Result<
-        <<MsgDisconnectGameClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_admin_msg_client_rpc(
-        &self,
-        message: &AdminMsgClientRpc,
-    ) -> Result<
-        <<AdminMsgClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_active_game_over_client_rpc(
-        &self,
-        message: &ActiveGameOverClientRpc,
-    ) -> Result<
-        <<ActiveGameOverClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_notify_trace_monitor_client_rpc(
-        &self,
-        message: &NotifyTraceMonitorClientRpc<'_>,
-    ) -> Result<
-        <<NotifyTraceMonitorClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_crear_player_pc_client_rpc(
-        &self,
-        message: &CrearPlayerPcClientRpc<'_>,
-    ) -> Result<
-        <<CrearPlayerPcClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_disconn_players_client_rpc(
-        &self,
-        message: &DisconnPlayersClientRpc<'_>,
-    ) -> Result<
-        <<DisconnPlayersClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_invite_link_client_rpc(
-        &self,
-        message: &InviteLinkClientRpc<'_>,
-    ) -> Result<
-        <<InviteLinkClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_chat_msg_client_rpc(
-        &self,
-        message: &SendChatMsgClientRpc,
-    ) -> Result<
-        <<SendChatMsgClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_private_msg_client_rpc(
-        &self,
-        message: &SendPrivateMsgClientRpc<'_>,
-    ) -> Result<
-        <<SendPrivateMsgClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_nick_name_client_rpc(
-        &self,
-        message: &NickNameClientRpc<'_>,
-    ) -> Result<
-        <<NickNameClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_chat_users_client_rpc(
-        &self,
-        message: &SendChatUsersClientRpc<'_>,
-    ) -> Result<
-        <<SendChatUsersClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_exit_guild_client_rpc(
-        &self,
-        message: &ExitGuildClientRpc,
-    ) -> Result<
-        <<ExitGuildClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_chat_log_client_rpc(
-        &self,
-        message: &SendChatLogClientRpc,
-    ) -> Result<
-        <<SendChatLogClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_check_inicio_client_rpc(
-        &self,
-        message: &CheckInicioClientRpc<'_>,
-    ) -> Result<
-        <<CheckInicioClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_player_recibe_mail_alter_client_rpc(
-        &self,
-        message: &PlayerRecibeMailAlterClientRpc<'_>,
-    ) -> Result<
-        <<PlayerRecibeMailAlterClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_update_rep_client_rpc(
-        &self,
-        message: &UpdateRepClientRpc,
-    ) -> Result<
-        <<UpdateRepClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_refresh_bank_page_client_rpc(
-        &self,
-        message: &RefreshBankPageClientRpc<'_>,
-    ) -> Result<
-        <<RefreshBankPageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_update_mail_client_rpc(
-        &self,
-        message: &UpdateMailClientRpc,
-    ) -> Result<
-        <<UpdateMailClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_leer_ficha_client_rpc(
-        &self,
-        message: &LeerFichaClientRpc<'_>,
-    ) -> Result<
-        <<LeerFichaClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_config_lan_client_rpc(
-        &self,
-        message: &ConfigLanClientRpc<'_>,
-    ) -> Result<
-        <<ConfigLanClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_msg_clients_client_rpc(
-        &self,
-        message: &SendMsgClientsClientRpc,
-    ) -> Result<
-        <<SendMsgClientsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_guild_info_client_rpc(
-        &self,
-        message: &GuildInfoClientRpc<'_>,
-    ) -> Result<
-        <<GuildInfoClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_transaction_client_rpc(
-        &self,
-        message: &ResumeTransactionClientRpc<'_>,
-    ) -> Result<
-        <<ResumeTransactionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_error_transaction_client_rpc(
-        &self,
-        message: &ErrorTransactionClientRpc<'_>,
-    ) -> Result<
-        <<ErrorTransactionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_scan_lan_client_rpc(
-        &self,
-        message: &ScanLanClientRpc,
-    ) -> Result<
-        <<ScanLanClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_p_d_f_client_rpc(
-        &self,
-        message: &SendPDFClientRpc,
-    ) -> Result<
-        <<SendPDFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_image_client_rpc(
-        &self,
-        message: &SendImageClientRpc<'_>,
-    ) -> Result<
-        <<SendImageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_scan_i_p_client_rpc(
-        &self,
-        message: &ScanIPClientRpc<'_>,
-    ) -> Result<
-        <<ScanIPClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_visual_routers_cerc_client_rpc(
-        &self,
-        message: &VisualRoutersCercClientRpc,
-    ) -> Result<
-        <<VisualRoutersCercClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_map_computer_add_client_rpc(
-        &self,
-        message: &MapComputerAddClientRpc<'_>,
-    ) -> Result<
-        <<MapComputerAddClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_hardware_ready_client_rpc(
-        &self,
-        message: &HardwareReadyClientRpc,
-    ) -> Result<
-        <<HardwareReadyClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_check_store_hardware_client_rpc(
-        &self,
-        message: &CheckStoreHardwareClientRpc,
-    ) -> Result<
-        <<CheckStoreHardwareClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_show_notification_client_rpc(
-        &self,
-        message: &ShowNotificationClientRpc<'_>,
-    ) -> Result<
-        <<ShowNotificationClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_exploits_shop_client_rpc(
-        &self,
-        message: &SendExploitsShopClientRpc,
-    ) -> Result<
-        <<SendExploitsShopClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_custom_message_client_rpc(
-        &self,
-        message: &CustomMessageClientRpc<'_>,
-    ) -> Result<
-        <<CustomMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_end_download_client_rpc(
-        &self,
-        message: &EndDownloadClientRpc,
-    ) -> Result<
-        <<EndDownloadClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_router_firewall_client_rpc(
-        &self,
-        message: &SendRouterFirewallClientRpc,
-    ) -> Result<
-        <<SendRouterFirewallClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_buy_hardware_client_rpc(
-        &self,
-        message: &BuyHardwareClientRpc<'_>,
-    ) -> Result<
-        <<BuyHardwareClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_local_web_client_rpc(
-        &self,
-        message: &SendLocalWebClientRpc,
-    ) -> Result<
-        <<SendLocalWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_player_login_bank_client_rpc(
-        &self,
-        message: &PlayerLoginBankClientRpc,
-    ) -> Result<
-        <<PlayerLoginBankClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_reg_mail_client_rpc(
-        &self,
-        message: &ResumeRegMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRegMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_registro_client_rpc(
-        &self,
-        message: &ResumeRegistroClientRpc<'_>,
-    ) -> Result<
-        <<ResumeRegistroClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_show_message_client_rpc(
-        &self,
-        message: &ShowMessageClientRpc<'_>,
-    ) -> Result<
-        <<ShowMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_missions_info_client_rpc(
-        &self,
-        message: &SendMissionsInfoClientRpc<'_>,
-    ) -> Result<
-        <<SendMissionsInfoClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_admin_monitor_client_rpc(
-        &self,
-        message: &AdminMonitorClientRpc,
-    ) -> Result<
-        <<AdminMonitorClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_open_panel_tools_client_rpc(
-        &self,
-        message: &OpenPanelToolsClientRpc,
-    ) -> Result<
-        <<OpenPanelToolsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_files_shop_client_rpc(
-        &self,
-        message: &FilesShopClientRpc,
-    ) -> Result<
-        <<FilesShopClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_router_config_client_rpc(
-        &self,
-        message: &SendRouterConfigClientRpc,
-    ) -> Result<
-        <<SendRouterConfigClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_acess_web_client_rpc(
-        &self,
-        message: &AcessWebClientRpc,
-    ) -> Result<
-        <<AcessWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_access_cctv_client_rpc(
-        &self,
-        message: &AccessCctvClientRpc,
-    ) -> Result<
-        <<AccessCctvClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_show_cctv_pass_client_rpc(
-        &self,
-        message: &ShowCctvPassClientRpc,
-    ) -> Result<
-        <<ShowCctvPassClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_search_web_client_rpc(
-        &self,
-        message: &ResumeSearchWebClientRpc,
-    ) -> Result<
-        <<ResumeSearchWebClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_success_window_client_rpc(
-        &self,
-        message: &SuccessWindowClientRpc,
-    ) -> Result<
-        <<SuccessWindowClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_text_client_rpc(
-        &self,
-        message: &SendTextClientRpc,
-    ) -> Result<
-        <<SendTextClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_disconnect_message_client_rpc(
-        &self,
-        message: &DisconnectMessageClientRpc<'_>,
-    ) -> Result<
-        <<DisconnectMessageClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_crear_nuevo_player_client_rpc(
-        &self,
-        message: &CrearNuevoPlayerClientRpc,
-    ) -> Result<
-        <<CrearNuevoPlayerClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_passive_game_over_client_rpc(
-        &self,
-        message: &PassiveGameOverClientRpc,
-    ) -> Result<
-        <<PassiveGameOverClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_player_load_client_rpc(
-        &self,
-        message: &PlayerLoadClientRpc<'_>,
-    ) -> Result<
-        <<PlayerLoadClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_sync_rental_servers_client_rpc(
-        &self,
-        message: &SyncRentalServersClientRpc,
-    ) -> Result<
-        <<SyncRentalServersClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_close_connection_client_rpc(
-        &self,
-        message: &CloseConnectionClientRpc<'_>,
-    ) -> Result<
-        <<CloseConnectionClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_iwconfig_client_rpc(
-        &self,
-        message: &IwconfigClientRpc<'_>,
-    ) -> Result<
-        <<IwconfigClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_command_client_rpc(
-        &self,
-        message: &SendCommandClientRpc<'_>,
-    ) -> Result<
-        <<SendCommandClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_cd_terminal_client_rpc(
-        &self,
-        message: &CdTerminalClientRpc<'_>,
-    ) -> Result<
-        <<CdTerminalClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_output_client_rpc(
-        &self,
-        message: &SendOutputClientRpc,
-    ) -> Result<
-        <<SendOutputClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_cancel_command_client_rpc(
-        &self,
-        message: &CancelCommandClientRpc,
-    ) -> Result<
-        <<CancelCommandClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_cancel_client_command_client_rpc(
-        &self,
-        message: &CancelClientCommandClientRpc,
-    ) -> Result<
-        <<CancelClientCommandClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_file_size_client_rpc(
-        &self,
-        message: &SendFileSizeClientRpc,
-    ) -> Result<
-        <<SendFileSizeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_failed_disk_client_rpc(
-        &self,
-        message: &FailedDiskClientRpc,
-    ) -> Result<
-        <<FailedDiskClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_decipher_time_client_rpc(
-        &self,
-        message: &DecipherTimeClientRpc,
-    ) -> Result<
-        <<DecipherTimeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_failed_process_client_rpc(
-        &self,
-        message: &FailedProcessClientRpc,
-    ) -> Result<
-        <<FailedProcessClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_clear_screen_client_rpc(
-        &self,
-        message: &ClearScreenClientRpc,
-    ) -> Result<
-        <<ClearScreenClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_input_sent_client_rpc(
-        &self,
-        message: &InputSentClientRpc,
-    ) -> Result<
-        <<InputSentClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_print_sent_client_rpc(
-        &self,
-        message: &PrintSentClientRpc,
-    ) -> Result<
-        <<PrintSentClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_pending_folders_client_rpc(
-        &self,
-        message: &SendPendingFoldersClientRpc,
-    ) -> Result<
-        <<SendPendingFoldersClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_update_widgets_client_rpc(
-        &self,
-        message: &UpdateWidgetsClientRpc,
-    ) -> Result<
-        <<UpdateWidgetsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_close_program_client_rpc(
-        &self,
-        message: &CloseProgramClientRpc,
-    ) -> Result<
-        <<CloseProgramClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_end_decipher_client_rpc(
-        &self,
-        message: &EndDecipherClientRpc,
-    ) -> Result<
-        <<EndDecipherClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_routers_cercanos_client_rpc(
-        &self,
-        message: &RoutersCercanosClientRpc<'_>,
-    ) -> Result<
-        <<RoutersCercanosClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_delete_mail_client_rpc(
-        &self,
-        message: &ResumeDeleteMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeDeleteMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_player_recibe_mail_client_rpc(
-        &self,
-        message: &PlayerRecibeMailClientRpc<'_>,
-    ) -> Result<
-        <<PlayerRecibeMailClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_prev_ip_client_rpc(
-        &self,
-        message: &SendPrevIpClientRpc<'_>,
-    ) -> Result<
-        <<SendPrevIpClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_update_window_client_rpc(
-        &self,
-        message: &UpdateWindowClientRpc<'_>,
-    ) -> Result<
-        <<UpdateWindowClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_close_chat_other_client_rpc(
-        &self,
-        message: &CloseChatOtherClientRpc<'_>,
-    ) -> Result<
-        <<CloseChatOtherClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_auto_complete_client_rpc(
-        &self,
-        message: &AutoCompleteClientRpc,
-    ) -> Result<
-        <<AutoCompleteClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_browser_c_t_f_client_rpc(
-        &self,
-        message: &BrowserCTFClientRpc,
-    ) -> Result<
-        <<BrowserCTFClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_reg_c_t_f_account_client_rpc(
-        &self,
-        message: &RegCTFAccountClientRpc<'_>,
-    ) -> Result<
-        <<RegCTFAccountClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_traffic_net_link_client_rpc(
-        &self,
-        message: &TrafficNetLinkClientRpc,
-    ) -> Result<
-        <<TrafficNetLinkClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_traffic_net_loc_client_rpc(
-        &self,
-        message: &TrafficNetLocClientRpc<'_>,
-    ) -> Result<
-        <<TrafficNetLocClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_manual_device_client_rpc(
-        &self,
-        message: &SendManualDeviceClientRpc,
-    ) -> Result<
-        <<SendManualDeviceClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_npc_accident_client_rpc(
-        &self,
-        message: &SendNpcAccidentClientRpc<'_>,
-    ) -> Result<
-        <<SendNpcAccidentClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_stock_comp_client_rpc(
-        &self,
-        message: &SendStockCompClientRpc<'_>,
-    ) -> Result<
-        <<SendStockCompClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_get_companies_for_hiring_client_rpc(
-        &self,
-        message: &GetCompaniesForHiringClientRpc,
-    ) -> Result<
-        <<GetCompaniesForHiringClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_get_npcs_for_hiring_client_rpc(
-        &self,
-        message: &GetNpcsForHiringClientRpc,
-    ) -> Result<
-        <<GetNpcsForHiringClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_hardware_for_sale_client_rpc(
-        &self,
-        message: &SendHardwareForSaleClientRpc,
-    ) -> Result<
-        <<SendHardwareForSaleClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_debug_tools_offer_client_rpc(
-        &self,
-        message: &SendDebugToolsOfferClientRpc,
-    ) -> Result<
-        <<SendDebugToolsOfferClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_bank_log_client_rpc(
-        &self,
-        message: &SendBankLogClientRpc,
-    ) -> Result<
-        <<SendBankLogClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_config_clock_phone_client_rpc(
-        &self,
-        message: &SendConfigClockPhoneClientRpc,
-    ) -> Result<
-        <<SendConfigClockPhoneClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_warning_user_client_rpc(
-        &self,
-        message: &SendWarningUserClientRpc,
-    ) -> Result<
-        <<SendWarningUserClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_update_terminal_remote_client_rpc(
-        &self,
-        message: &UpdateTerminalRemoteClientRpc<'_>,
-    ) -> Result<
-        <<UpdateTerminalRemoteClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_reboot_client_rpc(
-        &self,
-        message: &SendRebootClientRpc,
-    ) -> Result<
-        <<SendRebootClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_close_windows_client_rpc(
-        &self,
-        message: &CloseWindowsClientRpc<'_>,
-    ) -> Result<
-        <<CloseWindowsClientRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_scan_lan_info_client_rpc(
-        &self,
-        message: &SendScanLanInfoClientRpc,
-    ) -> Result<
-        <<SendScanLanInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_chat_hist_client_rpc(
-        &self,
-        message: &SendChatHistClientRpc,
-    ) -> Result<
-        <<SendChatHistClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_gift_file_info_client_rpc(
-        &self,
-        message: &SendGiftFileInfoClientRpc,
-    ) -> Result<
-        <<SendGiftFileInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_config_chat_player_client_rpc(
-        &self,
-        message: &ConfigChatPlayerClientRpc,
-    ) -> Result<
-        <<ConfigChatPlayerClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_set_poll_input_mode_client_rpc(
-        &self,
-        message: &SetPollInputModeClientRpc,
-    ) -> Result<
-        <<SetPollInputModeClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_resume_delete_all_mail_client_rpc(
-        &self,
-        message: &ResumeDeleteAllMailClientRpc<'_>,
-    ) -> Result<
-        <<ResumeDeleteAllMailClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_guild_bank_info_client_rpc(
-        &self,
-        message: &GuildBankInfoClientRpc,
-    ) -> Result<
-        <<GuildBankInfoClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_send_guild_ranking_client_rpc(
-        &self,
-        message: &SendGuildRankingClientRpc,
-    ) -> Result<
-        <<SendGuildRankingClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_admin_company_restore_client_rpc(
-        &self,
-        message: &AdminCompanyRestoreClientRpc<'_>,
-    ) -> Result<
-        <<AdminCompanyRestoreClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_creation_rpc(
-        &self,
-        message: &ContextCreationRpc<'_>,
-    ) -> Result<
-        <<ContextCreationRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_completion_rpc(
-        &self,
-        message: &ContextCompletionRpc<'_>,
-    ) -> Result<
-        <<ContextCompletionRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_runtime_state_client_rpc(
-        &self,
-        message: &ContextRuntimeStateClientRpc<'_>,
-    ) -> Result<
-        <<ContextRuntimeStateClientRpc<
-            'static,
-        > as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_breakpoint_rpc(
-        &self,
-        message: &ContextBreakpointRpc<'_>,
-    ) -> Result<
-        <<ContextBreakpointRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_open_internal_file_rpc(
-        &self,
-        message: &ContextOpenInternalFileRpc<'_>,
-    ) -> Result<
-        <<ContextOpenInternalFileRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_unexpected_error_rpc(
-        &self,
-        message: &ContextUnexpectedErrorRpc<'_>,
-    ) -> Result<
-        <<ContextUnexpectedErrorRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_evaluation_rpc(
-        &self,
-        message: &ContextEvaluationRpc<'_>,
-    ) -> Result<
-        <<ContextEvaluationRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_disposal_rpc(
-        &self,
-        message: &ContextDisposalRpc<'_>,
-    ) -> Result<
-        <<ContextDisposalRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_deploy_prompt_rpc(
-        &self,
-        message: &DeployPromptRpc<'_>,
-    ) -> Result<
-        <<DeployPromptRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_deploy_completion_rpc(
-        &self,
-        message: &DeployCompletionRpc<'_>,
-    ) -> Result<
-        <<DeployCompletionRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_deploy_progress_rpc(
-        &self,
-        message: &DeployProgressRpc<'_>,
-    ) -> Result<
-        <<DeployProgressRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_status_rpc(
-        &self,
-        message: &StatusRpc<'_>,
-    ) -> Result<
-        <<StatusRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_invalid_action(
-        &self,
-        message: &InvalidAction,
-    ) -> Result<
-        <<InvalidAction as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_terminal_image_rpc(
-        &self,
-        message: &TerminalImageRpc<'_>,
-    ) -> Result<
-        <<TerminalImageRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_terminal_frame_rpc(
-        &self,
-        message: &TerminalFrameRpc<'_>,
-    ) -> Result<
-        <<TerminalFrameRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_terminal_image_support_rpc(
-        &self,
-        message: &TerminalImageSupportRpc,
-    ) -> Result<
-        <<TerminalImageSupportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_profile_support_rpc(
-        &self,
-        message: &ProfileSupportRpc,
-    ) -> Result<
-        <<ProfileSupportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_terminal_size_report_rpc(
-        &self,
-        message: &TerminalSizeReportRpc,
-    ) -> Result<
-        <<TerminalSizeReportRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_profile_rpc(
-        &self,
-        message: &ContextProfileRpc<'_>,
-    ) -> Result<
-        <<ContextProfileRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_work_rpc(
-        &self,
-        message: &ContextWorkRpc<'_>,
-    ) -> Result<
-        <<ContextWorkRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_context_error_rpc(
-        &self,
-        message: &ContextErrorRpc<'_>,
-    ) -> Result<
-        <<ContextErrorRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_request_refusal_rpc(
-        &self,
-        message: &RequestRefusalRpc<'_>,
-    ) -> Result<
-        <<RequestRefusalRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_terminal_key_capture_rpc(
-        &self,
-        message: &TerminalKeyCaptureRpc<'_>,
-    ) -> Result<
-        <<TerminalKeyCaptureRpc<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-    fn send_gui_ops_client_rpc(
-        &self,
-        message: &GuiOpsClientRpc,
-    ) -> Result<
-        <<GuiOpsClientRpc as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum GreybelNotification {
     /// Handled by `PlayerClientMethods.SendTerminalWaiting`.
@@ -67358,6 +64959,9 @@ pub enum GreybelNotification {
     TerminalKeyCaptureRpc(TerminalKeyCaptureRpc<'static>),
     /// Handled by `PlayerClientMethods.GuiOpsClientRpc`.
     GuiOpsClientRpc(GuiOpsClientRpc),
+    /// Sent to every connection when the player enters a session or returns to the BIOS; the fields are those of
+    /// `StatusRpc`.
+    SessionChangeRpc(SessionChangeRpc<'static>),
 }
 
 impl GreybelNotification {
@@ -67506,6 +65110,7 @@ impl GreybelNotification {
         RequestRefusalRpc<'static>: InboundNotification<C>,
         TerminalKeyCaptureRpc<'static>: InboundNotification<C>,
         GuiOpsClientRpc: InboundNotification<C>,
+        SessionChangeRpc<'static>: InboundNotification<C>,
     {
         {
             let deliver = deliver.clone();
@@ -68721,6 +66326,15 @@ impl GreybelNotification {
                     Self::GuiOpsClientRpc(message.into_owned()),
                 ));
         }
+        {
+            let deliver = deliver.clone();
+            channel
+                .subscribe::<
+                    SessionChangeRpc<'static>,
+                >(move |message, _| deliver(
+                    Self::SessionChangeRpc(message.into_owned()),
+                ));
+        }
     }
     #[must_use]
     pub fn name(&self) -> &'static str {
@@ -68865,6 +66479,7 @@ impl GreybelNotification {
             Self::RequestRefusalRpc(_) => "RequestRefusalRpc",
             Self::TerminalKeyCaptureRpc(_) => "TerminalKeyCaptureRpc",
             Self::GuiOpsClientRpc(_) => "GuiOpsClientRpc",
+            Self::SessionChangeRpc(_) => "SessionChangeRpc",
         }
     }
     #[must_use]
@@ -69182,6 +66797,7 @@ impl GreybelNotification {
                 <TerminalKeyCaptureRpc<'static> as Metadata>::TAGS
             }
             Self::GuiOpsClientRpc(_) => <GuiOpsClientRpc as Metadata>::TAGS,
+            Self::SessionChangeRpc(_) => <SessionChangeRpc<'static> as Metadata>::TAGS,
         }
     }
 }
@@ -69329,6 +66945,7 @@ impl FieldAccess for GreybelNotification {
             Self::RequestRefusalRpc(message) => FieldAccess::fields(message),
             Self::TerminalKeyCaptureRpc(message) => FieldAccess::fields(message),
             Self::GuiOpsClientRpc(message) => FieldAccess::fields(message),
+            Self::SessionChangeRpc(message) => FieldAccess::fields(message),
         }
     }
     fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
@@ -69641,6 +67258,7 @@ impl FieldAccess for GreybelNotification {
                 FieldAccess::find_field(message, name)
             }
             Self::GuiOpsClientRpc(message) => FieldAccess::find_field(message, name),
+            Self::SessionChangeRpc(message) => FieldAccess::find_field(message, name),
         }
     }
 }

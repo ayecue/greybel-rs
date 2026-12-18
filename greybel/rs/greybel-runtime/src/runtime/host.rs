@@ -1,5 +1,6 @@
 use std::future::{Future, pending};
 use std::rc::Rc;
+use std::time::Duration;
 
 use greybel_documents::{AsyncResourceProvider, PathResolution};
 use greybel_interpreter::Clock;
@@ -16,7 +17,7 @@ pub trait Host: 'static {
 
     fn provider(&self, resolution: PathResolution) -> Self::Provider;
 
-    fn io(&self) -> Io;
+    fn io(&self, key_release_delay: Duration) -> Io;
 
     fn clock(&self) -> Rc<dyn Clock>;
 

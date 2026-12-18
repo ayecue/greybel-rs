@@ -21,6 +21,31 @@ impl ToLsp for Diagnostic {
     }
 }
 
+pub(crate) struct DiagnosticOmission {
+    pub(crate) range: lsp::Range,
+    pub(crate) count: usize,
+}
+
+impl ToLsp for DiagnosticOmission {
+    type Output = lsp::Diagnostic;
+
+    fn to_lsp(&self) -> lsp::Diagnostic {
+        let noun = if self.count == 1 {
+            "problem"
+        } else {
+            "problems"
+        };
+
+        lsp::Diagnostic {
+            range: self.range,
+            severity: Some(lsp::DiagnosticSeverity::Information),
+            source: Some(SOURCE.to_owned()),
+            message: lsp::Message::String(format!("{} more {noun} in this file", self.count)),
+            ..lsp::Diagnostic::default()
+        }
+    }
+}
+
 impl ToLsp for DiagnosticKind {
     type Output = Option<lsp::DiagnosticTag>;
 

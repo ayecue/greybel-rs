@@ -16,6 +16,7 @@ fn should_read_an_empty_greybel_json_as_the_defaults() {
     assert_eq!(manifest.build.variables.files, [".env"]);
     assert_eq!(manifest.run.seed, "test");
     assert_eq!(manifest.run.program_name, "myprogram");
+    assert_eq!(manifest.run.key_release_delay, 300);
 }
 
 #[test]

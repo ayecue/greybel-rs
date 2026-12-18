@@ -268,8 +268,9 @@ pub struct Compiler<'g> {
     imports: FxHashMap<ModuleId, (ImportSlot, CodeId)>,
     warnings: Vec<String>,
     modules: Vec<ModuleId>,
+    module_depth: u32,
     code_builder: Vec<CodeBuilder>,
-    included_native_imports: FxHashSet<ModuleId>,
+    once_file_visits: FxHashSet<ModuleId>,
     strings: FxHashSet<Rc<str>>,
     texts: FxHashMap<Rc<str>, Text>,
     chains: Vec<OptionalChain>,
@@ -298,16 +299,32 @@ impl<'g> Compiler<'g> {
             imports: FxHashMap::default(),
             warnings: Vec::new(),
             modules: Vec::new(),
+            module_depth: 0,
             code_builder: Vec::new(),
-            included_native_imports: FxHashSet::default(),
+            once_file_visits: FxHashSet::default(),
             strings: FxHashSet::default(),
             texts: FxHashMap::default(),
             chains: Vec::new(),
         };
+
+        if let Some(cycle) = graph.cycle() {
+            return Err(Box::new(CompileError::CircularDependency {
+                from: cycle.from.slash_label(),
+                to: cycle.to.slash_label(),
+            }));
+        }
+
+        if let Some(conflict) = graph.once_plan().conflicts().first() {
+            return Err(Box::new(CompileError::OnceLoad {
+                message: graph.describe_once_conflict(conflict),
+            }));
+        }
+
         let code = compiler.allocate_code();
 
         compiler.modules.push(entry);
         compiler.code_builder.push(CodeBuilder::new(true));
+        compiler.run_once_files(graph.once_plan().prelude())?;
         compiler.compile_body(graph.module(entry).ast.body())?;
         compiler.finish_code_builder(code);
 
@@ -580,26 +597,18 @@ impl<'g> Compiler<'g> {
         Ok(())
     }
 
-    pub fn dependency(&mut self, node: NodeId) -> Option<ModuleId> {
-        let target = self
-            .graph
-            .module(self.module())
-            .dependency(node)
-            .expect("the loader resolved every directive");
+    pub fn dependency(&self, node: NodeId) -> Option<ModuleId> {
+        self.graph.module(self.module()).dependency(node)
+    }
 
-        if self.modules.contains(&target) {
-            let line = self.location(node).line;
-
-            self.warnings.push(format!(
-                "Circular dependency between \"{}\" and \"{}\" at line {line}; the import uses noop to prevent overflow.",
-                self.graph.module(self.module()).uri.slash_label(),
-                self.graph.module(target).uri.slash_label(),
-            ));
-
-            return None;
+    pub(crate) fn run_once_files(&mut self, files: &[ModuleId]) -> CompileResult {
+        for &file in files {
+            if self.once_file_visits.insert(file) {
+                self.include(file)?;
+            }
         }
 
-        Some(target)
+        Ok(())
     }
 
     pub fn include(&mut self, module: ModuleId) -> CompileResult {
@@ -636,7 +645,12 @@ impl<'g> Compiler<'g> {
                 key: module_key,
                 cache: EntryCache::default(),
             });
-            c.compile_body(c.graph.module(module).ast.body())?;
+            c.module_depth += 1;
+
+            let result = c.compile_body(c.graph.module(module).ast.body());
+
+            c.module_depth -= 1;
+            result?;
 
             let name = c.insert_key(MODULE);
 

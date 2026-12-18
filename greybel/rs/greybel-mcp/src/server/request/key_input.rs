@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer};
 use super::RequestError;
 use crate::server::program::{KeyClockStart, KeyPress, KeySchedule, PollKeyPress};
 
-/// What the `at_seconds` times of key presses count from.
+/// What the `at_seconds` and `until_seconds` times of key presses count from.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyClock {
@@ -33,8 +33,8 @@ pub struct KeyInput {
     /// `F12`. `Space` and `Enter` name those keys. `LeftShift`, `RightShift`, `LeftControl`, `RightControl`,
     /// `LeftAlt` and `RightAlt` reach only any-key `user_input`; `poll_input` ignores them, as in Grey Hack.
     pub key: String,
-    /// Seconds after the program starts at which the key is pressed: 0 by default. A program that loads for a while
-    /// before its first frame should count from its output instead, with `keys_from`.
+    /// Seconds after `keys_from`, by default the program's start, at which the key is pressed: 0 by default. A program
+    /// that loads for a while before its first frame should count from its output instead, with `keys_from`.
     #[serde(default)]
     pub at_seconds: f64,
     /// Seconds the key stays down: 0 by default, a tap. `poll_input` returns a key that is down on every poll. After
@@ -46,7 +46,7 @@ pub struct KeyInput {
     /// Presses the key again every this many seconds, from `at_seconds` to `until_seconds`, each press lasting
     /// `duration_seconds`, as a player taps a key rather than pressing it down. Needs `until_seconds`.
     pub repeat_seconds: Option<f64>,
-    /// With `repeat_seconds`: the time of the last possible press, in seconds since the program started.
+    /// With `repeat_seconds`: the time of the last possible press, in seconds after `keys_from`, as `at_seconds`.
     pub until_seconds: Option<f64>,
     /// Instead of a time: the number of the `poll_input` call that reads the keyboard and returns the key, from 1.
     /// Calls within 250 ms of the previous reading call return "" without reading it and are not counted, so a test

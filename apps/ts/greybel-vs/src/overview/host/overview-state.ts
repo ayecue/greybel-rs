@@ -1,7 +1,9 @@
-import type { WorldDescription as WorldRecord } from 'greybel-runtime-client';
+import type { WorldDescription as SavedWorldDescription } from 'greybel-runtime-client';
 
+import type { DaemonLink } from '../../daemon/link';
 import type { WorldService } from '../../daemon/world';
 import type { DoctorTool } from '../../doctor/tool';
+import type { GameWatchService } from '../../game/watch';
 import type { JobList } from '../../jobs/job-list';
 import type { PanelEvent } from '../../setup/messages';
 import type { SetupHost } from '../../setup/panel';
@@ -13,7 +15,9 @@ import type { ProjectMonitor } from './monitors/project-monitor';
 
 export type NativeAccess =
   | {
+      readonly daemonLink: DaemonLink;
       readonly setupTool: SetupTool;
+      readonly gameWatch: GameWatchService;
       readonly doctorTool: DoctorTool;
       readonly createSetup: (post: (event: PanelEvent) => void) => SetupHost;
     }
@@ -54,6 +58,7 @@ export function createOverviewState({
   return {
     project: project.state,
     jobs: jobs.records,
+    daemon: 'daemonLink' in access ? access.daemonLink.state : null,
     game: game?.state ?? null,
     gameUnavailability: 'unavailability' in access ? access.unavailability : null,
     doctor: doctor?.state ?? null,
@@ -65,7 +70,7 @@ export function createOverviewState({
   };
 }
 
-export function createWorldEntries(worlds: readonly WorldRecord[]): WorldStorageEntry[] {
+export function createWorldEntries(worlds: readonly SavedWorldDescription[]): WorldStorageEntry[] {
   return worlds.map(({ entry, isRunning }) => ({
     seed: entry.seed,
     file: entry.file,

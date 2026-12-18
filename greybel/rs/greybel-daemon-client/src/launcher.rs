@@ -7,8 +7,8 @@ use duplex_core::{Channel, ConnectionState, Peer, Protocol, Transport};
 use duplex_driver_stream::StreamDriver;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
-    ChannelRole, RelayChannel, ServiceUse, Start, Stdio, TaskChange, TaskDescription, TaskEnd,
-    TaskInfo,
+    ChannelRole, Program, RelayChannel, ServiceUse, StartTask, TaskChange, TaskDescription,
+    TaskEnd, TaskInfo, TaskKind,
 };
 
 use crate::task_end::TaskEndWatch;
@@ -19,14 +19,14 @@ pub enum LaunchError {
     #[error("the daemon can't be used: {0}")]
     Daemon(#[from] ConnectFailure),
     #[error("the daemon couldn't start {program}: {message}")]
-    Start { program: String, message: String },
+    Start { program: Program, message: String },
 }
 
 #[derive(Clone, Debug)]
 pub struct ProgramRequest {
-    pub program: String,
+    pub program: Program,
     pub arguments: Vec<String>,
-    pub kind: String,
+    pub kind: TaskKind,
     pub title: String,
     pub services: Vec<ServiceUse>,
     pub relays: Vec<RelayChannel>,
@@ -87,7 +87,7 @@ impl ProgramConnection {
     pub async fn describe_failure(&self) -> Option<String> {
         let program = &self.task.description.program;
 
-        match self.client.describe(self.task.id).await {
+        match self.client.describe_task(self.task.id).await {
             Ok(task) => {
                 let mut details = Vec::new();
 
@@ -170,26 +170,24 @@ impl ProgramLauncher {
             }
         });
         // Before the start, so a task that ends at once still reports its end.
-        client.watch();
+        client.watch_tasks();
 
         let daemon_log = self.access.log_path();
-        let start = Start {
+        let start = StartTask {
             task: TaskDescription {
-                program: request.program.clone(),
+                program: request.program,
                 toolchain: self.command.toolchain_request(),
                 arguments: request.arguments,
                 folder: None,
                 kind: request.kind,
                 title: request.title,
-                group: None,
-                stdio: Stdio::Protocol,
                 detached: false,
             },
             services: request.services.into(),
             relays: request.relays.into(),
         };
         let task = client
-            .start(&start)
+            .start_task(&start)
             .await
             .map_err(|failure| LaunchError::Start {
                 program: request.program,

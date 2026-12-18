@@ -1,6 +1,8 @@
 use serde_json::json;
 
-use crate::support::code::{MODULE_ENTRY, MODULE_LIBRARY, create_project_from_files};
+use crate::support::code::{
+    MODULE_ENTRY, MODULE_LIBRARY, NESTED_PROJECT_FILES, create_project_from_files,
+};
 use crate::support::{Client, create_options, run};
 
 #[test]
@@ -240,6 +242,257 @@ fn should_report_a_module_top_level_name_read_from_a_nested_function() {
         assert!(
             text.contains("\"label\" is a top-level name of this module; Greybel wraps every imported module in a function"),
             "{text}"
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+const EXPORT_IN_ENTRY: &str =
+    "export result = function()\n\treturn 42\nend function\nprint(result)";
+
+const EXPORT_MESSAGE: &str = "only works in a module loaded with";
+
+#[test]
+fn should_refuse_export_in_an_entry_file_in_check_build_and_run() {
+    let folder = create_project_from_files(
+        "export-in-entry",
+        &[
+            ("greybel.json", r#"{ "entries": ["entry.src"] }"#),
+            ("entry.src", EXPORT_IN_ENTRY),
+        ],
+    );
+    let entry = folder.join("entry.src").display().to_string();
+    let project = folder.display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (path_text, _) = client.call("check", json!({ "path": entry })).await;
+        let (project_text, _) = client
+            .call("check", json!({ "project": project, "entry": "entry.src" }))
+            .await;
+        let (code_text, _) = client
+            .call("check", json!({ "code": EXPORT_IN_ENTRY }))
+            .await;
+
+        for text in [&path_text, &project_text, &code_text] {
+            assert!(
+                text.contains(":1:1: error: \"export\" only works in a module loaded with #import"),
+                "{text}"
+            );
+        }
+
+        let (build_text, is_build_error) = client.call("build", json!({ "path": entry })).await;
+
+        assert!(is_build_error, "{build_text}");
+        assert!(
+            build_text
+                .contains("entry.src:1:1: `export` only works in a module loaded with `#import`"),
+            "{build_text}"
+        );
+
+        let (run_text, is_run_error) = client.call("run", json!({ "path": entry })).await;
+
+        assert!(is_run_error, "{run_text}");
+        assert!(
+            run_text
+                .contains("entry.src:1:1: `export` only works in a module loaded with `#import`"),
+            "{run_text}"
+        );
+        assert!(!run_text.contains("Undefined Identifier"), "{run_text}");
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_report_export_in_an_entry_that_another_entry_imports() {
+    let folder = create_project_from_files(
+        "export-in-imported-entry",
+        &[
+            ("greybel.json", r#"{ "entries": ["main.src", "tool.src"] }"#),
+            (
+                "main.src",
+                "#import tool from \"tool.src\"\nprint(tool.result)",
+            ),
+            ("tool.src", "export result = 42\nprint(result)"),
+        ],
+    );
+    let project = folder.display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        for entry in ["main.src", "tool.src"] {
+            let (text, _) = client
+                .call("check", json!({ "project": project, "entry": entry }))
+                .await;
+
+            assert!(
+                text.contains(&format!(
+                    "tool.src:1:1: error: \"export\" {EXPORT_MESSAGE} #import"
+                )) && text.trim_end().ends_with("tool.src)")
+                    && text.contains("(when run from "),
+                "{entry}: {text}"
+            );
+        }
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_check_build_and_run_files_loaded_once_from_modules_in_the_main_program() {
+    let folder = create_project_from_files(
+        "once-loads",
+        &[
+            ("greybel.json", r#"{ "entries": ["main.src"] }"#),
+            (
+                "main.src",
+                "#import a from \"a.src\"\n#import b from \"b.src\"\nprint(\"sum \" + (a + b + LIBV + UTIL))",
+            ),
+            (
+                "a.src",
+                "import_code(\"lib.src\")\n#include_once \"util.src\"\nmodule.exports = LIBV",
+            ),
+            (
+                "b.src",
+                "import_code(\"lib.src\")\n#include_once \"util.src\"\nmodule.exports = UTIL",
+            ),
+            ("lib.src", "LIBV = 1\nprint(\"lib\")"),
+            ("util.src", "UTIL = 2\nprint(\"util\")"),
+        ],
+    );
+    let entry = folder.join("main.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (check_text, _) = client.call("check", json!({ "path": entry })).await;
+
+        assert!(check_text.starts_with("No problems found."), "{check_text}");
+
+        let (build_text, is_build_error) = client.call("build", json!({ "path": entry })).await;
+
+        let main = build_text
+            .split("--- main.src")
+            .nth(1)
+            .and_then(|text| text.split("\n--- ").next())
+            .unwrap_or_default();
+
+        assert!(!is_build_error, "{build_text}");
+        assert_eq!(main.matches("import_code(\"").count(), 1, "{main}");
+        assert_eq!(main.matches("UTIL=2").count(), 1, "{main}");
+        assert!(
+            build_text.contains("/lib.src\")\nUTIL=2\nprint(\"util\")\na = __REQUIRE("),
+            "{build_text}"
+        );
+
+        let (run_text, is_run_error) = client.call("run", json!({ "path": entry })).await;
+
+        assert!(!is_run_error, "{run_text}");
+        assert!(run_text.contains("lib\nutil\nsum 6"), "{run_text}");
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_refuse_a_file_loaded_with_import_code_and_include_once_in_check_build_and_run() {
+    let folder = create_project_from_files(
+        "mixed-once-load",
+        &[
+            ("greybel.json", r#"{ "entries": ["main.src"] }"#),
+            (
+                "main.src",
+                "import_code(\"lib.src\")\n#include_once \"lib.src\"",
+            ),
+            ("lib.src", "LIBV = 1"),
+        ],
+    );
+    let entry = folder.join("main.src").display().to_string();
+    let message = "is loaded with both import_code and #include_once";
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (check_text, _) = client.call("check", json!({ "path": entry })).await;
+
+        assert!(
+            check_text.contains(":1:1: error: \"") && check_text.contains(message),
+            "{check_text}"
+        );
+
+        let (build_text, is_build_error) = client.call("build", json!({ "path": entry })).await;
+
+        assert!(
+            is_build_error && build_text.contains(message),
+            "{build_text}"
+        );
+
+        let (run_text, is_run_error) = client.call("run", json!({ "path": entry })).await;
+
+        assert!(is_run_error && run_text.contains(message), "{run_text}");
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_check_a_file_without_the_programs_of_a_nested_project() {
+    let mut files = NESTED_PROJECT_FILES;
+
+    files[1].1 = "TABLE = {\"name\": NAME}\n";
+    files[2].1 = "NAME = \"outer\"\nimport_code(\"/src/lib/table.src\")\nprint(TABLE.name)\n";
+
+    let folder = create_project_from_files("check-nested", &files);
+    let table = folder.join("src/lib/table.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client.call("check", json!({ "path": table })).await;
+
+        assert_eq!(result, ("No problems found.".to_owned(), false));
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_check_a_module_that_no_entry_imports_as_a_module_and_an_entry_as_the_program() {
+    let folder = create_project_from_files(
+        "check-unimported-module",
+        &[
+            ("greybel.json", r#"{ "entries": ["src/main.src"] }"#),
+            ("src/main.src", "export label = \"main\"\nprint label\n"),
+            (
+                "src/potion.src",
+                "#import util from \"util.src\"\nexport coat = function(owner)\n  return util.wrap(owner)\nend function\n",
+            ),
+            (
+                "src/util.src",
+                "export wrap = function(value)\n  return \"[\" + value + \"]\"\nend function\n",
+            ),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let path = |file: &str| folder.join(file).display().to_string();
+        let (module_text, _) = client
+            .call("check", json!({ "path": path("src/potion.src") }))
+            .await;
+        let (entry_text, _) = client
+            .call("check", json!({ "path": path("src/main.src") }))
+            .await;
+
+        assert!(
+            module_text.starts_with("No problems found."),
+            "{module_text}"
+        );
+        assert!(
+            entry_text.contains(
+                "main.src:1:1: error: \"export\" only works in a module loaded with #import"
+            ),
+            "{entry_text}"
         );
     });
 

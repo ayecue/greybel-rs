@@ -1206,7 +1206,3 @@ where
         self.send(message)
     }
 }
-
-pub trait HostChannel {}
-
-impl<D: Driver, C: Codec> HostChannel for Channel<Host, D, C> {}

@@ -1,5 +1,8 @@
 use core 1.0;
 
+/// The executable's file name without the platform's suffix.
+tag executable: string on member;
+
 /// A client opens with the daemon's token file; a web-worker daemon ignores the token.
 protocol Daemon = "greybel-daemon" {
     open DaemonCredentials;
@@ -10,61 +13,62 @@ protocol Daemon = "greybel-daemon" {
 
     provider Server {
         /// One controlled task per connection; it ends when the connection closes unless detached.
-        message Start {
+        message StartTask {
             flatten task: TaskDescription,
             /// Started or reused before the program; each service's arguments are appended to the program's.
             services: list<ServiceUse>(..=4),
             relays: list<RelayChannel>(..=8),
         } -> Result<TaskInfo, StartFailure>
         /// A detached `task` shared by every request for `key` while it runs; ready once the program reports `Ready`.
-        message Service {
-            key: string(1..=256),
+        message StartService {
+            key: ServiceKey,
             flatten task: TaskDescription,
         } -> Result<ServiceInfo, StartFailure>
         /// Ends the connections of tasks connected to it and responds once its program has ended, so the files it used
         /// are released; the next request starts it again.
         message StopService {
-            key: string(1..=256),
-        } -> Result<TaskInfo, ServiceStopFailure>
+            key: ServiceKey,
+        } -> Result<TaskInfo, ServiceFailure>
+        message FindService {
+            key: ServiceKey,
+        } -> Result<ServiceInfo, ServiceFailure>
         /// The `relays` end with the connection.
         message ConnectService {
-            key: string(1..=256),
+            key: ServiceKey,
             relays: list<RelayChannel>(1..=4),
         } -> Result<ServiceInfo, ServiceConnectionFailure>
         /// The previous controller's relays close, so the program sees its connections end and new ones open.
-        message Attach {
+        message AttachTask {
             task: u64,
         } -> Result<TaskInfo, AttachFailure>
-        /// The task keeps running detached; its relays close.
-        message Detach {
+        /// The task remains active and detached; its relays close.
+        message DetachTask {
             task: u64,
         } -> Result<TaskInfo, TaskFailure>
         /// Also terminates the processes the program started.
-        message Stop {
+        message StopTask {
             task: u64,
         } -> Result<TaskInfo, TaskFailure>
         /// Running tasks first, then ended ones newest first.
-        message List {} -> list<TaskOverview>
-        message Describe {
+        message ListTasks {} -> list<TaskOverview>
+        message DescribeTask {
             task: u64,
         } -> Result<TaskInfo, TaskLookupFailure>
-        message Watch {}
+        message WatchTasks {}
         /// Listed only while this connection is open.
         message OpenWorkspace {
             flatten workspace: Workspace,
         }
-        message Workspaces {} -> list<Workspace>
+        message ListWorkspaces {} -> list<Workspace>
         /// Newest first.
-        message Toolchains {} -> list<ToolchainInfo>
-        /// Installs the version when no installed one fits.
-        message ProgramPath {
+        message ListToolchains {} -> list<ToolchainInfo>
+        /// Returns an installed version that fits; installs one otherwise.
+        message ProvideToolchain {
             toolchain: ToolchainRequest,
-            program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
         } -> Result<ToolchainInfo, ToolchainLookupFailure>
-        /// Like `ProgramPath` but fails with `Toolchain` when no installed version fits.
+        /// Fails with `Toolchain` when no installed version fits.
         message FindToolchain {
             toolchain: ToolchainRequest,
-            program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
         } -> Result<ToolchainInfo, ToolchainLookupFailure>
         /// Refuses versions a running task uses or the daemon's own.
         message RemoveToolchain {
@@ -105,50 +109,87 @@ struct DaemonInfo {
     toolchain_folder?: string,
 }
 
+/// The program exchanges task-protocol messages over standard input and output, which also carry relayed channels.
 struct TaskDescription {
-    /// Without the platform's executable suffix.
-    program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
+    program: Program,
     /// The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
     /// absent. A web-worker daemon has no store and refuses it.
     toolchain?: ToolchainRequest,
     arguments: list<string(..=4KiB)>(..=64),
     /// The daemon's folder when absent.
     folder?: string(..=4KiB),
-    kind: string(1..=32),
+    kind: TaskKind,
     title: string(..=256),
-    group?: string(..=128),
-    stdio: Stdio,
     detached: bool,
 }
 
-enum Stdio {
-    /// Duplex channels: the task protocol, and the channels the daemon relays to the controlling connection.
-    Protocol,
-    /// Text: standard output becomes the task's output and standard error its log.
-    Text,
+/// The programs a toolchain provides as tasks.
+enum Program {
+    @executable("greybel-runtime")
+    Runtime,
+    @executable("greybel-builder")
+    Builder,
+    @executable("greybel-doctor")
+    Doctor,
+    @executable("greyhack-world-server")
+    WorldServer,
+    @executable("greyhack-game-watch")
+    GameWatch,
+}
+
+enum TaskKind {
+    Run,
+    Build,
+    Doctor,
+    /// A world server, as a service.
+    World,
+    /// Lists or deletes saved worlds.
+    WorldAdmin,
+    /// A game-watch service.
+    GameWatch,
 }
 
 struct ToolchainRequest {
     version: string(1..=64),
-    /// The newest installed `version` meeting it is used instead of version.
+    /// The newest installed version meeting this requirement is used instead of `version`.
     requirement?: string(..=64),
 }
 
 struct ToolchainInfo {
     version: string,
-    program_path: string,
+    folder: string,
     /// Seconds since the Unix epoch.
     last_use: u64,
 }
 
 struct ServiceUse {
-    key: string(1..=256),
+    key: ServiceKey,
     task: TaskDescription,
-    /// A web-worker daemon passes the program a connection to the service for it.
+    /// A web-worker daemon uses this channel to pass the program a connection to the service.
     channel: u32,
-    /// Appended with the service's endpoint; none for a service without an endpoint.
+    /// Followed by the service's endpoint in the program's arguments; omitted for a service without an endpoint.
     endpoint_argument?: string,
     scope: ServiceScope,
+}
+
+/// Names a service; the daemon compares keys member by member, after normalising their folders.
+struct ServiceKey {
+    name: string(1..=64),
+    parameters: list<ServiceParameter>(..=8),
+}
+
+union ServiceParameter {
+    Text {
+        value: string(..=256),
+    },
+    /// An absolute path, compared with `.`, `..`, symbolic links and the system's letter case resolved.
+    Folder {
+        path: string(1..=4KiB),
+    },
+    /// A TCP port of this machine.
+    Port {
+        port: u16,
+    },
 }
 
 enum ServiceScope {
@@ -179,7 +220,7 @@ struct TaskInfo {
     end?: TaskEnd,
     pid?: u32,
     toolchain_version?: string,
-    service?: string,
+    service?: ServiceKey,
     has_controller: bool,
     progress?: TaskProgress,
     state?: string,
@@ -190,17 +231,16 @@ struct TaskInfo {
 
 struct TaskOverview {
     id: u64,
-    program: string,
-    kind: string,
+    program: Program,
+    kind: TaskKind,
     title: string,
-    group?: string,
     detached: bool,
     start_time: u64,
     end_time?: u64,
     end?: TaskEnd,
     pid?: u32,
     toolchain_version?: string,
-    service?: string,
+    service?: ServiceKey,
     has_controller: bool,
     progress?: TaskProgress,
     state?: string,
@@ -226,8 +266,9 @@ union TaskEnd {
 }
 
 union StartFailure {
-    UnknownProgram {
-        program: string,
+    /// The version's folder, or a web-worker daemon's host, lacks the program.
+    MissingProgram {
+        program: Program,
         program_folder: string,
     },
     MissingFolder {
@@ -236,15 +277,17 @@ union StartFailure {
     RelayInUse {
         task: u64,
     },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
-    /// Relays need a program whose standard input and output carry protocol channels.
-    TextRelay,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
     Spawn {
         message: string,
     },
     Toolchain {
         message: string,
+    },
+    /// A service key names a folder by a relative path.
+    RelativeFolder {
+        path: string,
     },
     /// The service's program ended or took too long before it reported `Ready`.
     Service {
@@ -265,10 +308,6 @@ union ToolchainFailure {
 }
 
 union ToolchainLookupFailure {
-    UnknownProgram {
-        program: string,
-        program_folder: string,
-    },
     Toolchain {
         message: string,
     },
@@ -283,11 +322,11 @@ union ServiceConnectionFailure {
     Connection {
         message: string,
     },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
 }
 
-union ServiceStopFailure {
+union ServiceFailure {
     UnknownService,
 }
 

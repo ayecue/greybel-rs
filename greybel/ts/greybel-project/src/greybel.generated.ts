@@ -701,7 +701,7 @@ export class BuildSettings {
       name: "obfuscation",
       property: "obfuscation",
       type: { kind: "bool" },
-      docs: "Also shortens names accessed as strings, including map keys.",
+      docs: "Lets Uglify's shortened names use an expanded set that includes non-ASCII characters.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.transpiler.obfuscation"
@@ -838,7 +838,7 @@ export class BuildSettings {
   get excludedNamespaces(): string[] {
     return this[BODY].excludedNamespaces;
   }
-  /** Also shortens names accessed as strings, including map keys. */
+  /** Lets Uglify's shortened names use an expanded set that includes non-ASCII characters. */
   get obfuscation(): boolean {
     return this[BODY].obfuscation;
   }
@@ -1730,6 +1730,16 @@ export class RunSettings {
       }]
     },
     {
+      name: "key_release_delay",
+      property: "keyReleaseDelay",
+      type: { kind: "number" },
+      docs: "Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events\nsuch as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down\nuntil its first repeat arrives.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.interpreter.keyReleaseDelay"
+      }]
+    },
+    {
       name: "variables",
       property: "variables",
       type: {
@@ -1767,6 +1777,7 @@ export class RunSettings {
       user: body.user ?? RunUser.User,
       features: body.features ?? [Feature.TerminalExtension],
       lineLimits: body.lineLimits === undefined ? null : body.lineLimits,
+      keyReleaseDelay: body.keyReleaseDelay ?? 300,
       variables: body.variables ?? new VariableSettings({}),
       streaming: body.streaming ?? []
     };
@@ -1812,6 +1823,14 @@ export class RunSettings {
   get lineLimits(): LineLimits | null {
     return this[BODY].lineLimits;
   }
+  /**
+  * Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
+  * such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
+  * until its first repeat arrives.
+  */
+  get keyReleaseDelay(): number {
+    return this[BODY].keyReleaseDelay;
+  }
   /** Run-time values for `#envar`. */
   get variables(): VariableSettings {
     return this[BODY].variables;
@@ -1853,6 +1872,10 @@ export class RunSettings {
       codec: JsonValue.createNullable(JsonValue.createDeclaredCodec(() => LineLimits))
     },
     {
+      property: "keyReleaseDelay",
+      codec: JsonValue.u32
+    },
+    {
       property: "variables",
       codec: JsonValue.createDeclaredCodec(() => VariableSettings)
     },
@@ -1878,6 +1901,7 @@ export namespace RunSettings {
     user: RunUser;
     features: Feature[];
     lineLimits: LineLimits | null;
+    keyReleaseDelay: number;
     variables: VariableSettings;
     streaming: StreamingMode[];
   }
@@ -1889,6 +1913,7 @@ export namespace RunSettings {
     user?: RunUser;
     features?: Feature[];
     lineLimits?: LineLimits | null;
+    keyReleaseDelay?: number;
     variables?: VariableSettings;
     streaming?: StreamingMode[];
   }
@@ -2247,7 +2272,11 @@ export enum DiagnosticCode {
   ModuleTopLevelRead = 44,
   ModuleGlobalRead = 45,
   AmbiguousTypeof = 46,
-  ImpossibleTypeof = 47
+  ImpossibleTypeof = 47,
+  ExportOutsideModule = 48,
+  ImportCodeInBlock = 49,
+  MixedOnceLoad = 50,
+  MisplacedIncludeOnce = 51
 }
 export namespace DiagnosticCode {
   export const jsonTexts: ReadonlyMap<number, string> = new Map([
@@ -2298,7 +2327,11 @@ export namespace DiagnosticCode {
     [44, "module-top-level-read"],
     [45, "module-global-read"],
     [46, "ambiguous-typeof"],
-    [47, "impossible-typeof"]
+    [47, "impossible-typeof"],
+    [48, "export-outside-module"],
+    [49, "import-code-in-block"],
+    [50, "mixed-once-load"],
+    [51, "misplaced-include-once"]
   ]);
   export const docs: string = "The code of a type-analyzer diagnostic.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
@@ -2541,6 +2574,26 @@ export namespace DiagnosticCode {
     {
       name: "ImpossibleTypeof",
       value: 47,
+      tags: []
+    },
+    {
+      name: "ExportOutsideModule",
+      value: 48,
+      tags: []
+    },
+    {
+      name: "ImportCodeInBlock",
+      value: 49,
+      tags: []
+    },
+    {
+      name: "MixedOnceLoad",
+      value: 50,
+      tags: []
+    },
+    {
+      name: "MisplacedIncludeOnce",
+      value: 51,
       tags: []
     }
   ];
@@ -3221,7 +3274,7 @@ export class BuildSettingsOverlay {
       name: "obfuscation",
       property: "obfuscation",
       type: { kind: "bool" },
-      docs: "Also shortens names accessed as strings, including map keys.",
+      docs: "Lets Uglify's shortened names use an expanded set that includes non-ASCII characters.",
       tags: [{
         name: "vscode_setting",
         value: "greybel.transpiler.obfuscation"
@@ -3340,7 +3393,7 @@ export class BuildSettingsOverlay {
   get excludedNamespaces(): string[] | undefined {
     return this[BODY].excludedNamespaces;
   }
-  /** Also shortens names accessed as strings, including map keys. */
+  /** Lets Uglify's shortened names use an expanded set that includes non-ASCII characters. */
   get obfuscation(): boolean | undefined {
     return this[BODY].obfuscation;
   }
@@ -3994,6 +4047,16 @@ export class RunSettingsOverlay {
       }]
     },
     {
+      name: "key_release_delay",
+      property: "keyReleaseDelay",
+      type: { kind: "number" },
+      docs: "Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events\nsuch as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down\nuntil its first repeat arrives.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.interpreter.keyReleaseDelay"
+      }]
+    },
+    {
       name: "variables",
       property: "variables",
       type: {
@@ -4065,6 +4128,14 @@ export class RunSettingsOverlay {
   get lineLimits(): (LineLimitsOverlay | null) | undefined {
     return this[BODY].lineLimits;
   }
+  /**
+  * Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
+  * such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
+  * until its first repeat arrives.
+  */
+  get keyReleaseDelay(): number | undefined {
+    return this[BODY].keyReleaseDelay;
+  }
   /** Run-time values for `#envar`. */
   get variables(): VariableSettingsOverlay | undefined {
     return this[BODY].variables;
@@ -4085,6 +4156,7 @@ export class RunSettingsOverlay {
       user: this.user === undefined ? original.user : this.user,
       features: this.features === undefined ? original.features : this.features,
       lineLimits: this.lineLimits === undefined ? original.lineLimits : this.lineLimits === null ? null : this.lineLimits.apply(original.lineLimits ?? new LineLimits({})),
+      keyReleaseDelay: this.keyReleaseDelay === undefined ? original.keyReleaseDelay : this.keyReleaseDelay,
       variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables),
       streaming: this.streaming === undefined ? original.streaming : this.streaming
     });
@@ -4119,6 +4191,10 @@ export class RunSettingsOverlay {
       codec: JsonValue.createNullable(JsonValue.createDeclaredCodec(() => LineLimitsOverlay))
     },
     {
+      property: "keyReleaseDelay",
+      codec: JsonValue.u32
+    },
+    {
       property: "variables",
       codec: JsonValue.createDeclaredCodec(() => VariableSettingsOverlay)
     },
@@ -4144,6 +4220,7 @@ export namespace RunSettingsOverlay {
     user?: RunUser;
     features?: Feature[];
     lineLimits?: LineLimitsOverlay | null;
+    keyReleaseDelay?: number;
     variables?: VariableSettingsOverlay;
     streaming?: StreamingMode[];
   }

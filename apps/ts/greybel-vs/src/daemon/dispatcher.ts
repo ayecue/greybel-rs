@@ -1,32 +1,45 @@
 import { Builds } from 'greybel-builder';
 import {
   ChannelRole,
+  ConnectService,
   ControlledTask,
-  createRelay,
-  type RelayChannel,
+  type DaemonSession,
+  Program,
+  ProgramName,
+  RelayChannel,
+  type ServiceKey,
   type ServiceUse,
-  Start,
-  Stdio,
+  StartService,
+  StartTask,
+  TaskKind,
   type ToolchainRequest
 } from 'greybel-daemon-client/web';
+import { Documents } from 'greybel-documents-host-provider';
+import { Io } from 'greybel-io-web';
 import { Runtime } from 'greybel-runtime';
+import { TerminalText } from 'greyhack-terminal-text';
 
 import { Doctor } from '../doctor/doctor.client.generated';
 
-import type { DaemonConnect, WorldService } from './world';
-
-const DOCUMENTS = 'greybel-documents';
-const TERMINAL_TEXT = 'greybel-terminal-text';
-const IO = 'greybel-io';
+import type { DaemonConnect } from './link';
+import type { WorldService } from './world';
 
 interface ProgramTask {
-  readonly program: 'greybel-runtime' | 'greybel-builder' | 'greybel-doctor';
+  readonly program: Program.Runtime | Program.Builder | Program.Doctor;
   readonly args: readonly string[];
-  readonly kind: string;
+  readonly kind: TaskKind;
   readonly title: string;
   readonly relays: readonly RelayChannel[];
   /** The daemon starts these before the program and appends their arguments to `args`. */
   readonly services?: readonly ServiceUse[];
+}
+
+interface ServiceTask {
+  readonly program: Program.GameWatch;
+  readonly args: readonly string[];
+  readonly kind: TaskKind;
+  readonly title: string;
+  readonly relays: readonly RelayChannel[];
 }
 
 /** Without `toolchain`, the native daemon starts its own version's programs and the WebAssembly daemon its workers. */
@@ -36,65 +49,95 @@ export interface ProgramSource {
 
 export class ProgramDispatcher {
   readonly world: WorldService;
-  readonly #connect: DaemonConnect;
+  readonly #openSession: DaemonConnect;
   readonly #source: ProgramSource;
 
-  constructor(connect: DaemonConnect, source: ProgramSource, world: WorldService) {
-    this.#connect = connect;
+  constructor(openSession: DaemonConnect, source: ProgramSource, world: WorldService) {
+    this.#openSession = openSession;
     this.#source = source;
     this.world = world;
   }
 
-  startBuilder(canStartDaemon = true): Promise<ControlledTask> {
-    return this.#start(canStartDaemon, {
-      program: 'greybel-builder',
+  startBuilder(): Promise<ControlledTask> {
+    return this.#start({
+      program: Program.Builder,
       args: [],
-      kind: 'build',
+      kind: TaskKind.Build,
       title: 'VS Code build',
-      relays: [createRelay(Builds.channel, ChannelRole.Provider), createRelay(DOCUMENTS, ChannelRole.Client)]
-    });
-  }
-
-  /** Native only: the WebAssembly daemon has no doctor. */
-  startDoctor(canStartDaemon = true): Promise<ControlledTask> {
-    return this.#start(canStartDaemon, {
-      program: 'greybel-doctor',
-      args: [],
-      kind: 'doctor',
-      title: 'VS Code doctor',
-      relays: [createRelay(Doctor.channel, ChannelRole.Provider)]
-    });
-  }
-
-  startRuntime(seed: string | undefined, title: string): Promise<ControlledTask> {
-    return this.#start(true, {
-      program: 'greybel-runtime',
-      args: [],
-      services: seed === undefined ? [] : [this.world.createServiceUse(seed)],
-      kind: 'run',
-      title,
       relays: [
-        createRelay(Runtime.channel, ChannelRole.Provider),
-        createRelay(TERMINAL_TEXT, ChannelRole.Provider),
-        createRelay(IO, ChannelRole.Client),
-        createRelay(DOCUMENTS, ChannelRole.Client)
+        new RelayChannel({ channel: Builds.channelId, programRole: ChannelRole.Provider }),
+        new RelayChannel({ channel: Documents.channelId, programRole: ChannelRole.Client })
       ]
     });
   }
 
-  async #start(canStartDaemon: boolean, task: ProgramTask): Promise<ControlledTask> {
-    const session = await this.#connect(canStartDaemon);
+  /** Native only: the WebAssembly daemon has no doctor. */
+  startDoctor(): Promise<ControlledTask> {
+    return this.#start({
+      program: Program.Doctor,
+      args: [],
+      kind: TaskKind.Doctor,
+      title: 'VS Code doctor',
+      relays: [new RelayChannel({ channel: Doctor.channelId, programRole: ChannelRole.Provider })]
+    });
+  }
+
+  startRuntime(seed: string | undefined, title: string): Promise<ControlledTask> {
+    return this.#start({
+      program: Program.Runtime,
+      args: [],
+      services: seed === undefined ? [] : [this.world.createServiceUse(seed)],
+      kind: TaskKind.Run,
+      title,
+      relays: [
+        new RelayChannel({ channel: Runtime.channelId, programRole: ChannelRole.Provider }),
+        new RelayChannel({ channel: TerminalText.channelId, programRole: ChannelRole.Provider }),
+        new RelayChannel({ channel: Io.channelId, programRole: ChannelRole.Client }),
+        new RelayChannel({ channel: Documents.channelId, programRole: ChannelRole.Client })
+      ]
+    });
+  }
+
+  /** Closing the returned session releases the shared service. */
+  async connectService(key: ServiceKey, task: ServiceTask): Promise<DaemonSession> {
+    const session = await this.#openSession();
 
     try {
-      return await ControlledTask.start(
-        session,
-        new Start({
+      await session.channel.send(
+        new StartService({
+          key,
           program: task.program,
           toolchain: this.#source.toolchain,
           arguments: [...task.args],
           kind: task.kind,
           title: task.title,
-          stdio: Stdio.Protocol,
+          detached: true
+        })
+      );
+      await session.channel.send(new ConnectService({ key, relays: [...task.relays] }));
+
+      return session;
+    } catch (error) {
+      session.close();
+
+      throw new Error(
+        `the daemon couldn't start ${ProgramName.get(task.program)}: ${ProgramDispatcher.#describeError(error)}`
+      );
+    }
+  }
+
+  async #start(task: ProgramTask): Promise<ControlledTask> {
+    const session = await this.#openSession();
+
+    try {
+      return await ControlledTask.start(
+        session,
+        new StartTask({
+          program: task.program,
+          toolchain: this.#source.toolchain,
+          arguments: [...task.args],
+          kind: task.kind,
+          title: task.title,
           detached: false,
           services: [...(task.services ?? [])],
           relays: [...task.relays]
@@ -103,7 +146,9 @@ export class ProgramDispatcher {
     } catch (error) {
       session.close();
 
-      throw new Error(`the daemon couldn't start ${task.program}: ${ProgramDispatcher.#describeError(error)}`);
+      throw new Error(
+        `the daemon couldn't start ${ProgramName.get(task.program)}: ${ProgramDispatcher.#describeError(error)}`
+      );
     }
   }
 

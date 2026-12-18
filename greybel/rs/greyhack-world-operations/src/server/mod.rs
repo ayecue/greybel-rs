@@ -183,11 +183,8 @@ impl WorldServer {
 
     pub fn attach<D: Driver>(&self, transport: &Transport<D>) -> Channel<GameServer, D> {
         let channel = Channel::new(transport, ChannelOptions::default());
-        let connection = self
-            .0
-            .index
-            .borrow_mut()
-            .add_connection(Rc::new(channel.clone()));
+        let output: ConnectionChannel = Rc::new(channel.clone());
+        let connection = self.0.index.borrow_mut().add_connection(Rc::clone(&output));
         let state = Rc::downgrade(&self.0);
         let spawn = connection::create_spawner(&channel);
 
@@ -197,7 +194,7 @@ impl WorldServer {
                 state.end_connection(connection, &spawn);
             }
         });
-        connection::attach(&self.0, connection, &channel);
+        connection::attach(&self.0, connection, &channel, Rc::downgrade(&output));
 
         channel
     }

@@ -1,13 +1,15 @@
+use greybel_core::ast::NodeList;
 use greybel_core::syntax::Function;
 use greybel_core::syntax::greybel::Assert;
 use greybel_core::{BinaryOp, Dialect, Keyword, NodeId, NodeKind};
-use greybel_documents::NativeImportMode;
+use greybel_documents::{NativeImportMode, OnceSite};
 use greybel_symbols::names::EXIT;
 
 use super::expression::Access;
 use super::name::FunctionAssignment;
 use super::{Compiler, Label, Usage};
 use crate::bytecode::{EntryCache, Local, LookupCache, Op, Operand, Operator, Truthy};
+use crate::error::CompileError;
 use crate::value::Value;
 
 type Result<T = ()> = super::CompileResult<T>;
@@ -93,9 +95,9 @@ impl Compiler<'_> {
             NodeKind::Enum(node) => self.compile_statement(node.assignment),
             NodeKind::Assert(node) => self.compile_assert_statement(id, node),
             NodeKind::DestructuringAssignment(node) => self.compile_body(ast.list(node.statements)),
-            NodeKind::Class(node) => self.compile_body(ast.list(node.statements)),
+            NodeKind::Class(node) => self.compile_export_body(id, node.has_export, node.statements),
             NodeKind::Switch(node) => self.compile_body(ast.list(node.statements)),
-            NodeKind::Export(node) => self.compile_body(ast.list(node.statements)),
+            NodeKind::Export(node) => self.compile_export_body(id, true, node.statements),
             NodeKind::Unary(node) => {
                 self.compile_unary(id, node.operator, node.argument, Usage::Statement)
             }
@@ -220,6 +222,21 @@ impl Compiler<'_> {
         }
     }
 
+    fn compile_export_body(
+        &mut self,
+        id: NodeId,
+        has_export: bool,
+        statements: NodeList,
+    ) -> Result {
+        if has_export && self.module_depth == 0 {
+            return Err(Box::new(CompileError::ExportOutsideModule {
+                location: self.location(id),
+            }));
+        }
+
+        self.compile_body(self.ast().list(statements))
+    }
+
     fn compile_import_statement(&mut self, id: NodeId, name: NodeId) -> Result {
         let Some(target) = self.dependency(id) else {
             return Ok(());
@@ -243,6 +260,10 @@ impl Compiler<'_> {
     fn compile_include_statement(&mut self, id: NodeId, type_only: bool) -> Result {
         if type_only {
             return Ok(());
+        }
+
+        if let Some(OnceSite::Run(run)) = self.graph.once_plan().site(self.module(), id) {
+            return self.run_once_files(run);
         }
 
         match self.dependency(id) {
@@ -272,15 +293,10 @@ impl Compiler<'_> {
             return Ok(());
         }
 
-        let Some(target) = self.dependency(id) else {
-            return Ok(());
-        };
-
-        if !self.included_native_imports.insert(target) {
-            return Ok(());
+        match self.graph.once_plan().site(self.module(), id) {
+            Some(OnceSite::Run(run)) => self.run_once_files(run),
+            _ => Ok(()),
         }
-
-        self.include(target)
     }
 
     pub(crate) fn compile_expression_defaults(&mut self, parameters: &[NodeId]) -> Result {

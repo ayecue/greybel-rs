@@ -54,7 +54,7 @@ fn should_perform_timed_events_through_the_client_rules() {
     );
     assert_eq!(
         driver.format().expect("a report"),
-        "Window events:\n  0.55 s set user → performed (window 1)\n  0.55 s click ok → performed (window 1)\n  0.60 s \
+        "Window events, in seconds since the program started:\n  0.55 s set user → performed (window 1)\n  0.55 s click ok → performed (window 1)\n  0.60 s \
          click title → refused: widget title (label) can't be clicked (window 1)"
     );
 }
@@ -86,6 +86,11 @@ fn should_count_from_the_target_window_being_shown() {
 
     assert!(host.window().is_none());
     assert_eq!(driver.records()[0].outcome, ActionOutcome::Success);
+    assert_eq!(
+        driver.format().expect("a report"),
+        "Window events, in seconds since the program started (`at_seconds` counts from the window being shown: \
+         window 2 at 3.50 s):\n  3.60 s close → performed (window 1)"
+    );
 }
 
 #[test]
@@ -130,6 +135,16 @@ fn should_start_on_output() {
     driver.observe_output(Some("Loading\nReady"), 250);
 
     assert_eq!(driver.next_due(), Some(250));
+
+    let mut host = open(&login_form());
+
+    driver.perform_due(&mut host, 250);
+
+    assert_eq!(
+        driver.format().expect("a report"),
+        "Window events, in seconds since the program started (`at_seconds` counts from the output \"Ready\", which \
+         came at 0.25 s):\n  0.25 s click ok → performed (window 1)"
+    );
 
     let mut first = drive(r#"[{"click": "ok"}]"#, WindowEventClock::FirstOutput);
 

@@ -1,12 +1,12 @@
 use duplex_core::{Peer, Protocol};
 
-use crate::protocol::server::{RelayChannel, Server, Start, StartFailure, Stdio};
+use crate::protocol::server::{RelayChannel, Server, StartFailure, StartTask};
 use crate::protocol::supervisor::Supervisor;
 
-pub(in crate::daemon) struct RelayRequest<'a>(pub &'a Start<'a>);
+pub(in crate::daemon) struct RelayRequest<'a>(pub &'a StartTask<'a>);
 
 impl RelayRequest<'_> {
-    pub(in crate::daemon) fn has_distinct_channels(relays: &[RelayChannel]) -> bool {
+    pub(in crate::daemon) fn has_valid_channels(relays: &[RelayChannel]) -> bool {
         let own_channels = [
             <<Server as Peer>::Protocol as Protocol>::CHANNEL_ID,
             <<Supervisor as Peer>::Protocol as Protocol>::CHANNEL_ID,
@@ -25,12 +25,8 @@ impl RelayRequest<'_> {
     pub(in crate::daemon) fn check(&self) -> Result<(), StartFailure> {
         let message = self.0;
 
-        if !message.relays.is_empty() && message.task.stdio == Stdio::Text {
-            return Err(StartFailure::TextRelay);
-        }
-
-        if !Self::has_distinct_channels(&message.relays) {
-            return Err(StartFailure::ReservedChannel);
+        if !Self::has_valid_channels(&message.relays) {
+            return Err(StartFailure::InvalidChannel);
         }
 
         Ok(())

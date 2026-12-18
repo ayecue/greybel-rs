@@ -39,10 +39,6 @@ protocol Builds = "greybel-builder" {
             code: string,
             transpile: TranspileSettings,
         } -> Result<string, BuildFailure>
-        /// Fails with `Unreachable` when nothing responds.
-        message CheckGame {
-            port: u16,
-        } -> Result<GameSession, BuildFailure>
     }
 
     client Editor {
@@ -217,11 +213,3 @@ struct SourceLocation {
     character: u32,
 }
 
-struct GameSession {
-    hook_version: string,
-    target_hook_version: string,
-    game_version: string,
-    /// A player is in a single-player or online session, not on the title screen.
-    has_player: bool,
-    is_single_player: bool,
-}

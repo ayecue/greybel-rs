@@ -36,10 +36,8 @@ pub enum StartError {
     Exit(Option<i32>),
     #[error("the renderer did not report ready in time")]
     Timeout,
-    #[error("the connection thread did not start: {0}")]
-    Thread(std::io::Error),
-    #[error("the connection's runtime did not start")]
-    Runtime,
+    #[error("the renderer's thread ended: {0}")]
+    Thread(duplex_tokio::CallError),
 }
 
 impl StartError {
@@ -82,10 +80,7 @@ impl Bridge {
             return Err(StartError::Active);
         }
 
-        if let Some(connection) = bridge.connection.take() {
-            connection.close();
-        }
-
+        bridge.connection = None;
         FRAMES.clear();
 
         let images = bridge

@@ -91,5 +91,15 @@ namespace GreyHackMessageHook
                 GameVersion.Current
             );
         }
+
+        public static SessionChangeRpc CreateSessionChange()
+        {
+            return new SessionChangeRpc(
+                Proxy.GetPlayerClient() != null,
+                Networking.IsSinglePlayer(),
+                PluginInfo.PLUGIN_VERSION,
+                GameVersion.Current
+            );
+        }
     }
 }

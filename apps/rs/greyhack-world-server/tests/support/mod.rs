@@ -92,7 +92,7 @@ pub async fn wait_for_shutdown(world: &WorldService) {
         .expect("connects to the daemon");
 
     loop {
-        let tasks = client.list().await.expect("lists the daemon's tasks");
+        let tasks = client.list_tasks().await.expect("lists the daemon's tasks");
 
         if !tasks
             .iter()

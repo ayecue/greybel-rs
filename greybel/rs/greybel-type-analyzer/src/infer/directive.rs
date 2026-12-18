@@ -1,10 +1,11 @@
-use greybel_core::{NodeId, NodeKind};
-use greybel_documents::ImportKind;
+use greybel_core::{NodeId, NodeKind, Span};
+use greybel_documents::{ImportKind, OnceConflict, OnceSite};
+use greybel_symbols::contextual_keywords::EXPORT;
 use greybel_symbols::names::{EXPORTS, MODULE};
 
 use super::Inference;
 use crate::diagnostic::DiagnosticKind;
-use crate::model::{DocumentIndex, KeyRef, MapId, MapOrigin};
+use crate::model::{DocumentIndex, KeyRef, MapId, MapOrigin, ScopeId};
 use crate::types::TypeId;
 
 impl Inference<'_> {
@@ -23,17 +24,37 @@ impl Inference<'_> {
             return None;
         }
 
-        if kind == ImportKind::NativeImport
-            && self.position.is_native_import
-            && !self.is_at_head(node)
-        {
-            self.report(
-                DiagnosticKind::MisplacedImportCode,
-                node,
-                "Place this \"import_code\" at the start of the file; the build moves it to the entry file before this file's code.".to_owned(),
-            );
-        }
+        let kind = if kind.is_once() {
+            match self
+                .program
+                .once_plan
+                .site(self.position.document, node)
+                .cloned()
+            {
+                Some(OnceSite::Include) => ImportKind::Include,
+                Some(OnceSite::Run(run)) => {
+                    if kind == ImportKind::NativeImport
+                        && self.position.is_once_file
+                        && !self.is_at_head(node)
+                    {
+                        self.report(
+                            DiagnosticKind::MisplacedImportCode,
+                            node,
+                            "Place this \"import_code\" at the start of the file; the build moves it to the entry file before this file's code.".to_owned(),
+                        );
+                    }
 
+                    for file in run {
+                        self.run_once_file(file);
+                    }
+
+                    return None;
+                }
+                None => return None,
+            }
+        } else {
+            kind
+        };
         let top_level = self.program.top_level_scope(target);
         let module = (kind == ImportKind::Import).then(|| {
             let map = self.model.insert_map(MapOrigin::Module(target));
@@ -60,13 +81,12 @@ impl Inference<'_> {
             }
 
             let body = self.ast().body();
+            let previous_once_file = self.position.is_once_file;
 
-            let previous_native_import = self.position.is_native_import;
-
-            self.position.is_native_import |= kind == ImportKind::NativeImport;
+            self.position.is_once_file = false;
             self.flow.begin_side_effect(module.map(|_| top_level));
             self.infer_block(body);
-            self.position.is_native_import = previous_native_import;
+            self.position.is_once_file = previous_once_file;
             (self.position.document, self.position.scope) = previous;
 
             let side_effect = self.end_document_side_effect(target);
@@ -80,9 +100,7 @@ impl Inference<'_> {
                     &side_effect,
                 );
             }
-        } else if matches!(kind, ImportKind::Include | ImportKind::Import)
-            && let Some(side_effect) = self.document_side_effect(target)
-        {
+        } else if let Some(side_effect) = self.document_side_effect(target) {
             // Includes rerun their code; modules run once at an import site that inference cannot determine.
             self.flow.apply_side_effect(
                 &self.program,
@@ -95,6 +113,99 @@ impl Inference<'_> {
         let module = module?;
 
         Some(self.lookup().member_type(module, KeyRef::String(EXPORTS)))
+    }
+
+    pub(super) fn declare_module_root(&mut self) {
+        self.program.top_level_scopes[0] = self.module_scope(0);
+    }
+
+    pub(super) fn enter_module_root(&mut self) {
+        let scope = self.program.top_level_scope(0);
+        let map = self.model.insert_map(MapOrigin::Module(0));
+        let module = self.object_type(map);
+        let slot = self.model.insert_variable(scope, MODULE);
+
+        self.widen(slot, module);
+        self.flow.unassign_variables(&self.model, scope, &[slot]);
+        self.position.scope = scope;
+    }
+
+    pub(crate) fn run_once_file(&mut self, file: DocumentIndex) {
+        if !self.pass.visits.documents.insert(file) {
+            return;
+        }
+
+        let previous = (self.position.document, self.position.is_once_file);
+
+        self.position.document = file;
+        self.position.is_once_file = true;
+        self.flow.begin_side_effect(None);
+        self.infer_block(self.ast().body());
+        (self.position.document, self.position.is_once_file) = previous;
+
+        let _ = self.end_document_side_effect(file);
+    }
+
+    pub(crate) fn validate_once_loads(&mut self) {
+        let plan = &self.program.once_plan;
+        let mut reports = Vec::new();
+
+        for conflict in plan.conflicts() {
+            let kind = match conflict {
+                OnceConflict::MixedLoad { .. } => DiagnosticKind::MixedOnceLoad,
+                OnceConflict::IncludeOnceInBlock { .. } => DiagnosticKind::MisplacedIncludeOnce,
+            };
+            let message = conflict.message(
+                |file| self.program.document(file).uri.label(),
+                |site| {
+                    let ast = self.program.ast(site.file);
+
+                    format!(
+                        "{}:{}",
+                        self.program.document(site.file).uri.label(),
+                        ast.lines().line(ast.span(site.node).start)
+                    )
+                },
+            );
+
+            for site in conflict.sites() {
+                reports.push((*site, kind, message.clone()));
+            }
+        }
+
+        for &site in plan.block_imports() {
+            reports.push((
+                site,
+                DiagnosticKind::ImportCodeInBlock,
+                "Grey Hack inserts the file here: its code runs each time this block runs, and in a function its names are locals of the function.".to_owned(),
+            ));
+        }
+
+        for (site, kind, message) in reports {
+            self.report_in(site.file, kind, site.node, message);
+        }
+    }
+
+    /// Only an imported module has a `module`; in the main program `export` stops with Undefined Identifier.
+    pub(crate) fn validate_export(&mut self, node: NodeId) {
+        if self.position.context.current.is_some()
+            || self.program.top_level_scope(self.position.document) != ScopeId::Global
+        {
+            return;
+        }
+
+        let start = self.ast().span(node).start;
+        let keyword = Span::new(
+            start,
+            start + u32::try_from(EXPORT.len()).expect("a keyword is short"),
+        );
+
+        self.report_span(
+            self.position.document,
+            DiagnosticKind::ExportOutsideModule,
+            keyword,
+            "\"export\" only works in a module loaded with #import; here it runs in the main program, which has no \"module\".".to_owned(),
+        );
     }
 
     /// Creates the `module.exports` map shared by a module's includes.

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use greybel_io::Key;
 
-use super::KeyPress;
+use super::{KeyClockStart, KeyPress};
 use crate::server::request::KeyInput;
 
 struct KeyDelivery {
@@ -31,6 +31,9 @@ pub struct KeyDeliveryLog {
     is_game: bool,
     replacements: Vec<KeyReplacement>,
     has_single_key_poll: bool,
+    clock: KeyClockStart,
+    /// Program time at which `clock` started.
+    clock_start: Duration,
 }
 
 impl KeyDeliveryLog {
@@ -39,7 +42,7 @@ impl KeyDeliveryLog {
 
     /// Without key capture `poll_input` tracks one key, as Grey Hack's terminal does: a key that goes down releases
     /// the one that is down, which isn't pressed again.
-    pub fn new(is_game: bool, presses: &[KeyPress]) -> Self {
+    pub fn new(is_game: bool, presses: &[KeyPress], clock: KeyClockStart) -> Self {
         let mut replacements = Vec::new();
 
         for (index, press) in presses.iter().enumerate() {
@@ -63,11 +66,17 @@ impl KeyDeliveryLog {
             is_game,
             replacements,
             has_single_key_poll: false,
+            clock,
+            clock_start: Duration::ZERO,
         }
     }
 
     pub const fn mark_single_key_poll(&mut self) {
         self.has_single_key_poll = true;
+    }
+
+    pub const fn start_clock(&mut self, time: Duration) {
+        self.clock_start = time;
     }
 
     /// A key that remains down extends its previous delivery, even when other keys were read in between.
@@ -120,11 +129,33 @@ impl KeyDeliveryLog {
         }
 
         let mut text = if self.is_game {
-            "Keys sent to Grey Hack:"
+            "Keys sent to Grey Hack"
         } else {
-            "Keys read by the program:"
+            "Keys read by the program"
         }
         .to_owned();
+
+        text.push_str(", in seconds since the program started");
+
+        let clock_start = self.clock_start.as_secs_f64();
+
+        match &self.clock {
+            KeyClockStart::ProgramStart => {}
+            KeyClockStart::FirstOutput => {
+                let _ = write!(
+                    text,
+                    " (`keys` count from the first output, which came at {clock_start:.2} s)"
+                );
+            }
+            KeyClockStart::OutputText(output) => {
+                let _ = write!(
+                    text,
+                    " (`keys` count from the output {output:?}, which came at {clock_start:.2} s)"
+                );
+            }
+        }
+
+        text.push(':');
 
         for delivery in self.deliveries.iter().take(Self::LIMIT) {
             let is_poll = delivery.first_poll.is_some();
@@ -178,7 +209,7 @@ impl KeyDeliveryLog {
                     text,
                     "\n  {} went up at {:.2} s when {} went down",
                     Self::format_key(replacement.key, true),
-                    replacement.time.as_secs_f64(),
+                    (self.clock_start + replacement.time).as_secs_f64(),
                     Self::format_key(replacement.other_key, true)
                 );
             }

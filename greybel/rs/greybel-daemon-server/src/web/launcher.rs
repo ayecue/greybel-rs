@@ -10,9 +10,10 @@ use wasm_bindgen::prelude::*;
 use web_sys::{MessageEvent, MessagePort};
 
 use crate::ProgramEnd;
+use crate::protocol::server::Program;
 
-/// The initialization message from the daemon worker's host, which transfers the launcher port:
-/// `{ greybelLauncher: [program names] }`.
+/// The initialization message from the daemon worker's host is `{ greybelLauncher: Uint32Array }` and transfers the
+/// launcher port. Each array element is a `Program` value.
 const INIT_KEY: &str = "greybelLauncher";
 
 /// Starts and ends the workers of the daemon's tasks through the host of the daemon worker, which owns the workers:
@@ -20,7 +21,7 @@ const INIT_KEY: &str = "greybelLauncher";
 /// worker ended. A worker's ports travel with its messages.
 pub(super) struct WorkerLauncher {
     port: MessagePort,
-    programs: Vec<String>,
+    programs: Vec<Program>,
     ends: Rc<RefCell<BTreeMap<u64, oneshot::Sender<ProgramEnd>>>>,
     _listener: Closure<dyn FnMut(MessageEvent)>,
 }
@@ -35,16 +36,17 @@ impl WorkerLauncher {
         let listener = Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
             let Some(programs) = Reflect::get(&event.data(), &JsValue::from_str(INIT_KEY))
                 .ok()
-                .filter(Array::is_array)
+                .and_then(|programs| programs.dyn_into::<Uint32Array>().ok())
             else {
                 return;
             };
             let Some(port) = event.ports().get(0).dyn_into::<MessagePort>().ok() else {
                 return;
             };
-            let programs = Array::from(&programs)
-                .iter()
-                .filter_map(|name| name.as_string())
+            let programs = programs
+                .to_vec()
+                .into_iter()
+                .filter_map(|program| Program::try_from(program).ok())
                 .collect();
 
             if let Some(sender) = sender.borrow_mut().take() {
@@ -65,7 +67,7 @@ impl WorkerLauncher {
         }
     }
 
-    fn new(port: MessagePort, programs: Vec<String>) -> Self {
+    fn new(port: MessagePort, programs: Vec<Program>) -> Self {
         let ends: Rc<RefCell<BTreeMap<u64, oneshot::Sender<ProgramEnd>>>> = Rc::default();
         let listener = Closure::<dyn FnMut(MessageEvent)>::new({
             let ends = Rc::clone(&ends);
@@ -108,25 +110,23 @@ impl WorkerLauncher {
         }
     }
 
-    pub(super) fn has_program(&self, program: &str) -> bool {
-        self.programs.iter().any(|name| name == program)
+    pub(super) fn has_program(&self, program: Program) -> bool {
+        self.programs.contains(&program)
     }
 
     pub(super) fn launch(
         &self,
         task: u64,
-        program: &str,
-        parameters: &[(String, String)],
+        program: Program,
+        arguments: &[String],
         main_port: &MessagePort,
         relays: &[(u32, MessagePort)],
     ) -> Result<oneshot::Receiver<ProgramEnd>, String> {
         let (sender, receiver) = oneshot::channel();
-        let query = Object::new();
-
-        for (name, value) in parameters {
-            let _ = Reflect::set(&query, &JsValue::from_str(name), &JsValue::from_str(value));
-        }
-
+        let arguments = arguments
+            .iter()
+            .map(|argument| JsValue::from_str(argument))
+            .collect::<Array>();
         let channels = Uint32Array::from(
             relays
                 .iter()
@@ -146,8 +146,8 @@ impl WorkerLauncher {
             &[
                 ("type", JsValue::from_str("launch")),
                 ("task", Self::to_task_value(task)),
-                ("program", JsValue::from_str(program)),
-                ("parameters", query.into()),
+                ("program", JsValue::from(u32::from(program))),
+                ("arguments", arguments.into()),
                 ("channels", channels.into()),
             ],
             &transfer,

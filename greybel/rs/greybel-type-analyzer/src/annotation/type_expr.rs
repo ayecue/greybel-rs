@@ -62,6 +62,44 @@ impl TypeExpr {
 
         (Self::parse(ty).map(Some).ok_or(()), remainder.trim())
     }
+
+    pub(crate) fn names(&self) -> Vec<&str> {
+        let mut names = Vec::new();
+
+        self.collect_names(&mut names);
+
+        names
+    }
+
+    fn collect_names<'a>(&'a self, names: &mut Vec<&'a str>) {
+        match self {
+            Self::Name { name, arguments } => {
+                names.push(name);
+                for argument in arguments {
+                    argument.collect_names(names);
+                }
+            }
+            Self::Union(items) | Self::Tuple(items) => {
+                for item in items {
+                    item.collect_names(names);
+                }
+            }
+            Self::Literal(_) => {}
+            Self::Guard { ty, .. } => ty.collect_names(names),
+            Self::Function {
+                parameters,
+                returns,
+            } => {
+                for parameter in parameters {
+                    parameter.ty.collect_names(names);
+                }
+
+                if let Some(returns) = returns {
+                    returns.collect_names(names);
+                }
+            }
+        }
+    }
 }
 
 impl fmt::Display for TypeExpr {

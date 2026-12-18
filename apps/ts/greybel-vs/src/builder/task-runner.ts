@@ -2,11 +2,9 @@ import { EditorChannel as DocumentsChannel } from 'greybel-documents-host-provid
 import {
   type Build,
   type BuildResult,
-  CheckGame,
   type DeployProgress,
   EditorChannel,
   EditorRouter,
-  type GameSession,
   type HookVersionNotice,
   type Import,
   type Transform
@@ -57,20 +55,12 @@ export class BuilderTaskRunner {
     return this.#run((builder) => builder.send(message), control);
   }
 
-  checkGame(port: number, canStartDaemon: boolean): Promise<GameSession> {
-    return this.#run((builder) => builder.send(new CheckGame({ port })), undefined, canStartDaemon);
-  }
-
   transform(message: Transform): Promise<string> {
     return this.#run((builder) => builder.send(message));
   }
 
-  async #run<T>(
-    runTask: (builder: EditorChannel) => Promise<T>,
-    control?: JobControl,
-    canStartDaemon = true
-  ): Promise<T> {
-    const task = await this.#dispatcher.startBuilder(canStartDaemon);
+  async #run<T>(runTask: (builder: EditorChannel) => Promise<T>, control?: JobControl): Promise<T> {
+    const task = await this.#dispatcher.startBuilder();
     const { session } = task;
     const builder = new EditorChannel(session.transport).use(new BuilderEditor(this.#warning, control));
     const cancellation = control?.cancellation;

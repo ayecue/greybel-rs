@@ -113,6 +113,44 @@ public class TerminalKeyboardTests
     }
 
     [Fact]
+    public void ShouldRecordTheReleaseTimesOfKeysThatHaventRepeated()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(
+            new[] { "a", "w" },
+            new[] { "d", "a", "w" },
+            new[] { "d" },
+            1000,
+            new Dictionary<string, int> { ["w"] = 200, ["a"] = 300 }
+        );
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 1010);
+
+        IReadOnlyList<KeyRelease> releases = snapshot.Input!.Releases!;
+        Assert.Equal(new[] { "a", "w" }, ReadTexts(releases.Select(release => release.Key)));
+        Assert.Equal(new[] { 1300u, 1200u }, releases.Select(release => release.Time));
+    }
+
+    [Fact]
+    public void ShouldRecordNoReleaseTimesForATerminalWithKeyUps()
+    {
+        var recorder = new SnapshotRecorder();
+        var keyboard = new TerminalKeyboard(recorder);
+
+        keyboard.ReadInputKeys(
+            new[] { "a" },
+            new[] { "a" },
+            null,
+            0,
+            new Dictionary<string, int> { ["a"] = 300 }
+        );
+        Response.Snapshot snapshot = TakeSnapshot(recorder, 10);
+
+        Assert.Null(snapshot.Input!.Releases);
+    }
+
+    [Fact]
     public void ShouldRecordAnActiveKeyBeforeCaptureWithoutAPress()
     {
         var recorder = new SnapshotRecorder();

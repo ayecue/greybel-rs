@@ -21,6 +21,7 @@ impl SourceMapIndex {
     pub fn from_build_output(output: &BuildOutput) -> Self {
         Self {
             ingame_directory: output.upload_directory().trim_end_matches('/').to_owned(),
+            build_directory: Some(output.destination.directory.clone()),
             files: output
                 .files
                 .iter()

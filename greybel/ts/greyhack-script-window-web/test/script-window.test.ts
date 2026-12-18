@@ -130,6 +130,13 @@ describe('the keys', () => {
 });
 
 describe('the pointer', () => {
+  it("should give the canvas the window's size before the first paint", () => {
+    const { window } = openWindow(new FakeCore(), 2);
+    const canvas = window.element.querySelector('canvas')!;
+
+    expect([canvas.style.width, canvas.style.height]).toEqual(['632px', '432px']);
+  });
+
   it('should send window units to the core', () => {
     const { core, window } = openWindow(new FakeCore(), 2);
     const canvas = window.element.querySelector('canvas')!;

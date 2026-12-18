@@ -34,12 +34,12 @@ sys.stdout.write("\0".join(json.load(open(sys.argv[1], encoding="utf-8-sig")).ge
 ' "$REQUEST_PATH" "$1"
 }
 
-# The request's crates of tools.toml as <name>@<version>, separated by NUL characters.
+# The request's crates of tools.toml as <name>@<version>, each ended by a NUL character for `read -d ''`.
 read_request_cargo_tools() {
   python3 -c '
 import json, sys
 tools = (json.load(open(sys.argv[1], encoding="utf-8-sig")).get("toolchain") or {}).get("cargo") or {}
-sys.stdout.write("\0".join(f"{name}@{version}" for name, version in tools.items()))
+sys.stdout.write("".join(f"{name}@{version}\0" for name, version in tools.items()))
 ' "$REQUEST_PATH"
 }
 

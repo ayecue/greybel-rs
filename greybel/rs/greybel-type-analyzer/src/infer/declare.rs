@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use greybel_core::ast::{NodeFieldContainer, Scope};
 use greybel_core::{NodeId, NodeKind};
-use greybel_documents::ImportKind;
+use greybel_documents::{ImportKind, OnceSite};
 use greybel_symbols::names::{GLOBALS, LOCALS, MODULE};
 use rustc_hash::FxHashSet;
 
@@ -19,18 +19,25 @@ impl Inference<'_> {
                 .program
                 .document(document)
                 .dependencies
-                .values()
-                .copied()
+                .iter()
+                .map(|(&node, &(kind, target))| (node, kind, target))
                 .collect();
 
-            dependencies.sort_unstable_by_key(|&(_, target)| target);
-            for (kind, target) in dependencies {
+            dependencies.sort_unstable_by_key(|&(node, _, target)| (target, node));
+            for (node, kind, target) in dependencies {
                 if !kind.runs_code() || !reachable.insert(target) {
                     continue;
                 }
 
+                let site = self.program.once_plan.site(document, node);
+
                 self.program.top_level_scopes[target as usize] = match kind {
                     ImportKind::Import => self.module_scope(target),
+                    ImportKind::IncludeOnce | ImportKind::NativeImport
+                        if site != Some(&OnceSite::Include) =>
+                    {
+                        ScopeId::Global
+                    }
                     _ => self.program.top_level_scope(document),
                 };
                 document_stack.push(target);
@@ -83,7 +90,7 @@ impl Inference<'_> {
         }
     }
 
-    fn module_scope(&mut self, document: DocumentIndex) -> ScopeId {
+    pub(super) fn module_scope(&mut self, document: DocumentIndex) -> ScopeId {
         let site = Site {
             document,
             node: self.program.ast(document).root(),

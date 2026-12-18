@@ -62,6 +62,10 @@ pub struct Simulation {
     /// With `--text-per-line`: also cuts lines whose tags take more than this many characters.
     #[arg(long, value_name = "CHARACTERS", requires = "text_per_line")]
     pub tags_per_line: Option<u32>,
+    /// Milliseconds a key without a repeat counts as down after its last character; the terminal sends no key-up events
+    /// [default: greybel.json's value, otherwise 300].
+    #[arg(long, value_name = "MILLISECONDS")]
+    pub key_release_delay: Option<u32>,
     /// Account the program runs as on the player's computer [default: user].
     #[arg(long, value_enum, ignore_case = true)]
     pub user: Option<User>,
@@ -103,6 +107,10 @@ impl Simulation {
                 text_per_line: text_per_line.get(),
                 tags_per_line: self.tags_per_line,
             });
+        }
+
+        if let Some(key_release_delay) = self.key_release_delay {
+            manifest.run.key_release_delay = key_release_delay;
         }
 
         if let Some(features) = &self.features {

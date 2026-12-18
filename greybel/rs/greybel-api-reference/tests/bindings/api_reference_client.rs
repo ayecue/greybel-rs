@@ -3639,7 +3639,3 @@ where
         self.send(message)
     }
 }
-
-pub trait DocumentationChannel {}
-
-impl<D: Driver, C: Codec> DocumentationChannel for Channel<Documentation, D, C> {}

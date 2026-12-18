@@ -2,7 +2,8 @@ use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{LibraryKind, Reward};
 
 use crate::support::game::{
-    connect_test_client, create_router_ssh_network, find_fixture_target, join_fixture, setup_player,
+    connect_test_client, create_router_ssh_network, create_ssh_smtp_network, find_fixture_target,
+    join_fixture, setup_player,
 };
 use crate::support::parity::compare_with_label;
 use crate::support::remote::{build_fixture_account, format_script_string};
@@ -90,6 +91,40 @@ async fn should_match_intrinsics_for_router_http_service_control() {
         &[script],
     )
     .await;
+    client.shutdown();
+}
+
+#[tokio::test]
+async fn should_match_intrinsics_for_launching_a_service_daemon() {
+    let game = Game::start(env!("CARGO_TARGET_TMPDIR"));
+    let client = connect_test_client(&game).await;
+    let user = setup_player(&client).await;
+    let network = create_ssh_smtp_network(&client).await;
+
+    join_fixture(&client, &network).await;
+
+    let account = build_fixture_account(&network, "mail", "ssh", true);
+    let snapshot = client.network_state().await.unwrap();
+    let script = format!(
+        "remote = get_shell.connect_service(\"{}\", {}, \"root\", \"{}\"); daemon = remote.host_computer.File(\"/server/smtpd\"); print daemon.is_binary; print daemon.size; print remote.launch(\"/server/smtpd\")",
+        account.address, account.port, account.root_password
+    );
+
+    let outcomes = compare_with_label(
+        &client,
+        &user,
+        &snapshot,
+        "services-launch-daemon",
+        &[script],
+    )
+    .await;
+
+    assert!(
+        outcomes[0].output.as_deref().is_some_and(|output| {
+            output.contains("smtpd: this service cannot be started or stopped manually.")
+        }),
+        "services-launch-daemon was not refused: {outcomes:?}"
+    );
     client.shutdown();
 }
 

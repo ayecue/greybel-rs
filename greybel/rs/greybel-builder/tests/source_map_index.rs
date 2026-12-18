@@ -7,6 +7,7 @@ use greybel_source_map::{LineMap, Location, SourceMap};
 fn should_match_a_relative_path_with_windows_separators() {
     let index = SourceMapIndex {
         ingame_directory: "/root/build".to_owned(),
+        build_directory: None,
         files: BTreeMap::from([("build/main.src".to_owned(), LineMap::default())]),
     };
 
@@ -22,6 +23,7 @@ fn should_write_each_mapping_as_first_last_source_and_line() {
     ]);
     let index = SourceMapIndex {
         ingame_directory: "/root/build".to_owned(),
+        build_directory: None,
         files: BTreeMap::from([("a.src".to_owned(), LineMap::from_source_map(&map))]),
     };
 

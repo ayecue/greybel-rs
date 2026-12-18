@@ -6,8 +6,10 @@ mod gatekeeper;
 #[cfg(windows)]
 mod handle_inheritance;
 mod lock;
+mod program;
 mod relay;
 mod service;
+mod service_shutdown;
 mod start;
 mod support;
 mod toolchain;

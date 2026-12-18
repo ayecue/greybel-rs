@@ -1,9 +1,9 @@
-import vscode, { type Uri } from 'vscode';
-import { DaemonFailure } from 'greybel-daemon-client/web';
+import vscode, { type Extension, type Uri } from 'vscode';
 
 import type { BuilderTaskRunner } from '../../builder/task-runner';
 import { Feature } from '../../feature';
 import type { JobList } from '../../jobs/job-list';
+import type { DaemonLink } from '../../daemon/link';
 import type { WorldService, WorldStorage } from '../../daemon/world';
 import { SECTION } from '../../settings/configuration';
 import { SetupPanel } from '../../setup/panel';
@@ -11,7 +11,8 @@ import { GameSetupPrompt } from '../../setup/prompt';
 import { ToolchainPrompt } from '../../daemon/toolchain/prompt';
 import { DoctorMonitor } from './monitors/doctor-monitor';
 import { GameMonitor } from './monitors/game-monitor';
-import type { ActionCommand, OverviewEvent, OverviewRequest, OverviewState, WorldStorageEntry } from '../messages';
+import { WorldMonitor } from './monitors/world-monitor';
+import type { ActionCommand, OverviewEvent, OverviewRequest, OverviewState } from '../messages';
 import { ACTIONS, createOverviewState, createWorldEntries, type NativeAccess } from './overview-state';
 import { createOverviewPage } from './page';
 import { LibraryUri } from '../../language-server/library-uri';
@@ -28,13 +29,15 @@ const ENTRY_ACTIONS: readonly ActionCommand[] = ['greybel.debug.runWithProfiling
 
 export class Overview extends Feature implements vscode.WebviewViewProvider {
   static readonly VIEW = 'greybel.overview';
-  static readonly SESSION_INTERVAL = 5000;
+  static readonly SETTINGS_COMMAND = 'workbench.action.openSettings';
 
   readonly #extensionUri: Uri;
+  readonly #extensionId: string;
   readonly #jobs: JobList;
   readonly #world: WorldService;
-  readonly #worldStorage: WorldStorage | undefined;
+  readonly #worlds: WorldMonitor | undefined;
   readonly #access: NativeAccess;
+  readonly #link: DaemonLink | undefined;
   readonly #monitor: GameMonitor | undefined;
   readonly #doctor: DoctorMonitor | undefined;
   readonly #projects: ProjectReader;
@@ -42,11 +45,9 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
   #view: vscode.WebviewView | undefined;
   #setupPanel: SetupPanel | undefined;
   #activeCount = 0;
-  #worldEntries: readonly WorldStorageEntry[] | null = null;
-  #sessionTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(
-    extensionUri: Uri,
+    extension: Extension<unknown>,
     jobs: JobList,
     world: WorldService,
     worldStorage: WorldStorage | undefined,
@@ -55,12 +56,14 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
     access: NativeAccess
   ) {
     super();
-    this.#extensionUri = extensionUri;
+    this.#extensionUri = extension.extensionUri;
+    this.#extensionId = extension.id;
     this.#jobs = jobs;
     this.#world = world;
-    this.#worldStorage = worldStorage;
+    this.#worlds = worldStorage === undefined ? undefined : new WorldMonitor(worldStorage);
     this.#access = access;
-    this.#monitor = 'setupTool' in access ? new GameMonitor(access.setupTool, tasks) : undefined;
+    this.#link = 'daemonLink' in access ? access.daemonLink : undefined;
+    this.#monitor = 'setupTool' in access ? new GameMonitor(access.setupTool, access.gameWatch) : undefined;
     this.#doctor = 'doctorTool' in access ? new DoctorMonitor(access.doctorTool) : undefined;
     this.#projects = projects;
     this.#project = new ProjectMonitor(projects);
@@ -75,16 +78,32 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
       vscode.commands.registerCommand('greybel.rerunJob', (id: number) => this.rerun(id)),
       vscode.commands.registerCommand('greybel.profiler.showProfile', (id: number) => this.showProfile(id)),
       vscode.window.onDidChangeWindowState((state) => {
-        if (!state.focused || !this.#view?.visible) return;
+        if (!state.focused || !this.#view?.visible || !this.#isDaemonRunning()) return;
 
-        void this.#monitor?.refresh(false);
+        void this.#monitor?.refresh();
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (!event.affectsConfiguration(`${SECTION}.createIngame.port`)) return;
+        if (!event.affectsConfiguration(`${SECTION}.createIngame.port`) || !this.#isDaemonRunning()) return;
 
-        void this.#monitor?.refresh(false);
+        void this.#monitor?.refresh();
       })
     );
+
+    if (this.#link !== undefined)
+      this.register(
+        this.#link.subscribeState((state) => {
+          this.#publish();
+          if (state.kind !== 'running' || this.#view?.visible !== true) return;
+
+          this.#refreshDaemonPanes();
+        })
+      );
+
+    if (this.#worlds !== undefined)
+      this.register(
+        this.#worlds,
+        this.#worlds.onDidChange(() => this.#publish())
+      );
 
     if (this.#doctor !== undefined)
       this.register(
@@ -96,15 +115,18 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
 
     this.register(
       this.#monitor,
-      { dispose: () => this.#stopSessionChecks() },
-      this.#monitor.onDidChange(() => this.#publish())
+      { dispose: () => this.#monitor?.stopSessionWatch() },
+      this.#monitor.onDidChange(() => this.#publish()),
+      this.#monitor.onDidChangeReachability(() => void this.#doctor?.refresh())
     );
 
     if (!('createSetup' in access)) return;
 
-    this.#setupPanel = new SetupPanel(extensionUri, access.createSetup, () => {
-      void this.#monitor?.refresh(false);
-      void this.#doctor?.refresh(false);
+    this.#setupPanel = new SetupPanel(this.#extensionUri, access.createSetup, () => {
+      if (!this.#isDaemonRunning()) return;
+
+      void this.#monitor?.refresh();
+      void this.#doctor?.refresh();
     });
     this.register(
       this.#setupPanel,
@@ -121,58 +143,48 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
     view.webview.html = createOverviewPage(view.webview, this.#extensionUri);
     view.webview.onDidReceiveMessage((request: OverviewRequest) => this.receive(request));
     view.onDidChangeVisibility(() => {
-      this.#updateSessionChecks();
-      if (!view.visible) return;
+      this.#updateSessionWatch();
+      this.#worlds?.setWatched(view.visible);
+      if (!view.visible || !this.#isDaemonRunning()) return;
 
-      void this.#monitor?.refresh(false);
-      void this.#doctor?.refresh(false);
-      void this.refreshWorlds();
+      this.#refreshDaemonPanes();
     });
     view.onDidDispose(() => {
       if (this.#view !== view) return;
 
       this.#view = undefined;
-      this.#updateSessionChecks();
+      this.#updateSessionWatch();
+      this.#worlds?.setWatched(false);
     });
-    this.#updateSessionChecks();
+    this.#updateSessionWatch();
+    this.#worlds?.setWatched(view.visible);
   }
 
-  #updateSessionChecks(): void {
-    if (this.#monitor === undefined || this.#view?.visible !== true) {
-      this.#stopSessionChecks();
+  #updateSessionWatch(): void {
+    if (this.#view?.visible !== true) {
+      this.#monitor?.stopSessionWatch();
 
       return;
     }
 
-    const monitor = this.#monitor;
+    this.#monitor?.startSessionWatch();
+    if (!this.#isDaemonRunning()) return;
 
-    this.#sessionTimer ??= setInterval(() => void monitor.refreshSession(), Overview.SESSION_INTERVAL);
+    void this.#monitor?.refreshSession();
   }
 
-  #stopSessionChecks(): void {
-    clearInterval(this.#sessionTimer);
-    this.#sessionTimer = undefined;
+  refreshWorlds(): Promise<void> {
+    return this.#worlds?.refresh() ?? Promise.resolve();
   }
 
-  /** Lists the worlds of a running daemon without starting one. */
-  async refreshWorlds(): Promise<void> {
-    if (this.#worldStorage === undefined) return;
+  #isDaemonRunning(): boolean {
+    return this.#link?.state.kind === 'running';
+  }
 
-    try {
-      this.#worldEntries = createWorldEntries(await this.#worldStorage.list(false));
-      this.#publish();
-    } catch (error) {
-      if (error instanceof DaemonFailure && error.isAbsent) {
-        this.#worldEntries = null;
-        this.#publish();
-
-        return;
-      }
-
-      void vscode.window.showErrorMessage(
-        `Saved worlds couldn't be listed: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
+  #refreshDaemonPanes(): void {
+    void this.#monitor?.refresh();
+    void this.#doctor?.refresh();
+    void this.refreshWorlds();
   }
 
   openSetup(): void {
@@ -220,12 +232,13 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
       case 'ready':
         this.#publish();
         void this.#project.refresh();
-        void this.#monitor?.refresh(false);
-        void this.#doctor?.refresh(false);
-        void this.refreshWorlds();
+        if (this.#isDaemonRunning()) this.#refreshDaemonPanes();
         break;
       case 'refresh':
-        await this.#monitor?.refresh(true);
+        await this.#monitor?.refresh();
+        break;
+      case 'retryDaemon':
+        await this.#link?.open().catch(() => {});
         break;
       case 'cancelJob':
         this.#jobs.cancel(request.id);
@@ -263,8 +276,11 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
       case 'openSetup':
         this.openSetup();
         break;
+      case 'openSettings':
+        await vscode.commands.executeCommand(Overview.SETTINGS_COMMAND, `@ext:${this.#extensionId}`);
+        break;
       case 'checkHealth':
-        await this.#doctor?.refresh(true);
+        await this.#doctor?.refresh();
         break;
       case 'applyFix':
         await this.applyFix(request.fix);
@@ -321,22 +337,19 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
   }
 
   refreshHealth(): Promise<void> {
-    return this.#doctor?.refresh(true) ?? Promise.resolve();
+    return this.#doctor?.refresh() ?? Promise.resolve();
   }
 
   async applyFix(id: string): Promise<boolean> {
     const isFixSuccessful = (await this.#doctor?.applyFix(id)) ?? false;
 
-    if (isFixSuccessful) void this.#monitor?.refresh(false);
+    if (isFixSuccessful) void this.#monitor?.refresh();
 
     return isFixSuccessful;
   }
 
-  async deleteWorld(seed: string, stop: boolean): Promise<void> {
-    if (this.#worldStorage === undefined) return;
-
-    await this.#worldStorage.delete(seed, stop);
-    await this.refreshWorlds();
+  deleteWorld(seed: string, stop: boolean): Promise<void> {
+    return this.#worlds?.delete(seed, stop) ?? Promise.resolve();
   }
 
   async #deleteWorld(seed: string, isRunning: boolean): Promise<void> {
@@ -361,19 +374,21 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
   #onJobChange(): void {
     const activeCount = this.#jobs.records.filter((record) => record.outcome === undefined).length;
 
-    if (activeCount < this.#activeCount) void this.#monitor?.refresh(false);
+    if (activeCount < this.#activeCount && this.#isDaemonRunning()) void this.#monitor?.refresh();
     this.#activeCount = activeCount;
     this.#publish();
   }
 
   get state(): OverviewState {
+    const worlds = this.#worlds?.worlds ?? null;
+
     return createOverviewState({
       project: this.#project,
       jobs: this.#jobs,
       game: this.#monitor,
       doctor: this.#doctor,
       world: this.#world,
-      worldEntries: this.#worldEntries,
+      worldEntries: worlds === null ? null : createWorldEntries(worlds),
       access: this.#access
     });
   }

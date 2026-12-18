@@ -20,9 +20,8 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         }
     }
 
-    pub(super) async fn resolve_program_path(
+    pub(super) async fn locate(
         &self,
-        program: &str,
         toolchain: &ToolchainRequest,
         install_mode: ToolchainInstallMode,
     ) -> Result<ToolchainInfo, ToolchainLookupFailure> {
@@ -31,9 +30,7 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
             .map_err(|error| ToolchainLookupFailure::Toolchain {
                 message: error.message,
             })?;
-        let info = provider
-            .resolve_program_path(program, toolchain, install_mode)
-            .await?;
+        let info = provider.locate(toolchain, install_mode).await?;
 
         provider.prune(self.versions_in_use()).await;
 
@@ -82,13 +79,6 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
 impl From<ToolchainLookupFailure> for StartFailure {
     fn from(failure: ToolchainLookupFailure) -> Self {
         match failure {
-            ToolchainLookupFailure::UnknownProgram {
-                program,
-                program_folder,
-            } => Self::UnknownProgram {
-                program,
-                program_folder,
-            },
             ToolchainLookupFailure::Toolchain { message } => Self::Toolchain { message },
         }
     }

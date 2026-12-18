@@ -62,7 +62,17 @@ public sealed class ContractSet
         GameVersion =
             game.GameVersion ?? throw new ContractException($"{GameFile} has no gameVersion");
         FieldTypes =
-            game.FieldTypes ?? throw new ContractException($"{GameFile} has no fieldTypes");
+        [
+            .. game.FieldTypes ?? throw new ContractException($"{GameFile} has no fieldTypes"),
+            .. extension.FieldTypes ?? [],
+        ];
+        foreach (var group in FieldTypes.GroupBy(f => f.Key).Where(g => g.Count() > 1))
+        {
+            string owner = game.FieldTypes.Any(f => f.Key == group.Key) ? GameFile : ExtensionFile;
+            throw new ContractException(
+                $"{ExtensionFile}: field type {group.Key} is already declared in {owner}"
+            );
+        }
         var fieldTypes = FieldTypes.ToDictionary(fieldType => fieldType.Key);
         Server = Merge(
             Direction.ServerName,

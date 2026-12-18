@@ -101,11 +101,8 @@ impl<D: Driver> TaskReporter<D> {
 
     #[cfg(feature = "web")]
     #[must_use]
-    pub fn from_parameters(
-        parameters: &crate::WorkerParameterTable,
-        transport: &Transport<D>,
-    ) -> Self {
-        if parameters.task().is_some() {
+    pub fn from_launch(launch: &crate::WorkerLaunch, transport: &Transport<D>) -> Self {
+        if launch.task.is_some() {
             Self::open(transport)
         } else {
             Self::without_daemon()

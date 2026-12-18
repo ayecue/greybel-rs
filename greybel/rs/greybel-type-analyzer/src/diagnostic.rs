@@ -11,6 +11,8 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
+    pub const FILE_LIMIT: usize = 1_000;
+
     pub(crate) fn new(
         kind: DiagnosticKind,
         lines: &LineIndex,
@@ -123,6 +125,10 @@ diagnostic_kinds! {
     ModuleGlobalRead => "module-global-read", Warning;
     AmbiguousTypeof => "ambiguous-typeof", Warning;
     ImpossibleTypeof => "impossible-typeof", Warning;
+    ExportOutsideModule => "export-outside-module", Error;
+    ImportCodeInBlock => "import-code-in-block", Warning;
+    MixedOnceLoad => "mixed-once-load", Error;
+    MisplacedIncludeOnce => "misplaced-include-once", Error;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -148,15 +154,16 @@ pub struct DiagnosticOptions {
 
 impl DiagnosticOptions {
     #[must_use]
+    pub fn allows(&self, kind: DiagnosticKind) -> bool {
+        !self.disabled_kinds.contains(&kind)
+            && (kind.is_enabled_by_default() || self.severity_overrides.contains_key(&kind))
+    }
+
+    #[must_use]
     pub fn apply(&self, diagnostics: impl IntoIterator<Item = Diagnostic>) -> Vec<Diagnostic> {
         diagnostics
             .into_iter()
-            .filter(|diagnostic| {
-                let kind = diagnostic.kind;
-
-                !self.disabled_kinds.contains(&kind)
-                    && (kind.is_enabled_by_default() || self.severity_overrides.contains_key(&kind))
-            })
+            .filter(|diagnostic| self.allows(diagnostic.kind))
             .map(|mut diagnostic| {
                 if let Some(&severity) = self.severity_overrides.get(&diagnostic.kind) {
                     diagnostic.severity = severity;

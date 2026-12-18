@@ -1,7 +1,7 @@
 import { ChannelError } from '@typeport/duplex-core';
-import { ChannelRole, type DaemonSession, createRelay } from 'greybel-daemon-client/web';
-import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
-import { PageChannel } from 'greybel-io-web';
+import { ChannelRole, type DaemonSession, Program, RelayChannel, TaskKind } from 'greybel-daemon-client/web';
+import { Documents, EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
+import { Io, PageChannel } from 'greybel-io-web';
 import {
   Continue,
   EditorChannel,
@@ -34,7 +34,7 @@ import {
   type Variable
 } from 'greybel-runtime';
 import type { Project } from 'greybel-project';
-import { LineLimits, Render, RichText, TerminalChannel } from 'greyhack-terminal-text';
+import { LineLimits, Render, RichText, TerminalChannel, TerminalText } from 'greyhack-terminal-text';
 import { URI } from 'vscode-uri';
 
 import type { PageDaemon } from '../daemon.js';
@@ -44,10 +44,6 @@ import { Terminal } from './terminal.js';
 import type { WorldService } from './world.js';
 
 const ANSI_COLOR = /\x1b\[[\d;]*m/g;
-
-const DOCUMENTS = 'greybel-documents';
-const TERMINAL_TEXT = 'greybel-terminal-text';
-const IO = 'greybel-io';
 
 interface RuntimeConnection {
   readonly session: DaemonSession;
@@ -108,15 +104,15 @@ export class RuntimeSession {
     this.#terminal = terminal;
     this.#channels = daemon
       .start({
-        program: 'greybel-runtime',
-        kind: 'run',
+        program: Program.Runtime,
+        kind: TaskKind.Run,
         title: 'Web editor terminal',
         services: [world.createServiceUse()],
         relays: [
-          createRelay(Runtime.channel, ChannelRole.Provider),
-          createRelay(TERMINAL_TEXT, ChannelRole.Provider),
-          createRelay(IO, ChannelRole.Client),
-          createRelay(DOCUMENTS, ChannelRole.Client)
+          new RelayChannel({ channel: Runtime.channelId, programRole: ChannelRole.Provider }),
+          new RelayChannel({ channel: TerminalText.channelId, programRole: ChannelRole.Provider }),
+          new RelayChannel({ channel: Io.channelId, programRole: ChannelRole.Client }),
+          new RelayChannel({ channel: Documents.channelId, programRole: ChannelRole.Client })
         ]
       })
       .then((session) => {

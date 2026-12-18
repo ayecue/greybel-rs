@@ -5,19 +5,19 @@ use duplex_scheduler::Scheduler as _;
 use futures_util::StreamExt as _;
 
 use super::super::bridge::ChannelBridge;
-use super::super::platform::{ProgramInstance, ProgramLocation, ServiceLink, TextStream};
+use super::super::platform::{ProgramInstance, ProgramLocation, ServiceLink};
 use super::super::{Daemon, Platform};
 use super::report::TaskReportHandler;
 use super::text_tail::TextTail;
 use super::{TaskEntry, TaskReport};
-use crate::protocol::server::{Start, StartFailure, Stdio, TaskInfo};
+use crate::protocol::server::{StartFailure, StartTask, TaskInfo};
 use crate::protocol::supervisor::{Supervisor, SupervisorRouter as _};
 
 pub(in crate::daemon) struct TaskStart<'a, P: Platform> {
     pub daemon: &'a Rc<Daemon<P>>,
     pub connection: u64,
     pub controller: Option<&'a Transport<P::Driver>>,
-    pub message: Start<'static>,
+    pub message: StartTask<'static>,
     pub program: &'a ProgramLocation,
     pub services: &'a [ServiceLink],
 }
@@ -37,7 +37,7 @@ impl<P: Platform> TaskStart<'_, P> {
         let ProgramInstance {
             pid,
             transport,
-            mut text,
+            mut log,
             end,
             kill_callback,
         } = daemon
@@ -45,23 +45,24 @@ impl<P: Platform> TaskStart<'_, P> {
             .launcher()
             .launch(id, program, &description, services)?;
         let scheduler = daemon.platform.scheduler();
-        let reports = transport
-            .as_ref()
-            .filter(|_| description.stdio == Stdio::Protocol)
-            .map(|transport| {
-                let reports = Channel::<Supervisor, _>::new(transport, ChannelOptions::default());
+        let reports = Channel::<Supervisor, _>::new(&transport, ChannelOptions::default());
 
-                TaskReportHandler::new(Rc::downgrade(daemon), id).attach(&reports);
+        TaskReportHandler::new(Rc::downgrade(daemon), id).attach(&reports);
+        reports.subscribe_close({
+            let daemon = Rc::downgrade(daemon);
 
-                reports
-            });
-        let bridge =
-            transport.map(|transport| Rc::new(ChannelBridge::new(transport, &message.relays)));
-        let controller =
-            controller.filter(|_| bridge.as_ref().is_some_and(|bridge| !bridge.is_empty()));
+            move |_| {
+                if let Some(daemon) = daemon.upgrade() {
+                    daemon.services.begin_shutdown(id);
+                }
+            }
+        });
 
-        if let (Some(bridge), Some(transport)) = (&bridge, controller) {
-            let bridge = Rc::clone(bridge);
+        let bridge = Rc::new(ChannelBridge::new(transport, &message.relays));
+        let controller = controller.filter(|_| !bridge.is_empty());
+
+        if let Some(transport) = controller {
+            let bridge = Rc::clone(&bridge);
             let transport = transport.clone();
             let relay_scheduler = scheduler.clone();
 
@@ -91,8 +92,7 @@ impl<P: Platform> TaskStart<'_, P> {
             controller: controller.map(|_| connection),
             termination: None,
             log: TextTail::new(TaskEntry::<P::Driver>::LOG_LINES),
-            output: TextTail::new(TaskEntry::<P::Driver>::OUTPUT_LINES),
-            reports,
+            reports: Some(reports),
             ready_sender: None,
             end_senders: Vec::new(),
         });
@@ -103,18 +103,12 @@ impl<P: Platform> TaskStart<'_, P> {
             let weak_daemon = Weak::clone(&weak_daemon);
 
             async move {
-                while let Some(line) = text.next().await {
+                while let Some(line) = log.next().await {
                     let Some(daemon) = weak_daemon.upgrade() else {
                         return;
                     };
 
-                    daemon.tasks.record(
-                        id,
-                        match line.stream {
-                            TextStream::Log => TaskReport::Log(line.text),
-                            TextStream::Output => TaskReport::OutputLine(line.text),
-                        },
-                    );
+                    daemon.tasks.record(id, TaskReport::Log(line));
                     daemon.publish(id);
                 }
             }

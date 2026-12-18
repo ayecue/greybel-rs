@@ -248,7 +248,10 @@ fn should_copy_the_programs_of_its_version_without_downloading() {
     let runtime = std::fs::read_to_string(store.folder().join("0.4.1/greybel-runtime"))
         .expect("reads the runtime");
 
-    assert_eq!(toolchain.program, store.folder().join("0.4.1/greybel"));
+    assert_eq!(
+        toolchain.greybel_path(),
+        store.folder().join("0.4.1/greybel")
+    );
     assert_eq!(
         runtime,
         ProgramFolder::create_script("greybel-runtime", "0.4.1")
@@ -405,7 +408,7 @@ fn should_install_find_and_lease_a_development_build_in_its_branch_folder() {
     drop(lease);
 
     assert_eq!(
-        toolchain.program,
+        toolchain.greybel_path(),
         store
             .folder()
             .join("dev")

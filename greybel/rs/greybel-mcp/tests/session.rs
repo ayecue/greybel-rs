@@ -142,6 +142,78 @@ fn should_poll_session_keys_during_execution() {
     });
 }
 
+const FIRST_KEY_CODE: &str = "start = time\nwait(1.5)\nprint(\"ready\")\nt0 = time\ngot = \"\"\nwhile time - t0 < 3 \
+                              and got == \"\"\n  k = poll_input\n  if k != \"\" then got = \"read \" + k + \" at \" + \
+                              round(time - t0, 2) + \" s after ready\"\n  wait(0.02)\nend while\nprint(got)";
+
+fn read_seconds_after_ready(reply: &str) -> f64 {
+    reply
+        .split("read d at ")
+        .nth(1)
+        .and_then(|tail| tail.split(" s after ready").next())
+        .and_then(|seconds| seconds.parse().ok())
+        .unwrap_or_else(|| panic!("the program read d: {reply}"))
+}
+
+#[test]
+fn should_press_a_session_key_sent_before_keys_from_when_it_comes() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        client
+            .call(
+                "session_start",
+                json!({ "code": FIRST_KEY_CODE, "keys_from": { "output": "ready" }, "wait_seconds": 0.8 }),
+            )
+            .await;
+        client
+            .call(
+                "session_input",
+                json!({ "session": 1, "key": "d", "wait_seconds": 0 }),
+            )
+            .await;
+
+        let (reply, _) = client
+            .call("session_wait", json!({ "session": 1, "wait_seconds": 10 }))
+            .await;
+
+        assert!(reply.contains("read d at "), "{reply}");
+        assert!(read_seconds_after_ready(&reply) < 0.3, "{reply}");
+    });
+}
+
+#[test]
+fn should_press_a_session_key_before_scheduled_keys_that_are_due_later() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        client
+            .call(
+                "session_start",
+                json!({
+                    "code": FIRST_KEY_CODE,
+                    "keys": [{ "key": "x", "at_seconds": 8 }],
+                    "keys_from": { "output": "ready" },
+                    "wait_seconds": 2,
+                }),
+            )
+            .await;
+        client
+            .call(
+                "session_input",
+                json!({ "session": 1, "key": "d", "wait_seconds": 0 }),
+            )
+            .await;
+
+        let (reply, _) = client
+            .call("session_wait", json!({ "session": 1, "wait_seconds": 10 }))
+            .await;
+
+        assert!(reply.contains("read d at "), "{reply}");
+        assert!(read_seconds_after_ready(&reply) < 1.0, "{reply}");
+    });
+}
+
 #[test]
 fn should_report_session_keys_that_never_start() {
     run(async {

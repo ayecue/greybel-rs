@@ -1,10 +1,10 @@
-# `reman plugins update` records the worker release in reman.lock.
-[plugins.typeport]
-source = "https://github.com/ayecue/typeport/releases/download/v0.1.2/reman-plugin.json"
-ecosystems = ["schema", "duplex"]
+[catalogs]
+reman = "https://github.com/ayecue/reman/releases/latest/download/reman-catalog.json"
+typeport = "https://github.com/ayecue/typeport/releases/latest/download/reman-catalog.json"
 
 [repository]
-github = "ayecue/greybel-rs"
+vcs = "git"
+host = "github"
 tag = "{name}/v{version}"
 changes = ".changes"
 

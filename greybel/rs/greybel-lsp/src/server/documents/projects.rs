@@ -1,5 +1,5 @@
 use gen_lsp_types as lsp;
-use greybel_documents::{DocumentOptions, Uri};
+use greybel_documents::{DocumentOptions, PathResolution, Uri};
 use greybel_project::{Manifest, SourceSettings};
 
 use crate::client_requests::{FileSearch, FindFilesRequest};
@@ -135,6 +135,12 @@ impl Server {
 
             self.workspace.set_file_options(&uri, options);
         }
+
+        self.sidx.invalidate();
+
+        for uri in self.sidx.uris() {
+            self.read_file(&uri);
+        }
     }
 
     pub(in crate::server) fn refresh_project_documents(&mut self) {
@@ -160,11 +166,46 @@ impl Server {
         LanguageServerSettings::file_pattern_for(&extensions)
     }
 
-    pub(in crate::server) fn source_exclude(&self) -> String {
-        if self.projects.entries().next().is_some() {
-            SourceSettings::default().exclude
-        } else {
-            self.settings.source.exclude.clone()
+    /// Uses the default when workspace projects or folders require different exclusion globs.
+    pub(in crate::server) fn source_exclusion(&self) -> String {
+        if self.projects.entries().next().is_none() {
+            return self.settings.source.exclude.clone();
+        }
+
+        let folders_match = |folder: &Uri, project_folder: &Uri| {
+            PathResolution::strip_folder(folder, project_folder) == Some("")
+        };
+        let mut exclusions: Vec<&String> = Vec::new();
+
+        for project in self.projects.entries() {
+            if !self
+                .folders
+                .iter()
+                .any(|folder| folders_match(folder, &project.folder))
+            {
+                return SourceSettings::default().exclude;
+            }
+
+            exclusions.push(&project.settings.source.exclude);
+        }
+
+        let has_folder_without_project = self.folders.iter().any(|folder| {
+            !self
+                .projects
+                .entries()
+                .any(|project| folders_match(folder, &project.folder))
+        });
+
+        if has_folder_without_project {
+            exclusions.push(&self.settings.source.exclude);
+        }
+
+        exclusions.sort();
+        exclusions.dedup();
+
+        match exclusions.as_slice() {
+            [exclusion] => (*exclusion).clone(),
+            _ => SourceSettings::default().exclude,
         }
     }
 }

@@ -13,7 +13,7 @@ pub(crate) struct Position {
     pub custom_map: Option<(Site, MapId)>,
     pub type_parameters: Vec<(String, TypeId)>,
     pub implicit_generics: bool,
-    pub is_native_import: bool,
+    pub is_once_file: bool,
 }
 
 #[derive(Default)]
@@ -40,7 +40,7 @@ impl Position {
             custom_map: None,
             type_parameters: Vec::new(),
             implicit_generics: false,
-            is_native_import: false,
+            is_once_file: false,
         }
     }
 

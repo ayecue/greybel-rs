@@ -1,11 +1,11 @@
 use greybel_core::lexer::NumericLiteral;
-use greybel_core::syntax::greybel::{Include, Inject, Switch};
+use greybel_core::syntax::greybel::{Inject, Switch};
 use greybel_core::syntax::{
     Assignment, Call, CallStatement, ComparisonGroup, ElseClause, For, Function, If, IfClause, Isa,
     List, ListItem, Literal, Map, MapEntry, Parenthesis, Slice, While,
 };
 use greybel_core::{IfClauseKind, LiteralValue, NodeId, NodeKind};
-use greybel_symbols::contextual_keywords::{SWITCH, TYPE};
+use greybel_symbols::contextual_keywords::SWITCH;
 use greybel_symbols::delimiters::{
     ESCAPED_QUOTE, MAP_KEY_SEPARATOR, QUOTE, SLICE_SEPARATOR, STATEMENT_SEPARATOR,
 };
@@ -690,51 +690,5 @@ impl Emitter for BeautifyEmitter {
         }
 
         Ok(())
-    }
-
-    fn emit_include(
-        &mut self,
-        state: &mut EmitState<'_>,
-        id: NodeId,
-        node: &Include,
-    ) -> Result<()> {
-        if state.options().dev_mode {
-            let text = state.read(node.path);
-
-            state.push_keyword(Keyword::Include);
-            state.push(" ");
-            if node.type_only {
-                state.push(TYPE);
-                state.push(" ");
-            }
-
-            state.write_quoted_text(&text);
-            state.push(STATEMENT_SEPARATOR);
-
-            return Ok(());
-        }
-
-        if node.type_only {
-            return Ok(());
-        }
-
-        let Some(dependency) = state.dependency_module(id) else {
-            {
-                let text = state.read(node.path);
-
-                state.push_keyword(Keyword::Include);
-                state.push(" ");
-                state.write_quoted_text(&text);
-                state.push(STATEMENT_SEPARATOR);
-            };
-
-            return Ok(());
-        };
-
-        state.with_module(dependency, |state| {
-            let root = state.ast().root();
-
-            self.emit(state, root, EmitFlags::default())
-        })
     }
 }

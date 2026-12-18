@@ -105,20 +105,20 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@typeport/duplex-core':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/duplex-driver-worker':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typecast-binary':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typecast-json':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typedef-core':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@vscode/codicons':
         specifier: ^0.0.36
         version: 0.0.36
@@ -230,23 +230,23 @@ importers:
   greybel-vs:
     dependencies:
       '@typeport/duplex-core':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/duplex-driver-stream':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/duplex-driver-worker':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typecast-binary':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typecast-json':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@typeport/typedef-core':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.5.0
+        version: 0.5.0
       '@vscode/debugadapter':
         specifier: ^1.68.0
         version: 1.68.0
@@ -1277,35 +1277,35 @@ packages:
   '@textlint/types@15.8.0':
     resolution: {integrity: sha512-Anhc6y5736YIsvqae0U6k0YmB2M/QVHkEeOv2aydAn/WIkdI69dCOiDbe3/+RagS3qstFTSFWJzNRA2lUjv19w==}
 
-  '@typeport/duplex-core@0.1.2':
-    resolution: {integrity: sha512-NuJH6QsAScgZEyYr5xjlIPe+Q9fJJzPMRhPe0EemG/y3AXJ1I/BGsRJ1rMCvJKit5Qj+LCPvKVHDOMczPv/50A==}
+  '@typeport/duplex-core@0.5.0':
+    resolution: {integrity: sha512-WMKGxsky7BNlEdDd0Sn3jGfYIFHjSQCUKEYrAOqVdJQeHLxxmX4UfsbtPpCqTN/1fhp8FU2BWx8+8Wg5m5wEBA==}
 
-  '@typeport/duplex-driver-stream@0.1.2':
-    resolution: {integrity: sha512-E2EbpuzwNSS0QlWbRIyj3k4NmcfIFEaPt/exHXeZ+0jkDQcVGyybBgRq1yzJeM2QcGZBM8Iis4T06MxBkAy+nQ==}
+  '@typeport/duplex-driver-stream@0.5.0':
+    resolution: {integrity: sha512-Etuf33zo90ypLvbfy4hHMswFi1Rm/OWOt/pAuAQgXtyb3Pg0m2jn9C9C526BVKka4fTTCNStHWNZ83um/6tNsg==}
 
-  '@typeport/duplex-driver-worker@0.1.2':
-    resolution: {integrity: sha512-woryZ491uJcTCNMxJ2lDPHbrXzWW95XKJi0CaoJ9tRLFx54ZhY2l9bGDOlmeGK3vK4Su+W5N8fth7zk1ROcTRg==}
+  '@typeport/duplex-driver-worker@0.5.0':
+    resolution: {integrity: sha512-AxiG3rQT57g3U6OxysnMtahR89SvwtE+alL317bUeaLdYYj3+WDms+fh7gqsay32anfhAk6x3RPyLZDm42/Prg==}
 
-  '@typeport/emitter@0.1.2':
-    resolution: {integrity: sha512-sAFl5fZ55/KGK9ijqI/9SF3RUxAhrJOJVa4FncObZZzKNrAHJ9aJ+RXh3/oGq1+eMxAMmPbmaeOdK2c4ergvMA==}
+  '@typeport/emitter@0.5.0':
+    resolution: {integrity: sha512-Db9PxrUgZr7yNeEr9fmd8fl8I8DyWT+jprIXk7d6ZaFfIqJ7zs+EWw3iAUY4Xow+uTjg+3hB+KV+L2MF7cQVdg==}
 
-  '@typeport/handle-error@0.1.2':
-    resolution: {integrity: sha512-JOX8DcjjmjfzsUccMxba+zisAUnm4yoJf8lxhDRSwBfEhRTrHOGLN3CfI9l7uFHYWXc+Ix4Gq3G1WUBFD/97bA==}
+  '@typeport/handle-error@0.5.0':
+    resolution: {integrity: sha512-PSeFrEiqKsbqUXxRsw7e3O0rRuUW8ICwKgmFXcBA+qKjBcINrEZ1Sr7iMol9BtQA8VfCA0Y9RJmetMe2k2l+bQ==}
 
-  '@typeport/typecast-binary@0.1.2':
-    resolution: {integrity: sha512-ewBtrbviO1XwGqmOn2fvXEaic0hnGUxk9GKrmEfoqRC8Q+vGwGiw1G0TpD3jx9HAjfWuxfSUgdaDrVFks22qig==}
+  '@typeport/typecast-binary@0.5.0':
+    resolution: {integrity: sha512-xLl64oGl5oBQeJYUl0b4++HOmnDrRXl7pbWwSF0722iKtiEtyUFuNoZi6HML3Dv80R3YXeGzmS1l5ndLzH2FOg==}
 
-  '@typeport/typecast-core@0.1.2':
-    resolution: {integrity: sha512-WMDHiG1Garui4py4E6l/0NICj6uHcgbCK5chCeV79UlBPAxUYvBvD4jdnk3e+iGBe8Mft1iW6AwQRQ9xOF/eEQ==}
+  '@typeport/typecast-core@0.5.0':
+    resolution: {integrity: sha512-EFSIDBv/vl0LVxHKWWN5yLx41bytSND00VJigJpeHv4QYp4EDjXRFMFPMpj75llEn83wp9g0KEu/+0V0g1DxSw==}
 
-  '@typeport/typecast-json@0.1.2':
-    resolution: {integrity: sha512-h57C3MB0jpxhvWEdBclZx93VQIWJL8rclbBxqCZMpi4U2TT7xjrKyltwgHjmlBpA1XpJqtYGZFKww2HVSEywZA==}
+  '@typeport/typecast-json@0.5.0':
+    resolution: {integrity: sha512-oDgFBj27tvh4RbdyhRYU8gCnFDcswEGAph/15f9fnfgcoVDHm01gGMfKMMKQBg5h8CcCXYY6n3duBKprJq6LFg==}
 
-  '@typeport/typecast-stream@0.1.2':
-    resolution: {integrity: sha512-qr7OnyuwbU2svHav4Kf7BLvGzMTxzCUMsjc+Rwirl8ND89lHgkwD+bcLshJDibSlsEMh4YkoEPDVW7Sf4055NA==}
+  '@typeport/typecast-stream@0.5.0':
+    resolution: {integrity: sha512-09HgEnZWlkOAohLRYmnuC4vMmOsZoSH0GfYDcbRVj5ml6oslU1sNMMYvpvO9EhrvZI2pZioJD7cvn/KcA31TRQ==}
 
-  '@typeport/typedef-core@0.1.2':
-    resolution: {integrity: sha512-RLDO+vTmE9eB/Ozu2eNdmcZbQeFahON8AuVltXvicxtHG67CPXyPGWChyYHqn3tLF97908EMsoqsLbSYqm1ZzQ==}
+  '@typeport/typedef-core@0.5.0':
+    resolution: {integrity: sha512-gkrUpxkfcPg2Ym+apEvy38/h1CjUQKgHiw24yceVyEV/qmWpCbz44X/tcpUC32RYHKfq+CFFkmWcRRLp4Ok/qQ==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -5073,50 +5073,50 @@ snapshots:
     dependencies:
       '@textlint/ast-node-types': 15.8.0
 
-  '@typeport/duplex-core@0.1.2':
+  '@typeport/duplex-core@0.5.0':
     dependencies:
       '@noble/ciphers': 2.5.0
       '@noble/curves': 2.5.0
       '@noble/hashes': 2.5.0
-      '@typeport/emitter': 0.1.2
-      '@typeport/handle-error': 0.1.2
-      '@typeport/typecast-binary': 0.1.2
-      '@typeport/typecast-stream': 0.1.2
-      '@typeport/typedef-core': 0.1.2
+      '@typeport/emitter': 0.5.0
+      '@typeport/handle-error': 0.5.0
+      '@typeport/typecast-binary': 0.5.0
+      '@typeport/typecast-stream': 0.5.0
+      '@typeport/typedef-core': 0.5.0
 
-  '@typeport/duplex-driver-stream@0.1.2':
+  '@typeport/duplex-driver-stream@0.5.0':
     dependencies:
-      '@typeport/duplex-core': 0.1.2
-      '@typeport/typecast-binary': 0.1.2
-      '@typeport/typecast-stream': 0.1.2
+      '@typeport/duplex-core': 0.5.0
+      '@typeport/typecast-binary': 0.5.0
+      '@typeport/typecast-stream': 0.5.0
 
-  '@typeport/duplex-driver-worker@0.1.2':
+  '@typeport/duplex-driver-worker@0.5.0':
     dependencies:
-      '@typeport/duplex-core': 0.1.2
+      '@typeport/duplex-core': 0.5.0
 
-  '@typeport/emitter@0.1.2':
+  '@typeport/emitter@0.5.0':
     dependencies:
-      '@typeport/handle-error': 0.1.2
+      '@typeport/handle-error': 0.5.0
 
-  '@typeport/handle-error@0.1.2': {}
+  '@typeport/handle-error@0.5.0': {}
 
-  '@typeport/typecast-binary@0.1.2':
+  '@typeport/typecast-binary@0.5.0':
     dependencies:
-      '@typeport/typecast-core': 0.1.2
-      '@typeport/typedef-core': 0.1.2
+      '@typeport/typecast-core': 0.5.0
+      '@typeport/typedef-core': 0.5.0
 
-  '@typeport/typecast-core@0.1.2': {}
+  '@typeport/typecast-core@0.5.0': {}
 
-  '@typeport/typecast-json@0.1.2':
+  '@typeport/typecast-json@0.5.0':
     dependencies:
-      '@typeport/typecast-core': 0.1.2
-      '@typeport/typedef-core': 0.1.2
+      '@typeport/typecast-core': 0.5.0
+      '@typeport/typedef-core': 0.5.0
 
-  '@typeport/typecast-stream@0.1.2':
+  '@typeport/typecast-stream@0.5.0':
     dependencies:
-      '@typeport/typecast-core': 0.1.2
+      '@typeport/typecast-core': 0.5.0
 
-  '@typeport/typedef-core@0.1.2': {}
+  '@typeport/typedef-core@0.5.0': {}
 
   '@types/chai@5.2.3':
     dependencies:

@@ -20,6 +20,7 @@ const PROGRAMS = [
   'greybel-builder',
   'greybel-doctor',
   'greyhack-world-server',
+  'greyhack-game-watch',
   'greybel-lsp'
 ];
 
@@ -167,13 +168,17 @@ function createExtensionWithoutNativePrograms() {
 /**
  * VS Code's default user data folder lies inside this repository, so Git makes VS Code watch it for the fixture
  * workspace. VS Code's own writes there overflow macOS's file events, which drops the fixture's changes the build watch
- * tests wait for.
+ * tests wait for. The daemon port is a user setting, as the window retains its daemon connection until it closes and
+ * reconnects when the port changes.
  */
-function createUserData(path) {
+function createUserData(path, daemonPort) {
   const folder = createFolder(path);
 
   mkdirSync(join(folder, 'User'));
-  writeFileSync(join(folder, 'User', 'settings.json'), JSON.stringify({ 'git.enabled': false }));
+  writeFileSync(
+    join(folder, 'User', 'settings.json'),
+    JSON.stringify({ 'git.enabled': false, 'greybel.daemon.port': daemonPort })
+  );
 
   return folder;
 }
@@ -189,7 +194,9 @@ const shared = {
     '--use-angle=swiftshader',
     '--disable-backgrounding-occluded-windows',
     '--disable-renderer-backgrounding',
-    '--enable-unsafe-swiftshader=true'
+    '--enable-unsafe-swiftshader=true',
+    '--use-inmemory-secretstorage',
+    '--use-mock-keychain'
   ],
   mocha: { ui: 'bdd', timeout: 60_000 }
 };
@@ -204,10 +211,9 @@ export default defineConfig([
     ...shared,
     label: 'desktop',
     workspaceFolder: Checkout.copyFixture('fixture'),
-    launchArgs: [...shared.launchArgs, `--user-data-dir=${createUserData(USER_DATA)}`],
+    launchArgs: [...shared.launchArgs, `--user-data-dir=${createUserData(USER_DATA, DAEMON_PORT)}`],
     env: {
       ...TEST_ENV,
-      GREYBEL_TEST_DAEMON_PORT: String(DAEMON_PORT),
       GREYBEL_WORLDS: createFolder(WORLDS),
       GREYBEL_TOOLCHAINS: STORE,
       GREYBEL_DAEMON_FOLDER: DAEMON_FOLDER
@@ -216,7 +222,10 @@ export default defineConfig([
   {
     ...shared,
     label: 'desktop-webassembly',
-    launchArgs: [...shared.launchArgs, `--user-data-dir=${createUserData(WEB_ASSEMBLY_USER_DATA)}`],
+    launchArgs: [
+      ...shared.launchArgs,
+      `--user-data-dir=${createUserData(WEB_ASSEMBLY_USER_DATA, WEB_ASSEMBLY_DAEMON_PORT)}`
+    ],
     files: [
       '.vscode-test/webassembly-extension/out/test/desktop/activation.test.js',
       '.vscode-test/webassembly-extension/out/test/desktop/**/*.test.js'
@@ -225,7 +234,6 @@ export default defineConfig([
     workspaceFolder: Checkout.copyFixture('wasm-fixture'),
     env: {
       ...TEST_ENV,
-      GREYBEL_TEST_DAEMON_PORT: String(WEB_ASSEMBLY_DAEMON_PORT),
       GREYBEL_TEST_WEB_ASSEMBLY: '1',
       GREYBEL_TOOLCHAINS: createStoreWithoutNativePrograms(),
       GREYBEL_DAEMON_FOLDER: WEB_ASSEMBLY_DAEMON_FOLDER

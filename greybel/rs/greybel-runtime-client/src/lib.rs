@@ -11,9 +11,11 @@ mod world;
 mod bindings {
     pub mod world_client;
     pub mod world_host_client;
+    pub mod world_list;
+    pub mod world_store_client;
 }
 
-pub use greyhack_world_host::WorldListEntry;
+pub use bindings::world_list::WorldListEntry;
 pub use runtime::{RuntimeClient, RuntimeReport, RuntimeWorld};
 pub use terminal::TerminalServer;
 pub use world::{

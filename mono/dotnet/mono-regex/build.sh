@@ -14,13 +14,24 @@ detect_host_rid() {
         MINGW* | MSYS* | CYGWIN*) os=win ;;
         *) echo "unknown OS: $(uname -s)" >&2; exit 1 ;;
     esac
-    case "$(uname -m)" in
+    local machine
+    machine="$(uname -m)"
+    # Git for Windows' tools are x64 programs, so on ARM64 Windows `uname -m` says x86_64; `uname -s` ends in -ARM64.
+    if [[ "$os" == win && "$(uname -s)" == *-ARM64 ]]; then
+        machine=arm64
+    fi
+    case "$machine" in
         arm64 | aarch64) arch=arm64 ;;
         x86_64 | amd64) arch=x64 ;;
-        *) echo "unknown architecture: $(uname -m)" >&2; exit 1 ;;
+        *) echo "unknown architecture: $machine" >&2; exit 1 ;;
     esac
     echo "$os-$arch"
 }
+
+if [[ "${1:-}" == --host-rid ]]; then
+    detect_host_rid
+    exit 0
+fi
 
 if [[ $# -eq 0 ]]; then
     rids=("$(detect_host_rid)")

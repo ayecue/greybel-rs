@@ -29,12 +29,9 @@ namespace GreyHackMessageHook
     }
 
     public delegate void NewWindowEventHandler(Ventana window);
-    public delegate void WindowCloseEventHandler(WindowHandler handler);
-    public delegate void WindowInputReadyEventHandler(WindowHandler handler);
 
     public class WindowHandler
     {
-        private const int DefaultWaitMs = 1000;
         private const int RequestTimeoutMs = 10000;
         public static event NewWindowEventHandler NotifyNewWindow;
 
@@ -58,65 +55,16 @@ namespace GreyHackMessageHook
             return Proxy.Converter.GetWindowPids(message).Contains(pid);
         }
 
-        /// <param name="isHidden">
-        /// Hides the window as it opens, before the game shows it or adds it to the taskbar.
-        /// </param>
-        private static Task<Ventana> WaitForWindow(
-            int pid,
-            int timeoutMs = DefaultWaitMs,
-            bool isHidden = false
-        )
-        {
-            TaskCompletionSource<Ventana> tcs = new TaskCompletionSource<Ventana>();
-            NewWindowEventHandler handler = null;
-            System.Threading.CancellationTokenSource cts =
-                new System.Threading.CancellationTokenSource();
-
-            handler = (Ventana window) =>
-            {
-                if (window.GetPID() != pid)
-                    return;
-                if (isHidden)
-                {
-                    HiddenWindowTable.Hide(window);
-                }
-                cts.Cancel();
-                tcs.SetResult(window);
-                RemoveNewWindowListener(handler);
-            };
-
-            AddNewWindowListener(handler);
-
-            Task.Delay(timeoutMs, cts.Token)
-                .ContinueWith(
-                    t =>
-                    {
-                        if (!t.IsCanceled && !tcs.Task.IsCompleted)
-                        {
-                            RemoveNewWindowListener(handler);
-                            tcs.SetException(
-                                new System.TimeoutException(
-                                    $"Timeout waiting for window with PID {pid} after {timeoutMs}ms"
-                                )
-                            );
-                        }
-                    },
-                    TaskContinuationOptions.ExecuteSynchronously
-                );
-
-            return tcs.Task;
-        }
-
-        public event WindowCloseEventHandler NotifyClose;
-        public event WindowInputReadyEventHandler NotifyInputReady;
-
         private PlayerClient client;
         private Ventana window;
-        private volatile bool inputReady = false;
+        private readonly PromptSignal prompt = new PromptSignal();
         private string outputBuffer = "";
         private bool isDisposeComplete = false;
         private bool isCloseComplete = false;
 
+        /// <param name="isHidden">
+        /// Hide before Grey Hack displays the window or adds it to the taskbar.
+        /// </param>
         public static Task<WindowHandler> OpenWindow(
             PlayerClient client,
             string command,
@@ -124,92 +72,33 @@ namespace GreyHackMessageHook
             bool isHidden = false
         )
         {
-            TaskCompletionSource<WindowHandler> tcs = new TaskCompletionSource<WindowHandler>();
-
-            Task.Run(async () =>
+            return Task.Run(async () =>
             {
-                // A new terminal's shell can show its prompt before the window exists, so before its handler listens.
-                var promptPids = new System.Collections.Concurrent.ConcurrentDictionary<
-                    int,
-                    bool
-                >();
-                MessageReceivedEventHandler recordPrompt = candidate =>
+                System.Action<Ventana> hide = isHidden
+                    ? HiddenWindowTable.Hide
+                    : (System.Action<Ventana>)null;
+                using (var launch = new WindowLaunch(InternalBash.Singleton.GetPID(), hide))
                 {
-                    if (candidate is InputSentClientRpc input)
-                    {
-                        promptPids[input.WindowPid] = true;
-                    }
-                };
-                Proxy.RegisterMessageListener(recordPrompt);
-                try
-                {
-                    FileSystem.Carpeta folder = client
-                        .player.pc.GetFileSystem()
-                        .GetCarpetaUser(user);
-                    string remoteNetId = client.player.pc.GetID();
-                    InternalBash.Singleton.ProcesaLinea(command, remoteNetId, folder, user);
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
-                        (candidate) =>
+                    Ventana window = await launch.Run(
+                        () =>
                         {
-                            return (
-                                    candidate is SendCommandClientRpc
-                                    || candidate is CloseConnectionClientRpc
-                                    || candidate is SendOutputClientRpc
-                                    || candidate is FailedDiskClientRpc
-                                    || candidate is FailedProcessClientRpc
-                                    || candidate is CloseProgramClientRpc
-                                ) && IsDeliveredTo(candidate, InternalBash.Singleton.GetPID());
+                            FileSystem.Carpeta folder = client
+                                .player.pc.GetFileSystem()
+                                .GetCarpetaUser(user);
+                            string remoteNetId = client.player.pc.GetID();
+                            InternalBash.Singleton.ProcesaLinea(command, remoteNetId, folder, user);
                         },
                         RequestTimeoutMs
                     );
 
-                    if (candidate == null)
-                    {
-                        throw new System.Exception("Timeout waiting for open window candidate");
-                    }
-
-                    if (candidate is CloseConnectionClientRpc closeConnection)
-                    {
-                        throw new System.Exception(
-                            "Failed to open command: " + closeConnection.Message
-                        );
-                    }
-
-                    if (!(candidate is SendCommandClientRpc sendCommandClientRpc))
-                    {
-                        throw new System.Exception("Unexpected candidate when opening command");
-                    }
-
-                    Ventana window = await WaitForWindow(
-                        sendCommandClientRpc.Pid,
-                        RequestTimeoutMs,
-                        isHidden
-                    );
-
-                    if (window == null)
-                    {
-                        throw new System.Exception("Failed to open window for command: " + command);
-                    }
-
                     var handler = new WindowHandler(client, window);
-                    if (promptPids.ContainsKey(window.GetPID()))
+                    if (launch.HasPrompt(window.GetPID()))
                     {
-                        handler.inputReady = true;
+                        handler.prompt.Show();
                     }
-                    tcs.SetResult(handler);
-                }
-                catch (System.Exception e)
-                {
-                    tcs.SetException(e);
-                }
-                finally
-                {
-                    Proxy.UnregisterMessageListener(recordPrompt);
+                    return handler;
                 }
             });
-
-            return tcs.Task;
         }
 
         public WindowHandler(PlayerClient client, Ventana window)
@@ -234,8 +123,7 @@ namespace GreyHackMessageHook
                 case InputSentClientRpc _:
                 {
                     Logger.Log("InputSentClientRpc received, marking input as ready");
-                    inputReady = true;
-                    NotifyInputReady?.Invoke(this);
+                    prompt.Show();
                     break;
                 }
                 case PrintSentClientRpc printMessage:
@@ -248,7 +136,7 @@ namespace GreyHackMessageHook
                 {
                     Logger.Log("CloseProgramClientRpc received, marking as disposed");
                     isCloseComplete = true;
-                    NotifyClose?.Invoke(this);
+                    prompt.Close();
 
                     if (!isDisposeComplete)
                     {
@@ -288,9 +176,11 @@ namespace GreyHackMessageHook
                         window.GetActiveUser(),
                         window.GetPID()
                     );
-                    client.SendData(Proxy.Converter.Encode(request).ToGameMessage<MessageServer>());
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
+                    Message candidate = await Proxy.Request(
+                        () =>
+                            client.SendData(
+                                Proxy.Converter.Encode(request).ToGameMessage<MessageServer>()
+                            ),
                         (candidate) =>
                         {
                             return (
@@ -356,9 +246,11 @@ namespace GreyHackMessageHook
                         window.GetActiveUser(),
                         window.GetPID()
                     );
-                    client.SendData(Proxy.Converter.Encode(request).ToGameMessage<MessageServer>());
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
+                    Message candidate = await Proxy.Request(
+                        () =>
+                            client.SendData(
+                                Proxy.Converter.Encode(request).ToGameMessage<MessageServer>()
+                            ),
                         (candidate) =>
                         {
                             if (candidate is SendPendingFoldersClientRpc pendingFolders)
@@ -445,9 +337,11 @@ namespace GreyHackMessageHook
                         user,
                         window.GetPID()
                     );
-                    client.SendData(Proxy.Converter.Encode(request).ToGameMessage<MessageServer>());
-
-                    Message candidate = await Proxy.WaitForReceivedMessage(
+                    Message candidate = await Proxy.Request(
+                        () =>
+                            client.SendData(
+                                Proxy.Converter.Encode(request).ToGameMessage<MessageServer>()
+                            ),
                         (candidate) =>
                         {
                             return (
@@ -483,10 +377,9 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
-        /// <summary>
-        /// Completes at the terminal's next input prompt, or at once while one waits. Fails when the window closes first
-        /// or, unless <paramref name="timeoutMs"/> is <see cref="System.Threading.Timeout.Infinite"/>, after it.
-        /// </summary>
+        /// <param name="timeoutMs">
+        /// <see cref="System.Threading.Timeout.Infinite"/> disables the timeout.
+        /// </param>
         public Task WaitForPrompt(int timeoutMs)
         {
             if (isDisposeComplete)
@@ -495,57 +388,7 @@ namespace GreyHackMessageHook
                 return Task.FromException(new System.Exception("WindowHandler is closed"));
             if (!(window is Terminal))
                 return Task.FromException(new System.Exception("Window is not a terminal"));
-            if (inputReady)
-                return Task.CompletedTask;
-
-            var tcs = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-            var cts = new System.Threading.CancellationTokenSource();
-            WindowCloseEventHandler closeHandler = null;
-            WindowInputReadyEventHandler inputReadyHandler = null;
-            void RemoveHandlers()
-            {
-                cts.Cancel();
-                NotifyClose -= closeHandler;
-                NotifyInputReady -= inputReadyHandler;
-            }
-            closeHandler = _ =>
-            {
-                RemoveHandlers();
-                tcs.TrySetException(
-                    new System.Exception("The window closed before the terminal's prompt")
-                );
-            };
-            inputReadyHandler = _ =>
-            {
-                RemoveHandlers();
-                tcs.TrySetResult(true);
-            };
-
-            NotifyClose += closeHandler;
-            NotifyInputReady += inputReadyHandler;
-
-            if (timeoutMs != System.Threading.Timeout.Infinite)
-            {
-                Task.Delay(timeoutMs, cts.Token)
-                    .ContinueWith(
-                        delay =>
-                        {
-                            if (delay.IsCanceled)
-                                return;
-                            RemoveHandlers();
-                            tcs.TrySetException(
-                                new System.TimeoutException(
-                                    $"The terminal showed no prompt within {timeoutMs} ms"
-                                )
-                            );
-                        },
-                        TaskContinuationOptions.ExecuteSynchronously
-                    );
-            }
-
-            return tcs.Task;
+            return prompt.Wait(timeoutMs);
         }
 
         public Task<ScriptExecutionResult> RunScriptInTerminal(string command)
@@ -568,7 +411,7 @@ namespace GreyHackMessageHook
                 {
                     await WaitForPrompt(RequestTimeoutMs);
 
-                    inputReady = false;
+                    prompt.Reset();
                     InputUserServerRpc inputUserRequest = new InputUserServerRpc(
                         StringCompressor.Zip(command),
                         window.GetPID()

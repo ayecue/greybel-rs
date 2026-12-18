@@ -9,5 +9,9 @@ internal sealed record GameOptions(
     int TestPort,
     TimeSpan Timeout,
     GameDisplay Display,
-    string? Features
+    /// <summary>
+    /// Names as greyhack-setup's <c>--features</c> takes them; an empty list enables none, and null retains the
+    /// message hook's setting.
+    /// </summary>
+    IReadOnlyList<string>? Features
 );

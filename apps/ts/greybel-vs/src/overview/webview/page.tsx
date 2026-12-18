@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import type { OverviewChannel, OverviewState } from '../messages';
+import { DaemonStatus } from './daemon-status';
 import { type PaneId, PaneLayout, type PaneToggle } from './pane-layout';
 import { PANES, type ProfilerSelection } from './panes';
 
@@ -47,6 +48,7 @@ export function OverviewPage({ channel }: { channel: OverviewChannel }) {
 
   return (
     <div class="overview">
+      {state.daemon === null ? null : <DaemonStatus daemon={state.daemon} channel={channel} />}
       {PaneLayout.listPanes(state).map((pane) => {
         const Pane = PANES[pane];
 

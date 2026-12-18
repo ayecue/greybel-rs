@@ -2,6 +2,7 @@ import type { WorldDescription } from '../../../../daemon/world';
 import { IconButton } from '../../../../webview/ui/icon';
 import { ListRow } from '../../../../webview/ui/list-row';
 import { Pane } from '../../../../webview/ui/pane';
+import { DaemonRequirementRow } from '../../daemon-status';
 import type { PaneProps } from '../../panes';
 import { WorldSize } from './world-size';
 
@@ -10,7 +11,7 @@ const WORLD_KINDS: Record<WorldDescription['kind'], { readonly label: string; re
   memory: { label: 'In-memory world', icon: 'circuit-board' }
 };
 
-export function SimulatorPane({ state: { world, worldEntries }, channel, toggle }: PaneProps) {
+export function SimulatorPane({ state: { daemon, world, worldEntries }, channel, toggle }: PaneProps) {
   return (
     <Pane
       title="Simulator"
@@ -35,7 +36,15 @@ export function SimulatorPane({ state: { world, worldEntries }, channel, toggle 
           <ListRow icon="symbol-key" label="Seed" description={world.seed} />
         </ul>
       )}
-      {worldEntries === null ? null : (
+      {daemon?.kind === 'failed' ? (
+        <>
+          <h3 class="row-group">Saved worlds</h3>
+          <ul class="rows" aria-label="Saved worlds">
+            <DaemonRequirementRow />
+          </ul>
+        </>
+      ) : null}
+      {worldEntries === null || daemon?.kind === 'failed' ? null : (
         <>
           <h3 class="row-group">Saved worlds</h3>
           {worldEntries.length === 0 ? (

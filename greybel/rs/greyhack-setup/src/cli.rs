@@ -8,8 +8,8 @@ use crate::bepinex::BepInExMajor;
 use crate::game::GameLocator;
 use crate::hook::{HookRelease, MessageHook};
 use crate::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Setup, SetupError, SetupEvent,
-    SetupResult,
+    BepInExSource, Downloader, Feature, GameStatus, HookSource, Platform, Setup, SetupError,
+    SetupEvent, SetupResult,
 };
 
 #[derive(Debug, Args)]
@@ -46,9 +46,9 @@ pub enum SetupCommand {
         /// The port (the hook's default is 7777)
         #[arg(long, required_unless_present = "features")]
         port: Option<u32>,
-        /// Comma-separated enabled features, or an empty string for none
-        #[arg(long, value_name = "LIST", required_unless_present = "port")]
-        features: Option<String>,
+        /// Enabled features, separated by commas; `--features` with no value enables none
+        #[arg(long, value_name = "LIST", required_unless_present = "port", num_args = 0.., value_delimiter = ',')]
+        features: Option<Vec<Feature>>,
     },
     /// Remove the libsteam_api.dylib in the game's folder that crashes Grey Hack under BepInEx on macOS
     RemoveDuplicateSteamApi,
@@ -296,7 +296,7 @@ impl Output {
                     |port| port.to_string()
                 )
             ),
-            format!("Features: {}", status.features),
+            format!("Features: {}", Feature::describe(&status.features)),
             format!(
                 "Plugins: {}",
                 if status.plugins.is_empty() {

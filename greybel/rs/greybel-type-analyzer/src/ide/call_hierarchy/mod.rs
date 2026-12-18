@@ -6,6 +6,7 @@ pub use types::{CallHierarchyCall, CallHierarchyItem};
 
 use crate::analysis::Analysis;
 use crate::analyzer::Analyzer;
+use crate::ide::navigation::{ImportFlow, LinkScope};
 use crate::ide::{Context, SymbolKind};
 use crate::model::{DocumentIndex, Site};
 use crate::types::FunctionRef;
@@ -75,7 +76,7 @@ impl<'w> Analyzer<'w> {
 
         let mut calls: Vec<(Caller, Vec<Range>)> = Vec::new();
 
-        for site in references.find_referring_sites(&slots) {
+        for site in references.find_reference_sites(&slots) {
             if slots
                 .iter()
                 .any(|&slot| references.definition_sites(slot).contains(&site))
@@ -133,7 +134,7 @@ impl<'w> Analyzer<'w> {
                 continue;
             }
 
-            if let Some(callee) = Self::callee(analysis, site) {
+            for callee in Self::callees(analysis, ast, site) {
                 Self::add_call(
                     &mut calls,
                     Caller::from_site(callee),
@@ -154,8 +155,11 @@ impl<'w> Analyzer<'w> {
         let db = self.workspace().db();
         let definitions = self.definition(uri, position);
         let mut calls: Vec<(Caller, Vec<Range>)> = Vec::new();
+        let references = self
+            .reference_set(uri, position, ImportFlow::Value, LinkScope::Own)
+            .locations;
 
-        for location in self.references(uri, position) {
+        for location in Self::sort_locations(references) {
             if definitions.contains(&location) {
                 continue;
             }
@@ -225,18 +229,20 @@ impl<'w> Analyzer<'w> {
 
         self.entry_analyses(file)
             .into_iter()
-            .filter_map(|(_, analysis, document)| {
-                Self::function_in(ast, analysis, document, offset)
+            .flat_map(|(_, analysis, document)| {
+                Self::functions_in(ast, analysis, document, offset)
+                    .into_iter()
+                    .map(move |function| (analysis, function))
             })
             .collect()
     }
 
-    fn function_in(
+    fn functions_in(
         ast: &Ast,
-        analysis: &'w Analysis,
+        analysis: &Analysis,
         document: DocumentIndex,
         offset: u32,
-    ) -> Option<(&'w Analysis, Site)> {
+    ) -> Vec<Site> {
         for node in ast.path_at(offset).into_iter().rev() {
             if let NodeKind::Assignment(assignment) = ast.kind(node) {
                 let variable = ast.span(assignment.variable);
@@ -245,38 +251,48 @@ impl<'w> Analyzer<'w> {
                     && offset <= variable.end
                     && matches!(ast.kind(assignment.init), NodeKind::Function(_))
                 {
-                    return Some((
-                        analysis,
-                        Site {
-                            document,
-                            node: assignment.init,
-                        },
-                    ));
+                    return vec![Site {
+                        document,
+                        node: assignment.init,
+                    }];
                 }
             }
 
-            if let Some(callee) = Self::callee(analysis, Site { document, node }) {
-                return Some((analysis, callee));
+            let callees = Self::callees(analysis, ast, Site { document, node });
+
+            if !callees.is_empty() {
+                return callees;
             }
         }
 
-        None
+        Vec::new()
     }
 
-    fn callee(analysis: &Analysis, site: Site) -> Option<Site> {
+    fn callees(analysis: &Analysis, ast: &Ast, site: Site) -> Vec<Site> {
         let model = analysis.model();
+        let slots = analysis.references().slots(site);
+        let mut callees = Vec::new();
 
-        analysis.references().slots(site).iter().find_map(|&slot| {
-            let ty = model.known_slot_type(slot)?;
-
-            analysis
+        for slot in Self::dispatch_slots(analysis, site.document, ast, site.node, slots) {
+            let Some(ty) = model.known_slot_type(slot) else {
+                continue;
+            };
+            let bodies = analysis
                 .types()
                 .function_refs(ty)
-                .find_map(|function| match function {
+                .filter_map(|function| match function {
                     FunctionRef::Body(id) => Some(model.function(id).site),
                     _ => None,
-                })
-        })
+                });
+
+            for body in bodies {
+                if !callees.contains(&body) {
+                    callees.push(body);
+                }
+            }
+        }
+
+        callees
     }
 
     fn assigned_variable(self, analysis: &Analysis, function: Site) -> Option<Site> {

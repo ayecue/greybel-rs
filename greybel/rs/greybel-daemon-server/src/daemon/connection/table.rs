@@ -6,6 +6,7 @@ use duplex_core::{Channel, CloseFuture, Transport};
 
 use super::super::Platform;
 use super::super::bridge::ChannelBridge;
+use super::super::service::ServiceIdentity;
 use crate::protocol::host::Host;
 use crate::protocol::server::{Server, Workspace};
 
@@ -16,8 +17,8 @@ struct ConnectionEntry<P: Platform> {
     workspaces: Vec<Workspace>,
     task: Option<u64>,
     service_bridges: Vec<Rc<ChannelBridge<P::Driver>>>,
-    /// Keys of shared services retained from `Service` until `ConnectService` or connection closure.
-    service_retentions: Vec<(String, u64)>,
+    /// Shared-service retentions expire on `ConnectService` or connection closure.
+    service_retentions: Vec<(ServiceIdentity, u64)>,
 }
 
 /// Independent of the connection's daemon protocol version.
@@ -146,10 +147,15 @@ impl<P: Platform> ConnectionTable<P> {
         }
     }
 
-    pub(in crate::daemon) fn add_service_retention(&self, id: u64, key: &str, task: u64) -> bool {
+    pub(in crate::daemon) fn add_service_retention(
+        &self,
+        id: u64,
+        key: &ServiceIdentity,
+        task: u64,
+    ) -> bool {
         match self.entries.borrow_mut().get_mut(&id) {
             Some(entry) => {
-                entry.service_retentions.push((key.to_owned(), task));
+                entry.service_retentions.push((key.clone(), task));
 
                 true
             }
@@ -157,7 +163,11 @@ impl<P: Platform> ConnectionTable<P> {
         }
     }
 
-    pub(in crate::daemon) fn take_service_retention(&self, id: u64, key: &str) -> Option<u64> {
+    pub(in crate::daemon) fn take_service_retention(
+        &self,
+        id: u64,
+        key: &ServiceIdentity,
+    ) -> Option<u64> {
         let mut entries = self.entries.borrow_mut();
         let retentions = &mut entries.get_mut(&id)?.service_retentions;
         let index = retentions

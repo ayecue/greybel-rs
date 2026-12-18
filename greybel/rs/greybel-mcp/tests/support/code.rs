@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use greybel_documents::Uri;
+
 pub const MAIN: &str = r#"import_code("lib.src")
 greet = function(name)
 	return App.utils.format("hi " + name)
@@ -39,7 +41,7 @@ pub fn create_project(name: &str) -> PathBuf {
 }
 
 pub fn format_path(folder: &Path, file: &str) -> String {
-    folder.join(file).display().to_string()
+    Uri::file(&folder.join(file).to_string_lossy()).label()
 }
 
 pub const SPRITE_MOTION_CODE: &str = r#"#import greybel from "greybel:util"
@@ -73,6 +75,161 @@ pub fn create_project_from_files(name: &str, files: &[(&str, &str)]) -> PathBuf 
 
     folder
 }
+
+const NESTED_MANIFEST: &str = r#"{ "entries": ["src/main.src"], "extensions": ["src"] }"#;
+
+pub const NESTED_PROJECT_FILES: [(&str, &str); 6] = [
+    ("greybel.json", NESTED_MANIFEST),
+    ("src/lib/table.src", "TABLE = {\"name\": \"outer\"}\n"),
+    (
+        "src/main.src",
+        "import_code(\"/src/lib/table.src\")\nprint(\"outer: \" + TABLE.name)\n",
+    ),
+    ("tools/other/greybel.json", NESTED_MANIFEST),
+    (
+        "tools/other/src/lib/table.src",
+        "TABLE = {\"name\": \"other\"}\n",
+    ),
+    (
+        "tools/other/src/main.src",
+        "import_code(\"/src/lib/table.src\")\nprint(\"other: \" + TABLE.name)\n",
+    ),
+];
+
+pub const OVERRIDE_MAIN: &str = r#"class Animal
+	constructor(name)
+		self.name = name
+	end function
+
+	sound()
+		return "..."
+	end function
+
+	announce()
+		return self.name + " says " + self.sound
+	end function
+end class
+
+class Dog extends Animal
+	sound()
+		return "woof"
+	end function
+end class
+
+print Dog.create("Rex").announce
+print Animal.create("Thing").announce
+"#;
+
+pub const NESTED_BASE_CLASS_FILES: [(&str, &str); 4] = [
+    ("greybel.json", NESTED_MANIFEST),
+    (
+        "src/main.src",
+        "import_code(\"/tools/other/src/lib/animal.src\")\nDog = new Animal\nDog.sound = function\n  return \"woof\"\nend function\nprint(Dog.announce)\n",
+    ),
+    ("tools/other/greybel.json", NESTED_MANIFEST),
+    (
+        "tools/other/src/lib/animal.src",
+        "Animal = {}\nAnimal.sound = function\n  return \"...\"\nend function\nAnimal.announce = function\n  return self.sound\nend function\n",
+    ),
+];
+
+pub const SHARED_CALL_MAIN: &str = r#"class Cat
+	constructor(name)
+		self.name = name
+	end function
+
+	describe()
+		return self.name + " mews"
+	end function
+end class
+
+class Robot
+	constructor(id)
+		self.id = id
+	end function
+
+	describe()
+		return "unit " + self.id + " beeps"
+	end function
+end class
+
+talk = function(thing)
+	return thing.describe
+end function
+
+print talk(Cat.create("Tom"))
+print talk(Robot.create(7))
+"#;
+
+pub const NESTED_SHARED_CALL_FILES: [(&str, &str); 4] = [
+    ("greybel.json", NESTED_MANIFEST),
+    (
+        "src/main.src",
+        "import_code(\"/tools/other/src/lib/robot.src\")\nCat = {}\nCat.describe = function\n  return \"mew\"\nend function\ntalk = function(thing)\n  return thing.describe\nend function\nprint(talk(Cat))\nprint(talk(Robot))\n",
+    ),
+    ("tools/other/greybel.json", NESTED_MANIFEST),
+    (
+        "tools/other/src/lib/robot.src",
+        "Robot = {}\nRobot.describe = function\n  return \"beep\"\nend function\n",
+    ),
+];
+
+pub const BUILTIN_CALL_MAIN: &str = "class Stack\n  constructor\n    self.items = []\n  end function\n  push(value)\n    self.items.push(value)\n  end function\nend class\nadd = function(target, value)\n  target.push(value)\nend function\nadd(Stack.create, 1)\nadd([], 2)\n";
+
+pub const UNREACHABLE_MAIN: &str = r#"class Character
+	constructor(name)
+		self.name = name
+		self.gear = {"weapon": "sword"}
+		return self
+	end function
+
+	equipped(kind)
+		return self.gear[kind]
+	end function
+end class
+
+describe = function(who)
+	return who.name + " holds a " + who.equipped("weapon")
+end function
+
+print describe(Character.create("Ada"))
+"#;
+
+pub const UNREACHABLE_POTION: &str = r#"export coat = function(owner)
+	weapon = owner.equipped("weapon")
+	return "You coat the " + weapon + "."
+end function
+
+export weapon = function(holder)
+	return holder.equipped("weapon")
+end function
+"#;
+
+pub const UNREACHABLE_HELPERS: &str = r#"weapon = function(holder)
+	return holder.equipped("weapon")
+end function
+"#;
+
+pub const MAIN_WITH_IMPORT: &str = r#"#import potion from "potion.src"
+class Character
+	constructor(name)
+		self.name = name
+		self.gear = {"weapon": "sword"}
+		return self
+	end function
+
+	equipped(kind)
+		return self.gear[kind]
+	end function
+end class
+
+describe = function(who)
+	return who.name + " holds a " + who.equipped("weapon")
+end function
+
+print describe(Character.create("Ada"))
+print potion.weapon(Character.create("Bo"))
+"#;
 
 pub fn create_png(color: [u8; 3]) -> Vec<u8> {
     create_row_png(&[color])
@@ -173,4 +330,83 @@ print("failures: " + terminal.state.failure_count)"#,
     .expect("writes");
 
     folder
+}
+
+pub const SAVE_SLOTS: &str = "export SaveSlots = {}
+SaveSlots.create = function(folder)
+  slots = new SaveSlots
+  slots.folder = folder
+  return slots
+end function
+SaveSlots.delete = function(slot)
+  return \"deleted \" + slot
+end function
+";
+
+pub const LAUNCHER: &str = "#import save_slots from \"save_slots.src\"
+export Launcher = {}
+Launcher.create = function(slots)
+  launcher = new Launcher
+  launcher.slots = slots
+  return launcher
+end function
+Launcher.delete_slot = function(slot)
+  return self.slots.delete(slot)
+end function
+";
+
+pub const MEMBER_MAIN: &str = "#import save_slots from \"save_slots.src\"
+#import launcher from \"launcher.src\"
+slots = save_slots.SaveSlots.create(\"saves\")
+window = launcher.Launcher.create(slots)
+print window.delete_slot(1)
+clear = function(target)
+  return target.delete(3)
+end function
+";
+
+pub const MENU: &str = "export Menu = {}
+Menu.create = function()
+  return new Menu
+end function
+Menu.move = function(action)
+  return action
+end function
+Menu.send = function(message)
+  return message
+end function
+Menu.remove = function(index)
+  return index
+end function
+";
+
+pub const GAME: &str = "#import term from \"greybel:terminal\"
+export tick = function(enemy, intent, menu)
+  enemy.move = 1
+  if enemy.move < 1 then enemy.move = enemy.move + 0.5
+  if intent.move == \"back\" then return 0
+  menu.move(1)
+  inventory = [1, 2]
+  inventory.remove(0)
+  enemy.items.remove(0)
+  return menu.send(2)
+end function
+";
+
+pub const MENU_MAIN: &str = "#import menus from \"menu.src\"
+#import game from \"game.src\"
+menu = menus.Menu.create
+menu.move(1)
+";
+
+pub fn create_menu_project(name: &str) -> PathBuf {
+    create_project_from_files(
+        name,
+        &[
+            ("greybel.json", r#"{ "entries": ["src/main.src"] }"#),
+            ("src/menu.src", MENU),
+            ("src/game.src", GAME),
+            ("src/main.src", MENU_MAIN),
+        ],
+    )
 }

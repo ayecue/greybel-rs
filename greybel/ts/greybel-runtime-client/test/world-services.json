@@ -10,9 +10,16 @@
     ],
     "endpointArgument": "--world",
     "idleTimeout": 600,
-    "key": "world:[\"test\"]",
+    "key": {
+      "name": "world",
+      "parameters": [
+        {
+          "text": "test"
+        }
+      ]
+    },
     "name": "shared",
-    "program": "greyhack-world-server",
+    "program": 3,
     "scope": "shared",
     "seed": "test",
     "title": "World of seed \"test\"",
@@ -32,9 +39,19 @@
     ],
     "endpointArgument": "--world",
     "idleTimeout": 30,
-    "key": "world:[\"a \\\"quoted\\\" seed\",\"/tmp/worlds\"]",
+    "key": {
+      "name": "world",
+      "parameters": [
+        {
+          "text": "a \"quoted\" seed"
+        },
+        {
+          "folder": "/tmp/worlds"
+        }
+      ]
+    },
     "name": "worlds folder",
-    "program": "greyhack-world-server",
+    "program": 3,
     "scope": "shared",
     "seed": "a \"quoted\" seed",
     "title": "World of seed \"a \"quoted\" seed\"",
@@ -53,9 +70,19 @@
     ],
     "endpointArgument": "--world",
     "idleTimeout": 600,
-    "key": "world:[\"test\",\"/tmp/worlds\"]",
+    "key": {
+      "name": "world",
+      "parameters": [
+        {
+          "text": "test"
+        },
+        {
+          "folder": "/tmp/worlds"
+        }
+      ]
+    },
     "name": "own world",
-    "program": "greyhack-world-server",
+    "program": 3,
     "scope": "task",
     "seed": "test",
     "title": "Own world of seed \"test\"",

@@ -13,11 +13,11 @@ repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
 oxc_allocator = "0.155"
-typecast-binary = "0.1.2"
-typecast-core = "0.1.2"
-typecast-json = "0.1.2"
-typedef-core = "0.1.2"
-typedef-schema = "0.1.2"
+typecast-binary = "0.5.0"
+typecast-core = "0.5.0"
+typecast-json = "0.5.0"
+typedef-core = "0.5.0"
+typedef-schema = "0.5.0"
 greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
 greybel-documents = { path = "../../greybel/rs/greybel-documents" }
@@ -44,14 +44,15 @@ greyhack-terminal-text = { path = "../../greybel/rs/greyhack-terminal-text" }
 greyhack-terminal-video = { path = "../../greybel/rs/greyhack-terminal-video" }
 greyhack-world = { path = "../../greybel/rs/greyhack-world" }
 greyhack-world-core = { path = "../../greybel/rs/greyhack-world-core" }
+greyhack-game-watch = { path = "../../greybel/rs/greyhack-game-watch" }
 greyhack-world-host = { path = "../../greybel/rs/greyhack-world-host", default-features = false }
 greyhack-world-operations = { path = "../../greybel/rs/greyhack-world-operations" }
 greyscript-intrinsics = { path = "../../greybel/rs/greyscript-intrinsics" }
 
-duplex-scheduler = "0.1.2"
-duplex-core = "0.1.2"
-duplex-driver-stream = "0.1.2"
-duplex-test-support = "0.1.2"
+duplex-scheduler = "0.5.0"
+duplex-core = "0.5.0"
+duplex-driver-stream = "0.5.0"
+duplex-test-support = "0.5.0"
 greyhack-world-assets = { path = "../../assets/rs/greyhack-world-assets" }
 
 base64 = "0.22"

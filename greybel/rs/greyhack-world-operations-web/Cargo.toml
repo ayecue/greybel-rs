@@ -13,10 +13,10 @@ doctest = false
 
 [dependencies]
 greybel-daemon-client = { workspace = true, features = ["web"] }
-duplex-driver-web.workspace = true
+duplex-driver-web = { workspace = true, features = ["worker"] }
 futures-util.workspace = true
 greyhack-world.workspace = true
-greyhack-world-host = { workspace = true, default-features = false, features = ["host"] }
+greyhack-world-host = { workspace = true, default-features = false, features = ["host", "options"] }
 greyhack-world-operations.workspace = true
 duplex-scheduler = { workspace = true, features = ["web"] }
 wasm-bindgen.workspace = true

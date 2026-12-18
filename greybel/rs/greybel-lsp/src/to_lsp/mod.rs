@@ -7,6 +7,8 @@ mod ranges;
 mod symbol;
 mod tokens;
 
+pub(crate) use diagnostic::DiagnosticOmission;
+pub(crate) use edit::AnnotatedWorkspaceEdit;
 use gen_lsp_types as lsp;
 use greybel_core::{Position, Range};
 use greybel_documents::Uri;

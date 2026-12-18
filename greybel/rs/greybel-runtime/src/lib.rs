@@ -31,7 +31,7 @@ pub use program::PLAYER_USER;
 #[cfg(feature = "program")]
 pub use runtime::{Controller, Host, Runtime, Yielder};
 #[cfg(all(feature = "program", not(target_family = "wasm")))]
-pub use runtime_program::{RuntimeProgram, RuntimeServices};
+pub use runtime_program::{RuntimeProgram, RuntimeServiceContainer};
 #[cfg(not(target_family = "wasm"))]
 #[cfg(feature = "program")]
 pub use world::tcp::connect_over_tcp;

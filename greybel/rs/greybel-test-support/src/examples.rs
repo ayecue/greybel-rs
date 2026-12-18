@@ -3,7 +3,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use greybel_toolchain::ReleaseArchive;
 
@@ -23,13 +23,18 @@ pub struct ExampleFolder {
 /// The package, the example, and the program name it gets in the folder.
 pub type ExampleProgram = (&'static str, &'static str, &'static str);
 
-const EXAMPLES: [ExampleProgram; 9] = [
+const EXAMPLES: [ExampleProgram; 10] = [
     ("greybel-daemon-server", "example-daemon", "greybel-daemon"),
     ("greybel-daemon-server", "example-daemon", "example-daemon"),
     (
         "greybel-daemon-server",
         "endpoint-service",
         "endpoint-service",
+    ),
+    (
+        "greybel-daemon-server",
+        "shutdown-service",
+        "shutdown-service",
     ),
     (
         "greybel-daemon-server",
@@ -52,6 +57,7 @@ const EXAMPLES: [ExampleProgram; 9] = [
 ];
 
 impl ExampleFolder {
+    const BUILDER_FEATURES: &str = "greybel-builder/game";
     const LINK_ATTEMPTS: u32 = 50;
     const LINK_RETRY: Duration = Duration::from_millis(100);
     const PACKAGE_VARIABLES: [&str; 9] = [
@@ -80,25 +86,41 @@ impl ExampleFolder {
         let parent = Self::find_target(workspace)
             .join("tmp")
             .join("greybel-examples");
+
+        Self::with_executables(&parent, name, &executables)
+    }
+
+    #[must_use]
+    pub fn with_executables(parent: &Path, name: &str, executables: &[(String, PathBuf)]) -> Self {
         let folder =
-            SnapshotFolder::new(&parent, name).resolve(Self::hash(&executables), |partial| {
-                for (program, executable) in &executables {
+            SnapshotFolder::new(parent, name).resolve(Self::hash(executables), |partial| {
+                for (program, executable) in executables {
                     Self::link(
                         executable,
                         &partial.join(format!("{program}{}", std::env::consts::EXE_SUFFIX)),
                     );
                 }
             });
-        let processes = parent.join("processes").join(name);
-        let process_folder = processes.join(std::process::id().to_string());
-
-        SnapshotFolder::remove_stale(&processes, "", &process_folder);
-        std::fs::create_dir_all(&process_folder).expect("the process folder is created");
+        let process_folder = Self::create_process_folder(&parent.join("processes").join(name));
 
         Self {
             folder,
             process_folder,
         }
+    }
+
+    /// The process start time distinguishes toolchains from different builds when process ids are reused.
+    fn create_process_folder(processes: &Path) -> PathBuf {
+        let start = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let process_folder = processes.join(format!("{}-{start}", std::process::id()));
+
+        SnapshotFolder::remove_stale(processes, "", &process_folder);
+        std::fs::create_dir_all(&process_folder).expect("the process folder is created");
+
+        process_folder
     }
 
     #[must_use]
@@ -163,7 +185,13 @@ impl ExampleFolder {
     fn build_executables(workspace: &Path, examples: &[ExampleProgram]) -> Vec<(String, PathBuf)> {
         let mut command = Self::create_cargo(workspace);
 
-        command.args(["build", "--quiet", "--message-format=json"]);
+        command.args([
+            "build",
+            "--quiet",
+            "--message-format=json",
+            "--features",
+            Self::BUILDER_FEATURES,
+        ]);
 
         for (index, (package, example, _)) in examples.iter().enumerate() {
             if examples[..index]

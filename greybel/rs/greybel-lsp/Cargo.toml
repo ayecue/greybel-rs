@@ -41,3 +41,7 @@ workspace = true
 [[test]]
 name = "main"
 path = "tests/main.rs"
+
+[[test]]
+name = "memory"
+path = "tests/memory.rs"

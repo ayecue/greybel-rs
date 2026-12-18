@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
-use greybel_io::{Io, NullIo};
+use greybel_io::{Io, NullIo, Stdout};
 use greybel_runtime::protocol::{
     Environment, Exit, HookVersionNotice, Launch, LaunchFailure, LogMessage, ProfileReport,
     StopNotice,
@@ -65,6 +65,7 @@ fn create_launch(entry: &Uri, profile: Option<u8>) -> Launch<'static> {
         features: None,
         pack: None,
         streaming: None,
+        key_release_delay: None,
     }
 }
 
@@ -153,10 +154,49 @@ fn should_fail_a_launch_at_once_with_the_error_of_a_runtime_that_ends_during_its
 
         assert!(
             message.starts_with(&format!(
-                "the runtime ended during its start\ngreybel-runtime exited with code 1\ngreybel-runtime log:\nthe world server at {address} is unreachable"
+                "the runtime ended during its start\ngreybel-runtime exited with code 1\ngreybel-runtime log:\nerror: the world server at {address} is unreachable"
             )),
             "{message}"
         );
         assert!(duration < Duration::from_secs(10), "{duration:?}");
+    });
+}
+
+#[test]
+fn should_release_the_output_and_report_once_the_client_drops() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_io()
+        .enable_time()
+        .build()
+        .expect("Tokio's runtime builds");
+
+    LocalSet::new().block_on(&runtime, async {
+        let entry = Uri::parse("file:///release-main.src").expect("a source URI");
+        let documents = FsProvider::new(PathResolution::default()).with_memory(Arc::new(
+            BTreeMap::from([(entry.clone(), "print 1".to_owned())]),
+        ));
+        let output = Rc::new(NullIo);
+        let report = Rc::new(ProfileRecorder::default());
+        let client = RuntimeClient::start(
+            &TestProgramFolder::instance().launcher(),
+            &RuntimeWorld::Address(String::new()),
+            None,
+            Io::new(Rc::clone(&output) as Rc<dyn Stdout>, Rc::new(NullIo)),
+            documents,
+            report.clone(),
+        )
+        .await
+        .expect("a runtime client");
+        let exit = client
+            .launch(&create_launch(&entry, None))
+            .await
+            .expect("a launched program");
+
+        assert_eq!(exit, Exit::Completion);
+
+        drop(client);
+
+        assert_eq!(Rc::strong_count(&output), 1);
+        assert_eq!(Rc::strong_count(&report), 1);
     });
 }

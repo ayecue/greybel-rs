@@ -22,6 +22,7 @@ namespace GreyHackMessageHook.TerminalExtension
         private readonly List<ushort> activeKeys = new List<ushort>();
         private readonly object sync = new object();
         private List<ushort> repeatKeys;
+        private List<KeyRelease> releases;
         private uint pressCount;
         private uint failureCount;
         private uint truncationCount;
@@ -88,6 +89,7 @@ namespace GreyHackMessageHook.TerminalExtension
                 {
                     activeKeys.Clear();
                     repeatKeys?.Clear();
+                    releases?.Clear();
                     MarkChange(SnapshotSection.Input);
                 }
             }
@@ -105,6 +107,31 @@ namespace GreyHackMessageHook.TerminalExtension
                 if (!isSame)
                 {
                     repeatKeys = keys;
+                    MarkChange(SnapshotSection.Input);
+                }
+            }
+        }
+
+        /// <summary>Null when the terminal reports key releases.</summary>
+        public void SetReleases(List<KeyRelease> newReleases)
+        {
+            lock (sync)
+            {
+                bool isSame =
+                    newReleases == null
+                        ? releases == null
+                        : releases != null
+                            && newReleases.Count == releases.Count
+                            && newReleases
+                                .Zip(
+                                    releases,
+                                    (release, other) =>
+                                        release.Key == other.Key && release.Time == other.Time
+                                )
+                                .All(isEqual => isEqual);
+                if (!isSame)
+                {
+                    releases = newReleases;
                     MarkChange(SnapshotSection.Input);
                 }
             }
@@ -246,7 +273,8 @@ namespace GreyHackMessageHook.TerminalExtension
             return new InputSection(
                 activeKeys.ToArray(),
                 new KeyHistory(presses.Read(time, out bool hasTruncation), hasTruncation),
-                repeatKeys?.ToArray()
+                repeatKeys?.ToArray(),
+                releases?.ToArray()
             );
         }
 

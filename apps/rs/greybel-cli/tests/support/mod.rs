@@ -317,6 +317,8 @@ impl ProgramBuild {
                     "--package",
                     "greyhack-world-server",
                     "--package",
+                    "greyhack-game-watch-stdio",
+                    "--package",
                     "greybel-lsp-stdio",
                 ])
                 .status()

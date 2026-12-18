@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use greybel_daemon_server::{DaemonAccess, DaemonControl, DaemonProcess};
+use greybel_daemon_server::{DaemonAccess, DaemonControl, DaemonProcess, DaemonShutdown};
 use tokio::task::LocalSet;
 
 use crate::{DaemonCommand, DaemonHostClient, DaemonStart};
@@ -55,9 +55,14 @@ impl DaemonControl for HostControl {
     }
 
     /// A token file can remain after its daemon is killed, and another program can reuse its port.
-    fn stop_version(&self, folder: &Path, version: &str, toolchain_folder: &Path) -> Vec<u16> {
+    fn stop_version(
+        &self,
+        folder: &Path,
+        version: &str,
+        toolchain_folder: &Path,
+    ) -> Vec<DaemonShutdown> {
         Self::block_on(async {
-            let mut ports = Vec::new();
+            let mut shutdowns = Vec::new();
 
             for access in Self::list_access(folder) {
                 let Ok(host) = DaemonHostClient::connect(&access).await else {
@@ -73,13 +78,25 @@ impl DaemonControl for HostControl {
                             Self::is_same_folder(Path::new(folder), toolchain_folder)
                         });
 
-                if is_target {
-                    host.shutdown().await;
-                    ports.push(access.port);
+                if !is_target {
+                    continue;
                 }
+
+                let start_lock = access
+                    .start_lock()
+                    .acquire(DaemonStart::LOCK_TIMEOUT)
+                    .await
+                    .ok()
+                    .flatten();
+
+                host.shutdown().await;
+                shutdowns.push(DaemonShutdown {
+                    port: access.port,
+                    start_lock,
+                });
             }
 
-            ports
+            shutdowns
         })
     }
 }

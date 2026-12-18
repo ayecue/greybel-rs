@@ -9,8 +9,8 @@ rs/greyhack-setup: minor
 rs/greyhack-message-hook-client: minor
 rs/greybel-runtime: minor
 rs/greybel-builder: minor
-rs/greybel-mcp: patch
-rs/greybel-cli: patch
+rs/greybel-mcp: minor
+rs/greybel-cli: minor
 ts/greybel-runtime: minor
 ts/greybel-builder: minor
 ts/greybel-vs: minor
@@ -18,6 +18,11 @@ duplex/runtime: minor
 duplex/builder: minor
 dotnet/GreyHackMessageHookProxy: major
 rs/greybel-bundler: major
+schema/greyhack-setup: patch
+schema/doctor: patch
+duplex/doctor: patch
+rs/greybel-doctor: minor
+rs/greyhack-setup-wizard: minor
 ---
 
 - A program that fails in the game reports Grey Hack's error with its original file and line (greyhack 2.0 `ContextErrorRpc`) instead of "The program failed in Grey Hack.".
@@ -33,15 +38,15 @@ rs/greybel-bundler: major
 - Stopping an in-game run, such as ending a `repl` session after `exit`, returns at once when the program finishes while the stop arrives: the message hook reports one end, as a disposal, and Greybel also accepts the program's completion as the end of a stop.
 - Installer scripts write line breaks in file contents as `char(10)` and `char(13)` instead of literal line breaks, which Grey Hack no longer accepts inside strings ("missing closing quote"); an installer is now a single line.
 - In-world builds, including expanded `import_code` sources and programs launched in the simulated world, reject line breaks inside string literals with Grey Hack's lexer message and line number. Project builds still accept the Greybel extension and transpile the breaks to `char(10)`.
-- A `debugger` statement stops in the game on its own line, as in the simulator, instead of on the next statement; a final `debugger`, as in-game `repl` sessions append, now stops and evaluates code until the program continues, so in-game `repl` sessions retain their variables between evaluations. Evaluating code at a `debugger` statement no longer stops the program a second time.
+- A `debugger` statement stops in the game on its own line, as in the simulator, instead of on the next statement; a final `debugger`, as in-game `repl` sessions append, stops and evaluates code until the program continues, so in-game `repl` sessions retain their variables between evaluations. Evaluating code at a `debugger` statement doesn't stop the program a second time.
 - A program that ends at once still gets a game screenshot: greyhack 2.0 `CreateContextRpc` takes `capture_width`, `capture_height` and `capture_frames`, so the hook draws from the first output.
 - The message hook rejects requests unsupported by the current game mode with `RequestRefusalRpc` and a reason. Builds and imports work in multiplayer, while program execution and terminal captures require single-player.
 - Running a program in Grey Hack while the player is in a multiplayer game fails with a clear reason (in-game runs need single-player; building and importing work online) instead of the misleading "no active single-player game".
-- At the end of each game frame in which a Greybel program's terminal received output, the message hook sends one report after that frame's prints (greyhack 2.0 `TerminalFrameRpc`): the time its off-screen copy of Grey Hack's terminal took to lay out the frame's text, the terminal extension's time, command characters and `Show` commands, and the frame's image when frame images are on. The runtime ends each terminal update with this report (io 1.1 `TerminalUpdate.game_frame`).
-- After each frame image, the message hook skips images for four times its drawing time, so images slow the game by at most a quarter, and reports each image's drawing time (greyhack 2.0 `TerminalFrameRpc.capture_microseconds`, io 1.1 `GameFrame.capture_microseconds`).
+- At the end of each game frame in which a Greybel program's terminal received output, the message hook sends one report after that frame's prints (greyhack 2.0 `TerminalFrameRpc`): the time its off-screen copy of Grey Hack's terminal took to lay out the frame's text, the terminal extension's time, command characters and `Show` commands, and the frame's image when frame images are on. The runtime ends each terminal update with this report (io 2.0 `TerminalUpdate.game_frame`).
+- After each frame image, the message hook skips images for four times its drawing time, so images slow the game by at most a quarter, and reports each image's drawing time (greyhack 2.0 `TerminalFrameRpc.capture_microseconds`, io 2.0 `GameFrame.capture_microseconds`).
 - After `greybel.init`, snapshots report key presses, active keys, command failures and truncated output through the program's input. `Hello`, `Size`, `TextSize` and `Commit` use hidden `user_input` prompts that the hook responds to within one frame.
 - The player terminal's scene region has a 16-pixel collapse bar. Collapsing gives its space to text without changing `term.size`, `term.text_size`, mirror images or snapshots; a red dot marks frames shown while collapsed until expansion shows the latest frame.
-- The message hook's `Features` config entry lists enabled Greybel features and defaults to `terminal-extension`. Without it, programs see vanilla terminal behavior and `greybel.init` returns 0. `greybel game configure --features <LIST>`, the setup wizard's terminal-extension switch and VS Code's setup view change the list, and `greybel game status` reports it.
+- The message hook's `Features` config entry lists enabled Greybel features and defaults to `terminal-extension`. Without it, programs see vanilla terminal behavior and `greybel.init` returns 0. `greybel game configure --features <LIST>`, the setup wizard's terminal-extension switch and VS Code's setup view change the list, and `greybel game status` reports it. The setup status, the doctor's fix and the editors' setup use typed `Feature` names and omit names the hook doesn't know. `greybel game configure --features` without a value enables no feature. The MCP `game` tool's `set_features` takes `features` as a list, such as `["terminal-extension"]`, or `[]` for none.
 - An in-game run's `features` reach the hook through greyhack 2.0 `CreateContextRpc.has_terminal_extension`: without `terminal-extension` the program's terminal is vanilla, as in the simulator, so `greybel.init` shows its prompt and returns 0 and command lines print as text.
 - On macOS the message hook records how long other windows covered the game's entire window during an in-game run and reports it with the run's end (greyhack 2.0 `ContextCompletionRpc.covered_microseconds`, `ContextDisposalRpc.covered_microseconds`); it doesn't change how the game renders. The runtime passes it on as runtime 1.1 `GameWindowCover` and waits for the hook's `ContextDisposalRpc` when it stops a run.
 - An in-game run whose connection to the message hook ends names why, such as a timeout or a lost connection.

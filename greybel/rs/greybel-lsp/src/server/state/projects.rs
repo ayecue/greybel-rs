@@ -9,12 +9,14 @@ use crate::settings::LanguageServerSettings;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::server) struct ProjectSettings {
     pub(in crate::server) folder: Uri,
+    pub(in crate::server) output: Option<Uri>,
     pub(in crate::server) settings: LanguageServerSettings,
     resolution: PathResolution,
     manifest: Manifest,
     pub(in crate::server) build_variables: BTreeMap<String, String>,
     /// The variable files the manifest names, read through the client.
     variable_files: Vec<Uri>,
+    pub(in crate::server) entries: Vec<Uri>,
 }
 
 impl ProjectSettings {
@@ -30,15 +32,24 @@ impl ProjectSettings {
             ..LanguageServerSettings::default()
         };
         let resolution = settings.create_resolution(std::slice::from_ref(&project.folder));
+        let entries = project.entries();
 
         Self {
+            output: project.output(),
             folder: project.folder,
             settings,
             resolution,
             manifest,
             build_variables: project.build_variables,
             variable_files,
+            entries,
         }
+    }
+
+    pub(in crate::server) fn contains_output(&self, uri: &Uri) -> bool {
+        self.output.as_ref().is_some_and(|output| {
+            !PathResolution::contains(output, &self.folder) && PathResolution::contains(output, uri)
+        })
     }
 
     pub(in crate::server) fn create_environment(&self) -> HashMap<String, String> {

@@ -1,9 +1,11 @@
 mod builder;
 mod module;
+mod once_plan;
 
 use builder::GraphBuilder;
-use greybel_core::Ast;
+use greybel_core::{Ast, NodeId};
 pub use module::{Edge, Module, ModuleId};
+pub use once_plan::{DirectiveSite, OnceConflict, OncePlan, OnceSite, ProgramGraph};
 use rustc_hash::FxHashSet;
 use vscode_uri::Uri;
 
@@ -24,6 +26,7 @@ pub struct Cycle {
 pub struct ModuleGraph {
     modules: Vec<Module>,
     native_imports: Vec<Vec<ModuleId>>,
+    once_plan: OncePlan<ModuleId>,
     cycle: Option<Cycle>,
 }
 
@@ -130,6 +133,33 @@ impl ModuleGraph {
         natives
     }
 
+    pub(super) fn plan_once_loads(&mut self) {
+        if !self.is_empty() {
+            self.once_plan = OncePlan::new(self);
+        }
+    }
+
+    #[must_use]
+    pub fn once_plan(&self) -> &OncePlan<ModuleId> {
+        &self.once_plan
+    }
+
+    #[must_use]
+    pub fn describe_once_conflict(&self, conflict: &OnceConflict<ModuleId>) -> String {
+        conflict.message(
+            |id| self.module(id).uri.slash_label(),
+            |site| {
+                let ast = &self.module(site.file).ast;
+
+                format!(
+                    "{}:{}",
+                    self.module(site.file).uri.slash_label(),
+                    ast.lines().line(ast.span(site.node).start)
+                )
+            },
+        )
+    }
+
     #[must_use]
     pub fn entry(&self) -> Option<ModuleId> {
         (!self.modules.is_empty()).then_some(ModuleId(0))
@@ -177,5 +207,25 @@ impl ModuleGraph {
 
     pub(super) fn module_mut(&mut self, id: ModuleId) -> &mut Module {
         &mut self.modules[id.index()]
+    }
+}
+
+impl ProgramGraph for ModuleGraph {
+    type Id = ModuleId;
+
+    fn entry(&self) -> ModuleId {
+        ModuleId(0)
+    }
+
+    fn ast(&self, file: ModuleId) -> &Ast {
+        &self.module(file).ast
+    }
+
+    fn directives(&self, file: ModuleId) -> Vec<(NodeId, ImportKind, ModuleId)> {
+        self.module(file)
+            .dependencies()
+            .iter()
+            .map(|edge| (edge.node, edge.kind, edge.module))
+            .collect()
     }
 }

@@ -3,11 +3,10 @@ use std::rc::Rc;
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stream::StreamDriver;
 use greybel_builder::protocol::{
-    Build, BuildFailure, BuildResult, CheckGame, DeployProgress, Editor, GameSession,
-    HookVersionNotice, Import, Transform,
+    Build, BuildFailure, BuildResult, DeployProgress, Editor, HookVersionNotice, Import, Transform,
 };
 use greybel_daemon_client::{LaunchError, ProgramConnection, ProgramLauncher, ProgramRequest};
-use greybel_daemon_server::protocol::client::ChannelRole;
+use greybel_daemon_server::protocol::client::{ChannelRole, Program, TaskKind};
 use greybel_documents_fs_provider::{DocumentServer, FsProvider};
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 
@@ -31,8 +30,6 @@ pub struct BuilderClient {
 }
 
 impl BuilderClient {
-    pub const PROGRAM: &str = "greybel-builder";
-
     pub async fn start(
         launcher: &ProgramLauncher,
         documents: FsProvider,
@@ -40,9 +37,9 @@ impl BuilderClient {
     ) -> Result<Self, LaunchError> {
         let connection = launcher
             .launch(ProgramRequest {
-                program: Self::PROGRAM.to_owned(),
+                program: Program::Builder,
                 arguments: Vec::new(),
-                kind: "build".to_owned(),
+                kind: TaskKind::Build,
                 title: "greybel build".to_owned(),
                 services: Vec::new(),
                 relays: vec![
@@ -83,11 +80,6 @@ impl BuilderClient {
 
     pub async fn transform(&self, transform: &Transform<'_>) -> Result<String, BuildFailure> {
         self.await_response(self.builder.send(transform)).await
-    }
-
-    pub async fn check_game(&self, port: u16) -> Result<GameSession, BuildFailure> {
-        self.await_response(self.builder.send(&CheckGame { port }))
-            .await
     }
 
     async fn await_response<T, M>(

@@ -22,13 +22,7 @@ internal static class GameSession
         {
             ReportPreviousEnd(session);
         }
-        if (
-            record is not null
-            && (
-                record.SourceHash != PluginBuildTable.ComputeSourceHash()
-                || record.Features != options.Features
-            )
-        )
+        if (record is not null && record.SourceHash != PluginBuildTable.ComputeSourceHash())
         {
             StopHost(session);
             record = null;
@@ -39,7 +33,7 @@ internal static class GameSession
             record = StartHost(options, idleTimeout, session);
         }
         session.UpdateLastUse();
-        output.WriteLine(record.ToJson());
+        output.WriteLine(SchemaJson.Write(GameConnectionCodec.Write, record.Connection));
         return 0;
     }
 
@@ -50,22 +44,20 @@ internal static class GameSession
         return 0;
     }
 
-    /// <summary>A session file without an active host process indicates termination without cleanup, such as SIGKILL.</summary>
+    /// <summary>SIGKILL terminates the host without removing its session file.</summary>
     private static void ReportPreviousEnd(SessionFile session)
     {
-        if (session.Read() is { } stale && !SessionFile.IsProcessActive(stale.Pid))
+        if (session.Read() is { } stale && !SessionFile.IsProcessActive((int)stale.Pid))
         {
             session.WriteExit(
-                SessionExit.Create(
-                    $"the session host (process {stale.Pid}) ended without cleanup, killed by a signal it can't handle",
-                    null,
-                    stale.Log
-                )
+                $"the session host (process {stale.Pid}) ended without cleanup, killed by a signal it can't handle",
+                null,
+                stale.Connection.Log
             );
         }
         if (session.ReadExit() is { } exit)
         {
-            Console.Error.WriteLine($"[greyhack-test-support] {exit.Describe()}");
+            Console.Error.WriteLine($"[greyhack-test-support] {SessionFile.DescribeExit(exit)}");
         }
     }
 
@@ -76,7 +68,7 @@ internal static class GameSession
         {
             try
             {
-                using Process host = Process.GetProcessById(record.Pid);
+                using Process host = Process.GetProcessById((int)record.Pid);
                 host.WaitForExit(StopTimeout);
             }
             catch (ArgumentException) { }
@@ -168,8 +160,5 @@ internal static class GameSession
             idleTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture),
             "--display",
             options.Display.ToString(),
-            .. options.Features is null
-                ? Array.Empty<string>()
-                : new[] { "--features", options.Features },
         ];
 }

@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;
+use std::time::Duration;
 
 use duplex_core::{Channel, Driver, Error};
 use duplex_driver_web::PostMessageDriver;
@@ -23,6 +24,14 @@ impl<D: Driver> PageStdin<D> {
             channel: channel.clone(),
             stdout,
             key_repeat: Rc::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_key_release_delay(self, release_delay: Duration) -> Self {
+        Self {
+            key_repeat: Rc::new(RefCell::new(KeyRepeat::new(release_delay))),
+            ..self
         }
     }
 }
@@ -95,8 +104,8 @@ impl<D: Driver> Stdin for PageStdin<D> {
             let presses = result
                 .presses
                 .unwrap_or_else(|| result.key.into_iter().collect());
-            let (active_keys, repeat_keys) = match result.active_keys {
-                Some(active_keys) => (active_keys, None),
+            let (active_keys, repeat_keys, release_delays) = match result.active_keys {
+                Some(active_keys) => (active_keys, None, Vec::new()),
                 None => {
                     let mut key_repeat = key_repeat.borrow_mut();
                     let time = clock.now();
@@ -106,6 +115,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
                     (
                         key_repeat.active_keys(time),
                         Some(key_repeat.repeat_keys(time)),
+                        key_repeat.release_delays(time),
                     )
                 }
             };
@@ -115,6 +125,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
                 presses,
                 active_keys,
                 repeat_keys,
+                release_delays,
             })
         })
     }

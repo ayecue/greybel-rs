@@ -1,4 +1,6 @@
+use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::{Rc, Weak};
@@ -22,8 +24,9 @@ pub trait WorldSource {
 }
 
 struct ConnectionEntry {
-    close_world: Box<dyn Fn()>,
-    is_inactive: Box<dyn Fn() -> bool>,
+    close_world: Rc<dyn Fn()>,
+    /// Dropping the last handle of a channel closes it.
+    _admin: Box<dyn Any>,
 }
 
 pub struct WorldHost<S: Scheduler> {
@@ -31,8 +34,8 @@ pub struct WorldHost<S: Scheduler> {
     scheduler: S,
     world: RefCell<WorldServer>,
     source: Box<dyn WorldSource>,
-    channels: RefCell<Vec<ConnectionEntry>>,
-    connections: Cell<usize>,
+    channels: RefCell<HashMap<u64, ConnectionEntry>>,
+    next_connection_id: Cell<u64>,
     on_activity: Box<dyn Fn()>,
 }
 
@@ -51,7 +54,7 @@ impl<S: Scheduler> WorldHost<S> {
             world: RefCell::new(world),
             source,
             channels: RefCell::default(),
-            connections: Cell::new(0),
+            next_connection_id: Cell::new(0),
             on_activity,
         })
     }
@@ -68,10 +71,11 @@ impl<S: Scheduler> WorldHost<S> {
 
     #[must_use]
     pub fn connection_count(&self) -> usize {
-        self.connections.get()
+        self.channels.borrow().len()
     }
 
     pub fn attach<D: Driver>(self: &Rc<Self>, transport: &Transport<D>) {
+        let id = self.next_connection_id.get();
         let closes = Rc::new(Cell::new(0));
         let end = {
             let host = Rc::downgrade(self);
@@ -82,7 +86,9 @@ impl<S: Scheduler> WorldHost<S> {
                 if closes.get() == 2
                     && let Some(host) = host.upgrade()
                 {
-                    host.connections.set(host.connections.get() - 1);
+                    let entry = host.channels.borrow_mut().remove(&id);
+
+                    drop(entry);
                     (host.on_activity)();
                 }
             }
@@ -90,32 +96,33 @@ impl<S: Scheduler> WorldHost<S> {
         let world = self.world.borrow().attach(transport);
         let admin = Channel::<Host, _>::new(transport, ChannelOptions::default());
 
-        self.connections.set(self.connections.get() + 1);
-        (self.on_activity)();
+        self.next_connection_id.set(id + 1);
         world.subscribe_close(end.clone());
         admin.subscribe_close(end);
         HostHandler(Rc::downgrade(self)).attach(&admin);
-        self.channels
-            .borrow_mut()
-            .retain(|channel| !(channel.is_inactive)());
-        self.channels.borrow_mut().push(ConnectionEntry {
-            close_world: Box::new({
-                let world = world.clone();
-
-                move || world.close(ErrorCode::ClosedChannel)
-            }),
-            is_inactive: Box::new(move || {
-                world.close_reason().is_some() && admin.close_reason().is_some()
-            }),
-        });
+        self.channels.borrow_mut().insert(
+            id,
+            ConnectionEntry {
+                close_world: Rc::new(move || world.close(ErrorCode::ClosedChannel)),
+                _admin: Box::new(admin),
+            },
+        );
+        (self.on_activity)();
     }
 
     async fn reset(&self) -> Result<HostInfo, ResetFailure> {
         let world = self.source.regenerate().await?;
         let previous = std::mem::replace(&mut *self.world.borrow_mut(), world);
 
-        for channel in self.channels.borrow().iter() {
-            (channel.close_world)();
+        let channels: Vec<_> = self
+            .channels
+            .borrow()
+            .values()
+            .map(|channel| Rc::clone(&channel.close_world))
+            .collect();
+
+        for close_world in channels {
+            close_world();
         }
 
         drop(previous);

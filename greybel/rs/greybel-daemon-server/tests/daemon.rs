@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use greybel_daemon_client::{DaemonClient, RequestFailure};
 use greybel_daemon_server::protocol::client::{
-    StartFailure, Stdio, TaskEnd, TaskProgress, Workspace,
+    Program, StartFailure, TaskEnd, TaskProgress, Workspace,
 };
 use greybel_daemon_server::{DaemonAccess, DaemonRun, NativeDaemon, NativeOptions};
 use greybel_test_support::TempFolder;
@@ -12,6 +12,7 @@ use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpListener;
 
 use crate::support::daemon::{TestDaemon, run_local};
+use crate::support::stand_in::ProgramStandIn;
 
 #[test]
 fn should_record_what_a_program_reports_and_stop_it_on_request() {
@@ -19,10 +20,9 @@ fn should_record_what_a_program_reports_and_stop_it_on_request() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::create_start_message(
-                "task-reporter",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::TASK_REPORTER,
                 &[],
-                Stdio::Protocol,
                 Vec::new(),
                 true,
             ))
@@ -31,7 +31,7 @@ fn should_record_what_a_program_reports_and_stop_it_on_request() {
         let reported_task =
             TestDaemon::wait_for(&client, task.id, |task| !task.log.is_empty()).await;
 
-        client.stop(task.id).await.expect("stops the task");
+        client.stop_task(task.id).await.expect("stops the task");
 
         let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
@@ -66,10 +66,9 @@ fn should_kill_a_program_that_ignores_the_stop_request() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::create_start_message(
-                "task-reporter",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::TASK_REPORTER,
                 &["ignore-stop"],
-                Stdio::Protocol,
                 Vec::new(),
                 true,
             ))
@@ -77,7 +76,7 @@ fn should_kill_a_program_that_ignores_the_stop_request() {
             .expect("starts the task");
 
         TestDaemon::wait_for(&client, task.id, |task| task.state.is_some()).await;
-        client.stop(task.id).await.expect("stops the task");
+        client.stop_task(task.id).await.expect("stops the task");
 
         let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
@@ -99,44 +98,54 @@ fn should_end_the_descendants_of_a_stopped_task() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::create_start_message(
-                "task-reporter",
+            .start_task(&TestDaemon::create_start_message(
+                ProgramStandIn::TASK_REPORTER,
                 &["ignore-stop", "spawn-descendant"],
-                Stdio::Protocol,
                 Vec::new(),
                 true,
             ))
             .await
             .expect("starts the task");
-        let running = TestDaemon::wait_for(&client, task.id, |task| {
+        let descendant_task = TestDaemon::wait_for(&client, task.id, |task| {
             task.log.iter().any(|line| line.starts_with("descendant:"))
         })
         .await;
-        let descendant: u32 = running
+        let descendant: u32 = descendant_task
             .log
             .iter()
             .find_map(|line| line.strip_prefix("descendant:"))
             .and_then(|pid| pid.parse().ok())
             .expect("the descendant's process id");
-        let started = TestDaemon::is_process_running(descendant);
+        let is_running_before_stop = TestDaemon::is_process_running(descendant);
 
-        client.stop(task.id).await.expect("stops the task");
+        client.stop_task(task.id).await.expect("stops the task");
         TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
-        assert!(started && TestDaemon::wait_for_process_end(descendant).await);
+        assert!(is_running_before_stop && TestDaemon::wait_for_process_end(descendant).await);
     });
 }
 
 #[test]
-fn should_refuse_a_program_its_toolchain_lacks() {
+fn should_refuse_a_version_that_lacks_a_program() {
     run_local(async {
-        let daemon = TestDaemon::start(None).await;
+        let toolchains =
+            TestDaemon::create_toolchain_store("lacking", &[TestDaemon::VERSION], "task-reporter");
+        let program = Program::Doctor;
+
+        std::fs::remove_file(
+            toolchains
+                .folder()
+                .join(TestDaemon::VERSION)
+                .join(ProgramStandIn::platform_executable_name(program)),
+        )
+        .expect("removes the program");
+
+        let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
         let client = daemon.connect_client().await;
         let refusal = client
-            .start(&TestDaemon::create_start_message(
-                "sh",
+            .start_task(&TestDaemon::create_start_message(
+                program,
                 &[],
-                Stdio::Text,
                 Vec::new(),
                 true,
             ))
@@ -144,32 +153,12 @@ fn should_refuse_a_program_its_toolchain_lacks() {
 
         assert!(
             matches!(
-                refusal,
-                Err(RequestFailure::Refusal(StartFailure::UnknownProgram { ref program, .. })) if program == "sh"
+                &refusal,
+                Err(RequestFailure::Refusal(StartFailure::Toolchain { message }))
+                    if message.ends_with(&format!("lacks {}", ProgramStandIn::platform_executable_name(program)))
             ),
             "{refusal:?}"
         );
-    });
-}
-
-#[test]
-fn should_record_the_exit_of_a_text_program_with_its_output() {
-    run_local(async {
-        let daemon = TestDaemon::start(None).await;
-        let client = daemon.connect_client().await;
-        let task = client
-            .start(&TestDaemon::create_start_message(
-                "relayed-calculator",
-                &[],
-                Stdio::Text,
-                Vec::new(),
-                true,
-            ))
-            .await
-            .expect("starts the task");
-        let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
-
-        assert_eq!(ended_task.end, Some(TaskEnd::Exit { code: Some(0) }));
     });
 }
 
@@ -188,7 +177,7 @@ fn should_list_the_workspaces_of_open_connections() {
 
         let other_client = daemon.connect_client().await;
         let open_workspaces = other_client
-            .workspaces()
+            .list_workspaces()
             .await
             .expect("lists the workspaces");
 
@@ -198,7 +187,7 @@ fn should_list_the_workspaces_of_open_connections() {
         tokio::time::sleep(Duration::from_millis(100)).await;
 
         let workspaces_after_close = other_client
-            .workspaces()
+            .list_workspaces()
             .await
             .expect("lists the workspaces");
 

@@ -1,6 +1,6 @@
 use greybel_source_map::SourceMap;
 use greyhack_behaviour::{
-    MAX_LAUNCH_DEPTH, PROCESS_RAM_MB, Permission, find_forbidden_param_token, path,
+    FileKind, MAX_LAUNCH_DEPTH, PROCESS_RAM_MB, Permission, find_forbidden_param_token, path,
 };
 use greyhack_world_core::{ComputerId, ProcessFailure, Result};
 
@@ -8,6 +8,7 @@ use greyhack_world_core::{ComputerId, ProcessFailure, Result};
 pub enum LaunchFailure {
     NoCommand(String),
     NotExecutable(String),
+    NotScript(String),
     NoPermission,
     GuiUnavailable,
     InvalidParameter(String),
@@ -89,6 +90,10 @@ impl LaunchService {
 
         if safe_terminal && data.command_name.contains(".exe") {
             return refusal(LaunchFailure::GuiUnavailable);
+        }
+
+        if data.kind != FileKind::Program && !data.command_name.contains(".exe") {
+            return refusal(LaunchFailure::NotScript(data.command_name.clone()));
         }
 
         let name = if data.command_name.is_empty() {

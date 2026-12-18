@@ -108,7 +108,9 @@ internal static class PluginBuildTable
         );
         if (!build.IsSuccess)
         {
-            throw new TestSupportException($"dotnet build of {project} failed:\n{build.Output}");
+            throw new TestSupportException(
+                $"dotnet build of {project} failed:\n{build.Output}{build.Error}"
+            );
         }
     }
 }

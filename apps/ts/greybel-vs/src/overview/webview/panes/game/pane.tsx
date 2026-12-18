@@ -6,6 +6,7 @@ import { IconButton } from '../../../../webview/ui/icon';
 import { ListRow } from '../../../../webview/ui/list-row';
 import { Pane } from '../../../../webview/ui/pane';
 import type { GameSession, GameState } from '../../../messages';
+import { DaemonRequirementRow } from '../../daemon-status';
 import type { PaneProps } from '../../panes';
 
 function SessionRow({ game }: { game: GameState }) {
@@ -102,7 +103,7 @@ function InstallRows({ game }: { game: GameState }) {
   );
 }
 
-export function GamePane({ state: { game, gameUnavailability: unavailability }, channel, toggle }: PaneProps) {
+export function GamePane({ state: { daemon, game, gameUnavailability: unavailability }, channel, toggle }: PaneProps) {
   if (game === null) {
     return (
       <Pane title="Grey Hack" {...toggle}>
@@ -126,13 +127,8 @@ export function GamePane({ state: { game, gameUnavailability: unavailability }, 
       }
     >
       <ul class="rows">
-        {game.isDaemonAbsent ? (
-          <ListRow
-            icon="debug-disconnect"
-            iconClass="muted"
-            label="Daemon not running"
-            description="Refresh starts it"
-          />
+        {daemon?.kind === 'failed' ? (
+          <DaemonRequirementRow />
         ) : (
           <>
             <SessionRow game={game} />

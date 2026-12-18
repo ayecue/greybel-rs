@@ -1,12 +1,12 @@
-import { join } from 'path';
 import * as vscode from 'vscode';
+import { ClientToolchain, ToolchainStore } from 'greybel-daemon-client';
 import type { ControlledTask } from 'greybel-daemon-client/web';
-import { Project } from 'greybel-project';
+import { ManifestText, Project } from 'greybel-project';
 import { EditorRouter, type Exit } from 'greybel-runtime';
 import { URI } from 'vscode-uri';
 
-import { GreybelProgram } from '../../../src/daemon/greybel-program';
 import { NativeDaemon } from '../../../src/daemon/native';
+import { NativeToolchain } from '../../../src/daemon/native-toolchain';
 import { ToolchainVersion } from '../../../src/daemon/toolchain/version';
 import { WebAssemblyDaemon } from '../../../src/daemon/web-assembly/host';
 import { NodeWorkerFactory } from '../../../src/daemon/web-assembly/node-worker';
@@ -66,13 +66,8 @@ export class TerminalRecorder {
     }
 
     // ExtensionToolchain cannot bundle for the web.
-    const store = process.env.GREYBEL_TOOLCHAINS ?? '';
     const { dispatcher } = new NativeDaemon(
-      new GreybelProgram(
-        join(store, ...ToolchainVersion.VERSION.split('/'), GreybelProgram.FILE),
-        ToolchainVersion.VERSION,
-        store
-      )
+      new NativeToolchain(new ClientToolchain(ToolchainStore.createForCurrentUser(), ToolchainVersion.VERSION))
     );
 
     return new TerminalRecorder(await dispatcher.startRuntime(SEED, 'Terminal test'), undefined, scriptWindows);
@@ -86,10 +81,12 @@ export class TerminalRecorder {
     while (!this.output.join('').includes(data)) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
-  async run(program: vscode.Uri): Promise<Exit> {
+  /** `manifest` is the text of the greybel.json the program runs with. */
+  async run(program: vscode.Uri, manifest = '{}'): Promise<Exit> {
     const folder = vscode.workspace.getWorkspaceFolder(program)!.uri;
     const project = await Project.open(URI.from(program), {
       folder: URI.from(folder),
+      fallback: new ManifestText(manifest).read(),
       read: async () => undefined
     });
 

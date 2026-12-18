@@ -906,7 +906,7 @@ pub struct BuildSettings {
     pub disable_namespaces_optimization: bool,
     /// Names excluded from uglification.
     pub excluded_namespaces: Vec<String>,
-    /// Also shortens names accessed as strings, including map keys.
+    /// Lets Uglify's shortened names use an expanded set that includes non-ASCII characters.
     pub obfuscation: bool,
     /// How builds write strings with line breaks, which Grey Hack does not accept.
     pub multiline_strings: MultilineStringStyle,
@@ -2969,6 +2969,10 @@ pub struct RunSettings {
     /// Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
     /// 0.9.5683; absent splits them as the game does now.
     pub line_limits: Option<LineLimits>,
+    /// Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
+    /// such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
+    /// until its first repeat arrives.
+    pub key_release_delay: u32,
     /// Run-time values for `#envar`.
     pub variables: VariableSettings,
     /// Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of
@@ -3005,6 +3009,7 @@ impl Default for RunSettings {
             user: RunUser::User,
             features: vec![Feature::TerminalExtension],
             line_limits: None,
+            key_release_delay: 300,
             variables: Default::default(),
             streaming: vec![],
         }
@@ -3085,6 +3090,15 @@ impl Metadata for RunSettings {
             ],
         },
         FieldMetadata {
+            name: "key_release_delay",
+            tags: &[
+                Tag {
+                    name: "vscode_setting",
+                    value: TagValue::Text("greybel.interpreter.keyReleaseDelay"),
+                },
+            ],
+        },
+        FieldMetadata {
             name: "variables",
             tags: &[
                 Tag {
@@ -3113,6 +3127,9 @@ impl FieldAccess for RunSettings {
             "user" => Some(AsValueRef::as_value_ref(&self.user)),
             "features" => Some(AsValueRef::as_value_ref(&self.features)),
             "line_limits" => Some(AsValueRef::as_value_ref(&self.line_limits)),
+            "key_release_delay" => {
+                Some(AsValueRef::as_value_ref(&self.key_release_delay))
+            }
             "variables" => Some(AsValueRef::as_value_ref(&self.variables)),
             "streaming" => Some(AsValueRef::as_value_ref(&self.streaming)),
             _ => None,
@@ -3136,6 +3153,7 @@ pub struct RunSettingsJsonFieldTable {
     user: Option<RunUser>,
     features: Option<Vec<Feature>>,
     line_limits: Option<Option<LineLimits>>,
+    key_release_delay: Option<u32>,
     variables: Option<VariableSettings>,
     streaming: Option<Vec<StreamingMode>>,
 }
@@ -3173,6 +3191,9 @@ impl RunSettingsJsonFieldTable {
                 const VALIDATION: Validation = Validation::Any;
                 reader.read_field(&mut self.line_limits, &VALIDATION)?;
             }
+            "keyReleaseDelay" => {
+                reader.read_field(&mut self.key_release_delay, &Validation::Any)?;
+            }
             "variables" => {
                 reader.read_field(&mut self.variables, &Validation::Any)?;
             }
@@ -3207,6 +3228,8 @@ impl JsonStruct for RunSettings {
         Encode::<Json>::encode(&self.features, writer)?;
         writer.write_key("lineLimits");
         Encode::<Json>::encode(&self.line_limits, writer)?;
+        writer.write_key("keyReleaseDelay");
+        Encode::<Json>::encode(&self.key_release_delay, writer)?;
         writer.write_key("variables");
         Encode::<Json>::encode(&self.variables, writer)?;
         writer.write_key("streaming");
@@ -3235,6 +3258,7 @@ impl JsonStruct for RunSettings {
                 .features
                 .unwrap_or_else(|| vec![Feature::TerminalExtension]),
             line_limits: fields.line_limits.unwrap_or(None),
+            key_release_delay: fields.key_release_delay.unwrap_or(300),
             variables: fields.variables.unwrap_or_default(),
             streaming: fields.streaming.unwrap_or_default(),
         })
@@ -4427,6 +4451,10 @@ pub enum DiagnosticCode {
     ModuleGlobalRead = 45,
     AmbiguousTypeof = 46,
     ImpossibleTypeof = 47,
+    ExportOutsideModule = 48,
+    ImportCodeInBlock = 49,
+    MixedOnceLoad = 50,
+    MisplacedIncludeOnce = 51,
 }
 
 impl From<DiagnosticCode> for u32 {
@@ -4488,6 +4516,10 @@ impl TryFrom<u32> for DiagnosticCode {
                 45 => Self::ModuleGlobalRead,
                 46 => Self::AmbiguousTypeof,
                 47 => Self::ImpossibleTypeof,
+                48 => Self::ExportOutsideModule,
+                49 => Self::ImportCodeInBlock,
+                50 => Self::MixedOnceLoad,
+                51 => Self::MisplacedIncludeOnce,
                 value => return Err(value),
             },
         )
@@ -4560,6 +4592,10 @@ impl RecordKey for DiagnosticCode {
             Self::ModuleGlobalRead => "module-global-read",
             Self::AmbiguousTypeof => "ambiguous-typeof",
             Self::ImpossibleTypeof => "impossible-typeof",
+            Self::ExportOutsideModule => "export-outside-module",
+            Self::ImportCodeInBlock => "import-code-in-block",
+            Self::MixedOnceLoad => "mixed-once-load",
+            Self::MisplacedIncludeOnce => "misplaced-include-once",
         }
     }
 }
@@ -4617,6 +4653,10 @@ impl FromStr for DiagnosticCode {
                 "module-global-read" => Self::ModuleGlobalRead,
                 "ambiguous-typeof" => Self::AmbiguousTypeof,
                 "impossible-typeof" => Self::ImpossibleTypeof,
+                "export-outside-module" => Self::ExportOutsideModule,
+                "import-code-in-block" => Self::ImportCodeInBlock,
+                "mixed-once-load" => Self::MixedOnceLoad,
+                "misplaced-include-once" => Self::MisplacedIncludeOnce,
                 text => return Err(MemberTextError::new(text, "DiagnosticCode")),
             },
         )
@@ -4962,6 +5002,34 @@ impl AsValueRef for DiagnosticCode {
                     tags: &[],
                 }
             }
+            Self::ExportOutsideModule => {
+                ValueRef::Member {
+                    name: "ExportOutsideModule",
+                    value: 48,
+                    tags: &[],
+                }
+            }
+            Self::ImportCodeInBlock => {
+                ValueRef::Member {
+                    name: "ImportCodeInBlock",
+                    value: 49,
+                    tags: &[],
+                }
+            }
+            Self::MixedOnceLoad => {
+                ValueRef::Member {
+                    name: "MixedOnceLoad",
+                    value: 50,
+                    tags: &[],
+                }
+            }
+            Self::MisplacedIncludeOnce => {
+                ValueRef::Member {
+                    name: "MisplacedIncludeOnce",
+                    value: 51,
+                    tags: &[],
+                }
+            }
         }
     }
 }
@@ -5019,6 +5087,10 @@ impl Encode<Json> for DiagnosticCode {
                     Self::ModuleGlobalRead => "module-global-read",
                     Self::AmbiguousTypeof => "ambiguous-typeof",
                     Self::ImpossibleTypeof => "impossible-typeof",
+                    Self::ExportOutsideModule => "export-outside-module",
+                    Self::ImportCodeInBlock => "import-code-in-block",
+                    Self::MixedOnceLoad => "mixed-once-load",
+                    Self::MisplacedIncludeOnce => "misplaced-include-once",
                 },
             );
         Ok(())
@@ -5077,6 +5149,10 @@ impl JsonKey for DiagnosticCode {
                 "module-global-read" => Self::ModuleGlobalRead,
                 "ambiguous-typeof" => Self::AmbiguousTypeof,
                 "impossible-typeof" => Self::ImpossibleTypeof,
+                "export-outside-module" => Self::ExportOutsideModule,
+                "import-code-in-block" => Self::ImportCodeInBlock,
+                "mixed-once-load" => Self::MixedOnceLoad,
+                "misplaced-include-once" => Self::MisplacedIncludeOnce,
                 member => {
                     return Err(typecast_json::DecodeFailure::UnknownMember {
                         member: member.to_owned(),
@@ -5130,6 +5206,10 @@ impl JsonKey for DiagnosticCode {
                             "module-global-read",
                             "ambiguous-typeof",
                             "impossible-typeof",
+                            "export-outside-module",
+                            "import-code-in-block",
+                            "mixed-once-load",
+                            "misplaced-include-once",
                         ],
                     });
                 }
@@ -6102,7 +6182,7 @@ pub struct BuildSettingsOverlay {
     pub disable_namespaces_optimization: Option<bool>,
     /// Names excluded from uglification.
     pub excluded_namespaces: Option<Vec<String>>,
-    /// Also shortens names accessed as strings, including map keys.
+    /// Lets Uglify's shortened names use an expanded set that includes non-ASCII characters.
     pub obfuscation: Option<bool>,
     /// How builds write strings with line breaks, which Grey Hack does not accept.
     pub multiline_strings: Option<MultilineStringStyle>,
@@ -7713,6 +7793,10 @@ pub struct RunSettingsOverlay {
     /// Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
     /// 0.9.5683; absent splits them as the game does now.
     pub line_limits: Option<Option<LineLimitsOverlay>>,
+    /// Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
+    /// such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
+    /// until its first repeat arrives.
+    pub key_release_delay: Option<u32>,
     /// Run-time values for `#envar`.
     pub variables: Option<VariableSettingsOverlay>,
     /// Grey Hack's streaming modes a simulated run applies to script windows: each censors part of every address of
@@ -7813,6 +7897,15 @@ impl Metadata for RunSettingsOverlay {
             ],
         },
         FieldMetadata {
+            name: "key_release_delay",
+            tags: &[
+                Tag {
+                    name: "vscode_setting",
+                    value: TagValue::Text("greybel.interpreter.keyReleaseDelay"),
+                },
+            ],
+        },
+        FieldMetadata {
             name: "variables",
             tags: &[
                 Tag {
@@ -7841,6 +7934,9 @@ impl FieldAccess for RunSettingsOverlay {
             "user" => Some(AsValueRef::as_value_ref(&self.user)),
             "features" => Some(AsValueRef::as_value_ref(&self.features)),
             "line_limits" => Some(AsValueRef::as_value_ref(&self.line_limits)),
+            "key_release_delay" => {
+                Some(AsValueRef::as_value_ref(&self.key_release_delay))
+            }
             "variables" => Some(AsValueRef::as_value_ref(&self.variables)),
             "streaming" => Some(AsValueRef::as_value_ref(&self.streaming)),
             _ => None,
@@ -7874,6 +7970,9 @@ impl RunSettingsOverlay {
                 Some(None) => None,
                 None => original.line_limits,
             },
+            key_release_delay: self
+                .key_release_delay
+                .unwrap_or(original.key_release_delay),
             variables: match &self.variables {
                 Some(overlay) => overlay.apply(&original.variables),
                 None => original.variables.clone(),
@@ -7896,6 +7995,7 @@ pub struct RunSettingsOverlayJsonFieldTable {
     user: Option<RunUser>,
     features: Option<Vec<Feature>>,
     line_limits: Option<Option<LineLimitsOverlay>>,
+    key_release_delay: Option<u32>,
     variables: Option<VariableSettingsOverlay>,
     streaming: Option<Vec<StreamingMode>>,
 }
@@ -7932,6 +8032,9 @@ impl RunSettingsOverlayJsonFieldTable {
             "lineLimits" => {
                 const VALIDATION: Validation = Validation::Any;
                 reader.read_field(&mut self.line_limits, &VALIDATION)?;
+            }
+            "keyReleaseDelay" => {
+                reader.read_field(&mut self.key_release_delay, &Validation::Any)?;
             }
             "variables" => {
                 reader.read_field(&mut self.variables, &Validation::Any)?;
@@ -7981,6 +8084,10 @@ impl JsonStruct for RunSettingsOverlay {
             writer.write_key("lineLimits");
             Encode::<Json>::encode(value, writer)?;
         }
+        if let Some(value) = &self.key_release_delay {
+            writer.write_key("keyReleaseDelay");
+            Encode::<Json>::encode(value, writer)?;
+        }
         if let Some(value) = &self.variables {
             writer.write_key("variables");
             Encode::<Json>::encode(value, writer)?;
@@ -8011,6 +8118,7 @@ impl JsonStruct for RunSettingsOverlay {
             user: fields.user,
             features: fields.features,
             line_limits: fields.line_limits,
+            key_release_delay: fields.key_release_delay,
             variables: fields.variables,
             streaming: fields.streaming,
         })

@@ -1,6 +1,7 @@
 const esbuild = require('esbuild');
 const { readdirSync } = require('fs');
 const { join } = require('path');
+const { ToolchainName } = require('./toolchain-name.cjs');
 const { TypeportPackages } = require('./typeport-packages.cjs');
 
 const FOLDER = './test/unit';
@@ -19,6 +20,7 @@ esbuild
     jsx: 'automatic',
     jsxImportSource: 'preact',
     outdir: 'out/test/unit',
+    define: { 'process.env.GREYBEL_TOOLCHAIN_NAME': JSON.stringify(ToolchainName.read()) },
     alias: { vscode: './test/unit/support/vscode.ts' }
   })
   .catch((err) => {

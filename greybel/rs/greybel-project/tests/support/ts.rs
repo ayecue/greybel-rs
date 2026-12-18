@@ -64,7 +64,7 @@ impl ProjectCase {
   "diagnostics": { "unresolved-reference": "off", "deprecated": "error" },
   "format": { "indentation": "Whitespace" },
   "build": { "mode": "Beautify", "installer": { "maxChars": 1000 } },
-  "run": { "seed": "s", "user": "Root", "lineLimits": { "textPerLine": 100 } }
+  "run": { "seed": "s", "user": "Root", "lineLimits": { "textPerLine": 100 }, "keyReleaseDelay": 150 }
 }"#,
                 )],
                 None,

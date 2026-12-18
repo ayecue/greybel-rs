@@ -5,7 +5,15 @@ import process from 'node:process';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { DaemonAccess, DaemonConnection, DaemonFailure, DaemonHost, List, Service } from '../src/index.js';
+import {
+  DaemonAccess,
+  DaemonConnection,
+  DaemonFailure,
+  DaemonHost,
+  ListTasks,
+  ServiceKey,
+  StartService
+} from '../src/index.js';
 import {
   BUILD_TIMEOUT,
   SERVICE,
@@ -24,16 +32,18 @@ describe('the connection to the daemon', () => {
     const first = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const second = await DaemonConnection.open(access);
 
+    const key = new ServiceKey({ name: 'test', parameters: [] });
+
     try {
       const [one, other] = await Promise.all([
-        first.channel.send(new Service({ key: 'world:test', ...SERVICE })),
-        second.channel.send(new Service({ key: 'world:test', ...SERVICE }))
+        first.channel.send(new StartService({ key, ...SERVICE })),
+        second.channel.send(new StartService({ key, ...SERVICE }))
       ]);
-      const tasks = await second.channel.send(new List());
+      const tasks = await second.channel.send(new ListTasks());
 
       expect(one.task).toBe(other.task);
       expect(one.endpoint).toMatch(/^127\.0\.0\.1:\d+$/);
-      expect(tasks.map((task) => task.service)).toEqual(['world:test']);
+      expect(tasks.map((task) => task.service?.name)).toEqual(['test']);
     } finally {
       await shutdown(access);
       first.close();

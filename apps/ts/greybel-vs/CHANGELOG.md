@@ -2,10 +2,6 @@
 
 Releases before 3.0.0: [greybel-vs's changelog](https://github.com/ayecue/greybel-rs/blob/02aaff4745e345ea2ca0d125be2fe0883b6e4b51/apps/ts/greybel-vs/CHANGELOG.md).
 
-## Unreleased
-
-- The terminal preview runs Greybel's terminal extension, reports its viewport size at launch and draws pixel output. A shown picture reserves a docked region instead of covering text; `term.text_size` reports the remaining text area and `term.dock` selects the top or bottom side. The integrated ANSI terminal applies text commands without showing command lines.
-
 ## 3.1.0 · 2026-11-19
 
 ### Minor changes

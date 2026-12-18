@@ -19,7 +19,9 @@ ultralight = []
 [dependencies]
 clap.workspace = true
 duplex-core.workspace = true
+duplex-driver-process = { workspace = true, features = ["host", "worker"] }
 duplex-driver-stream.workspace = true
+duplex-tokio.workspace = true
 libloading.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "process", "io-util", "time", "sync", "macros"] }

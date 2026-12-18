@@ -16,7 +16,7 @@ const _: () = typecast_core::GENERATED_CODE_0_1;
 const _: () = typecast_binary::GENERATED_CODE_0_1;
 const _: () = typecast_json::GENERATED_CODE_0_1;
 
-/// One JSON line of `setup --json` output.
+/// One JSON line of `greyhack-setup --json` output.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum SetupEvent {
     Progress { message: String },
@@ -764,8 +764,8 @@ pub struct GameStatus {
     pub hook: Option<String>,
     pub hook_version: Option<String>,
     pub port: Option<u16>,
-    /// Comma-separated Greybel features enabled in the message hook.
-    pub features: String,
+    /// The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does.
+    pub features: Vec<Feature>,
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
     pub launch_option: Option<String>,
     /// A `libsteam_api.dylib` in the game folder crashes the game under BepInEx on macOS (Steam's library found twice).
@@ -934,7 +934,7 @@ impl Decode<Binary> for GameStatus {
         } else {
             None
         };
-        let features: String = Decode::<Binary>::decode(reader)?;
+        let features: Vec<Feature> = Decode::<Binary>::decode(reader)?;
         let launch_option: Option<String> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
@@ -982,8 +982,8 @@ pub struct GameStatusRef<'a> {
     pub hook: Option<&'a str>,
     pub hook_version: Option<&'a str>,
     pub port: Option<u16>,
-    /// Comma-separated Greybel features enabled in the message hook.
-    pub features: &'a str,
+    /// The Greybel features the message hook enables; its `Features` setting names them as `greybel.json` does.
+    pub features: Vec<Feature>,
     /// The Steam launch option macOS and Linux need to start the game with BepInEx.
     pub launch_option: Option<&'a str>,
     /// A `libsteam_api.dylib` in the game folder crashes the game under BepInEx on macOS (Steam's library found twice).
@@ -1019,7 +1019,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameStatusRef<'a> {
         } else {
             None
         };
-        let features: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let features: Vec<Feature> = BorrowDecode::<Binary>::decode_ref(reader)?;
         let launch_option: Option<&'a str> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
@@ -1064,7 +1064,7 @@ impl<'a> GameStatusRef<'a> {
             hook: self.hook.map(String::from),
             hook_version: self.hook_version.map(String::from),
             port: self.port,
-            features: String::from(self.features),
+            features: self.features,
             launch_option: self.launch_option.map(String::from),
             duplicate_steam_api: self.duplicate_steam_api.map(String::from),
             readiness: self.readiness.into_owned(),
@@ -1082,7 +1082,7 @@ pub struct GameStatusJsonFieldTable {
     hook: Option<Option<String>>,
     hook_version: Option<Option<String>>,
     port: Option<Option<u16>>,
-    features: Option<String>,
+    features: Option<Vec<Feature>>,
     launch_option: Option<Option<String>>,
     duplicate_steam_api: Option<Option<String>>,
     readiness: Option<Readiness>,
@@ -1208,7 +1208,9 @@ impl JsonStruct for GameStatus {
             hook: fields.hook.unwrap_or(None),
             hook_version: fields.hook_version.unwrap_or(None),
             port: fields.port.unwrap_or(None),
-            features: fields.features.unwrap_or_else(|| "terminal-extension".into()),
+            features: fields
+                .features
+                .unwrap_or_else(|| vec![Feature::TerminalExtension]),
             launch_option: fields.launch_option.unwrap_or(None),
             duplicate_steam_api: fields.duplicate_steam_api.unwrap_or(None),
             readiness: match fields.readiness {
@@ -1488,6 +1490,167 @@ impl Decode<Json> for BepInExInstallation {
 }
 
 impl ValidatedDecode<Json> for BepInExInstallation {
+    fn decode_with_validation(
+        reader: &mut JsonReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_json::Error> {
+        Decode::<Json>::decode(reader)
+    }
+}
+
+/// A Greybel feature the message hook enables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Feature {
+    /// The terminal extension: `greybel:terminal` command responses and execution.
+    TerminalExtension = 0,
+}
+
+impl From<Feature> for u32 {
+    fn from(value: Feature) -> Self {
+        value as u32
+    }
+}
+
+impl TryFrom<u32> for Feature {
+    type Error = u32;
+    fn try_from(value: u32) -> Result<Self, u32> {
+        Ok(
+            match value {
+                0 => Self::TerminalExtension,
+                value => return Err(value),
+            },
+        )
+    }
+}
+
+impl Validatable for Feature {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        Ok(())
+    }
+}
+
+impl Metadata for Feature {
+    const TAGS: &'static [Tag] = &[
+        Tag {
+            name: "kebab_case",
+            value: TagValue::Flag,
+        },
+    ];
+}
+
+impl RecordKey for Feature {
+    fn as_key(&self) -> &str {
+        match *self {
+            Self::TerminalExtension => "terminal-extension",
+        }
+    }
+}
+
+impl FromStr for Feature {
+    type Err = MemberTextError;
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        Ok(
+            match text {
+                "terminal-extension" => Self::TerminalExtension,
+                text => return Err(MemberTextError::new(text, "Feature")),
+            },
+        )
+    }
+}
+
+impl AsValueRef for Feature {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        match *self {
+            Self::TerminalExtension => {
+                ValueRef::Member {
+                    name: "TerminalExtension",
+                    value: 0,
+                    tags: &[],
+                }
+            }
+        }
+    }
+}
+
+impl Encode<Binary> for Feature {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        writer.write_u32(u32::from(*self));
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for Feature {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let value = reader.read_u32()?;
+        Self::try_from(value)
+            .map_err(|value| typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownMember {
+                value,
+                name: "Feature",
+            }))
+    }
+}
+
+impl ValidatedDecode<Binary> for Feature {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+impl<'de> BorrowDecode<'de, Binary> for Feature {
+    fn decode_ref(
+        reader: &mut BinaryReader<'de>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'de>,
+        validation: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        ValidatedDecode::<Binary>::decode_with_validation(reader, validation)
+    }
+}
+
+impl Encode<Json> for Feature {
+    fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
+        writer
+            .write_string(
+                match self {
+                    Self::TerminalExtension => "terminal-extension",
+                },
+            );
+        Ok(())
+    }
+}
+
+impl JsonKey for Feature {
+    fn decode_key(key: &str) -> Result<Self, typecast_json::DecodeFailure> {
+        Ok(
+            match key {
+                "terminal-extension" => Self::TerminalExtension,
+                member => {
+                    return Err(typecast_json::DecodeFailure::UnknownMember {
+                        member: member.to_owned(),
+                        name: "Feature",
+                        members: &["terminal-extension"],
+                    });
+                }
+            },
+        )
+    }
+}
+
+impl Decode<Json> for Feature {
+    fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
+        let text = reader.read_str()?;
+        JsonKey::decode_key(&text).map_err(|failure| reader.fail(failure))
+    }
+}
+
+impl ValidatedDecode<Json> for Feature {
     fn decode_with_validation(
         reader: &mut JsonReader<'_>,
         _: &Validation,
@@ -1909,6 +2072,328 @@ impl Decode<Json> for BepInExReleaseLink {
 }
 
 impl ValidatedDecode<Json> for BepInExReleaseLink {
+    fn decode_with_validation(
+        reader: &mut JsonReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_json::Error> {
+        Decode::<Json>::decode(reader)
+    }
+}
+
+/// Identifies a message hook release on GitHub.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum HookReleaseTag {
+    /// The newest release.
+    Latest,
+    /// The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`.
+    Exact { name: String },
+}
+
+impl Validatable for HookReleaseTag {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        match self {
+            Self::Latest => {}
+            Self::Exact { name } => {
+                const VALIDATION: Validation = Validation::Length {
+                    min: 1,
+                    max: 128,
+                    pattern: None,
+                };
+                Validatable::validate(name, &VALIDATION)
+                    .map_err(|error| error.prepend_position(0))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Metadata for HookReleaseTag {
+    const TAGS: &'static [Tag] = &[];
+}
+
+impl AsValueRef for HookReleaseTag {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        match self {
+            Self::Latest => {
+                ValueRef::Variant {
+                    name: "Latest",
+                    tags: &[],
+                    fields: &[],
+                    values: Vec::new(),
+                }
+            }
+            Self::Exact { name } => {
+                ValueRef::Variant {
+                    name: "Exact",
+                    tags: &[],
+                    fields: &[
+                        FieldMetadata {
+                            name: "name",
+                            tags: &[],
+                        },
+                    ],
+                    values: vec![AsValueRef::as_value_ref(name)],
+                }
+            }
+        }
+    }
+}
+
+impl Encode<Binary> for HookReleaseTag {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        match self {
+            Self::Latest => {
+                writer.write_u32(0);
+            }
+            Self::Exact { name } => {
+                writer.write_u32(1);
+                Encode::<Binary>::encode(name, writer)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for HookReleaseTag {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        Ok(
+            match reader.read_u32()? {
+                0 => Self::Latest,
+                1 => {
+                    let name: String = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 1,
+                            max: 128,
+                            pattern: None,
+                        };
+                        ValidatedDecode::<
+                            Binary,
+                        >::decode_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Exact { name }
+                }
+                index => {
+                    return Err(
+                        typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
+                            index,
+                            name: "HookReleaseTag",
+                        }),
+                    );
+                }
+            },
+        )
+    }
+}
+
+impl ValidatedDecode<Binary> for HookReleaseTag {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum HookReleaseTagRef<'a> {
+    /// The newest release.
+    Latest,
+    /// The release with the tag `name`, such as `greyhack-message-hook/v2.0.0`.
+    Exact { name: &'a str },
+}
+
+impl<'a> BorrowDecode<'a, Binary> for HookReleaseTagRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Ok(
+            match reader.read_u32()? {
+                0 => Self::Latest,
+                1 => {
+                    let name: &'a str = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 1,
+                            max: 128,
+                            pattern: None,
+                        };
+                        BorrowDecode::<
+                            Binary,
+                        >::decode_ref_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Exact { name }
+                }
+                index => {
+                    return Err(
+                        typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
+                            index,
+                            name: "HookReleaseTag",
+                        }),
+                    );
+                }
+            },
+        )
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl<'a> HookReleaseTagRef<'a> {
+    #[must_use]
+    pub fn into_owned(self) -> HookReleaseTag {
+        match self {
+            Self::Latest => HookReleaseTag::Latest,
+            Self::Exact { name } => {
+                HookReleaseTag::Exact {
+                    name: String::from(name),
+                }
+            }
+        }
+    }
+}
+
+impl Encode<Json> for HookReleaseTag {
+    fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
+        writer.begin_object();
+        match self {
+            Self::Latest => {
+                writer.write_key("Latest");
+                writer.begin_object();
+                writer.end_object();
+            }
+            Self::Exact { name } => {
+                writer.write_key("Exact");
+                writer.begin_object();
+                writer.write_key("name");
+                Encode::<Json>::encode(name, writer)?;
+                writer.end_object();
+            }
+        }
+        writer.end_object();
+        Ok(())
+    }
+}
+
+#[doc(hidden)]
+#[derive(Default)]
+pub struct HookReleaseTagExactJsonFieldTable {
+    name: Option<String>,
+}
+
+impl HookReleaseTagExactJsonFieldTable {
+    fn decode_field(
+        &mut self,
+        key: &str,
+        reader: &mut JsonReader<'_>,
+    ) -> Result<bool, typecast_json::Error> {
+        match key {
+            "name" => {
+                const VALIDATION: Validation = Validation::Length {
+                    min: 1,
+                    max: 128,
+                    pattern: None,
+                };
+                reader.read_field(&mut self.name, &VALIDATION)?;
+            }
+            _ => {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl Decode<Json> for HookReleaseTag {
+    fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
+        let object = reader.begin_value()?;
+        let mut value = None;
+        let count = reader
+            .read_object(|reader, variant| {
+                if value.is_some() {
+                    return Ok(false);
+                }
+                value = Some(
+                    match variant {
+                        "Latest" => {
+                            reader
+                                .read_object(|reader, key| {
+                                    if false {
+                                        return Ok(true);
+                                    }
+                                    if reader.rejects_unknown_fields() {
+                                        return Err(
+                                            reader
+                                                .fail_key(typecast_json::DecodeFailure::UnknownField {
+                                                    field: key.to_owned(),
+                                                    name: "HookReleaseTag.Latest",
+                                                }),
+                                        );
+                                    }
+                                    Ok(false)
+                                })?;
+                            Self::Latest
+                        }
+                        "Exact" => {
+                            let object = reader.begin_value()?;
+                            let mut fields = HookReleaseTagExactJsonFieldTable::default();
+                            reader
+                                .read_object(|reader, key| {
+                                    if fields.decode_field(key, reader)? {
+                                        return Ok(true);
+                                    }
+                                    if reader.rejects_unknown_fields() {
+                                        return Err(
+                                            reader
+                                                .fail_key(typecast_json::DecodeFailure::UnknownField {
+                                                    field: key.to_owned(),
+                                                    name: "HookReleaseTag.Exact",
+                                                }),
+                                        );
+                                    }
+                                    Ok(false)
+                                })?;
+                            Self::Exact {
+                                name: match fields.name {
+                                    Some(value) => value,
+                                    None => {
+                                        return Err(
+                                            reader
+                                                .fail_at(
+                                                    object,
+                                                    typecast_json::DecodeFailure::MissingField("name"),
+                                                ),
+                                        );
+                                    }
+                                },
+                            }
+                        }
+                        variant => {
+                            reader.begin_value()?;
+                            return Err(
+                                reader
+                                    .fail(typecast_json::DecodeFailure::UnknownVariant {
+                                        variant: variant.to_owned(),
+                                        name: "HookReleaseTag",
+                                    }),
+                            );
+                        }
+                    },
+                );
+                Ok(true)
+            })?;
+        match value {
+            Some(value) if count == 1 => Ok(value),
+            _ => Err(reader.fail_at(object, typecast_json::DecodeFailure::VariantCount)),
+        }
+    }
+}
+
+impl ValidatedDecode<Json> for HookReleaseTag {
     fn decode_with_validation(
         reader: &mut JsonReader<'_>,
         _: &Validation,

@@ -16,7 +16,6 @@ internal sealed class GameInstance : IDisposable
     private readonly List<PosixSignalRegistration> signals = [];
     private HeadlessGame? headless;
     private string sourceHash = "";
-    private string? features;
 
     private GameInstance(WorkFolder folder)
     {
@@ -56,9 +55,7 @@ internal sealed class GameInstance : IDisposable
     public int RunAsSession(TimeSpan idleTimeout)
     {
         var session = new SessionFile(folder);
-        session.Write(
-            SessionRecord.Create(Environment.ProcessId, Connection, sourceHash, features)
-        );
+        session.Write(new SessionRecord((uint)Environment.ProcessId, Connection, sourceHash));
         foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT })
         {
             signals.Add(
@@ -67,11 +64,9 @@ internal sealed class GameInstance : IDisposable
                     _ =>
                     {
                         session.WriteExit(
-                            SessionExit.Create(
-                                $"the session host received {signal} and stopped the game",
-                                null,
-                                Connection.Log
-                            )
+                            $"the session host received {signal} and stopped the game",
+                            null,
+                            Connection.Log
                         );
                         session.Clear();
                     }
@@ -82,26 +77,23 @@ internal sealed class GameInstance : IDisposable
         {
             Thread.Sleep(SessionPollInterval);
         }
-        session.WriteExit(DescribeSessionEnd(session, idleTimeout));
+        WriteSessionEnd(session, idleTimeout);
         Headless.Dispose();
         session.Clear();
         return 0;
     }
 
-    private SessionExit DescribeSessionEnd(SessionFile session, TimeSpan idleTimeout)
+    private void WriteSessionEnd(SessionFile session, TimeSpan idleTimeout)
     {
         if (Headless.IsExitComplete)
         {
-            return SessionExit.Create(
-                "the game exited on its own",
-                Headless.ExitCode,
-                Connection.Log
-            );
+            session.WriteExit("the game exited on its own", Headless.ExitCode, Connection.Log);
+            return;
         }
         string reason = session.HasStopRequest
             ? "a stop request (game stop, or game start after the plugins changed)"
             : $"no game start for {idleTimeout.TotalSeconds} s (the idle timeout)";
-        return SessionExit.Create(reason, null, Connection.Log);
+        session.WriteExit(reason, null, Connection.Log);
     }
 
     public void Dispose()
@@ -131,15 +123,14 @@ internal sealed class GameInstance : IDisposable
         int port = LocalPort.Resolve(options.Port);
         int testPort = LocalPort.Resolve(options.TestPort);
         SetupTool.SetPort(game, port);
-        features = options.Features;
-        if (options.Features is not null)
+        if (options.Features is { } features)
         {
-            SetupTool.SetFeatures(game, options.Features);
+            SetupTool.SetFeatures(game, features);
         }
         TestSupportConfig.SetPorts(game, testPort, LocalPort.Resolve(0));
         Steam.Start(SteamStartTimeout);
         timer.Finish("steam-start");
-        Connection = new GameConnection(port, testPort, folder.PlayerLog);
+        Connection = new GameConnection((ushort)port, (ushort)testPort, folder.PlayerLog);
         File.Delete(Connection.Log);
         headless = HeadlessGame.Start(game, Connection.Log, options.Display);
         foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT })

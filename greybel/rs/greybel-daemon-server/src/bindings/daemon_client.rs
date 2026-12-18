@@ -16,8 +16,8 @@ use duplex_core::{
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};
 use typedef_core::{
-    AsValueRef, FieldAccess, FieldMetadata, MemberTextError, Metadata, Pattern,
-    RecordKey, Tag, Validatable, Validation, ValidationError, ValueRef,
+    AsValueRef, FieldAccess, FieldMetadata, MemberTextError, Metadata, RecordKey, Tag,
+    TagValue, Validatable, Validation, ValidationError, ValueRef,
 };
 
 const _: () = duplex_core::GENERATED_CODE_0_1;
@@ -530,34 +530,23 @@ impl<'a> DaemonInfoRef<'a> {
     }
 }
 
+/// The program exchanges task-protocol messages over standard input and output, which also carry relayed channels.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TaskDescription {
-    /// Without the platform's executable suffix.
-    pub program: String,
+    pub program: Program,
     /// The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
     /// absent. A web-worker daemon has no store and refuses it.
     pub toolchain: Option<ToolchainRequest>,
     pub arguments: Vec<String>,
     /// The daemon's folder when absent.
     pub folder: Option<String>,
-    pub kind: String,
+    pub kind: TaskKind,
     pub title: String,
-    pub group: Option<String>,
-    pub stdio: Stdio,
     pub detached: bool,
 }
 
 impl Validatable for TaskDescription {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
-        {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            Validatable::validate(&self.program, &VALIDATION)
-                .map_err(|error| error.prepend_position(0))?;
-        }
         {
             const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.toolchain, &VALIDATION)
@@ -587,30 +576,12 @@ impl Validatable for TaskDescription {
         }
         {
             const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 32,
-                pattern: None,
-            };
-            Validatable::validate(&self.kind, &VALIDATION)
-                .map_err(|error| error.prepend_position(4))?;
-        }
-        {
-            const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 256,
                 pattern: None,
             };
             Validatable::validate(&self.title, &VALIDATION)
                 .map_err(|error| error.prepend_position(5))?;
-        }
-        {
-            const VALIDATION: Validation = Validation::Length {
-                min: 0,
-                max: 128,
-                pattern: None,
-            };
-            Validatable::validate(&self.group, &VALIDATION)
-                .map_err(|error| error.prepend_position(6))?;
         }
         Ok(())
     }
@@ -644,14 +615,6 @@ impl Metadata for TaskDescription {
             tags: &[],
         },
         FieldMetadata {
-            name: "group",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "stdio",
-            tags: &[],
-        },
-        FieldMetadata {
             name: "detached",
             tags: &[],
         },
@@ -670,8 +633,6 @@ impl FieldAccess for TaskDescription {
             "folder" => Some(AsValueRef::as_value_ref(&self.folder)),
             "kind" => Some(AsValueRef::as_value_ref(&self.kind)),
             "title" => Some(AsValueRef::as_value_ref(&self.title)),
-            "group" => Some(AsValueRef::as_value_ref(&self.group)),
-            "stdio" => Some(AsValueRef::as_value_ref(&self.stdio)),
             "detached" => Some(AsValueRef::as_value_ref(&self.detached)),
             _ => None,
         }
@@ -693,11 +654,8 @@ impl Encode<Binary> for TaskDescription {
         if self.folder.is_some() {
             flags[0] |= 2;
         }
-        if self.group.is_some() {
-            flags[0] |= 4;
-        }
         if self.detached {
-            flags[0] |= 8;
+            flags[0] |= 4;
         }
         writer.write_raw(&flags);
         Encode::<Binary>::encode(&self.program, writer)?;
@@ -710,26 +668,14 @@ impl Encode<Binary> for TaskDescription {
         }
         Encode::<Binary>::encode(&self.kind, writer)?;
         Encode::<Binary>::encode(&self.title, writer)?;
-        if let Some(value) = &self.group {
-            Encode::<Binary>::encode(value, writer)?;
-        }
-        Encode::<Binary>::encode(&self.stdio, writer)?;
         Ok(())
     }
 }
 
 impl Decode<Binary> for TaskDescription {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(15)?];
-        let program: String = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(0))?
-        };
+        let flags = [reader.read_flags(7)?];
+        let program: Program = Decode::<Binary>::decode(reader)?;
         let toolchain: Option<ToolchainRequest> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
@@ -765,15 +711,7 @@ impl Decode<Binary> for TaskDescription {
         } else {
             None
         };
-        let kind: String = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 32,
-                pattern: None,
-            };
-            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(4))?
-        };
+        let kind: TaskKind = Decode::<Binary>::decode(reader)?;
         let title: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
@@ -783,21 +721,7 @@ impl Decode<Binary> for TaskDescription {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(5))?
         };
-        let group: Option<String> = if flags[0] & 4 != 0 {
-            Some({
-                const VALIDATION: Validation = Validation::Length {
-                    min: 0,
-                    max: 128,
-                    pattern: None,
-                };
-                ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
-                    .map_err(|error| error.prepend_field_position(6))?
-            })
-        } else {
-            None
-        };
-        let stdio: Stdio = Decode::<Binary>::decode(reader)?;
-        let detached: bool = flags[0] & 8 != 0;
+        let detached: bool = flags[0] & 4 != 0;
         Ok(Self {
             program,
             toolchain,
@@ -805,8 +729,6 @@ impl Decode<Binary> for TaskDescription {
             folder,
             kind,
             title,
-            group,
-            stdio,
             detached,
         })
     }
@@ -823,18 +745,15 @@ impl ValidatedDecode<Binary> for TaskDescription {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TaskDescriptionRef<'a> {
-    /// Without the platform's executable suffix.
-    pub program: &'a str,
+    pub program: Program,
     /// The version of greybel in the daemon's toolchain store the program comes from; the daemon's own version when
     /// absent. A web-worker daemon has no store and refuses it.
     pub toolchain: Option<ToolchainRequestRef<'a>>,
     pub arguments: Vec<&'a str>,
     /// The daemon's folder when absent.
     pub folder: Option<&'a str>,
-    pub kind: &'a str,
+    pub kind: TaskKind,
     pub title: &'a str,
-    pub group: Option<&'a str>,
-    pub stdio: Stdio,
     pub detached: bool,
 }
 
@@ -842,16 +761,8 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(15)?];
-        let program: &'a str = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(0))?
-        };
+        let flags = [reader.read_flags(7)?];
+        let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
         let toolchain: Option<ToolchainRequestRef<'a>> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
@@ -887,15 +798,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
         } else {
             None
         };
-        let kind: &'a str = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 32,
-                pattern: None,
-            };
-            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(4))?
-        };
+        let kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
         let title: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
@@ -905,21 +808,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(5))?
         };
-        let group: Option<&'a str> = if flags[0] & 4 != 0 {
-            Some({
-                const VALIDATION: Validation = Validation::Length {
-                    min: 0,
-                    max: 128,
-                    pattern: None,
-                };
-                BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
-                    .map_err(|error| error.prepend_field_position(6))?
-            })
-        } else {
-            None
-        };
-        let stdio: Stdio = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let detached: bool = flags[0] & 8 != 0;
+        let detached: bool = flags[0] & 4 != 0;
         Ok(Self {
             program,
             toolchain,
@@ -927,8 +816,6 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
             folder,
             kind,
             title,
-            group,
-            stdio,
             detached,
         })
     }
@@ -944,119 +831,174 @@ impl<'a> TaskDescriptionRef<'a> {
     #[must_use]
     pub fn into_owned(self) -> TaskDescription {
         TaskDescription {
-            program: String::from(self.program),
+            program: self.program,
             toolchain: self.toolchain.map(|value| value.into_owned()),
             arguments: self.arguments.into_iter().map(String::from).collect(),
             folder: self.folder.map(String::from),
-            kind: String::from(self.kind),
+            kind: self.kind,
             title: String::from(self.title),
-            group: self.group.map(String::from),
-            stdio: self.stdio,
             detached: self.detached,
         }
     }
 }
 
+/// The programs a toolchain provides as tasks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u32)]
-pub enum Stdio {
-    /// Duplex channels: the task protocol, and the channels the daemon relays to the controlling connection.
-    Protocol = 0,
-    /// Text: standard output becomes the task's output and standard error its log.
-    Text = 1,
+pub enum Program {
+    Runtime = 0,
+    Builder = 1,
+    Doctor = 2,
+    WorldServer = 3,
+    GameWatch = 4,
 }
 
-impl From<Stdio> for u32 {
-    fn from(value: Stdio) -> Self {
+impl From<Program> for u32 {
+    fn from(value: Program) -> Self {
         value as u32
     }
 }
 
-impl TryFrom<u32> for Stdio {
+impl TryFrom<u32> for Program {
     type Error = u32;
     fn try_from(value: u32) -> Result<Self, u32> {
         Ok(
             match value {
-                0 => Self::Protocol,
-                1 => Self::Text,
+                0 => Self::Runtime,
+                1 => Self::Builder,
+                2 => Self::Doctor,
+                3 => Self::WorldServer,
+                4 => Self::GameWatch,
                 value => return Err(value),
             },
         )
     }
 }
 
-impl Validatable for Stdio {
+impl Validatable for Program {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Stdio {
+impl Metadata for Program {
     const TAGS: &'static [Tag] = &[];
 }
 
-impl RecordKey for Stdio {
+impl RecordKey for Program {
     fn as_key(&self) -> &str {
         match *self {
-            Self::Protocol => "Protocol",
-            Self::Text => "Text",
+            Self::Runtime => "Runtime",
+            Self::Builder => "Builder",
+            Self::Doctor => "Doctor",
+            Self::WorldServer => "WorldServer",
+            Self::GameWatch => "GameWatch",
         }
     }
 }
 
-impl FromStr for Stdio {
+impl FromStr for Program {
     type Err = MemberTextError;
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         Ok(
             match text {
-                "Protocol" => Self::Protocol,
-                "Text" => Self::Text,
-                text => return Err(MemberTextError::new(text, "Stdio")),
+                "Runtime" => Self::Runtime,
+                "Builder" => Self::Builder,
+                "Doctor" => Self::Doctor,
+                "WorldServer" => Self::WorldServer,
+                "GameWatch" => Self::GameWatch,
+                text => return Err(MemberTextError::new(text, "Program")),
             },
         )
     }
 }
 
-impl AsValueRef for Stdio {
+impl AsValueRef for Program {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match *self {
-            Self::Protocol => {
+            Self::Runtime => {
                 ValueRef::Member {
-                    name: "Protocol",
+                    name: "Runtime",
                     value: 0,
-                    tags: &[],
+                    tags: &[
+                        Tag {
+                            name: "executable",
+                            value: TagValue::Text("greybel-runtime"),
+                        },
+                    ],
                 }
             }
-            Self::Text => {
+            Self::Builder => {
                 ValueRef::Member {
-                    name: "Text",
+                    name: "Builder",
                     value: 1,
-                    tags: &[],
+                    tags: &[
+                        Tag {
+                            name: "executable",
+                            value: TagValue::Text("greybel-builder"),
+                        },
+                    ],
+                }
+            }
+            Self::Doctor => {
+                ValueRef::Member {
+                    name: "Doctor",
+                    value: 2,
+                    tags: &[
+                        Tag {
+                            name: "executable",
+                            value: TagValue::Text("greybel-doctor"),
+                        },
+                    ],
+                }
+            }
+            Self::WorldServer => {
+                ValueRef::Member {
+                    name: "WorldServer",
+                    value: 3,
+                    tags: &[
+                        Tag {
+                            name: "executable",
+                            value: TagValue::Text("greyhack-world-server"),
+                        },
+                    ],
+                }
+            }
+            Self::GameWatch => {
+                ValueRef::Member {
+                    name: "GameWatch",
+                    value: 4,
+                    tags: &[
+                        Tag {
+                            name: "executable",
+                            value: TagValue::Text("greyhack-game-watch"),
+                        },
+                    ],
                 }
             }
         }
     }
 }
 
-impl Encode<Binary> for Stdio {
+impl Encode<Binary> for Program {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         writer.write_u32(u32::from(*self));
         Ok(())
     }
 }
 
-impl Decode<Binary> for Stdio {
+impl Decode<Binary> for Program {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let value = reader.read_u32()?;
         Self::try_from(value)
             .map_err(|value| typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownMember {
                 value,
-                name: "Stdio",
+                name: "Program",
             }))
     }
 }
 
-impl ValidatedDecode<Binary> for Stdio {
+impl ValidatedDecode<Binary> for Program {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -1065,7 +1007,174 @@ impl ValidatedDecode<Binary> for Stdio {
     }
 }
 
-impl<'de> BorrowDecode<'de, Binary> for Stdio {
+impl<'de> BorrowDecode<'de, Binary> for Program {
+    fn decode_ref(
+        reader: &mut BinaryReader<'de>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'de>,
+        validation: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        ValidatedDecode::<Binary>::decode_with_validation(reader, validation)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum TaskKind {
+    Run = 0,
+    Build = 1,
+    Doctor = 2,
+    /// A world server, as a service.
+    World = 3,
+    /// Lists or deletes saved worlds.
+    WorldAdmin = 4,
+    /// A game-watch service.
+    GameWatch = 5,
+}
+
+impl From<TaskKind> for u32 {
+    fn from(value: TaskKind) -> Self {
+        value as u32
+    }
+}
+
+impl TryFrom<u32> for TaskKind {
+    type Error = u32;
+    fn try_from(value: u32) -> Result<Self, u32> {
+        Ok(
+            match value {
+                0 => Self::Run,
+                1 => Self::Build,
+                2 => Self::Doctor,
+                3 => Self::World,
+                4 => Self::WorldAdmin,
+                5 => Self::GameWatch,
+                value => return Err(value),
+            },
+        )
+    }
+}
+
+impl Validatable for TaskKind {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        Ok(())
+    }
+}
+
+impl Metadata for TaskKind {
+    const TAGS: &'static [Tag] = &[];
+}
+
+impl RecordKey for TaskKind {
+    fn as_key(&self) -> &str {
+        match *self {
+            Self::Run => "Run",
+            Self::Build => "Build",
+            Self::Doctor => "Doctor",
+            Self::World => "World",
+            Self::WorldAdmin => "WorldAdmin",
+            Self::GameWatch => "GameWatch",
+        }
+    }
+}
+
+impl FromStr for TaskKind {
+    type Err = MemberTextError;
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        Ok(
+            match text {
+                "Run" => Self::Run,
+                "Build" => Self::Build,
+                "Doctor" => Self::Doctor,
+                "World" => Self::World,
+                "WorldAdmin" => Self::WorldAdmin,
+                "GameWatch" => Self::GameWatch,
+                text => return Err(MemberTextError::new(text, "TaskKind")),
+            },
+        )
+    }
+}
+
+impl AsValueRef for TaskKind {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        match *self {
+            Self::Run => {
+                ValueRef::Member {
+                    name: "Run",
+                    value: 0,
+                    tags: &[],
+                }
+            }
+            Self::Build => {
+                ValueRef::Member {
+                    name: "Build",
+                    value: 1,
+                    tags: &[],
+                }
+            }
+            Self::Doctor => {
+                ValueRef::Member {
+                    name: "Doctor",
+                    value: 2,
+                    tags: &[],
+                }
+            }
+            Self::World => {
+                ValueRef::Member {
+                    name: "World",
+                    value: 3,
+                    tags: &[],
+                }
+            }
+            Self::WorldAdmin => {
+                ValueRef::Member {
+                    name: "WorldAdmin",
+                    value: 4,
+                    tags: &[],
+                }
+            }
+            Self::GameWatch => {
+                ValueRef::Member {
+                    name: "GameWatch",
+                    value: 5,
+                    tags: &[],
+                }
+            }
+        }
+    }
+}
+
+impl Encode<Binary> for TaskKind {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        writer.write_u32(u32::from(*self));
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for TaskKind {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let value = reader.read_u32()?;
+        Self::try_from(value)
+            .map_err(|value| typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownMember {
+                value,
+                name: "TaskKind",
+            }))
+    }
+}
+
+impl ValidatedDecode<Binary> for TaskKind {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+impl<'de> BorrowDecode<'de, Binary> for TaskKind {
     fn decode_ref(
         reader: &mut BinaryReader<'de>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -1082,7 +1191,7 @@ impl<'de> BorrowDecode<'de, Binary> for Stdio {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ToolchainRequest {
     pub version: String,
-    /// The newest installed `version` meeting it is used instead of version.
+    /// The newest installed version meeting this requirement is used instead of `version`.
     pub requirement: Option<String>,
 }
 
@@ -1199,7 +1308,7 @@ impl ValidatedDecode<Binary> for ToolchainRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ToolchainRequestRef<'a> {
     pub version: &'a str,
-    /// The newest installed `version` meeting it is used instead of version.
+    /// The newest installed version meeting this requirement is used instead of `version`.
     pub requirement: Option<&'a str>,
 }
 
@@ -1253,7 +1362,7 @@ impl<'a> ToolchainRequestRef<'a> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ToolchainInfo {
     pub version: String,
-    pub program_path: String,
+    pub folder: String,
     /// Seconds since the Unix epoch.
     pub last_use: u64,
 }
@@ -1272,7 +1381,7 @@ impl Metadata for ToolchainInfo {
             tags: &[],
         },
         FieldMetadata {
-            name: "program_path",
+            name: "folder",
             tags: &[],
         },
         FieldMetadata {
@@ -1289,7 +1398,7 @@ impl FieldAccess for ToolchainInfo {
     fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
         match name {
             "version" => Some(AsValueRef::as_value_ref(&self.version)),
-            "program_path" => Some(AsValueRef::as_value_ref(&self.program_path)),
+            "folder" => Some(AsValueRef::as_value_ref(&self.folder)),
             "last_use" => Some(AsValueRef::as_value_ref(&self.last_use)),
             _ => None,
         }
@@ -1305,7 +1414,7 @@ impl AsValueRef for ToolchainInfo {
 impl Encode<Binary> for ToolchainInfo {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.version, writer)?;
-        Encode::<Binary>::encode(&self.program_path, writer)?;
+        Encode::<Binary>::encode(&self.folder, writer)?;
         Encode::<Binary>::encode(&self.last_use, writer)?;
         Ok(())
     }
@@ -1314,13 +1423,9 @@ impl Encode<Binary> for ToolchainInfo {
 impl Decode<Binary> for ToolchainInfo {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let version: String = Decode::<Binary>::decode(reader)?;
-        let program_path: String = Decode::<Binary>::decode(reader)?;
+        let folder: String = Decode::<Binary>::decode(reader)?;
         let last_use: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self {
-            version,
-            program_path,
-            last_use,
-        })
+        Ok(Self { version, folder, last_use })
     }
 }
 
@@ -1336,7 +1441,7 @@ impl ValidatedDecode<Binary> for ToolchainInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ToolchainInfoRef<'a> {
     pub version: &'a str,
-    pub program_path: &'a str,
+    pub folder: &'a str,
     /// Seconds since the Unix epoch.
     pub last_use: u64,
 }
@@ -1346,13 +1451,9 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainInfoRef<'a> {
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         let last_use: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self {
-            version,
-            program_path,
-            last_use,
-        })
+        Ok(Self { version, folder, last_use })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1367,7 +1468,7 @@ impl<'a> ToolchainInfoRef<'a> {
     pub fn into_owned(self) -> ToolchainInfo {
         ToolchainInfo {
             version: String::from(self.version),
-            program_path: String::from(self.program_path),
+            folder: String::from(self.folder),
             last_use: self.last_use,
         }
     }
@@ -1375,11 +1476,11 @@ impl<'a> ToolchainInfoRef<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ServiceUse {
-    pub key: String,
+    pub key: ServiceKey,
     pub task: TaskDescription,
-    /// A web-worker daemon passes the program a connection to the service for it.
+    /// A web-worker daemon uses this channel to pass the program a connection to the service.
     pub channel: u32,
-    /// Appended with the service's endpoint; none for a service without an endpoint.
+    /// Followed by the service's endpoint in the program's arguments; omitted for a service without an endpoint.
     pub endpoint_argument: Option<String>,
     pub scope: ServiceScope,
 }
@@ -1387,11 +1488,7 @@ pub struct ServiceUse {
 impl Validatable for ServiceUse {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+            const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.key, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
@@ -1475,12 +1572,8 @@ impl Encode<Binary> for ServiceUse {
 impl Decode<Binary> for ServiceUse {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let key: String = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+        let key: ServiceKey = {
+            const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
@@ -1517,11 +1610,11 @@ impl ValidatedDecode<Binary> for ServiceUse {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ServiceUseRef<'a> {
-    pub key: &'a str,
+    pub key: ServiceKeyRef<'a>,
     pub task: TaskDescriptionRef<'a>,
-    /// A web-worker daemon passes the program a connection to the service for it.
+    /// A web-worker daemon uses this channel to pass the program a connection to the service.
     pub channel: u32,
-    /// Appended with the service's endpoint; none for a service without an endpoint.
+    /// Followed by the service's endpoint in the program's arguments; omitted for a service without an endpoint.
     pub endpoint_argument: Option<&'a str>,
     pub scope: ServiceScope,
 }
@@ -1531,12 +1624,8 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceUseRef<'a> {
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let key: &'a str = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+        let key: ServiceKeyRef<'a> = {
+            const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
@@ -1572,11 +1661,417 @@ impl<'a> ServiceUseRef<'a> {
     #[must_use]
     pub fn into_owned(self) -> ServiceUse {
         ServiceUse {
-            key: String::from(self.key),
+            key: self.key.into_owned(),
             task: self.task.into_owned(),
             channel: self.channel,
             endpoint_argument: self.endpoint_argument.map(String::from),
             scope: self.scope,
+        }
+    }
+}
+
+/// Names a service; the daemon compares keys member by member, after normalising their folders.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ServiceKey {
+    pub name: String,
+    pub parameters: Vec<ServiceParameter>,
+}
+
+impl Validatable for ServiceKey {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        {
+            const VALIDATION: Validation = Validation::Length {
+                min: 1,
+                max: 64,
+                pattern: None,
+            };
+            Validatable::validate(&self.name, &VALIDATION)
+                .map_err(|error| error.prepend_position(0))?;
+        }
+        {
+            const VALIDATION: Validation = Validation::Items {
+                min: 0,
+                max: 8,
+                item: &Validation::Any,
+            };
+            Validatable::validate(&self.parameters, &VALIDATION)
+                .map_err(|error| error.prepend_position(1))?;
+        }
+        Ok(())
+    }
+}
+
+impl Metadata for ServiceKey {
+    const TAGS: &'static [Tag] = &[];
+    const FIELDS: &'static [FieldMetadata] = &[
+        FieldMetadata {
+            name: "name",
+            tags: &[],
+        },
+        FieldMetadata {
+            name: "parameters",
+            tags: &[],
+        },
+    ];
+}
+
+impl FieldAccess for ServiceKey {
+    fn fields(&self) -> &'static [FieldMetadata] {
+        Self::FIELDS
+    }
+    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
+        match name {
+            "name" => Some(AsValueRef::as_value_ref(&self.name)),
+            "parameters" => Some(AsValueRef::as_value_ref(&self.parameters)),
+            _ => None,
+        }
+    }
+}
+
+impl AsValueRef for ServiceKey {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        ValueRef::Struct(self)
+    }
+}
+
+impl Encode<Binary> for ServiceKey {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        Encode::<Binary>::encode(&self.name, writer)?;
+        Encode::<Binary>::encode(&self.parameters, writer)?;
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for ServiceKey {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let name: String = {
+            const VALIDATION: Validation = Validation::Length {
+                min: 1,
+                max: 64,
+                pattern: None,
+            };
+            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
+        let parameters: Vec<ServiceParameter> = {
+            const VALIDATION: Validation = Validation::Items {
+                min: 0,
+                max: 8,
+                item: &Validation::Any,
+            };
+            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(1))?
+        };
+        Ok(Self { name, parameters })
+    }
+}
+
+impl ValidatedDecode<Binary> for ServiceKey {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ServiceKeyRef<'a> {
+    pub name: &'a str,
+    pub parameters: Vec<ServiceParameterRef<'a>>,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for ServiceKeyRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let name: &'a str = {
+            const VALIDATION: Validation = Validation::Length {
+                min: 1,
+                max: 64,
+                pattern: None,
+            };
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
+        let parameters: Vec<ServiceParameterRef<'a>> = {
+            const VALIDATION: Validation = Validation::Items {
+                min: 0,
+                max: 8,
+                item: &Validation::Any,
+            };
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(1))?
+        };
+        Ok(Self { name, parameters })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl<'a> ServiceKeyRef<'a> {
+    #[must_use]
+    pub fn into_owned(self) -> ServiceKey {
+        ServiceKey {
+            name: String::from(self.name),
+            parameters: self
+                .parameters
+                .into_iter()
+                .map(|item| item.into_owned())
+                .collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ServiceParameter {
+    Text { value: String },
+    /// An absolute path, compared with `.`, `..`, symbolic links and the system's letter case resolved.
+    Folder { path: String },
+    /// A TCP port of this machine.
+    Port { port: u16 },
+}
+
+impl Validatable for ServiceParameter {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        match self {
+            Self::Text { value } => {
+                const VALIDATION: Validation = Validation::Length {
+                    min: 0,
+                    max: 256,
+                    pattern: None,
+                };
+                Validatable::validate(value, &VALIDATION)
+                    .map_err(|error| error.prepend_position(0))?;
+            }
+            Self::Folder { path } => {
+                const VALIDATION: Validation = Validation::Length {
+                    min: 1,
+                    max: 4096,
+                    pattern: None,
+                };
+                Validatable::validate(path, &VALIDATION)
+                    .map_err(|error| error.prepend_position(0))?;
+            }
+            Self::Port { .. } => {}
+        }
+        Ok(())
+    }
+}
+
+impl Metadata for ServiceParameter {
+    const TAGS: &'static [Tag] = &[];
+}
+
+impl AsValueRef for ServiceParameter {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        match self {
+            Self::Text { value } => {
+                ValueRef::Variant {
+                    name: "Text",
+                    tags: &[],
+                    fields: &[
+                        FieldMetadata {
+                            name: "value",
+                            tags: &[],
+                        },
+                    ],
+                    values: vec![AsValueRef::as_value_ref(value)],
+                }
+            }
+            Self::Folder { path } => {
+                ValueRef::Variant {
+                    name: "Folder",
+                    tags: &[],
+                    fields: &[
+                        FieldMetadata {
+                            name: "path",
+                            tags: &[],
+                        },
+                    ],
+                    values: vec![AsValueRef::as_value_ref(path)],
+                }
+            }
+            Self::Port { port } => {
+                ValueRef::Variant {
+                    name: "Port",
+                    tags: &[],
+                    fields: &[
+                        FieldMetadata {
+                            name: "port",
+                            tags: &[],
+                        },
+                    ],
+                    values: vec![AsValueRef::as_value_ref(port)],
+                }
+            }
+        }
+    }
+}
+
+impl Encode<Binary> for ServiceParameter {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        match self {
+            Self::Text { value } => {
+                writer.write_u32(0);
+                Encode::<Binary>::encode(value, writer)?;
+            }
+            Self::Folder { path } => {
+                writer.write_u32(1);
+                Encode::<Binary>::encode(path, writer)?;
+            }
+            Self::Port { port } => {
+                writer.write_u32(2);
+                Encode::<Binary>::encode(port, writer)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for ServiceParameter {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        Ok(
+            match reader.read_u32()? {
+                0 => {
+                    let value: String = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 0,
+                            max: 256,
+                            pattern: None,
+                        };
+                        ValidatedDecode::<
+                            Binary,
+                        >::decode_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Text { value }
+                }
+                1 => {
+                    let path: String = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 1,
+                            max: 4096,
+                            pattern: None,
+                        };
+                        ValidatedDecode::<
+                            Binary,
+                        >::decode_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Folder { path }
+                }
+                2 => {
+                    let port: u16 = Decode::<Binary>::decode(reader)?;
+                    Self::Port { port }
+                }
+                index => {
+                    return Err(
+                        typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
+                            index,
+                            name: "ServiceParameter",
+                        }),
+                    );
+                }
+            },
+        )
+    }
+}
+
+impl ValidatedDecode<Binary> for ServiceParameter {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ServiceParameterRef<'a> {
+    Text { value: &'a str },
+    /// An absolute path, compared with `.`, `..`, symbolic links and the system's letter case resolved.
+    Folder { path: &'a str },
+    /// A TCP port of this machine.
+    Port { port: u16 },
+}
+
+impl<'a> BorrowDecode<'a, Binary> for ServiceParameterRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        Ok(
+            match reader.read_u32()? {
+                0 => {
+                    let value: &'a str = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 0,
+                            max: 256,
+                            pattern: None,
+                        };
+                        BorrowDecode::<
+                            Binary,
+                        >::decode_ref_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Text { value }
+                }
+                1 => {
+                    let path: &'a str = {
+                        const VALIDATION: Validation = Validation::Length {
+                            min: 1,
+                            max: 4096,
+                            pattern: None,
+                        };
+                        BorrowDecode::<
+                            Binary,
+                        >::decode_ref_with_validation(reader, &VALIDATION)
+                            .map_err(|error| error.prepend_field_position(0))?
+                    };
+                    Self::Folder { path }
+                }
+                2 => {
+                    let port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Port { port }
+                }
+                index => {
+                    return Err(
+                        typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
+                            index,
+                            name: "ServiceParameter",
+                        }),
+                    );
+                }
+            },
+        )
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl<'a> ServiceParameterRef<'a> {
+    #[must_use]
+    pub fn into_owned(self) -> ServiceParameter {
+        match self {
+            Self::Text { value } => {
+                ServiceParameter::Text {
+                    value: String::from(value),
+                }
+            }
+            Self::Folder { path } => {
+                ServiceParameter::Folder {
+                    path: String::from(path),
+                }
+            }
+            Self::Port { port } => ServiceParameter::Port { port },
         }
     }
 }
@@ -1919,7 +2414,7 @@ pub struct TaskInfo {
     pub end: Option<TaskEnd>,
     pub pid: Option<u32>,
     pub toolchain_version: Option<String>,
-    pub service: Option<String>,
+    pub service: Option<ServiceKey>,
     pub has_controller: bool,
     pub progress: Option<TaskProgress>,
     pub state: Option<String>,
@@ -1934,6 +2429,11 @@ impl Validatable for TaskInfo {
             const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.description, &VALIDATION)
                 .map_err(|error| error.prepend_position(1))?;
+        }
+        {
+            const VALIDATION: Validation = Validation::Any;
+            Validatable::validate(&self.service, &VALIDATION)
+                .map_err(|error| error.prepend_position(7))?;
         }
         Ok(())
     }
@@ -2122,8 +2622,12 @@ impl Decode<Binary> for TaskInfo {
         } else {
             None
         };
-        let service: Option<String> = if flags[0] & 16 != 0 {
-            Some(Decode::<Binary>::decode(reader)?)
+        let service: Option<ServiceKey> = if flags[0] & 16 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Any;
+                ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(7))?
+            })
         } else {
             None
         };
@@ -2182,7 +2686,7 @@ pub struct TaskInfoRef<'a> {
     pub end: Option<TaskEndRef<'a>>,
     pub pid: Option<u32>,
     pub toolchain_version: Option<&'a str>,
-    pub service: Option<&'a str>,
+    pub service: Option<ServiceKeyRef<'a>>,
     pub has_controller: bool,
     pub progress: Option<TaskProgressRef<'a>>,
     pub state: Option<&'a str>,
@@ -2223,8 +2727,12 @@ impl<'a> BorrowDecode<'a, Binary> for TaskInfoRef<'a> {
         } else {
             None
         };
-        let service: Option<&'a str> = if flags[0] & 16 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        let service: Option<ServiceKeyRef<'a>> = if flags[0] & 16 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Any;
+                BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(7))?
+            })
         } else {
             None
         };
@@ -2280,7 +2788,7 @@ impl<'a> TaskInfoRef<'a> {
             end: self.end.map(|value| value.into_owned()),
             pid: self.pid,
             toolchain_version: self.toolchain_version.map(String::from),
-            service: self.service.map(String::from),
+            service: self.service.map(|value| value.into_owned()),
             has_controller: self.has_controller,
             progress: self.progress.map(|value| value.into_owned()),
             state: self.state.map(String::from),
@@ -2293,17 +2801,16 @@ impl<'a> TaskInfoRef<'a> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TaskOverview {
     pub id: u64,
-    pub program: String,
-    pub kind: String,
+    pub program: Program,
+    pub kind: TaskKind,
     pub title: String,
-    pub group: Option<String>,
     pub detached: bool,
     pub start_time: u64,
     pub end_time: Option<u64>,
     pub end: Option<TaskEnd>,
     pub pid: Option<u32>,
     pub toolchain_version: Option<String>,
-    pub service: Option<String>,
+    pub service: Option<ServiceKey>,
     pub has_controller: bool,
     pub progress: Option<TaskProgress>,
     pub state: Option<String>,
@@ -2311,6 +2818,11 @@ pub struct TaskOverview {
 
 impl Validatable for TaskOverview {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        {
+            const VALIDATION: Validation = Validation::Any;
+            Validatable::validate(&self.service, &VALIDATION)
+                .map_err(|error| error.prepend_position(10))?;
+        }
         Ok(())
     }
 }
@@ -2332,10 +2844,6 @@ impl Metadata for TaskOverview {
         },
         FieldMetadata {
             name: "title",
-            tags: &[],
-        },
-        FieldMetadata {
-            name: "group",
             tags: &[],
         },
         FieldMetadata {
@@ -2391,7 +2899,6 @@ impl FieldAccess for TaskOverview {
             "program" => Some(AsValueRef::as_value_ref(&self.program)),
             "kind" => Some(AsValueRef::as_value_ref(&self.kind)),
             "title" => Some(AsValueRef::as_value_ref(&self.title)),
-            "group" => Some(AsValueRef::as_value_ref(&self.group)),
             "detached" => Some(AsValueRef::as_value_ref(&self.detached)),
             "start_time" => Some(AsValueRef::as_value_ref(&self.start_time)),
             "end_time" => Some(AsValueRef::as_value_ref(&self.end_time)),
@@ -2418,44 +2925,38 @@ impl AsValueRef for TaskOverview {
 impl Encode<Binary> for TaskOverview {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 2];
-        if self.group.is_some() {
+        if self.detached {
             flags[0] |= 1;
         }
-        if self.detached {
+        if self.end_time.is_some() {
             flags[0] |= 2;
         }
-        if self.end_time.is_some() {
+        if self.end.is_some() {
             flags[0] |= 4;
         }
-        if self.end.is_some() {
+        if self.pid.is_some() {
             flags[0] |= 8;
         }
-        if self.pid.is_some() {
+        if self.toolchain_version.is_some() {
             flags[0] |= 16;
         }
-        if self.toolchain_version.is_some() {
+        if self.service.is_some() {
             flags[0] |= 32;
         }
-        if self.service.is_some() {
+        if self.has_controller {
             flags[0] |= 64;
         }
-        if self.has_controller {
+        if self.progress.is_some() {
             flags[0] |= 128;
         }
-        if self.progress.is_some() {
-            flags[1] |= 1;
-        }
         if self.state.is_some() {
-            flags[1] |= 2;
+            flags[1] |= 1;
         }
         writer.write_raw(&flags);
         Encode::<Binary>::encode(&self.id, writer)?;
         Encode::<Binary>::encode(&self.program, writer)?;
         Encode::<Binary>::encode(&self.kind, writer)?;
         Encode::<Binary>::encode(&self.title, writer)?;
-        if let Some(value) = &self.group {
-            Encode::<Binary>::encode(value, writer)?;
-        }
         Encode::<Binary>::encode(&self.start_time, writer)?;
         if let Some(value) = &self.end_time {
             Encode::<Binary>::encode(value, writer)?;
@@ -2484,50 +2985,49 @@ impl Encode<Binary> for TaskOverview {
 
 impl Decode<Binary> for TaskOverview {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
+        let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
         let id: u64 = Decode::<Binary>::decode(reader)?;
-        let program: String = Decode::<Binary>::decode(reader)?;
-        let kind: String = Decode::<Binary>::decode(reader)?;
+        let program: Program = Decode::<Binary>::decode(reader)?;
+        let kind: TaskKind = Decode::<Binary>::decode(reader)?;
         let title: String = Decode::<Binary>::decode(reader)?;
-        let group: Option<String> = if flags[0] & 1 != 0 {
-            Some(Decode::<Binary>::decode(reader)?)
-        } else {
-            None
-        };
-        let detached: bool = flags[0] & 2 != 0;
+        let detached: bool = flags[0] & 1 != 0;
         let start_time: u64 = Decode::<Binary>::decode(reader)?;
-        let end_time: Option<u64> = if flags[0] & 4 != 0 {
+        let end_time: Option<u64> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEnd> = if flags[0] & 8 != 0 {
+        let end: Option<TaskEnd> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 16 != 0 {
+        let pid: Option<u32> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<String> = if flags[0] & 32 != 0 {
+        let toolchain_version: Option<String> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let service: Option<String> = if flags[0] & 64 != 0 {
+        let service: Option<ServiceKey> = if flags[0] & 32 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Any;
+                ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(10))?
+            })
+        } else {
+            None
+        };
+        let has_controller: bool = flags[0] & 64 != 0;
+        let progress: Option<TaskProgress> = if flags[0] & 128 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 128 != 0;
-        let progress: Option<TaskProgress> = if flags[1] & 1 != 0 {
-            Some(Decode::<Binary>::decode(reader)?)
-        } else {
-            None
-        };
-        let state: Option<String> = if flags[1] & 2 != 0 {
+        let state: Option<String> = if flags[1] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
@@ -2537,7 +3037,6 @@ impl Decode<Binary> for TaskOverview {
             program,
             kind,
             title,
-            group,
             detached,
             start_time,
             end_time,
@@ -2564,17 +3063,16 @@ impl ValidatedDecode<Binary> for TaskOverview {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TaskOverviewRef<'a> {
     pub id: u64,
-    pub program: &'a str,
-    pub kind: &'a str,
+    pub program: Program,
+    pub kind: TaskKind,
     pub title: &'a str,
-    pub group: Option<&'a str>,
     pub detached: bool,
     pub start_time: u64,
     pub end_time: Option<u64>,
     pub end: Option<TaskEndRef<'a>>,
     pub pid: Option<u32>,
     pub toolchain_version: Option<&'a str>,
-    pub service: Option<&'a str>,
+    pub service: Option<ServiceKeyRef<'a>>,
     pub has_controller: bool,
     pub progress: Option<TaskProgressRef<'a>>,
     pub state: Option<&'a str>,
@@ -2584,50 +3082,49 @@ impl<'a> BorrowDecode<'a, Binary> for TaskOverviewRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
+        let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
         let id: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
         let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let group: Option<&'a str> = if flags[0] & 1 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let detached: bool = flags[0] & 2 != 0;
+        let detached: bool = flags[0] & 1 != 0;
         let start_time: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let end_time: Option<u64> = if flags[0] & 4 != 0 {
+        let end_time: Option<u64> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEndRef<'a>> = if flags[0] & 8 != 0 {
+        let end: Option<TaskEndRef<'a>> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 16 != 0 {
+        let pid: Option<u32> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<&'a str> = if flags[0] & 32 != 0 {
+        let toolchain_version: Option<&'a str> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let service: Option<&'a str> = if flags[0] & 64 != 0 {
+        let service: Option<ServiceKeyRef<'a>> = if flags[0] & 32 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Any;
+                BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(10))?
+            })
+        } else {
+            None
+        };
+        let has_controller: bool = flags[0] & 64 != 0;
+        let progress: Option<TaskProgressRef<'a>> = if flags[0] & 128 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 128 != 0;
-        let progress: Option<TaskProgressRef<'a>> = if flags[1] & 1 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let state: Option<&'a str> = if flags[1] & 2 != 0 {
+        let state: Option<&'a str> = if flags[1] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
@@ -2637,7 +3134,6 @@ impl<'a> BorrowDecode<'a, Binary> for TaskOverviewRef<'a> {
             program,
             kind,
             title,
-            group,
             detached,
             start_time,
             end_time,
@@ -2663,17 +3159,16 @@ impl<'a> TaskOverviewRef<'a> {
     pub fn into_owned(self) -> TaskOverview {
         TaskOverview {
             id: self.id,
-            program: String::from(self.program),
-            kind: String::from(self.kind),
+            program: self.program,
+            kind: self.kind,
             title: String::from(self.title),
-            group: self.group.map(String::from),
             detached: self.detached,
             start_time: self.start_time,
             end_time: self.end_time,
             end: self.end.map(|value| value.into_owned()),
             pid: self.pid,
             toolchain_version: self.toolchain_version.map(String::from),
-            service: self.service.map(String::from),
+            service: self.service.map(|value| value.into_owned()),
             has_controller: self.has_controller,
             progress: self.progress.map(|value| value.into_owned()),
             state: self.state.map(String::from),
@@ -3029,15 +3524,16 @@ impl<'a> TaskEndRef<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StartFailure {
-    UnknownProgram { program: String, program_folder: String },
+    /// The version's folder, or a web-worker daemon's host, lacks the program.
+    MissingProgram { program: Program, program_folder: String },
     MissingFolder { folder: String },
     RelayInUse { task: u64 },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
-    /// Relays need a program whose standard input and output carry protocol channels.
-    TextRelay,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
     Spawn { message: String },
     Toolchain { message: String },
+    /// A service key names a folder by a relative path.
+    RelativeFolder { path: String },
     /// The service's program ended or took too long before it reported `Ready`.
     Service { message: String },
 }
@@ -3055,9 +3551,9 @@ impl Metadata for StartFailure {
 impl AsValueRef for StartFailure {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
+            Self::MissingProgram { program, program_folder } => {
                 ValueRef::Variant {
-                    name: "UnknownProgram",
+                    name: "MissingProgram",
                     tags: &[],
                     fields: &[
                         FieldMetadata {
@@ -3101,17 +3597,9 @@ impl AsValueRef for StartFailure {
                     values: vec![AsValueRef::as_value_ref(task)],
                 }
             }
-            Self::ReservedChannel => {
+            Self::InvalidChannel => {
                 ValueRef::Variant {
-                    name: "ReservedChannel",
-                    tags: &[],
-                    fields: &[],
-                    values: Vec::new(),
-                }
-            }
-            Self::TextRelay => {
-                ValueRef::Variant {
-                    name: "TextRelay",
+                    name: "InvalidChannel",
                     tags: &[],
                     fields: &[],
                     values: Vec::new(),
@@ -3143,6 +3631,19 @@ impl AsValueRef for StartFailure {
                     values: vec![AsValueRef::as_value_ref(message)],
                 }
             }
+            Self::RelativeFolder { path } => {
+                ValueRef::Variant {
+                    name: "RelativeFolder",
+                    tags: &[],
+                    fields: &[
+                        FieldMetadata {
+                            name: "path",
+                            tags: &[],
+                        },
+                    ],
+                    values: vec![AsValueRef::as_value_ref(path)],
+                }
+            }
             Self::Service { message } => {
                 ValueRef::Variant {
                     name: "Service",
@@ -3163,7 +3664,7 @@ impl AsValueRef for StartFailure {
 impl Encode<Binary> for StartFailure {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
+            Self::MissingProgram { program, program_folder } => {
                 writer.write_u32(0);
                 Encode::<Binary>::encode(program, writer)?;
                 Encode::<Binary>::encode(program_folder, writer)?;
@@ -3176,19 +3677,20 @@ impl Encode<Binary> for StartFailure {
                 writer.write_u32(2);
                 Encode::<Binary>::encode(task, writer)?;
             }
-            Self::ReservedChannel => {
+            Self::InvalidChannel => {
                 writer.write_u32(3);
             }
-            Self::TextRelay => {
-                writer.write_u32(4);
-            }
             Self::Spawn { message } => {
-                writer.write_u32(5);
+                writer.write_u32(4);
                 Encode::<Binary>::encode(message, writer)?;
             }
             Self::Toolchain { message } => {
-                writer.write_u32(6);
+                writer.write_u32(5);
                 Encode::<Binary>::encode(message, writer)?;
+            }
+            Self::RelativeFolder { path } => {
+                writer.write_u32(6);
+                Encode::<Binary>::encode(path, writer)?;
             }
             Self::Service { message } => {
                 writer.write_u32(7);
@@ -3204,9 +3706,9 @@ impl Decode<Binary> for StartFailure {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: String = Decode::<Binary>::decode(reader)?;
+                    let program: Program = Decode::<Binary>::decode(reader)?;
                     let program_folder: String = Decode::<Binary>::decode(reader)?;
-                    Self::UnknownProgram {
+                    Self::MissingProgram {
                         program,
                         program_folder,
                     }
@@ -3219,15 +3721,18 @@ impl Decode<Binary> for StartFailure {
                     let task: u64 = Decode::<Binary>::decode(reader)?;
                     Self::RelayInUse { task }
                 }
-                3 => Self::ReservedChannel,
-                4 => Self::TextRelay,
-                5 => {
+                3 => Self::InvalidChannel,
+                4 => {
                     let message: String = Decode::<Binary>::decode(reader)?;
                     Self::Spawn { message }
                 }
-                6 => {
+                5 => {
                     let message: String = Decode::<Binary>::decode(reader)?;
                     Self::Toolchain { message }
+                }
+                6 => {
+                    let path: String = Decode::<Binary>::decode(reader)?;
+                    Self::RelativeFolder { path }
                 }
                 7 => {
                     let message: String = Decode::<Binary>::decode(reader)?;
@@ -3257,15 +3762,16 @@ impl ValidatedDecode<Binary> for StartFailure {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StartFailureRef<'a> {
-    UnknownProgram { program: &'a str, program_folder: &'a str },
+    /// The version's folder, or a web-worker daemon's host, lacks the program.
+    MissingProgram { program: Program, program_folder: &'a str },
     MissingFolder { folder: &'a str },
     RelayInUse { task: u64 },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
-    /// Relays need a program whose standard input and output carry protocol channels.
-    TextRelay,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
     Spawn { message: &'a str },
     Toolchain { message: &'a str },
+    /// A service key names a folder by a relative path.
+    RelativeFolder { path: &'a str },
     /// The service's program ended or took too long before it reported `Ready`.
     Service { message: &'a str },
 }
@@ -3277,11 +3783,11 @@ impl<'a> BorrowDecode<'a, Binary> for StartFailureRef<'a> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
                     let program_folder: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::UnknownProgram {
+                    Self::MissingProgram {
                         program,
                         program_folder,
                     }
@@ -3294,15 +3800,18 @@ impl<'a> BorrowDecode<'a, Binary> for StartFailureRef<'a> {
                     let task: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::RelayInUse { task }
                 }
-                3 => Self::ReservedChannel,
-                4 => Self::TextRelay,
-                5 => {
+                3 => Self::InvalidChannel,
+                4 => {
                     let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Spawn { message }
                 }
-                6 => {
+                5 => {
                     let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Toolchain { message }
+                }
+                6 => {
+                    let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::RelativeFolder { path }
                 }
                 7 => {
                     let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
@@ -3331,9 +3840,9 @@ impl<'a> StartFailureRef<'a> {
     #[must_use]
     pub fn into_owned(self) -> StartFailure {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
-                StartFailure::UnknownProgram {
-                    program: String::from(program),
+            Self::MissingProgram { program, program_folder } => {
+                StartFailure::MissingProgram {
+                    program,
                     program_folder: String::from(program_folder),
                 }
             }
@@ -3343,8 +3852,7 @@ impl<'a> StartFailureRef<'a> {
                 }
             }
             Self::RelayInUse { task } => StartFailure::RelayInUse { task },
-            Self::ReservedChannel => StartFailure::ReservedChannel,
-            Self::TextRelay => StartFailure::TextRelay,
+            Self::InvalidChannel => StartFailure::InvalidChannel,
             Self::Spawn { message } => {
                 StartFailure::Spawn {
                     message: String::from(message),
@@ -3353,6 +3861,11 @@ impl<'a> StartFailureRef<'a> {
             Self::Toolchain { message } => {
                 StartFailure::Toolchain {
                     message: String::from(message),
+                }
+            }
+            Self::RelativeFolder { path } => {
+                StartFailure::RelativeFolder {
+                    path: String::from(path),
                 }
             }
             Self::Service { message } => {
@@ -3554,7 +4067,6 @@ impl<'a> ToolchainFailureRef<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ToolchainLookupFailure {
-    UnknownProgram { program: String, program_folder: String },
     Toolchain { message: String },
 }
 
@@ -3571,26 +4083,6 @@ impl Metadata for ToolchainLookupFailure {
 impl AsValueRef for ToolchainLookupFailure {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
-                ValueRef::Variant {
-                    name: "UnknownProgram",
-                    tags: &[],
-                    fields: &[
-                        FieldMetadata {
-                            name: "program",
-                            tags: &[],
-                        },
-                        FieldMetadata {
-                            name: "program_folder",
-                            tags: &[],
-                        },
-                    ],
-                    values: vec![
-                        AsValueRef::as_value_ref(program),
-                        AsValueRef::as_value_ref(program_folder)
-                    ],
-                }
-            }
             Self::Toolchain { message } => {
                 ValueRef::Variant {
                     name: "Toolchain",
@@ -3611,13 +4103,8 @@ impl AsValueRef for ToolchainLookupFailure {
 impl Encode<Binary> for ToolchainLookupFailure {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
-                writer.write_u32(0);
-                Encode::<Binary>::encode(program, writer)?;
-                Encode::<Binary>::encode(program_folder, writer)?;
-            }
             Self::Toolchain { message } => {
-                writer.write_u32(1);
+                writer.write_u32(0);
                 Encode::<Binary>::encode(message, writer)?;
             }
         }
@@ -3630,14 +4117,6 @@ impl Decode<Binary> for ToolchainLookupFailure {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: String = Decode::<Binary>::decode(reader)?;
-                    let program_folder: String = Decode::<Binary>::decode(reader)?;
-                    Self::UnknownProgram {
-                        program,
-                        program_folder,
-                    }
-                }
-                1 => {
                     let message: String = Decode::<Binary>::decode(reader)?;
                     Self::Toolchain { message }
                 }
@@ -3665,7 +4144,6 @@ impl ValidatedDecode<Binary> for ToolchainLookupFailure {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ToolchainLookupFailureRef<'a> {
-    UnknownProgram { program: &'a str, program_folder: &'a str },
     Toolchain { message: &'a str },
 }
 
@@ -3676,16 +4154,6 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainLookupFailureRef<'a> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let program_folder: &'a str = BorrowDecode::<
-                        Binary,
-                    >::decode_ref(reader)?;
-                    Self::UnknownProgram {
-                        program,
-                        program_folder,
-                    }
-                }
-                1 => {
                     let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Toolchain { message }
                 }
@@ -3712,12 +4180,6 @@ impl<'a> ToolchainLookupFailureRef<'a> {
     #[must_use]
     pub fn into_owned(self) -> ToolchainLookupFailure {
         match self {
-            Self::UnknownProgram { program, program_folder } => {
-                ToolchainLookupFailure::UnknownProgram {
-                    program: String::from(program),
-                    program_folder: String::from(program_folder),
-                }
-            }
             Self::Toolchain { message } => {
                 ToolchainLookupFailure::Toolchain {
                     message: String::from(message),
@@ -3813,8 +4275,8 @@ impl<'de> BorrowDecode<'de, Binary> for TaskLookupFailure {
 pub enum ServiceConnectionFailure {
     UnknownService,
     Connection { message: String },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
 }
 
 impl Validatable for ServiceConnectionFailure {
@@ -3851,9 +4313,9 @@ impl AsValueRef for ServiceConnectionFailure {
                     values: vec![AsValueRef::as_value_ref(message)],
                 }
             }
-            Self::ReservedChannel => {
+            Self::InvalidChannel => {
                 ValueRef::Variant {
-                    name: "ReservedChannel",
+                    name: "InvalidChannel",
                     tags: &[],
                     fields: &[],
                     values: Vec::new(),
@@ -3873,7 +4335,7 @@ impl Encode<Binary> for ServiceConnectionFailure {
                 writer.write_u32(1);
                 Encode::<Binary>::encode(message, writer)?;
             }
-            Self::ReservedChannel => {
+            Self::InvalidChannel => {
                 writer.write_u32(2);
             }
         }
@@ -3890,7 +4352,7 @@ impl Decode<Binary> for ServiceConnectionFailure {
                     let message: String = Decode::<Binary>::decode(reader)?;
                     Self::Connection { message }
                 }
-                2 => Self::ReservedChannel,
+                2 => Self::InvalidChannel,
                 index => {
                     return Err(
                         typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
@@ -3917,8 +4379,8 @@ impl ValidatedDecode<Binary> for ServiceConnectionFailure {
 pub enum ServiceConnectionFailureRef<'a> {
     UnknownService,
     Connection { message: &'a str },
-    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
-    ReservedChannel,
+    /// A relay channel uses the daemon or task protocol, or occurs more than once.
+    InvalidChannel,
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ServiceConnectionFailureRef<'a> {
@@ -3932,7 +4394,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceConnectionFailureRef<'a> {
                     let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Connection { message }
                 }
-                2 => Self::ReservedChannel,
+                2 => Self::InvalidChannel,
                 index => {
                     return Err(
                         typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
@@ -3962,27 +4424,27 @@ impl<'a> ServiceConnectionFailureRef<'a> {
                     message: String::from(message),
                 }
             }
-            Self::ReservedChannel => ServiceConnectionFailure::ReservedChannel,
+            Self::InvalidChannel => ServiceConnectionFailure::InvalidChannel,
         }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ServiceStopFailure {
+pub enum ServiceFailure {
     UnknownService,
 }
 
-impl Validatable for ServiceStopFailure {
+impl Validatable for ServiceFailure {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for ServiceStopFailure {
+impl Metadata for ServiceFailure {
     const TAGS: &'static [Tag] = &[];
 }
 
-impl AsValueRef for ServiceStopFailure {
+impl AsValueRef for ServiceFailure {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
             Self::UnknownService => {
@@ -3997,7 +4459,7 @@ impl AsValueRef for ServiceStopFailure {
     }
 }
 
-impl Encode<Binary> for ServiceStopFailure {
+impl Encode<Binary> for ServiceFailure {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
             Self::UnknownService => {
@@ -4008,7 +4470,7 @@ impl Encode<Binary> for ServiceStopFailure {
     }
 }
 
-impl Decode<Binary> for ServiceStopFailure {
+impl Decode<Binary> for ServiceFailure {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
@@ -4017,7 +4479,7 @@ impl Decode<Binary> for ServiceStopFailure {
                     return Err(
                         typecast_binary::Error::Decode(typecast_binary::DecodeFailure::UnknownVariant {
                             index,
-                            name: "ServiceStopFailure",
+                            name: "ServiceFailure",
                         }),
                     );
                 }
@@ -4026,7 +4488,7 @@ impl Decode<Binary> for ServiceStopFailure {
     }
 }
 
-impl ValidatedDecode<Binary> for ServiceStopFailure {
+impl ValidatedDecode<Binary> for ServiceFailure {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -4035,7 +4497,7 @@ impl ValidatedDecode<Binary> for ServiceStopFailure {
     }
 }
 
-impl<'de> BorrowDecode<'de, Binary> for ServiceStopFailure {
+impl<'de> BorrowDecode<'de, Binary> for ServiceFailure {
     fn decode_ref(
         reader: &mut BinaryReader<'de>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -4495,7 +4957,7 @@ impl Protocol for Daemon {
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 878242722,
+            fingerprint: 1326245611,
             status: VersionStatus::Current,
         },
     ];
@@ -4518,39 +4980,41 @@ impl Peer for Client {
     const ROLE: Role = Role::Client;
     type OpenPayload = <Daemon as Protocol>::Open;
     const SEND_REQUIREMENTS: &'static [&'static MessageRequirementTable] = &[
-        <Start<'static> as Message>::REQUIREMENTS,
-        <Service<'static> as Message>::REQUIREMENTS,
-        <StopService<'static> as Message>::REQUIREMENTS,
+        <StartTask<'static> as Message>::REQUIREMENTS,
+        <StartService as Message>::REQUIREMENTS,
+        <StopService as Message>::REQUIREMENTS,
+        <FindService as Message>::REQUIREMENTS,
         <ConnectService<'static> as Message>::REQUIREMENTS,
-        <Attach as Message>::REQUIREMENTS,
-        <Detach as Message>::REQUIREMENTS,
-        <Stop as Message>::REQUIREMENTS,
-        <List as Message>::REQUIREMENTS,
-        <Describe as Message>::REQUIREMENTS,
-        <Watch as Message>::REQUIREMENTS,
+        <AttachTask as Message>::REQUIREMENTS,
+        <DetachTask as Message>::REQUIREMENTS,
+        <StopTask as Message>::REQUIREMENTS,
+        <ListTasks as Message>::REQUIREMENTS,
+        <DescribeTask as Message>::REQUIREMENTS,
+        <WatchTasks as Message>::REQUIREMENTS,
         <OpenWorkspace as Message>::REQUIREMENTS,
-        <Workspaces as Message>::REQUIREMENTS,
-        <Toolchains as Message>::REQUIREMENTS,
-        <ProgramPath<'static> as Message>::REQUIREMENTS,
-        <FindToolchain<'static> as Message>::REQUIREMENTS,
+        <ListWorkspaces as Message>::REQUIREMENTS,
+        <ListToolchains as Message>::REQUIREMENTS,
+        <ProvideToolchain as Message>::REQUIREMENTS,
+        <FindToolchain as Message>::REQUIREMENTS,
         <RemoveToolchain<'static> as Message>::REQUIREMENTS,
     ];
     const TIMEOUTS: &'static [Option<Duration>] = &[
-        <Start<'static> as Message>::TIMEOUT,
-        <Service<'static> as Message>::TIMEOUT,
-        <StopService<'static> as Message>::TIMEOUT,
+        <StartTask<'static> as Message>::TIMEOUT,
+        <StartService as Message>::TIMEOUT,
+        <StopService as Message>::TIMEOUT,
+        <FindService as Message>::TIMEOUT,
         <ConnectService<'static> as Message>::TIMEOUT,
-        <Attach as Message>::TIMEOUT,
-        <Detach as Message>::TIMEOUT,
-        <Stop as Message>::TIMEOUT,
-        <List as Message>::TIMEOUT,
-        <Describe as Message>::TIMEOUT,
-        <Watch as Message>::TIMEOUT,
+        <AttachTask as Message>::TIMEOUT,
+        <DetachTask as Message>::TIMEOUT,
+        <StopTask as Message>::TIMEOUT,
+        <ListTasks as Message>::TIMEOUT,
+        <DescribeTask as Message>::TIMEOUT,
+        <WatchTasks as Message>::TIMEOUT,
         <OpenWorkspace as Message>::TIMEOUT,
-        <Workspaces as Message>::TIMEOUT,
-        <Toolchains as Message>::TIMEOUT,
-        <ProgramPath<'static> as Message>::TIMEOUT,
-        <FindToolchain<'static> as Message>::TIMEOUT,
+        <ListWorkspaces as Message>::TIMEOUT,
+        <ListToolchains as Message>::TIMEOUT,
+        <ProvideToolchain as Message>::TIMEOUT,
+        <FindToolchain as Message>::TIMEOUT,
         <RemoveToolchain<'static> as Message>::TIMEOUT,
     ];
 }
@@ -4571,14 +5035,14 @@ impl Peer for Server {
 
 /// One controlled task per connection; it ends when the connection closes unless detached.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Start<'a> {
+pub struct StartTask<'a> {
     pub task: TaskDescription,
     /// Started or reused before the program; each service's arguments are appended to the program's.
     pub services: Cow<'a, [ServiceUse]>,
     pub relays: Cow<'a, [RelayChannel]>,
 }
 
-impl<'a> Validatable for Start<'a> {
+impl<'a> Validatable for StartTask<'a> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Any;
@@ -4607,7 +5071,7 @@ impl<'a> Validatable for Start<'a> {
     }
 }
 
-impl<'a> Metadata for Start<'a> {
+impl<'a> Metadata for StartTask<'a> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -4625,7 +5089,7 @@ impl<'a> Metadata for Start<'a> {
     ];
 }
 
-impl<'a> FieldAccess for Start<'a> {
+impl<'a> FieldAccess for StartTask<'a> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -4639,13 +5103,13 @@ impl<'a> FieldAccess for Start<'a> {
     }
 }
 
-impl<'a> AsValueRef for Start<'a> {
+impl<'a> AsValueRef for StartTask<'a> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for Start<'a> {
+impl<'a> Encode<Binary> for StartTask<'a> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Encode::<Binary>::encode(&self.services, writer)?;
@@ -4654,7 +5118,7 @@ impl<'a> Encode<Binary> for Start<'a> {
     }
 }
 
-impl<'a> Decode<Binary> for Start<'a> {
+impl<'a> Decode<Binary> for StartTask<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let task: TaskDescription = {
             const VALIDATION: Validation = Validation::Any;
@@ -4683,7 +5147,7 @@ impl<'a> Decode<Binary> for Start<'a> {
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for Start<'a> {
+impl<'a> ValidatedDecode<Binary> for StartTask<'a> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -4692,7 +5156,7 @@ impl<'a> ValidatedDecode<Binary> for Start<'a> {
     }
 }
 
-impl Message for Start<'_> {
+impl Message for StartTask<'_> {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
@@ -4714,19 +5178,15 @@ impl Message for Start<'_> {
 
 /// A detached `task` shared by every request for `key` while it runs; ready once the program reports `Ready`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Service<'a> {
-    pub key: Cow<'a, str>,
+pub struct StartService {
+    pub key: ServiceKey,
     pub task: TaskDescription,
 }
 
-impl<'a> Validatable for Service<'a> {
+impl Validatable for StartService {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+            const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.key, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
@@ -4739,7 +5199,7 @@ impl<'a> Validatable for Service<'a> {
     }
 }
 
-impl<'a> Metadata for Service<'a> {
+impl Metadata for StartService {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -4753,7 +5213,7 @@ impl<'a> Metadata for Service<'a> {
     ];
 }
 
-impl<'a> FieldAccess for Service<'a> {
+impl FieldAccess for StartService {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -4766,13 +5226,13 @@ impl<'a> FieldAccess for Service<'a> {
     }
 }
 
-impl<'a> AsValueRef for Service<'a> {
+impl AsValueRef for StartService {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for Service<'a> {
+impl Encode<Binary> for StartService {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.key, writer)?;
         Encode::<Binary>::encode(&self.task, writer)?;
@@ -4780,14 +5240,10 @@ impl<'a> Encode<Binary> for Service<'a> {
     }
 }
 
-impl<'a> Decode<Binary> for Service<'a> {
+impl Decode<Binary> for StartService {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: Cow<'a, str> = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+        let key: ServiceKey = {
+            const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
@@ -4800,7 +5256,7 @@ impl<'a> Decode<Binary> for Service<'a> {
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for Service<'a> {
+impl ValidatedDecode<Binary> for StartService {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -4809,7 +5265,7 @@ impl<'a> ValidatedDecode<Binary> for Service<'a> {
     }
 }
 
-impl Message for Service<'_> {
+impl Message for StartService {
     const ID: u32 = 1;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
@@ -4832,18 +5288,14 @@ impl Message for Service<'_> {
 /// Ends the connections of tasks connected to it and responds once its program has ended, so the files it used
 /// are released; the next request starts it again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct StopService<'a> {
-    pub key: Cow<'a, str>,
+pub struct StopService {
+    pub key: ServiceKey,
 }
 
-impl<'a> Validatable for StopService<'a> {
+impl Validatable for StopService {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+            const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.key, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
@@ -4851,7 +5303,7 @@ impl<'a> Validatable for StopService<'a> {
     }
 }
 
-impl<'a> Metadata for StopService<'a> {
+impl Metadata for StopService {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -4861,7 +5313,7 @@ impl<'a> Metadata for StopService<'a> {
     ];
 }
 
-impl<'a> FieldAccess for StopService<'a> {
+impl FieldAccess for StopService {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -4873,27 +5325,23 @@ impl<'a> FieldAccess for StopService<'a> {
     }
 }
 
-impl<'a> AsValueRef for StopService<'a> {
+impl AsValueRef for StopService {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for StopService<'a> {
+impl Encode<Binary> for StopService {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.key, writer)?;
         Ok(())
     }
 }
 
-impl<'a> Decode<Binary> for StopService<'a> {
+impl Decode<Binary> for StopService {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: Cow<'a, str> = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+        let key: ServiceKey = {
+            const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
@@ -4901,7 +5349,7 @@ impl<'a> Decode<Binary> for StopService<'a> {
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for StopService<'a> {
+impl ValidatedDecode<Binary> for StopService {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -4910,7 +5358,7 @@ impl<'a> ValidatedDecode<Binary> for StopService<'a> {
     }
 }
 
-impl Message for StopService<'_> {
+impl Message for StopService {
     const ID: u32 = 2;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
@@ -4927,24 +5375,111 @@ impl Message for StopService<'_> {
         failure: Validation::Any,
     };
     type Sender = Client;
-    type Exchange = ValueResponse<TaskInfo, ServiceStopFailure>;
+    type Exchange = ValueResponse<TaskInfo, ServiceFailure>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FindService {
+    pub key: ServiceKey,
+}
+
+impl Validatable for FindService {
+    fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        {
+            const VALIDATION: Validation = Validation::Any;
+            Validatable::validate(&self.key, &VALIDATION)
+                .map_err(|error| error.prepend_position(0))?;
+        }
+        Ok(())
+    }
+}
+
+impl Metadata for FindService {
+    const TAGS: &'static [Tag] = &[];
+    const FIELDS: &'static [FieldMetadata] = &[
+        FieldMetadata {
+            name: "key",
+            tags: &[],
+        },
+    ];
+}
+
+impl FieldAccess for FindService {
+    fn fields(&self) -> &'static [FieldMetadata] {
+        Self::FIELDS
+    }
+    fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
+        match name {
+            "key" => Some(AsValueRef::as_value_ref(&self.key)),
+            _ => None,
+        }
+    }
+}
+
+impl AsValueRef for FindService {
+    fn as_value_ref(&self) -> ValueRef<'_> {
+        ValueRef::Struct(self)
+    }
+}
+
+impl Encode<Binary> for FindService {
+    fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
+        Encode::<Binary>::encode(&self.key, writer)?;
+        Ok(())
+    }
+}
+
+impl Decode<Binary> for FindService {
+    fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
+        let key: ServiceKey = {
+            const VALIDATION: Validation = Validation::Any;
+            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
+        Ok(Self { key })
+    }
+}
+
+impl ValidatedDecode<Binary> for FindService {
+    fn decode_with_validation(
+        reader: &mut BinaryReader<'_>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        Decode::<Binary>::decode(reader)
+    }
+}
+
+impl Message for FindService {
+    const ID: u32 = 3;
+    const SINCE: u16 = 0;
+    const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
+        limit: 1048576,
+        message_item_size: None,
+        response_item_size: None,
+        message_items: Validation::Any,
+        response_items: Validation::Any,
+        message_item: Validation::Any,
+        message_end: Validation::Any,
+        response_start: Validation::Any,
+        response_item: Validation::Any,
+        response_end: Validation::Any,
+        failure: Validation::Any,
+    };
+    type Sender = Client;
+    type Exchange = ValueResponse<ServiceInfo, ServiceFailure>;
 }
 
 /// The `relays` end with the connection.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ConnectService<'a> {
-    pub key: Cow<'a, str>,
+    pub key: ServiceKey,
     pub relays: Cow<'a, [RelayChannel]>,
 }
 
 impl<'a> Validatable for ConnectService<'a> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+            const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.key, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
@@ -5004,12 +5539,8 @@ impl<'a> Encode<Binary> for ConnectService<'a> {
 
 impl<'a> Decode<Binary> for ConnectService<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: Cow<'a, str> = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 256,
-                pattern: None,
-            };
+        let key: ServiceKey = {
+            const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
@@ -5036,7 +5567,7 @@ impl<'a> ValidatedDecode<Binary> for ConnectService<'a> {
 }
 
 impl Message for ConnectService<'_> {
-    const ID: u32 = 3;
+    const ID: u32 = 4;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5057,17 +5588,17 @@ impl Message for ConnectService<'_> {
 
 /// The previous controller's relays close, so the program sees its connections end and new ones open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Attach {
+pub struct AttachTask {
     pub task: u64,
 }
 
-impl Validatable for Attach {
+impl Validatable for AttachTask {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Attach {
+impl Metadata for AttachTask {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5077,7 +5608,7 @@ impl Metadata for Attach {
     ];
 }
 
-impl FieldAccess for Attach {
+impl FieldAccess for AttachTask {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5089,27 +5620,27 @@ impl FieldAccess for Attach {
     }
 }
 
-impl AsValueRef for Attach {
+impl AsValueRef for AttachTask {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Attach {
+impl Encode<Binary> for AttachTask {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Ok(())
     }
 }
 
-impl Decode<Binary> for Attach {
+impl Decode<Binary> for AttachTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let task: u64 = Decode::<Binary>::decode(reader)?;
         Ok(Self { task })
     }
 }
 
-impl ValidatedDecode<Binary> for Attach {
+impl ValidatedDecode<Binary> for AttachTask {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5118,8 +5649,8 @@ impl ValidatedDecode<Binary> for Attach {
     }
 }
 
-impl Message for Attach {
-    const ID: u32 = 4;
+impl Message for AttachTask {
+    const ID: u32 = 5;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5138,19 +5669,19 @@ impl Message for Attach {
     type Exchange = ValueResponse<TaskInfo, AttachFailure>;
 }
 
-/// The task keeps running detached; its relays close.
+/// The task remains active and detached; its relays close.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Detach {
+pub struct DetachTask {
     pub task: u64,
 }
 
-impl Validatable for Detach {
+impl Validatable for DetachTask {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Detach {
+impl Metadata for DetachTask {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5160,7 +5691,7 @@ impl Metadata for Detach {
     ];
 }
 
-impl FieldAccess for Detach {
+impl FieldAccess for DetachTask {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5172,27 +5703,27 @@ impl FieldAccess for Detach {
     }
 }
 
-impl AsValueRef for Detach {
+impl AsValueRef for DetachTask {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Detach {
+impl Encode<Binary> for DetachTask {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Ok(())
     }
 }
 
-impl Decode<Binary> for Detach {
+impl Decode<Binary> for DetachTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let task: u64 = Decode::<Binary>::decode(reader)?;
         Ok(Self { task })
     }
 }
 
-impl ValidatedDecode<Binary> for Detach {
+impl ValidatedDecode<Binary> for DetachTask {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5201,8 +5732,8 @@ impl ValidatedDecode<Binary> for Detach {
     }
 }
 
-impl Message for Detach {
-    const ID: u32 = 5;
+impl Message for DetachTask {
+    const ID: u32 = 6;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5223,17 +5754,17 @@ impl Message for Detach {
 
 /// Also terminates the processes the program started.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Stop {
+pub struct StopTask {
     pub task: u64,
 }
 
-impl Validatable for Stop {
+impl Validatable for StopTask {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Stop {
+impl Metadata for StopTask {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5243,7 +5774,7 @@ impl Metadata for Stop {
     ];
 }
 
-impl FieldAccess for Stop {
+impl FieldAccess for StopTask {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5255,27 +5786,27 @@ impl FieldAccess for Stop {
     }
 }
 
-impl AsValueRef for Stop {
+impl AsValueRef for StopTask {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Stop {
+impl Encode<Binary> for StopTask {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Ok(())
     }
 }
 
-impl Decode<Binary> for Stop {
+impl Decode<Binary> for StopTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let task: u64 = Decode::<Binary>::decode(reader)?;
         Ok(Self { task })
     }
 }
 
-impl ValidatedDecode<Binary> for Stop {
+impl ValidatedDecode<Binary> for StopTask {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5284,8 +5815,8 @@ impl ValidatedDecode<Binary> for Stop {
     }
 }
 
-impl Message for Stop {
-    const ID: u32 = 6;
+impl Message for StopTask {
+    const ID: u32 = 7;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5306,20 +5837,20 @@ impl Message for Stop {
 
 /// Running tasks first, then ended ones newest first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct List {}
+pub struct ListTasks {}
 
-impl Validatable for List {
+impl Validatable for ListTasks {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for List {
+impl Metadata for ListTasks {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[];
 }
 
-impl FieldAccess for List {
+impl FieldAccess for ListTasks {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5328,25 +5859,25 @@ impl FieldAccess for List {
     }
 }
 
-impl AsValueRef for List {
+impl AsValueRef for ListTasks {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for List {
+impl Encode<Binary> for ListTasks {
     fn encode(&self, _: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Ok(())
     }
 }
 
-impl Decode<Binary> for List {
+impl Decode<Binary> for ListTasks {
     fn decode(_: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(Self {})
     }
 }
 
-impl ValidatedDecode<Binary> for List {
+impl ValidatedDecode<Binary> for ListTasks {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5355,8 +5886,8 @@ impl ValidatedDecode<Binary> for List {
     }
 }
 
-impl Message for List {
-    const ID: u32 = 7;
+impl Message for ListTasks {
+    const ID: u32 = 8;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5368,7 +5899,11 @@ impl Message for List {
         message_end: Validation::Any,
         response_start: Validation::Any,
         response_item: Validation::Any,
-        response_end: Validation::Any,
+        response_end: Validation::Items {
+            min: 0,
+            max: 4294967295,
+            item: &Validation::Any,
+        },
         failure: Validation::Any,
     };
     type Sender = Client;
@@ -5376,17 +5911,17 @@ impl Message for List {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Describe {
+pub struct DescribeTask {
     pub task: u64,
 }
 
-impl Validatable for Describe {
+impl Validatable for DescribeTask {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Describe {
+impl Metadata for DescribeTask {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5396,7 +5931,7 @@ impl Metadata for Describe {
     ];
 }
 
-impl FieldAccess for Describe {
+impl FieldAccess for DescribeTask {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5408,27 +5943,27 @@ impl FieldAccess for Describe {
     }
 }
 
-impl AsValueRef for Describe {
+impl AsValueRef for DescribeTask {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Describe {
+impl Encode<Binary> for DescribeTask {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Ok(())
     }
 }
 
-impl Decode<Binary> for Describe {
+impl Decode<Binary> for DescribeTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let task: u64 = Decode::<Binary>::decode(reader)?;
         Ok(Self { task })
     }
 }
 
-impl ValidatedDecode<Binary> for Describe {
+impl ValidatedDecode<Binary> for DescribeTask {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5437,8 +5972,8 @@ impl ValidatedDecode<Binary> for Describe {
     }
 }
 
-impl Message for Describe {
-    const ID: u32 = 8;
+impl Message for DescribeTask {
+    const ID: u32 = 9;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5458,20 +5993,20 @@ impl Message for Describe {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Watch {}
+pub struct WatchTasks {}
 
-impl Validatable for Watch {
+impl Validatable for WatchTasks {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Watch {
+impl Metadata for WatchTasks {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[];
 }
 
-impl FieldAccess for Watch {
+impl FieldAccess for WatchTasks {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5480,25 +6015,25 @@ impl FieldAccess for Watch {
     }
 }
 
-impl AsValueRef for Watch {
+impl AsValueRef for WatchTasks {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Watch {
+impl Encode<Binary> for WatchTasks {
     fn encode(&self, _: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Ok(())
     }
 }
 
-impl Decode<Binary> for Watch {
+impl Decode<Binary> for WatchTasks {
     fn decode(_: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(Self {})
     }
 }
 
-impl ValidatedDecode<Binary> for Watch {
+impl ValidatedDecode<Binary> for WatchTasks {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5507,7 +6042,7 @@ impl ValidatedDecode<Binary> for Watch {
     }
 }
 
-impl<'de> BorrowDecode<'de, Binary> for Watch {
+impl<'de> BorrowDecode<'de, Binary> for WatchTasks {
     fn decode_ref(
         reader: &mut BinaryReader<'de>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -5521,12 +6056,12 @@ impl<'de> BorrowDecode<'de, Binary> for Watch {
     }
 }
 
-impl NotificationMessage for Watch {
-    type Ref<'a> = Watch;
+impl NotificationMessage for WatchTasks {
+    type Ref<'a> = WatchTasks;
 }
 
-impl Message for Watch {
-    const ID: u32 = 9;
+impl Message for WatchTasks {
+    const ID: u32 = 10;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5655,7 +6190,7 @@ impl NotificationMessage for OpenWorkspace {
 }
 
 impl Message for OpenWorkspace {
-    const ID: u32 = 10;
+    const ID: u32 = 11;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5675,20 +6210,20 @@ impl Message for OpenWorkspace {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Workspaces {}
+pub struct ListWorkspaces {}
 
-impl Validatable for Workspaces {
+impl Validatable for ListWorkspaces {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Workspaces {
+impl Metadata for ListWorkspaces {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[];
 }
 
-impl FieldAccess for Workspaces {
+impl FieldAccess for ListWorkspaces {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5697,25 +6232,25 @@ impl FieldAccess for Workspaces {
     }
 }
 
-impl AsValueRef for Workspaces {
+impl AsValueRef for ListWorkspaces {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Workspaces {
+impl Encode<Binary> for ListWorkspaces {
     fn encode(&self, _: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Ok(())
     }
 }
 
-impl Decode<Binary> for Workspaces {
+impl Decode<Binary> for ListWorkspaces {
     fn decode(_: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(Self {})
     }
 }
 
-impl ValidatedDecode<Binary> for Workspaces {
+impl ValidatedDecode<Binary> for ListWorkspaces {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5724,8 +6259,8 @@ impl ValidatedDecode<Binary> for Workspaces {
     }
 }
 
-impl Message for Workspaces {
-    const ID: u32 = 11;
+impl Message for ListWorkspaces {
+    const ID: u32 = 12;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5750,20 +6285,20 @@ impl Message for Workspaces {
 
 /// Newest first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Toolchains {}
+pub struct ListToolchains {}
 
-impl Validatable for Toolchains {
+impl Validatable for ListToolchains {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl Metadata for Toolchains {
+impl Metadata for ListToolchains {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[];
 }
 
-impl FieldAccess for Toolchains {
+impl FieldAccess for ListToolchains {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5772,25 +6307,25 @@ impl FieldAccess for Toolchains {
     }
 }
 
-impl AsValueRef for Toolchains {
+impl AsValueRef for ListToolchains {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl Encode<Binary> for Toolchains {
+impl Encode<Binary> for ListToolchains {
     fn encode(&self, _: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Ok(())
     }
 }
 
-impl Decode<Binary> for Toolchains {
+impl Decode<Binary> for ListToolchains {
     fn decode(_: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(Self {})
     }
 }
 
-impl ValidatedDecode<Binary> for Toolchains {
+impl ValidatedDecode<Binary> for ListToolchains {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5799,8 +6334,8 @@ impl ValidatedDecode<Binary> for Toolchains {
     }
 }
 
-impl Message for Toolchains {
-    const ID: u32 = 12;
+impl Message for ListToolchains {
+    const ID: u32 = 13;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5819,95 +6354,70 @@ impl Message for Toolchains {
     type Exchange = ValueResponse<Vec<ToolchainInfo>, Infallible>;
 }
 
-/// Installs the version when no installed one fits.
+/// Returns an installed version that fits; installs one otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ProgramPath<'a> {
+pub struct ProvideToolchain {
     pub toolchain: ToolchainRequest,
-    pub program: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ProgramPath<'a> {
+impl Validatable for ProvideToolchain {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.toolchain, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
-        {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            Validatable::validate(&self.program, &VALIDATION)
-                .map_err(|error| error.prepend_position(1))?;
-        }
         Ok(())
     }
 }
 
-impl<'a> Metadata for ProgramPath<'a> {
+impl Metadata for ProvideToolchain {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
             name: "toolchain",
             tags: &[],
         },
-        FieldMetadata {
-            name: "program",
-            tags: &[],
-        },
     ];
 }
 
-impl<'a> FieldAccess for ProgramPath<'a> {
+impl FieldAccess for ProvideToolchain {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
     fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
         match name {
             "toolchain" => Some(AsValueRef::as_value_ref(&self.toolchain)),
-            "program" => Some(AsValueRef::as_value_ref(&self.program)),
             _ => None,
         }
     }
 }
 
-impl<'a> AsValueRef for ProgramPath<'a> {
+impl AsValueRef for ProvideToolchain {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ProgramPath<'a> {
+impl Encode<Binary> for ProvideToolchain {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.toolchain, writer)?;
-        Encode::<Binary>::encode(&self.program, writer)?;
         Ok(())
     }
 }
 
-impl<'a> Decode<Binary> for ProgramPath<'a> {
+impl Decode<Binary> for ProvideToolchain {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let toolchain: ToolchainRequest = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let program: Cow<'a, str> = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(1))?
-        };
-        Ok(Self { toolchain, program })
+        Ok(Self { toolchain })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ProgramPath<'a> {
+impl ValidatedDecode<Binary> for ProvideToolchain {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5916,8 +6426,8 @@ impl<'a> ValidatedDecode<Binary> for ProgramPath<'a> {
     }
 }
 
-impl Message for ProgramPath<'_> {
-    const ID: u32 = 13;
+impl Message for ProvideToolchain {
+    const ID: u32 = 14;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -5936,95 +6446,70 @@ impl Message for ProgramPath<'_> {
     type Exchange = ValueResponse<ToolchainInfo, ToolchainLookupFailure>;
 }
 
-/// Like `ProgramPath` but fails with `Toolchain` when no installed version fits.
+/// Fails with `Toolchain` when no installed version fits.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct FindToolchain<'a> {
+pub struct FindToolchain {
     pub toolchain: ToolchainRequest,
-    pub program: Cow<'a, str>,
 }
 
-impl<'a> Validatable for FindToolchain<'a> {
+impl Validatable for FindToolchain {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Any;
             Validatable::validate(&self.toolchain, &VALIDATION)
                 .map_err(|error| error.prepend_position(0))?;
         }
-        {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            Validatable::validate(&self.program, &VALIDATION)
-                .map_err(|error| error.prepend_position(1))?;
-        }
         Ok(())
     }
 }
 
-impl<'a> Metadata for FindToolchain<'a> {
+impl Metadata for FindToolchain {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
             name: "toolchain",
             tags: &[],
         },
-        FieldMetadata {
-            name: "program",
-            tags: &[],
-        },
     ];
 }
 
-impl<'a> FieldAccess for FindToolchain<'a> {
+impl FieldAccess for FindToolchain {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
     fn find_field(&self, name: &str) -> Option<ValueRef<'_>> {
         match name {
             "toolchain" => Some(AsValueRef::as_value_ref(&self.toolchain)),
-            "program" => Some(AsValueRef::as_value_ref(&self.program)),
             _ => None,
         }
     }
 }
 
-impl<'a> AsValueRef for FindToolchain<'a> {
+impl AsValueRef for FindToolchain {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for FindToolchain<'a> {
+impl Encode<Binary> for FindToolchain {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.toolchain, writer)?;
-        Encode::<Binary>::encode(&self.program, writer)?;
         Ok(())
     }
 }
 
-impl<'a> Decode<Binary> for FindToolchain<'a> {
+impl Decode<Binary> for FindToolchain {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let toolchain: ToolchainRequest = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let program: Cow<'a, str> = {
-            const VALIDATION: Validation = Validation::Length {
-                min: 1,
-                max: 64,
-                pattern: Some(&__TYPEDEF_PATTERN_0),
-            };
-            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
-                .map_err(|error| error.prepend_field_position(1))?
-        };
-        Ok(Self { toolchain, program })
+        Ok(Self { toolchain })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for FindToolchain<'a> {
+impl ValidatedDecode<Binary> for FindToolchain {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -6033,8 +6518,8 @@ impl<'a> ValidatedDecode<Binary> for FindToolchain<'a> {
     }
 }
 
-impl Message for FindToolchain<'_> {
-    const ID: u32 = 14;
+impl Message for FindToolchain {
+    const ID: u32 = 15;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -6134,7 +6619,7 @@ impl<'a> ValidatedDecode<Binary> for RemoveToolchain<'a> {
 }
 
 impl Message for RemoveToolchain<'_> {
-    const ID: u32 = 15;
+    const ID: u32 = 16;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
         limit: 1048576,
@@ -6160,6 +6645,11 @@ pub struct TaskChange {
 
 impl Validatable for TaskChange {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
+        {
+            const VALIDATION: Validation = Validation::Any;
+            Validatable::validate(&self.task, &VALIDATION)
+                .map_err(|error| error.prepend_position(0))?;
+        }
         Ok(())
     }
 }
@@ -6201,7 +6691,11 @@ impl Encode<Binary> for TaskChange {
 
 impl Decode<Binary> for TaskChange {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: TaskOverview = Decode::<Binary>::decode(reader)?;
+        let task: TaskOverview = {
+            const VALIDATION: Validation = Validation::Any;
+            ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
         Ok(Self { task })
     }
 }
@@ -6224,7 +6718,11 @@ impl<'a> BorrowDecode<'a, Binary> for TaskChangeRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let task: TaskOverviewRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let task: TaskOverviewRef<'a> = {
+            const VALIDATION: Validation = Validation::Any;
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
         Ok(Self { task })
     }
     fn decode_ref_with_validation(
@@ -6312,25 +6810,32 @@ where
 }
 
 pub trait ClientChannel {
-    fn send_start(
+    fn send_start_task(
         &self,
-        message: &Start<'_>,
+        message: &StartTask<'_>,
     ) -> Result<
-        <<Start<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StartTask<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_service(
+    fn send_start_service(
         &self,
-        message: &Service<'_>,
+        message: &StartService,
     ) -> Result<
-        <<Service<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StartService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
     fn send_stop_service(
         &self,
-        message: &StopService<'_>,
+        message: &StopService,
     ) -> Result<
-        <<StopService<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StopService as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
+    fn send_find_service(
+        &self,
+        message: &FindService,
+    ) -> Result<
+        <<FindService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
     fn send_connect_service(
@@ -6340,33 +6845,48 @@ pub trait ClientChannel {
         <<ConnectService<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_attach(
+    fn send_attach_task(
         &self,
-        message: &Attach,
-    ) -> Result<<<Attach as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_detach(
-        &self,
-        message: &Detach,
-    ) -> Result<<<Detach as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_stop(
-        &self,
-        message: &Stop,
-    ) -> Result<<<Stop as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_list(
-        &self,
-        message: &List,
-    ) -> Result<<<List as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
-    fn send_describe(
-        &self,
-        message: &Describe,
+        message: &AttachTask,
     ) -> Result<
-        <<Describe as Message>::Exchange as Exchange>::Handle,
+        <<AttachTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_watch(
+    fn send_detach_task(
         &self,
-        message: &Watch,
-    ) -> Result<<<Watch as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
+        message: &DetachTask,
+    ) -> Result<
+        <<DetachTask as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
+    fn send_stop_task(
+        &self,
+        message: &StopTask,
+    ) -> Result<
+        <<StopTask as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
+    fn send_list_tasks(
+        &self,
+        message: &ListTasks,
+    ) -> Result<
+        <<ListTasks as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
+    fn send_describe_task(
+        &self,
+        message: &DescribeTask,
+    ) -> Result<
+        <<DescribeTask as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
+    fn send_watch_tasks(
+        &self,
+        message: &WatchTasks,
+    ) -> Result<
+        <<WatchTasks as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    >;
     fn send_open_workspace(
         &self,
         message: &OpenWorkspace,
@@ -6374,32 +6894,32 @@ pub trait ClientChannel {
         <<OpenWorkspace as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_workspaces(
+    fn send_list_workspaces(
         &self,
-        message: &Workspaces,
+        message: &ListWorkspaces,
     ) -> Result<
-        <<Workspaces as Message>::Exchange as Exchange>::Handle,
+        <<ListWorkspaces as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_toolchains(
+    fn send_list_toolchains(
         &self,
-        message: &Toolchains,
+        message: &ListToolchains,
     ) -> Result<
-        <<Toolchains as Message>::Exchange as Exchange>::Handle,
+        <<ListToolchains as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
-    fn send_program_path(
+    fn send_provide_toolchain(
         &self,
-        message: &ProgramPath<'_>,
+        message: &ProvideToolchain,
     ) -> Result<
-        <<ProgramPath<'static> as Message>::Exchange as Exchange>::Handle,
+        <<ProvideToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
     fn send_find_toolchain(
         &self,
-        message: &FindToolchain<'_>,
+        message: &FindToolchain,
     ) -> Result<
-        <<FindToolchain<'static> as Message>::Exchange as Exchange>::Handle,
+        <<FindToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
     fn send_remove_toolchain(
@@ -6413,64 +6933,65 @@ pub trait ClientChannel {
 
 impl<D: Driver, C: Codec> ClientChannel for Channel<Client, D, C>
 where
-    for<'a> Start<
+    for<'a> StartTask<
         'a,
     >: Message<Sender = Client, Exchange = ValueResponse<TaskInfo, StartFailure>>
         + OutboundMessage<C>,
-    for<'a> Service<
-        'a,
-    >: Message<Sender = Client, Exchange = ValueResponse<ServiceInfo, StartFailure>>
-        + OutboundMessage<C>,
-    for<'a> StopService<
-        'a,
-    >: Message<Sender = Client, Exchange = ValueResponse<TaskInfo, ServiceStopFailure>>
-        + OutboundMessage<C>,
+    for<'a> StartService: Message<
+            Sender = Client,
+            Exchange = ValueResponse<ServiceInfo, StartFailure>,
+        > + OutboundMessage<C>,
+    for<'a> StopService: Message<
+            Sender = Client,
+            Exchange = ValueResponse<TaskInfo, ServiceFailure>,
+        > + OutboundMessage<C>,
+    for<'a> FindService: Message<
+            Sender = Client,
+            Exchange = ValueResponse<ServiceInfo, ServiceFailure>,
+        > + OutboundMessage<C>,
     for<'a> ConnectService<
         'a,
     >: Message<
             Sender = Client,
             Exchange = ValueResponse<ServiceInfo, ServiceConnectionFailure>,
         > + OutboundMessage<C>,
-    for<'a> Attach: Message<
+    for<'a> AttachTask: Message<
             Sender = Client,
             Exchange = ValueResponse<TaskInfo, AttachFailure>,
         > + OutboundMessage<C>,
-    for<'a> Detach: Message<
+    for<'a> DetachTask: Message<
             Sender = Client,
             Exchange = ValueResponse<TaskInfo, TaskFailure>,
         > + OutboundMessage<C>,
-    for<'a> Stop: Message<
+    for<'a> StopTask: Message<
             Sender = Client,
             Exchange = ValueResponse<TaskInfo, TaskFailure>,
         > + OutboundMessage<C>,
-    for<'a> List: Message<
+    for<'a> ListTasks: Message<
             Sender = Client,
             Exchange = ValueResponse<Vec<TaskOverview>, Infallible>,
         > + OutboundMessage<C>,
-    for<'a> Describe: Message<
+    for<'a> DescribeTask: Message<
             Sender = Client,
             Exchange = ValueResponse<TaskInfo, TaskLookupFailure>,
         > + OutboundMessage<C>,
-    for<'a> Watch: Message<Sender = Client, Exchange = NoResponse> + OutboundMessage<C>,
+    for<'a> WatchTasks: Message<Sender = Client, Exchange = NoResponse>
+        + OutboundMessage<C>,
     for<'a> OpenWorkspace: Message<Sender = Client, Exchange = NoResponse>
         + OutboundMessage<C>,
-    for<'a> Workspaces: Message<
+    for<'a> ListWorkspaces: Message<
             Sender = Client,
             Exchange = ValueResponse<Vec<Workspace>, Infallible>,
         > + OutboundMessage<C>,
-    for<'a> Toolchains: Message<
+    for<'a> ListToolchains: Message<
             Sender = Client,
             Exchange = ValueResponse<Vec<ToolchainInfo>, Infallible>,
         > + OutboundMessage<C>,
-    for<'a> ProgramPath<
-        'a,
-    >: Message<
+    for<'a> ProvideToolchain: Message<
             Sender = Client,
             Exchange = ValueResponse<ToolchainInfo, ToolchainLookupFailure>,
         > + OutboundMessage<C>,
-    for<'a> FindToolchain<
-        'a,
-    >: Message<
+    for<'a> FindToolchain: Message<
             Sender = Client,
             Exchange = ValueResponse<ToolchainInfo, ToolchainLookupFailure>,
         > + OutboundMessage<C>,
@@ -6481,29 +7002,38 @@ where
             Exchange = ValueResponse<ToolchainInfo, ToolchainFailure>,
         > + OutboundMessage<C>,
 {
-    fn send_start(
+    fn send_start_task(
         &self,
-        message: &Start<'_>,
+        message: &StartTask<'_>,
     ) -> Result<
-        <<Start<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StartTask<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_service(
+    fn send_start_service(
         &self,
-        message: &Service<'_>,
+        message: &StartService,
     ) -> Result<
-        <<Service<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StartService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
     fn send_stop_service(
         &self,
-        message: &StopService<'_>,
+        message: &StopService,
     ) -> Result<
-        <<StopService<'static> as Message>::Exchange as Exchange>::Handle,
+        <<StopService as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    > {
+        self.send(message)
+    }
+    fn send_find_service(
+        &self,
+        message: &FindService,
+    ) -> Result<
+        <<FindService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
@@ -6517,49 +7047,58 @@ where
     > {
         self.send(message)
     }
-    fn send_attach(
+    fn send_attach_task(
         &self,
-        message: &Attach,
+        message: &AttachTask,
     ) -> Result<
-        <<Attach as Message>::Exchange as Exchange>::Handle,
+        <<AttachTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_detach(
+    fn send_detach_task(
         &self,
-        message: &Detach,
+        message: &DetachTask,
     ) -> Result<
-        <<Detach as Message>::Exchange as Exchange>::Handle,
+        <<DetachTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_stop(
+    fn send_stop_task(
         &self,
-        message: &Stop,
-    ) -> Result<<<Stop as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
-        self.send(message)
-    }
-    fn send_list(
-        &self,
-        message: &List,
-    ) -> Result<<<List as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
-        self.send(message)
-    }
-    fn send_describe(
-        &self,
-        message: &Describe,
+        message: &StopTask,
     ) -> Result<
-        <<Describe as Message>::Exchange as Exchange>::Handle,
+        <<StopTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_watch(
+    fn send_list_tasks(
         &self,
-        message: &Watch,
-    ) -> Result<<<Watch as Message>::Exchange as Exchange>::Handle, duplex_core::Error> {
+        message: &ListTasks,
+    ) -> Result<
+        <<ListTasks as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    > {
+        self.send(message)
+    }
+    fn send_describe_task(
+        &self,
+        message: &DescribeTask,
+    ) -> Result<
+        <<DescribeTask as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    > {
+        self.send(message)
+    }
+    fn send_watch_tasks(
+        &self,
+        message: &WatchTasks,
+    ) -> Result<
+        <<WatchTasks as Message>::Exchange as Exchange>::Handle,
+        duplex_core::Error,
+    > {
         self.send(message)
     }
     fn send_open_workspace(
@@ -6571,38 +7110,38 @@ where
     > {
         self.send(message)
     }
-    fn send_workspaces(
+    fn send_list_workspaces(
         &self,
-        message: &Workspaces,
+        message: &ListWorkspaces,
     ) -> Result<
-        <<Workspaces as Message>::Exchange as Exchange>::Handle,
+        <<ListWorkspaces as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_toolchains(
+    fn send_list_toolchains(
         &self,
-        message: &Toolchains,
+        message: &ListToolchains,
     ) -> Result<
-        <<Toolchains as Message>::Exchange as Exchange>::Handle,
+        <<ListToolchains as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
-    fn send_program_path(
+    fn send_provide_toolchain(
         &self,
-        message: &ProgramPath<'_>,
+        message: &ProvideToolchain,
     ) -> Result<
-        <<ProgramPath<'static> as Message>::Exchange as Exchange>::Handle,
+        <<ProvideToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
     }
     fn send_find_toolchain(
         &self,
-        message: &FindToolchain<'_>,
+        message: &FindToolchain,
     ) -> Result<
-        <<FindToolchain<'static> as Message>::Exchange as Exchange>::Handle,
+        <<FindToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
@@ -6612,32 +7151,6 @@ where
         message: &RemoveToolchain<'_>,
     ) -> Result<
         <<RemoveToolchain<'static> as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    > {
-        self.send(message)
-    }
-}
-
-pub trait ServerChannel {
-    fn send_task_change(
-        &self,
-        message: &TaskChange,
-    ) -> Result<
-        <<TaskChange as Message>::Exchange as Exchange>::Handle,
-        duplex_core::Error,
-    >;
-}
-
-impl<D: Driver, C: Codec> ServerChannel for Channel<Server, D, C>
-where
-    for<'a> TaskChange: Message<Sender = Server, Exchange = NoResponse>
-        + OutboundMessage<C>,
-{
-    fn send_task_change(
-        &self,
-        message: &TaskChange,
-    ) -> Result<
-        <<TaskChange as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     > {
         self.send(message)
@@ -6691,32 +7204,3 @@ impl FieldAccess for ClientNotification {
         }
     }
 }
-
-#[doc(hidden)]
-static __TYPEDEF_PATTERN_0: Pattern = Pattern {
-    classes: [
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 3, 3, 3, 3,
-        3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-        5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-        9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-        10, 10, 10, 10,
-    ],
-    start: 1,
-    base: &[0, 0, 10, 0, 21],
-    next: &[
-        0, 0, 0, 2, 0, 2, 0, 0, 0, 2, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 3, 4, 3, 4, 3, 4,
-        3, 4, 3, 4, 3,
-    ],
-    owner: &[
-        0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 4, 4,
-    ],
-    acceptance: &[false, false, true, false, true],
-};

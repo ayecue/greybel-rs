@@ -202,16 +202,19 @@ export namespace GameChange {
     }
   }
   /**
-  * Downloads the message hook of the release `tag`, `latest` for the newest, or this Greybel's when absent; for
-  * BepInEx `bepinex`, or the installed one when absent.
+  * Downloads and installs message hook release `tag`, or this Greybel's release when `tag` is absent. The hook
+  * targets BepInEx `bepinex`, or the installed major when `bepinex` is absent.
   */
   export class InstallHook extends GameChange {
-    static readonly docs: string = "Downloads the message hook of the release `tag`, `latest` for the newest, or this Greybel's when absent; for\nBepInEx `bepinex`, or the installed one when absent.";
+    static readonly docs: string = "Downloads and installs message hook release `tag`, or this Greybel's release when `tag` is absent. The hook\ntargets BepInEx `bepinex`, or the installed major when `bepinex` is absent.";
     static readonly tags: ReadonlyArray<Tag> = [];
     static readonly fields: ReadonlyArray<FieldMetadata> = [{
       name: "tag",
       property: "tag",
-      type: { kind: "string" },
+      type: {
+        kind: "union",
+        resolve: () => setup.HookReleaseTag
+      },
       tags: []
     }, {
       name: "bepinex",
@@ -227,7 +230,7 @@ export namespace GameChange {
       super();
       this[BODY] = body;
     }
-    get tag(): string | undefined {
+    get tag(): setup.HookReleaseTag | undefined {
       return this[BODY].tag;
     }
     get bepinex(): setup.BepInExMajor | undefined {
@@ -239,7 +242,7 @@ export namespace GameChange {
       writer.writeByte((body.tag !== undefined ? 1 : 0) | (body.bepinex !== undefined ? 2 : 0));
       writer.enter(0);
       if (body.tag !== undefined) {
-        writer.writeValidatedString(body.tag, 1, 128);
+        body.tag.write(writer);
       }
       writer.exit();
       if (body.bepinex !== undefined) {
@@ -249,7 +252,7 @@ export namespace GameChange {
     static read(reader: BinaryReader): GameChange.InstallHook {
       const flags0 = reader.readFlags(3);
       reader.enter(0);
-      const fieldTag = (flags0 & 1) !== 0 ? reader.readValidatedString(1, 128) : undefined;
+      const fieldTag = (flags0 & 1) !== 0 ? setup.HookReleaseTag.read(reader) : undefined;
       reader.exit();
       const fieldBepinex = (flags0 & 2) !== 0 ? setup.BepInExMajor.read(reader) : undefined;
       return new GameChange.InstallHook({
@@ -260,7 +263,7 @@ export namespace GameChange {
   }
   export namespace InstallHook {
     export interface Fields {
-      tag?: string;
+      tag?: setup.HookReleaseTag;
       bepinex?: setup.BepInExMajor;
     }
   }
@@ -367,14 +370,20 @@ export namespace GameChange {
       port: number;
     }
   }
-  /** Comma-separated; an empty text enables none. */
+  /** An empty list enables none. */
   export class SetFeatures extends GameChange {
-    static readonly docs: string = "Comma-separated; an empty text enables none.";
+    static readonly docs: string = "An empty list enables none.";
     static readonly tags: ReadonlyArray<Tag> = [];
     static readonly fields: ReadonlyArray<FieldMetadata> = [{
       name: "features",
       property: "features",
-      type: { kind: "string" },
+      type: {
+        kind: "list",
+        item: {
+          kind: "enumeration",
+          resolve: () => setup.Feature
+        }
+      },
       tags: []
     }];
     protected readonly [BODY]: GameChange.SetFeatures.Fields;
@@ -382,26 +391,33 @@ export namespace GameChange {
       super();
       this[BODY] = body;
     }
-    get features(): string {
+    get features(): setup.Feature[] {
       return this[BODY].features;
     }
     override write(writer: BinaryWriter): void {
       writer.writeU32(7);
       const body = this[BODY];
       writer.enter(0);
-      writer.writeValidatedString(body.features, 0, 1024);
+      const items0 = body.features;
+      writer.writeValidatedLength(items0.length, 0, 16);
+      for (const item1 of items0) {
+        setup.Feature.write(writer, item1);
+      }
       writer.exit();
     }
     static read(reader: BinaryReader): GameChange.SetFeatures {
       reader.enter(0);
-      const fieldFeatures = reader.readValidatedString(0, 1024);
+      const fieldFeatures: setup.Feature[] = [];
+      for (let count0 = reader.readValidatedLength(0, 16); count0 > 0; count0--) {
+        fieldFeatures.push(setup.Feature.read(reader));
+      }
       reader.exit();
       return new GameChange.SetFeatures({ features: fieldFeatures });
     }
   }
   export namespace SetFeatures {
     export interface Fields {
-      features: string;
+      features: setup.Feature[];
     }
   }
   /** Removes the `libsteam_api.dylib` in the game's folder that crashes Grey Hack under BepInEx on macOS. */
@@ -922,7 +938,7 @@ export const Doctor = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 3092757140 }],
+  versions: [{ fingerprint: 2015826238 }],
   peers: [DoctorPeer.Editor, DoctorPeer.Checker],
   messages: [[Progress], [
     Check,

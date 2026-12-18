@@ -22,6 +22,7 @@
 + enum SnapshotSection
 + struct TerminalSection
 + struct InputSection
++ struct KeyRelease
 + struct StatsSection
 + enum SceneKind
 + struct SpacePlace

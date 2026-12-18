@@ -33,7 +33,9 @@ use crate::support::editor::{
     AssetSettings, Continue, Environment, Evaluate, Exit, Launch, Pause, Scopes, SetVariable,
     SourceBreakpoint, StackTrace, StepMode, StopReason,
 };
-use crate::support::game::{request_variables_on_io, run_game_test, set_breakpoints_on_io};
+use crate::support::game::{
+    request_variables_on_io, run_game_image_test, run_game_test, set_breakpoints_on_io,
+};
 use crate::support::runtime::{create_breakpoint, create_breakpoints_request, create_stop};
 use crate::support::{Harness, LIBRARY, MAIN, create_mock_launch, find_variable};
 
@@ -305,6 +307,38 @@ fn should_deploy_only_asset_changes_as_the_simulator_does() {
             .collect();
 
         assert_eq!(reports, reference);
+    });
+}
+
+#[test]
+#[ignore = "real-game stress run"]
+fn should_deploy_assets_on_every_run_of_a_series() {
+    let count: usize = std::env::var("GREYBEL_ASSET_RUN_COUNT").map_or(100, |count| {
+        count.parse().expect("GREYBEL_ASSET_RUN_COUNT is a number")
+    });
+
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/greybel-asset-series-{}", std::process::id());
+        let mut harness = create_asset_harness(&folder);
+        let mut failures = Vec::new();
+
+        for index in 0..count {
+            let run = &ASSET_RUNS[index % ASSET_RUNS.len()];
+            let launch = harness.send_launch(&create_asset_launch(
+                &folder,
+                run,
+                Environment::Game { port },
+            ));
+            let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+            if exit != Ok(Exit::Completion) {
+                println!("ASSET_RUN_FAILURE {index}: {exit:?}");
+                failures.push(index);
+            }
+        }
+
+        println!("ASSET_RUNS {count} failures {}", failures.len());
+        assert_eq!(failures, Vec::<usize>::new());
     });
 }
 

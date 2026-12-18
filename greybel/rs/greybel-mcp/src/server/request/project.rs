@@ -31,7 +31,7 @@ impl From<OutputMode> for BuildMode {
     }
 }
 
-/// A Greybel feature a simulated run enables, spelled as in `greybel.json`.
+/// A Greybel feature a run or the message hook enables, spelled as in `greybel.json`.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Feature {
@@ -41,6 +41,14 @@ pub(crate) enum Feature {
 }
 
 impl From<Feature> for greybel_project::Feature {
+    fn from(feature: Feature) -> Self {
+        match feature {
+            Feature::TerminalExtension => Self::TerminalExtension,
+        }
+    }
+}
+
+impl From<Feature> for greyhack_setup::Feature {
     fn from(feature: Feature) -> Self {
         match feature {
             Feature::TerminalExtension => Self::TerminalExtension,

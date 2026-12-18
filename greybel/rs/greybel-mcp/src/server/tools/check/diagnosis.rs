@@ -8,12 +8,12 @@ use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, D
 use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
 use crate::server::tools::code::CodeProject;
 
-/// Project sources are analyzed with their entry programs, as in the language server. `greybel:` modules are not
-/// checked: their problems are Greybel's, not the user's.
+/// `greybel:` module problems are Greybel's, not the user's.
 pub struct Diagnosis {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
     programs: Vec<Uri>,
+    modules: Vec<Uri>,
     options: DiagnosticOptions,
     environment: Option<String>,
 }
@@ -59,7 +59,20 @@ impl Diagnosis {
 
         files.sort();
 
-        let programs = Analyzer::new(&workspace).entry_uris(&entry);
+        let mut programs = Analyzer::new(&workspace).entry_uris(&entry);
+        let entries = project.entries();
+
+        for program in &entries {
+            if workspace.file(program).is_some() && !programs.contains(program) {
+                programs.push(program.clone());
+            }
+        }
+
+        let (programs, modules) = if is_code {
+            (programs, Vec::new())
+        } else {
+            Analyzer::split_module_roots(programs, &entries)
+        };
 
         files.insert(0, entry);
 
@@ -67,6 +80,7 @@ impl Diagnosis {
             workspace,
             files,
             programs,
+            modules,
             options: project.manifest.source.diagnostic_options(),
             environment: RequestProject::describe_variables(&project.build_variables, "build"),
         })
@@ -82,9 +96,11 @@ impl Diagnosis {
         self.files
             .iter()
             .flat_map(|uri| {
-                let mut diagnostics = self
-                    .options
-                    .apply(analyzer.all_program_diagnostics(uri, &self.programs));
+                let mut diagnostics = self.options.apply(analyzer.all_root_diagnostics(
+                    uri,
+                    &self.programs,
+                    &self.modules,
+                ));
 
                 diagnostics.sort_by_key(|diagnostic| {
                     (

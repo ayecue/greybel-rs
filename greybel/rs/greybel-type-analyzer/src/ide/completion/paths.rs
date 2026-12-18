@@ -21,12 +21,15 @@ impl Analyzer<'_> {
             ),
             ColumnSettings::default(),
         );
-        let mut items: Vec<CompletionItem> = self
+        let resident = self
             .workspace()
             .files()
             .filter(|&other| other != file && other.text(db).is_some())
+            .map(|other| other.uri(db));
+        let sidx_uris = self.sidx().map(|(other, _)| other);
+        let mut items: Vec<CompletionItem> = resident
+            .chain(sidx_uris)
             .filter_map(|other| {
-                let other = other.uri(db);
                 let relative = RelativePath::resolve(uri, other)?;
                 let label = if target.prefix.starts_with('/') {
                     let resolution = &file.project(db).options(db).resolution;

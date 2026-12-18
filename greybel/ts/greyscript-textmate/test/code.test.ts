@@ -216,6 +216,15 @@ describe('the code grammar', () => {
     expect(tokenize('type = 1')[0]).not.toEqual(['type', 'storage.type.greybel.greyscript']);
   });
 
+  it('should highlight include_once directives and preserve words that start like a directive as comments', () => {
+    const keyword = 'keyword.control.greybel.greyscript';
+
+    expect(tokenize('#include_once "lib.src"')[0]).toEqual(['#include_once', keyword]);
+    expect(tokenize('//include_once "lib.src"')[0]).toEqual(['//include_once', keyword]);
+    expect(tokenize('//include "lib.src"')[0]).toEqual(['//include', keyword]);
+    expect(tokenize('//included later')[0]).toEqual(['//', 'comment.line']);
+  });
+
   it('should highlight const enum', () => {
     expect(tokenize('const enum Port')).toEqual(
       expect.arrayContaining([
