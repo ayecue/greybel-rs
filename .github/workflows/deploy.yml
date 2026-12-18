@@ -111,6 +111,11 @@ jobs:
           set -o pipefail
           deploy() {
             local name=$1 dist=$2 site=$3
+            # Without a site ID, netlify-cli deploys to a new site instead of failing.
+            if [ -z "$site" ]; then
+              echo "::error::$name: the Netlify site ID secret is missing"
+              return 1
+            fi
             if [ "${{ github.event_name }}" = pull_request ]; then
               url=$(npx --yes "$NETLIFY_CLI" deploy --no-build --dir "$dist" --site "$site" \
                 --alias "pr-${{ github.event.pull_request.number }}" --message "PR #${{ github.event.pull_request.number }}" --json | jq -r .deploy_url)
