@@ -47,6 +47,6 @@ Runs when a push to `main` changes `.changes/release.toml`, written by `reman re
    Plugin builds use game assemblies that `.github/scripts/download-game-assemblies.sh` decrypts from Spaces with `GREY_HACK_ASSEMBLY_KEY`; after a game update, upload new ones with `.github/scripts/upload-game-assemblies.sh`. The browser-native job also downloads the pinned Ultralight SDK. The browser plugin is not part of the current release.
 
 4. **finish:** after `github-release` approval, adds `SHA256SUMS`, publishes drafts, and marks greyhack-message-hook's release as latest (its `reman.toml` sets `latest = true`). It uploads greybel archives and `latest.json` to `releases/greybel/` on Spaces for toolchain downloads and doctor checks.
-5. **marketplaces:** after `finish` uploads greybel and with `marketplaces` approval, publishes the VSIX to Visual Studio Marketplace and Open VSX.
+5. **marketplaces:** after `finish` uploads greybel and with `marketplaces` approval, `marketplaces.yml` publishes the release's VSIX to Visual Studio Marketplace and Open VSX. Run that workflow by hand with a `greybel-vs/v<version>` tag to publish a release again.
 
 A release remains a draft if a job fails. Re-run failed jobs or the workflow at the same commit; uploads use `--clobber`, and marketplace publishing skips existing versions. Release programs are unsigned, so Windows SmartScreen and macOS Gatekeeper can warn or block them.

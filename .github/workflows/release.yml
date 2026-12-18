@@ -230,42 +230,19 @@ jobs:
       - name: Attach the extension files
         working-directory: apps/ts/greybel-vs
         run: gh release upload "${{ needs.publish.outputs.vs }}" ./*.vsix --clobber
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vsix
-          path: apps/ts/greybel-vs/*.vsix
-          retention-days: 7
 
-  # After finish, which uploads the greybel release the extension downloads from Spaces.
+  # After finish, which publishes the release and uploads the greybel release the extension downloads from Spaces.
+  # `!cancelled()`: without a status function, GitHub skips the job when a job before `finish` was skipped, such as the
+  # browser plugin's jobs while it isn't released.
   marketplaces:
     needs: [publish, vscode, finish]
-    if: needs.publish.outputs.vs != '' && needs.finish.result == 'success'
-    runs-on: ubuntu-24.04
-    environment: marketplaces
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-        with:
-          node: 'true'
-      - uses: actions/download-artifact@v4
-        with:
-          name: vsix
-          path: out/vsix
-      - name: Publish to the Visual Studio Marketplace
-        working-directory: apps/ts/greybel-vs
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: pnpm exec vsce publish --skip-duplicate --packagePath ../../../out/vsix/*.vsix
-      - name: Publish to Open VSX
-        working-directory: apps/ts/greybel-vs
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          for file in ../../../out/vsix/*.vsix; do
-            pnpm exec ovsx publish "$file" --skip-duplicate
-          done
+    if: >-
+      !cancelled() && needs.publish.outputs.vs != '' && needs.vscode.result == 'success'
+      && needs.finish.result == 'success'
+    uses: ./.github/workflows/marketplaces.yml
+    with:
+      tag: ${{ needs.publish.outputs.vs }}
+    secrets: inherit
 
   hook:
     needs: publish
