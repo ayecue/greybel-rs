@@ -325,7 +325,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mono-dictionary"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "criterion",
  "hashbrown",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "mono-number"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bitflags",
  "ryu",
@@ -347,11 +347,11 @@ dependencies = [
 
 [[package]]
 name = "mono-random"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "mono-regex"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bitflags",
  "fancy-regex",
@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "mono-string"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "str_indices",

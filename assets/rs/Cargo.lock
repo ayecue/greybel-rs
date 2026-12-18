@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "asset-bundle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "serde",
@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "greyhack-text-mesh-assets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "asset-bundle",
  "serde_json",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "greyhack-world-assets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "asset-bundle",
  "serde",
@@ -233,18 +233,18 @@ dependencies = [
 
 [[package]]
 name = "text-mesh-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "unicode-general-category",
 ]
 
 [[package]]
 name = "text-mesh-font"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "text-mesh-layout"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "text-mesh-core",
  "text-mesh-font",
@@ -253,7 +253,7 @@ dependencies = [
 
 [[package]]
 name = "text-mesh-setup"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",

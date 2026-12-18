@@ -22,7 +22,7 @@
 + enum RunUser
 + enum MultilineStringStyle
 
-# 1.1 (open)
+# 1.1
 
 + field provider.Launch.profile
 + field provider.Launch.game_capture

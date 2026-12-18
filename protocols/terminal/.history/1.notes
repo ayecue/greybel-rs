@@ -20,7 +20,7 @@
 + struct Color
 + struct LineLimits
 
-# 1.1 (open)
+# 1.1
 
 + message provider.SetRegionCollapse
 + message settings provider.SetRegionCollapse

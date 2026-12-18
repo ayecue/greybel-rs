@@ -26,7 +26,7 @@
 + struct SearchResult
 + struct MemberPath
 
-# 1.1 (open)
+# 1.1
 
 + field Overview.libraries
 + field Entry.module

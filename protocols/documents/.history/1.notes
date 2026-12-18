@@ -6,7 +6,7 @@
 + peer provider
 + peer client
 
-# 1.1 (open)
+# 1.1
 
 ~ protocol settings protocol
 + field provider.FindFiles.folder

@@ -154,7 +154,7 @@
 + union MissionAcceptance
 + union MissionFailure
 
-# 1.1 (open)
+# 1.1
 
 + const DEFAULT_IDLE_TIMEOUT_SECONDS
 + variant LaunchFailure.NotScript

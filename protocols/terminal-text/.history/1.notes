@@ -9,7 +9,7 @@
 + struct AnsiOutput
 + struct LineLimits
 
-# 1.1 (open)
+# 1.1
 
 + message provider.ShowOutput
 + message settings provider.ShowOutput
