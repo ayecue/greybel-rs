@@ -1,9 +1,9 @@
 {
   "cases": [
     {
-      "name": "the default map loads: Freedoom's E1M1 with its BSP tree, collision, sight, turning, the view on stairs, save file",
+      "name": "the default map loads: Freedoom's E1M1 with its BSP tree, blockmap, collision, sight, turning, the view on stairs, save file",
       "path": "logic.src",
-      "contains": ["E1M1: 182 sectors, 1175 lines, 2057 segs, 682 subsectors, 681 nodes, 635 floor pieces, 253 things", "BSP agrees with 635 of 635 floor pieces", "free at the start: 1", "room under a closed door: 0", "sight across the start room: 1", "sight through a closed door: 0", "turn steps: 0.7 0.88 1.09 1.37 1.71 2.14 2.67 3.34 4.17 5.14 5.14 5.14", "view after stairs: 27 20.5 20.5 25.31 30.38 35.69 41 41 41 41 41 41", "save: written, skill 3, turn speed 240, renderer text, best 1:23"]
+      "contains": ["E1M1: 182 sectors, 1175 lines, 2057 segs, 682 subsectors, 681 nodes, 635 floor pieces, 253 things", "BSP agrees with 635 of 635 floor pieces", "points of lines missing from the blockmap: 0", "free at the start: 1", "room under a closed door: 0", "sight across the start room: 1", "sight through a closed door: 0", "turn steps: 0.7 0.88 1.09 1.37 1.71 2.14 2.67 3.34 4.17 5.14 5.14 5.14", "view after stairs: 27 20.5 20.5 25.31 30.38 35.69 41 41 41 41 41 41", "save: written, skill 3, turn speed 240, renderer text, best 1:23"]
     },
     {
       "name": "options window: a wrong turn speed is refused, then the game starts with the chosen options",

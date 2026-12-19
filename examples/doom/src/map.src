@@ -256,16 +256,19 @@ export class GameMap
 		end for
 	end function
 
-	// Whether a line passes through a blockmap cell: the cell's corners
-	// don't all lie on one side of it.
+	// Whether a line passes through a blockmap cell: not all four corners lie
+	// strictly on one side of it, so a line along the cell's edge counts too.
 	crosses_block(line: Line, column: number, row: number): number
 		x = self.left + column * BLOCK_SIZE
 		y = self.top + row * BLOCK_SIZE
-		sides = 0
+		left_corners = 0
+		right_corners = 0
 		for corner in [[x, y], [x + BLOCK_SIZE, y], [x, y + BLOCK_SIZE], [x + BLOCK_SIZE, y + BLOCK_SIZE]]
-			if line.dx * (corner[1] - line.y0) - line.dy * (corner[0] - line.x0) > 0 then sides += 1
+			side = line.dx * (corner[1] - line.y0) - line.dy * (corner[0] - line.x0)
+			if side > 0 then left_corners += 1
+			if side < 0 then right_corners += 1
 		end for
-		return sides > 0 and sides < 4
+		return left_corners < 4 and right_corners < 4
 	end function
 
 	// The convex area containing a point, found down the BSP tree: each node

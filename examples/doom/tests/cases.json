@@ -1,11 +1,12 @@
 {
   "cases": [
     {
-      "name": "the default map loads: Freedoom's E1M1 with its BSP tree, collision, sight, turning, the view on stairs, save file",
+      "name": "the default map loads: Freedoom's E1M1 with its BSP tree, blockmap, collision, sight, turning, the view on stairs, save file",
       "path": "logic.src",
       "contains": [
         "E1M1: 182 sectors, 1175 lines, 2057 segs, 682 subsectors, 681 nodes, 635 floor pieces, 253 things",
         "BSP agrees with 635 of 635 floor pieces",
+        "points of lines missing from the blockmap: 0",
         "free at the start: 1",
         "room under a closed door: 0",
         "sight across the start room: 1",

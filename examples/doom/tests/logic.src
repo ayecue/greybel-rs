@@ -24,6 +24,17 @@ for sector in game_map.sectors
 end for
 print("BSP agrees with " + agree + " of " + pieces + " floor pieces")
 
+// Every line is in the blockmap along its whole length, also along a cell edge.
+missing = 0
+for line in game_map.lines
+	for k in range(0, 10)
+		x = line.x0 + line.dx * k / 10
+		y = line.y0 + line.dy * k / 10
+		if game_map.lines_in_box(x - 1, y - 1, x + 1, y + 1).indexOf(line) == null then missing += 1
+	end for
+end for
+print("points of lines missing from the blockmap: " + missing)
+
 game = Game.create(game_map, 2, 180)
 player = game.player
 print("start: sector " + player.sector.index + ", floor " + player.sector.floor + ", ceiling " + player.sector.ceiling)
