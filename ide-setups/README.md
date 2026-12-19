@@ -16,9 +16,10 @@ Each setup declares the `.src` file type, which none of these editors knows, and
 uses it. Neovim, Emacs and Helix use `greybel.json` as a root marker. The Neovim setup needs no nvim-lspconfig; on 0.11
 or later it uses `vim.lsp.config` and `vim.lsp.enable`.
 
-The JetBrains and Sublime Text setups take their highlighting from the GreyScript TextMate grammar,
+The JetBrains and Sublime Text setups carry copies of the GreyScript TextMate grammar,
 [`greybel/ts/greyscript-textmate/src/greyscript.tmLanguage.json`](../greybel/ts/greyscript-textmate/src/greyscript.tmLanguage.json),
-so they need a checkout of this repository.
+so downloading their files is enough. [`make-grammars.ts`](make-grammars.ts) writes the copies: after a change of the
+grammar, run `node ide-setups/make-grammars.ts`; `--check` names each copy that differs.
 
 ### JetBrains IDEs
 
@@ -26,10 +27,10 @@ IntelliJ IDEA Community and the other JetBrains IDEs, with the free [LSP4IJ](htt
 plugin:
 
 1. Install LSP4IJ in *Settings | Plugins*.
-2. For highlighting, add the [`jetbrains/textmate`](jetbrains/textmate) folder in *Settings | Editor | TextMate
-   Bundles* with `+`. Its `package.json` points at the grammar in the checkout, so do not move the checkout.
-3. In *Settings | Languages & Frameworks | Language Servers*, click `+`, choose *Import from custom template...* in
-   *Template*, select the [`jetbrains/lsp4ij`](jetbrains/lsp4ij) folder, and click *OK*. The template maps `*.src` to
+2. For highlighting, download the [`jetbrains/textmate`](jetbrains/textmate) folder and add it in *Settings | Editor |
+   TextMate Bundles* with `+`.
+3. Download the [`jetbrains/lsp4ij`](jetbrains/lsp4ij) folder. In *Settings | Languages & Frameworks | Language
+   Servers*, click `+`, choose *Import from custom template...* in *Template*, select the folder, and click *OK*. The template maps `*.src` to
    the language id `greyscript`, sends `{"dialect": "greyscript"}` as the initialization options, and responds to
    `workspace/configuration` with the settings from the server's *Configuration* tab (`settings.json`).
 
@@ -38,10 +39,9 @@ plugin:
 Sublime Text 4 with the [LSP](https://packagecontrol.io/packages/LSP) package:
 
 1. Install LSP with *Package Control: Install Package*.
-2. For highlighting, write `GreyScript.tmLanguage` into the `User` package with Node.js 24, which runs TypeScript
-   directly: `node ide-setups/sublime-text/make-syntax.ts "<Packages>/User"`, where *Preferences | Browse Packages...* opens
-   `<Packages>`. Run it again after updating the checkout. Sublime Text can't read `patterns` inside a capture, so
-   captured text, such as a type after `:`, receives only the capture's own color.
+2. For highlighting, download [`sublime-text/GreyScript.tmLanguage`](sublime-text/GreyScript.tmLanguage) into the
+   `User` package, which *Preferences | Browse Packages...* opens. Sublime Text can't read `patterns` inside a
+   capture, so captured text, such as a type after `:`, receives only the capture's own color.
 3. Merge [`sublime-text/LSP.sublime-settings`](sublime-text/LSP.sublime-settings) into *Preferences | Package
    Settings | LSP | Settings*. It turns on LSP's `semantic_highlighting`, which is a global setting of LSP, and maps
    the server's token types `constant` and `punctuator`, which LSP doesn't know, to scopes.

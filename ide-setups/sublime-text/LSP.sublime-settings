@@ -6,7 +6,7 @@
     "greybel": {
       "enabled": true,
       "command": ["greybel-lsp", "--stdio"],
-      // The scope of GreyScript.tmLanguage, which make-syntax.ts writes.
+      // The scope of GreyScript.tmLanguage, which make-grammars.ts writes.
       "selector": "source.src",
       "initializationOptions": { "dialect": "greyscript" },
       // The `greybel` settings section, for example { "greybel": { "features": { "formatting": false } } }.
@@ -14,8 +14,8 @@
       // Scopes of the server's token types that LSP doesn't know.
       "semantic_tokens": {
         "constant": "constant.language.greyscript",
-        "punctuator": "punctuation.separator.greyscript"
-      }
-    }
-  }
+        "punctuator": "punctuation.separator.greyscript",
+      },
+    },
+  },
 }

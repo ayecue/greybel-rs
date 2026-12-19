@@ -15,14 +15,14 @@
         "extensions": [
           ".src"
         ],
-        "configuration": "../../../greybel/ts/greyscript-textmate/src/greyscriptLanguageConfig.json"
+        "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
         "language": "greyscript",
         "scopeName": "source.src",
-        "path": "../../../greybel/ts/greyscript-textmate/src/greyscript.tmLanguage.json"
+        "path": "./greyscript.tmLanguage.json"
       }
     ]
   }
