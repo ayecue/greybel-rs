@@ -30,7 +30,7 @@ reman change rs/greybel-core:patch -m "Hover shows the documentation of imported
 reman change rs/greybel-core:none ts/greybel-vs:none -m "Rename internal helpers."
 ```
 
-Each command writes a file to `.changes/pending/`; commit it with your changes. Package names look like `rs/greybel-core`, `ts/greybel-vs` or `dotnet/GreyHackMessageHook`. CI's error message names the packages that need one, `reman graph` lists every package, and `reman show <package>` shows a package's folder.
+Each command writes a file to `.changes/pending/`; commit it with your changes. Package names look like `rs/greybel-core`, `ts/greybel-vs` or `dotnet/GreyHackMessageHook`. CI's error message names the packages that need one, `reman graph --all` lists every package, and `reman show <package>` shows a package's folder.
 
 | Level | Use for |
 |---|---|
