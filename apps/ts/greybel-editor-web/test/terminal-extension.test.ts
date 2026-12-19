@@ -120,7 +120,7 @@ describe('the terminal extension', () => {
     await page.locator('button.run').click();
     await expect.poll(() => page.locator('button.run').isEnabled()).toBe(true);
     await canvas.evaluate((element) => (element.style.display = ''));
-    expect(await editor.getTerminalText()).toContain('size 1000x600');
+    await expect.poll(() => editor.getTerminalText()).toContain('size 1000x600');
 
     const size = await canvas.evaluate((element) => ({ width: element.clientWidth, height: element.clientHeight }));
     const left = Math.floor((size.width - 1000) / 2) + 496;

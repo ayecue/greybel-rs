@@ -134,6 +134,7 @@ export class EditorPage {
     await this.page.locator('select.profile').selectOption(profile);
   }
 
+  /** The terminal's text comes from its worker and can lag behind the run's end: poll it. */
   async runToEnd(profile: string): Promise<void> {
     await this.selectProfile(profile);
     await this.page.locator('button.run').click();

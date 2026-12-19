@@ -147,7 +147,7 @@ describe('the editor', () => {
     await expect.poll(() => page.locator('button.run').isEnabled()).toBe(true);
 
     expect(Date.now() - startTime).toBeGreaterThanOrEqual(800);
-    expect((await editor.getTerminalText()).trim()).toBe('###');
+    await expect.poll(async () => (await editor.getTerminalText()).trim()).toBe('###');
   });
 
   it('should read the input typed on the terminal', async () => {
