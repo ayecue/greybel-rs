@@ -70,9 +70,16 @@ select = { all = "--all", each = "-p {name}" }
 suite = "lint"
 run = "cargo clippy {packages} --all-targets -- -D warnings"
 
+# Cargo refuses `--lib` when none of the selected packages has a library, as `--since` can select only greybel-cli,
+# so library and binary unit tests are separate tasks.
 [languages.rust.tasks.unit]
 suite = "unit"
-run = "cargo nextest run {packages} --no-tests=warn --lib --bins"
+run = "cargo nextest run {packages} --no-tests=warn --lib"
+packages = "library"
+
+[languages.rust.tasks.binary-unit]
+suite = "unit"
+run = "cargo nextest run {packages} --no-tests=warn --bins"
 
 [languages.rust.tasks.doc]
 suite = "unit"

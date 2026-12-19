@@ -14,7 +14,7 @@ Runs on pull requests, pushes to `main`, and manual dispatch.
 | `rust-build` | Compiles task `integration` of the Rust workspaces into nextest archives |
 | `rust-cargo-tests` | The same build in three parallel jobs, each running a slice of the integration tests that build examples or programs with Cargo while they run (greybel-daemon-server, greybel-doctor, greybel-mcp, greybel-runtime-client, greybel-test-support, greybel-cli, greybel-doctor-stdio), which need the target folder they were built in |
 | `rust-integration` | The other integration tests from the archives, in four slices (`--partition slice:<n>/4`) |
-| `rust` | Rust tasks `unit` and `doc` |
+| `rust` | Rust tasks `unit`, `binary-unit` and `doc` |
 | `rust-features` | The other Rust tasks of suites `unit` and `integration`, which compile dependencies with other features than the workspace builds, in three parallel jobs: `message-hook` and `image`, `wasm`, and every remaining task |
 | `dotnet` | `reman test unit --language dotnet` |
 | `typescript` | Builds every package, packages the extension, uploads the `sites` artifact, and runs the TypeScript integration tasks besides `web` (VS Code desktop) |

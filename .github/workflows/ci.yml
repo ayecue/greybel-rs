@@ -235,7 +235,7 @@ jobs:
           cache-save: ${{ github.ref == 'refs/heads/main' }}
       - name: Unit and doc tests
         run: >-
-          reman test unit integration --language rust --no-fail-fast --task unit --task doc
+          reman test unit integration --language rust --no-fail-fast --task unit --task binary-unit --task doc
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
       - name: Remove test files
         if: always()
@@ -284,7 +284,7 @@ jobs:
           if [ -n "$TASKS" ]; then
             tasks=$(printf -- ' --task %s' $TASKS)
           else
-            tasks=$(.github/scripts/split-tasks.sh "integration unit doc message-hook image wasm" \
+            tasks=$(.github/scripts/split-tasks.sh "integration unit binary-unit doc message-hook image wasm" \
               unit integration --language rust $SINCE)
           fi
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
