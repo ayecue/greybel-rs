@@ -69,6 +69,14 @@ for tic in range(1, 12)
 end for
 print("view after stairs: " + heights.join(" "))
 
+// The use key reaches through the door frame 16 units in front of a door.
+door = game_map.lines[345]
+player.x = 2256
+player.y = -276
+player.angle = 90
+game.use_line(player)
+print("use through a door frame: " + (door.back_sector.mover != null))
+
 settings = {"skill": 3, "turn_speed": 240, "renderer": "text", "best_times": {3: 83.5}}
 failure = save.store(settings)
 actual = save.load

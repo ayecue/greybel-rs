@@ -341,15 +341,25 @@ export class Game implements World
 		end for
 	end function
 
-	// The use key: the first line within reach in front of the player, if
-	// its special works when used from this side.
+	// The use key: the first line with a special within reach in front of
+	// the player, if its special works when used from this side. Like Doom's
+	// PTR_UseTraverse, the reach passes through two-sided lines with an
+	// opening, such as a door frame in front of the door, and ends at a wall
+	// or a closed opening.
 	use_line(player: Player)
 		reach_x = player.x + cos(player.angle * DEG) * USE_RANGE
 		reach_y = player.y + sin(player.angle * DEG) * USE_RANGE
-		line = self.map.first_line_along(player.x, player.y, reach_x, reach_y)
-		if line == null or not point_on_front(line, player.x, player.y) then return
-		trigger = specials.trigger_of(line)
-		if trigger == "use" or trigger == "switch" then specials.activate(self, line, player)
+		for line in self.map.lines_crossed(player.x, player.y, reach_x, reach_y)
+			if line.special == 0 then
+				if line.back == null then return
+				if min(line.front_sector.ceiling, line.back_sector.ceiling) <= max(line.front_sector.floor, line.back_sector.floor) then return
+				continue
+			end if
+			if not point_on_front(line, player.x, player.y) then return
+			trigger = specials.trigger_of(line)
+			if trigger == "use" or trigger == "switch" then specials.activate(self, line, player)
+			return
+		end for
 	end function
 
 	// Lines with a special that the player crossed moving from x0, y0.

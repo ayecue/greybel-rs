@@ -29,8 +29,8 @@ All four screenshots were drawn by Grey Hack itself (single-player, a 1489 × 99
 |---|---:|---|
 | `src/main.src` | 86 | The entry: options window, renderer choice, the game loop's restarts, the summary and best time |
 | `src/play.src` | 33 | The game loop: keys, Doom's tics for the time that passed, a frame |
-| `src/map.src` | 469 | The map: its records, the BSP tree, the blockmap, collision, sight, REJECT |
-| `src/game.src` | 387 | One game: spawning things, the tic, shots, explosions, pickups, used and crossed lines, secrets |
+| `src/map.src` | 470 | The map: its records, the BSP tree, the blockmap, collision, sight, REJECT |
+| `src/game.src` | 397 | One game: spawning things, the tic, shots, explosions, pickups, used and crossed lines, secrets |
 | `src/actors.src` | 433 | `Animated` and `Actor`: animation sequences, movement, gravity; missiles, puffs, decorations, barrels |
 | `src/monsters.src` | 285 | `Monster` and its kinds |
 | `src/weapons.src` | 251 | `Weapon` and its kinds, with the muzzle flash |
@@ -54,10 +54,10 @@ All four screenshots were drawn by Grey Hack itself (single-player, a 1489 × 99
 | `tools/text-art.ts` | 209 | The rich-text renderer's pictures as text |
 | `tools/png.ts` | 92 | Writes PNG files with `node:zlib` |
 | `tests/cases.json`, `tests/game_cases.json` | | The test cases for the simulator and for Grey Hack |
-| `tests/scenario.src`, `tests/logic.src` | 109, 76 | The programs the test cases run |
+| `tests/scenario.src`, `tests/logic.src` | 109, 84 | The programs the test cases run |
 | `art/`, `assets/` | | Converted from `freedoom1.wad` by `node tools/import-wad.ts freedoom1.wad --default` |
 
-The game is 4,908 lines of GreyScript, plus the 1,407 lines that `build.pack` generates in `src/art/pack.src`.
+The game is 4,919 lines of GreyScript, plus the 1,407 lines that `build.pack` generates in `src/art/pack.src`.
 
 ## Running it
 

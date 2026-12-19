@@ -420,18 +420,19 @@ export class GameMap
 		return nearest
 	end function
 
-	// The nearest line that a segment from x0, y0 to x1, y1 crosses, or null.
-	first_line_along(x0: number, y0: number, x1: number, y1: number): Line|null
-		nearest = null
-		nearest_t = 2
+	// The lines that a segment from x0, y0 to x1, y1 crosses, nearest first.
+	lines_crossed(x0: number, y0: number, x1: number, y1: number): list<Line>
+		crossings = []
 		for line in self.lines_along(x0, y0, x1, y1)
 			t = cross_fraction(line, x0, y0, x1, y1)
-			if t >= 0 and t < nearest_t then
-				nearest = line
-				nearest_t = t
-			end if
+			if t >= 0 then crossings.push([t, line])
 		end for
-		return nearest
+		crossings.sort(0)
+		lines = []
+		for crossing in crossings
+			lines.push(crossing[1])
+		end for
+		return lines
 	end function
 
 	// The sectors whose tag is `tag`.
