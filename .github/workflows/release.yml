@@ -22,10 +22,12 @@ env:
   SPACES_ENDPOINT: https://fra1.digitaloceanspaces.com
 
 jobs:
+  # Prepare and publish share one github-release approval; later jobs check out the release commit in `outputs.sha`.
   publish:
     runs-on: ubuntu-24.04
     environment: github-release
     outputs:
+      sha: ${{ steps.prepare.outputs.sha }}
       publications: ${{ steps.publish.outputs.publications }}
       vs: ${{ steps.publish.outputs.vs }}
       vs-version: ${{ steps.publish.outputs.vs-version }}
@@ -44,7 +46,48 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      # The push of GITHUB_TOKEN starts no workflow: neither another release run nor CI.
+      - name: Prepare the release
+        id: prepare
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Dispatch the release on main."
+            exit 1
+          fi
+          git fetch --quiet origin main
+          tip=$(git rev-parse FETCH_HEAD)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            # A re-run publishes the release commit an earlier attempt pushed.
+            release=$(git rev-list --first-parent --reverse "$GITHUB_SHA..$tip" | head -n 1)
+            if [ "$(git log -1 --format='%an|%s' "$release")" = 'github-actions[bot]|release' ] \
+              && [ "$(git rev-parse "$release^")" = "$GITHUB_SHA" ]; then
+              git checkout --quiet -B main "$release"
+              echo "sha=$release" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::main moved from $GITHUB_SHA to $tip after the dispatch. Dispatch the release again."
+            exit 1
+          fi
+          reman release prepare
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "::notice::Nothing to release."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit --quiet -m release
+          if ! git push origin HEAD:refs/heads/main; then
+            echo "::error::main rejected the release commit. If main moved after $GITHUB_SHA, dispatch the release again."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Tags and draft releases
+        if: steps.prepare.outputs.sha != ''
         id: publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -68,6 +111,8 @@ jobs:
       needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
       || needs.publish.outputs.vs != ''
     uses: ./.github/workflows/wasm.yml
+    with:
+      ref: ${{ needs.publish.outputs.sha }}
 
   native:
     # greybel-cli's release build embeds window-page's files.
@@ -95,6 +140,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.publish.outputs.sha }}
           fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
@@ -204,6 +250,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.publish.outputs.sha }}
           fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
@@ -235,6 +282,7 @@ jobs:
     uses: ./.github/workflows/marketplaces.yml
     with:
       tag: ${{ needs.publish.outputs.vs }}
+      ref: ${{ needs.publish.outputs.sha }}
     secrets: inherit
 
   hook:
@@ -243,6 +291,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.sha }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -283,6 +333,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.publish.outputs.sha }}
           fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
@@ -358,6 +409,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.sha }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -390,11 +443,13 @@ jobs:
     needs: [publish, native, vscode, hook, browser-native, browser]
     if: >-
       !cancelled() && needs.publish.result == 'success' && !contains(needs.*.result, 'failure')
-      && needs.publish.outputs.publications != '[]'
+      && needs.publish.outputs.publications != '' && needs.publish.outputs.publications != '[]'
     runs-on: ubuntu-24.04
     environment: github-release
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.sha }}
       - name: Checksums and publication
         env:
           PUBLICATIONS: ${{ needs.publish.outputs.publications }}

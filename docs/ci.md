@@ -52,9 +52,11 @@ CI deploys affected sites and the service. **Actions → Deploy → Run workflow
 
 ## Releases (`release.yml`)
 
-Runs when a push to `main` changes `.changes/release.toml`, written by `reman release prepare` ([Development](development.md#releases)), or on manual dispatch.
+**Actions → Release → Run workflow** on `main` releases the pending change files ([Development](development.md#releases)). A push to `main` that changes `.changes/release.toml`, written by a local `reman release prepare`, also starts it.
 
-1. **publish:** after `github-release` approval, `reman release publish --draft` tags unreleased app versions and creates draft releases from their changelogs.
+1. **publish:** after `github-release` approval, a dispatched run runs `reman release prepare` on `main`, commits `release` as github-actions[bot] and pushes it. Without change files it ends with the notice "Nothing to release". It fails if `main` moved after the dispatch or rejects the push; dispatch it again then. Then `reman release publish --draft` tags unreleased app versions and creates draft releases from their changelogs. Every later job checks out the release commit.
+
+   A push made with `GITHUB_TOKEN` starts no workflow, so the release commit starts neither another release run nor CI. The next push's CI covers it, since CI measures pushes from `main`'s last successful run.
 2. **native:** builds `greybel`, `greybel-lsp`, and, for its release, `greyhack-setup` for each target. Linux uses `cargo zigbuild` with glibc 2.28 or musl. greybel-vs downloads the native toolchain instead of bundling it.
 3. **App files:**
 
@@ -72,4 +74,4 @@ Runs when a push to `main` changes `.changes/release.toml`, written by `reman re
 4. **finish:** after `github-release` approval, adds `SHA256SUMS`, publishes drafts, and marks greyhack-message-hook's release as latest (its `reman.toml` sets `latest = true`). It uploads greybel archives and `latest.json` to `releases/greybel/` on Spaces for toolchain downloads and doctor checks.
 5. **marketplaces:** after `finish` uploads greybel and with `marketplaces` approval, `marketplaces.yml` publishes the release's VSIX to Visual Studio Marketplace and Open VSX. Run that workflow by hand with a `greybel-vs/v<version>` tag to publish a release again.
 
-A release remains a draft if a job fails. Re-run failed jobs or the workflow at the same commit; uploads use `--clobber`, and marketplace publishing skips existing versions. Release programs are unsigned, so Windows SmartScreen and macOS Gatekeeper can warn or block them.
+A dispatched release asks for `github-release` approval twice (publish and finish) and `marketplaces` once. A release remains a draft if a job fails. Re-run failed jobs or the workflow; a re-run of a dispatched run publishes the release commit it pushed instead of preparing again. Uploads use `--clobber`, and marketplace publishing skips existing versions. Release programs are unsigned, so Windows SmartScreen and macOS Gatekeeper can warn or block them.

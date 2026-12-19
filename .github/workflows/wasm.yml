@@ -9,6 +9,10 @@ on:
         default: >-
           ["greybel-lsp-web", "greybel-daemon-web", "greybel-runtime-web", "greyhack-world-operations-web",
           "greybel-builder-web", "greyhack-terminal-web", "greyhack-script-window-web", "greybel-api-reference-web"]
+      ref:
+        description: The commit to build, such as a release commit pushed earlier in the run (default the run's).
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -30,6 +34,8 @@ jobs:
       PAGE: ${{ matrix.crate == 'greyhack-script-window-web' && 'greyhack-script-window-page' || '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - id: key
         name: Hash of the build's sources
         run: |

@@ -69,6 +69,7 @@ Each language workspace builds on its own; see [Architecture](docs/architecture.
 - [VS Code guide](docs/vscode.md)
 - [Grey Hack integration](docs/greyhack-integration.md)
 - [Architecture](docs/architecture.md)
+- [Contributing](CONTRIBUTING.md)
 - [Development](docs/development.md)
 - [Testing](docs/testing.md)
 - [Headless game testing](docs/game-testing.md)

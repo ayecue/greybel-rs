@@ -1,5 +1,7 @@
 # Development
 
+New contributors start with [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Prerequisites
 
 Install the tools required by the workspaces you modify:
@@ -102,21 +104,23 @@ reman change rs/greybel-core:minor -m "Describe the change"
 reman change rs/greybel-core:none -m "Update internal tests"
 ```
 
-Use `major`, `minor`, or `patch` for released changes and `none` when no release is required. `reman check` reports released projects whose changes lack a pending change file. See the [reman reference](https://github.com/ayecue/reman) for syntax and project identifiers.
+Use `major`, `minor`, or `patch` for released changes and `none` when no release is required. `reman check` reports released projects whose changes lack a pending change file; CI's `changes` job runs it against a pull request's base. See the [reman reference](https://github.com/ayecue/reman) for syntax and project identifiers.
 
 ## Releases
 
-Prepare and review a release, then push it to `main`:
+Versions and changelogs change only at release time, never in pull requests. Preview the release with `reman plan`, then run **Actions → Release → Run workflow** on `main`. After `github-release` approval, the [release workflow](ci.md#releases-releaseyml) runs `reman release prepare` (versions, changelogs, `.changes/release.toml`), pushes the `release` commit to `main`, and publishes it. Publishing the drafts and marketplace publication need one more approval each.
+
+The fallback is a local preparation; pushing a commit that changes `.changes/release.toml` to `main` starts the same workflow:
 
 ```sh
 reman check
-reman plan
 reman release prepare
-git commit -am "release"
+git add -A
+git commit -m "release"
 git push
 ```
 
-`plan` previews version changes. `release prepare` updates versions, changelogs, and `.changes/release.toml`; pushing that commit to `main` starts the [release workflow](ci.md#releases-releaseyml). Use `--dry-run` before preparation or publishing to inspect operations. Creating drafts, publishing them, and marketplace publication each require workflow approval.
+Use `--dry-run` before preparation or publishing to inspect operations.
 
 ## Paths and generated files
 
