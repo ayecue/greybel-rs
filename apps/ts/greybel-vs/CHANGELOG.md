@@ -2,6 +2,21 @@
 
 Releases before 3.0.0: [greybel-vs's changelog](https://github.com/ayecue/greybel-rs/blob/02aaff4745e345ea2ca0d125be2fe0883b6e4b51/apps/ts/greybel-vs/CHANGELOG.md).
 
+## 4.1.0 · 2026-12-19
+
+### Minor changes
+
+- - **Overview → Project: Create launch configurations** (also a command, and **create a launch.json file** in Run and Debug) adds a launch configuration for each `greybel.json` entry to `launch.json`, preserving existing configurations, and opens it.
+  - Launch configurations accept `manifestProfile`, the `greybel.json` profile of the run, which overrides the `greybel.profile` setting; **Create launch configurations** adds one for each entry and profile.
+
+### Patch changes
+
+- Formatting writes a bare `return` without a trailing space.
+- greyscript-textmate: - The grammar no longer uses variable-length look-behind, so editors with an older regex engine, such as Sublime Text, can load it.
+- greybel-cli, greybel-lsp, greybel-type-analyzer: - Signature help also shows while the cursor is inside a string argument, such as after `print("Hello`.
+  - The language server uses the defaults for `initializationOptions` and `greybel` settings that are `null` or `[]`, so Neovim's `init_options = {}` no longer fails the start and `settings = { greybel = {} }` no longer shows a warning.
+- - In VS Code, settings synchronization and watch builds read `greybel.json` again 300 ms after a failed read, and warn only if that read fails too, so Git or an editor that truncates the file before writing it no longer shows an "is invalid" warning for a file that is valid.
+
 ## 4.0.1 · 2026-12-19
 
 ### Patch changes

@@ -1,5 +1,11 @@
 # greybel-runtime-web
 
+## 0.1.4 · 2026-12-19
+
+### Patch changes
+
+- greybel-transpiler: Formatting writes a bare `return` without a trailing space.
+
 ## 0.1.3 · 2026-12-19
 
 ### Patch changes

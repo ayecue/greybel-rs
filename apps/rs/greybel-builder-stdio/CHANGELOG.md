@@ -1,5 +1,11 @@
 # greybel-builder-stdio
 
+## 0.2.2 · 2026-12-19
+
+### Patch changes
+
+- greybel-transpiler: Formatting writes a bare `return` without a trailing space.
+
 ## 0.2.1 · 2026-12-19
 
 ### Patch changes

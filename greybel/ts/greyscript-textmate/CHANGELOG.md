@@ -1,5 +1,11 @@
 # greyscript-textmate
 
+## 3.1.1 · 2026-12-19
+
+### Patch changes
+
+- - The grammar no longer uses variable-length look-behind, so editors with an older regex engine, such as Sublime Text, can load it.
+
 ## 3.1.0 · 2026-12-18
 
 ### Minor changes

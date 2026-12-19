@@ -1,5 +1,11 @@
 # GreyHackTestSupport
 
+## 2.0.2 · 2026-12-19
+
+### Patch changes
+
+- greybel-transpiler: Formatting writes a bare `return` without a trailing space.
+
 ## 2.0.1 · 2026-12-19
 
 ### Patch changes

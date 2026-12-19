@@ -1,5 +1,13 @@
 # greybel-mcp
 
+## 1.0.2 · 2026-12-19
+
+### Patch changes
+
+- greybel-transpiler: Formatting writes a bare `return` without a trailing space.
+- greybel-type-analyzer: - Signature help also shows while the cursor is inside a string argument, such as after `print("Hello`.
+  - The language server uses the defaults for `initializationOptions` and `greybel` settings that are `null` or `[]`, so Neovim's `init_options = {}` no longer fails the start and `settings = { greybel = {} }` no longer shows a warning.
+
 ## 1.0.1 · 2026-12-19
 
 ### Patch changes
