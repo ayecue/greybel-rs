@@ -124,7 +124,9 @@ main() {
   version=$(read_json_field "$temp_dir/release.json" "" version)
   archive_url=$(read_json_field "$temp_dir/release.json" "assets.$target" url)
   release_sha256=$(read_json_field "$temp_dir/release.json" "assets.$target" sha256)
-  [ -n "$archive_url" ] && [ -n "$release_sha256" ] || fail "greybel ${version:-release} has no $target archive"
+  if [ -z "$archive_url" ] || [ -z "$release_sha256" ]; then
+    fail "greybel ${version:-release} has no $target archive"
+  fi
 
   echo "Downloading greybel $version for $target"
   download_file "$archive_url" "$temp_dir/greybel.tar.gz" || fail "can't download $archive_url"
