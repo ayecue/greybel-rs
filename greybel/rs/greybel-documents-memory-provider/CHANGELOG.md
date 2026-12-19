@@ -1,5 +1,11 @@
 # greybel-documents-memory-provider
 
+## 0.1.3 · 2026-12-19
+
+### Patch changes
+
+- rs/greybel-runtime: - In the simulator, frame times, `frames` `at_seconds` and key press times count from the program's first statement instead of from before compiling and installing it, so a long program or a busy machine no longer shifts which frame a time selects.
+
 ## 0.1.2 · 2026-12-18
 
 ### Patch changes
