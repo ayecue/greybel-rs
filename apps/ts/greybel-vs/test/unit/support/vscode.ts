@@ -16,6 +16,14 @@ export class Uri {
     return this.#uri.fsPath;
   }
 
+  get scheme(): string {
+    return this.#uri.scheme;
+  }
+
+  get authority(): string {
+    return this.#uri.authority;
+  }
+
   static file(path: string): Uri {
     const uri = URI.file(path);
 
@@ -196,7 +204,7 @@ export class FakeWebviewPanel {
 }
 
 export interface Notification {
-  readonly severity: 'warning' | 'error';
+  readonly severity: 'information' | 'warning' | 'error';
   readonly message: string;
   readonly items: readonly string[];
 }
@@ -220,6 +228,12 @@ export const commands = {
     commands.calls.push({ command, args });
 
     return Promise.resolve(undefined);
+  }
+};
+
+export const debug = {
+  registerDebugConfigurationProvider(): { dispose(): void } {
+    return { dispose: () => undefined };
   }
 };
 
@@ -250,6 +264,11 @@ export const window = {
     window.panels.push(panel);
 
     return panel;
+  },
+  showInformationMessage(message: string, ...items: string[]): Promise<undefined> {
+    window.notifications.push({ severity: 'information', message, items });
+
+    return Promise.resolve(undefined);
   },
   showWarningMessage(message: string, ...items: string[]): Promise<string | undefined> {
     window.notifications.push({ severity: 'warning', message, items });
@@ -416,6 +435,7 @@ export const workspace = new FakeWorkspace();
 export default {
   commands,
   ConfigurationTarget,
+  debug,
   EventEmitter,
   FileSystemError,
   FileType,

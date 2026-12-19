@@ -3,11 +3,12 @@ import { Project } from 'greybel-project';
 import { URI } from 'vscode-uri';
 
 import { SettingsSync } from '../../src/project/settings';
+import { ReadRetry } from '../../src/workspace/read-retry';
 import { Uri, window, workspace } from './support/vscode';
 
 const MANIFEST = new Uri('/project/greybel.json');
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const readManifest = () => JSON.parse(workspace.files.get(MANIFEST.path)!);
 
 describe('SettingsSync', function () {
@@ -16,7 +17,7 @@ describe('SettingsSync', function () {
   beforeEach(async function () {
     workspace.files.clear();
     workspace.settings.clear();
-    sync = new SettingsSync();
+    sync = new SettingsSync(new ReadRetry(10));
   });
 
   afterEach(function () {
@@ -112,5 +113,30 @@ describe('SettingsSync', function () {
 
     assert.strictEqual(listWarnings().length, 3);
     assert.strictEqual(workspace.settings.get('rootFile'), 'main.src');
+  });
+
+  it('should not warn of a greybel.json that a program writes in steps', async function () {
+    const text = JSON.stringify({ run: { seed: 'new' } });
+    const write = async (part: string) => {
+      workspace.files.set(MANIFEST.path, part);
+      workspace.fireFileEvent(MANIFEST, 'change');
+      await settle();
+    };
+
+    sync.dispose();
+    sync = new SettingsSync(new ReadRetry(200));
+    workspace.files.set(MANIFEST.path, JSON.stringify({ run: { seed: 'old' } }));
+    sync.watch();
+    await settle();
+    window.notifications.length = 0;
+
+    // Git and editors truncate the file, then write it.
+    await write('');
+    await write(text.slice(0, 10));
+    await write(text);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    assert.deepStrictEqual(window.notifications, []);
+    assert.strictEqual(workspace.settings.get('interpreter.seed'), 'new');
   });
 });

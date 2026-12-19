@@ -35,4 +35,10 @@ describe('Overview', function () {
       { command: 'workbench.action.openSettings', args: ['@ext:ayecue.greybel-vs'] }
     ]);
   });
+
+  it('should create the launch configurations of the active project', async function () {
+    await overview.receive({ type: 'createLaunchConfigurations' });
+
+    assert.deepStrictEqual(commands.calls, [{ command: 'greybel.createLaunchConfigurations', args: [undefined] }]);
+  });
 });

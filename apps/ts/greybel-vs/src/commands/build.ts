@@ -8,6 +8,7 @@ import type { BuildRerun, JobDetail } from '../jobs/job';
 import type { JobList } from '../jobs/job-list';
 import { Feature } from '../feature';
 import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
+import { ReadRetry } from '../workspace/read-retry';
 import { Watcher } from '../workspace/watcher';
 import { DistinctFailureReporter } from '../project/failure-reporter';
 import type { ProjectReader } from '../project/reader';
@@ -22,6 +23,7 @@ export class BuildCommand extends Feature {
   readonly #jobs: JobList;
   readonly #failureReporter = new BuildFailureReporter();
   readonly #watchFailureReporter = new DistinctFailureReporter('Watch build skipped');
+  readonly #readRetry = new ReadRetry();
 
   constructor(tasks: BuilderTaskRunner, projects: ProjectReader, jobs: JobList) {
     super();
@@ -172,7 +174,7 @@ export class BuildCommand extends Feature {
     let project: Project;
 
     try {
-      project = await this.#projects.read(uri);
+      project = await this.#readRetry.run(() => this.#projects.read(uri));
     } catch (error) {
       if (!uri.path.endsWith(`/${Project.FILE_NAME}`)) this.#watchFailureReporter.show(error);
 

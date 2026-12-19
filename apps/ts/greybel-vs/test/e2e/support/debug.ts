@@ -61,7 +61,7 @@ export class DebugRecorder {
     );
   }
 
-  async start(program: vscode.Uri, debug: boolean, profile = false): Promise<void> {
+  async start(program: vscode.Uri, debug: boolean, profile = false, manifestProfile?: string): Promise<void> {
     const newDocuments = findDirtyNewDocuments();
 
     if (newDocuments.length > 0) {
@@ -78,7 +78,8 @@ export class DebugRecorder {
         request: 'launch',
         program: program.scheme === 'file' ? program.fsPath : program.toString(),
         noDebug: !debug,
-        profile
+        profile,
+        manifestProfile
       },
       { noDebug: !debug }
     );

@@ -12,7 +12,15 @@ For a complete project, see [Doom](examples/doom): Freedoom's first map with its
 
 ## Install the CLI
 
-Download a platform archive from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or build from source as the [CLI guide](docs/cli.md#installation) shows. Coming from greybel 0.2.0 or Greybel VS 3.1.0? See [Upgrading](docs/upgrading.md).
+On macOS or Linux, run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ayecue/greybel-rs/main/install.sh | sh
+```
+
+It downloads the newest release, verifies its SHA-256, installs `greybel` into `~/.local/bin` and its programs into the toolchain store; `sh -s -- --dir DIR --version VERSION` selects another folder or release, and running it again upgrades.
+
+Or download a platform archive from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), or build from source as the [CLI guide](docs/cli.md#installation) shows. Coming from greybel 0.2.0 or Greybel VS 3.1.0? See [Upgrading](docs/upgrading.md).
 
 ```sh
 greybel build path/to/script.src    # build a script and its dependencies
@@ -27,19 +35,7 @@ The [CLI guide](docs/cli.md) covers projects, output modes, imports, installers,
 
 Install [Greybel from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ayecue.greybel-vs) or [Open VSX](https://open-vsx.org/extension/ayecue/greybel-vs); see the [VS Code guide](docs/vscode.md).
 
-For another editor, take `greybel-lsp` from its release archive or run `cargo install --path apps/rs/greybel-lsp-stdio --locked`, then configure the editor's LSP client to run `greybel-lsp --stdio`.
-
-The server reads the `greybel` settings section through `workspace/configuration` or `workspace/didChangeConfiguration`, as declared in [`schemas/language-server/model.schema`](schemas/language-server/model.schema):
-
-- `source`: the source settings of `greybel.json` (`extensions`, `exclude`, `strictMode`, `syntax`, `diagnostics`, `format`);
-- `features`: turns `formatting`, `completion`, `hoverDocumentation` or `diagnostics` off;
-- `inlayHints`: the inlay hint kinds.
-
-Omitted settings take their defaults. Settings the server can't read are reported with `window/showMessage` and ignored. `initializationOptions` may set `dialect` to `miniscript`, `greybel` or `greyscript` (the default).
-
-```json
-{ "source": { "extensions": ["src"], "diagnostics": { "shadowing": "off" } }, "features": { "formatting": false } }
-```
+For Neovim, Emacs or Helix, use [Editor setups](ide-setups/README.md), which also covers installing and configuring `greybel-lsp`. Other LSP clients run `greybel-lsp --stdio`.
 
 ## Grey Hack integration
 

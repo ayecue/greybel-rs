@@ -84,7 +84,7 @@ Use wizard 0.3.0: it installs message hook 3.0.0. Wizard 0.2.0 installs 2.0.0.
 
 ## Language server: 0.1.1 to 1.0.0
 
-For editors other than VS Code that start `greybel-lsp --stdio` themselves. The `greybel` settings section is now `{ "source", "features", "inlayHints" }` ([schemas/language-server/model.schema](../schemas/language-server/model.schema)):
+These changes apply to editors other than VS Code that start `greybel-lsp --stdio` themselves. See [Editor setups](../ide-setups/README.md) for Neovim, Emacs and Helix. The `greybel` settings section is now `{ "source", "features", "inlayHints" }` ([schemas/language-server/model.schema](../schemas/language-server/model.schema)):
 
 | 0.1.1 | 1.0.0 |
 |---|---|

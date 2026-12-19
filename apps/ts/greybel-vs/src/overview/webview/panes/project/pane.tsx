@@ -99,6 +99,14 @@ export function ProjectPane({ state: { project, actions }, channel, toggle }: Pa
         {MORE_ACTIONS.filter(isAvailable).map(({ command, label, icon }) => (
           <ListRow key={command} icon={icon} label={label} onClick={() => channel.post({ type: 'run', command })} />
         ))}
+        {project === null || project.manifest === null ? null : (
+          <ListRow
+            icon="debug-configure"
+            label="Create launch configurations"
+            title="Adds a launch configuration for each greybel.json entry to launch.json"
+            onClick={() => channel.post({ type: 'createLaunchConfigurations' })}
+          />
+        )}
         <ListRow
           icon="settings-gear"
           label="Settings"

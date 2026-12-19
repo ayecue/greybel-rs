@@ -12,9 +12,14 @@ pub use types::{
 impl LanguageServerSettings {
     pub const SECTION: &str = "greybel";
 
-    /// Skips record entries with unknown keys, such as diagnostic codes of a newer version.
+    /// Skips entries with unknown keys, such as settings or diagnostic codes of a newer version. Reads `null` and `[]`
+    /// as `{}`.
     pub fn read(value: &Value) -> Result<Self, typecast_json::Error> {
-        let text = value.to_string();
+        let text = if is_unset(value) {
+            "{}".to_owned()
+        } else {
+            value.to_string()
+        };
         let mut reader = JsonReader::new(text.as_bytes())
             .with_validation(true)
             .with_unknown_record_key_skip(true);
@@ -28,10 +33,11 @@ impl LanguageServerSettings {
 }
 
 impl InitializationOptions {
+    /// A missing value, `null` and `[]` select the defaults.
     pub fn read(value: Option<&Value>) -> Result<Self, typecast_json::Error> {
         let text = match value {
-            None | Some(Value::Null) => return Ok(Self::default()),
-            Some(value) => value.to_string(),
+            Some(value) if !is_unset(value) => value.to_string(),
+            _ => return Ok(Self::default()),
         };
         let mut reader = JsonReader::new(text.as_bytes()).with_validation(true);
         let options = Self::decode_with_validation(&mut reader, &Validation::Any)?;
@@ -49,4 +55,9 @@ impl InitializationOptions {
             Dialect::GreyScript => greybel_core::Dialect::GreyScript,
         }
     }
+}
+
+/// Neovim sends an empty Lua table as `[]`.
+fn is_unset(value: &Value) -> bool {
+    value.is_null() || value.as_array().is_some_and(Vec::is_empty)
 }

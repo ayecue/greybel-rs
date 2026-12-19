@@ -459,6 +459,10 @@
       {
         "command": "greybel.selectBuildEntries",
         "title": "Greybel: Select entries to build"
+      },
+      {
+        "command": "greybel.createLaunchConfigurations",
+        "title": "Greybel: Create launch configurations"
       }
     ],
     "configuration": [
@@ -1043,6 +1047,10 @@
                 "type": "boolean",
                 "default": false,
                 "description": "Collect function call counts and self, total, and wait times."
+              },
+              "manifestProfile": {
+                "type": "string",
+                "description": "greybel.json profile for this run; overrides the greybel.profile setting."
               }
             }
           }

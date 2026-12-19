@@ -66,6 +66,7 @@ interface LaunchConfiguration extends DebugProtocol.LaunchRequestArguments {
   noDebug?: boolean;
   stopOnEntry?: boolean;
   profile?: boolean;
+  manifestProfile?: string;
 }
 
 const STOP_REASONS: Record<StopReason, string> = {
@@ -75,6 +76,10 @@ const STOP_REASONS: Record<StopReason, string> = {
   [StopReason.Step]: 'step',
   [StopReason.Pause]: 'pause'
 };
+
+export function readManifestProfile(manifestProfile: unknown): string | undefined {
+  return typeof manifestProfile === 'string' && manifestProfile !== '' ? manifestProfile : undefined;
+}
 
 export function parseUri(path: string): Uri {
   return /^[a-z][\w+.-]+:/i.test(path) && !/^[a-z]:[\\/]/i.test(path) ? Uri.parse(path) : Uri.file(path);
@@ -157,10 +162,11 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
     const entry = parseUri(args.program);
     const config = new Configuration(entry);
+    const manifestProfile = readManifestProfile(args.manifestProfile);
     let project: Project;
 
     try {
-      project = await this.#projects.read(entry);
+      project = await this.#projects.read(entry, manifestProfile);
     } catch (error) {
       this.sendErrorResponse(response, 1, error instanceof Error ? error.message : String(error));
 
@@ -184,7 +190,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
             ? `Grey Hack, port ${settings.interpreter.port}`
             : `Simulated, seed ${project.manifest.run.seed}, ${settings.daemon.port === 0 ? 'own world' : 'shared world'}`
       },
-      { label: 'greybel.json profile', value: settings.profile || 'Base' },
+      { label: 'greybel.json profile', value: manifestProfile ?? (settings.profile || 'Base') },
       { label: 'Parameters', value: params.join(' ') || 'None' },
       { label: 'Profiling', value: args.profile ? 'On' : 'Off' }
     ];

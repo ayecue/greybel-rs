@@ -8,6 +8,7 @@ import { Feature } from '../feature';
 import { SECTION } from '../settings/configuration';
 import { BindingTable, type SettingBinding } from '../settings/binding';
 import { AtomicFile } from '../workspace/atomic-file';
+import { ReadRetry } from '../workspace/read-retry';
 import { DistinctFailureReporter } from './failure-reporter';
 
 export const FILE_NAME = 'greybel.json';
@@ -38,10 +39,12 @@ export class SettingsSync extends Feature {
   readonly #manifest = new ExtensionManifest();
   readonly #file = new AtomicFile(vscode.workspace.fs);
   readonly #failureReporter = new DistinctFailureReporter('Settings sync skipped');
+  readonly #readRetry: ReadRetry;
 
-  constructor() {
+  constructor(readRetry: ReadRetry = new ReadRetry()) {
     super();
     this.#bindings = this.#manifest.bindings;
+    this.#readRetry = readRetry;
   }
 
   createManifest(uri: Uri | undefined): Manifest {
@@ -87,18 +90,18 @@ export class SettingsSync extends Feature {
   }
 
   async #toSettings(folder: WorkspaceFolder): Promise<void> {
-    const text = await this.#readText(folder);
+    const readResult = await this.#readManifest(folder);
+
+    if (readResult === INVALID) return;
+
     const folderKey = folder.uri.toString();
+    const { text } = readResult;
 
     // A file event of this sync's own write can arrive after the settings changed again, and would revert them.
     if (text !== undefined && text === this.#lastOutputTexts.get(folderKey)) return;
     this.#lastOutputTexts.delete(folderKey);
 
-    const readResult = this.#parseManifest(folder, text);
-
-    if (readResult === INVALID) return;
-
-    const manifest = readResult ?? {};
+    const manifest = readResult.manifest ?? {};
     const previousManifest = this.#lastManifests.get(folder.uri.toString()) ?? {};
     const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
 
@@ -123,12 +126,12 @@ export class SettingsSync extends Feature {
     if (changes.length === 0) return;
 
     for (let attempt = 1; ; attempt++) {
-      const text = await this.#readText(folder);
-      const readResult = this.#parseManifest(folder, text);
+      const readResult = await this.#readManifest(folder);
 
       if (readResult === INVALID) return;
 
-      const manifest = readResult ?? {};
+      const { text } = readResult;
+      const manifest = readResult.manifest ?? {};
 
       if (!this.#mergeSettings(folder, changes, manifest)) {
         this.#recordFileSettingValues(folder, changes);
@@ -213,12 +216,16 @@ export class SettingsSync extends Feature {
     }
   }
 
-  #parseManifest(folder: WorkspaceFolder, text: string | undefined): JsonObject | typeof INVALID | undefined {
+  async #readManifest(folder: WorkspaceFolder): Promise<ManifestRead | typeof INVALID> {
     const file = this.#getFile(folder).toString();
-    let manifest: JsonObject | undefined;
+    let readResult: ManifestRead;
 
     try {
-      manifest = text === undefined ? undefined : SettingsSync.#readObject(text);
+      readResult = await this.#readRetry.run(async () => {
+        const text = await this.#readText(folder);
+
+        return { text, manifest: text === undefined ? undefined : SettingsSync.#readObject(text) };
+      });
     } catch (error) {
       if (!(error instanceof JsonDecodeError)) throw error;
 
@@ -231,7 +238,7 @@ export class SettingsSync extends Feature {
 
     this.#failureReporter.clear(file);
 
-    return manifest;
+    return readResult;
   }
 
   static #readObject(text: string): JsonObject {
@@ -253,6 +260,11 @@ export class SettingsSync extends Feature {
   #equals(a: JsonValue | undefined, b: JsonValue | undefined): boolean {
     return isEqual(a ?? null, b ?? null);
   }
+}
+
+interface ManifestRead {
+  readonly text: string | undefined;
+  readonly manifest: JsonObject | undefined;
 }
 
 const INVALID = Symbol('invalid');

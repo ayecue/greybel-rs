@@ -38,6 +38,15 @@ fn should_refuse_to_initialize_in_an_unknown_dialect() {
 }
 
 #[test]
+fn should_read_empty_initialization_options_as_the_defaults() {
+    let mut client = Client::new(&[]);
+
+    client.options = json!([]);
+
+    assert!(client.try_initialize().is_ok());
+}
+
+#[test]
 fn should_announce_its_capabilities_on_initialize() {
     let mut client = create_client_before_initialize();
     let result = client.initialize();

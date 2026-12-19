@@ -96,3 +96,16 @@ fn should_skip_a_diagnostic_code_it_does_not_know() {
     assert!(client.messages.is_empty(), "{:?}", client.messages);
     assert_eq!(client.server.settings().source.diagnostics.len(), 1);
 }
+
+#[test]
+fn should_read_unset_settings_as_the_defaults() {
+    let mut client = Client::with_settings(&[], json!([]));
+
+    client.notify_value(
+        "workspace/didChangeConfiguration",
+        json!({ "settings": { "greybel": null } }),
+    );
+
+    assert!(client.messages.is_empty(), "{:?}", client.messages);
+    assert!(client.server.settings().features.hover_documentation);
+}

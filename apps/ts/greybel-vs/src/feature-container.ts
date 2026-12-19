@@ -7,6 +7,7 @@ import { Overview } from './overview/host/overview-view';
 import type { NativeAccess } from './overview/host/overview-state';
 import { CreateManifestCommand } from './commands/create-manifest';
 import { DebugController } from './debug/controller';
+import { LaunchConfigurationCommand } from './debug/launch-configuration-command';
 import { Feature } from './feature';
 import { JobList } from './jobs/job-list';
 import { LibraryDocumentProvider } from './language-server/library-document-provider';
@@ -87,6 +88,7 @@ export class FeatureContainer extends Feature {
       this.preview,
       this.scriptWindows,
       new DebugController(dispatcher, this.projects, this.preview, hookVersionWarning, this.jobs, this.scriptWindows),
+      new LaunchConfigurationCommand(this.projects),
       new BuildCommand(this.builderTasks, this.projects, this.jobs),
       new TransformCommand(this.builderTasks, this.projects),
       new NextErrorCommand(),

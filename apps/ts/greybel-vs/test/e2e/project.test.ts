@@ -171,6 +171,61 @@ describe("the project's greybel.json", function () {
     }
   });
 
+  it("should add a launch configuration for each entry from the Overview's Project pane without replacing launch.json's own", async () => {
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const launchFile = fixture('.vscode/launch.json');
+    const launch = () => vscode.workspace.getConfiguration('launch', fixture(ENTRY));
+    const readNames = () => (launch().get<{ name: string }[]>('configurations') ?? []).map(({ name }) => name);
+    const own = { type: 'greyscript', request: 'launch', name: 'Greybel: main.src', program: '${file}' };
+    // launch.json changes go through VS Code's text models: once the command opens launch.json, a change of the file
+    // behind its model makes later configuration writes, such as invalid-manifest.test.ts's, fail.
+    const setup = new vscode.WorkspaceEdit();
+
+    await writeManifest({ entries: ['main.src', ENTRY], profiles: { release: {} } });
+    setup.createFile(launchFile, {
+      overwrite: true,
+      contents: new TextEncoder().encode(
+        `{\n  // own\n  "version": "0.2.0",\n  "configurations": [${JSON.stringify(own)}]\n}\n`
+      )
+    });
+    assert.ok(await vscode.workspace.applyEdit(setup));
+    await vscode.window.showTextDocument(fixture(ENTRY));
+    await waitFor('launch.json with its own configuration', () => readNames().join() === own.name);
+    await waitFor('greybel.json in the Overview', () => features.overview.state.project?.manifest?.path === MANIFEST);
+
+    try {
+      await features.overview.receive({ type: 'createLaunchConfigurations' });
+      await waitFor('the new configurations', () => readNames().length === 4);
+      await waitFor(
+        'launch.json in the active editor',
+        () => vscode.window.activeTextEditor?.document.uri.toString() === launchFile.toString()
+      );
+
+      const entry = {
+        type: 'greyscript',
+        request: 'launch',
+        name: `Greybel: ${ENTRY}`,
+        program: fixture(ENTRY).scheme === 'file' ? `\${workspaceFolder}/${ENTRY}` : fixture(ENTRY).toString()
+      };
+      const names = [own.name, `${own.name} (release)`, entry.name, `${entry.name} (release)`];
+
+      assert.deepStrictEqual(readNames(), names);
+      assert.deepStrictEqual(launch().get<unknown[]>('configurations')?.[0], own);
+      assert.deepStrictEqual(launch().get<unknown[]>('configurations')?.slice(2), [
+        entry,
+        { ...entry, name: `${entry.name} (release)`, manifestProfile: 'release' }
+      ]);
+      assert.ok(new TextDecoder().decode(await vscode.workspace.fs.readFile(launchFile)).includes('// own'));
+
+      await features.overview.receive({ type: 'createLaunchConfigurations' });
+      assert.deepStrictEqual(readNames(), names);
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await launch().update('configurations', undefined, vscode.ConfigurationTarget.WorkspaceFolder);
+      await launch().update('version', undefined, vscode.ConfigurationTarget.WorkspaceFolder);
+    }
+  });
+
   it("should run the entry and use the profile selected in the Overview's Project pane", async () => {
     const features = (await extensionUnderTest().activate()) as FeatureContainer;
     const project = () => features.overview.state.project;

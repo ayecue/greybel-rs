@@ -22,8 +22,8 @@ export class ProjectReader {
     this.onDidChangeEntries = entries.onDidChange;
   }
 
-  read(uri: Uri): Promise<Project> {
-    return this.#open(uri, this.getProfile(uri));
+  read(uri: Uri, manifestProfile?: string): Promise<Project> {
+    return this.#open(uri, manifestProfile ?? this.getProfile(uri));
   }
 
   readWithProfile(uri: Uri, profile: string | undefined): Promise<Project> {

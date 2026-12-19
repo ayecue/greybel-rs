@@ -15,10 +15,13 @@ pub(crate) trait EmitStatements: Emitter {
 
     fn emit_return(&mut self, state: &mut EmitState<'_>, node: &Return) -> Result<()> {
         state.push_keyword(Keyword::Return);
-        state.push(" ");
 
         match node.argument {
-            Some(argument) => self.emit(state, argument, EmitFlags::default()),
+            Some(argument) => {
+                state.push(" ");
+
+                self.emit(state, argument, EmitFlags::default())
+            }
             None => Ok(()),
         }
     }

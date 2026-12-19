@@ -102,12 +102,12 @@ jobs:
           node: 'true'
           dotnet: 'true'
           cache-save: ${{ github.ref == 'refs/heads/main' }}
-      - name: rustfmt, clippy, ESLint and Prettier, generated files, histories, CSharpier
+      - name: rustfmt, clippy, ESLint and Prettier, generated files, histories, CSharpier, install.sh
         run: >-
           reman lint --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
           --task rustfmt --task clippy --task format --task generated --task typeport-generated --task histories
-          --task csharpier
+          --task csharpier --task install-script
 
   # greybel-cli embeds greyhack-script-window-page, which rust-build needs before the other WebAssembly.
   window-page:

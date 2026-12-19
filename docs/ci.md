@@ -9,7 +9,7 @@ Runs on pull requests, pushes to `main`, and manual dispatch.
 | Job | Runs |
 |---|---|
 | `changes` | `reman check --base <base>` and `reman impact --since <base>` |
-| `lint` | rustfmt, clippy, ESLint/Prettier, generated-file and history checks, and CSharpier through `reman lint` |
+| `lint` | rustfmt, clippy, ESLint/Prettier, generated-file and history checks, CSharpier, and ShellCheck of `install.sh` through `reman lint` |
 | `window-page`, `wasm` | `wasm.yml`: the WebAssembly of greybel/ts's crates, one job each, and `greyhack-script-window-page` with its crate |
 | `rust-build` | Compiles task `integration` of the Rust workspaces into nextest archives |
 | `rust-cargo-tests` | The same build in three parallel jobs, each running a slice of the integration tests that build examples or programs with Cargo while they run (greybel-daemon-server, greybel-doctor, greybel-mcp, greybel-runtime-client, greybel-test-support, greybel-cli, greybel-doctor-stdio), which need the target folder they were built in |

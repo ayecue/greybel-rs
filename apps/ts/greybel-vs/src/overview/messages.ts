@@ -110,7 +110,8 @@ export type OverviewRequest =
   | { readonly type: 'applyFix'; readonly fix: string }
   | { readonly type: 'installNativePrograms' }
   | { readonly type: 'openSetup' }
-  | { readonly type: 'openSettings' };
+  | { readonly type: 'openSettings' }
+  | { readonly type: 'createLaunchConfigurations' };
 
 export type OverviewEvent =
   { readonly type: 'state'; readonly state: OverviewState } | { readonly type: 'showProfile'; readonly id: number };

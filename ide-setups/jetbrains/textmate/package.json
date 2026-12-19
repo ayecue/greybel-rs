@@ -1,0 +1,29 @@
+{
+  "name": "greyscript",
+  "displayName": "GreyScript",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "*"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "greyscript",
+        "aliases": [
+          "GreyScript"
+        ],
+        "extensions": [
+          ".src"
+        ],
+        "configuration": "../../../greybel/ts/greyscript-textmate/src/greyscriptLanguageConfig.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "greyscript",
+        "scopeName": "source.src",
+        "path": "../../../greybel/ts/greyscript-textmate/src/greyscript.tmLanguage.json"
+      }
+    ]
+  }
+}

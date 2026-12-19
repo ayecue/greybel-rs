@@ -48,7 +48,7 @@ Add [`greybel.json`](#project-configuration) to configure entries and shared set
 
 The Greybel sidebar's **Overview** contains:
 
-- **Project:** active project, entry and profile selection, entries to build, and actions for Run, Debug, Build, profiling, Import, Preview, Share, and API reference. Entry selections are workspace state, not manifest fields.
+- **Project:** active project, entry and profile selection, entries to build, and actions for Run, Debug, Build, profiling, Import, Preview, Share, API reference, launch configurations, and Greybel's settings. Entry selections are workspace state, not manifest fields.
 - **Jobs:** current work and recent history; see [History and rerun](#history-and-rerun).
 - **Profiler:** retained profiles after a profiled run; see [Profiling](#profiling).
 - **Grey Hack:** game installation, BepInEx, hook, and session state, plus **Set Up or Update Grey Hack...**. Desktop windows share the daemon's game-watch service for `greybel.createIngame.port`.
@@ -84,6 +84,7 @@ Open the Command Palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Many comm
 | **Greybel: Select profile** | Select the active project's profile. |
 | **Greybel: Select entry** | Select the entry used for Run, Debug, and Import. |
 | **Greybel: Select entries to build** | Select build entries; selecting none builds all. |
+| **Greybel: Create launch configurations** | Add a launch configuration for each manifest entry, and for each entry and profile, to `launch.json`, then open it. |
 | **Greybel: Reset the simulated world** | Regenerate the world and discard its saved state. |
 | **Greybel: Set up Grey Hack** | Open game setup. Desktop only. |
 
@@ -163,7 +164,7 @@ The `greybel.typeAnalyzer.diagnostics` setting lists every code and accepted sev
 
 ### Profiles
 
-Use **Greybel: Select profile**, the status bar, or Overview's **Profile** selector. The selection is stored as `greybel.profile`, not in the manifest. Objects merge by key; arrays and scalars replace inherited values. `extends` applies a parent profile first.
+Use **Greybel: Select profile**, the status bar, or Overview's **Profile** selector. The selection is stored as `greybel.profile`, not in the manifest; a launch configuration's `manifestProfile` overrides it for that run. Objects merge by key; arrays and scalars replace inherited values. `extends` applies a parent profile first.
 
 ### Settings synchronization
 
@@ -250,10 +251,12 @@ Set breakpoints on executable, non-empty lines, or create `launch.json`:
 {
   "type": "greyscript",
   "request": "launch",
-  "name": "Debug current entry",
+  "name": "Greybel: src/main.src",
   "program": "${workspaceFolder}/src/main.src"
 }
 ```
+
+**Create launch configurations** in Overview's **Project** pane, the command of the same name, and **Run and Debug**'s **create a launch.json file** generate such a configuration for each `greybel.json` entry, and one for each entry and profile, such as `Greybel: src/main.src (wad)` with `"manifestProfile": "wad"`. The command adds only names that `launch.json` lacks, so it preserves existing configurations. `manifestProfile` selects the run's `greybel.json` profile in place of `greybel.profile`; without it, runs use `greybel.profile`.
 
 ![A GreyScript breakpoint](../apps/ts/greybel-vs/assets/breakpoint.png)
 

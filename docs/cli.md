@@ -6,7 +6,9 @@ See [VS Code](vscode.md) for editor features and [Grey Hack integration](greyhac
 
 ## Installation
 
-Download a platform archive from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), extract it, and put `greybel` on your `PATH`. The archive also contains `greybel-daemon`, `greybel-runtime`, `greybel-builder`, `greybel-doctor`, `greyhack-world-server`, `greyhack-game-watch`, and `greybel-lsp`.
+On macOS or Linux, `curl -fsSL https://raw.githubusercontent.com/ayecue/greybel-rs/main/install.sh | sh` installs the newest release: it verifies the archive's SHA-256, puts `greybel` in `~/.local/bin` and installs the toolchain. Pass options after `sh -s --`: `--dir DIR`, `--version VERSION`, or `--target TARGET` (for example `x86_64-unknown-linux-musl`; detected by default, musl where glibc is older than 2.28). `sh install.sh --help` lists them and their environment variables.
+
+Or download a platform archive from [GitHub Releases](https://github.com/ayecue/greybel-rs/releases), extract it, and put `greybel` on your `PATH`. The archive also contains `greybel-daemon`, `greybel-runtime`, `greybel-builder`, `greybel-doctor`, `greyhack-world-server`, `greyhack-game-watch`, and `greybel-lsp`.
 
 On first use, `greybel` installs these programs into `greybel/toolchains/<version>` in the user's data folder (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` elsewhere). `GREYBEL_TOOLCHAINS` selects another store. It copies matching programs beside `greybel` or downloads the release and verifies its SHA-256. VS Code uses the same store. Checkout builds use `dev/<branch>` and do not download it; see [Development](development.md#development-programs).
 

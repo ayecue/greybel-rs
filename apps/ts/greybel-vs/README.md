@@ -8,7 +8,7 @@ GreyScript editing, building, execution, and debugging for [Grey Hack](https://g
 ## Features
 
 - Syntax highlighting, completion, hover documentation, diagnostics, formatting, symbols, definitions, and references for `.src`, `.gs`, and `.ms` files.
-- Shared `greybel.json` project settings and selectable build/run profiles.
+- Shared `greybel.json` project settings, selectable build/run profiles, and launch configurations generated from its entries and profiles.
 - Default, minified, and formatted output, dependency bundling, installer generation, and file imports.
 - A persistent mock Grey Hack world or execution in the game through its message hook.
 - Breakpoints, stepping, variable inspection, paused evaluation, terminal input/output, and TextMesh Pro output preview.

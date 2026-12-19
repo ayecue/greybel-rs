@@ -192,7 +192,7 @@
                 },
                 {
                     "name": "storage.modifier.greybel.greyscript",
-                    "match": "^\\s*(private|static)(?=[ \\t]+[A-Za-z_])|(?<=^\\s*(?:private|static)[ \\t])(private|static)(?=[ \\t]+[A-Za-z_])"
+                    "match": "^\\s*(private|static)(?=[ \\t]+[A-Za-z_])|(?<=\\bprivate[ \\t]|\\bstatic[ \\t])(private|static)(?=[ \\t]+[A-Za-z_])"
                 },
                 {
                     "match": "^\\s*(case)[ \\t]+(is)(?=[ \\t]+[A-Za-z_])",

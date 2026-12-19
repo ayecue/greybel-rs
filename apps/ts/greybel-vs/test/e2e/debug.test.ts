@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 
 import type { FeatureContainer } from '../../src/feature-container';
 import { DebugRecorder, LOOP, PROGRAM } from './support/debug';
+import { removeManifest, writeManifest } from './support/project';
 import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture } from './support/workspace';
 
@@ -67,6 +68,84 @@ describe('debugging in the runtime', function () {
     assert.notStrictEqual(second.id, first.id);
     assert.deepStrictEqual(second.rerun, first.rerun);
     assert.strictEqual(second.outcome, 'success');
+  });
+
+  describe("with a launch configuration's manifestProfile", function () {
+    const settings = () => vscode.workspace.getConfiguration('greybel');
+    const program = () => fixture('debug/profile.src');
+    const window = vscode.window as { -readonly [K in keyof typeof vscode.window]: (typeof vscode.window)[K] };
+    const { showErrorMessage, showWarningMessage } = window;
+
+    before(async () => {
+      await writeManifest({
+        run: { seed: 'base', variables: { values: { MODE: 'base' } } },
+        profiles: {
+          chosen: { run: { seed: 'chosen', variables: { values: { MODE: 'chosen' } } } },
+          other: { run: { variables: { values: { MODE: 'other' } } } }
+        }
+      });
+      await settings().update('profile', 'other', vscode.ConfigurationTarget.Workspace);
+    });
+
+    after(async () => {
+      window.showErrorMessage = showErrorMessage;
+      window.showWarningMessage = showWarningMessage;
+      await settings().update('profile', undefined, vscode.ConfigurationTarget.Workspace);
+      await removeManifest();
+    });
+
+    it('should run with that greybel.json profile instead of greybel.profile', async () => {
+      vscode.debug.addBreakpoints([
+        new vscode.SourceBreakpoint(new vscode.Location(program(), new vscode.Position(1, 0)))
+      ]);
+      await recorder.start(program(), true, false, 'chosen');
+
+      const stop = await recorder.awaitStop();
+      const session = recorder.session();
+      const { stackFrames } = await session.customRequest('stackTrace', { threadId: stop.threadId });
+      const { scopes } = await session.customRequest('scopes', { frameId: stackFrames[0].id });
+      const { variables } = await session.customRequest('variables', {
+        variablesReference: scopes[0].variablesReference
+      });
+
+      await session.customRequest('continue', { threadId: stop.threadId });
+      await recorder.awaitEnd();
+
+      const features = (await extensionUnderTest().activate()) as FeatureContainer;
+      const job = features.jobs.records[0];
+      const mode = variables.find((variable: { name: string }) => variable.name === 'mode');
+
+      assert.strictEqual(mode?.value.replace(/"/g, ''), 'chosen');
+      assert.strictEqual(job?.details.find((detail) => detail.label === 'greybel.json profile')?.value, 'chosen');
+      assert.ok(
+        job?.details.find((detail) => detail.label === 'Environment')?.value.startsWith('Simulated, seed chosen,')
+      );
+      assert.strictEqual(
+        (job?.rerun?.kind === 'debug' ? job.rerun.configuration : undefined)?.manifestProfile,
+        'chosen'
+      );
+    });
+
+    it('should refuse an unknown profile as it refuses an unknown greybel.profile', async () => {
+      const failures: string[] = [];
+      const record = (async (message: string) => {
+        if (message.startsWith("Couldn't")) failures.push(message);
+
+        return undefined;
+      }) as typeof window.showErrorMessage;
+
+      window.showErrorMessage = record;
+      window.showWarningMessage = record;
+
+      await assert.rejects(recorder.start(program(), false, false, 'missing'));
+      await settings().update('profile', 'missing', vscode.ConfigurationTarget.Workspace);
+      await assert.rejects(recorder.start(program(), false));
+
+      assert.strictEqual(failures.length, 2, failures.join('\n'));
+      // The browser's assert has no `match`.
+      assert.ok(/^Couldn't run: .*missing/.test(failures[0]!), failures[0]);
+      assert.strictEqual(failures[0], failures[1]);
+    });
   });
 
   it('should take breakpoints set once the program has ended, unverified', async () => {

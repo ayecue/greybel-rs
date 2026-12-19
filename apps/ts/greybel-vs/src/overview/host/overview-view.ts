@@ -2,6 +2,7 @@ import vscode, { type Extension, type Uri } from 'vscode';
 
 import type { BuilderTaskRunner } from '../../builder/task-runner';
 import { Feature } from '../../feature';
+import { LaunchConfigurationCommand } from '../../debug/launch-configuration-command';
 import type { JobList } from '../../jobs/job-list';
 import type { DaemonLink } from '../../daemon/link';
 import type { WorldService, WorldStorage } from '../../daemon/world';
@@ -278,6 +279,9 @@ export class Overview extends Feature implements vscode.WebviewViewProvider {
         break;
       case 'openSettings':
         await vscode.commands.executeCommand(Overview.SETTINGS_COMMAND, `@ext:${this.#extensionId}`);
+        break;
+      case 'createLaunchConfigurations':
+        await vscode.commands.executeCommand(LaunchConfigurationCommand.COMMAND, this.#project.source);
         break;
       case 'checkHealth':
         await this.#doctor?.refresh();

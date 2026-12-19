@@ -10,7 +10,7 @@ import type { RunWindowFactory } from '../script-window/run-window-manager';
 import { Configuration } from '../settings/configuration';
 import { Environment } from '../settings/greybel-vs.generated';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
-import { RuntimeDebugSession, parseUri } from './session';
+import { RuntimeDebugSession, parseUri, readManifestProfile } from './session';
 
 export class DebugController extends Feature {
   readonly #projects: ProjectReader;
@@ -150,7 +150,7 @@ class ProjectCheck implements vscode.DebugConfigurationProvider {
     if (typeof program !== 'string') return configuration;
 
     try {
-      await this.#projects.read(parseUri(program));
+      await this.#projects.read(parseUri(program), readManifestProfile(configuration.manifestProfile));
     } catch (error) {
       ProjectFailureReporter.show(ProjectCheck.getFailurePrefix(configuration.noDebug !== true), error);
 
@@ -191,7 +191,9 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
     let seed: string | undefined;
 
     if (new Configuration().getSettings().interpreter.environmentType === Environment.Mock && document !== undefined) {
-      seed = (await this.#projects.read(document)).manifest.run.seed;
+      const manifestProfile = readManifestProfile(session.configuration.manifestProfile);
+
+      seed = (await this.#projects.read(document, manifestProfile)).manifest.run.seed;
     }
 
     const name = document === undefined ? session.configuration.name : vscode.workspace.asRelativePath(document);

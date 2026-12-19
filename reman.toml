@@ -39,6 +39,10 @@ suite = "lint"
 run = "typeport generate --check"
 fix = "typeport generate"
 
+[tasks.install-script]
+suite = "lint"
+run = "shellcheck install.sh && sh install.sh --help > /dev/null"
+
 [tasks.csharpier]
 suite = "lint"
 language = "dotnet"

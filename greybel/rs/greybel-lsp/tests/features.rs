@@ -385,6 +385,20 @@ fn should_help_with_the_signature_of_an_included_function() {
 }
 
 #[test]
+fn should_help_with_the_signature_inside_a_string_argument() {
+    let mut client = create_project_with_open_main();
+    let help = client
+        .request::<lsp::SignatureHelpRequest>(Client::create_position_params("main.src", 1, 18))
+        .expect("signature help");
+
+    assert!(
+        help.signatures[0].label.contains("name: string"),
+        "{}",
+        help.signatures[0].label
+    );
+}
+
+#[test]
 fn should_find_workspace_symbols_by_a_fuzzy_query() {
     let mut client = create_project_with_open_main();
     let symbols = client
