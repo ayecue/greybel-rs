@@ -457,6 +457,9 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET }}
           AWS_DEFAULT_REGION: us-east-1
         run: |
+          # `gh release edit --latest=false` still marked greybel/v1.0.1 as the latest release, so releases are published
+          # through the API, and the previous latest release is marked again when no release of this run is the latest app.
+          latest_before=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           jq -c '.[]' <<< "$PUBLICATIONS" | while read -r app; do
             tag=$(jq -r .tag <<< "$app")
             latest=$(jq -r .latest <<< "$app")
@@ -467,9 +470,16 @@ jobs:
               (cd "$folder" && sha256sum -- * > SHA256SUMS)
               gh release upload "$tag" "$folder/SHA256SUMS" --repo "$GITHUB_REPOSITORY" --clobber
             fi
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
+            # A draft isn't found by its tag, only in the list.
+            id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$tag\") | .id")
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false -f make_latest="$latest" > /dev/null
             echo "published $tag (latest: $latest)"
             if [ "$(jq -r .id <<< "$app")" = rs/greybel-cli ]; then
               bash .github/scripts/upload-cli-release.sh "$(jq -r .version <<< "$app")" "$tag" "$folder"
             fi
           done
+          if [ -n "$latest_before" ] && ! jq -e 'any(.[]; .latest)' <<< "$PUBLICATIONS" > /dev/null; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$latest_before" --jq .id)
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f make_latest=true > /dev/null
+            echo "$latest_before is the latest release again"
+          fi
