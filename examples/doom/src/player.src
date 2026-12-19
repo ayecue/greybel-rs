@@ -42,6 +42,7 @@ export class Player extends Actor implements PlayerState
 		self.weapon.set_sequence("raise")
 		self.next_weapon = null
 		self.view_height = VIEW_HEIGHT
+		self.view_height_change = 0
 		self.view_z = self.z + VIEW_HEIGHT
 		self.bob = 0
 		self.turn_tics = 0
@@ -92,10 +93,21 @@ export class Player extends Actor implements PlayerState
 		self.face.update(self)
 	end function
 
-	// The eye's height: it bobs with the walk, and after stepping up it
-	// squats and rises back to VIEW_HEIGHT.
+	// The eye bobs with the walk. After a step up squats the view, it rises
+	// back to VIEW_HEIGHT like Doom's P_CalcHeight: the change grows by 0.25
+	// each tic, and the height is clamped between half VIEW_HEIGHT and
+	// VIEW_HEIGHT so stairs cannot push the eye below the floor.
 	update_view()
-		if self.view_height < VIEW_HEIGHT then self.view_height = min(VIEW_HEIGHT, self.view_height + 1.5)
+		self.view_height += self.view_height_change
+		if self.view_height > VIEW_HEIGHT then
+			self.view_height = VIEW_HEIGHT
+			self.view_height_change = 0
+		end if
+		if self.view_height < VIEW_HEIGHT / 2 then
+			self.view_height = VIEW_HEIGHT / 2
+			if self.view_height_change <= 0 then self.view_height_change = 1
+		end if
+		if self.view_height_change != 0 then self.view_height_change += 0.25
 		self.bob = min(MAX_BOB, (self.momentum_x ^ 2 + self.momentum_y ^ 2) / 4)
 		self.view_z = self.z + self.view_height + self.bob / 2 * sin(2 * pi * (self.game.leveltime % 20) / 20)
 		if self.view_z > self.ceiling_z - 4 then self.view_z = self.ceiling_z - 4
@@ -112,9 +124,11 @@ export class Player extends Actor implements PlayerState
 		from_y = self.y
 		old_z = self.floor_z
 		if not super.try_move(x, y) then return false
-		// a step up squats the view
+		// A step up squats the view; its first recovery tic covers an eighth of
+		// the remaining distance to VIEW_HEIGHT.
 		if self.floor_z > old_z and self.z < self.floor_z then
 			self.view_height -= self.floor_z - self.z
+			self.view_height_change = (VIEW_HEIGHT - self.view_height) / 8
 			self.z = self.floor_z
 		end if
 		self.game.cross_lines(self, from_x, from_y)

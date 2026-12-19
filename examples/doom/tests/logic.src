@@ -44,6 +44,20 @@ end for
 print("turn steps: " + steps.join(" "))
 game.tic(idle)
 
+// Three 16-unit steps on consecutive tics: the view never falls below
+// half its height and returns to VIEW_HEIGHT after a few tics.
+heights = []
+for tic in range(1, 12)
+	if tic <= 3 then
+		player.floor_z = player.sector.floor - 16
+		player.z = player.floor_z
+		player.try_move(player.x, player.y)
+	end if
+	game.tic(idle)
+	heights.push(round(player.view_height, 2))
+end for
+print("view after stairs: " + heights.join(" "))
+
 settings = {"skill": 3, "turn_speed": 240, "renderer": "text", "best_times": {3: 83.5}}
 failure = save.store(settings)
 actual = save.load
