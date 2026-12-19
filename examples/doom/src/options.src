@@ -14,7 +14,8 @@ end function
 
 // Shows the window with the saved settings and returns the chosen ones, or
 // null when the player quits or closes the window. Without the extension
-// only the rich-text renderer is offered.
+// only rich text is offered; the saved renderer is preserved for a later run
+// with the extension.
 export prompt = function(settings: Settings, has_extension: number): Settings|null
 	window = create_window("Doom for Grey Hack", 400, 400)
 	window.add_label("heading", "Fight through the base and find the exit.")
@@ -51,8 +52,11 @@ export prompt = function(settings: Settings, has_extension: number): Settings|nu
 			continue
 		end if
 		window.close
-		renderer_name = "scene"
-		if event.values.renderer == 1 or not has_extension then renderer_name = "text"
+		renderer_name = settings.renderer
+		if has_extension then
+			renderer_name = "scene"
+			if event.values.renderer == 1 then renderer_name = "text"
+		end if
 		return {"skill": event.values.skill, "turn_speed": turn_speed, "renderer": renderer_name, "best_times": settings.best_times}
 	end while
 end function

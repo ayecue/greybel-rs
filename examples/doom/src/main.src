@@ -2,7 +2,7 @@
 // terminal. With Greybel's terminal extension the terminal draws the map
 // itself as a greybel:scene Level; Grey Hack's own terminal gets a frame of
 // rich text instead. A window of options comes first, and a save file
-// keeps the options and the best time on each skill.
+// stores the options and the best time on each skill.
 
 #include type "view.src"
 #include type "save.src"
@@ -18,12 +18,13 @@
 #import options from "options.src"
 #import save from "save.src"
 
-// The renderer the settings choose, started: the scene renderer, or rich
-// text when it was chosen or the scene can't start.
+// Starts the renderer the settings choose. Rich text is used without the
+// extension, even when the saved renderer is "scene", and when the scene
+// renderer fails to start.
 start_view = function(game_map: GameMap, renderer: string, has_extension: number): View
 	colors = assets.load_colors
 	sprite_table = assets.load_sprite_table
-	if renderer == "scene" then
+	if renderer == "scene" and has_extension then
 		view = SceneView.create(game_map, colors, sprite_table)
 		failure = view.start
 		if failure == null then return view

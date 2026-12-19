@@ -27,7 +27,7 @@ All four screenshots were drawn by Grey Hack itself (single-player, a 1489 × 99
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `src/main.src` | 85 | The entry: options window, renderer choice, the game loop's restarts, the summary and best time |
+| `src/main.src` | 86 | The entry: options window, renderer choice, the game loop's restarts, the summary and best time |
 | `src/play.src` | 33 | The game loop: keys, Doom's tics for the time that passed, a frame |
 | `src/map.src` | 466 | The map: its records, the BSP tree, the blockmap, collision, sight, REJECT |
 | `src/game.src` | 387 | One game: spawning things, the tic, shots, explosions, pickups, used and crossed lines, secrets |
@@ -42,7 +42,7 @@ All four screenshots were drawn by Grey Hack itself (single-player, a 1489 × 99
 | `src/scene_view.src` | 516 | The scene renderer |
 | `src/text_view.src` | 925 | The rich-text renderer |
 | `src/input.src` | 126 | Keys to commands, with and without the extension |
-| `src/options.src` | 58 | The options window |
+| `src/options.src` | 62 | The options window |
 | `src/save.src` | 50 | The save file |
 | `src/assets.src` | 71 | Reading the data files; chooses the default or the WAD's set |
 | `src/interfaces.src` | 65 | Types of the game and the player for modules that `game.src` and `player.src` import |
@@ -57,7 +57,7 @@ All four screenshots were drawn by Grey Hack itself (single-player, a 1489 × 99
 | `tests/scenario.src`, `tests/logic.src` | 109, 51 | The programs the test cases run |
 | `art/`, `assets/` | | Converted from `freedoom1.wad` by `node tools/import-wad.ts freedoom1.wad --default` |
 
-The game is 4,886 lines of GreyScript, plus the 1,407 lines that `build.pack` generates in `src/art/pack.src`.
+The game is 4,891 lines of GreyScript, plus the 1,407 lines that `build.pack` generates in `src/art/pack.src`.
 
 ## Running it
 
@@ -150,19 +150,19 @@ node tools/import-wad.ts ~/Downloads/freedoom-0.13.0/freedoom1.wad --default
 
 ### Simultaneous key input with the terminal extension
 
-`src/main.src`, line 61: `greybel.init` turns on the extension's key capture and tells whether the terminal has it. `src/input.src`, lines 80–94: `ExtensionControls` reads `greybel.active_keys`, the keys down now, and `greybel.key_history`, the presses since the last read, so keys combine and a tap shorter than a frame still counts (`after_first_tic`, lines 68–77). Lines 96–126: `TerminalControls`, the same commands from `poll_input`.
+`src/main.src`, line 62: `greybel.init` turns on the extension's key capture and tells whether the terminal has it. `src/input.src`, lines 80–94: `ExtensionControls` reads `greybel.active_keys`, the keys down now, and `greybel.key_history`, the presses since the last read, so keys combine and a tap shorter than a frame still counts (`after_first_tic`, lines 68–77). Lines 96–126: `TerminalControls`, the same commands from `poll_input`.
 
 ### The rich-text fallback
 
-`src/main.src`, lines 23–38: the rich-text renderer when the options choose it, when the terminal has no extension or when the scene can't start. `src/text_view.src`: the renderer implementation; lines 910–925 print a frame as 40 lines, two rows each joined with `<br>`, each line within Grey Hack's 256 visible and 2,048 tag characters, as one replacing `print`.
+`src/main.src`, lines 24–39: the rich-text renderer when the options choose it, when the terminal has no extension or when the scene can't start. `src/text_view.src`: the renderer implementation; lines 910–925 print a frame as 40 lines, two rows each joined with `<br>`, each line within Grey Hack's 256 visible and 2,048 tag characters, as one replacing `print`.
 
 ### A script window for the options
 
-`src/options.src`, lines 18–58: `create_window` with a dropdown for the skill, an input for the turn speed, a dropdown for the renderer (disabled without the extension), the best time on the chosen skill, which follows the dropdown, and **Start** and **Quit** buttons in a row. `wait_event` returns each event with the values of all inputs; a turn speed out of range shows a message and the window remains open.
+`src/options.src`, lines 19–62: `create_window` with a dropdown for the skill, an input for the turn speed, a dropdown for the renderer (disabled without the extension, so the saved renderer remains unchanged), the best time on the chosen skill, which follows the dropdown, and **Start** and **Quit** buttons in a row. `wait_event` returns each event with the values of all inputs; a turn speed out of range shows a message and the window remains open.
 
 ### A save file
 
-`src/save.src`: `doom.save` in the player's home folder, `name=value` lines with the options and the best time on each skill. `src/main.src`, line 64 stores the options when the game starts, and lines 42–58 update a best time on reaching the exit.
+`src/save.src`: `doom.save` in the player's home folder, `name=value` lines with the options and the best time on each skill. `src/main.src`, line 65 stores the options when the game starts, and lines 43–59 update a best time on reaching the exit.
 
 ### Modules, classes and types
 
