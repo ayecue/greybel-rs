@@ -533,6 +533,25 @@ fn should_exclude_build_output_from_the_workspace() {
 }
 
 #[test]
+fn should_search_no_created_path_in_the_build_output() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{ \"build\": { \"output\": \"out\" } }"),
+        ("main.src", "main_value = 1\n"),
+    ]);
+
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [
+            { "uri": create_uri("out/lib"), "type": 1 },
+            { "uri": create_uri("out/main.o"), "type": 1 }
+        ] }),
+    );
+
+    assert!(client.requests.is_empty(), "{:?}", client.requests);
+}
+
+#[test]
 fn should_search_files_with_the_manifest_exclusion() {
     let mut client = Client::start(&[
         (

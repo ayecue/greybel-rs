@@ -134,14 +134,12 @@ impl Server {
     }
 
     /// A created file of the pattern is added and read on its own; any other created path is searched as a folder,
-    /// since a client reports a folder moved into the workspace only as the folder.
+    /// since a client reports a folder moved into the workspace only as the folder. One batch makes at most one
+    /// folder search.
     pub(in crate::server) fn did_change_watched_files(
         &mut self,
         params: lsp::DidChangeWatchedFilesParams,
     ) {
-        let Some(pattern) = self.scan_pattern() else {
-            return;
-        };
         let mut created_files = Vec::new();
         let mut created_folders = Vec::new();
 
@@ -181,7 +179,7 @@ impl Server {
                     created_files.push(uri);
                 }
                 lsp::FileChangeType::Created => {
-                    if pattern.searchable_folder(&self.folders, &uri).is_some() {
+                    if self.is_searchable_folder(&uri) {
                         created_folders.push(uri);
                     } else {
                         self.read_workspace_file(&uri);
@@ -213,9 +211,7 @@ impl Server {
 
         self.add_files(created_files);
 
-        for folder in created_folders {
-            self.search_folder(&pattern, &folder);
-        }
+        self.search_folders(created_folders);
 
         self.reload_open_documents();
     }
@@ -243,22 +239,18 @@ impl Server {
         }
     }
 
-    fn scan_pattern(&self) -> Option<FilePattern> {
-        let exclude = self.source_exclusion();
+    fn source_pattern_for(&self, uri: &Uri) -> Option<FilePattern> {
+        let settings = self.settings_for(uri);
+        let exclude = &settings.source.exclude;
 
         FilePattern::new(
-            &self.source_file_pattern(),
+            &settings.file_pattern(),
             (!exclude.is_empty()).then_some(exclude.as_str()),
         )
     }
 
     fn is_source(&self, uri: &Uri) -> bool {
-        let settings = self.settings_for(uri);
-        let exclude = &settings.source.exclude;
-        let Some(pattern) = FilePattern::new(
-            &settings.file_pattern(),
-            (!exclude.is_empty()).then_some(exclude.as_str()),
-        ) else {
+        let Some(pattern) = self.source_pattern_for(uri) else {
             return false;
         };
 
@@ -267,6 +259,26 @@ impl Server {
                 && pattern.includes_uri(std::slice::from_ref(&project.folder), uri)
         } else {
             pattern.includes_uri(&self.folders, uri)
+        }
+    }
+
+    /// Inside a workspace folder, outside excluded folders and outside the build output of its project.
+    fn is_searchable_folder(&self, uri: &Uri) -> bool {
+        if FilePattern::find_relative_path(&self.folders, uri).is_none() {
+            return false;
+        }
+
+        let Some(pattern) = self.source_pattern_for(uri) else {
+            return false;
+        };
+
+        if let Some(project) = self.projects.select(uri) {
+            !project.contains_output(uri)
+                && pattern
+                    .searchable_folder(std::slice::from_ref(&project.folder), uri)
+                    .is_some()
+        } else {
+            pattern.searchable_folder(&self.folders, uri).is_some()
         }
     }
 
@@ -285,45 +297,5 @@ impl Server {
             #[cfg(not(target_family = "wasm"))]
             FileAccess::Local(_) => std::path::Path::new(&uri.fs_path()).is_dir(),
         }
-    }
-
-    fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
-        let exclude = self.source_exclusion();
-        let exclude = (!exclude.is_empty()).then_some(exclude);
-        let include = self.source_file_pattern();
-
-        match &self.access {
-            FileAccess::Client(_) => {
-                let Some(relative) = pattern.searchable_folder(&self.folders, folder) else {
-                    return;
-                };
-                let params = FindFilesRequest {
-                    include: format!("{}/{}", GlobText::escape(relative), include),
-                    exclude,
-                };
-
-                self.outbound
-                    .request::<FileSearch>(params, AwaitedResponse::FolderSearch);
-            }
-            #[cfg(not(target_family = "wasm"))]
-            FileAccess::Local(provider) => {
-                let uris = provider.find_below(folder, &include, exclude.as_deref());
-
-                self.add_files(uris);
-            }
-        }
-    }
-}
-
-struct GlobText;
-
-impl GlobText {
-    fn escape(path: &str) -> String {
-        path.chars()
-            .map(|char| match char {
-                '*' | '?' | '[' | ']' | '{' | '}' => format!("[{char}]"),
-                _ => char.to_string(),
-            })
-            .collect()
     }
 }

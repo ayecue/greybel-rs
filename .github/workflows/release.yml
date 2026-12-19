@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -60,31 +61,17 @@ jobs:
             echo "$key-version=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .version' "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
           done
 
-  # The script window page greybel embeds for `--gui browser`: WebAssembly and JavaScript, the same on every platform.
-  window-page:
+  # The artifacts are platform-independent; greybel-cli also embeds window-page.
+  wasm:
     needs: publish
     if: >-
       needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-        with:
-          wasm: 'true'
-          node: 'true'
-      - name: Build every workspace's packages
-        run: reman run build --language typescript
-      - uses: actions/upload-artifact@v4
-        with:
-          name: window-page
-          path: greybel/ts/greyhack-script-window-page/dist
-          retention-days: 7
+      || needs.publish.outputs.vs != ''
+    uses: ./.github/workflows/wasm.yml
 
   native:
     # greybel-cli's release build embeds window-page's files.
-    needs: [publish, window-page]
+    needs: [publish, wasm]
     if: >-
       needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
     strategy:
@@ -120,10 +107,11 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-zigbuild
-      - uses: actions/download-artifact@v4
-        with:
-          name: window-page
-          path: greybel/ts/greyhack-script-window-page/dist
+      - name: Download window-page
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/download-artifacts.sh "greybel/ts/greyhack-script-window-page/dist" 'window-page'
       - name: Build
         working-directory: apps/rs
         env:
@@ -206,20 +194,25 @@ jobs:
           echo "attached $archive"
 
   vscode:
-    needs: publish
+    needs: [publish, wasm]
     if: needs.publish.outputs.vs != ''
     runs-on: ubuntu-24.04
     env:
       # The extension requests greybel-cli's version instead of dev/<branch>.
       GREYBEL_RELEASE_BUILD: '1'
+      WASM_PREBUILT: ${{ github.workspace }}/target/wasm/bindgen
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
-          wasm: 'true'
           node: 'true'
+      - name: Download wasm-*
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/download-artifacts.sh "${{ env.WASM_PREBUILT }}" 'wasm-*'
       - name: Build every workspace's packages
         run: reman run build --language typescript
       - name: Package the extension

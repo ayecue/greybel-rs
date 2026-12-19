@@ -14,7 +14,7 @@ use greybel_documents_fs_provider::FsProvider;
 use greybel_type_analyzer::{Analyzer, Database, WorkspaceIndex};
 use rustc_hash::FxHashMap;
 
-use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
+use self::documents::{ClientFileTable, DocumentTable, FileWatcher, FolderSearchQueue};
 use self::session::ClientSupport;
 use self::state::{FetchHandle, FileAccess, Outbound, ProjectTable, RecentRootCache};
 use crate::error::{ResponseError, Result};
@@ -44,6 +44,7 @@ pub struct Server {
     documents: DocumentTable,
     files: ClientFileTable,
     file_watcher: FileWatcher,
+    folder_search: FolderSearchQueue,
     fetch_handle: FetchHandle,
     outbound: Outbound,
     published_diagnostics: FxHashMap<Uri, Vec<lsp::Diagnostic>>,
@@ -88,6 +89,7 @@ impl Server {
             documents: DocumentTable::default(),
             files: ClientFileTable::default(),
             file_watcher: FileWatcher::default(),
+            folder_search: FolderSearchQueue::default(),
             fetch_handle: FetchHandle::default(),
             outbound: Outbound::default(),
             published_diagnostics: FxHashMap::default(),

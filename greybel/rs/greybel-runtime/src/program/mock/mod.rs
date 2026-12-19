@@ -105,6 +105,9 @@ impl<'r, H: Host> MockProgram<'r, H> {
             control.pause();
         }
 
+        // Report after compilation and installation so frame and key times start at the first statement.
+        state.host.report_program_start();
+
         let (exit, end) = {
             let drive = pin!(program.drive(&mut game, is_pausable));
 
@@ -215,9 +218,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
             self.state.host.io(launch.key_release_delay())
         };
         let Io { stdout, stdin, gui } = io;
-
-        self.state.host.report_program_start();
-
         let options = InterpreterOptions {
             target: launch.entry.to_canonical(),
             params: launch.params.iter().map(ToString::to_string).collect(),

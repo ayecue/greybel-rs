@@ -44,6 +44,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  actions: read
 
 env:
   SPACES_BUCKET: greybel-assets
@@ -52,19 +53,29 @@ env:
   NETLIFY_CLI: netlify-cli
 
 jobs:
+  wasm:
+    if: inputs.build && (inputs.editor || inputs.reference || inputs.home)
+    uses: ./.github/workflows/wasm.yml
+
   build:
+    needs: wasm
     if: inputs.build && (inputs.editor || inputs.reference || inputs.home)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       WASM_BASE_URL: https://greybel-assets.fra1.digitaloceanspaces.com/wasm
+      WASM_PREBUILT: ${{ github.workspace }}/target/wasm/bindgen
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
-          wasm: 'true'
+          rust-cache: 'false'
           node: 'true'
+      - name: Download wasm-*
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/download-artifacts.sh "${{ env.WASM_PREBUILT }}" 'wasm-*'
       - name: Build every workspace's packages
         run: reman run build --language typescript
       - uses: actions/upload-artifact@v4
@@ -83,10 +94,11 @@ jobs:
     environment: ${{ github.event_name == 'pull_request' && 'netlify-preview' || 'netlify' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: sites
-          path: apps/ts
+      - name: Download sites
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/download-artifacts.sh "apps/ts" 'sites'
       - uses: actions/setup-node@v4
         with:
           node-version: 24

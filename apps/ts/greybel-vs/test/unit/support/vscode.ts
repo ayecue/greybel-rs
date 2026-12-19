@@ -86,6 +86,21 @@ export enum FileType {
   SymbolicLink = 64
 }
 
+export class RelativePattern {
+  readonly baseUri: Uri;
+  readonly pattern: string;
+
+  constructor(base: Uri, pattern: string) {
+    this.baseUri = base;
+    this.pattern = pattern;
+  }
+}
+
+export interface FileSearch {
+  readonly include: string | RelativePattern;
+  readonly exclude: string | undefined;
+}
+
 export enum ViewColumn {
   Active = -1,
   Beside = -2,
@@ -306,6 +321,7 @@ class FakeFileSystemWatcher {
 class FakeWorkspace {
   readonly files = new Map<string, string>();
   readonly settings = new Map<string, unknown>();
+  readonly fileSearches: FileSearch[] = [];
   readonly workspaceFolders = [{ uri: new Uri('/project'), name: 'project', index: 0 }];
   readonly #watchers = new Set<FakeFileSystemWatcher>();
   readonly #configurationListeners: Listener<{ affectsConfiguration(section: string): boolean }>[] = [];
@@ -330,11 +346,18 @@ class FakeWorkspace {
       this.files.delete(uri.path);
     },
     stat: async (uri: Uri): Promise<{ readonly type: FileType }> => {
-      if (!this.files.has(uri.path)) throw new FileSystemError(`${uri.path} doesn't exist`, 'FileNotFound');
+      if (this.files.has(uri.path)) return { type: FileType.File };
+      if ([...this.files.keys()].some((path) => path.startsWith(`${uri.path}/`))) return { type: FileType.Directory };
 
-      return { type: FileType.File };
+      throw new FileSystemError(`${uri.path} doesn't exist`, 'FileNotFound');
     }
   };
+
+  findFiles(include: string | RelativePattern, exclude?: string): Promise<Uri[]> {
+    this.fileSearches.push({ include, exclude });
+
+    return Promise.resolve([]);
+  }
 
   asRelativePath(uri: Uri): string {
     const folder = this.workspaceFolders.find((item) => uri.path.startsWith(`${item.uri.path}/`));
@@ -398,6 +421,7 @@ export default {
   FileType,
   Position,
   Range,
+  RelativePattern,
   Uri,
   ViewColumn,
   window,

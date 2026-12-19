@@ -23,5 +23,10 @@ export class LanguageServerWorker {
     client.onRequest('custom/find-files', ({ include, exclude }: { include: string; exclude?: string }) =>
       documents.findFiles(include, exclude)
     );
+    client.onRequest(
+      'custom/find-folder-files',
+      ({ uris, include, exclude }: { uris: string[]; include: string; exclude?: string }) =>
+        documents.findFolderFiles(uris, include, exclude)
+    );
   }
 }

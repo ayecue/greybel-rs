@@ -8,7 +8,9 @@ use crate::message::{Message, Notification, Request, RequestId};
 pub(in crate::server) enum AwaitedResponse {
     Configuration,
     FileSearch,
-    FolderSearch,
+    /// Folders to retry with `custom/find-files` if the client rejects `custom/find-folder-files`; empty after the
+    /// fallback request.
+    FolderSearch(Vec<Uri>),
     ProjectSearch,
     Read(Uri),
     Registration,

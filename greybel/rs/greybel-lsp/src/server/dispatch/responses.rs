@@ -1,7 +1,7 @@
 use gen_lsp_types as lsp;
 use greybel_documents::Uri;
 
-use crate::client_requests::{FileRead, FileSearch};
+use crate::client_requests::{FileRead, FileSearch, FolderSearch};
 use crate::message::Response;
 use crate::server::Server;
 use crate::server::state::AwaitedResponse;
@@ -33,10 +33,8 @@ impl Server {
                     uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect(),
                 );
             }
-            AwaitedResponse::FolderSearch => {
-                let uris = response.result::<FileSearch>().unwrap_or_default();
-
-                self.add_files(uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect());
+            AwaitedResponse::FolderSearch(folders) => {
+                self.handle_folder_search(folders, response.result::<FolderSearch>());
             }
             AwaitedResponse::ProjectSearch => {
                 let uris = response.result::<FileSearch>().unwrap_or_default();

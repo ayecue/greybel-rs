@@ -1,6 +1,6 @@
 use greybel_lsp::types::{self as lsp, Request as _};
-use greybel_lsp::{FileRead, FileSearch};
-use serde_json::json;
+use greybel_lsp::{FileRead, FileSearch, FolderSearch};
+use serde_json::{Value, json};
 
 use crate::support::{
     Client, LIBRARY, MAIN, MODULE_ENTRY, MODULE_LIBRARY, create_client_with_deferred_reads,
@@ -177,13 +177,152 @@ fn should_search_a_created_folder_for_its_files() {
         json!({ "changes": [{ "uri": create_uri("tools/moved"), "type": 1 }] }),
     );
 
+    assert_eq!(client.folder_search_globs, ["tools/moved/**/*.{src,gs,ms}"]);
+    assert_eq!(
+        client.requests,
+        [FolderSearch::METHOD.as_str(), FileRead::METHOD.as_str()]
+    );
+}
+
+#[test]
+fn should_run_no_search_for_a_created_file_that_is_no_script() {
+    let mut client = create_project();
+
+    client.files.insert(create_uri("notes.txt"), String::new());
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": create_uri("notes.txt"), "type": 1 }] }),
+    );
+
+    assert_eq!(client.folder_searches, [[create_uri("notes.txt")]]);
+    assert!(
+        client.folder_search_globs.is_empty(),
+        "{:?}",
+        client.folder_search_globs
+    );
+    assert_eq!(client.requests, [FolderSearch::METHOD.as_str()]);
+}
+
+#[test]
+fn should_search_created_paths_with_one_folder_search_at_a_time() {
+    let mut client = create_project();
+
+    client.automatic_folder_search_responses = false;
+    client.requests.clear();
+
+    for batch in 0..4 {
+        let changes: Vec<Value> = (0..250)
+            .map(|index| {
+                json!({ "uri": create_uri(&format!("target/debug/incremental/s-{batch}/{index}.o")), "type": 1 })
+            })
+            .collect();
+
+        client.notify_value(
+            "workspace/didChangeWatchedFiles",
+            json!({ "changes": changes }),
+        );
+
+        assert_eq!(client.folder_search_requests.len(), 1);
+    }
+
+    while client.release_folder_search() {
+        assert!(client.folder_search_requests.len() <= 1);
+    }
+
+    assert_eq!(
+        client
+            .folder_searches
+            .iter()
+            .map(Vec::len)
+            .collect::<Vec<_>>(),
+        [250, 750]
+    );
+    assert!(
+        client.folder_search_globs.is_empty(),
+        "{:?}",
+        client.folder_search_globs
+    );
+    assert!(
+        !client
+            .requests
+            .iter()
+            .any(|method| method == FileSearch::METHOD.as_str()),
+        "{:?}",
+        client.requests
+    );
+}
+
+#[test]
+fn should_search_only_the_top_created_folders() {
+    let mut client = create_project();
+
+    client
+        .files
+        .insert(create_uri("tools/a/b.src"), "b = 1\n".to_owned());
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [
+            { "uri": create_uri("tools/a/b.txt"), "type": 1 },
+            { "uri": create_uri("tools/a"), "type": 1 },
+            { "uri": create_uri("tools-old"), "type": 1 },
+            { "uri": create_uri("tools"), "type": 1 },
+            { "uri": create_uri("tools"), "type": 1 }
+        ] }),
+    );
+
+    assert_eq!(
+        client.folder_searches,
+        [[create_uri("tools-old"), create_uri("tools")]]
+    );
+    assert_eq!(client.folder_search_globs, ["tools/**/*.{src,gs,ms}"]);
+}
+
+#[test]
+fn should_search_created_folders_with_one_file_search_without_folder_search() {
+    let mut client = Client::new(&[("main.src", MAIN)]);
+
+    client.has_folder_search = false;
+    client.initialize();
+    client
+        .files
+        .insert(create_uri("tools/a/a.src"), "a = 1\n".to_owned());
+    client
+        .files
+        .insert(create_uri("tools/b/b.src"), "b = 1\n".to_owned());
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [
+            { "uri": create_uri("tools/a"), "type": 1 },
+            { "uri": create_uri("tools/b"), "type": 1 }
+        ] }),
+    );
+
     assert_eq!(
         client.file_searches.last().map(String::as_str),
-        Some("tools/moved/**/*.{src,gs,ms}")
+        Some("{tools/a,tools/b}/**/*.{src,gs,ms}")
     );
     assert_eq!(
         client.requests,
-        [FileSearch::METHOD.as_str(), FileRead::METHOD.as_str()]
+        [
+            FolderSearch::METHOD.as_str(),
+            FileSearch::METHOD.as_str(),
+            FileRead::METHOD.as_str(),
+            FileRead::METHOD.as_str()
+        ]
+    );
+
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": create_uri("notes.txt"), "type": 1 }] }),
+    );
+
+    assert_eq!(client.requests, [FileSearch::METHOD.as_str()]);
+    assert_eq!(
+        client.file_searches.last().map(String::as_str),
+        Some("notes.txt/**/*.{src,gs,ms}")
     );
 }
 

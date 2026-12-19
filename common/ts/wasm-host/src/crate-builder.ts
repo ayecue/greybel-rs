@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { readFile, rm } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -14,6 +14,8 @@ const BINARYEN = dirname(createRequire(import.meta.url).resolve('binaryen/packag
 const NATIVE_WASM_OPT = process.env.WASM_OPT;
 
 const WASM_BINDGEN = process.env.WASM_BINDGEN ?? 'wasm-bindgen';
+
+const PROFILE_FILE = 'profile.json';
 
 const MAX_OUTPUT = 64 * 1024 * 1024;
 
@@ -34,7 +36,7 @@ const LEVELS: Record<Optimization, { readonly rustc: string; readonly wasmOpt: s
   size: { rustc: '"z"', wasmOpt: '-Oz' }
 };
 
-interface BuildProfile {
+export interface BuildProfile {
   readonly cargo: 'dev' | 'release';
   readonly output: 'debug' | 'release';
   readonly settings: Readonly<Record<string, string>>;
@@ -47,7 +49,7 @@ export interface CrateBuild {
   readonly wasm: Buffer;
 }
 
-function createBuildProfile(options: WasmOptions): BuildProfile {
+export function createBuildProfile(options: WasmOptions): BuildProfile {
   if (options.test) {
     return {
       cargo: 'dev',
@@ -78,6 +80,7 @@ export class CrateBuilder {
   readonly #target: string;
   readonly #options: WasmOptions;
   readonly #profile: BuildProfile;
+  readonly #buildRoot: string | undefined;
   readonly #builds = new Map<string, Promise<CrateBuild>>();
   #bindgen: Promise<string> | undefined;
   #wasmOpt: Promise<string[]> | undefined;
@@ -87,6 +90,7 @@ export class CrateBuilder {
     this.#target = join(TARGET_DIR ?? fileURLToPath(options.target), 'wasm');
     this.#options = options;
     this.#profile = createBuildProfile(options);
+    this.#buildRoot = process.env.WASM_PREBUILT ? resolve(process.env.WASM_PREBUILT) : undefined;
   }
 
   async build(crate: string): Promise<CrateBuild> {
@@ -106,8 +110,10 @@ export class CrateBuilder {
   }
 
   async #assemble(crate: string): Promise<CrateBuild> {
+    if (this.#buildRoot !== undefined) return this.#readBuild(this.#buildRoot, crate);
+
     const artifact = await this.#compile(crate);
-    const outDir = join(this.#target, 'bindgen', crate);
+    const outDir = join(this.#target, 'bindgen', this.#profile.output, crate);
 
     await rm(outDir, { recursive: true, force: true });
 
@@ -116,6 +122,27 @@ export class CrateBuilder {
     await this.#generateBindings(bindgen, artifact, outDir);
 
     const wasm = await this.#optimize(join(outDir, 'index_bg.wasm'), outDir);
+
+    await writeFile(join(outDir, PROFILE_FILE), JSON.stringify(this.#profile));
+
+    return { script: join(outDir, 'index.js'), wasm: await readFile(wasm) };
+  }
+
+  async #readBuild(root: string, crate: string): Promise<CrateBuild> {
+    const outDir = join(root, this.#profile.output, crate);
+    let profile: string;
+
+    try {
+      profile = await readFile(join(outDir, PROFILE_FILE), 'utf8');
+    } catch (error) {
+      throw new Error(`WASM_PREBUILT has no ${this.#profile.output} build of ${crate} in ${outDir}`, { cause: error });
+    }
+
+    if (profile !== JSON.stringify(this.#profile)) {
+      throw new Error(`WASM_PREBUILT's build of ${crate} in ${outDir} has other settings: ${profile}`);
+    }
+
+    const wasm = join(outDir, this.#profile.wasmOpt === undefined ? 'index_bg.wasm' : 'optimized.wasm');
 
     return { script: join(outDir, 'index.js'), wasm: await readFile(wasm) };
   }

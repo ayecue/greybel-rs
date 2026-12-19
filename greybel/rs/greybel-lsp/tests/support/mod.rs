@@ -10,7 +10,8 @@ use std::sync::{Arc, Mutex};
 use greybel_documents::{FilePattern, Uri};
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
 use greybel_lsp::{
-    FileRead, FileSearch, InputMonitor, Message, Notification, Request, RequestId, Response, Server,
+    FileRead, FileSearch, FindFolderFilesRequest, FolderSearch, InputMonitor, Message,
+    Notification, Request, RequestId, Response, ResponseError, Server,
 };
 use greybel_test_support::editor::lsp::{create_did_open_params, initialize_params};
 use greybel_type_analyzer::Database;
@@ -39,6 +40,11 @@ pub struct Client {
     pub registrations: Vec<(String, Value)>,
     pub file_searches: Vec<String>,
     pub file_search_exclusions: Vec<Option<String>>,
+    pub folder_searches: Vec<Vec<String>>,
+    pub folder_search_globs: Vec<String>,
+    pub has_folder_search: bool,
+    pub automatic_folder_search_responses: bool,
+    pub folder_search_requests: Vec<Request>,
     pub automatic_read_responses: bool,
     pub pending_requests: Vec<Request>,
     pub requests: Vec<String>,
@@ -68,6 +74,11 @@ impl Client {
             registrations: Vec::new(),
             file_searches: Vec::new(),
             file_search_exclusions: Vec::new(),
+            folder_searches: Vec::new(),
+            folder_search_globs: Vec::new(),
+            has_folder_search: true,
+            automatic_folder_search_responses: true,
+            folder_search_requests: Vec::new(),
             automatic_read_responses: true,
             pending_requests: Vec::new(),
             requests: Vec::new(),
@@ -208,6 +219,72 @@ impl Client {
         }
     }
 
+    pub fn release_folder_search(&mut self) -> bool {
+        if self.folder_search_requests.is_empty() {
+            return false;
+        }
+
+        let request = self.folder_search_requests.remove(0);
+        let reply = self.search_folders(&request);
+
+        self.send(reply);
+
+        true
+    }
+
+    fn search_folders(&mut self, request: &Request) -> Message {
+        let params = request
+            .params::<FolderSearch>()
+            .expect("find-folder-files parameters");
+        let outcome = if self.has_folder_search {
+            Ok(json!(self.find_in_folders(&params)))
+        } else {
+            Err(ResponseError::new(
+                lsp::ErrorCodes::MethodNotFound,
+                "Unhandled method",
+            ))
+        };
+
+        Message::Response(Response {
+            id: Some(request.id.clone()),
+            outcome,
+        })
+    }
+
+    fn find_in_folders(&mut self, params: &FindFolderFilesRequest) -> Vec<String> {
+        let root = Uri::parse(ROOT).expect("the root URI");
+        let paths: Vec<String> = params
+            .uris
+            .iter()
+            .filter(|uri| {
+                let prefix = format!("{uri}/");
+
+                self.files.keys().any(|key| key.starts_with(&prefix))
+            })
+            .filter_map(|uri| {
+                let uri = Uri::parse(uri).expect("a folder URI");
+
+                FilePattern::find_relative_path(std::slice::from_ref(&root), &uri)
+                    .map(str::to_owned)
+            })
+            .collect();
+        let folder_glob = match paths.as_slice() {
+            [] => return Vec::new(),
+            [path] => path.clone(),
+            _ => format!("{{{}}}", paths.join(",")),
+        };
+        let glob = format!("{folder_glob}/{}", params.include);
+        let uris = self
+            .find(&glob, params.exclude.as_deref())
+            .into_iter()
+            .cloned()
+            .collect();
+
+        self.folder_search_globs.push(glob);
+
+        uris
+    }
+
     fn handle(&mut self, message: Message) -> Option<Message> {
         match message {
             Message::Response(response) => {
@@ -253,6 +330,23 @@ impl Client {
                     }
 
                     return Some(self.read(&request));
+                }
+
+                if method == FolderSearch::METHOD.as_str() {
+                    self.folder_searches.push(
+                        request
+                            .params::<FolderSearch>()
+                            .expect("find-folder-files parameters")
+                            .uris,
+                    );
+
+                    if !self.automatic_folder_search_responses {
+                        self.folder_search_requests.push(request);
+
+                        return None;
+                    }
+
+                    return Some(self.search_folders(&request));
                 }
 
                 let result = if method == FileSearch::METHOD.as_str() {

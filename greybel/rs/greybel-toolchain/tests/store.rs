@@ -1,10 +1,11 @@
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use greybel_toolchain::{ReleaseArchive, ToolchainError};
 
 use crate::support::feed::{FeedRelease, FeedServer};
 use crate::support::index::ToolchainIndexFile;
 use crate::support::programs::ProgramFolder;
+use crate::support::version_folder::VersionFolder;
 
 #[test]
 fn should_install_versions_side_by_side_and_list_them_newest_first() {
@@ -211,27 +212,33 @@ fn should_record_the_use_of_a_version_another_program_installed() {
         .expect("writes the program");
     }
 
-    let before = std::fs::metadata(program.parent().expect("the version's folder"))
-        .and_then(|metadata| metadata.modified())
-        .expect("the folder's date");
-
-    std::thread::sleep(Duration::from_millis(1100));
-    store.record_use("0.3.0").expect("records the use");
-
-    let removals = store.prune(Duration::from_millis(500), &[]);
-    let last_use = store
-        .list()
-        .into_iter()
-        .find(|toolchain| toolchain.version == "0.3.0")
-        .map(|toolchain| toolchain.last_use);
-    let folder_date = before
-        .duration_since(std::time::UNIX_EPOCH)
+    // The folder date is old enough for pruning unless `record_use` updates the index.
+    let folder_date = SystemTime::now() - Duration::from_hours(240);
+    let folder_seconds = folder_date
+        .duration_since(UNIX_EPOCH)
         .expect("after the epoch")
         .as_secs();
 
+    VersionFolder::new(program.parent().expect("the version's folder")).set_date(folder_date);
+
+    let read_last_use = || {
+        store
+            .list()
+            .into_iter()
+            .find(|toolchain| toolchain.version == "0.3.0")
+            .map(|toolchain| toolchain.last_use)
+    };
+    let initial_last_use = read_last_use();
+
+    store.record_use("0.3.0").expect("records the use");
+
+    let removals = store.prune(Duration::from_hours(24), &[]);
+    let last_use = read_last_use();
+
+    assert_eq!(initial_last_use, Some(folder_seconds));
     assert!(removals.is_empty(), "{removals:?}");
     assert!(
-        last_use.is_some_and(|last_use| last_use > folder_date),
+        last_use.is_some_and(|last_use| last_use > folder_seconds),
         "{last_use:?}"
     );
 }

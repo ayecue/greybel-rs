@@ -3951,6 +3951,35 @@ fn should_capture_frames_at_explicit_times() {
 }
 
 #[test]
+fn should_count_frame_times_from_the_first_statement_after_compiling() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let suffix = (0..60_000).fold(String::new(), |mut code, index| {
+            let _ = writeln!(code, "suffix{index} = {index}");
+
+            code
+        });
+        let code =
+            format!("print(\"first\", true)\nwait(0.4)\nprint(\"second\", true)\nexit\n{suffix}");
+        let result = client
+            .call_for_result(
+                "run",
+                json!({ "code": code, "frames": { "at_seconds": [0.2], "separate": true } }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert!(
+            text.contains(
+                "\n\nFrames: 1 of 2, one image each, in seconds since the program started: #1 0.0"
+            ),
+            "{text}"
+        );
+        assert!(!text.contains("before the first frame"), "{text}");
+    });
+}
+
+#[test]
 fn should_warn_about_multi_print_replacement_frames() {
     run(async {
         let mut client = Client::connect(create_options()).await;

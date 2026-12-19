@@ -193,7 +193,13 @@ impl ProgramRun {
             }
 
             while key_count < keys.len() && output.matches(READY).count() > key_count {
-                controller.write_all(keys[key_count]).unwrap();
+                let key = keys[key_count];
+
+                if key.len() > 1 && key.ends_with(b"\r") {
+                    Self::wait_for_line_mode(&terminal, deadline, &output);
+                }
+
+                controller.write_all(key).unwrap();
                 key_count += 1;
             }
         }
@@ -201,6 +207,25 @@ impl ProgramRun {
         child.wait().unwrap();
 
         Self { output, terminal }
+    }
+
+    /// A line typed while the program still polls keys would arrive in raw mode, where `\r` doesn't end a line.
+    fn wait_for_line_mode(terminal: &File, deadline: Instant, output: &str) {
+        loop {
+            let mode = termios::tcgetattr(terminal).unwrap();
+
+            if mode.local_modes.contains(LocalModes::ICANON)
+                && mode.input_modes.contains(InputModes::ICRNL)
+            {
+                return;
+            }
+
+            assert!(
+                Instant::now() < deadline,
+                "the program didn't read a line: {output:?}"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
     }
 
     fn read_chunks(mut controller: File) -> Receiver<Vec<u8>> {

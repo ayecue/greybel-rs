@@ -35,6 +35,27 @@ impl Request for FileSearch {
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/find-files");
 }
 
+/// Server request for the files below each of `uris` that is a folder; files and missing paths are skipped.
+/// `include` is relative to each folder and `exclude` to its workspace folder. When a client rejects this request,
+/// the server sends `custom/find-files` instead.
+pub enum FolderSearch {}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindFolderFilesRequest {
+    pub uris: Vec<String>,
+    pub include: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclude: Option<String>,
+}
+
+impl Request for FolderSearch {
+    type Params = FindFolderFilesRequest;
+    type Result = Vec<String>;
+
+    const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ServerToClient;
+    const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/find-folder-files");
+}
+
 /// Client request for the files a document imports through `#include`, `#include_once`, `#include type`, `#import` and
 /// `import_code`, directly or through other imported files, in the order they are imported. The document is not
 /// listed; missing files are skipped.
