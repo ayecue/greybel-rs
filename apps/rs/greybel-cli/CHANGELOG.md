@@ -1,5 +1,11 @@
 # greybel-cli
 
+## 1.0.3 · 2026-12-20
+
+### Patch changes
+
+- - `greybel execute` on a terminal draws a program's `greybel:scene` scene as coloured half-block cells, fitted to the terminal above or below the last printed lines, so a scene program such as the Doom example is visible and playable in the terminal.
+
 ## 1.0.2 · 2026-12-19
 
 ### Patch changes

@@ -1,10 +1,10 @@
 # Versions at the last release; a project's changes count from the release that set its version or consumed a change file naming it.
 
-date = "2026-12-19"
+date = "2026-12-20"
 
 [versions]
 "rs/greybel-builder-stdio" = "0.2.2"
-"rs/greybel-cli" = "1.0.2"
+"rs/greybel-cli" = "1.0.3"
 "rs/greybel-daemon" = "0.2.2"
 "rs/greybel-doctor-stdio" = "0.2.2"
 "rs/greybel-lsp-stdio" = "1.0.2"
@@ -16,7 +16,7 @@ date = "2026-12-19"
 "ts/greybel-api-reference-site" = "0.2.2"
 "ts/greybel-editor-web" = "0.2.2"
 "ts/greybel-home-site" = "0.1.2"
-"ts/greybel-vs" = "4.1.0"
+"ts/greybel-vs" = "4.1.1"
 "rs/asset-bundle" = "0.2.0"
 "rs/greyhack-text-mesh-assets" = "0.2.0"
 "rs/greyhack-world-assets" = "0.2.0"
