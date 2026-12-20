@@ -222,14 +222,22 @@ describe('the API reference', () => {
     expect(MERMAID_URL).toBe(`${NPM_CDN}/npm/mermaid@${version}/dist/mermaid.esm.min.mjs`);
   });
 
-  it('should draw the flow of overflow from its Mermaid block', async () => {
+  it('should draw the flow of overflow from its Mermaid block once it scrolls into view', async () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
+    const mermaidRequests: string[] = [];
 
+    page.on('request', (request) => {
+      if (!request.url().includes('/npm/mermaid@')) return;
+      mermaidRequests.push(request.url());
+    });
     await reference.openGuide();
+    await page.waitForTimeout(500);
+    expect(mermaidRequests).toEqual([]);
 
     const diagram = page.locator('#panel-guide .diagram svg');
 
+    await page.locator('#panel-guide .diagram').scrollIntoViewIfNeeded();
     await diagram.waitFor();
     expect(await diagram.locator('.node').count()).toBeGreaterThan(50);
     expect(await diagram.textContent()).toContain('Exploit failed. Vulnerability not found.');

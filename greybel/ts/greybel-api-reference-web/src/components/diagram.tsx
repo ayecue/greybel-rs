@@ -1,7 +1,10 @@
 import { NPM_CDN } from 'greybel-endpoints';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-/** Shows the `source` until rendering succeeds, or if it fails. */
+/**
+ * Shows the `source` until rendering succeeds, or if it fails. Renders only once the diagram is on screen, so a page
+ * whose diagrams sit in hidden or unscrolled sections neither loads Mermaid nor blocks on its layout.
+ */
 export function Diagram({ source }: { source: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const view = useRef<DiagramView | undefined>(undefined);
@@ -9,14 +12,24 @@ export function Diagram({ source }: { source: string }) {
 
   useEffect(() => {
     let isCurrent = true;
+    const element = viewport.current;
 
-    void new DiagramRenderer().render(source).then((svg) => {
-      if (!isCurrent || svg === undefined || viewport.current === null) return;
-      view.current = new DiagramView(viewport.current, svg, setZoom);
+    if (element === null) return;
+
+    const visibility = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      visibility.disconnect();
+      void new DiagramRenderer().render(source).then((svg) => {
+        if (!isCurrent || svg === undefined || viewport.current === null) return;
+        view.current = new DiagramView(viewport.current, svg, setZoom);
+      });
     });
+
+    visibility.observe(element);
 
     return () => {
       isCurrent = false;
+      visibility.disconnect();
       view.current?.dispose();
       view.current = undefined;
     };
