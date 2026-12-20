@@ -36,6 +36,8 @@ greyhack-setup = { path = "../../greybel/rs/greyhack-setup" }
 greybel-project = { path = "../../greybel/rs/greybel-project" }
 greybel-runtime = { path = "../../greybel/rs/greybel-runtime", default-features = false }
 greybel-runtime-client = { path = "../../greybel/rs/greybel-runtime-client" }
+greybel-scene-render = { path = "../../greybel/rs/greybel-scene-render" }
+greybel-terminal-extension = { path = "../../greybel/rs/greybel-terminal-extension" }
 greybel-builder-client = { path = "../../greybel/rs/greybel-builder-client" }
 greybel-test-support = { path = "../../greybel/rs/greybel-test-support" }
 greyhack-message-hook-client = { path = "../../greybel/rs/greyhack-message-hook-client" }

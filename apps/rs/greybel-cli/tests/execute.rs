@@ -45,6 +45,30 @@ fn should_interpret_terminal_extension_lines() {
     assert!(run.stdout().ends_with("one\ndone\n\n"), "{run:?}");
 }
 
+#[cfg(unix)]
+#[test]
+fn should_draw_the_scene_above_the_printed_lines_in_a_terminal() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import greybel from \"greybel:util\"\n#import scene from \"greybel:scene\"\ngreybel.init\nview = \
+         scene.Scene.create(0, 0, 40, 20, 1, \"ff0000\")\nview.show\nprint(\"done\")\nwait(0.5)",
+    )]);
+
+    let run = project.run_in_terminal(&["execute", "main.src"]);
+    let stdout = run.stdout();
+    let red_row = format!("\u{1b}[38;2;255;0;0m\u{1b}[48;2;255;0;0m{}", "▀".repeat(80));
+
+    assert!(run.success(), "{run:?}");
+    assert!(
+        stdout.contains(&format!("\u{1b}[20;1H\u{1b}[0m\u{1b}[2K{red_row}")),
+        "{stdout:?}"
+    );
+    assert!(
+        stdout.contains("\u{1b}[21;1H\u{1b}[0m\u{1b}[2Kdone"),
+        "{stdout:?}"
+    );
+}
+
 #[test]
 fn should_report_the_terminal_extension_unavailable_without_features() {
     let project = Project::new(&[(

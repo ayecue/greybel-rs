@@ -1,4 +1,5 @@
 mod debugger;
+mod half_block_scene;
 mod host;
 mod line;
 mod screen;

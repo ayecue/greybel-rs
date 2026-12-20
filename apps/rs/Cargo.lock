@@ -2450,6 +2450,8 @@ dependencies = [
  "greybel-project",
  "greybel-runtime",
  "greybel-runtime-client",
+ "greybel-scene-render",
+ "greybel-terminal-extension",
  "greybel-test-support",
  "greybel-toolchain",
  "greyhack-message-hook-client",

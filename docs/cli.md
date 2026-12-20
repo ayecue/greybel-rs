@@ -246,6 +246,8 @@ Without a file, the first project entry runs. `--params` / `-p` supplies `params
 
 `--screenshot FILE` saves the final terminal as PNG at 1000×600 pixels by default; width and height accept 100–4000. In-game runs request Grey Hack's rendering with the player's theme and report a simulator fallback if unavailable.
 
+On a terminal, a `greybel:scene` scene shows as coloured half-block cells, two scene rows per character row, fitted to the terminal above or below the last printed lines according to its dock side. `--screenshot` and `--stream` draw it at full resolution.
+
 `--stream [PORT]` serves the live terminal on 127.0.0.1, selecting a free port when omitted. Endpoints are `/`, `/stream.mjpeg`, `/stream.y4m` at 10 fps, and `/frame.png`. For example, `ffmpeg -i http://127.0.0.1:PORT/stream.y4m game.mp4` records it.
 
 When more than 160,000 characters arrive between terminal updates, Grey Hack discards the oldest output; simulated runs report the discarded amount.

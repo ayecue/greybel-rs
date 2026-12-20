@@ -33,6 +33,8 @@ greybel-mcp.workspace = true
 greybel-project = { workspace = true, features = ["builder", "runtime"] }
 greybel-runtime = { workspace = true, features = ["protocol"] }
 greybel-runtime-client.workspace = true
+greybel-scene-render.workspace = true
+greybel-terminal-extension.workspace = true
 greybel-toolchain.workspace = true
 greyhack-message-hook-client.workspace = true
 greyhack-script-window.workspace = true

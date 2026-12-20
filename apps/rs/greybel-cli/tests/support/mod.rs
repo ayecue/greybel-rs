@@ -152,6 +152,33 @@ impl Project {
         })
     }
 
+    /// Runs greybel in an 80 × 24 pseudo-terminal through `script`; the output is the terminal's.
+    #[cfg(unix)]
+    pub fn run_in_terminal(&self, arguments: &[&str]) -> Run {
+        let words: Vec<String> = std::iter::once(ProgramFolder::greybel().display().to_string())
+            .chain(arguments.iter().map(ToString::to_string))
+            .map(|word| format!("'{word}'"))
+            .collect();
+
+        std::fs::write(
+            self.path("terminal.sh"),
+            format!("stty cols 80 rows 24\nexec {}\n", words.join(" ")),
+        )
+        .expect("writes the script");
+
+        let mut command = Command::new("script");
+
+        if cfg!(target_os = "macos") {
+            command.args(["-q", "/dev/null", "sh", "terminal.sh"]);
+        } else {
+            command.args(["-qec", "sh terminal.sh", "/dev/null"]);
+        }
+
+        command.env("GREYBEL_OWN_WORLD", "true");
+
+        self.run_command(command, &[], "")
+    }
+
     pub fn spawn(&self, arguments: &[&str]) -> Child {
         let mut command = Command::new(ProgramFolder::greybel());
 

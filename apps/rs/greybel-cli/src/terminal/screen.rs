@@ -1,15 +1,19 @@
 use std::cell::{Cell, RefCell};
-use std::io::{self, IsTerminal};
+use std::io::{self, IsTerminal, Write as _};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use greybel_io::{Output, PrintOptions, Screen, TerminalUpdate, TextScreen};
 use greybel_io_terminal::TerminalScreen;
 use greybel_project::LineLimits as ProjectLineLimits;
+use greybel_terminal_extension::{RegionLayout, SceneFrame};
 use greyhack_terminal_text::{
     LineLimits, LineSplitRule, RgbaImage, render_ansi_text, render_plain_text,
 };
 use greyhack_terminal_video::{Frame, FrameFeed};
+
+use super::half_block_scene::HalfBlockScene;
 
 pub struct RichTextScreen {
     screen: TerminalScreen,
@@ -18,6 +22,14 @@ pub struct RichTextScreen {
     is_styled: bool,
     split_rule: LineSplitRule,
     stream: Option<FrameStream>,
+    scene_display: RefCell<Option<SceneDisplay>>,
+}
+
+/// What the terminal shows of a scene, so an unchanged frame isn't drawn again.
+struct SceneDisplay {
+    frame: Arc<SceneFrame>,
+    text: String,
+    size: (u16, u16),
 }
 
 struct FrameStream {
@@ -27,6 +39,9 @@ struct FrameStream {
 }
 
 impl RichTextScreen {
+    /// For a terminal that reports no size.
+    const DEFAULT_SIZE: (u16, u16) = (80, 24);
+
     pub fn new(split_rule: LineSplitRule, capture: Option<Rc<RefCell<TextScreen>>>) -> Self {
         Self {
             screen: TerminalScreen::default(),
@@ -34,6 +49,7 @@ impl RichTextScreen {
             is_styled: io::stdout().is_terminal(),
             split_rule,
             stream: None,
+            scene_display: RefCell::new(None),
         }
     }
 
@@ -108,6 +124,57 @@ impl RichTextScreen {
         });
     }
 
+    /// Draws the scene and the last printed lines, or the printed lines alone once the scene is destroyed. Returns
+    /// whether it drew.
+    fn show_scene(&self) -> bool {
+        let RegionLayout { dock, scene, .. } = self.text.borrow().scene_model().region_layout();
+
+        if scene.is_none() && self.scene_display.borrow().is_none() {
+            return false;
+        }
+
+        let size = match crossterm::terminal::size() {
+            Ok((columns, rows)) if columns > 0 && rows > 0 => (columns, rows),
+            _ => Self::DEFAULT_SIZE,
+        };
+        let text = render_ansi_text(&self.text.borrow().text(), size.0, self.split_rule);
+        let Some(frame) = scene else {
+            self.scene_display.replace(None);
+            self.screen.show(&[
+                Output::Clear,
+                Output::Print {
+                    text,
+                    options: PrintOptions::default(),
+                    original: None,
+                },
+            ]);
+
+            return true;
+        };
+        let is_current = self.scene_display.borrow().as_ref().is_some_and(|display| {
+            Arc::ptr_eq(&display.frame, &frame) && display.text == text && display.size == size
+        });
+
+        if !is_current {
+            let ansi = HalfBlockScene {
+                frame: &frame,
+                dock,
+                text: &text,
+                columns: size.0,
+                rows: size.1,
+            }
+            .render();
+            let mut stdout = io::stdout().lock();
+            let _ = stdout.write_all(ansi.as_bytes());
+            let _ = stdout.flush();
+
+            self.scene_display
+                .replace(Some(SceneDisplay { frame, text, size }));
+        }
+
+        true
+    }
+
     pub fn create_split_rule(limits: Option<&ProjectLineLimits>) -> LineSplitRule {
         limits.map_or(LineSplitRule::Game, |limits| {
             LineSplitRule::Limits(LineLimits::new(
@@ -148,6 +215,10 @@ impl Screen for RichTextScreen {
         } else {
             0
         };
+
+        if self.is_styled && self.show_scene() {
+            return;
+        }
 
         if has_commands {
             let text = self.text.borrow().text();
