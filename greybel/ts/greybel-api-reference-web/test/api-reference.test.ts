@@ -180,8 +180,8 @@ describe('the API reference', () => {
     const getWidth = () => svg.evaluate((element) => element.getBoundingClientRect().width);
     const getZoomPercent = async () => Number((await zoom.textContent())!.replace('%', ''));
 
-    await svg.waitFor();
     await viewport.scrollIntoViewIfNeeded();
+    await svg.waitFor();
 
     const fittedPercent = await getZoomPercent();
 
